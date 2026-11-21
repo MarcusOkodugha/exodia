@@ -1882,12 +1882,6 @@ const CARDIO_RULES = [
 // (60% when you didn't say) is a quarter, 90 minutes of football at 80% about half (3 days on the quads), a long hard race all of it.
 const cardioLoad = (part) => Math.min(1, Math.max(0.2, (Math.min(180, part.minutes) / 60) * ((part.effort || 60) / 100) * 0.4));
 const cardioRule = (part) => (featureOn('cardio') ? CARDIO_RULES.find(([pattern]) => pattern.test(part.name.toLowerCase())) : null);
-let anatomy = null;
-const loadAnatomy = () => {
-  if (anatomy) return;
-  anatomy = 'loading';
-  fetch('/anatomy.json').then((response) => response.json()).then((data) => { anatomy = data; render(); }).catch(() => { anatomy = null; });
-};
 // Days until a muscle is recovered. After that it keeps a light tint until it drops out of the 7 days.
 const RECOVERY_DAYS = { quads: 6, hamstrings: 6, glutes: 6, adductors: 5, lowerBack: 5, upperBack: 4, traps: 4, chest: 3, shoulders: 3, rearDelts: 3, biceps: 3, triceps: 3, calves: 3, forearms: 4, abs: 4 };
 const daysBetween = (from, to) => Math.round((new Date(`${to}T12:00`) - new Date(`${from}T12:00`)) / 86400000);
@@ -2034,37 +2028,6 @@ const muscleLevels = () => {
   }));
 };
 const tierOf = (level) => STRENGTH_TIERS.find(([from]) => level >= from) || null;
-// The head turns into Exodia's hand once the whole body is there: orange when every muscle with a level is at least
-// Advanced, Exodia blue when every one is at least Elite; until then a normal head. Abs and calves (sit-ups, calf raises) are
-// rarely logged, so they don't count. Front shows the hand with its eye, the back the hand alone. Drawn as a colour through
-// a mask of the logo, so its lines stay lighter like the real one.
-const headTier = () => {
-  const levels = muscleLevels();
-  if (!levels) return null;
-  // Every muscle a standard lift trains counts; one not trained at all keeps the head normal.
-  const lowest = Math.min(...Object.keys(MUSCLE_LIFTS).filter((key) => key !== 'abs' && key !== 'calves').map((key) => levels[key] || 0));
-  return lowest >= 5 ? 'tierElite' : lowest >= 4 ? 'tierAdv' : null;
-};
-const headLogo = (side, points, tier) => {
-  const values = points.split(/[\s,]+/).map(Number);
-  const xs = values.filter((_, index) => index % 2 === 0);
-  const ys = values.filter((_, index) => index % 2 === 1);
-  const size = 30;
-  const [x, y] = [((Math.min(...xs) + Math.max(...xs)) / 2 - size / 2).toFixed(1), (Math.max(...ys) - size + 3).toFixed(1)];
-  return `<mask id="hamsa-${side}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${size}" height="${size}"><image href="/hamsa-mask${side === 'back' ? '-back' : ''}.png" x="${x}" y="${y}" width="${size}" height="${size}"/></mask><rect x="${x}" y="${y}" width="${size}" height="${size}" mask="url(#hamsa-${side})" class="bodyHead ${tier}"/>`;
-};
-let headTierNow = null;
-// Train together: the muscles a plan is for, lit on every figure (set only while Train together draws).
-let bodyChosen = null;
-const bodySvg = (side, load, levels = null) => `<svg class="bodyFig" viewBox="0 -7 100 207" aria-hidden="true">${anatomy[side].map(([key, points]) => {
-  if (key === 'head') return headTierNow ? headLogo(side, points, headTierNow).replace('<rect ', '<rect data-head ') : `<polygon data-head points="${points}" class="bodyBone"/>`;
-  if (levels) {
-    const tier = key ? tierOf(levels[key] || 0) : null;
-    return `<polygon points="${points}" class="${!key ? 'bodyBone' : tier ? `bodyTier ${tier[2]}` : 'bodyRest'}${key && (view.musclePick === key || bodyChosen?.has(key)) ? ' picked' : ''}"${key ? ` data-action="pick-muscle" data-muscle="${key}"` : ''}/>`;
-  }
-  const step = key ? recoveryStep(load, key) : '';
-  return `<polygon points="${points}" class="${!key ? 'bodyBone' : step ? `bodyRecov ${step}` : 'bodyRest'}${key && (view.musclePick === key || bodyChosen?.has(key)) ? ' picked' : ''}"${key ? ` data-action="pick-muscle" data-muscle="${key}"` : ''}/>`;
-}).join('')}</svg>`;
 // The 3D body (beta "body3d"): Exodia's own figure, every muscle sized by its strength level, lined up by height in
 // Train together. It loads only when a page shows it (nothing at app start); until it's ready, or on a phone without
 // WebGL, the flat figures stay where it will be. One canvas is moved into the page after each redraw, so it never
@@ -2129,10 +2092,12 @@ const prepareBodies = () => {
   const people = [body3dPerson('me', state.name || '', state.body?.cm, strengthColour), ...friendsList().map((friend) => asPerson(friendState(friend), () => body3dPerson(friend.name, friend.name, friendState(friend).body?.cm, strengthColour)))];
   body3d.prepare(people);
 };
+let body3dTries = 0;
 const loadBody3d = () => {
   if (body3dState !== 'idle') return;
   body3dState = 'loading';
-  import('/body3d.js')
+  // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
+  import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
     .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onPick: body3dPick, onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; render(); }, onCollapse: () => { view.body3dOpen = false; if (aura) aura.look = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; render(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
@@ -2142,8 +2107,12 @@ const loadBody3d = () => {
       if (document.querySelector('[data-body3d]') || view.body3dOpen) render();
     })
     .catch(() => {
-      body3dState = 'failed';
-      render();
+      // A download that dropped on open (bad signal, the phone waking up) tries again a few times before the page
+      // settles without the body; a phone without WebGL ends up here too, after the last try.
+      body3dTries += 1;
+      body3dState = body3dTries < 4 ? 'idle' : 'failed';
+      if (body3dState === 'idle') setTimeout(() => { if (body3dState === 'idle' && document.querySelector('[data-body3d]')) loadBody3d(); }, 3000 * body3dTries);
+      else render();
     });
 };
 // A person as the 3D body wants them: each muscle's colour (strength level or recovery) and level (for its size).
@@ -2378,9 +2347,6 @@ const syncB3dList = () => {
   syncB3dWhy();
 };
 const renderMuscles = () => {
-  loadAnatomy();
-  if (!anatomy || anatomy === 'loading') return '';
-  headTierNow = headTier();
   const load = muscleLoad();
   const { sets } = load;
   const levels = view.muscleMode === 'strength' ? muscleLevels() : null;
@@ -6263,12 +6229,9 @@ const renderTogether = () => {
     <span class="tgP on me">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
     ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" data-action="together-person" data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend))}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
     <a class="tgP add" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="tgName">Add</span></a></div>`;
-  loadAnatomy();
-  const drawn = anatomy && anatomy !== 'loading';
   // The figures turn to fit what you train: Pull shows the back, Push, Legs and Move the front, Full body both.
   const sides = picked === 'Pull' ? ['back'] : picked === 'Full body' ? ['front', 'back'] : ['front'];
-  bodyChosen = plan?.muscles?.length ? new Set(plan.muscles) : null;
-  const heightAsk = drawn && body3dOn() && !state.body?.cm ? '<p class="tgWhy">Add your height so you stand right next to your friends. <button class="textBtn clay" data-action="body3d-height">Add height</button></p>' : '';
+  const heightAsk = body3dOn() && !state.body?.cm ? '<p class="tgWhy">Add your height so you stand right next to your friends. <button class="textBtn clay" data-action="body3d-height">Add height</button></p>' : '';
   // Picking muscles: each person's own muscles (the plan's, minus the ones they leave out), you bigger, all still and
   // turned to the side the day trains (the back for Pull).
   const picking = Boolean(together.picking && plan);
@@ -6292,7 +6255,7 @@ const renderTogether = () => {
   // A friend's opened figure has their name as a link to their page.
   view.squadMe = people.findIndex((entry) => entry.me);
   const extra = (entry) => ({ ...(entry.me ? {} : { link: `#/friend/${entry.handle}` }), ...(scene ? { picks: scene.picks === 'all' ? MUSCLES.map(([key]) => key) : scene.picks === 'day' ? picksOf(entry) : [] } : picking ? { picks: picksOf(entry), zoom: entry.me && people.length > 1 ? 1.6 : 1 } : focusView ? { picks: picksOf(entry) } : {}) });
-  const squad3d = drawn && body3dOn() ? body3dSlot('squad', people.map((entry) => (entry.me ? body3dPerson('me', entry.name, state.body?.cm, colourOf(entry), labelOf, extra(entry)) : asPerson(entry.person, () => body3dPerson(entry.name, entry.name, entry.person.body?.cm, colourOf(entry), labelOf, extra(entry))))), '', scene ? (scene.pick ? { pick: true, spin: true } : null) : picking ? { pick: true, face: picked === 'Pull' ? Math.PI : 0 } : focusView ? { pick: true, spin: true } : null) : null;
+  const squad3d = body3dOn() ? body3dSlot('squad', people.map((entry) => (entry.me ? body3dPerson('me', entry.name, state.body?.cm, colourOf(entry), labelOf, extra(entry)) : asPerson(entry.person, () => body3dPerson(entry.name, entry.name, entry.person.body?.cm, colourOf(entry), labelOf, extra(entry))))), '', scene ? (scene.pick ? { pick: true, spin: true } : null) : picking ? { pick: true, face: picked === 'Pull' ? Math.PI : 0 } : focusView ? { pick: true, spin: true } : null) : null;
   // One row under the figures, evenly spaced: what they show. Aura plays while it's picked; its sound button sits in the
   // corner of the figures, so the row never changes.
   const showing = aura ? 'aura' : show;
@@ -6300,8 +6263,7 @@ const renderTogether = () => {
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
   const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
-  const bodies = !drawn ? '<div class="tgBodies"></div>' : squad3d ? `<div class="tgSquad">${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}${bodyChosen ? ' chosen' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
-  bodyChosen = null;
+  const bodies = squad3d ? `<div class="tgSquad">${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
