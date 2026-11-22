@@ -13,6 +13,8 @@ const LIBRARY = [
   { name: 'Incline Dumbbell Press', piece: 'push', heavy: true, aliases: ['incline db', 'incline dumbbell', 'incline dumbbell press'] },
   { name: 'Dumbbell Bench Press', piece: 'push', heavy: true, aliases: ['db bench', 'dumbbell bench', 'dumbbell press', 'dumbbell chest press'] },
   { name: 'Overhead Press', piece: 'push', heavy: true, aliases: ['ohp', 'overhead press', 'press', 'military press'] },
+  // Seated is another lift than standing (Marcus, 22 Nov): never folded into Overhead Press.
+  { name: 'Seated Overhead Press', piece: 'push', heavy: true, aliases: ['seated overhead press', 'seated ohp', 'seated press', 'seated barbell press', 'seated military press', 'seated barbell overhead press', 'seated shoulder press'] },
   { name: 'Dips', piece: 'push', heavy: false, aliases: ['dips', 'dip', 'bar dip', 'bar dips'] },
   { name: 'Pause Bench Press', piece: 'push', heavy: true, aliases: ['pause bench', 'pause bench press', 'paused bench'] },
   { name: 'Close-Grip Bench Press', piece: 'push', heavy: true, aliases: ['close grip', 'close grip bench', 'close-grip bench', 'closegrip'] },
@@ -236,6 +238,7 @@ const RENAMED = {
   'Front Dumbbell Raise': 'Dumbbell Front Raise', 'Rear Delt Dumbbell Raise': 'Reverse Dumbbell Flyes', 'Rear Delt Machine Fly': 'Reverse Machine Fly',
   'Arnold Dumbbell Press': 'Arnold Press', 'Dumbell Overhead Press': 'Dumbbell Shoulder Press', 'Dumbbell Overhead Press': 'Dumbbell Shoulder Press',
   'HS MRS Shoulder Press': 'Machine Shoulder Press',
+  'Seated Barbell Overhead Press': 'Seated Overhead Press', 'Seated Barbell Press': 'Seated Overhead Press', 'Seated Military Press': 'Seated Overhead Press', 'Seated OHP': 'Seated Overhead Press',
   'Tricep Pushdown': 'Triceps Pushdown', 'Triceps Pushdown With Bar': 'Triceps Pushdown', 'V-Bar Push Down': 'Triceps Pushdown',
   'Triceps Pushdown With Rope': 'Rope Pushdown', 'Rope Push Down': 'Rope Pushdown',
   'EZ-Bar Skullcrusher': 'Skull Crusher', 'Skullcrusher': 'Skull Crusher',
@@ -4483,9 +4486,11 @@ const feedbackChat = () => `${(state.feedback || []).map((item) => `<div class="
 
 // Quick add gets the whole panel when it shows; the log stays on the Log page.
 // The open box shows your log with Quick add under it, also while you type (only a lift name switches to picks).
-const quickShown = () => !nameQuery() && (view.showQuick || !view.quickHidden);
+const quickShown = () => !view.renaming && !nameQuery() && (view.showQuick || !view.quickHidden);
 
 const sheetBody = () => (view.route === 'feedback' ? `<div class="chat">${feedbackChat()}</div>`
+  : view.renaming
+  ? `<div class="picks">${renamePicks()}</div>`
   : nameQuery()
   ? `<div class="picks">${renderPicks()}</div>`
   : quickShown()
@@ -4519,7 +4524,7 @@ const setSheet = (height, animate = false) => {
 // Next to "Quick add": an arrow up makes the panel full size, an arrow down takes it back to the small size.
 const sheetFull = () => typeof view.sheetH !== 'number' || view.sheetH > SHEET_SMALL + 4;
 const sizeButton = () => `<button class="sizeBtn${sheetFull() ? ' full' : ''}" data-action="sheet-size" aria-label="${sheetFull() ? 'Make smaller' : 'Show more'}">${ICONS.chev}</button>`;
-const renderSheet = () => `<div class="sheet${quickShown() ? ' quickMode' : ''}${nameQuery() ? ' nameMode' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
+const renderSheet = () => `<div class="sheet${quickShown() ? ' quickMode' : ''}${nameQuery() || view.renaming ? ' nameMode' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
   <button class="grabber" data-action="sheet-toggle" aria-label="${sheetPeek() ? 'Show more' : 'Show less'}"></button>
   ${view.route === 'log' || view.route === 'feedback' ? '' : `<button class="logOpen" data-action="open-log" aria-label="Open your whole log">${ICONS.expand}<span>Full log</span></button>`}
   <div class="sheetBody scroll" data-mode="${nameQuery() ? `q:${esc(nameQuery())}` : quickShown() ? 'quick' : 'chat'}">${sheetBody()}</div>
@@ -4562,6 +4567,8 @@ const quickEnd = (body) => {
   return picks.length ? inBody(body, picks[Math.min(2, picks.length - 1)], 'bottom') + 10 : 0;
 };
 const restingScroll = (body) => {
+  // Renaming opens on the lifts closest to the old name, at the top of the list.
+  if (view.renaming) return 0;
   const hint = body.querySelector('.logHint');
   // Quick add with no log yet opens at its top, so Import and the first lifts show.
   if (!hint) return body.querySelector('.quickAdd') ? 0 : body.scrollHeight;
@@ -4627,7 +4634,8 @@ const contextChip = () => {
   return chips ? `<div class="promptChips">${chips}</div>` : '';
 };
 const otherChip = () => {
-  const [kind, label, action, aria] = view.replyTo ? ['Replying to', view.replyTo.title, 'clear-reply', 'Stop replying']
+  const [kind, label, action, aria] = view.renaming ? ['Renaming', `${view.renaming.name} · ${dayLabel(view.renaming.date)}`, 'clear-rename', 'Stop renaming']
+    : view.replyTo ? ['Replying to', view.replyTo.title, 'clear-reply', 'Stop replying']
     : view.fixing ? ['Fixing', 'an earlier message', 'clear-edit', 'Stop fixing']
     : view.editContext ? ['Editing', `${view.editContext.label || view.editContext.names.join(', ') || 'Workout'} · ${dayLabel(view.editContext.date)}`, 'clear-edit', 'Stop editing']
     : view.composerDate && view.composerDate !== todayIso() ? ['Adding to', dayLabel(view.composerDate), 'clear-day', 'Add to today instead'] : [];
@@ -4693,7 +4701,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">
     ${contextChip()}
     <label for="draft" class="sr">Type or say what you did</label>
     <div class="promptMirror" aria-hidden="true">${slashHtml()}</div>
-    <textarea id="draft" class="promptInput" rows="1" enterkeyhint="send" autocomplete="off">${esc(view.draft)}</textarea>
+    <textarea id="draft" class="promptInput" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false">${esc(view.draft)}</textarea>
     ${view.listening
       ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(liveLine())}</span></span>`
       : view.voiceBlob && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Voice note ready · tap ↑ to log it</span></span>'
@@ -4731,7 +4739,7 @@ const syncDock = () => {
     animateChat(true);
   } else if (showSheet()) {
     sheet.classList.toggle('quickMode', quickShown());
-    sheet.classList.toggle('nameMode', Boolean(nameQuery()));
+    sheet.classList.toggle('nameMode', Boolean(nameQuery() || view.renaming));
     const body = sheet.querySelector('.sheetBody');
     const mode = nameQuery() ? `q:${nameQuery()}` : quickShown() ? 'quick' : 'chat';
     if (body.dataset.mode !== mode) {
@@ -6549,7 +6557,65 @@ const render = () => {
   }
 };
 
+const startRename = (date, name) => {
+  view.renaming = { date, name };
+  view.fixing = null;
+  view.replyTo = null;
+  view.editContext = null;
+  view.composerDate = date;
+  view.draft = name;
+  openChat();
+  view.showQuick = false;
+  view.quickHidden = true;
+  view.focusDraft = true;
+  view.selectDraft = true;
+  render();
+};
+const stopRename = () => {
+  if (!view.renaming) return;
+  view.renaming = null;
+  view.draft = '';
+};
+const finishRename = (to) => {
+  const { date, name } = view.renaming || {};
+  stopRename();
+  const target = exerciseNameFor(to);
+  if (!date || !target || target === name) {
+    closeComposer();
+    render();
+    return;
+  }
+  changeWithUndo(`${name} is now ${target}`, () => renameExercise(date, name, target), `Rename ${name} to ${target}`);
+  save();
+  closeComposer();
+  if (!desktopQuery.matches) document.activeElement?.blur();
+  glowFor([{ date, name: target }]);
+  render();
+};
+// Renaming: every lift you could mean, the ones that fit what you typed first. Tap one, or send what you typed.
+const renamePicks = () => {
+  const typed = view.draft.trim();
+  const from = view.renaming.name;
+  const query = typed.toLowerCase() === from.toLowerCase() ? '' : typed;
+  const saved = view.draft;
+  view.draft = query;
+  const names = [...pickList(), ...morePicks()].filter((name) => name !== from);
+  view.draft = saved;
+  // While the old name is still in the box, its own variants (Seated Overhead Press for Overhead Press) come first.
+  const words = from.toLowerCase().split(/\s+/);
+  const near = query ? [] : names.filter((name) => words.every((word) => name.toLowerCase().includes(word)));
+  const list = [...near, ...names.filter((name) => !near.includes(name))];
+  const own = query && !list.some((name) => name.toLowerCase() === exerciseNameFor(query).toLowerCase());
+  const button = (name) => {
+    const last = lastSetsFor(name, view.renaming.date);
+    return `<button class="pick" data-action="rename-to" data-name="${esc(name)}"><span style="flex:1;min-width:0"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></span></button>`;
+  };
+  const custom = own ? `<button class="pick" data-action="rename-to" data-name="${esc(exerciseNameFor(query))}"><span style="flex:1;min-width:0"><span class="pickName">Rename to “${esc(exerciseNameFor(query))}”</span></span></button>` : '';
+  // Lifts that fit come first; your own words as a new name sit under them (or alone when nothing fits).
+  return `${list.map(button).join('')}${custom}`;
+};
 const closeComposer = () => {
+  view.renaming = null;
   view.composer = false;
   view.composerDate = null;
   view.dayPicked = false;
@@ -6932,6 +6998,22 @@ const loggedDay = (date, exercise) => {
   return sortedSessions().find((session) => session.date <= todayIso() && parseIso(session.date).getDay() === weekday && near(session) && has(session))?.date || date;
 };
 
+// A lift's name as Exodia writes it: a library name or alias, else the StrengthLog spelling, else the words in title case.
+const exerciseNameFor = (typed) => findExerciseName(typed) || strengthLogName(titleCase(String(typed || '')));
+// One day's lift gets another name; its sets stay. If that day already has the new lift, the sets join it.
+const renameExercise = (date, from, to) => {
+  const session = sessionFor(date);
+  const exercise = session?.exercises.find((item) => item.name === from);
+  const name = exerciseNameFor(to);
+  if (!exercise || !name || name === from) return false;
+  const same = session.exercises.find((item) => item !== exercise && item.name === name);
+  if (same) {
+    same.sets.push(...exercise.sets);
+    session.exercises = session.exercises.filter((item) => item !== exercise);
+  } else exercise.name = name;
+  view.open.add(date);
+  return name;
+};
 const applyEdits = (result) => {
   const done = [];
   for (const target of result.remove || []) {
@@ -6962,6 +7044,11 @@ const applyEdits = (result) => {
     else session.exercises.push({ name, sets });
     view.open.add(item.date);
     done.push(`Updated ${name} on ${dayLabel(item.date)}`);
+  }
+  for (const target of result.rename || []) {
+    const from = findExerciseName(target.from) || titleCase(target.from);
+    const date = loggedDay(target.date, from);
+    if (renameExercise(date, from, target.to)) done.push(`Renamed ${from} to ${exerciseNameFor(target.to)} on ${dayLabel(date)}`);
   }
   const moving = (result.move || []).map((target) => {
     const name = target.exercise ? findExerciseName(target.exercise) || titleCase(target.exercise) : null;
@@ -7106,6 +7193,7 @@ const applyResult = (result, date, said, heard = '') => {
       const name = findExerciseName(target.exercise) || titleCase(target.exercise);
       return { date: loggedDay(target.date, name), name };
     }),
+    ...(result.rename || []).map((target) => ({ date: target.date, name: exerciseNameFor(target.to) })),
     ...(result.move || []).map((target) => ({ date: target.to, name: target.exercise ? findExerciseName(target.exercise) || titleCase(target.exercise) : null }))
   ], before);
   addLog(said, did, { heard: heard.slice(0, 2000), raw: JSON.stringify(result).slice(0, 1500), ...(result.engine ? { by: result.engine } : {}) });
@@ -8166,7 +8254,7 @@ const runLater = async (force = false) => {
         state.log = (state.log || []).filter((entry) => entry.laterId !== job.id);
         const said = result.transcript || job.said;
         if (result.feedback && !/\b(feedback|feature)\b/i.test(`${job.prompt} ${result.transcript || ''}`)) delete result.feedback;
-        const logsSomething = Boolean(result.exercises?.length || result.cardioMinutes || result.remove?.length || result.replace?.length || result.move?.length || result.accessoriesMinutes || result.label || result.note);
+        const logsSomething = Boolean(result.exercises?.length || result.cardioMinutes || result.remove?.length || result.replace?.length || result.move?.length || result.rename?.length || result.accessoriesMinutes || result.label || result.note);
         try {
           if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
           else if (result.remove?.length && job.voice) view.confirm = { result, date: job.date, said, heard: result.transcript || '', text: describeRemoval(result) };
@@ -8260,6 +8348,10 @@ const nameOwner = (name) => timedFetch('/api/name', { method: 'POST', headers: {
 let sentContext = null;
 const send = async () => {
   view.askGuess = null;
+  if (view.renaming) {
+    finishRename(view.draft.trim() || view.renaming.name);
+    return;
+  }
   // ↑ before the phone handed over the microphone: there is no recording, so the listening look just ends.
   if (!recording && view.listening) stopRecording();
   // /admin from any box, and anything in the Admin page's box, goes to the builder before anything is awaited: the
@@ -8477,7 +8569,7 @@ const send = async () => {
     const said = fixing ? `Fix: ${text}` : heard || text;
     // Feedback only when they say "feedback" or "feature"; everything else in this box is training.
     if (result.feedback && !/\b(feedback|feature)\b/i.test(`${text} ${result.transcript || ''}`)) delete result.feedback;
-    const logsSomething = Boolean(result.exercises?.length || result.cardioMinutes || result.remove?.length || result.replace?.length || result.move?.length || result.accessoriesMinutes || result.label || result.note);
+    const logsSomething = Boolean(result.exercises?.length || result.cardioMinutes || result.remove?.length || result.replace?.length || result.move?.length || result.rename?.length || result.accessoriesMinutes || result.label || result.note);
     if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
     else if (view.confirm && (YES.test(said) || NO.test(said))) answerConfirm(YES.test(said));
     else if (result.remove?.length && voice) {
@@ -9631,6 +9723,12 @@ document.addEventListener('click', (event) => {
     view.toast = null;
   } else if (action === 'clear-day') {
     view.composerDate = todayIso();
+  } else if (action === 'clear-rename') {
+    stopRename();
+    closeComposer();
+  } else if (action === 'rename-to') {
+    finishRename(target.dataset.name);
+    return;
   } else if (action === 'clear-edit') {
     if (view.editContext && view.editContext.date === view.editDay) view.editDay = null;
     view.editContext = null;
@@ -10519,8 +10617,26 @@ for (const type of ['pointerup', 'pointercancel']) document.addEventListener(typ
 
 let hold = null;
 let held = false;
+let renameHeld = false;
 document.addEventListener('pointerdown', (event) => {
   held = false;
+  renameHeld = false;
+  // Holding a lift's name: the box opens with that name selected, so you just type the right one (or pick it below).
+  const nameButton = event.target.closest('.homePage .exName');
+  if (nameButton) {
+    const section = nameButton.closest('.session');
+    const date = section?.id.replace('session-', '');
+    const name = nameButton.dataset.name;
+    hold = { ...uiPoint(event), timer: setTimeout(() => {
+      hold = null;
+      if (!sessionFor(date)?.exercises.some((exercise) => exercise.name === name)) return;
+      buzz(15);
+      startRename(date, name);
+      held = true;
+      renameHeld = true;
+    }, 550) };
+    return;
+  }
   const section = event.target.closest('.homePage .session:not(.editing)');
   if (!section || event.target.closest('.dayLift, input, .dayActions, .swipeDel')) return;
   const date = section.id.replace('session-', '');
@@ -10542,6 +10658,13 @@ document.addEventListener('pointerdown', (event) => {
 for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => {
   if (hold) clearTimeout(hold.timer);
   hold = null;
+  // The phone only opens the keyboard from a touch: the finger lifting off the name is that touch.
+  if (renameHeld) {
+    renameHeld = false;
+    const draft = document.getElementById('draft');
+    draft?.focus();
+    draft?.setSelectionRange(0, draft.value.length);
+  }
 });
 document.addEventListener('pointermove', (event) => {
   const point = uiPoint(event);
@@ -10622,6 +10745,7 @@ document.addEventListener('click', (event) => {
 
 const closeTray = () => {
   if (!view.composer) return;
+  stopRename();
   view.composer = false;
   // Nothing typed: the next log goes to today again, not to the old day the box was pointed at.
   if (!view.draft.trim() && !view.editDay) view.composerDate = null;

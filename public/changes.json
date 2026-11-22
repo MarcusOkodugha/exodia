@@ -1,4 +1,11 @@
 {
+  "536": [
+    "Seated Overhead Press is its own lift, never folded into Overhead Press",
+    "Hold a lift's name to rename it: type a new one or pick it from the list",
+    "Saying \"that was seated\" renames the lift and keeps its sets",
+    "Searching lift names opens the panel a bit taller",
+    "No word suggestions above the keyboard in the box"
+  ],
   "535": [
     "The anatomy and Train together always load when you open Exodia, even on a weak connection"
   ],

@@ -2234,3 +2234,9 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .fxFailSaid { font-size: 15px; line-height: 21px; color: var(--text); }
 .fxFailHeard { display: block; font-size: 13px; line-height: 18px; color: var(--text2); }
 .fxFailDid { font-size: 13px; line-height: 18px; color: var(--clayText); }
+
+/* Searching a lift's name (typing in the box, or renaming one you held): the panel opens taller, so more lifts show
+   while you type. The keyboard's room still caps it. */
+.sheet.nameMode { max-height: min(var(--sheet-room, 70vh), 480px) !important; }
+/* Holding a lift's name renames it: no text selection or iPhone callout while you hold. */
+.exName { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
