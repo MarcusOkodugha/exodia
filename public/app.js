@@ -13,7 +13,38 @@ const LIBRARY = [
   { name: 'Incline Dumbbell Press', piece: 'push', heavy: true, aliases: ['incline db', 'incline dumbbell', 'incline dumbbell press'] },
   { name: 'Dumbbell Bench Press', piece: 'push', heavy: true, aliases: ['db bench', 'dumbbell bench', 'dumbbell press', 'dumbbell chest press'] },
   { name: 'Overhead Press', piece: 'push', heavy: true, aliases: ['ohp', 'overhead press', 'press', 'military press'] },
-  // Seated is another lift than standing (Marcus, 22 Nov): never folded into Overhead Press.
+  // Variants are their own lifts, never folded into the plain one (seated is not standing, Marcus 22 Nov). Their
+  // aliases also let sharpenNames put back a variant the AI shortened ("seated leg curl" logged as Leg Curl).
+  { name: 'Seated Dumbbell Press', piece: 'push', heavy: true, aliases: ['seated dumbbell press', 'seated db press', 'seated dumbbell shoulder press', 'seated dumbbell overhead press'] },
+  { name: 'Dumbbell Shoulder Press', piece: 'push', heavy: true, aliases: ['dumbbell shoulder press', 'db shoulder press', 'dumbbell overhead press', 'db overhead press', 'standing dumbbell press'] },
+  { name: 'Machine Shoulder Press', piece: 'push', heavy: false, aliases: ['machine shoulder press', 'shoulder press machine', 'machine overhead press'] },
+  { name: 'Smith Machine Bench Press', piece: 'push', heavy: true, aliases: ['smith bench', 'smith machine bench', 'smith machine bench press', 'smith bench press'] },
+  { name: 'Decline Bench Press', piece: 'push', heavy: true, aliases: ['decline bench', 'decline bench press', 'decline press'] },
+  { name: 'Machine Chest Press', piece: 'push', heavy: false, aliases: ['machine chest press', 'chest press machine', 'chest press', 'seated chest press'] },
+  { name: 'Pause Squat', piece: 'legs', heavy: true, aliases: ['pause squat', 'paused squat', 'pause squats', 'paused squats'] },
+  { name: 'Box Squat', piece: 'legs', heavy: true, aliases: ['box squat', 'box squats'] },
+  { name: 'Safety Bar Squat', piece: 'legs', heavy: true, aliases: ['safety bar squat', 'ssb squat', 'ssb', 'safety squat bar squat'] },
+  { name: 'Smith Machine Squat', piece: 'legs', heavy: false, aliases: ['smith squat', 'smith machine squat'] },
+  { name: 'Pause Deadlift', piece: 'pull', heavy: false, aliases: ['pause deadlift', 'paused deadlift'] },
+  { name: 'Deficit Deadlift', piece: 'pull', heavy: false, aliases: ['deficit deadlift', 'deficit deadlifts', 'deficit dl'] },
+  { name: 'Trap Bar Deadlift', piece: 'pull', heavy: false, aliases: ['trap bar deadlift', 'trap bar', 'hex bar deadlift', 'hex bar'] },
+  { name: 'Rack Pull', piece: 'pull', heavy: false, aliases: ['rack pull', 'rack pulls', 'block pull', 'block pulls'] },
+  { name: 'Pendlay Row', piece: 'pull', heavy: false, aliases: ['pendlay row', 'pendlay rows'] },
+  { name: 'Dumbbell Row', piece: 'pull', heavy: false, aliases: ['dumbbell row', 'db row', 'one arm dumbbell row', 'single arm dumbbell row', 'dumbbell rows'] },
+  { name: 'Seated Cable Row', piece: 'pull', heavy: false, aliases: ['seated cable row', 'cable row', 'seated row', 'seated cable rows'] },
+  { name: 'T-Bar Row', piece: 'pull', heavy: false, aliases: ['t-bar row', 't bar row', 'tbar row', 't-bar', 't bar'] },
+  { name: 'Close-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['close grip lat pulldown', 'close-grip lat pulldown', 'close grip pulldown'] },
+  { name: 'Reverse-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['reverse grip lat pulldown', 'reverse-grip lat pulldown', 'underhand pulldown', 'reverse grip pulldown'] },
+  { name: 'Seated Leg Curl', piece: 'legs', heavy: false, aliases: ['seated leg curl', 'seated leg curls', 'seated hamstring curl'] },
+  { name: 'Lying Leg Curl', piece: 'legs', heavy: false, aliases: ['lying leg curl', 'lying leg curls', 'lying hamstring curl'] },
+  { name: 'Seated Calf Raise', piece: 'legs', heavy: false, aliases: ['seated calf raise', 'seated calf raises', 'seated calves'] },
+  { name: 'Incline Dumbbell Curl', piece: 'arms', heavy: false, aliases: ['incline dumbbell curl', 'incline curl', 'incline db curl', 'incline curls'] },
+  { name: 'Preacher Curl', piece: 'arms', heavy: false, aliases: ['preacher curl', 'preacher curls'] },
+  { name: 'EZ Curl', piece: 'arms', heavy: false, aliases: ['ez curl', 'ez bar curl', 'ez-bar curl', 'ez curls'] },
+  { name: 'Cable Curl', piece: 'arms', heavy: false, aliases: ['cable curl', 'cable curls', 'cable bicep curl'] },
+  { name: 'Rope Pushdown', piece: 'arms', heavy: false, aliases: ['rope pushdown', 'rope pushdowns', 'rope push down', 'rope triceps pushdown'] },
+  { name: 'Cable Lateral Raise', piece: null, heavy: false, aliases: ['cable lateral raise', 'cable lateral raises', 'cable laterals', 'cable lateral'] },
+  { name: 'Machine Lateral Raise', piece: null, heavy: false, aliases: ['machine lateral raise', 'machine lateral raises', 'machine laterals'] },
   { name: 'Seated Overhead Press', piece: 'push', heavy: true, aliases: ['seated overhead press', 'seated ohp', 'seated press', 'seated barbell press', 'seated military press', 'seated barbell overhead press', 'seated shoulder press'] },
   { name: 'Dips', piece: 'push', heavy: false, aliases: ['dips', 'dip', 'bar dip', 'bar dips'] },
   { name: 'Pause Bench Press', piece: 'push', heavy: true, aliases: ['pause bench', 'pause bench press', 'paused bench'] },
@@ -1092,7 +1123,7 @@ const renderExercise = (session, exercise, exerciseIndex) => {
   }).join('');
   const landing = view.fresh && view.fresh.date === session.date && view.fresh.names.has(exercise.name);
   return `<div class="exercise${landing ? ' landing' : ''}${glowing(session.date, exercise.name) ? ' glow' : ''}">
-    <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
+    <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<button class="exName exNameEdit" data-action="rename-lift" data-date="${session.date}" data-name="${esc(exercise.name)}" aria-label="Rename ${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span></button>` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
     ${rows}
     ${editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}">Add set</button>` : ''}
   </div>`;
@@ -6558,7 +6589,8 @@ const render = () => {
 };
 
 const startRename = (date, name) => {
-  view.renaming = { date, name };
+  // Renaming from an edited day goes back to editing that day afterwards.
+  view.renaming = { date, name, editContext: view.editContext || null };
   view.fixing = null;
   view.replyTo = null;
   view.editContext = null;
@@ -6573,8 +6605,13 @@ const startRename = (date, name) => {
 };
 const stopRename = () => {
   if (!view.renaming) return;
+  const { editContext } = view.renaming;
   view.renaming = null;
   view.draft = '';
+  if (editContext && view.editDay === editContext.date) {
+    const session = sessionFor(editContext.date);
+    view.editContext = session ? { ...editContext, names: session.exercises.map((exercise) => exercise.name) } : null;
+  }
 };
 const finishRename = (to) => {
   const { date, name } = view.renaming || {};
@@ -6587,6 +6624,16 @@ const finishRename = (to) => {
   }
   changeWithUndo(`${name} is now ${target}`, () => renameExercise(date, name, target), `Rename ${name} to ${target}`);
   save();
+  if (view.editContext?.date === date) view.editContext.names = (sessionFor(date)?.exercises || []).map((exercise) => exercise.name);
+  if (view.editContext) {
+    // Still editing that day: the box stays pointed at it, closed, with the Editing chip.
+    view.composer = false;
+    view.draft = '';
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    glowFor([{ date, name: target }]);
+    render();
+    return;
+  }
   closeComposer();
   if (!desktopQuery.matches) document.activeElement?.blur();
   glowFor([{ date, name: target }]);
@@ -6615,7 +6662,7 @@ const renamePicks = () => {
   return `${list.map(button).join('')}${custom}`;
 };
 const closeComposer = () => {
-  view.renaming = null;
+  stopRename();
   view.composer = false;
   view.composerDate = null;
   view.dayPicked = false;
@@ -7117,7 +7164,8 @@ const describeAdd = (result, day) => result.cardioTotal && !result.exercises?.le
 // one the AI returned ("Incline Bench Press", whose only word in the note is "incline"), use the one you spelled out.
 // A note that names both ("incline bench 80, incline dumbbell 30") keeps both.
 const sharpenNames = (result, words) => {
-  const said = ` ${String(words || '').toLowerCase().replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ')} `;
+  // Speech-to-text hears "seated" as cedar, seeded, sated or "seat it" before a lift.
+  const said = ` ${String(words || '').toLowerCase().replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ')} `.replace(/ (?:cedars?|seeded|sated|seat it|seed it) (?=(?:overhead|ohp|press|military|barbell|dumbbell|db|shoulder|leg|calf|cable|row|chest|machine) )/g, ' seated ');
   const spelled = LIBRARY.flatMap((entry) => [entry.name.toLowerCase(), ...entry.aliases].filter((alias) => said.includes(` ${alias} `)).map((alias) => ({ entry, alias })));
   const sharpen = (raw) => {
     const name = findExerciseName(raw) || raw;
@@ -9723,6 +9771,9 @@ document.addEventListener('click', (event) => {
     view.toast = null;
   } else if (action === 'clear-day') {
     view.composerDate = todayIso();
+  } else if (action === 'rename-lift') {
+    startRename(target.dataset.date, target.dataset.name);
+    return;
   } else if (action === 'clear-rename') {
     stopRename();
     closeComposer();

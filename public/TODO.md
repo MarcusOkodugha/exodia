@@ -113,6 +113,7 @@ Three big pieces Marcus wants done properly when the time comes. Don't start one
 
 ## Done (recent)
 
+- Edit mode: tap a lift's name to rename it; about 30 lift variants kept as their own lifts (seated, lying, pause, box, deficit, trap bar, rope, preacher…) and counted for Exodia arms/legs; "cedar" heard as seated (v537).
 - Seated Overhead Press is its own lift (AI list + app library; "that was seated" renames via the AI's new rename), hold a lift's name to rename it with search, taller name-search panel, no word suggestions on the box (v536). iOS's own arrows/Done bar above the keyboard can't be hidden from a web page.
 - Friend page (admin): messages that didn't go through in the last 7 days, with what was heard and the answer (v528). Benjamin's 18 Nov one was a voice note with no words in it.
 - Smoother 3D drag (no page redraws, layout reads or avatar shine during a drag) and Train together invite row shown from the start with a waiting Send invite (v527). Not checked in Safari: Playwright WebKit isn't installed on the Mac.

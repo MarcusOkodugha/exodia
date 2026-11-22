@@ -2240,3 +2240,5 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .sheet.nameMode { max-height: min(var(--sheet-room, 70vh), 480px) !important; }
 /* Holding a lift's name renames it: no text selection or iPhone callout while you hold. */
 .exName { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Editing a day: each lift's name is a field like the numbers (same underline); tap it to rename. */
+.exHead .exName.exNameEdit { box-shadow: inset 0 -1px 0 #D6D3C8; border-radius: 0; padding-right: 2px; }
