@@ -29,7 +29,7 @@ const past = Array.from({ length: 10 }, (_, index) => ({
   cardio: 0,
   exercises: [['Bench Press', 95], ['Squat', 130], ['Deadlift', 170]].map(([name, kg]) => ({ name, sets: sets(kg - index, 5, 3) }))
 }));
-const stateWith = (today = []) => JSON.stringify({ version: 1, deviceId: 'core-flows', name: 'Test', started: true, bests: {}, body: { kg: 90, sex: 'male' }, sessions: [...(today.length ? [{ date: iso(0), cardio: 0, exercises: today }] : []), ...past], log: [] });
+const stateWith = (today = [], log = []) => JSON.stringify({ version: 1, deviceId: 'core-flows', name: 'Test', started: true, bests: {}, body: { kg: 90, sex: 'male' }, sessions: [...(today.length ? [{ date: iso(0), cardio: 0, exercises: today }] : []), ...past], log });
 
 // Shapes as src/worker.js sends them.
 const BENCH = { exercises: [{ name: 'Bench Press', sets: sets(100, 5, 3) }], cardioMinutes: 0, engine: 'claude' };
@@ -115,6 +115,33 @@ const checks = [
     await press(setup, bench);
     await until(page, 'tapping Bench Press in Quick add did not add it to today', async () => (await todaySets(page, 'Bench Press')).length > 0);
   }],
+  // Marcus has asked for this many times and it was undone again and again (v352, v539, v540): + opens Quick add with
+  // the lifts filling the panel and only a peek of the log above, and it stays open while you tap lift after lift.
+  ['Plus: lifts fill the panel, the log only peeks; tapping lifts keeps it open and still', { log: Array.from({ length: 8 }, (_, index) => ({ at: Date.now() - (index + 1) * 3600000, said: `bench 100 for 5 note ${index}`, did: ['Added Bench Press 1 set to Today'] })) }, async (page, setup) => {
+    await press(setup, page.locator('[data-action="open-quick"]').first());
+    await until(page, 'Quick add panel did not open', () => page.locator('.dock .sheet .quickAdd').first().isVisible());
+    await page.waitForTimeout(1000);
+    const layout = () => page.evaluate(() => {
+      const body = document.querySelector('.dock .sheetBody');
+      const quick = body?.querySelector('.quickAdd');
+      if (!body || !quick) return null;
+      const box = body.getBoundingClientRect();
+      const shown = [...quick.querySelectorAll('.picks .pick')].filter((pick) => { const r = pick.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; }).length;
+      return { peek: Math.round(quick.getBoundingClientRect().top - box.top), shown, top: Math.round(quick.getBoundingClientRect().top) };
+    });
+    const first = await layout();
+    if (!first) throw new Fail('no Quick add inside the panel');
+    if (first.peek > 130) throw new Fail(`the log takes ${first.peek}px above Quick add; it should only peek (130px at most)`);
+    if (first.shown < 6) throw new Fail(`only ${first.shown} Quick add buttons fully in view; the lifts should fill the panel (6 or more)`);
+    for (const name of ['Squat', 'Deadlift']) {
+      await press(setup, page.locator(`.quickAdd [data-action="pick"][data-name="${name}"]`).first());
+      await until(page, `tapping ${name} did not add it to today`, async () => (await todaySets(page, name)).length > 0);
+      await page.waitForTimeout(300);
+      if (!(await page.locator('.dock .sheet:not(.leaving) .quickAdd').first().isVisible())) throw new Fail(`Quick add closed after tapping ${name}; it must stay open for the next lift`);
+      const now = await layout();
+      if (Math.abs(now.top - first.top) > 4) throw new Fail(`Quick add moved ${now.top - first.top}px after tapping ${name}; it must hold still`);
+    }
+  }],
   ['Import opens the file picker', {}, async (page, setup) => {
     await press(setup, page.locator('[data-action="open-quick"]').first());
     const pick = page.locator('.quickAdd [data-action="pick-file"]').first();
@@ -153,7 +180,7 @@ const runCheck = async (context, base, setup, [name, config, run]) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/api/**', api(options));
-  await page.addInitScript((saved) => localStorage.setItem('exodia.v1', saved), stateWith(config.today));
+  await page.addInitScript((saved) => localStorage.setItem('exodia.v1', saved), stateWith(config.today, config.log));
   try {
     const crashed = new Promise((resolve) => page.once('pageerror', resolve));
     await page.goto(`${base}/#/`);

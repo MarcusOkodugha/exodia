@@ -113,6 +113,7 @@ Three big pieces Marcus wants done properly when the time comes. Don't start one
 
 ## Done (recent)
 
+- Quick add stays open for several lifts, clay check on added ones, tap again to take off, holds still; locked by a core-flows check that reverts any push breaking it (v540).
 - Plus: Quick add fills the panel (about 60% of the screen), the log is a one-line peek above it; v537's variants moved under More exercises (v539).
 - Edit mode: tap a lift's name to rename it; about 30 lift variants kept as their own lifts (seated, lying, pause, box, deficit, trap bar, rope, preacher…) and counted for Exodia arms/legs; "cedar" heard as seated (v537).
 - Seated Overhead Press is its own lift (AI list + app library; "that was seated" renames via the AI's new rename), hold a lift's name to rename it with search, taller name-search panel, no word suggestions on the box (v536). iOS's own arrows/Done bar above the keyboard can't be hidden from a web page.

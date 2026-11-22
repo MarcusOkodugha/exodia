@@ -4487,9 +4487,25 @@ const fillButton = (name, date) => {
   const last = lastSetsFor(name, date);
   return `<div class="pick pickFill"><button class="pickMain" data-action="fill-name" data-name="${esc(name)}" aria-label="Write ${esc(name)} in the box"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></button><button class="plusDot pickAdd" data-action="pick" data-name="${esc(name)}" aria-label="Add ${esc(name)} to ${dayLabel(date)}">${ICONS.plus}</button></div>`;
 };
+// A lift already on that day shows a clay check instead of the plus, so you see what you've added while you keep
+// tapping (Quick add stays open, like StrengthLog's add exercise).
+// Quick add holds still while you tap lift after lift: the log above it grows with each one, so the panel scrolls by
+// exactly that much after the redraw.
+const holdQuickPlace = () => {
+  const top = document.querySelector('.dock .sheet .quickAdd')?.getBoundingClientRect().top;
+  if (top === undefined) return;
+  requestAnimationFrame(() => {
+    const quick = document.querySelector('.dock .sheet .quickAdd');
+    const body = quick?.closest('.sheetBody');
+    if (!body) return;
+    body.scrollTop += quick.getBoundingClientRect().top - top;
+    body.dataset.rest = String(body.scrollTop);
+  });
+};
 const pickButton = (name, date) => {
   const last = lastSetsFor(name, date);
-  return `<button class="pick" data-action="pick" data-name="${esc(name)}" aria-label="Add ${esc(name)} to ${dayLabel(date)}"><span style="flex:1;min-width:0"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></span><span class="plusDot" aria-hidden="true">${ICONS.plus}</span></button>`;
+  const on = Boolean(sessionFor(date)?.exercises.some((exercise) => exercise.name === name));
+  return `<button class="pick${on ? ' on' : ''}" data-action="pick" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${on ? `${esc(name)} is on ${dayLabel(date)}` : `Add ${esc(name)} to ${dayLabel(date)}`}"><span style="flex:1;min-width:0"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></span><span class="plusDot" aria-hidden="true">${on ? ICONS.check : ICONS.plus}</span></button>`;
 };
 const nameQuery = () => {
   const text = view.draft.trim();
@@ -4566,6 +4582,7 @@ const openChat = () => {
   // Every fresh open shows both again: the log and Quick add.
   if (!view.composer) view.quickHidden = false;
   if (!view.composer) SHEET_SMALL = 360;
+  if (!view.composer) view.addedNow = new Set();
   view.composer = true;
   if (!view.composerDate) view.composerDate = todayIso();
 };
@@ -9933,8 +9950,20 @@ document.addEventListener('click', (event) => {
     const name = action === 'create' ? titleCase(target.dataset.name) : target.dataset.name;
     const day = view.composerDate || todayIso();
     lastSwipe = Date.now(); // a double tap must not fall through to the day underneath once the panel closes
-    // Already on that day (a second tap, or coming back to it): nothing is added again, the page just goes to it.
-    if (sessionFor(day)?.exercises.some((exercise) => exercise.name === name)) {
+    // Added a moment ago in this same panel: a second tap takes it off again (Undo is on the toast either way).
+    const key = `${day}|${name}`;
+    const session = sessionFor(day);
+    if (view.addedNow?.has(key) && session?.exercises.some((exercise) => exercise.name === name)) {
+      buzz(8);
+      changeWithUndo(`Took ${name} off ${dayLabel(day)}`, () => { session.exercises = session.exercises.filter((exercise) => exercise.name !== name); }, `Remove ${name}`);
+      view.addedNow.delete(key);
+      save();
+      holdQuickPlace();
+      render();
+      return;
+    }
+    // Already on that day from before: nothing is added again, the page just goes to it.
+    if (session?.exercises.some((exercise) => exercise.name === name)) {
       closeComposer();
       glowFor([{ date: day, name }]);
       revealDay([day]);
@@ -9946,12 +9975,16 @@ document.addEventListener('click', (event) => {
     // usualStart stops below 90% of last time's top set, so when it returned a shorter ladder every set in it is a warm-up.
     const full = lastSetsFor(name, day), ladder = Boolean(last && full && last.length < full.length);
     changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? last.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup || ladder ? { warmup: true } : {}) })) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
-    closeComposer();
-    if (!last) view.focusSet = { date: day, name };
+    // Quick add stays open so you can tap the next lift; the lift lands on the day behind the panel.
+    buzz(8);
+    (view.addedNow ||= new Set()).add(`${day}|${name}`);
+    glowFor([{ date: day, name }]);
+    holdQuickPlace();
   } else if (action === 'pick-cardio') {
     const day = view.composerDate || todayIso();
     changeWithUndo(`Added movement 30 min to ${dayLabel(day)}`, () => addEntries({ exercises: [], cardioMinutes: 30 }, day), 'Add cardio');
-    closeComposer();
+    buzz(8);
+    holdQuickPlace();
   } else if (action === 'mic') {
     return view.listening ? send() : startListening();
   } else if (action === 'stop-mic') {
