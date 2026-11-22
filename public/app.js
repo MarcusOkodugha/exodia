@@ -13,39 +13,6 @@ const LIBRARY = [
   { name: 'Incline Dumbbell Press', piece: 'push', heavy: true, aliases: ['incline db', 'incline dumbbell', 'incline dumbbell press'] },
   { name: 'Dumbbell Bench Press', piece: 'push', heavy: true, aliases: ['db bench', 'dumbbell bench', 'dumbbell press', 'dumbbell chest press'] },
   { name: 'Overhead Press', piece: 'push', heavy: true, aliases: ['ohp', 'overhead press', 'press', 'military press'] },
-  // Variants are their own lifts, never folded into the plain one (seated is not standing, Marcus 22 Nov). Their
-  // aliases also let sharpenNames put back a variant the AI shortened ("seated leg curl" logged as Leg Curl).
-  { name: 'Seated Dumbbell Press', piece: 'push', heavy: true, aliases: ['seated dumbbell press', 'seated db press', 'seated dumbbell shoulder press', 'seated dumbbell overhead press'] },
-  { name: 'Dumbbell Shoulder Press', piece: 'push', heavy: true, aliases: ['dumbbell shoulder press', 'db shoulder press', 'dumbbell overhead press', 'db overhead press', 'standing dumbbell press'] },
-  { name: 'Machine Shoulder Press', piece: 'push', heavy: false, aliases: ['machine shoulder press', 'shoulder press machine', 'machine overhead press'] },
-  { name: 'Smith Machine Bench Press', piece: 'push', heavy: true, aliases: ['smith bench', 'smith machine bench', 'smith machine bench press', 'smith bench press'] },
-  { name: 'Decline Bench Press', piece: 'push', heavy: true, aliases: ['decline bench', 'decline bench press', 'decline press'] },
-  { name: 'Machine Chest Press', piece: 'push', heavy: false, aliases: ['machine chest press', 'chest press machine', 'chest press', 'seated chest press'] },
-  { name: 'Pause Squat', piece: 'legs', heavy: true, aliases: ['pause squat', 'paused squat', 'pause squats', 'paused squats'] },
-  { name: 'Box Squat', piece: 'legs', heavy: true, aliases: ['box squat', 'box squats'] },
-  { name: 'Safety Bar Squat', piece: 'legs', heavy: true, aliases: ['safety bar squat', 'ssb squat', 'ssb', 'safety squat bar squat'] },
-  { name: 'Smith Machine Squat', piece: 'legs', heavy: false, aliases: ['smith squat', 'smith machine squat'] },
-  { name: 'Pause Deadlift', piece: 'pull', heavy: false, aliases: ['pause deadlift', 'paused deadlift'] },
-  { name: 'Deficit Deadlift', piece: 'pull', heavy: false, aliases: ['deficit deadlift', 'deficit deadlifts', 'deficit dl'] },
-  { name: 'Trap Bar Deadlift', piece: 'pull', heavy: false, aliases: ['trap bar deadlift', 'trap bar', 'hex bar deadlift', 'hex bar'] },
-  { name: 'Rack Pull', piece: 'pull', heavy: false, aliases: ['rack pull', 'rack pulls', 'block pull', 'block pulls'] },
-  { name: 'Pendlay Row', piece: 'pull', heavy: false, aliases: ['pendlay row', 'pendlay rows'] },
-  { name: 'Dumbbell Row', piece: 'pull', heavy: false, aliases: ['dumbbell row', 'db row', 'one arm dumbbell row', 'single arm dumbbell row', 'dumbbell rows'] },
-  { name: 'Seated Cable Row', piece: 'pull', heavy: false, aliases: ['seated cable row', 'cable row', 'seated row', 'seated cable rows'] },
-  { name: 'T-Bar Row', piece: 'pull', heavy: false, aliases: ['t-bar row', 't bar row', 'tbar row', 't-bar', 't bar'] },
-  { name: 'Close-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['close grip lat pulldown', 'close-grip lat pulldown', 'close grip pulldown'] },
-  { name: 'Reverse-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['reverse grip lat pulldown', 'reverse-grip lat pulldown', 'underhand pulldown', 'reverse grip pulldown'] },
-  { name: 'Seated Leg Curl', piece: 'legs', heavy: false, aliases: ['seated leg curl', 'seated leg curls', 'seated hamstring curl'] },
-  { name: 'Lying Leg Curl', piece: 'legs', heavy: false, aliases: ['lying leg curl', 'lying leg curls', 'lying hamstring curl'] },
-  { name: 'Seated Calf Raise', piece: 'legs', heavy: false, aliases: ['seated calf raise', 'seated calf raises', 'seated calves'] },
-  { name: 'Incline Dumbbell Curl', piece: 'arms', heavy: false, aliases: ['incline dumbbell curl', 'incline curl', 'incline db curl', 'incline curls'] },
-  { name: 'Preacher Curl', piece: 'arms', heavy: false, aliases: ['preacher curl', 'preacher curls'] },
-  { name: 'EZ Curl', piece: 'arms', heavy: false, aliases: ['ez curl', 'ez bar curl', 'ez-bar curl', 'ez curls'] },
-  { name: 'Cable Curl', piece: 'arms', heavy: false, aliases: ['cable curl', 'cable curls', 'cable bicep curl'] },
-  { name: 'Rope Pushdown', piece: 'arms', heavy: false, aliases: ['rope pushdown', 'rope pushdowns', 'rope push down', 'rope triceps pushdown'] },
-  { name: 'Cable Lateral Raise', piece: null, heavy: false, aliases: ['cable lateral raise', 'cable lateral raises', 'cable laterals', 'cable lateral'] },
-  { name: 'Machine Lateral Raise', piece: null, heavy: false, aliases: ['machine lateral raise', 'machine lateral raises', 'machine laterals'] },
-  { name: 'Seated Overhead Press', piece: 'push', heavy: true, aliases: ['seated overhead press', 'seated ohp', 'seated press', 'seated barbell press', 'seated military press', 'seated barbell overhead press', 'seated shoulder press'] },
   { name: 'Dips', piece: 'push', heavy: false, aliases: ['dips', 'dip', 'bar dip', 'bar dips'] },
   { name: 'Pause Bench Press', piece: 'push', heavy: true, aliases: ['pause bench', 'pause bench press', 'paused bench'] },
   { name: 'Close-Grip Bench Press', piece: 'push', heavy: true, aliases: ['close grip', 'close grip bench', 'close-grip bench', 'closegrip'] },
@@ -78,7 +45,40 @@ const LIBRARY = [
   { name: 'Overhead Triceps Extension', piece: 'arms', heavy: false, aliases: ['triceps extension', 'overhead extension'] },
   { name: 'Lateral Raise', piece: null, heavy: false, aliases: ['lateral', 'laterals', 'lateral raise', 'lateral raises', 'side raise', 'dumbbell lateral raise'] },
   { name: 'Cable Fly', piece: null, heavy: false, aliases: ['fly', 'flys', 'flies', 'cable fly', 'cable flys', 'cable flies', 'cable crossover'] },
-  { name: 'Face Pull', piece: null, heavy: false, aliases: ['face pull', 'face pulls'] }
+  { name: 'Face Pull', piece: null, heavy: false, aliases: ['face pull', 'face pulls'] },
+  // Variants are their own lifts, never folded into the plain one (seated is not standing, Marcus 22 Nov). Their
+  // aliases also let sharpenNames put back a variant the AI shortened ("seated leg curl" logged as Leg Curl).
+  { name: 'Seated Dumbbell Press', piece: 'push', heavy: true, aliases: ['seated dumbbell press', 'seated db press', 'seated dumbbell shoulder press', 'seated dumbbell overhead press'] },
+  { name: 'Dumbbell Shoulder Press', piece: 'push', heavy: true, aliases: ['dumbbell shoulder press', 'db shoulder press', 'dumbbell overhead press', 'db overhead press', 'standing dumbbell press'] },
+  { name: 'Machine Shoulder Press', piece: 'push', heavy: false, aliases: ['machine shoulder press', 'shoulder press machine', 'machine overhead press'] },
+  { name: 'Smith Machine Bench Press', piece: 'push', heavy: true, aliases: ['smith bench', 'smith machine bench', 'smith machine bench press', 'smith bench press'] },
+  { name: 'Decline Bench Press', piece: 'push', heavy: true, aliases: ['decline bench', 'decline bench press', 'decline press'] },
+  { name: 'Machine Chest Press', piece: 'push', heavy: false, aliases: ['machine chest press', 'chest press machine', 'chest press', 'seated chest press'] },
+  { name: 'Pause Squat', piece: 'legs', heavy: true, aliases: ['pause squat', 'paused squat', 'pause squats', 'paused squats'] },
+  { name: 'Box Squat', piece: 'legs', heavy: true, aliases: ['box squat', 'box squats'] },
+  { name: 'Safety Bar Squat', piece: 'legs', heavy: true, aliases: ['safety bar squat', 'ssb squat', 'ssb', 'safety squat bar squat'] },
+  { name: 'Smith Machine Squat', piece: 'legs', heavy: false, aliases: ['smith squat', 'smith machine squat'] },
+  { name: 'Pause Deadlift', piece: 'pull', heavy: false, aliases: ['pause deadlift', 'paused deadlift'] },
+  { name: 'Deficit Deadlift', piece: 'pull', heavy: false, aliases: ['deficit deadlift', 'deficit deadlifts', 'deficit dl'] },
+  { name: 'Trap Bar Deadlift', piece: 'pull', heavy: false, aliases: ['trap bar deadlift', 'trap bar', 'hex bar deadlift', 'hex bar'] },
+  { name: 'Rack Pull', piece: 'pull', heavy: false, aliases: ['rack pull', 'rack pulls', 'block pull', 'block pulls'] },
+  { name: 'Pendlay Row', piece: 'pull', heavy: false, aliases: ['pendlay row', 'pendlay rows'] },
+  { name: 'Dumbbell Row', piece: 'pull', heavy: false, aliases: ['dumbbell row', 'db row', 'one arm dumbbell row', 'single arm dumbbell row', 'dumbbell rows'] },
+  { name: 'Seated Cable Row', piece: 'pull', heavy: false, aliases: ['seated cable row', 'cable row', 'seated row', 'seated cable rows'] },
+  { name: 'T-Bar Row', piece: 'pull', heavy: false, aliases: ['t-bar row', 't bar row', 'tbar row', 't-bar', 't bar'] },
+  { name: 'Close-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['close grip lat pulldown', 'close-grip lat pulldown', 'close grip pulldown'] },
+  { name: 'Reverse-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['reverse grip lat pulldown', 'reverse-grip lat pulldown', 'underhand pulldown', 'reverse grip pulldown'] },
+  { name: 'Seated Leg Curl', piece: 'legs', heavy: false, aliases: ['seated leg curl', 'seated leg curls', 'seated hamstring curl'] },
+  { name: 'Lying Leg Curl', piece: 'legs', heavy: false, aliases: ['lying leg curl', 'lying leg curls', 'lying hamstring curl'] },
+  { name: 'Seated Calf Raise', piece: 'legs', heavy: false, aliases: ['seated calf raise', 'seated calf raises', 'seated calves'] },
+  { name: 'Incline Dumbbell Curl', piece: 'arms', heavy: false, aliases: ['incline dumbbell curl', 'incline curl', 'incline db curl', 'incline curls'] },
+  { name: 'Preacher Curl', piece: 'arms', heavy: false, aliases: ['preacher curl', 'preacher curls'] },
+  { name: 'EZ Curl', piece: 'arms', heavy: false, aliases: ['ez curl', 'ez bar curl', 'ez-bar curl', 'ez curls'] },
+  { name: 'Cable Curl', piece: 'arms', heavy: false, aliases: ['cable curl', 'cable curls', 'cable bicep curl'] },
+  { name: 'Rope Pushdown', piece: 'arms', heavy: false, aliases: ['rope pushdown', 'rope pushdowns', 'rope push down', 'rope triceps pushdown'] },
+  { name: 'Cable Lateral Raise', piece: null, heavy: false, aliases: ['cable lateral raise', 'cable lateral raises', 'cable laterals', 'cable lateral'] },
+  { name: 'Machine Lateral Raise', piece: null, heavy: false, aliases: ['machine lateral raise', 'machine lateral raises', 'machine laterals'] },
+  { name: 'Seated Overhead Press', piece: 'push', heavy: true, aliases: ['seated overhead press', 'seated ohp', 'seated press', 'seated barbell press', 'seated military press', 'seated barbell overhead press', 'seated shoulder press'] }
 ];
 
 const PIECES = [
@@ -4605,7 +4605,9 @@ const restingScroll = (body) => {
   if (!hint) return body.querySelector('.quickAdd') ? 0 : body.scrollHeight;
   const end = quickEnd(body);
   if (!end) return Math.max(0, hint.offsetTop - body.offsetTop - Math.round(Math.max(body.clientHeight * 0.35, body.clientHeight - 150)));
-  return Math.max(0, Math.min(Math.round(end - body.clientHeight), Math.round(inBody(body, hint, 'top') - CHAT_PEEK)));
+  // Quick add gets the panel: only a peek of your log (its last line) sits above it; scroll up for the rest
+  // (Marcus, 23 Nov: like StrengthLog's add exercise, the lifts are what you see).
+  return Math.max(0, Math.min(body.scrollHeight - body.clientHeight, Math.round(inBody(body, hint, 'top') - CHAT_PEEK)));
 };
 const fitQuick = (body) => {
   const hint = body.querySelector('.logHint');
@@ -9909,7 +9911,8 @@ document.addEventListener('click', (event) => {
   } else if (action === 'open-quick') {
     // Opens calm, like tapping the box: the latest message, then Import and the first lifts; the arrow shows them all.
     openChat();
-    view.sheetH = SHEET_SMALL;
+    // Tall enough for most of Quick add at once; the log is a short peek above it.
+    view.sheetH = Math.max(SHEET_SMALL, Math.round(Math.min(preferredSheet(), window.innerHeight * 0.6)));
     view.showQuick = true;
     view.quickHidden = false;
     if (!desktopQuery.matches) document.activeElement?.blur();
