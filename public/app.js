@@ -2258,6 +2258,7 @@ const muscleWhy = (key) => {
   const setLine = (part) => {
     const { best } = part.result;
     const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
+    if (part.lift.key === 'sit-ups' && best.weighted) return `${best.set.bodyweight ? 'Bodyweight' : `${kg} kg`} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
     if (part.lift.reps) return best.weighted ? `+${kg} kg × ${reps}` : `${reps} reps in one set`;
     return `${kg} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
   };
@@ -2271,7 +2272,10 @@ const muscleWhy = (key) => {
   const age = ageFactor(body.age);
   const mark = marks?.[Math.min(5, next) - 1];
   const lower = nameOf(main).toLowerCase();
-  const needs = !mark ? '' : main.lift.reps
+  const atBody = (target) => { const kg = Number(body.kg) || 0; for (let reps = 1; reps <= 60; reps += 1) if (estimate(kg, reps) >= target) return reps; return 0; };
+  const needs = !mark ? '' : main.lift.key === 'sit-ups' && main.result.weighted
+    ? `${lower} ${Math.ceil(mark)} kg est. 1RM${main.result.best?.set?.bodyweight && atBody(mark) ? `, about ${atBody(mark)} in one set at your bodyweight` : ''}`
+    : main.lift.reps
     ? (main.result.weighted ? `${lower} with +${Math.ceil(mark)} kg` : `${Math.ceil(mark)} ${lower.endsWith('s') ? lower : `${lower}s`} in one set`)
     : `${lower} ${Math.round(mark / age)} kg 1RM, about ${Math.ceil(weightFor(mark / age, 5) / 2.5) * 2.5} × 5`;
   const who = `At ${round(Number(body.kg))} kg bodyweight, ${body.sex}${Number(body.age) ? `, ${Math.round(Number(body.age))}` : ''}.`;
@@ -3699,7 +3703,9 @@ const STANDARDS = {
 // Only for the anatomy's Strength view: abs and calves have no web lift, so they take these.
 const MUSCLE_ONLY_LIFTS = () => [
   { label: 'Calf raise', key: 'machine-calf-raise', names: ['calf raise', 'calf raises', 'calves', 'machine calf raise', 'standing calf raise', 'seated calf raise'] },
-  { label: 'Sit-up', key: 'sit-ups', addedKey: 'cable-crunch', reps: true, names: ['sit-up', 'sit-ups', 'sit up', 'sit ups', 'situp', 'situps', 'weighted sit-up', 'decline sit-up', 'crunch', 'crunches', 'cable crunch', 'machine crunch', 'ab crunch', 'ab crunch machine', 'crunch machine', 'ab machine'] },
+  // Any sit-up or crunch counts (Lying Vertical Sit-Up, GHD Sit-Up…). Hard ones, where you lift your whole body against
+  // gravity (vertical, inverted, hanging, GHD), carry your bodyweight as their load, so they score as a weighted set.
+  { label: 'Sit-up', key: 'sit-ups', addedKey: 'cable-crunch', reps: true, match: /\bsit ?ups?\b|\bsitups?\b|\bcrunch(es)?\b/, names: ['sit-up', 'sit-ups', 'sit up', 'sit ups', 'situp', 'situps', 'weighted sit-up', 'decline sit-up', 'crunch', 'crunches', 'cable crunch', 'machine crunch', 'ab crunch', 'ab crunch machine', 'crunch machine', 'ab machine'] },
 ];
 const OTHER_LIFTS = Object.entries({ 'Sumo Deadlift': 'sumo-deadlift', 'Front Squat': 'front-squat', 'Romanian Deadlift': 'romanian-deadlift', 'Hip Thrust': 'hip-thrust', 'Hip Abduction Machine': 'hip-abduction', 'Leg Press': 'sled-leg-press', 'Leg Extension': 'leg-extension', 'Leg Curl': 'seated-leg-curl', 'Lat Pulldown': 'lat-pulldown', 'Dumbbell Bench Press': 'dumbbell-bench-press', 'Incline Dumbbell Press': 'incline-dumbbell-bench-press', 'Barbell Curl': 'barbell-curl', 'Dumbbell Curl': 'dumbbell-curl', 'Hammer Curl': 'hammer-curl', 'Triceps Pushdown': 'tricep-pushdown', 'Hack Squat': 'hack-squat', 'Close-Grip Bench Press': 'close-grip-bench-press', 'Lateral Raise': 'dumbbell-lateral-raise', 'Calf Raise': 'machine-calf-raise', 'Skull Crusher': 'lying-tricep-extension', 'Split Squat': 'bulgarian-split-squat', 'Stiff-Legged Deadlift': 'stiff-leg-deadlift', 'Pause Bench Press': 'paused-bench-press', 'Face Pull': 'face-pull', 'Cable Fly': 'cable-fly', 'Overhead Triceps Extension': 'dumbbell-tricep-extension' })
   .map(([label, key]) => ({ label, key, names: [label.toLowerCase(), ...(libraryEntry(label)?.aliases || []), ...Object.keys(RENAMED).filter((old) => RENAMED[old] === label).map((old) => old.toLowerCase())] }));
@@ -3728,6 +3734,7 @@ const WEB_LIFTS = [
   { label: 'Row', key: 'bent-over-row', names: ['barbell row', 'bent over row', 'barbell bent over row', 'bent over barbell row', 'pendlay row'] },
   { label: 'Deadlift', key: 'deadlift', names: ['deadlift', 'deadlifts', 'conventional deadlift', 'barbell deadlift'] }
 ];
+const HARD_SIT_UP = /vertical|inverted|inversion|upside|hanging|\bghd\b|glute ham|roman chair|gravity boot/;
 const liftName = (name) => String(name || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
 // 0 … 5 where 1 is Beginner and 5 Elite; past Elite it keeps going by the Advanced→Elite step.
 const levelScore = (value, marks) => {
@@ -3769,17 +3776,26 @@ const liftStrength = (lift, body) => {
     for (const exercise of session.exercises) {
       const named = exercise.name.toLowerCase();
       const names = lift.normal || (lift.normal = lift.names.map(liftName));
-      if (!names.includes(liftName(named)) && !names.includes(liftName(MAIN_LIFT[named]))) continue;
+      if (!names.includes(liftName(named)) && !names.includes(liftName(MAIN_LIFT[named])) && !lift.match?.test(liftName(named))) continue;
+      const bodyLoad = lift.key === 'sit-ups' && HARD_SIT_UP.test(liftName(named));
       for (const set of validSets(exercise)) {
         if (set.warmup) continue;
         const [kg, reps] = [Number(set.kg) || 0, Number(set.reps)];
         const recent = session.date >= since;
         if (lift.reps) {
-          if (reps > 0) {
+          if (reps > 0 && !bodyLoad) {
             top.reps = better(top.reps, reps, kg, set, session.date, exercise.name);
             if (recent) top.recentReps = better(top.recentReps, reps, kg, set, session.date, exercise.name);
           }
-          if (kg > 0) {
+          if (lift.key === 'sit-ups' && (kg > 0 || (bodyLoad && reps > 0))) {
+            // Abs with a load are scored like Strength Level's Cable Crunch table: an estimated one-rep max, so
+            // 10 vertical sit-ups at 90 kg bodyweight count as about 120 kg, not 90.
+            const load = kg > 0 ? kg : Number(body.kg) || 0;
+            const counted = bodyLoad && !(kg > 0) ? { ...set, kg: load, bodyweight: true } : set;
+            const one = Math.round(estimate(load, reps > 0 ? reps : 1) * 10) / 10;
+            top.added = better(top.added, one, reps, counted, session.date, exercise.name);
+            if (recent) top.recentAdded = better(top.recentAdded, one, reps, counted, session.date, exercise.name);
+          } else if (kg > 0) {
             top.added = better(top.added, kg, reps, set, session.date, exercise.name);
             if (recent) top.recentAdded = better(top.recentAdded, kg, reps, set, session.date, exercise.name);
           }
