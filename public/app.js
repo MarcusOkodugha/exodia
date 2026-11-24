@@ -4759,6 +4759,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
   ${view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm import"><p>${esc(importConfirmText())}</p>${view.importConfirm.unclear ? `<p class="confirmNote">${esc(view.importConfirm.unclear)}</p>` : ''}<div class="confirmRow"><button class="textBtn" data-action="import-no">Cancel</button><button class="confirmYes" data-action="import-yes">Add it</button></div></div>` : ''}
+  ${view.variantAsk?.length && !view.confirm && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Variant"><p>You said <b>${esc(view.variantAsk[0].variant)}</b>. Add it as its own variant, or log it as ${esc(view.variantAsk[0].name)}?</p><div class="confirmRow pair"><button class="confirmNo" data-action="variant-no">Log as ${esc(view.variantAsk[0].name)}</button><button class="confirmYes" data-action="variant-yes">Add variant</button></div></div>` : ''}
   ${view.askGuess && askedOpen() && !view.confirm ? `<div class="confirm askGuess" role="alertdialog" aria-label="Did you mean"><p>Did you mean <b>${esc(view.askGuess)}</b>?</p><div class="confirmRow"><button class="textBtn" data-action="guess-no">No, I'll fill it in</button><button class="confirmYes" data-action="guess-yes">Yes, log it</button></div></div>` : ''}
   ${view.confirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm removal"><p>Remove ${esc(view.confirm.text)}?</p><div class="confirmRow"><button class="textBtn" data-action="confirm-no">Cancel</button><button class="confirmYes" data-action="confirm-yes">Yes, remove</button></div></div>` : ''}
   ${view.status ? `<p class="dockStatus${askedOpen() && view.status === view.asked.question ? ' asking' : ''}" role="status">${esc(view.status)}</p>` : ''}${view.route === 'admin' && view.isAdmin ? `<p class="dockStatus" role="status">${adminDockLine()}</p>` : ''}
@@ -7223,6 +7224,22 @@ const applyResult = (result, date, said, heard = '') => {
     if (!result.date) result.date = result.replace[0].date;
     result.replace = [];
   }
+  // A variant you said ("situps upside down") that the AI logged as the plain lift: Exodia asks once whether to add
+  // it as its own lift or log it as the plain one. A variant already in your log goes straight in under its own name;
+  // one you chose to log plain is never asked about again.
+  const variants = [];
+  for (const exercise of result.exercises || []) {
+    const variant = String(exercise.variant || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    delete exercise.variant;
+    if (!variant || liftName(variant) === liftName(exercise.name)) continue;
+    const own = findExerciseName(variant);
+    if (own) {
+      exercise.name = own;
+      continue;
+    }
+    if ((state.variantNo || []).includes(liftName(variant))) continue;
+    variants.push({ date: result.date || date, name: strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name)), variant, sets: exercise.sets.length });
+  }
   const before = JSON.stringify(state.sessions);
   // Sets logged with unknown reps (the "?" sets) are completed by the answer, not kept beside it.
   for (const exercise of result.exercises || []) {
@@ -7280,6 +7297,33 @@ const applyResult = (result, date, said, heard = '') => {
     ...(result.move || []).map((target) => ({ date: target.to, name: target.exercise ? findExerciseName(target.exercise) || titleCase(target.exercise) : null }))
   ], before);
   addLog(said, did, { heard: heard.slice(0, 2000), raw: JSON.stringify(result).slice(0, 1500), ...(result.engine ? { by: result.engine } : {}) });
+  if (variants.length) view.variantAsk = [...(view.variantAsk || []), ...variants];
+};
+// "Add variant": the sets just logged move from the plain lift to the variant (earlier sets of the plain lift that
+// day stay). "Log as Sit-Up": they stay, and that variant isn't asked about again.
+const answerVariant = (yes) => {
+  const [ask, ...rest] = view.variantAsk || [];
+  view.variantAsk = rest.length ? rest : null;
+  if (!ask) return;
+  if (!yes) {
+    state.variantNo = [...new Set([...(state.variantNo || []), liftName(ask.variant)])].slice(-50);
+    save();
+    return;
+  }
+  const session = sessionFor(ask.date);
+  const plain = session?.exercises.find((item) => item.name === ask.name);
+  if (!plain) return;
+  const name = exerciseNameFor(ask.variant);
+  if (plain.sets.length > ask.sets) {
+    const moved = plain.sets.splice(plain.sets.length - ask.sets);
+    const same = session.exercises.find((item) => item.name === name);
+    if (same) same.sets.push(...moved);
+    else session.exercises.splice(session.exercises.indexOf(plain) + 1, 0, { name, sets: moved });
+    view.open.add(ask.date);
+  } else if (!renameExercise(ask.date, ask.name, ask.variant)) return;
+  checkPr(name, ask.date);
+  save();
+  syncNow();
 };
 
 const YES = /^(yes|yeah|yep|ja|japp|sure|do it|confirm|ok)\b/i;
@@ -9755,6 +9799,8 @@ document.addEventListener('click', (event) => {
     view.selectBlank = true;
   }
   else if (action === 'import-yes') answerImport(true);
+  else if (action === 'variant-yes') answerVariant(true);
+  else if (action === 'variant-no') answerVariant(false);
   else if (action === 'outlier-yes') answerOutliers(true);
   else if (action === 'outlier-no') answerOutliers(false);
   else if (action === 'import-no') answerImport(false);
