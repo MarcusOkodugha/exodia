@@ -10,6 +10,7 @@ Shown in the app as the red pill only Marcus sees (newest first). Format: `- [ ]
 
 ## Decide later (backlog)
 
+- [ ] **Elite as metal (27 Nov).** Elite muscles as metal, other levels keep their colours. Four looks in the Playground (`/lab/metal.html`) and decision 12 on the decisions page: 12A raw titanium, 12B Beskar, 12C Exodia blue paint over metal (recommended), 12D heat-tinted titanium, 12E keep flat blue. To ship: fold the metal into the one muscle material with a pre-made reflection so it stays smooth on phones; the colour square by the muscle name and the see-through picked copy need the metal too.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it. Free, and fetched only when Aura is switched on.
   1. Terminal on your Mac (put your song's file name, as it is in Downloads, in place of PASTE-FILE-NAME-HERE both times): `cd ~/code/exodia && npx wrangler kv key put "PASTE-FILE-NAME-HERE" --path ~/Downloads/"PASTE-FILE-NAME-HERE" --namespace-id 2e8d4387a94b47bd84c88799f30ac390 --remote` (you'll see "Writing the contents of …")
   2. Then: `cd ~/code/exodia && npx wrangler kv key put current "PASTE-FILE-NAME-HERE" --namespace-id 2e8d4387a94b47bd84c88799f30ac390 --remote` (you'll see "Writing the value …")
