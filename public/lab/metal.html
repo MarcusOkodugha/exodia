@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Metal Elite</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+/* LAB: Elite muscles as metal. The app does not load this page. It loads the app's own /body3d.js, adds a few
+   inert hooks to it in memory (a second muscle mesh drawn with a metal material, only for muscles marked metal),
+   and shows the variants. Nothing in /body3d.js changes. ?v=now|A|B|C|D  &a=angle  &zoom=1 (chest close-up)
+   &open=chest (opened figure with that muscle picked) */
+html,body{margin:0;background:#FAF9F5;color:#141413;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;overflow:hidden}
+#host{position:absolute;left:0;top:0;width:100vw;height:100vh}
+.cap{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);z-index:5;text-align:center;pointer-events:none}
+.cap b{display:block;font-size:17px;line-height:22px;font-weight:600}
+.cap span{display:block;font-size:13px;line-height:18px;color:#6B6A64}
+.tabs{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:5;display:flex;justify-content:center;gap:6px}
+.tabs a{display:inline-flex;align-items:center;justify-content:center;width:52px;height:34px;border-radius:10px;background:#EFECE4;color:#141413;font-size:14px;font-weight:600;text-decoration:none}
+.tabs a.on{background:#141413;color:#FAF9F5}
+body.shot .tabs{display:none}
+</style></head><body>
+<div id="host"></div>
+<div class="cap"><b id="capT"></b><span id="capS"></span></div>
+<nav class="tabs"></nav>
+<script type="module">
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const q = new URLSearchParams(location.search), V = q.get('v') || 'A', ZOOM = q.get('zoom'), OPEN = q.get('open');
+if (q.get('shot')) document.body.classList.add('shot');
+
+// ---------- the variants ----------
+// base: metal colour (sRGB). paint: 1 takes the muscle's own level colour as the base (C). rough: roughness.
+// bump: fibre relief (1 = the app's). groove: how much the fibre lines darken the metal. hammer: dents (B).
+// coat: clear lacquer on top (C). heat: anodised tint at the muscle's ends (D). env: reflection strength.
+const VARIANTS = {
+  now: { t: 'Now', s: 'The app today' },
+  A: { t: 'A  Polished titanium', s: 'Raw metal, no paint', base: '#D9DCDF', rough: 0.17, bump: 0.6, groove: 0.10, env: 1.05, ao: 0.85, rim: 0.05 },
+  B: { t: 'B  Beskar', s: 'Dark satin, hammered', base: '#94A0AE', rough: 0.36, bump: 0.6, groove: 0.16, hammer: 1, env: 1.15, ao: 0.8, rim: 0.08 },
+  C: { t: 'C  Exodia blue paint', s: 'Candy paint over metal', paint: 1, base: '#7CA3DD', rough: 0.3, bump: 0.6, groove: 0.12, flake: 1, coat: 1, env: 1.0, ao: 0.85, rim: 0.04 },
+  D: { t: 'D  Heat-tinted titanium', s: 'Brushed, gold to blue at the ends', base: '#CFCCC6', rough: 0.3, bump: 0.6, groove: 0.10, brush: 1, heat: 1, env: 1.05, ao: 0.85, rim: 0.05 },
+};
+const VAR = VARIANTS[V] || VARIANTS.A;
+document.getElementById('capT').textContent = VAR.t; document.getElementById('capS').textContent = VAR.s;
+document.querySelector('.tabs').innerHTML = Object.keys(VARIANTS).map((k) => `<a href="?v=${k}" class="${k === V ? 'on' : ''}">${k === 'now' ? 'Now' : k}</a>`).join('');
+
+// ---------- a studio to reflect: soft gradient dome, a big key softbox, strip lights for the rims ----------
+const studio = (THREE, renderer) => {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(50, 64, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vD; void main(){ float y = vD.y;
+      vec3 top = vec3(0.85, 0.84, 0.82), hor = vec3(0.42, 0.42, 0.44), flo = vec3(0.13, 0.13, 0.14);
+      vec3 c = y > 0.0 ? mix(hor, top, pow(y, 0.7)) : mix(hor, flo, pow(-y, 0.35));
+      c *= 1.0 - 0.55 * exp(-pow(y / 0.07, 2.0)); // a dark horizon line, what makes chrome read as chrome
+      gl_FragColor = vec4(c, 1.0); }` })));
+  const panel = (w, h, x, y, z, k, tint = [1, 1, 1]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(tint[0] * k, tint[1] * k, tint[2] * k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  panel(9, 6, -7, 9, 10, 3.2, [1, 0.98, 0.95]);   // key softbox, top left front
+  panel(1.6, 14, 12, 2, 2, 3.0, [0.95, 0.97, 1]);  // right strip
+  panel(1.6, 14, -11, 1, -6, 3.4);                 // left back rim
+  panel(1.6, 14, 9, 1, -9, 2.4);                   // right back rim
+  panel(8, 8, 0, 14, 0, 1.6);                      // top
+  panel(14, 2, 0, -3, 12, 0.9);                    // low front bounce
+  const pm = new THREE.PMREMGenerator(renderer), sc = renderer.getScissorTest(), ac = renderer.autoClear;
+  renderer.setScissorTest(false); renderer.autoClear = true;
+  const rt = pm.fromScene(env, 0.015); renderer.setScissorTest(sc); renderer.autoClear = ac; pm.dispose();
+  return rt.texture;
+};
+
+// The metal material: the app's own muscle vertex code (same bulk, same fibres), drawn only where vMetal is on.
+const metalMaterial = ({ THREE, renderer, U, V_PARS, V_BODY, F_PARS }) => {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 1, roughness: VAR.rough, transparent: true, envMap: studio(THREE, renderer), envMapIntensity: VAR.env });
+  m.forceSinglePass = true;
+  if (VAR.coat) { m.clearcoat = 1; m.clearcoatRoughness = 0.05; }
+  const MU = { uMBase: { value: new THREE.Color(VAR.base) }, uMK: { value: new THREE.Vector4(VAR.paint || 0, VAR.bump, VAR.groove, VAR.hammer || 0) }, uMK2: { value: new THREE.Vector4(VAR.ao, VAR.rim, VAR.flake || 0, VAR.brush || 0) }, uMHeat: { value: VAR.heat || 0 } };
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, MU);
+    s.vertexShader = V_PARS + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + V_BODY);
+    s.fragmentShader = F_PARS + `
+  uniform vec3 uMBase; uniform vec4 uMK; uniform vec4 uMK2; uniform float uMHeat;
+  // The app's fibres at half the density: on a mirror surface the app's spacing (about 2.4 px) flickers as moire.
+  float fibreM(vec3 on, float fq){
+    vec3 q = vP - vApex.xyz; float ra = max(dot(q, vA), 1e-4);
+    float k = log2(ra / vApex.w), k0 = floor(k), sc = fq * vApex.w * exp2(k0);
+    float wob = ((n3(vP * 30.0) - 0.5) * 0.5 + (n3(vP * 7.0) - 0.5) * 1.1) / (fq * vApex.w);
+    float a1 = dot(on, normalize(cross(q, vE2))), a2 = dot(on, normalize(cross(q, vE1)));
+    a1 = 1.0 - a1 * a1; a2 = 1.0 - a2 * a2; a1 *= a1; a2 *= a2; a1 *= a1; a2 *= a2;
+    return (a1 * fibreFam(dot(q, vE1) / ra + wob, sc, k - k0) + a2 * fibreFam(dot(q, vE2) / ra + wob, sc, k - k0)) / (a1 + a2 + 1e-5); }
+` + s.fragmentShader
+      .replace('#include <color_fragment>', `
+        if (vMetal < 0.5) discard;
+        diffuseColor.a = 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard;
+        float tend = smoothstep(0.45, 0.95, vShade.y) * vDef.y; float fAmt = (1.0 - 0.85 * tend) * uQ.x * vDef.x * (1.0 - 0.6 * vFade); float fG = fibreM(normalize(vON), uFreq * 0.5);
+        vec3 mBase = mix(uMBase, vCol, uMK.x);
+        // Heat tint (D): clean titanium on the belly, then straw gold, rose violet and Exodia blue towards the muscle's ends.
+        float heat = smoothstep(0.42, 1.0, vShade.y + 0.12 * (n3(vP * 14.0) - 0.5)) * uMHeat;
+        vec3 hc = mix(mix(mix(uMBase, vec3(0.62, 0.45, 0.17), smoothstep(0.0, 0.38, heat)), vec3(0.36, 0.2, 0.42), smoothstep(0.32, 0.66, heat)), vCol, smoothstep(0.6, 0.95, heat));
+        mBase = mix(mBase, hc, uMHeat);
+        float flake = uMK2.z * (n3(vP * 2600.0) - 0.5); // metallic flake under the paint
+        diffuseColor.rgb = mBase * (1.0 - uMK.z * fG * fAmt) * (1.0 + 0.18 * flake);
+        if (!gl_FrontFacing) diffuseColor.rgb *= 0.5;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor * (1.0 + uMK2.w * 0.5 * (fG - 0.5) * fAmt) + 0.12 * tend + abs(flake) * 0.2, 0.05, 1.0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { float hgt = -fG * fAmt * uP.y * uMK.y * 0.0007;
+          hgt += uMK.w * 0.0009 * (n3(vP * 80.0) + 0.45 * n3(vP * 190.0)); // hammered: soft dents, two sizes
+          hgt += uMK2.z * 0.00004 * n3(vP * 2600.0); // flake sparkle
+          vec2 dH = vec2(dFdx(hgt), dFdy(hgt));
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        { float aoM = mix(1.0, clamp(vShade.x * 1.15, 0.0, 1.0), uMK2.x);
+          reflectedLight.indirectSpecular *= aoM; reflectedLight.indirectDiffuse *= aoM; reflectedLight.directSpecular *= mix(1.0, aoM, 0.6); }`)
+      .replace('#include <opaque_fragment>', `
+        { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0); outgoingLight += uMK2.y * fr * vec3(1.0, 0.99, 0.97); }
+        { const float k = 0.8; outgoingLight = mix(outgoingLight, k + (1.0 - k) * (1.0 - exp(-(outgoingLight - k) / (1.0 - k))), step(k, outgoingLight)); } // a soft shoulder, never blown white
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'labMetal' + V;
+  return m;
+};
+
+// ---------- the app's /body3d.js with inert hooks, patched in memory ----------
+const src = await (await fetch('/body3d.js')).text();
+const P = [
+  ['names, look, sizing, info } = {}) {', 'names, look, sizing, info, metal } = {}) {'],
+  ["varying float vOwn;'", "varying float vOwn; varying float vMetal;'"],
+  ['attribute float aLift;', 'attribute float aLift; uniform float uMetal[16];'],
+  ['vOwn = 1.0 - step(0.5, abs(aGroup - 10.0));', 'vOwn = 1.0 - step(0.5, abs(aGroup - 10.0)); vMetal = uMetal[gi];'],
+  ['uGrowK: { value: 0 },', 'uGrowK: { value: 0 }, uMetal: { value: new Array(16).fill(0) },'],
+  ['diffuseColor.a = 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard;', 'diffuseColor.a = 1.0 - uBook * vFade; if (diffuseColor.a < 0.01 || vMetal > 0.5) discard;'],
+  ['fig.add(muscle, ctx);', 'fig.add(muscle, ctx); const metalMesh = metal ? new THREE.Mesh(muscleGeo, metal({ THREE, renderer, U, V_PARS, V_BODY, F_PARS })) : null; if (metalMesh) fig.add(metalMesh);'],
+  ['muscle.geometry = g.muscleGeo;', 'muscle.geometry = g.muscleGeo; if (metalMesh) metalMesh.geometry = g.muscleGeo;'],
+  ['U.uPal.value = p.pal; U.uBulk.value = p.bulk;', 'U.uPal.value = p.pal; U.uBulk.value = p.bulk; U.uMetal.value = p.metal;'],
+  ['muscleMat.side = people.length <= 3 || r.e > 0 ? THREE.DoubleSide : THREE.FrontSide;', 'muscleMat.side = people.length <= 3 || r.e > 0 ? THREE.DoubleSide : THREE.FrontSide; if (metalMesh) metalMesh.material.side = muscleMat.side;'],
+  ['cm, pal, bulk, has, fem, labels, pick,', 'cm, pal, bulk, has, fem, labels, pick, metal: [0, ...GROUPS.map((g) => ((p.muscles || {})[g]?.metal ? 1 : 0))],'],
+];
+let code = src.replace("const MODEL_URL = '/models/anatomy.glb';", `const MODEL_URL = '${location.origin}/models/anatomy.glb';`);
+for (const [a, b] of P) { if (code.split(a).length !== 2) throw new Error('metal lab: hook not found once: ' + a); code = code.replace(a, b); }
+const { createBodyView } = await import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+
+// ---------- the test person: mostly Elite ----------
+const C = { nov: '#A9C4A6', int: '#A88FB5', adv: '#C96442', eli: '#7CA3DD' };
+const L = { chest: 5.3, shoulders: 5.2, rearDelts: 5.1, traps: 5.1, upperBack: 5.2, lowerBack: 4.3, biceps: 5.2, triceps: 5.3, forearms: 5.0, abs: 4.1, glutes: 3.6, quads: 5.2, hamstrings: 3.4, adductors: 3.0, calves: 2.4 };
+const colourOf = (l) => (l >= 5 ? C.eli : l >= 4 ? C.adv : l >= 3 ? C.int : C.nov);
+const metalOn = V !== 'now';
+const person = { id: 'me', name: 'Test', heightCm: 182, kg: 92, sex: 'male', muscles: Object.fromEntries(Object.entries(L).map(([k, l]) => [k, { color: colourOf(l), level: l, metal: metalOn && l >= 5 }])) };
+
+const host = document.getElementById('host');
+if (ZOOM) { // chest, shoulder and arm close-up: the figure drawn big, the viewport over the upper body
+  const Z = 2.6, x0 = 66, y0 = 118; Object.assign(host.style, { width: innerWidth * Z + 'px', height: innerHeight * Z + 'px', left: -x0 * Z + 'px', top: -y0 * Z + 'px' });
+}
+const view = await createBodyView({ sizing: 'strong', metal: metalOn ? metalMaterial : null });
+view.attach(host); view.setPeople([person]);
+const angle = q.get('a') !== null ? Number(q.get('a')) : 0.5;
+view.debug.setAngle(angle);
+if (OPEN) { view.expand(0); setTimeout(() => { view.setSelected(OPEN); view.debug.setAngle(angle); }, 700); setTimeout(() => { view.debug.setAngle(angle); window.__ready = true; }, 1800); }
+else setTimeout(() => { view.debug.setAngle(angle); window.__ready = true; }, 300);
+window.__view = view;
+</script>
+</body></html>
