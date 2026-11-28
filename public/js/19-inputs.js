@@ -1,0 +1,630 @@
+'use strict';
+// Typing and other input events, drop and paste, invites, start-up calls.
+
+let friendSearchTimer = null;
+document.addEventListener('input', (event) => {
+  const target = event.target;
+  if (target.id === 'planInviteNote' && view.together) {
+    view.together.inviteNote = target.value;
+    // After sending, typing a different note turns the button into Notify again, without a redraw.
+    const button = target.form?.querySelector('.tgCta');
+    const plan = togetherPlan();
+    if (button && plan && !isDraft(plan)) {
+      const changed = plan.edited || target.value.replace(/\s+/g, ' ').trim() !== (plan.note || '');
+      button.disabled = !changed;
+      button.classList.toggle('sent', !changed);
+      button.textContent = changed ? 'Notify again' : 'Invite sent';
+    }
+    return;
+  }
+  if (target.id === 'friendSearch') {
+    const q = target.value;
+    view.friendSearch = { q, people: view.friendSearch?.people || [], loading: true };
+    clearTimeout(friendSearchTimer);
+    friendSearchTimer = setTimeout(() => {
+      if (q.trim().length < 2) {
+        view.friendSearch = { q, people: [] };
+        render();
+        return;
+      }
+      socialPost('/api/friends', { action: 'search', q })
+        .then(({ data }) => {
+          if (view.friendSearch?.q !== q) return;
+          view.friendSearch = { q, people: data.people || [] };
+          render();
+        })
+        .catch(() => {
+          view.friendSearch = { q, people: [] };
+          view.friendNote = "You're offline. Search works when you're back.";
+          render();
+        });
+    }, 250);
+    render();
+    return;
+  }
+  if (target.hasAttribute('data-share-name')) {
+    view.shareName = target.value.slice(0, 30);
+    const linkText = target.closest('.card').querySelector('.muted');
+    if (linkText) linkText.textContent = inviteLink(view.shareName);
+    const qr = target.closest('.card').querySelector('.qrCode');
+    if (qr) qr.outerHTML = qrSvg(inviteLink(view.shareName));
+    return;
+  }
+  if (target.dataset.onboard && view.onboard) {
+    const key = target.dataset.onboard;
+    view.onboard[key] = target.value;
+    const filled = Boolean(target.value.trim());
+    // The glow stays on a required field only while it's empty.
+    if (key === 'first' || key === 'last') target.classList.toggle('needs', !filled);
+    if (key === 'kg') target.closest('.bodyField')?.classList.toggle('needs', !filled);
+    if (view.onboard.status && !onboardMissing().length) { view.onboard.status = ''; document.querySelector('.onboardStatus')?.remove(); }
+    if (key !== 'first' && key !== 'last') return;
+  }
+  if (target.id === 'onboardLast' && view.onboard) {
+    view.onboard.last = target.value;
+    view.onboard.name = `${view.onboard.first || ''} ${view.onboard.last}`.trim();
+    view.onboard.nameChecked = false;
+    return;
+  }
+  if (target.id === 'onboardName' || target.id === 'onboardData') {
+    if (target.id === 'onboardName' && onboardV2()) {
+      view.onboard.first = target.value;
+      view.onboard.name = `${view.onboard.first} ${view.onboard.last || ''}`.trim();
+      view.onboard.nameChecked = false;
+      return;
+    }
+    view.onboard[target.id === 'onboardName' ? 'name' : 'data'] = target.value;
+    if (target.id === 'onboardName') {
+      view.onboard.nameChecked = false;
+      // A name someone already has opens their log by itself, a moment after typing stops; no Enter needed.
+      clearTimeout(nameWatch);
+      const typed = target.value.trim();
+      if (typed.length >= 2) nameWatch = setTimeout(() => nameOwner(typed).then((owner) => {
+        if (owner.key && view.onboard && !view.onboard.busy && view.onboard.name.trim() === typed) welcomeBack(owner.key, typed);
+      }), 700);
+    }
+    if (target.id === 'onboardData') fitDraft(target);
+    const prompt = document.querySelector('.onboardPrompt');
+    const filled = view.onboard.data.trim().length > 0 || Boolean(view.onboard.file);
+    if (target.id === 'onboardData' && prompt && prompt.classList.contains('hasText') !== filled) {
+      render();
+      document.getElementById('onboardData')?.setSelectionRange(target.value.length, target.value.length);
+    }
+    return;
+  }
+  if (target.id === 'search') {
+    holdSearchRoom(true);
+    view.search.query = target.value;
+    view.search.answer = target.value.trim() ? searchAnswer(target.value) : null;
+    view.search.local = target.value.trim() && !view.search.answer ? searchLocal(target.value) : [];
+    view.search.ai = [];
+    view.search.loading = false;
+    searchSeq += 1;
+    clearTimeout(searchTimer);
+    if (target.value.trim().length >= 3 && !view.search.answer) searchTimer = setTimeout(runAiSearch, 700);
+    paintSearch();
+    return;
+  }
+  if (target.id === 'draft') {
+    view.draft = target.value;
+    if (!view.composer) {
+      view.composer = true;
+      view.sheetH = SHEET_SMALL;
+      if (!view.composerDate) view.composerDate = todayIso();
+    }
+    fitDraft(target);
+    syncDock();
+    paintSlash();
+    return;
+  }
+  if (target.dataset.field) {
+    const session = sessionFor(target.dataset.date);
+    const exercise = session.exercises[Number(target.dataset.exercise)];
+    const index = Number(target.dataset.set);
+    const group = exercise.sets.slice(index, index + (Number(target.dataset.count) || 1));
+    const field = target.dataset.field;
+    if (field === 'rpe') {
+      const rpe = parseFloat(target.value.replace(',', '.'));
+      for (const set of group) {
+        if (rpe >= 1 && rpe <= 10) set.rpe = rpe;
+        else delete set.rpe;
+      }
+      save();
+      refreshSetCells(session, Number(target.dataset.exercise));
+      return;
+    }
+    const bw = shownBodyweight(exercise.name) || isTimedLift(exercise.name) || exercise.sets.some(isHold);
+    if (field === 'sec') {
+      const sec = holdSeconds(target.value);
+      for (const set of group) {
+        if (sec > 0) { set.sec = String(sec); set.reps = String(Math.max(1, Number(set.reps) || 1)); } else { delete set.sec; set.reps = ''; }
+        if (set.kg === '') set.kg = '0';
+        set.edited = true;
+      }
+      save();
+      refreshSetCells(session, Number(target.dataset.exercise));
+      return;
+    }
+    const previous = exercise.sets[index][field];
+    // Bodyweight work: an empty weight box is your bodyweight (BW), not a missing number.
+    for (const set of group) set[field] = field === 'kg' && bw && target.value.trim() === '' ? '0' : target.value.replace(',', '.');
+    if (field === 'reps' && bw) for (const set of group) if (set.kg === '') set.kg = '0';
+    // Later sets that still have the old weight follow a new one (filling in sets copied from last time), but never
+    // while the box is empty mid-typing, and never sets you added or typed yourself.
+    if (field === 'kg' && target.value.trim() === '' && !bw) {
+      save();
+      refreshSetCells(session, Number(target.dataset.exercise));
+      return;
+    }
+    if (field === 'kg') {
+      for (const set of group) set.edited = true;
+      for (let next = index + group.length; next < exercise.sets.length; next += 1) {
+        if (!exercise.sets[next].edited && exercise.sets[next].kg === previous) {
+          exercise.sets[next].kg = exercise.sets[index].kg;
+          const box = document.querySelector(`input[data-field="kg"][data-date="${target.dataset.date}"][data-exercise="${target.dataset.exercise}"][data-set="${next}"]`);
+          if (box) box.value = exercise.sets[next].kg;
+        }
+      }
+    }
+    save();
+    refreshSetCells(session, Number(target.dataset.exercise));
+  }
+});
+
+document.addEventListener('change', (event) => {
+  const target = event.target;
+  if (target.dataset.dayNote) {
+    const session = sessionFor(target.dataset.dayNote);
+    if (session) {
+      const note = target.value.trim().slice(0, 600);
+      if (note === (session.note || '')) return;
+      if (note) session.note = note;
+      else delete session.note;
+      view.noteEdit = null;
+      addLog('Note', [note ? `Note on ${dayLabel(session.date)}` : `Removed the note on ${dayLabel(session.date)}`], { manual: true });
+      save();
+      render();
+    }
+    return;
+  }
+  if (target.dataset.cardioDate && target.dataset.cardioField) {
+    const session = sessionFor(target.dataset.cardioDate);
+    const parts = session ? cardioParts(session) : [];
+    const part = parts[Number(target.dataset.index)];
+    const raw = target.value.trim().replace(',', '.');
+    const value = raw === '' ? 0 : Number(raw);
+    if (part && Number.isFinite(value) && value >= 0) {
+      const distance = target.dataset.cardioField === 'distance';
+      const next = distance ? Math.round(swims(part.name) ? value : value * 1000) : Math.round(value);
+      const fine = distance ? next <= 1000000 : next === 0 || (next >= 10 && next <= 100);
+      const key = distance ? 'meters' : 'effort';
+      if (fine && (Number(part[key]) || 0) !== next) {
+        const words = distance ? (next ? humanMeters(next) : 'no distance') : next ? `${next}% effort` : 'no effort';
+        changeWithUndo(`${part.name} ${words} on ${dayLabel(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, [key]: next, ...(distance ? { guess: false } : {}) } : item))), distance ? 'Change distance' : 'Change effort');
+        save();
+      }
+    }
+    render();
+    return;
+  }
+  if (target.dataset.cardioDate) {
+    const session = sessionFor(target.dataset.cardioDate);
+    const minutes = Math.round(Number(target.value));
+    if (session && minutes > 0 && minutes <= 600) {
+      const parts = cardioParts(session);
+      const part = parts[Number(target.dataset.index)];
+      if (part && part.minutes !== minutes) {
+        changeWithUndo(`${part.name} ${humanMinutes(minutes)} on ${dayLabel(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, minutes, guess: false } : item))), 'Change cardio time');
+        save();
+      }
+    }
+    render();
+    return;
+  }
+  if (target.dataset.dayLabel) {
+    const session = sessionFor(target.dataset.dayLabel);
+    if (session) {
+      if (target.value.trim()) session.label = target.value.trim().slice(0, 40);
+      else delete session.label;
+      addLog('Name day', [session.label ? `Named ${dayLabel(session.date)} “${session.label}”` : `Removed the name of ${dayLabel(session.date)}`], { manual: true });
+      save();
+      render();
+    }
+    return;
+  }
+  if (target.hasAttribute('data-name-input')) {
+    const name = target.value.trim().slice(0, 40);
+    const before = state.name || '';
+    if (!name || name.toLowerCase() === before.toLowerCase()) {
+      state.name = name || before;
+      save();
+      render();
+      return;
+    }
+    // A name is an account, so someone else's can't be taken.
+    nameOwner(name).then((owner) => {
+      if (owner.taken || (owner.key && owner.key !== syncState.profile)) {
+        view.toast = { kind: 'rep', title: `${name} is taken`, text: 'Names are accounts here. Pick another one.' };
+        render();
+        return;
+      }
+      state.name = name;
+      save();
+      render();
+    });
+    return;
+  }
+  if (target.dataset.field) {
+    const session = sessionFor(target.dataset.date);
+    const exercise = session.exercises[Number(target.dataset.exercise)];
+    const set = exercise.sets[Number(target.dataset.set)];
+    // A row emptied to be retyped stays while you're still in it (kg → reps → back); it only goes once you leave it
+    // (the focus has moved by the next tick, so that's when it's decided).
+    if (set && set.kg === '' && set.reps === '') {
+      const row = target.closest('.setRow');
+      setTimeout(() => {
+        if (row && row.contains(document.activeElement)) return;
+        const now = sessionFor(target.dataset.date)?.exercises[Number(target.dataset.exercise)];
+        const still = now?.sets[Number(target.dataset.set)];
+        if (!still || still.kg !== '' || still.reps !== '') return;
+        now.sets.splice(Number(target.dataset.set), 1);
+        const day = sessionFor(target.dataset.date);
+        if (!now.sets.length) day.exercises.splice(Number(target.dataset.exercise), 1);
+        if (!day.exercises.length && !day.cardio) state.sessions = state.sessions.filter((item) => item !== day);
+        save();
+        render();
+      }, 30);
+      return;
+    }
+    const removed = false;
+    if (removed) exercise.sets.splice(Number(target.dataset.set), Number(target.dataset.count) || 1);
+    if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
+    if (session.exercises.length === 0 && !session.cardio) state.sessions = state.sessions.filter((item) => item !== session);
+    const changed = exercise.sets[Number(target.dataset.set)];
+    if (changed && changed.kg !== '' && changed.reps !== '') addLog('Edit numbers', [`${exercise.name} set ${Number(target.dataset.set) + 1} is now ${setWords(exercise.name, changed)}${changed.rpe ? ` @${changed.rpe}` : ''} on ${dayLabel(session.date)}`], { manual: true, merge: `set:${session.date}:${exercise.name}:${target.dataset.set}` });
+    checkPr(exercise.name, session.date);
+    save();
+    // Going from kg to reps (a tap or Tab) fires this first. Redrawing then would swap the box being typed in and drop
+    // the phone's keyboard, so while the next box is another set's, the redraw waits until you leave the numbers.
+    if (removed) render();
+    else setTimeout(() => {
+      if (document.activeElement?.matches?.('.page input[data-field]')) view.renderOnBlur = true;
+      else render();
+    });
+  } else if (target.dataset.action === 'import-file' && target.files[0]) {
+    const picked = target.files[0];
+    target.value = '';
+    view.showQuick = false;
+    attachFile(picked);
+  } else if (target.dataset.action === 'onboard-file' && target.files[0] && view.onboard) {
+    const picked = target.files[0];
+    target.value = '';
+    readFileText(picked).then((text) => {
+      view.onboard.file = { name: picked.name, text };
+      view.onboard.status = '';
+      render();
+    }).catch((error) => {
+      view.onboard.status = error.message || 'Could not read that file. Try saving it as CSV.';
+      render();
+    });
+  } else if (target.dataset.action === 'import' && target.files[0]) {
+    target.files[0].text().then((text) => {
+      const restored = JSON.parse(text);
+      if (!Array.isArray(restored.sessions)) throw new Error('Not an Exodia backup');
+      state = { ...restored, deviceId: state.deviceId };
+      save();
+      render();
+    }).catch((error) => alert(error.message));
+  }
+});
+
+// Drop or paste a file anywhere on the page: it goes through the same reader as the paperclip.
+const takeFile = (picked) => {
+  if (view.onboard) {
+    readFileText(picked).then((text) => {
+      view.onboard.file = { name: picked.name, text };
+      view.onboard.status = '';
+      render();
+    }).catch((error) => {
+      view.onboard.status = error.message || 'Could not read that file. Try saving it as CSV.';
+      render();
+    });
+    return;
+  }
+  attachFile(picked);
+};
+// Move to a date from the picker (any past day, not just the last three weeks).
+document.addEventListener('change', (event) => {
+  const input = event.target.closest?.('input[data-move-from]');
+  if (!input || !input.value || input.value === input.dataset.moveFrom || input.value > todayIso()) return;
+  const session = sessionFor(input.dataset.moveFrom);
+  if (!session) return;
+  const to = input.value;
+  view.editDay = null;
+  changeWithUndo(`Moved ${dayLabel(session.date)} to ${dayLabel(to)}`, () => moveSession(session, to), `Move to ${dayLabel(to)}`);
+  glowFor([{ date: to, name: null }]);
+  view.open.add(to);
+  view.scrollTarget = to;
+  render();
+});
+const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes('Files');
+let dragDepth = 0;
+document.addEventListener('dragenter', (event) => {
+  if (!hasFiles(event)) return;
+  dragDepth += 1;
+  document.body.classList.add('dropping');
+});
+document.addEventListener('dragleave', (event) => {
+  if (!hasFiles(event)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) document.body.classList.remove('dropping');
+});
+document.addEventListener('dragover', (event) => {
+  if (hasFiles(event)) event.preventDefault();
+});
+document.addEventListener('drop', (event) => {
+  dragDepth = 0;
+  document.body.classList.remove('dropping');
+  const files = [...(event.dataTransfer?.files || [])];
+  if (!files.length) {
+    // A link dragged out of Google Drive or Sheets: the app can't open it, so say how to get the file.
+    const link = event.dataTransfer?.getData('text/uri-list') || '';
+    if (/docs\.google\.com|drive\.google\.com/.test(link)) {
+      event.preventDefault();
+      openChat();
+      addLog('Google link', ['Not logged: Exodia can’t open Google Drive links. In Sheets choose File → Download → Excel (.xlsx) or CSV, then drop that file here.']);
+      render();
+    }
+    return;
+  }
+  event.preventDefault();
+  takeFiles(files);
+});
+document.addEventListener('paste', (event) => {
+  const files = [...(event.clipboardData?.files || [])];
+  // Training pasted as text: on the first screen it goes in by itself once you've seen it land in the box; in the box
+  // later the send button pulses until you send (new people didn't know a paste still needed a tap).
+  const pasted = files.length ? '' : event.clipboardData?.getData('text') || '';
+  if (pasted.trim().length > 15 && /\d/.test(pasted)) {
+    if (event.target.id === 'onboardData') setTimeout(() => { const go = document.querySelector('[data-action="onboard-start"]'); if (go && view.onboard?.data.trim() && !view.onboard.busy) { go.disabled = false; go.click(); } }, 700);
+    else if (event.target.id === 'draft') setTimeout(() => document.querySelector('.dock .roundBtn.send[data-action="send"]')?.classList.add('nudge'), 150);
+  }
+  if (!files.length) return;
+  event.preventDefault();
+  takeFiles(files);
+});
+
+// The orange copy of the text scrolls with the box, so a long message never drifts from the cursor.
+document.addEventListener('scroll', (event) => {
+  if (event.target.id !== 'draft') return;
+  const mirror = document.querySelector('.promptMirror');
+  if (mirror) mirror.scrollTop = event.target.scrollTop;
+}, true);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && view.musclePick) pickMuscle(null);
+  if (event.target.id === 'search' && event.key === 'Enter') {
+    event.preventDefault();
+    clearTimeout(searchTimer);
+    runAiSearch();
+    return;
+  }
+  if (event.target.id === 'draft' && event.key === 'Tab' && slashOffer().length) {
+    event.preventDefault();
+    document.querySelector('.slashList .slashSuggest')?.click();
+    return;
+  }
+  if (event.target.id === 'draft' && event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    send();
+  }
+  // ⌘Z / Ctrl+Z undoes, with Shift it redoes, when you are not typing in a field.
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && !event.target.closest('input, textarea, [contenteditable]')) {
+    event.preventDefault();
+    if (event.shiftKey) redoStep();
+    else undoStep();
+    render();
+    return;
+  }
+  if (event.key === 'Escape' && (view.menu || view.composer)) {
+    view.menu = false;
+    view.composer = false;
+    document.activeElement?.blur();
+    render();
+    return;
+  }
+  const typing = event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
+  if (typing && !event.target.closest('input, textarea, select, [contenteditable]')) document.getElementById('draft')?.focus();
+});
+
+const route = () => {
+  // A body opened full screen belongs to the page it was opened on; leaving the page closes it.
+  body3d?.collapse();
+  view.body3dOpen = false;
+  document.querySelector('.b3dList')?.remove();
+  const name = location.hash.replace(/^#\/?/, '');
+  const profile = name.match(/^me\/([a-f0-9]{32})$/);
+  if (profile) {
+    history.replaceState(null, '', '#/');
+    joinProfile(profile[1]).then(render);
+    view.route = 'home';
+    render();
+    return;
+  }
+  // Leaving Home remembers how far down you were; coming back puts you there again, not at the top.
+  if (view.route === 'home') view.homeScroll = scroller().scrollTop;
+  const planDay = name.match(/^together\/(\d{4}-\d{2}-\d{2})$/);
+  if (planDay) {
+    startTogether();
+    view.together.date = planDay[1] < todayIso() ? todayIso() : planDay[1];
+    view.together.chosen = true;
+    view.togetherWith = true;
+    history.replaceState(null, '', '#/together');
+    loadSocial();
+    syncTogether();
+    route();
+    view.togetherWith = null;
+    return;
+  }
+  const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
+  const wasRoute = view.route;
+  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications'].includes(name) ? name : 'home';
+  view.friendHandle = friendPage ? friendPage[1] : null;
+  if (view.route !== 'you') view.setupNote = false;
+  if (view.toast?.undo && wasRoute && wasRoute !== view.route) view.toast = null;
+  if (['friends', 'together', 'friend', 'notifications'].includes(view.route)) loadSocial();
+  if (view.route === 'notifications') markInvitesSeen();
+  if (view.route === 'together') markPlansSeen();
+  if (view.route === 'friends') loadEveryone();
+  if (view.route === 'together' && wasRoute !== 'together') {
+    view.whenScroll = null;
+    view.visitOpen = null;
+    if (!view.togetherWith) startTogether();
+    view.togetherWith = null;
+  }
+  noteUse('view', view.route);
+  if (view.route !== 'log') {
+    view.logDate = null;
+    view.logLift = null;
+  }
+  if (view.route === 'admin') view.adminRows = null;
+  view.menu = false;
+  scrollPage(0);
+  render();
+  // Arrived by a swipe: the new page slides in from that side.
+  if (view.pageEnter) {
+    document.querySelector('main.page')?.classList.add(`enter-${view.pageEnter}`);
+    view.pageEnter = null;
+  }
+  if (view.route === 'home' && view.homeScroll && !view.trendScroll) scrollPage(view.homeScroll);
+  if (view.route === 'log' || (view.route === 'admin' && view.adminTab === 'chat')) scrollPage(scroller().scrollHeight);
+};
+// Send invite (a draft) or Notify again (a sent plan that changed): everyone in it hears once, with the typed note.
+document.addEventListener('submit', (event) => {
+  if (!event.target.closest('.tgSendForm')) return;
+  event.preventDefault();
+  const note = (document.getElementById('planInviteNote')?.value || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const plan = togetherPlan();
+  // Nobody picked yet: the people to pick from light up once, right where they are.
+  if (!plan || !plan.members.some((member) => !member.me)) {
+    document.querySelectorAll('.tgWho .tgP:not(.me)').forEach((person, index) => person.animate([{ transform: 'none' }, { transform: 'translateY(-5px)' }, { transform: 'none' }], { duration: 420, delay: index * 60, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)' }));
+    document.querySelectorAll('.tgWho .tgP:not(.me):not(.on)').forEach((person) => person.animate([{ opacity: 0.38, filter: 'grayscale(1)' }, { opacity: 1, filter: 'grayscale(0)' }, { opacity: 0.38, filter: 'grayscale(1)' }], { duration: 1100, easing: 'ease-in-out' }));
+    return;
+  }
+  document.activeElement?.blur?.();
+  const draft = isDraft(plan);
+  Object.assign(plan, { sent: true, edited: false, note, noteBy: note ? 'me' : '' });
+  view.together.inviteNote = undefined;
+  const me = plan.members.find((member) => member.me);
+  if (me && draft) me.going = 'yes';
+  render();
+  togetherSend({ action: draft ? 'send' : 'notify', note });
+});
+window.addEventListener('hashchange', route);
+desktopQuery.addEventListener('change', render);
+view.focusDraft = desktopQuery.matches;
+// /Patrik: an invite with a name. Fill it in on a fresh device and say hello by name.
+const invitedName = (() => {
+  let name = '';
+  try { name = decodeURIComponent(location.pathname.slice(1)).replace(/\/$/, ''); } catch { return ''; }
+  return /^\p{L}[\p{L}\- ]{0,29}$/u.test(name) && !['join', 'marcus', 'api', 'me'].includes(name.toLowerCase()) ? name.replace(/-/g, ' ') : '';
+})();
+if (invitedName) {
+  history.replaceState(null, '', `/${location.hash}`);
+  if (!state.name && !state.started && state.sessions.length === 0) {
+    view.invited = invitedName;
+    view.onboard = { name: invitedName, data: '' };
+  }
+}
+announceBuilds();
+watchBuilds();
+// A private /me/ link. From the home screen it is the owner's own app, so it opens straight away. In a browser it may
+// be a link someone passed on (Romy's link sent to Adam), so ask first and say whose it is.
+const linkedProfile = location.pathname.match(/^\/me\/([a-f0-9]{32})\/?$/);
+const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+if (linkedProfile && linkedProfile[1] !== syncState.profile) {
+  if (standalone) joinProfile(linkedProfile[1]).then(render);
+  else {
+    view.linkOffer = { key: linkedProfile[1], name: '', days: 0 };
+    fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': linkedProfile[1] }, body: JSON.stringify({ peek: true }) })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (body && view.linkOffer) Object.assign(view.linkOffer, { name: body.name || '', days: body.days || 0 });
+        render();
+      })
+      .catch(() => null);
+  }
+}
+// ?demo (the portfolio's iframe): example data held in memory only, so it never saves over a real log or syncs.
+if (new URLSearchParams(location.search).has('demo')) {
+  view.preview = true;
+  // Marcus's real training (from /api/demo), opening on Trends; made-up example data only if that can't load.
+  state = { version: 1, deviceId: state.deviceId, sessions: [], bests: {}, name: '', started: true, demo: true };
+  if (!location.hash) history.replaceState(null, '', '#/trends');
+  fetch('/api/demo').then((response) => (response.ok ? response.json() : Promise.reject(new Error('no demo'))))
+    .then((data) => {
+      if (!data.sessions?.length) throw new Error('no demo');
+      Object.assign(state, { sessions: data.sessions, ...(data.body ? { body: data.body } : {}) });
+      view.realDemo = true;
+      // Opens on the deadlift chart: the lift that shows the most (the latest squat can be a light 20 × 10).
+      if (!view.trendOpen) view.trendOpen = 'Deadlift';
+    })
+    .catch(() => Object.assign(state, { sessions: demoSessions(52), body: { kg: 85, sex: 'male' } }))
+    .finally(() => {
+      lastSaved = localJson();
+      lastMeta = metaJson();
+      // The log arriving isn't a new Exodia hit: no celebration over the demo.
+      view.wasHit = undefined;
+      render();
+    });
+  Object.assign(view, { onboard: null, linkOffer: null, open: new Set() });
+  lastSaved = localJson();
+  lastMeta = metaJson();
+}
+applyFlavor();
+const resume = (() => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null');
+    sessionStorage.removeItem(RESUME_KEY);
+    return saved && Date.now() - saved.at < 60000 ? saved : null;
+  } catch {
+    return null;
+  }
+})();
+if (resume) Object.assign(view, { open: new Set(resume.open || []), trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore) });
+route();
+if (resume) requestAnimationFrame(() => scrollPage(resume.scroll || 0));
+// Back from loading a new version: fade in once the page is drawn and in place.
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('resuming')));
+// The 3D body takes a moment to build (three.js, the model, then the figure), so it starts as soon as the first
+// screen is up, while the phone is idle, and is ready by the time Trends opens instead of appearing late.
+// It waits until the first screen has settled, so it never competes with the opening itself.
+// A page that shows a figure (Trends, a friend, the computer's right side) still starts it at once, from its slot.
+setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 400)))(() => { if (body3dOn()) loadBody3d(); }, { timeout: 4000 }), 2500);
+noteUpdate();
+pointManifest();
+syncNow();
+setInterval(() => {
+  if (!document.hidden) syncNow();
+}, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) syncNow();
+});
+window.addEventListener('online', () => syncNow());
+document.addEventListener('focusin', (event) => {
+  const input = event.target.closest?.('input.pill');
+  if (!input) return;
+  setTimeout(() => {
+    if (document.activeElement === input) input.setSelectionRange(input.value.length, input.value.length);
+  }, 60);
+});
+
+// On a computer the bar also answers the trackpad or scroll wheel: scroll up over it to make the panel taller.
+document.addEventListener('wheel', (event) => {
+  const grab = event.target.closest?.('.dock .grabber');
+  if (!grab) return;
+  event.preventDefault();
+  const sheet = grab.closest('.sheet');
+  const dockBox = document.querySelector('.dock .prompt')?.getBoundingClientRect();
+  const most = Math.max(SHEET_PEEK, (dockBox ? dockBox.top : window.innerHeight) - 72);
+  setSheet(Math.round(Math.max(SHEET_PEEK, Math.min(most, sheet.offsetHeight - event.deltaY))));
+}, { passive: false });

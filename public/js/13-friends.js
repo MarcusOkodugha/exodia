@@ -1,0 +1,844 @@
+'use strict';
+// Friends, a friend's page, Train together, notifications.
+
+// Friends: what the server says (you, requests, friends with what they share, plans), kept per profile so the
+// sidebar has it on the next open even offline.
+const socialKey = () => `exodia.social.${syncState?.profile || ''}`;
+try {
+  view.social = JSON.parse(localStorage.getItem(socialKey()) || 'null');
+} catch {
+  view.social = null;
+}
+let socialLoading = null;
+const socialPost = (path, body) => timedFetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ ...body, today: todayIso() }) }, 15000)
+  .then(async (response) => ({ ok: response.ok, status: response.status, data: await response.json().catch(() => ({})) }));
+const keepSocial = (data) => {
+  if (!data?.me) return;
+  view.social = data;
+  view.friendStates = null;
+  try {
+    localStorage.setItem(socialKey(), JSON.stringify(data));
+  } catch {
+    // too big or private mode: kept in memory only
+  }
+};
+// Everyone public, for the list on Friends (no typing needed). Refreshed with the rest of Friends.
+const loadEveryone = () => {
+  if (view.route !== 'friends' || view.everyoneLoading) return;
+  view.everyoneLoading = true;
+  socialPost('/api/friends', { action: 'search', q: '' })
+    .then(({ data }) => {
+      view.everyone = data?.people || [];
+      if (view.route === 'friends') render();
+    })
+    .catch(() => {})
+    .finally(() => { view.everyoneLoading = false; });
+};
+const loadSocial = () => {
+  if (!featureOn('friends') || !syncState?.profile || socialLoading) return socialLoading;
+  socialLoading = socialPost('/api/friends', { action: 'list' })
+    .then(({ ok, data }) => {
+      if (ok) {
+        keepSocial(data);
+        if (view.route === 'notifications') markInvitesSeen();
+        if (view.route === 'together') markPlansSeen();
+        prepareBodies();
+        syncTogether();
+      }
+      render();
+    })
+    .catch(() => {})
+    .finally(() => {
+      socialLoading = null;
+    });
+  return socialLoading;
+};
+const friendsList = () => view.social?.friends || [];
+const friendByHandle = (handle) => friendsList().find((friend) => friend.handle === handle) || null;
+const myName = () => state.name || view.social?.me?.name || 'You';
+
+// Seeing a friend through the same code as yourself: their sessions are swapped in for a moment.
+const asPerson = (person, compute) => {
+  const [keepState, keepHits] = [state, hitsCache];
+  state = person;
+  memoSaved = Symbol('friend');
+  hitsCache = null;
+  try {
+    return compute();
+  } finally {
+    state = keepState;
+    memoSaved = null;
+    hitsCache = keepHits;
+  }
+};
+// A friend as Exodia sees them: their last 3 weeks of sessions, plus their heaviest set of each lift (for levels).
+const friendState = (friend) => {
+  view.friendStates ||= new Map();
+  if (view.friendStates.has(friend.handle)) return view.friendStates.get(friend.handle);
+  const recentFrom = addDays(todayIso(), -21);
+  const byDate = new Map();
+  for (const top of friend.tops || []) {
+    if (top.date >= recentFrom) continue;
+    if (!byDate.has(top.date)) byDate.set(top.date, { date: top.date, exercises: [] });
+    byDate.get(top.date).exercises.push({ name: top.name, sets: [top.set] });
+  }
+  const person = { version: 1, deviceId: friend.handle, name: friend.name, body: friend.body || null, bests: {}, visits: {}, log: [], sessions: [...(friend.sessions || []), ...byDate.values()] };
+  view.friendStates.set(friend.handle, person);
+  return person;
+};
+const friendHasExodia = (friend) => asPerson(friendState(friend), () => exodiaActive());
+
+// Avatars: a soft two-hue gradient from the name, warm reds and sands, greens, purples and pinks, never blue (blue is
+// Exodia). Friends next to each other never get the same hue; two who start with the same letter show two letters.
+const nameHash = (name) => {
+  let hash = 2166136261;
+  for (const character of String(name).toLowerCase()) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
+  return hash;
+};
+const WARM_HUES = [[0, 50], [85, 150], [275, 345]];
+const warmHue = (step) => {
+  const total = WARM_HUES.reduce((sum, [from, to]) => sum + to - from, 0);
+  let left = ((step % total) + total) % total;
+  for (const [from, to] of WARM_HUES) {
+    if (left < to - from) return from + left;
+    left -= to - from;
+  }
+  return 0;
+};
+// One letter, or two when someone else starts with the same one: the first letters of the first and last name
+// (Test Ava → TA), or for one name its first and last letter (Isabella → IA, Isak → IK).
+const initials = (name, names) => {
+  const first = name.trim()[0] || '?';
+  if (!names.some((other) => other !== name && other.trim()[0]?.toLowerCase() === first.toLowerCase())) return first.toUpperCase();
+  const words = name.trim().split(/\s+/);
+  return (words.length > 1 ? `${first}${words.at(-1)[0]}` : `${first}${name.trim().at(-1)}`).toUpperCase();
+};
+// Aurora (Marcus picked D, 15 Nov): three soft clouds in Exodia's own colours (clay, sand, sage, purple, Exodia
+// blue), always three different ones, placed from the name, so everyone has a fade, grain and light of their own.
+const AURORA = [themeColour('--clay', '#C96442'), '#E4B2A0', '#D6A06E', themeColour('--levelNovice', '#A9C4A6'), themeColour('--recoveryRecovered', '#6F9B6A'), themeColour('--levelIntermediate', '#A88FB5'), themeColour('--exodiaBlue', '#7CA3DD'), '#B98AA0'];
+const auroraOf = (name, spread = 0) => {
+  let seed = (nameHash(String(name)) + spread * 2654435761) >>> 0;
+  const next = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const first = Math.floor(next() * AURORA.length);
+  const second = (first + 2 + Math.floor(next() * 3)) % AURORA.length;
+  let third = (second + 2 + Math.floor(next() * 3)) % AURORA.length;
+  if (third === first) third = (third + 1) % AURORA.length;
+  const x1 = Math.round(next() * 100);
+  const x2 = Math.round(next() * 100);
+  return `radial-gradient(120% 90% at ${x1}% 0%, ${AURORA[first]} 0, transparent 62%), radial-gradient(110% 90% at ${x2}% 100%, ${AURORA[second]} 0, transparent 64%), ${AURORA[third]}`;
+};
+const avatarLook = () => {
+  // Everyone who can be on screen (you, friends, requests, People on Exodia, search) gets a colour from their name,
+  // and the colours are spread evenly round the wheel so no two people look alike.
+  const others = [...friendsList(), ...(view.social?.requests || []), ...(view.social?.asked || []), ...(view.everyone || []), ...(view.friendSearch?.people || [])].map((row) => row.name).filter(Boolean);
+  const names = [...new Set([myName(), ...others])];
+  const sig = names.join('|');
+  if (view.avatarLook?.sig === sig) return view.avatarLook.map;
+  const map = new Map();
+  // The whole colour wheel, blue included: each next person is a golden angle (137.5°) on from the last, so neighbours
+  // never look alike, and every other one a little deeper.
+  const ordered = [...names].sort((one, two) => nameHash(one) - nameHash(two));
+  const start = (nameHash(ordered[0] || '') >>> 4) % 360;
+  ordered.forEach((name, index) => {
+    map.set(name, { background: auroraOf(name), letters: initials(name, names) });
+  });
+  view.avatarLook = { sig, map };
+  return map;
+};
+const avatar = (name, exodia = false) => {
+  if (exodia) return '<span class="fav exo" aria-hidden="true"><img src="/hamsa-512-blue.png" alt="" draggable="false"></span>';
+  const step = (nameHash(String(name)) >>> 4) % 205;
+  const look = avatarLook().get(name) || { background: auroraOf(name, step), letters: String(name).trim().slice(0, 1).toUpperCase() };
+  return `<span class="fav" style="background:${look.background}" aria-hidden="true"><i class="favFx"></i><b>${esc(look.letters)}</b></span>`;
+};
+
+// What fits whom: muscles per kind of day, and how fresh they are for each person on a day.
+const KIND_MUSCLES = { Push: ['chest', 'shoulders', 'triceps'], Pull: ['upperBack', 'rearDelts', 'biceps', 'traps'], Legs: ['quads', 'hamstrings', 'glutes', 'adductors'] };
+// Full body is every muscle: core, forearms, calves and lower back too, not just push, pull and legs together.
+KIND_MUSCLES['Full body'] = MUSCLES.map(([key]) => key);
+const KIND_REGION = { Push: 'chest and shoulders', Pull: 'back', Legs: 'legs', 'Full body': 'whole body', Move: 'cardio' };
+const PLAN_KINDS = ['Push', 'Pull', 'Legs', 'Full body', 'Move'];
+const areOrIs = (region) => (region === 'legs' || region.includes(' and ') ? 'are' : 'is');
+const readiness = (load, kind) => {
+  const muscles = KIND_MUSCLES[kind];
+  if (!muscles) return 1;
+  return 1 - muscles.reduce((sum, key) => sum + (load.fresh[key] || 0), 0) / muscles.length;
+};
+// The people on the page (you first), each with how fresh they are on the day and what they last trained.
+const togetherPeople = (date) => {
+  const handles = [...(view.together?.people || [])];
+  const people = [{ name: myName(), me: true, person: state }];
+  for (const handle of handles) {
+    const friend = friendByHandle(handle);
+    if (friend) people.push({ name: friend.name, handle, friend, person: friendState(friend) });
+  }
+  for (const entry of people) {
+    const [load, last] = entry.me ? [muscleLoad(date), lastTrained()] : asPerson(entry.person, () => [muscleLoad(date), lastTrained()]);
+    entry.load = load;
+    entry.last = last;
+    entry.ready = Object.fromEntries(PLAN_KINDS.map((kind) => [kind, readiness(load, kind)]));
+  }
+  return people;
+};
+const whenTrained = (date, day) => {
+  if (!date) return '';
+  const ago = daysBetween(date, day);
+  return ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`;
+};
+// Best fit: the kind of day that is freshest for everyone, from fixed rules (no AI): Push, Pull or Legs by how
+// recovered everyone's muscles are; Full body only when everyone is fully fresh; Move when nothing is.
+const bestFit = (people, date) => {
+  const main = ['Pull', 'Push', 'Legs'];
+  const average = (kind) => people.reduce((sum, entry) => sum + entry.ready[kind], 0) / people.length;
+  const ranked = [...main].sort((one, two) => average(two) - average(one));
+  let best = ranked[0];
+  let second = ranked[1];
+  if (main.every((kind) => average(kind) >= 0.97)) {
+    // Everyone fresh everywhere: the muscles trained longest ago go first.
+    const since = (kind) => Math.min(...people.map((entry) => Math.min(...KIND_MUSCLES[kind].map((key) => (entry.last[key] ? daysBetween(entry.last[key], date) : 99)))));
+    const byRest = [...main].sort((one, two) => since(two) - since(one));
+    [best, second] = [byRest[0], byRest[1]];
+  } else if (average(best) < 0.35) [best, second] = ['Move', best];
+  const solo = people.length === 1;
+  const who = solo ? 'Your' : people.length === 2 ? 'Both your' : "Everyone's";
+  const region = KIND_REGION[best];
+  const lead = best === 'Move' ? `Most muscles are still recovering, so movement fits ${solo ? 'you' : 'everyone'} well.` : average(best) >= 0.9 ? (solo ? `Your ${region} ${areOrIs(region)} fresh.` : `${region[0].toUpperCase()}${region.slice(1)} ${areOrIs(region)} fresh for ${people.length === 2 ? 'both of you' : 'everyone'}.`) : `${region[0].toUpperCase()}${region.slice(1)} ${areOrIs(region)} the freshest for ${solo ? 'you' : 'everyone'}.`;
+  // What the second option needs to know: the one who trained it most recently.
+  const tired = second === 'Move' ? null : [...people].sort((one, two) => one.ready[second] - two.ready[second])[0];
+  const lastOf = tired && KIND_MUSCLES[second].map((key) => tired.last[key]).filter(Boolean).sort().at(-1);
+  const note = tired && tired.ready[second] < 0.7 && lastOf ? `${second} works too, ${tired.me ? 'you' : esc(tired.name)} trained ${KIND_REGION[second]} ${whenTrained(lastOf, date)}.` : `${second} works well too.`;
+  return { best, second, why: `${lead} ${note}` };
+};
+// Recommended until then: for a plan a few days ahead, the order of other sessions that fit, and the last day for a
+// heavy session of the same muscles so they're fresh on the day. Works for tomorrow and for two weeks ahead alike,
+// and never assumes you train every day.
+const leadUp = (date, kind) => {
+  const today = todayIso();
+  const days = daysBetween(today, date);
+  if (days < 1) return '';
+  const short = (iso) => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const load = muscleLoad();
+  const others = ['Legs', 'Pull', 'Push'].filter((other) => other !== kind && kind !== 'Full body').sort((one, two) => readiness(load, two) - readiness(load, one));
+  const rows = [];
+  if (kind === 'Move') rows.push('<li>Anything works until then. Easy movement is light on the muscles.</li>');
+  else if (kind === 'Full body') rows.push(`<li>Lighter sessions until then, so everything is fresh on ${short(date)}.</li>`);
+  else {
+    const order = days === 1 ? others.slice(0, 2) : others;
+    rows.push(`<li><span class="leadOrder">${order.map((other, index) => `<span><b>${index + 1}</b>${other}</span>`).join('')}</span>${days === 1 ? '<span class="leadWhen">or rest</span>' : ''}</li>`);
+    const rest = Math.max(...KIND_MUSCLES[kind].map((key) => RECOVERY_DAYS[key] || 3));
+    const lastHeavy = addDays(date, -rest);
+    rows.push(lastHeavy > today ? `<li>Last heavy ${KIND_REGION[kind]} day by ${short(lastHeavy)}, so your ${KIND_REGION[kind]} ${areOrIs(KIND_REGION[kind])} fresh on the day.</li>` : `<li>Easy on ${KIND_REGION[kind]} until then, so ${areOrIs(KIND_REGION[kind]) === 'are' ? 'they are' : 'it is'} fresh on ${short(date)}.</li>`);
+  }
+  const still = kind !== 'Move' && readiness(muscleLoad(date), kind) < 0.66 ? `<li>Your ${KIND_REGION[kind]} may still be recovering ${days === 1 ? 'tomorrow' : `on ${short(date)}`}.</li>` : '';
+  // Still recovering on the day: say that alone (the "easy until then" line would argue with it).
+  if (still && rows.length > 1) rows.pop();
+  return `<div class="leadUp"><p class="tgLabel">Recommended until then</p><ul>${rows.join('')}${still}</ul></div>`;
+};
+
+// Train together state: the day, who's coming (friend handles) and what you picked. The plan on that day, if there is
+// one, decides; the server keeps it, so everyone coming sees the same.
+const togetherPlan = (date = view.together?.date) => (view.social?.plans || []).find((plan) => plan.date === date) || null;
+const syncTogether = () => {
+  if (!view.together || view.together.pending) return;
+  const plan = togetherPlan();
+  if (plan) {
+    view.together.people = new Set(plan.members.filter((member) => !member.me && friendByHandle(member.handle)).map((member) => member.handle));
+    if (!view.together.conflict) view.together.kind = plan.kind;
+  } else if (view.together.saved) {
+    view.together.people = new Set();
+    view.together.saved = false;
+  }
+};
+// The next workout you have planned (today or later): Train together opens on it.
+const nextPlan = () => (view.social?.plans || []).filter((plan) => plan.date >= todayIso()).sort((one, two) => one.date.localeCompare(two.date))[0] || null;
+// "today", "tomorrow", "on Sunday" within the week, else "on Sun 30 Nov".
+const planWhen = (iso) => { const days = daysBetween(todayIso(), iso); return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${parseIso(iso).toLocaleDateString('en-GB', days < 7 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' })}`; };
+const startTogether = (handle) => {
+  view.together = { date: todayIso(), people: new Set(handle ? [handle] : []), kind: null, conflict: null, pending: 0, note: '', chosen: Boolean(handle) };
+  syncTogether();
+  if (handle && !togetherPlan()?.members.some((member) => member.handle === handle)) togetherSend({ action: 'add', handle });
+};
+// Every change goes out in order, one at a time; the answer is the plan as the server has it.
+let togetherQueue = Promise.resolve();
+const togetherSend = (body) => {
+  const together = view.together;
+  together.pending += 1;
+  togetherQueue = togetherQueue.then(() => socialPost('/api/together', { date: together.date, kind: together.kind || together.fit || 'Pull', ...body })
+    .then(({ ok, status, data }) => {
+      if (data?.plans) view.social = { ...(view.social || {}), plans: data.plans };
+      if (status === 409 && data?.conflict && data.plan) together.conflict = { plan: data.plan, wanted: body.kind };
+      else if (!ok && status !== 409) together.note = data?.error || 'Exodia could not save that. Try again.';
+      else together.note = '';
+      together.saved = Boolean(data?.plan);
+    })
+    .catch(() => {
+      together.note = "You're offline. Nothing changed, try again when you're back.";
+    })
+    .finally(() => {
+      together.pending -= 1;
+      if (!together.pending) {
+        if (view.social) keepSocial(view.social);
+        syncTogether();
+      }
+      render();
+    }));
+  return togetherQueue;
+};
+
+const friendStatus = (friend) => {
+  if (view.isAdmin && friend.admin) {
+    const at = friend.admin.online;
+    const ago = at ? Math.round((Date.now() - at) / 60000) : null;
+    const when = ago === null ? 'Not online yet' : ago < 5 ? 'Online now' : ago < 60 ? `Online ${ago} min ago` : ago < 60 * 24 ? `Online ${Math.round(ago / 60)} h ago` : `Online ${Math.round(ago / 1440)} days ago`;
+    return `${when}${friend.admin.phone ? ` · ${esc(friend.admin.phone)}` : ''}`;
+  }
+  if (friendHasExodia(friend)) return 'Exodia';
+  const person = friendState(friend);
+  if (person.sessions.some((session) => session.date === todayIso() && session.exercises.length)) return 'Trained today';
+  if (!friend.shares?.recovery) return '';
+  const entry = asPerson(person, () => muscleLoad());
+  const best = ['Pull', 'Push', 'Legs'].sort((one, two) => readiness(entry, two) - readiness(entry, one))[0];
+  return `Fresh for ${best.toLowerCase()}`;
+};
+// The Friends part of the sidebar and the phone menu.
+const friendsSide = () => {
+  if (!featureOn('friends')) return '';
+  const requests = (view.social?.requests || []).length;
+  const friends = friendsList();
+  return `<div class="fxSide"><p class="drawerLabel">Friends</p>
+    ${friends.length ? `<a class="fxRow${view.route === 'together' ? ' on' : ''}" href="#/together">${togetherIcon()}<span class="fxName">Train together</span></a>` : ''}
+    ${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr" data-action="friend-fails" data-handle="${friend.handle}">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}
+    <a class="fxRow fxAdd${view.route === 'friends' ? ' on' : ''}" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="fxName">Add friends</span>${requests ? `<span class="fxCount">${requests}</span>` : ''}</a></div>`;
+};
+
+// The Friends page: find people by name, answer requests, and choose what friends see.
+const SHARE_ROWS = [['recovery', 'Recovery', 'Which muscles are fresh, days since trained'], ['strength', 'Strength levels', 'Anatomy levels and the strength web'], ['workouts', 'Workouts', 'Your recent days, lifts and sets'], ['bodyweight', 'Bodyweight', 'Shown next to your strength levels'], ['findable', 'Public profile', 'In the list everyone sees. Off: only people you already know can add you']];
+const renderFriends = () => {
+  if (!featureOn('friends')) return renderHome();
+  const social = view.social;
+  const search = view.friendSearch || { q: '', people: [] };
+  if (!view.everyone && !view.everyoneLoading) setTimeout(loadEveryone, 0);
+  // Marcus can take someone off People on Exodia (their log stays; they're just not listed or findable).
+  const person = (row, button) => `<div class="fxLine">${avatar(row.name)}<span class="fxText"><span class="fxName">${esc(row.name)}</span></span>${view.isAdmin && row.status === 'none' ? `<button class="fxBtn quiet" data-action="friend-hide" data-handle="${row.handle}">Hide</button>` : ''}${button}</div>`;
+  const statusButton = (row) => (row.status === 'friends' ? '<span class="fxState">Friends</span>' : row.status === 'asked' ? `<button class="fxBtn quiet" data-action="friend-cancel" data-handle="${row.handle}">Asked</button>` : row.status === 'asks' ? `<button class="fxBtn clay" data-action="friend-accept" data-handle="${row.handle}">Accept</button>` : `<button class="fxBtn clay" data-action="friend-ask" data-handle="${row.handle}">Add</button>`);
+  return `<main class="page friendsPage">
+    <h1 class="title">Friends</h1>
+    <label class="fxSearch">${ICONS.search}<span class="sr">Search names</span><input id="friendSearch" type="search" placeholder="Search names" autocomplete="off" enterkeyhint="search" value="${esc(search.q)}"></label>
+    ${search.q.trim().length < 2 && view.everyone?.length ? `<p class="section">People on Exodia</p><div class="fxList">${view.everyone.filter((row) => row.status !== 'friends' && row.status !== 'asked').map((row) => person(row, statusButton(row))).join('')}</div>` : ''}
+    ${search.q.trim().length >= 2 ? `<div class="fxList">${search.people.length ? search.people.map((row) => person(row, statusButton(row))).join('') : `<p class="fxEmpty">${search.loading ? 'Looking…' : 'Nobody with that name yet.'}</p>`}</div>` : ''}
+    ${social?.requests?.length ? `<p class="section">Wants to be your friend</p><div class="fxList">${social.requests.map((row) => person(row, `<button class="fxBtn quiet" data-action="friend-decline" data-handle="${row.handle}">No</button><button class="fxBtn clay" data-action="friend-accept" data-handle="${row.handle}">Accept</button>`)).join('')}</div>` : ''}
+    ${social?.friends?.length && featureOn('notifications') && pushSupported() && pushState() === 'off' && !view.pushOfferGone ? `<p class="tgWhy tgPush">Get a notice when a friend adds you to a workout. Only plans and friend requests, never reminders. <button class="textBtn clay" data-action="push-toggle">Turn on notifications</button></p>` : ''}
+    ${social?.friends?.length ? `<p class="section">Your friends</p><div class="fxList">${social.friends.map((friend) => `<div class="fxLine"><a class="fxLink" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span></span></a><button class="fxBtn quiet" data-action="friend-remove" data-handle="${friend.handle}">Remove</button></div>`).join('')}</div>` : ''}
+    ${social?.asked?.length ? `<p class="section">Waiting for them</p><div class="fxList">${social.asked.map((row) => person(row, `<button class="fxBtn quiet" data-action="friend-cancel" data-handle="${row.handle}">Cancel</button>`)).join('')}</div>` : ''}
+    ${!social ? `<p class="fxEmpty">${navigator.onLine ? 'Loading…' : "You're offline. Friends show up when you're back."}</p>` : ''}
+    ${social?.me ? `<p class="section">What friends see</p><div class="fxSettings">${SHARE_ROWS.map(([key, title, note]) => `<button class="fxSet" role="switch" aria-checked="${Boolean(social.me.shares?.[key])}" data-action="friend-share" data-key="${key}"><span class="fxSetText"><b>${title}</b><small>${note}</small></span><i class="fxSwitch" aria-hidden="true"></i></button>`).join('')}<div class="fxSet still"><span class="fxSetText"><b>What you said</b><small>Voice notes, messages and feedback</small></span><span class="fxNever">Never shared</span></div></div>` : ''}
+    ${view.friendNote ? `<p class="fxNote" role="status">${esc(view.friendNote)}</p>` : ''}
+  </main>`;
+};
+
+// A friend's Exodia: their name as the title, everything read only, and the way back where your box sits.
+// Admin: what didn't go through for this friend in the last 7 days, newest first: when, what they sent (and what the
+// voice note was heard as), and what Exodia answered. The error count on their row leads here.
+// A message that didn't go through, the same everywhere it shows (a friend's page, Admin's dashboard): when, what was
+// sent and heard, what Exodia answered, and for Marcus a Fix it that hands it to Exodia builder (Marcus, 28 Nov).
+const failWhen = (at) => `${dayLabel(isoDate(new Date(at)))} · ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+const failRow = (entry, who) => {
+  const fixed = (state.claudeRuns || []).some((run) => run.fixFor === `${who}|${entry.at}`);
+  return `<div class="fxFail"><p class="fxFailWhen num">${esc(failWhen(entry.at))}${who ? ` · ${esc(who)}` : ''}${entry.by ? ` · ${esc(engineName(entry.by))}` : ''}</p><p class="fxFailSaid">${esc(entry.said || 'Voice note')}${entry.said === 'Voice note' || !entry.said ? `<span class="fxFailHeard">${entry.heard ? `Heard: ${esc(entry.heard)}` : 'Heard: nothing, the recording had no words'}</span>` : ''}</p><p class="fxFailDid">${esc(entry.did)}</p>${view.isAdmin && entry.said && entry.said !== 'Voice note' ? (fixed ? '<p class="fxFailFix muted">Sent to Exodia builder</p>' : `<button class="textBtn fxFailFix" data-action="fix-for" data-who="${esc(who)}" data-said="${esc(entry.said)}" data-did="${esc(entry.did)}" data-at="${entry.at}">Fix it</button>`) : ''}</div>`;
+};
+const friendFailed = (friend) => {
+  const failed = view.isAdmin ? friend.admin?.failed || [] : [];
+  if (!failed.length) return '';
+  return `<p class="section" id="fails">Didn’t go through</p><div class="fxFails">${failed.map((entry) => failRow(entry, friend.name)).join('')}</div>`;
+};
+const renderFriend = () => {
+  const friend = friendByHandle(view.friendHandle);
+  if (!featureOn('friends')) return renderHome();
+  if (!friend) return `<main class="page"><h1 class="title">Not found</h1><p class="empty">${view.social ? 'This person is not on your friends list.' : 'Loading…'}</p></main>`;
+  const person = friendState(friend);
+  const days = [...person.sessions].filter((session) => session.exercises.length || session.cardio).sort((one, two) => two.date.localeCompare(one.date)).slice(0, 7);
+  const readOnly = (html) => html.replace(/ data-action="(jump-session|body-edit|body-save|body-sex|level-info)"[^>]*?(?=>)/g, '');
+  const body = asPerson(person, () => `
+    ${friend.shares?.recovery || friend.shares?.strength ? `<section class="friendAnatomy">${renderMuscles()}</section>` : ''}
+    ${friend.shares?.strength && friend.body ? readOnly(renderStrength()).replace('Your best in each', `${esc(friend.name)}&#39;s best in each`).replace(/<button class="textBtn bodyEdit"[^>]*>([^<]*)<\/button>/, friend.body.exact ? '<span class="muted">$1</span>' : '') : ''}
+    ${friend.shares?.strength && friend.body ? renderImpressive().replace('Your most impressive lift', `${esc(friend.name)}&#39;s most impressive lift`) : ''}
+    ${friend.shares?.workouts ? `<p class="section">Recent days</p><div class="fxDays">${days.map((session) => `<div class="fxDay"><span class="fxDayName">${esc(dayName(session))}</span><span class="muted">${dayLabel(session.date)}</span></div>`).join('') || '<p class="empty">Nothing in the last 3 weeks.</p>'}</div>` : ''}`);
+  return `<main class="page friendPage">
+    <p class="eyebrow">${friendHasExodia(friend) ? 'Has Exodia' : 'Friend'}</p>
+    <div class="titleRow"><h1 class="title">${esc(friend.name)}</h1></div>
+    <a class="fxTogether" href="#/together" data-action="together-with" data-handle="${friend.handle}">Train together with ${esc(friend.name)}${ICONS.chevRight}</a>
+    ${friendFailed(friend)}
+    ${body}
+  </main>`;
+};
+const backDock = () => `<div class="backDock"><a class="backHome" href="#/">${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}Back to ${esc(myName())}</a></div>`;
+
+// Train together.
+// Optional, off the normal path: a note everyone in the plan sees, and the muscles you'll train, tapped on the
+// figures above. Both are quiet text until someone uses them.
+// Aura mode (Train together, Marcus's pick 9, 16 Nov). A switch under the squad. On: the song plays and the figures run
+// with it. Everyone starts fully see-through; at the drop they build from the feet up into their strength colours while
+// turning, then what you train today, then recovery, and on through more build-ups, a new scene every four bars. The
+// song is not in the app: it is asked from the Worker (/api/aura-song, kept in KV) only when the switch goes on, and it
+// starts inside that tap, so the phone never asks for permission. If it can't be had, a soft beat made on the phone
+// keeps the time instead. Scenes follow the song's own clock, so they stay in step even if the phone stutters. It
+// stops when the switch goes off, when you leave Train together and when the app goes to the background.
+const AURA = { drop: 39.5, bpm: 99, bars: 4 }; // drop at 0:39.5 (Marcus, 16 Nov: 39–40 s) // measured from the song: the drop, the tempo, bars per scene
+const AURA_BEAT = 60 / AURA.bpm;
+let aura = null;
+const auraSynth = (ac) => {
+  const out = ac.createGain();
+  out.gain.value = 0.4;
+  out.connect(ac.destination);
+  const chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
+  const start = ac.currentTime + 0.08;
+  const began = performance.now(); // scenes go by the wall clock, so they run even if the phone holds the sound back
+  let count = 0;
+  let next = start;
+  const note = (type, from, to, at, length, volume, attack) => {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, at);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, at + length * 0.6);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(volume, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    osc.connect(gain).connect(out);
+    osc.start(at);
+    osc.stop(at + length + 0.05);
+  };
+  const fill = () => {
+    while (next < ac.currentTime + 0.4) {
+      const dropped = count >= 8;
+      if (dropped) note('sine', 105, 44, next, 0.34, 0.6, 0.01);
+      if (count % 8 === 0) for (const tone of chords[(count / 8) % 4]) note('triangle', tone, 0, next, AURA_BEAT * 8, dropped ? 0.11 : 0.07, 0.5);
+      count += 1;
+      next += AURA_BEAT;
+    }
+  };
+  const timer = setInterval(fill, 120);
+  fill();
+  return { drop: AURA_BEAT * 8, time: () => (performance.now() - began) / 1000, mute: (muted) => out.gain.setTargetAtTime(muted ? 0.0001 : 0.4, ac.currentTime, 0.05), stop: () => clearInterval(timer) };
+};
+const auraShow = (scene) => {
+  if (!aura) return;
+  aura.scene = scene;
+  render();
+};
+// From see-through, the whole body builds from the feet up over two bars while it turns, then stands complete.
+const auraBuild = (show, wait) => {
+  auraShow({ show, picks: 'none', pick: true });
+  aura.timers.push(setTimeout(() => {
+    if (!aura) return;
+    // The build is set up first (muscles hidden, clock not started) and the page redraw comes after, so the heavy
+    // redraw lands before the first frame of the build and the climb from the feet stays smooth.
+    if (body3d) {
+      body3d.throwSpin(0.07);
+      // One after another, a beat apart, starting with whoever made the plan (Marcus, 17 Nov), each from the toes up.
+      const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)]; // squad order, cheap
+      const first = Math.max(0, plan?.by ? names.indexOf(plan.by) : 0);
+      body3d.buildIn(null, 'feet', AURA_BEAT * 6 * 1000, { stagger: AURA_BEAT * 1000, first }).then(() => { if (aura?.scene.build) auraShow({ show, picks: 'none', pick: false }); });
+    }
+    auraShow({ show, picks: 'all', pick: true, build: true });
+  }, wait));
+};
+const AURA_SCENES = [
+  () => auraBuild('strength', 0), // the drop
+  () => auraShow({ show: 'focus', picks: 'day', pick: true }),
+  () => { auraShow({ show: 'recovery', picks: 'none', pick: false }); body3d?.throwSpin(0.05); },
+  () => auraBuild('recovery', AURA_BEAT * 2 * 1000),
+  () => { auraShow({ show: 'focus', picks: 'day', pick: true }); if (aura.day.length) body3d?.buildIn(aura.day, null, AURA_BEAT * 4 * 1000); },
+  () => { auraShow({ show: 'strength', picks: 'none', pick: false }); body3d?.throwSpin(0.09); },
+  () => auraBuild('strength', AURA_BEAT * 2 * 1000)
+];
+const auraTick = () => {
+  if (!aura) return;
+  aura.raf = requestAnimationFrame(auraTick);
+  const playing = aura.synth || (!aura.audio.paused && aura.audio.readyState > 2);
+  if (!playing) return;
+  const time = aura.synth ? aura.synth.time() : aura.audio.currentTime;
+  const drop = aura.synth ? aura.synth.drop : AURA.drop;
+  const at = time < drop ? -1 : Math.floor((time - drop) / (AURA_BEAT * 4 * AURA.bars));
+  if (at === aura.at) return;
+  aura.at = at;
+  for (const timer of aura.timers) clearTimeout(timer);
+  aura.timers = [];
+  if (at < 0) { // before the drop (and when the song comes round again)
+    auraShow({ show: 'strength', picks: 'none', pick: true });
+    // Everyone fades in see-through one after another, whoever made the plan first, all standing before the drop.
+    const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)];
+    const room = Math.max(0, drop - time - 1.5) * 1000, step = Math.min(1600, room / Math.max(1, names.length));
+    body3d?.appearIn(step, Math.min(900, step || 900), Math.max(0, plan?.by ? names.indexOf(plan.by) : 0));
+  } else if (aura.at === 0) body3d?.appearIn(null);
+  if (at >= 0) AURA_SCENES[at === 0 ? 0 : 1 + (at - 1) % (AURA_SCENES.length - 1)]();
+};
+const auraStop = (quiet = false) => {
+  if (!aura) return;
+  const was = aura;
+  aura = null;
+  cancelAnimationFrame(was.raf);
+  for (const timer of was.timers) clearTimeout(timer);
+  was.audio.pause();
+  was.audio.removeAttribute('src');
+  was.audio.load();
+  if (was.synth) was.synth.stop();
+  body3d?.appearIn(null);
+  if (was.ac) was.ac.close().catch(() => {});
+  if (!quiet) render();
+};
+// Called from the tap on the switch, so the sound may start.
+const auraStart = () => {
+  // iPhone: play like a music app, so the silent switch doesn't mute Aura (it muted even the stand-in beat).
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  const Context = window.AudioContext || window.webkitAudioContext;
+  const ac = Context ? new Context() : null;
+  if (ac?.state === 'suspended') ac.resume().catch(() => {});
+  const audio = new Audio();
+  audio.loop = true;
+  aura = { audio, ac, synth: null, muted: false, scene: { show: 'strength', picks: 'none', pick: true }, timers: [], at: -1, raf: 0, day: [] };
+  const fallBack = () => { if (aura?.audio !== audio || aura.synth || !ac) return; aura.synth = auraSynth(ac); aura.synth.mute(aura.muted); };
+  audio.addEventListener('error', fallBack);
+  audio.src = '/api/aura-song';
+  audio.play().catch(fallBack);
+  render();
+  auraTick();
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) auraStop(); });
+const AURA_SOUND = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+// The plan's one row under What to train: where and when, and one clay button on its right, the size of a What to
+// train option. Yours: Send invite, then Invite sent; change anything after that and it becomes Notify again (nobody
+// is told by itself). Invited: the note as it is, and Going. Who's in is the figures; who's going is a check on them.
+// Only a plan the server marks as a draft is one: plans saved on a phone by an older version have no flag and were sent.
+const isDraft = (plan) => plan?.sent === false;
+// Yours: the server says so (mine); a plan saved by an older version only knows who picked it last.
+const isMine = (plan) => plan?.mine ?? plan?.by === 'me';
+const listNames = (list) => esc(list.map((member) => (member.me ? 'You' : member.name)).join(', ').replace(/, ([^,]*)$/, ' and $1'));
+const goingPill = (date, going) => `<button class="goingPill" data-action="invite-going" data-date="${date}" aria-pressed="${going}">${going ? `${ICONS.check}Going` : 'Going'}</button>`;
+const planStatus = (plan) => {
+  const others = plan.members.filter((member) => !member.me);
+  if (!others.length) return '';
+  if (!isDraft(plan) && !isMine(plan)) {
+    const me = plan.members.find((member) => member.me);
+    return `<div class="tgSendForm tgInvited">${plan.note ? `<p class="tgNoteShown">${esc(plan.note)}</p>` : '<span></span>'}${goingPill(plan.date, me?.going === 'yes')}</div>`;
+  }
+  const typed = view.together?.inviteNote;
+  const changed = isDraft(plan) || plan.edited || (typed !== undefined && typed.replace(/\s+/g, ' ').trim() !== (plan.note || ''));
+  const label = isDraft(plan) ? 'Send invite' : changed ? 'Notify again' : 'Invite sent';
+  if (inviteWaiting && isDraft(plan)) inviteWokeAt = Date.now();
+  inviteWaiting = false;
+  const woke = Date.now() - inviteWokeAt < 700;
+  return `<form class="tgSendForm"><label class="sr" for="planInviteNote">Where and when</label><input id="planInviteNote" class="tgNoteField" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Where and when" value="${esc(typed ?? plan.note ?? '')}"><button class="tgCta${changed ? '' : ' sent'}${woke ? ' woke' : ''}" type="submit"${woke ? ` style="--since:-${Date.now() - inviteWokeAt}ms"` : ''}${changed ? '' : ' disabled'}>${label}</button></form>`;
+};
+// Before anyone is picked (Marcus, 19 Nov): Where and when is already there to fill in, and Send invite waits greyed,
+// the way Mail's Send waits for a recipient. Tapping it then lights up the people to pick from; picking someone wakes
+// the button with one small pop (inviteWokeAt), and what was typed stays.
+let inviteWaiting = false;
+let inviteWokeAt = 0;
+const waitingInvite = () => {
+  inviteWaiting = true;
+  return `<form class="tgSendForm"><label class="sr" for="planInviteNote">Where and when</label><input id="planInviteNote" class="tgNoteField" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Where and when" value="${esc(view.together?.inviteNote ?? '')}"><button class="tgCta wait" type="submit" aria-disabled="true" aria-label="Send invite, pick who you train with first">Send invite</button></form>`;
+};
+// Notifications: the bell left of Trends opens the Notifications page. Its place is always there (nothing moves when
+// invites load); the clay count shows invites and friend requests you haven't looked at, and the page clears it.
+const comingUp = () => (featureOn('friends') ? (view.social?.plans || []).filter((plan) => !isDraft(plan) && plan.date >= todayIso()) : []);
+const openInvites = () => comingUp().filter((plan) => !isMine(plan) && plan.members.find((member) => member.me)?.going !== 'yes');
+const inviteKey = (plan) => `${plan.id}|${plan.date}`;
+const invitesSeen = () => { try { return JSON.parse(localStorage.getItem('exodia.invitesSeen') || '[]'); } catch { return []; } };
+// What the bell counts: notices you haven't seen, plus invites and friend requests that have no notice of their own
+// (from before notices were kept for everyone). Opening Notifications marks them all seen.
+const noticesNew = () => (featureOn('friends') ? view.social?.notices || [] : []);
+const unseenInvites = () => {
+  const seen = invitesSeen();
+  const notices = noticesNew().filter((notice) => !seen.includes(`n|${notice.id}`));
+  const told = new Set(notices.map((notice) => notice.url));
+  return [
+    ...notices.map((notice) => `n|${notice.id}`),
+    ...openInvites().filter((plan) => !told.has(`/#/together/${plan.date}`)).map(inviteKey),
+    ...(featureOn('friends') ? view.social?.requests || [] : []).filter(() => !told.has('/#/friends')).map((row) => `r|${row.handle}`),
+  ].filter((key) => !seen.includes(key));
+};
+// Train together in the menu: two plain circles until a workout is lined up; then the people you'll train with (the
+// next workout's first, at most two, never you), and a clay dot while a plan or a change to one is still unseen.
+// Opening Train together or Notifications sees them.
+const unseenPlanKeys = () => {
+  const seen = invitesSeen();
+  return [...noticesNew().filter((notice) => /\/together/.test(notice.url)).map((notice) => `n|${notice.id}`), ...openInvites().map(inviteKey)].filter((key) => !seen.includes(key));
+};
+const togetherIcon = () => {
+  const people = [...new Map(comingUp().flatMap((plan) => plan.members.filter((member) => !member.me)).map((member) => [member.handle || member.name, member])).values()].slice(0, 2);
+  return `<span class="fxStack${people.length ? ' faces' : ''}${people.length === 1 ? ' one' : ''}" aria-hidden="true">${people.length ? people.map((member) => avatar(member.name)).join('') : '<i></i><i></i>'}${unseenPlanKeys().length ? '<b class="fxDot"></b>' : ''}</span>`;
+};
+const markPlansSeen = () => {
+  try { localStorage.setItem('exodia.invitesSeen', JSON.stringify([...new Set([...invitesSeen(), ...unseenPlanKeys()])].slice(-120))); } catch { /* private mode */ }
+};
+const markInvitesSeen = () => {
+  try { localStorage.setItem('exodia.invitesSeen', JSON.stringify([...new Set([...invitesSeen(), ...unseenInvites()])].slice(-120))); } catch { /* private mode */ }
+};
+// The glow plays once per visit when something new is waiting. Redraws build the bell new, so its animation is
+// started at the same moment it had reached (a negative delay) instead of starting over.
+const bellButton = () => {
+  if (!featureOn('friends')) return '';
+  const count = unseenInvites().length;
+  if (count && !view.bellGlowAt) view.bellGlowAt = Date.now();
+  const since = view.bellGlowAt ? Date.now() - view.bellGlowAt : 0;
+  const glow = count && since < 2600 ? ` glow" style="--since:-${since}ms` : '';
+  return `<a class="iconBtn bellBtn${view.route === 'notifications' ? ' on' : ''}${glow}" href="#/notifications" aria-label="Notifications${count ? `, ${count} new` : ''}">${ICONS.bell}${count ? `<span class="bellCount num">${count}</span>` : ''}</a>`;
+};
+// The Notifications page: the same title, sections and rows as Friends. Each row opens where it's about (the plan in
+// Train together, Friends for a request), with the chevron every link row in Exodia has; invites keep a small Going.
+const renderNotifications = () => {
+  if (!featureOn('friends')) return renderHome();
+  const requests = view.social?.requests || [];
+  const plans = comingUp();
+  const row = (href, who, top, main, sub, extra = '') => `<div class="fxLine noteRow"><a class="fxLink" href="${href}">${avatar(who)}<span class="fxText">${top}<span class="fxName">${main}</span>${sub ? `<span class="fxSub">${sub}</span>` : ''}</span></a>${extra}<a class="noteChev" href="${href}" tabindex="-1" aria-hidden="true">${ICONS.chevRight}</a></div>`;
+  const planRows = plans.map((plan) => {
+    const me = plan.members.find((member) => member.me);
+    const others = plan.members.filter((member) => !member.me);
+    const owner = plan.members.find((member) => member.owner);
+    const invite = !isMine(plan) && me?.going !== 'yes';
+    const top = invite ? `<span class="fxSub noteFrom">${esc(owner?.name || plan.by)} invited you</span>` : `<span class="fxSub">With ${listNames(others)}</span>`;
+    return row(`#/together/${plan.date}`, (invite ? owner?.name : others[0]?.name) || plan.by, top, `${esc(plan.kind)} day ${planWhen(plan.date)}`, plan.note ? esc(plan.note) : '', isMine(plan) ? '' : goingPill(plan.date, me?.going === 'yes'));
+  }).join('');
+  const requestRows = requests.map((one) => row('#/friends', one.name, '', esc(one.name), 'Wants to be your friend')).join('');
+  // Recent: everything friends did that concerns you, last two weeks, each back to where it happened.
+  const recentRows = noticesNew().map((notice) => row(notice.url.startsWith('/#/') ? notice.url.slice(1) : '#/', notice.who || notice.title.split(' ')[0], '', esc(notice.title), `${stamp(notice.created)}${notice.body ? ` · ${esc(notice.body)}` : ''}`)).join('');
+  return `<main class="page notificationsPage">
+    <h1 class="title">Notifications</h1>
+    ${requestRows ? `<p class="section">Friend requests</p><div class="fxList">${requestRows}</div>` : ''}
+    ${planRows ? `<p class="section">Coming up</p><div class="fxList">${planRows}</div>` : ''}
+    ${recentRows ? `<p class="section">Recent</p><div class="fxList">${recentRows}</div>` : ''}
+    ${!planRows && !requestRows && !recentRows ? `<p class="fxEmpty">${view.social ? 'Nothing yet. When a friend plans a workout with you, it shows up here.' : 'Loading…'}</p>` : ''}
+  </main>`;
+};
+// Going from anywhere: shown at once, then saved; the plans come back from the server. Taking Going back is quiet.
+const answerInvite = (date, going, pill) => {
+  const plan = (view.social?.plans || []).find((one) => one.date === date && !isDraft(one));
+  const me = plan?.members.find((member) => member.me);
+  if (!me) return;
+  const was = me.going;
+  me.going = going;
+  // The tapped pill changes where it is (colour eases over), and the page redraws once that has played.
+  if (pill) {
+    pill.setAttribute('aria-pressed', String(going === 'yes'));
+    pill.innerHTML = going === 'yes' ? `${ICONS.check}Going` : 'Going';
+    setTimeout(render, 300);
+  } else render();
+  socialPost('/api/together', { date, action: 'rsvp', going })
+    .then(({ ok, data }) => {
+      if (data?.plans) view.social = { ...(view.social || {}), plans: data.plans };
+      if (!ok) me.going = was;
+      if (view.social) keepSocial(view.social);
+    })
+    .catch(() => { me.going = was; })
+    .finally(render);
+};
+const planExtras = (plan) => {
+  const together = view.together;
+  const label = (key) => MUSCLES.find(([muscle]) => muscle === key)?.[1] || key;
+  const chosen = plan.muscles || [];
+  // Who leaves what out: "Romi leaves out biceps."
+  const skips = plan.members.filter((member) => member.skip?.length).map((member) => ` ${member.me ? 'You leave' : `${esc(member.name)} leaves`} out ${member.skip.map((key) => esc(label(key).toLowerCase())).join(', ')}.`).join('');
+  const note = '';
+  // Each planned muscle has a small cross: one tap takes it off the plan, without opening the picker.
+  const list = chosen.length ? `<p class="tgFocusList"><span>Planned</span><b>${chosen.map((key) => `<span class="tgMus">${esc(label(key))}<button data-action="together-muscle-off" data-muscle="${key}" aria-label="Remove ${esc(label(key))}">${ICONS.close || '×'}</button></span>`).join('')}</b></p>` : '';
+  const muscles = together.picking
+    ? `<p class="tgWhy">Tap a muscle to add it to the workout.</p>${list}${skips ? `<p class="tgWhy">${skips.trim()}</p>` : ''}`
+    : `${list}${skips ? `<p class="tgWhy">${skips.trim()}</p>` : ''}`;
+  const links = `<p class="tgExtras"><button class="textBtn clay" data-action="together-muscles">${together.picking ? 'Done' : chosen.length ? 'Change muscles' : 'Pick muscles'}</button></p>`;
+  return `<div class="tgPlanExtras">${note}${muscles}${links}</div>`;
+};
+// The radios under an opened figure: the same as under the squad, without Aura (Aura keeps playing if it's on).
+const squadSwitch = (show, focus) => `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout']].map(([key, label]) => `<button class="tgRadio${view.together?.showAt && Date.now() - view.together.showAt < 1800 && show === key ? ' just' : ''}" role="radio" data-action="together-show" data-show="${key}" aria-checked="${show === key}"${key === 'focus' && !focus ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>`;
+// An opened (full-screen) figure keeps the same switch at the bottom: Strength / Recovery on Trends and a friend's
+// page, Recovery / Strength / Focus in Train together.
+const openSwitch = () => {
+  if (!view.body3dOpen || !body3d) return '';
+  if (view.route === 'together' && view.together) {
+    const plan = togetherPlan();
+    // Picking muscles: your figure opens and stands still; under it the muscles as a list and Done.
+    if (view.together.picking && plan) {
+      const me = plan.members.find((member) => member.me) || {};
+      const on = new Set((plan.muscles?.length ? plan.muscles : KIND_MUSCLES[plan.kind] || []).filter((key) => !(me.skip || []).includes(key)));
+      // The same muscle rows as on Trends: a picked one glows clay, tapping a row adds or leaves it out like a tap on the
+      // figure. Phone: two columns under the figure; computer: one column to its right.
+      return `<div class="body3dModes pickPanel"><div class="muscleList pickList">${MUSCLES.map(([key, label]) => `<div class="muscleRow${on.has(key) ? ' picked' : ' muted'}" data-action="together-pick" data-muscle="${key}" role="button" tabindex="0" aria-pressed="${on.has(key)}"><i class="muscleSwatch"></i><span>${esc(label)}</span></div>`).join('')}</div><button class="fxBtn clay pickDone" data-action="together-muscles">Done</button></div>`;
+    }
+    const kind = view.together.kind || view.together.fit;
+    const focus = Boolean(plan?.muscles?.length || (KIND_MUSCLES[plan?.kind || kind] || []).length);
+    const show = aura ? aura.look || aura.scene.show : (view.together.show === 'focus' && !focus) || view.together.show === 'strength' ? 'recovery' : view.together.show || 'recovery';
+    return `<div class="body3dModes">${squadSwitch(show, focus)}</div>`;
+  }
+  // Trends and a friend's page: no switch on the opened figure (switch on the page, then open it, as before).
+  return '';
+};
+const renderTogether = () => {
+  if (!featureOn('friends')) return renderHome();
+  if (!view.together) startTogether();
+  const together = view.together;
+  const today = todayIso();
+  if (together.date < today) together.date = today;
+  // Until you pick a day yourself, the page shows your next planned workout.
+  const next = nextPlan();
+  if (!together.chosen && !together.pending && next && together.date !== next.date) {
+    together.date = next.date;
+    together.kind = null;
+    syncTogether();
+  }
+  const plan = togetherPlan();
+  const people = togetherPeople(together.date);
+  const fit = bestFit(people, together.date);
+  together.fit = fit.best;
+  const picked = together.kind || fit.best;
+  const friends = friendsList();
+  const short = (iso) => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const coming = (handle) => together.people.has(handle);
+  const row = `<div class="tgWho" role="group" aria-label="Who's coming">
+    <span class="tgP on me">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
+    ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" data-action="together-person" data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend))}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
+    <a class="tgP add" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="tgName">Add</span></a></div>`;
+  // The figures turn to fit what you train: Pull shows the back, Push, Legs and Move the front, Full body both.
+  const sides = picked === 'Pull' ? ['back'] : picked === 'Full body' ? ['front', 'back'] : ['front'];
+  const heightAsk = body3dOn() && !state.body?.cm ? '<p class="tgWhy">Add your height so you stand right next to your friends. <button class="textBtn clay" data-action="body3d-height">Add height</button></p>' : '';
+  // Picking muscles: each person's own muscles (the plan's, minus the ones they leave out), you bigger, all still and
+  // turned to the side the day trains (the back for Pull).
+  const picking = Boolean(together.picking && plan);
+  // What the day trains: the muscles picked for the plan, else what Push / Pull / Legs / Full body work.
+  const dayMuscles = plan?.muscles?.length ? plan.muscles : KIND_MUSCLES[picked] || [];
+  const picksOf = (entry) => { const member = plan?.members.find((one) => (entry.me ? one.me : one.handle === entry.handle)); return (picking ? (plan?.muscles?.length ? plan.muscles : KIND_MUSCLES[plan?.kind] || []) : dayMuscles).filter((key) => !(member?.skip || []).includes(key)); };
+  // What the figures show, picked in the row under them: Recovery (who's fresh, the default), Workout (the day's
+  // muscles, the rest see-through, the same view as picking but nothing changes when you tap), Strength (everyone's
+  // levels) or Aura (the song runs the figures).
+  // Strength isn't one of the choices here (Marcus, 19 Nov); a phone that still has it saved shows recovery.
+  const show = (together.show === 'focus' && !dayMuscles.length) || together.show === 'strength' ? 'recovery' : together.show || 'recovery';
+  const focusView = show === 'focus' && !picking;
+  // Aura runs the figures while it is on: its scene says which colours they wear and which muscles stand solid.
+  if (picking && aura) auraStop(true);
+  // An opened figure while Aura plays: your pick only changes the colours; Aura's own build and drop go on.
+  const scene = aura ? (aura.look && view.body3dOpen ? { ...aura.scene, show: aura.look, ...(aura.look === 'focus' ? { picks: 'day' } : {}) } : aura.scene) : null;
+  if (aura) aura.day = dayMuscles;
+  // Picking and Focus: the planned muscles in clay, the same colour as the chips under an opened figure.
+  const colourOf = (entry) => (scene ? (scene.show === 'strength' ? strengthColour : scene.show === 'focus' && dayMuscles.length ? (key) => (picksOf(entry).includes(key) ? CLAY_HEX : null) : recoveryColour(entry.load)) : focusView || picking ? (key) => (picksOf(entry).includes(key) ? CLAY_HEX : null) : show === 'strength' ? strengthColour : recoveryColour(entry.load));
+  const labelOf = show === 'strength' ? strengthLabel : recoveryLabel;
+  // A friend's opened figure has their name as a link to their page.
+  view.squadMe = people.findIndex((entry) => entry.me);
+  const extra = (entry) => ({ ...(entry.me ? {} : { link: `#/friend/${entry.handle}` }), ...(scene ? { picks: scene.picks === 'all' ? MUSCLES.map(([key]) => key) : scene.picks === 'day' ? picksOf(entry) : [] } : picking ? { picks: picksOf(entry), zoom: entry.me && people.length > 1 ? 1.6 : 1 } : focusView ? { picks: picksOf(entry) } : {}) });
+  const squad3d = body3dOn() ? body3dSlot('squad', people.map((entry) => (entry.me ? body3dPerson('me', entry.name, state.body?.cm, colourOf(entry), labelOf, extra(entry)) : asPerson(entry.person, () => body3dPerson(entry.name, entry.name, entry.person.body?.cm, colourOf(entry), labelOf, extra(entry))))), '', scene ? (scene.pick ? { pick: true, spin: true } : null) : picking ? { pick: true, face: picked === 'Pull' ? Math.PI : 0 } : focusView ? { pick: true, spin: true } : null) : null;
+  // One row under the figures, evenly spaced: what they show. Aura plays while it's picked; its sound button sits in the
+  // corner of the figures, so the row never changes.
+  const showing = aura ? 'aura' : show;
+  // Radio buttons, iOS-clean: a ring each, the picked one filled clay with the planned-day glow as it's picked.
+  const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
+  const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
+  const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
+  const bodies = squad3d ? `<div class="tgSquad">${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
+  // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
+  const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
+  // Top right: the way to the next workout when there is one; otherwise "not planned yet" for a day without a plan.
+  const status = back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);
+  const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}</p>${status}</div>`;
+  const conflict = together.conflict;
+  const what = `<p class="tgLabel">What to train</p>
+    <div class="segment full tgWhat" role="group" aria-label="What to train">${PLAN_KINDS.map((kind) => `<button class="segmentOption" data-action="together-kind" data-kind="${kind}" aria-pressed="${picked === kind}">${kind}</button>`).join('')}</div>
+    <div class="tgMarks" aria-hidden="true">${PLAN_KINDS.map((kind) => `<span class="${kind === fit.best ? 'best' : ''}">${kind === fit.best ? 'Best fit' : kind === fit.second ? 'Also good' : ''}</span>`).join('')}</div>
+    ${conflict ? (() => { const others = (conflict.plan.members || []).filter((member) => !member.me).map((member) => member.name); return `<p class="tgWhy">${conflict.plan.by === 'me' ? 'Change' : `${esc(conflict.plan.by)} picked <b>${esc(conflict.plan.kind)}</b>. Change`} it to <b>${esc(conflict.wanted)}</b>?<span class="tgAsk"><button class="textBtn clay" data-action="together-confirm" data-kind="${esc(conflict.wanted)}">Change to ${esc(conflict.wanted)}</button><button class="textBtn" data-action="together-keep">Keep ${esc(conflict.plan.kind)}</button></span></p>`; })()
+      : `<p class="tgWhy">${picked === fit.best || (people.length === 1 && !plan) ? fit.why : plan ? `${esc(plan.kind)} is planned. ${fit.best} would be fresher for ${people.length === 1 ? 'you' : people.length === 2 ? 'both of you' : 'everyone'}.` : `${fit.best} is the best fit${together.date === today ? ' today' : ' that day'}. ${picked} works too.`}${!plan && next && next.by === 'me' ? ` <button class="textBtn clay" data-action="together-move" data-from="${next.date}">Move your ${esc(next.kind)} day here</button>` : ''}</p>`}`;
+  const planLine = plan && plan.members.some((member) => !member.me) ? planStatus(plan) : waitingInvite();
+  return `<main class="page togetherPage">
+    <div class="titleRow"><h1 class="title">Train together</h1></div>
+    ${row}
+    ${friends.length ? '' : '<p class="tgWhy">Add a friend to train together. Their recovery shows next to yours.</p>'}
+    ${head}
+    ${bodies}
+    ${what}
+    ${planLine}
+    ${plan ? planExtras(plan) : ''}
+    ${together.date <= today ? loggedTogether(together.date, plan) : ''}
+    ${together.note ? `<p class="tgNote" role="status">${esc(together.note)}</p>` : ''}
+    <p class="tgLabel">When <span class="wnNow">${parseIso(together.date).toLocaleDateString('en-GB', { month: 'long' })}</span></p>
+    ${whenCalendar()}
+    ${view.visitOpen && view.visitOpen < today ? visitCard() : ''}
+    ${together.date > today ? leadUp(together.date, picked) : ''}
+  </main>`;
+};
+// Logged: what the friends you train with that day have logged (only friends who share workouts). One person logs,
+// the others tap Copy: the lifts you don't have that day yet are added (with Undo), and your day opens in Edit to
+// change weights and reps. Copying again later adds only what they logged since.
+const friendDay = (friend, date) => (friend?.shares?.workouts ? (friend.sessions || []).find((session) => session.date === date && session.exercises?.length) : null);
+const copyable = (day, date) => { const mine = new Set((sessionFor(date)?.exercises || []).map((exercise) => findExerciseName(exercise.name) || exercise.name)); return (day?.exercises || []).filter((exercise) => exercise.sets?.length && !mine.has(findExerciseName(exercise.name) || titleCase(exercise.name))); };
+const loggedTogether = (date, plan) => {
+  const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(view.together?.people || [])])];
+  const rows = handles.map((handle) => friendByHandle(handle)).filter(Boolean).map((friend) => [friend, friendDay(friend, date)]).filter(([, day]) => day).map(([friend, day]) => {
+    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => `<span class="fxSub"><b>${esc(exercise.name)}</b> ${esc(condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) }))))}</span>`).join('');
+    const left = copyable(day, date).length;
+    return `<div class="fxLine tgLoggedRow">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${lifts}</span>${left ? `<button class="fxBtn clay" data-action="together-copy" data-handle="${friend.handle}">Copy</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div>`;
+  });
+  return rows.length ? `<p class="section tgLoggedHead">Logged ${date === todayIso() ? 'today' : dayLabel(date).toLowerCase()}</p><div class="fxList tgLogged">${rows.join('')}</div>` : '';
+};
+// When: weeks back through your history and ahead, Monday first, a month's name where it starts. Logged days are
+// dots in the same shades as the Every session calendar (PR blue, Exodia outlined); a past day opens like there.
+const whenCalendar = () => {
+  const today = todayIso();
+  const { days, steps } = calendarDays();
+  const exodiaDays = new Set(exodiaHistory().days || []);
+  const monday = (iso) => addDays(iso, -((parseIso(iso).getDay() + 6) % 7));
+  const first = [...days.keys()].sort()[0] || today;
+  const start = monday(addDays(today, -26 * 7) > first ? addDays(today, -26 * 7) : first);
+  const end = addDays(monday(today), 7 * 9 - 1);
+  const planned = new Set((view.social?.plans || []).map((plan) => plan.date));
+  const weeks = [];
+  for (let week = start; week <= end; week = addDays(week, 7)) {
+    const cells = Array.from({ length: 7 }, (_, index) => addDays(week, index));
+    // The week is named after the month most of its days are in (its Thursday); the name shows next to When.
+    const named = cells[3];
+    const month = parseIso(named).toLocaleDateString('en-GB', { month: 'long', ...(named.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
+    weeks.push(`<div class="wnWeek${week === monday(today) ? ' now' : ''}" data-month="${month}">${cells.map((iso) => {
+      const day = days.get(iso);
+      const shade = day ? (day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1) : 0;
+      const mark = day ? `<i class="calDay ${exodiaDays.has(iso) ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}"></i>` : '';
+      const classes = `wnDay${iso === today ? ' today' : ''}${iso === view.together.date ? ' picked' : ''}${planned.has(iso) ? ' planned' : ''}${iso < today ? ' past' : ''}`;
+      const number = parseIso(iso).getDate() === 1 ? `<b class="wnFirst">${parseIso(iso).toLocaleDateString('en-GB', { month: 'short' })}</b>1` : parseIso(iso).getDate();
+      if (iso < today) return day ? `<button class="${classes}" data-action="visit-day" data-date="${iso}" aria-label="${dayLabel(iso)}, open"><span>${number}</span>${mark}</button>` : `<span class="${classes}"><span>${number}</span></span>`;
+      return `<button class="${classes}" data-action="together-date" data-date="${iso}" aria-label="${dayLabel(iso)}" aria-pressed="${iso === view.together.date}"><span>${number}</span>${mark}</button>`;
+    }).join('')}</div>`);
+  }
+  return `<div class="wnHead" aria-hidden="true">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, index) => `<span${index > 4 ? ' class="we"' : ''}>${letter}</span>`).join('')}</div><div class="wnScroll" tabindex="-1">${weeks.join('')}</div>`;
+};
+// The When calendar keeps its place across redraws, and opens with this week in view (no jump: set before paint).
+const placeWhen = () => {
+  const box = document.querySelector('.wnScroll');
+  if (!box) return;
+  if (view.whenScroll !== undefined && view.whenScroll !== null) box.scrollTop = view.whenScroll;
+  else {
+    const now = box.querySelector('.wnWeek.now');
+    if (now) box.scrollTop = now.offsetTop - 22; // this week first, just under the soft top edge
+  }
+  // When names the month of the top week in view, the place this week opens at.
+  const label = document.querySelector('.wnNow');
+  const weeks = [...box.querySelectorAll('.wnWeek')];
+  const name = () => {
+    const line = box.scrollTop + 30;
+    const week = weeks.find((row) => row.offsetTop + row.offsetHeight > line) || weeks[weeks.length - 1];
+    if (label && week && label.textContent !== week.dataset.month) label.textContent = week.dataset.month;
+  };
+  name();
+  box.addEventListener('scroll', () => {
+    view.whenScroll = box.scrollTop;
+    name();
+  }, { passive: true });
+};
+
+// The last Exodia hit this device has shown the animation for.
+let hitSeen = null;
+const seenHit = (date) => {
+  if (date) hitSeen = date;
+  try {
+    if (date) localStorage.setItem('exodia.hitSeen', date);
+    hitSeen = localStorage.getItem('exodia.hitSeen') || hitSeen;
+  } catch {
+    // private mode: remembered until the app closes
+  }
+  return hitSeen;
+};
+

@@ -1,0 +1,628 @@
+'use strict';
+// Your training history: sets, bodyweight lifts, holds, PRs, Exodia pieces and hits, notes sent to the AI.
+
+// The install file is only handed out once it can say whose log this is (start at /me/<key>): a home-screen app on
+// iPhone gets its own empty storage, so one that started at / or /join opened a fresh, empty Exodia.
+const pointManifest = () => {
+  if (!syncState.profile) return;
+  let manifest = document.querySelector('link[rel="manifest"]');
+  if (!manifest) {
+    manifest = document.createElement('link');
+    manifest.rel = 'manifest';
+    document.head.append(manifest);
+  }
+  manifest.href = `/manifest.webmanifest?k=${syncState.profile}`;
+};
+// Everyone gets the same orange app; drop the old blue look some browsers remembered.
+const applyFlavor = () => {
+  if (!state.flavor) return;
+  delete state.flavor;
+  writeLocal();
+};
+
+const joinProfile = async (key) => {
+  if (key === syncState.profile) return true;
+  // Example data never joins a real log: drop it first, or the join can't sync and Alex's days would merge in.
+  if (state.demo) Object.assign(state, { sessions: [], name: '', bests: {}, demo: false });
+  // One lifter's log never pours into another's. A log this phone already synced stays with its own profile (its last
+  // edits are sent there first); only days that were never synced anywhere come along to the joined log.
+  const ownLog = Boolean(syncState.profile && (syncState.cursor > 0 || Object.keys(syncState.synced || {}).length));
+  if (ownLog) await syncNow().catch(() => false);
+  const previous = { sessions: state.sessions, name: state.name, bests: state.bests, sync: syncState };
+  // What comes along into the joined log: nothing when the old log lives on its own profile.
+  const carried = ownLog ? { sessions: [], name: '', bests: {} } : previous;
+  syncState = freshSync(key);
+  state.sessions = [];
+  state.name = '';
+  state.bests = {};
+  lastSaved = localJson();
+  lastMeta = metaJson();
+  if (!(await syncNow())) {
+    syncState = previous.sync;
+    state.sessions = previous.sessions;
+    state.name = previous.name;
+    state.bests = previous.bests;
+    lastSaved = localJson();
+    lastMeta = metaJson();
+    return false;
+  }
+  for (const old of carried.sessions) {
+    const session = sessionFor(old.date);
+    if (!session) {
+      state.sessions.push(old);
+      continue;
+    }
+    for (const exercise of old.exercises) {
+      if (!session.exercises.some((item) => item.name === exercise.name)) session.exercises.push(exercise);
+    }
+    session.cardio = Math.max(session.cardio || 0, old.cardio || 0);
+  }
+  if (!state.name && carried.name) state.name = carried.name;
+  state.bests = { ...carried.bests, ...state.bests };
+  save();
+  pointManifest();
+  return true;
+};
+
+const sortedSessions = () => [...state.sessions].sort((first, second) => second.date.localeCompare(first.date));
+const sessionFor = (date) => state.sessions.find((session) => session.date === date);
+const ensureSession = (date) => {
+  let session = sessionFor(date);
+  if (!session) {
+    session = { date, exercises: [], accessories: 30, cardio: 0 };
+    state.sessions.push(session);
+  }
+  return session;
+};
+const validSets = (exercise) => exercise.sets.filter((set) => Number(set.kg) >= 0 && Number(set.reps) > 0 && set.kg !== '' && set.reps !== '');
+// Volume counts bodyweight work at your bodyweight (+ what you added), and a hold as one rep for every 3 seconds.
+const setTonnes = (name, set) => (shownBodyweight(name) || isHold(set) ? Number(set.kg || 0) + (Number(state.body?.kg) || 0) : Number(set.kg)) * (isHold(set) ? Math.round(Number(set.sec) / 3) : Number(set.reps));
+const sessionVolume = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).reduce((total, set) => total + setTonnes(exercise.name, set), 0), 0);
+const sessionSets = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).length, 0);
+// Bodyweight lifts (pull-ups, chin-ups, dips, push-ups, muscle-ups): the kg logged is what was added on top of you,
+// so with a bodyweight saved, estimates use bodyweight + added, like other apps do.
+const BODYWEIGHT_LIFT = /pull-?\s?ups?|chin-?\s?ups?|\bdips?\b|push-?\s?ups?|muscle-?\s?ups?/i;
+const isBodyweightLift = (name) => BODYWEIGHT_LIFT.test(String(name || ''));
+// Holds (Romi, 26 Nov: plank, L-sit) are measured in time: a set has its seconds in sec and reps 1, so it counts as a
+// set everywhere (recovery, volume, Exodia) without a reps number of its own.
+const TIMED_LIFT = /plank|\bl-?\s?sits?\b|planche|\blevers?\b|hollow|dead ?hang|wall ?sit|handstand(?!.*push)|\bholds?\b|isometric/i;
+const isTimedLift = (name) => TIMED_LIFT.test(String(name || ''));
+const isHold = (set) => Number(set?.sec) > 0;
+const holdTime = (sec) => { const all = Math.round(Number(sec) || 0); return all >= 60 ? `${Math.floor(all / 60)}:${String(all % 60).padStart(2, '0')}` : `${all} s`; };
+const holdSeconds = (text) => { const value = String(text || '').trim().replace(',', '.'); const parts = value.split(':'); if (parts.length === 2) return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0); return Math.max(0, Math.round(parseFloat(value) || 0)); };
+// Bodyweight work shows BW instead of 0 kg, and +10 once weight is added (pull-ups, dips, sit-ups, leg raises, holds…).
+const SHOWN_BODYWEIGHT = /sit-?\s?ups?|leg raises?|knee raises?|pistol|inverted row|nordic|burpees?|bodyweight|\bbw\b|back extensions?|hyperextensions?/i;
+const shownBodyweight = (name) => isBodyweightLift(name) || isTimedLift(name) || (SHOWN_BODYWEIGHT.test(String(name || '')) && !/machine|cable|weighted/i.test(String(name || '')));
+// One set in words, the same everywhere: 100 × 5, BW × 9, +10 × 9, BW · 45 s, +10 · 1:30.
+const setKgText = (name, set) => (shownBodyweight(name) || isHold(set) ? (Number(set.kg) > 0 ? `+${Number(set.kg)}` : 'BW') : set.kg);
+const setWords = (name, set) => (isHold(set) ? `${setKgText(name, set)} · ${holdTime(set.sec)}` : `${setKgText(name, set)} × ${set.reps}`);
+const bodyLoad = (name, kg) => (isBodyweightLift(name) && Number(state.body?.kg) > 0 ? Number(kg || 0) + Number(state.body.kg) : Number(kg));
+const repsInTank = (set) => (Number(set.rpe) >= 1 ? Math.min(5, Math.max(0, 10 - Number(set.rpe))) : 0);
+const setEstimate = (set) => (set.warmup ? 0 : estimate(Number(set.kg), Number(set.reps) + repsInTank(set)));
+// The day's estimate comes from its sets of 1–10 reps (counting reps left in the tank). Higher-rep sets only count
+// when there's nothing heavier, because 12+ reps say little about a one-rep max.
+const estimateSets = (exercise) => {
+  const sets = validSets(exercise).filter((set) => !set.warmup);
+  const heavy = sets.filter((set) => Number(set.reps) + repsInTank(set) <= 10);
+  return heavy.length ? heavy : sets;
+};
+const estimateSet = (exercise) => estimateSets(exercise).reduce((winner, set) => (!winner || setEstimate(set) > setEstimate(winner) ? set : winner), null);
+const setValue = (name, set) => estimate(bodyLoad(name, set.kg), Number(set.reps) + repsInTank(set));
+const topEstimate = (exercise) => Math.max(0, ...estimateSets(exercise).map((set) => setValue(exercise.name, set)));
+
+// Harder variants count for their main lift (a 140 kg paused bench means you bench at least 140), never the other way.
+const HARDER_VARIANTS = {
+  'Bench Press': ['Close-Grip Bench Press', 'Pause Bench Press', 'Paused Bench Press', 'Bench Press With Pause', 'Spoto Press', 'Larsen Press', 'Pin Press'],
+  Squat: ['Pause Squat', 'Paused Squat', 'Pin Squat', 'Tempo Squat', 'High Bar Squat', 'High-Bar Squat', 'Front Squat', 'Safety Bar Squat', 'SSB Squat'],
+  Deadlift: ['Deficit Deadlift', 'Pause Deadlift', 'Paused Deadlift'],
+};
+const MAIN_LIFT = Object.fromEntries(Object.entries(HARDER_VARIANTS).flatMap(([main, variants]) => variants.map((variant) => [variant.toLowerCase(), main.toLowerCase()])));
+const countsFor = (name) => [name, ...(HARDER_VARIANTS[name] || [])];
+
+// Answers about your history ("best before this day", "days before this one") are remembered until your log changes,
+// so the screen doesn't re-read every workout for every set it shows.
+let memoSaved = null;
+let memoBests = null;
+let memoCount = -1;
+let memo = new Map();
+const remember = (key, compute) => {
+  if (memoSaved !== lastSaved || memoBests !== state.bests || memoCount !== state.sessions.length) {
+    memo = new Map();
+    memoSaved = lastSaved;
+    memoBests = state.bests;
+    memoCount = state.sessions.length;
+  }
+  if (!memo.has(key)) memo.set(key, compute());
+  return memo.get(key);
+};
+const bestBefore = (name, date, logged = false) => remember(`best|${name}|${date}|${logged}`, () => bestBeforeFresh(name, date, logged));
+// Sets over 10 reps say little about a one-rep max (100 × 14 "estimates" 147), so once a lift has any set of 1–10
+// reps they never make its all-time best. The day's own point on the chart still uses them when that day has nothing heavier.
+const heavySet = (set) => !set.warmup && Number(set.reps) + repsInTank(set) <= 10;
+const liftHasHeavy = (name) => remember(`heavy|${name}`, () => state.sessions.some((session) => session.exercises.some((exercise) => countsFor(name).includes(exercise.name) && validSets(exercise).some(heavySet))));
+const bestDayEstimate = (name, exercise) => (liftHasHeavy(name) ? Math.max(0, ...validSets(exercise).filter(heavySet).map((set) => setValue(exercise.name, set))) : topEstimate(exercise));
+const bestBeforeFresh = (name, date, logged = false) => {
+  let best = logged ? 0 : Number(state.bests?.[name]) || 0;
+  for (const session of state.sessions) {
+    if (session.date >= date) continue;
+    for (const exercise of session.exercises) if (countsFor(name).includes(exercise.name)) best = Math.max(best, bestDayEstimate(name, exercise));
+  }
+  return best;
+};
+const bestOverall = (name) => bestBefore(name, '9999-12-31');
+// Form vs best: your best estimated one-rep max from the last 10 weeks against your best ever (the Est. 1RM tile),
+// both from sets of 1–10 reps. The best ever includes these 10 weeks, so it tops out at 100%: "At your best".
+const FORM_DAYS = 70;
+const nowVsBest = (name) => {
+  const best = bestOverall(name);
+  if (!best) return null;
+  const since = addDays(todayIso(), -FORM_DAYS);
+  let now = 0;
+  for (const session of state.sessions) {
+    if (session.date < since) continue;
+    for (const exercise of session.exercises) if (countsFor(name).includes(exercise.name)) now = Math.max(now, bestDayEstimate(name, exercise));
+  }
+  const pct = Math.min(100, Math.round((now / best) * 100));
+  return { pct, now: Math.round(now), best: Math.round(best) };
+};
+const nowLine = (name) => {
+  const form = nowVsBest(name);
+  if (!form) return '';
+  const head = !form.now ? 'Not lifted in 10 weeks' : form.pct >= 100 ? 'At your best' : `${form.pct}% of your best`;
+  const numbers = !form.now ? `best ${form.best} kg` : form.pct >= 100 ? `${form.best} kg est.` : `${form.now} vs ${form.best} kg`;
+  return `<div class="nowBest"><p><b>${head}</b><span class="muted num"> · <span class="nw">${numbers}</span></span>${form.now ? '<span class="muted"> · <span class="nw">last 10 weeks</span></span>' : ''}</p><div class="nowBar" aria-hidden="true"><i style="width:${form.pct}%"></i></div></div>`;
+};
+// How many days a lift (with its harder variants) was logged, shown under its name in the lift list.
+const liftDays = (name) => remember(`days|${name}`, () => state.sessions.filter((session) => session.exercises.some((exercise) => countsFor(name).includes(exercise.name) && validSets(exercise).length > 0)).length);
+const setsOf = (name) => state.sessions.flatMap((session) => session.exercises.filter((exercise) => countsFor(name).includes(exercise.name)).flatMap(validSets)).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps), rpe: set.rpe }));
+const bestSingle = (name) => Math.max(Number(state.bests?.[name]) || 0, ...setsOf(name).filter((set) => set.reps === 1).map((set) => set.kg));
+const heaviestLifted = (name) => {
+  const record = Number(state.bests?.[name]) > 0 ? [{ kg: Number(state.bests[name]), reps: 1 }] : [];
+  return [...record, ...setsOf(name)].reduce((winner, set) => (!winner || set.kg > winner.kg || (set.kg === winner.kg && set.reps > winner.reps) ? set : winner), null);
+};
+const bestEstimate = (name) => setsOf(name)
+  .filter((set) => set.reps > 1 || repsInTank(set) > 0)
+  .reduce((winner, set) => {
+    const value = setEstimate(set);
+    return !winner || value > winner.value ? { ...set, value } : winner;
+  }, null);
+const loggedLifts = () => [...new Set(state.sessions.flatMap((session) => session.exercises.filter((exercise) => validSets(exercise).length > 0).map((exercise) => exercise.name)))];
+
+const lastSetsFor = (name, skipDate = todayIso()) => {
+  for (const session of sortedSessions()) {
+    if (session.date === skipDate) continue;
+    const exercise = session.exercises.find((item) => item.name === name);
+    if (exercise && validSets(exercise).length > 0) {
+      // Sets saved without a weight (0 kg on a lift that isn't bodyweight) aren't worth copying: start empty instead.
+      if (!isBodyweightLift(name) && validSets(exercise).every((set) => !(Number(set.kg) > 0))) return null;
+      return validSets(exercise);
+    }
+  }
+  return null;
+};
+
+// What + adds for a lift: your usual way up, the warm-up ladder of last time (one set per weight, in order) up to the
+// first heavy set (90% of last time's top), not the heavy sets themselves, so a day you stop at 130 never shows a
+// 140 you didn't lift. Bodyweight lifts and days without a ladder copy last time as before.
+const usualStart = (name, day) => {
+  const last = lastSetsFor(name, day);
+  if (!last) return null;
+  const top = Math.max(...last.map((set) => Number(set.kg) || 0));
+  if (isBodyweightLift(name) || !(top > 0)) return last;
+  const ladder = [];
+  for (const set of last) {
+    const kg = Number(set.kg) || 0;
+    if (kg >= top * 0.9) break;
+    if (!ladder.length || Number(ladder.at(-1).kg) !== kg) ladder.push(set);
+  }
+  return ladder.length ? ladder : last.slice(0, 1);
+};
+
+// Which Exodia pieces each day hit, worked out once in one pass through your history (a heavy press or deadlift is
+// judged against your best before that day). Opening the app used to redo this for every day of your history, which
+// took seconds with a few years of training. Kept until your log changes.
+let hitsCache = null;
+const dayHits = () => {
+  if (hitsCache && hitsCache.saved === lastSaved && hitsCache.bests === state.bests && hitsCache.sessions === state.sessions.length) return hitsCache.map;
+  const map = new Map();
+  const bestBy = {};
+  const bestOf = (name) => Math.max(Number(state.bests?.[name]) || 0, ...countsFor(name).map((item) => bestBy[item] || 0));
+  for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
+    const hit = { push: false, pull: false, legs: false, arms: false, move: (session.cardio || 0) >= 20 };
+    for (const exercise of session.exercises) {
+      const entry = libraryEntry(exercise.name);
+      if (!entry || !entry.piece || validSets(exercise).length === 0) continue;
+      // Legs and arms need real work, not a warm-up: at least 2 working sets, and when you have a best on that lift,
+      // a top set of at least half of it (an empty-bar 20 × 10 squat with a 190 best doesn't count as legs).
+      if (entry.piece === 'arms' || entry.piece === 'legs') {
+        const working = validSets(exercise).filter((set) => !set.warmup);
+        const best = bestOf(exercise.name);
+        if (working.length >= 2 && (!best || isBodyweightLift(exercise.name) || topEstimate(exercise) >= best * WORK_SHARE)) hit[entry.piece] = true;
+        continue;
+      }
+      if (!entry.heavy || (entry.piece !== 'pull' && entry.piece !== 'push')) continue;
+      if (topEstimate(exercise) >= bestOf(exercise.name) * HEAVY_SHARE) hit[entry.piece] = true;
+    }
+    for (const exercise of session.exercises) bestBy[exercise.name] = Math.max(bestBy[exercise.name] || 0, topEstimate(exercise));
+    map.set(session.date, hit);
+  }
+  hitsCache = { saved: lastSaved, bests: state.bests, sessions: state.sessions.length, map, history: null };
+  return map;
+};
+
+// Exodia is a rolling 10 days: it's hit (blue) while everything it needs (2 heavy presses, a heavy deadlift, legs,
+// arms, 2 moves of 20 min) all sit inside the last 10 days, and it goes back to orange the day the first of them
+// drops out, unless something newer replaced it. So you can hit it with 2 days of the window left and be blue for
+// those 2 days. Each time it turns blue counts as one hit. One walk through the days, kept until your log changes.
+const exodiaHistory = () => {
+  const today = todayIso();
+  const empty = { push: 0, pull: 0, legs: 0, arms: 0, move: 0 };
+  if (state.sessions.length === 0) return { hits: 0, last: null, counts: { ...empty }, days: [], active: false, left: 0, since: null, pieceDays: {} };
+  const hits = dayHits();
+  if (hitsCache.history?.today === today) return hitsCache.history.value;
+  const first = [...hits.keys()].sort()[0];
+  // What the days from..to hold (both ends included), and on which days each piece was done.
+  const range = (from, to) => {
+    const counts = { ...empty };
+    const on = { push: [], pull: [], legs: [], arms: [], move: [] };
+    for (let iso = from; iso <= to; iso = addDays(iso, 1)) {
+      const hit = hits.get(iso);
+      if (hit) for (const key of Object.keys(counts)) if (hit[key]) { counts[key] += hit[key] === true ? 1 : Number(hit[key]) || 1; on[key].push(iso); }
+    }
+    return { counts, on };
+  };
+  const complete = (counts) => PIECES.every((piece) => counts[piece.id] >= piece.target);
+  const later = (one, two) => (one > two ? one : two);
+  // A round: all five pieces inside the last 10 days, every one of them done after the last hit. That's a hit, and
+  // the next round starts the day after. Blue lasts while the pieces of the latest hit's round (and anything newer)
+  // still fill the last 10 days; losing a piece and doing it again is not a new hit.
+  let roundStart = first;
+  let blueStart = null;
+  let total = 0;
+  let last = null;
+  const days = [];
+  let blue = false;
+  for (let iso = first; iso <= today; iso = addDays(iso, 1)) {
+    const windowStart = addDays(iso, -(EXODIA_DAYS - 1));
+    if (complete(range(later(windowStart, roundStart), iso).counts)) {
+      total += 1;
+      last = iso;
+      days.push(iso);
+      blueStart = roundStart;
+      roundStart = addDays(iso, 1);
+    }
+    blue = blueStart !== null && complete(range(later(windowStart, blueStart), iso).counts);
+  }
+  const active = blue;
+  const windowStart = addDays(today, -(EXODIA_DAYS - 1));
+  // The bars: while blue, what keeps it blue; otherwise this round, what counts towards the next hit.
+  const shown = active ? range(later(windowStart, blueStart), today) : range(later(windowStart, roundStart), today);
+  // While blue: how many days until the first piece leaves the 10 days, if nothing new is logged, and which one.
+  let left = 0;
+  let firstOut = '';
+  if (active) {
+    for (let ahead = 1; ahead <= EXODIA_DAYS; ahead += 1) {
+      const counts = range(later(addDays(today, ahead - (EXODIA_DAYS - 1)), blueStart), today).counts;
+      if (!complete(counts)) {
+        left = ahead;
+        firstOut = PIECES.find((piece) => counts[piece.id] < piece.target)?.name || '';
+        break;
+      }
+    }
+  }
+  const value = { hits: total, last, counts: shown.counts, pieceDays: shown.on, days, active, left, runsOut: firstOut, since: active ? blueStart : roundStart };
+  hitsCache.history = { today, value };
+  return value;
+};
+const exodiaActive = () => exodiaHistory().active;
+// The bars: what the last 10 days hold, full while Exodia is hit.
+// When each piece was done this round, newest last: "8 & 10 Nov", or "1 of 2 · 7 Nov" while it isn't full yet.
+const pieceWhen = (piece) => {
+  const on = (exodiaHistory().pieceDays?.[piece.id] || []).slice(-piece.target);
+  const month = (iso) => parseIso(iso).toLocaleDateString('en-GB', { month: 'short' });
+  const dates = on.map((iso, index) => (index < on.length - 1 && month(iso) === month(on[index + 1]) ? String(parseIso(iso).getDate()) : `${parseIso(iso).getDate()} ${month(iso)}`)).join(' & ');
+  if (piece.complete) return dates || 'Done';
+  return `${Math.min(piece.done, piece.target)} of ${piece.target}${dates ? ` · ${dates}` : ''}`;
+};
+const pieceProgress = () => {
+  const { counts } = exodiaHistory();
+  return PIECES.map((piece) => ({ ...piece, done: counts[piece.id], complete: counts[piece.id] >= piece.target }));
+};
+
+const findExerciseName = (rawName) => {
+  const clean = rawName.toLowerCase().replace(/[^\p{L}\s-]/gu, '').trim();
+  if (!clean) return null;
+  for (const entry of LIBRARY) {
+    if (entry.name.toLowerCase() === clean || entry.aliases.includes(clean)) return entry.name;
+  }
+  const known = new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)));
+  for (const name of known) if (name.toLowerCase() === clean) return name;
+  return null;
+};
+
+const parseChunk = (chunk) => {
+  const text = chunk.toLowerCase().replace(/kilos?|kg/g, ' ').replace(/×/g, 'x').trim();
+  if (!text) return { empty: true };
+  const cardio = text.match(/^(cardio|run|ran|running|bike|biked|cycling|walk|walked|walking|hike|hiked|hiking|swim|swam|rowing|elliptical|stairs|löpning|cykel|promenad|vandring)\D*(\d+(?:[.,]\d+)?)\s*(min|minutes?|h|hours?|hrs?|timmar?|tim|km|k|mi|miles?|m|meters?)?\b/);
+  if (cardio) {
+    const amount = Number(cardio[2].replace(',', '.'));
+    const unit = cardio[3] || 'min';
+    // Distance is not time: the AI works that out. Hours become minutes.
+    if (/^(km|k|mi|miles?|m|meters?)$/.test(unit)) return null;
+    const minutes = /^(h|hours?|hrs?|timmar?|tim)$/.test(unit) ? Math.round(amount * 60) : Math.round(amount);
+    // Named in English whatever language it was typed in, so a Swedish note reads the same as an English one.
+    const word = cardio[1].toLowerCase();
+    const name = /^(run|ran|running|löpning)$/.test(word) ? 'Running' : /^(bike|biked|cycling|cykel)$/.test(word) ? 'Cycling' : /^(walk|walked|walking|promenad)$/.test(word) ? 'Walk' : /^(hike|hiked|hiking|vandring)$/.test(word) ? 'Hiking' : /^(swim|swam)$/.test(word) ? 'Swimming' : /^rowing$/.test(word) ? 'Rowing' : '';
+    return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}) } : null;
+  }
+  const match = text.match(/^([\p{L}][\p{L}\s-]*?)\s+(\d.*)$/u);
+  if (!match) return null;
+  const name = findExerciseName(match[1]);
+  if (!name) return null;
+  const numbers = match[2].replace(/\s+reps?\b/g, ' ').replace(/\s+/g, ' ').trim();
+  // Anything that looks off (dozens of sets, reps over 50, a 2 kg squat) goes to the AI instead of being guessed.
+  const sane = (sets) => sets.length > 0 && sets.length <= 15 && sets.every((set) => Number(set.reps) > 0 && Number(set.reps) <= 50 && Number(set.kg) >= 0 && Number(set.kg) <= 500) ? { name, sets } : null;
+  // "N sets" means N of the same set: "100 for 5, 3 sets", "3 sets of 5 at 100", "3x5 100".
+  const copies = (count, kg, reps) => sane(Array.from({ length: Number(count) }, () => ({ kg: kg.replace(',', '.'), reps })));
+  const forSets = numbers.match(/^(\d+(?:[.,]\d+)?)\s*(?:for|x)\s*(\d+)\s*,?\s*(\d+)\s*sets?$/);
+  if (forSets) return copies(forSets[3], forSets[1], forSets[2]);
+  const setsOf = numbers.match(/^(\d+)\s*sets?\s*(?:of|x)\s*(\d+)\s*(?:at|@|with|x)\s*(\d+(?:[.,]\d+)?)$/);
+  if (setsOf) return copies(setsOf[1], setsOf[3], setsOf[2]);
+  const setsFirst = numbers.match(/^(\d+)\s*x\s*(\d+)\s+(?:at\s*|@\s*)?(\d+(?:[.,]\d+)?)$/);
+  if (setsFirst) return Number(setsFirst[1]) <= 12 && Number(setsFirst[3].replace(',', '.')) > 20 ? copies(setsFirst[1], setsFirst[3], setsFirst[2]) : null;
+  // Any other way of saying sets is left to the AI rather than guessed.
+  if (/\bsets?\b/.test(numbers)) return null;
+  const straight = numbers.match(/^(\d+(?:[.,]\d+)?)\s*x\s*(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*$/);
+  if (straight) {
+    const [first, second, third] = [straight[1], straight[2], straight[3]].map((value) => Number(value.replace(',', '.')));
+    // 5x5x100 is sets × reps × kg; 100x5x3 is kg × reps × sets. The big number is the weight.
+    if (third > 20 && first <= 12) return sane(Array.from({ length: first }, () => ({ kg: String(third), reps: String(second) })));
+    return sane(Array.from({ length: third }, () => ({ kg: String(first), reps: String(second) })));
+  }
+  if (/^\d+(?:[.,]\d+)?\s*x\s*\d+(\s+\d+(?:[.,]\d+)?\s*x\s*\d+)*\s*$/.test(numbers)) {
+    return sane([...numbers.matchAll(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+)/g)].map((pair) => ({ kg: pair[1].replace(',', '.'), reps: pair[2] })));
+  }
+  const loose = numbers.match(/^(\d+(?:[.,]\d+)?)\s*(?:for|x)\s+(.+)$/);
+  if (loose) {
+    const parts = loose[2].split(/,|\band\b|\boch\b|\s+/).map((part) => part.trim()).filter(Boolean);
+    const reps = parts.filter((part) => /^\d+$/.test(part));
+    if (reps.length > 0 && reps.length === parts.length) return sane(reps.map((count) => ({ kg: loose[1].replace(',', '.'), reps: count })));
+  }
+  return null;
+};
+
+// Local development only: "bench 144 1 deadlift 299 1" becomes one line per lift, "144 1" becomes 144x1.
+const devLines = (text) => text
+  .replace(/(\d)\s+(?=(?!(?:for|x|kg|kilos?|reps?|sets?|times)\b)[a-zåäö])/gi, '$1\n')
+  .replace(/(\d+(?:[.,]\d+)?)\s+(\d{1,2})(?=\s*(?:\n|$))/g, '$1x$2');
+let apiCheck = null;
+const apiReachable = () => (apiCheck ||= fetch('/api/features').then((response) => response.ok && /json/.test(response.headers.get('content-type') || '')).catch(() => false));
+const parseLocally = (text) => {
+  const chunks = text.split(/\n|;|\.\s|\bthen\b|\bsen\b/i).map((chunk) => chunk.trim()).filter(Boolean);
+  const result = { exercises: [], cardioMinutes: 0 };
+  for (const chunk of chunks) {
+    const parsed = parseChunk(chunk);
+    if (!parsed) return null;
+    if (parsed.empty) continue;
+    if (parsed.cardio) {
+      result.cardioMinutes += parsed.cardio;
+      if (parsed.cardioName) result.cardioName = parsed.cardioName;
+    }
+    else result.exercises.push(parsed);
+  }
+  return result.exercises.length > 0 || result.cardioMinutes > 0 ? result : null;
+};
+
+const recentLog = () => sortedSessions()
+  .filter((session) => session.exercises.length || session.cardio)
+  .slice(0, 12)
+  .map((session) => `${session.date}: ${[...session.exercises.map((exercise) => `${exercise.name} ${validSets(exercise).map((set) => `${set.kg}x${isHold(set) ? `${set.sec}s hold` : set.reps}${set.rpe ? `@${set.rpe}` : ''}${set.warmup ? ' warm-up' : ''}`).join(', ')}`), session.cardio ? `Cardio ${session.cardio} min` : null].filter(Boolean).join('; ')}`)
+  .join('\n');
+
+const laterJobs = () => (state.later || []);
+// What a note means depends on when it was written and which day was being edited: a note that waits for the AI
+// keeps both, so "yesterday" and "make the last set 105" still land where they were meant to.
+// While Exodia waits for an answer, the empty box shows what an answer looks like ("it was 10 reps").
+const askedOpen = () => Boolean(view.asked && Date.now() - view.asked.at < 60 * 60000);
+const exampleAnswer = (question) => {
+  const words = String(question || '');
+  if (/which (exercise|lift)|what (exercise|lift)/i.test(words)) return 'Answer, like: Hammer Curl';
+  if (/which day|what day|when\b|date/i.test(words)) return 'Answer, like: yesterday';
+  if (/rep/i.test(words)) return 'Answer, like: it was 10 reps';
+  if (/kg|kilo|weight|heavy/i.test(words)) return 'Answer, like: it was 15 kg';
+  if (/sets?\b/i.test(words)) return 'Answer, like: 3 sets';
+  return 'Type your answer';
+};
+const noteContext = () => ({ ...(view.asked && Date.now() - view.asked.at < 60 * 60000 ? { asked: `${view.asked.question}${view.asked.said ? ` (about their note: "${view.asked.said.slice(0, 300)}")` : ''}` } : {}), today: todayIso(), viewing: view.editContext?.date || view.composerDate || todayIso(), focus: view.editContext ? `${view.editContext.names.join(', ') || 'the workout'} on ${view.editContext.date}` : '' });
+// No connection at all is a "try again later", same as a busy AI.
+// Every request a person waits on gives up after a while with a reason, so "writing…" never hangs forever on bad wifi.
+const timedFetch = (url, options = {}, ms = 45000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(url, { ...options, signal: controller.signal })
+    .catch((error) => {
+      throw controller.signal.aborted ? Object.assign(new Error(`No answer in ${Math.round(ms / 1000)} seconds. Try again.`), { timedOut: true }) : error;
+    })
+    .finally(() => clearTimeout(timer));
+};
+// A parse that timed out is safe to try again by itself; an import (/api/add, which can save) is not.
+const fetchOrLater = (url, options, ms = 45000) => timedFetch(url, options, ms).catch((error) => {
+  if (error.timedOut && url !== '/api/parse') throw error;
+  throw Object.assign(new Error(error.timedOut ? error.message : 'No connection right now.'), { later: true, busy: true });
+});
+const parseWithAi = async (text, audio, hint = '', saved = null) => {
+  const response = await fetchOrLater('/api/parse', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile },
+    body: JSON.stringify({ text, audio, hint, ...(view.sandbox ? { dry: true } : {}), name: state.name || '', ...(state.body?.kg ? { bodyweight: state.body.kg } : {}), ...noteContext(), ...(saved || {}), recent: recentLog(), deviceId: state.deviceId, known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) })
+  });
+  const body = await response.json().catch(() => ({}));
+  // Busy, rate-limited or down: worth trying again later by itself. A note the AI read but couldn't use is not.
+  if (!response.ok) throw Object.assign(new Error(body.error || 'The AI could not read that.'), { heard: body.transcript || '', later: response.status === 429 || response.status === 503 });
+  return body;
+};
+
+const announced = new Set();
+// One pass per lift: its days in date order with their valid sets, so "before this day" is a quick cut, not a read of
+// every workout for every PR badge on screen (that was most of the time Home took to open).
+const liftDayIndex = (name) => remember(`liftDayIndex|${name}`, () => {
+  const names = countsFor(name);
+  return state.sessions.map((session) => ({ date: session.date, sets: session.exercises.filter((exercise) => names.includes(exercise.name)).flatMap(validSets) }))
+    .filter((day) => day.sets.length).sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0));
+});
+const liftDaysBefore = (name, date) => {
+  const days = liftDayIndex(name);
+  let low = 0, high = days.length;
+  while (low < high) { const mid = (low + high) >> 1; if (days[mid].date < date) low = mid + 1; else high = mid; }
+  return days.slice(0, low);
+};
+const priorSets = (name, date) => remember(`prior|${name}|${date}`, () => liftDaysBefore(name, date).flatMap((day) => day.sets).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps) })));
+const singleBefore = (name, date, logged = false) => remember(`single|${name}|${date}|${logged}`, () => Math.max(logged ? 0 : Number(state.bests?.[name]) || 0, ...priorSets(name, date).filter((set) => set.reps === 1).map((set) => set.kg)));
+
+const earlierToday = (name, date, set) => {
+  const sets = (sessionFor(date)?.exercises || []).filter((exercise) => countsFor(name).includes(exercise.name)).flatMap(validSets);
+  return sets.slice(0, Math.max(0, sets.indexOf(set))).filter((other) => !other.warmup);
+};
+
+const earlierDays = (name, date) => remember(`days|${name}|${date}`, () => new Set(liftDaysBefore(name, date).map((day) => day.date)).size);
+
+const prKind = (name, date, set) => {
+  const kg = Number(set.kg);
+  const reps = Number(set.reps);
+  if (set.warmup || isHold(set) || set.kg === '' || set.reps === '' || !(kg > 0) || !(reps > 0)) return null;
+  const today = earlierToday(name, date, set);
+  // PRs compare against logged history only; imported all-time bests would hide every climb up to them. A single is a
+  // PR as soon as it beats every single you logged on earlier days (160, 180, then 200 × 1: the 200 is a PR).
+  const before = Math.max(singleBefore(name, date, true), ...today.filter((other) => Number(other.reps) === 1).map((other) => Number(other.kg)));
+  if (reps === 1 && singleBefore(name, date, true) > 0 && kg > before) return 'max';
+  if (earlierDays(name, date) < 3) return null;
+  // A rep PR is a real lift too, never an estimate or RPE: more kg than you've ever lifted for this many reps or more
+  // (140 × 2 when your heaviest double was 135). 140 × 1 @8 with a 145 single is not a PR. Light sets of reps you've
+  // never done before don't count (nothing to beat), and sets over 10 reps only count when a lift has none of 1–10.
+  if (reps > 10 && liftHasHeavy(name)) return null;
+  const basis = [...priorSets(name, date), ...today.map((other) => ({ kg: Number(other.kg), reps: Number(other.reps) }))].filter((other) => other.reps >= reps);
+  return basis.length && kg > Math.max(...basis.map((other) => other.kg)) ? 'est' : null;
+};
+
+const checkPr = (name, date = todayIso()) => {
+  const session = sessionFor(date);
+  const exercise = session && session.exercises.find((item) => item.name === name);
+  if (!exercise) return;
+  const prs = validSets(exercise).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps), est: setEstimate(set), kind: prKind(name, date, set) })).filter((set) => set.kind);
+  const top = prs.filter((set) => set.kind === 'max').sort((first, second) => second.kg - first.kg)[0] || prs.sort((first, second) => second.kg - first.kg)[0];
+  const key = top ? `${name}:${date}:${top.kg}x${top.reps}` : '';
+  if (!top || announced.has(key)) return;
+  announced.add(key);
+  view.toast = top.kind === 'max'
+    ? { kind: 'max', name, title: `New 1RM PR · ${name}`, text: `${top.kg} kg, +${round(top.kg - singleBefore(name, date))} kg on your best single` }
+    : { kind: 'rep', name, title: `New PR · ${name}`, text: `${top.kg} × ${top.reps}, your heaviest for ${top.reps} reps` };
+  const shown = view.toast;
+  buzz([12, 60, 12]);
+  setTimeout(() => {
+    if (view.toast === shown) clearToast();
+  }, top.kind === 'max' ? 6000 : 3500);
+};
+
+const addEntries = (result, date = todayIso()) => {
+  const session = ensureSession(date);
+  const names = new Set();
+  for (const item of result.exercises || []) {
+    const name = strengthLogName(findExerciseName(item.name) || titleCase(item.name));
+    names.add(name);
+    let exercise = session.exercises.find((existing) => existing.name === name);
+    if (!exercise) {
+      exercise = { name, sets: [] };
+      session.exercises.push(exercise);
+    }
+    for (const set of item.sets) exercise.sets.push({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: Number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true });
+    checkPr(name, date);
+  }
+  // "Change the cardio to 50" sets the day's cardio; "30 min cardio" adds to it. A note that says
+  // "instead of", "change" or "not" also counts as a correction when the AI forgets to flag it.
+  if (result.cardioMinutes) {
+    const fixing = result.cardioTotal || (session.cardio && /\b(instead|change|changed|correct|should be|not \d+|was \d+)\b/i.test(`${result.transcript || ''} ${view.lastSaid || ''}`));
+    const name = result.cardioName || 'Movement';
+    const parts = cardioParts(session);
+    const far = cardioFar({ meters: result.cardioMeters, guess: result.cardioGuess, effort: result.cardioEffort });
+    // A distance adds to a row of the same activity that has a distance; next to a time-only row it gets its own.
+    const same = parts.find((part) => part.name.toLowerCase() === name.toLowerCase() && (fixing || Boolean(part.meters) === Boolean(far.meters)));
+    if (fixing && (same || parts.length <= 1)) {
+      // A correction changes the activity it names (or the only one there is).
+      if (same) { same.minutes = Number(result.cardioMinutes); if (far.meters) { same.meters = far.meters; same.guess = far.guess; } if (far.effort) same.effort = far.effort; }
+      else parts.splice(0, parts.length, { name: result.cardioName || parts[0]?.name || 'Movement', minutes: Number(result.cardioMinutes), ...far });
+    } else if (same) { same.minutes += Number(result.cardioMinutes); if (far.meters) { same.meters += far.meters; same.guess = Boolean(same.guess && far.guess); } if (far.effort) same.effort = far.effort; }
+    else parts.push({ name, minutes: Number(result.cardioMinutes), ...far });
+    setCardioParts(session, parts);
+  }
+  view.open.add(date);
+  save();
+  return names;
+};
+
+const pickList = () => {
+  const query = /\d/.test(view.draft) ? '' : view.draft.trim().toLowerCase();
+  const recent = [];
+  for (const session of sortedSessions()) {
+    for (const exercise of session.exercises) if (!recent.includes(exercise.name)) recent.push(exercise.name);
+  }
+  const starters = ['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', 'Pull-Up', 'Barbell Row'];
+  const library = [...starters, ...LIBRARY.map((entry) => entry.name).filter((name) => !starters.includes(name))];
+  const names = [...new Set([...BIG_THREE, ...recent, ...library])];
+  // Lifts already logged today stay in the list too, so Bench Press is always one tap away.
+  // Typed words match the start of any word in the name or a short name ("incline db" finds Incline Dumbbell Press);
+  // names that start with what you typed come first, then the ones you've logged.
+  const words = query.split(/\s+/).filter(Boolean);
+  const aliasOf = (name) => LIBRARY.find((entry) => entry.name === name)?.aliases || [];
+  const fits = (name) => [name.toLowerCase(), ...aliasOf(name)].some((label) => {
+    const parts = label.split(/[\s-]+/);
+    return words.every((word) => parts.some((part) => part.startsWith(word))) || label.includes(query);
+  });
+  const rank = (name) => (name.toLowerCase().startsWith(query) ? 0 : 1) * 2 + (recent.includes(name) ? 0 : 1);
+  const matches = query ? names.filter(fits).sort((first, second) => rank(first) - rank(second)) : names;
+  // Quick add shows the 12 you most likely want; the rest sit below a divider (morePicks).
+  return query ? matches : matches.slice(0, 12);
+};
+const morePicks = () => {
+  if (/\S/.test(view.draft)) return [];
+  const shown = new Set(pickList());
+  const logged = sortedSessions().flatMap((session) => session.exercises.map((exercise) => exercise.name));
+  return [...new Set([...logged, ...LIBRARY.map((entry) => entry.name)])].filter((name) => !shown.has(name));
+};
+
+const renderBars = (pieces) => pieces.map((piece) => `
+  <div>
+    <div class="barTop"><span class="barLabel">${piece.name}</span></div>
+    <div class="track"><div class="fill" style="width:${Math.min(100, Math.round((piece.done / piece.target) * 100))}%"></div></div>
+  </div>`).join('');
+
+const BIG_THREE = ['Bench Press', 'Squat', 'Deadlift'];
+const BIG_LIFTS = ['Bench Press', 'Pause Bench Press', 'Close-Grip Bench Press', 'Squat', 'Front Squat', 'Pause Squat', 'Deadlift', 'Sumo Deadlift'];
+
+const topSets = (session) => session.exercises
+  .map((exercise) => ({
+    name: exercise.name,
+    set: validSets(exercise).filter((set) => !set.warmup).reduce((winner, set) => (!winner || Number(set.kg) > Number(winner.kg) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) > Number(winner.reps)) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) === Number(winner.reps) && Number(set.sec || 0) > Number(winner.sec || 0)) ? set : winner), null)
+  }))
+  .filter((item) => item.set)
+  .sort((first, second) => Number(BIG_LIFTS.includes(second.name)) - Number(BIG_LIFTS.includes(first.name)) || Number(second.set.kg) - Number(first.set.kg));
+
+const e1rmCell = (value) => (value ? `<span class="e1rm">${Math.round(value)}</span>` : '');
+const COLUMN_HEAD = '<span class="colHead">e1RM</span>';
+const sameSet = (first, second) => first.kg !== '' && first.reps !== '' && ['kg', 'reps', 'rpe'].every((key) => String(first[key] ?? '') === String(second[key] ?? '')) && Boolean(first.warmup) === Boolean(second.warmup);
+
+// The right end of a set row: the PR pill, the % of your best and the e1RM. Drawn with the day, and again in place
+// while you type a number, so they follow every key without redrawing the row.
+const setCells = (session, exercise) => {
+  const best = bestBefore(exercise.name, session.date) || bestOverall(exercise.name);
+  // The % is of your heaviest real single (not an estimate, RPE ignored): 290 × 1 against a 300 single is 97%,
+  // 290 × 3 counts as 307 (Brzycki), so 102%. Lifts never done for a single fall back to your best estimate.
+  const single = singleBefore(exercise.name, session.date) || singleBefore(exercise.name, '9999-12-31');
+  const actualMax = single > 0 ? bodyLoad(exercise.name, single) : 0;
+  const ofMax = (set) => (set.kg === '' || !(Number(set.reps) > 0) ? 0 : actualMax ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps)) / actualMax : best ? setValue(exercise.name, set) / best : 0);
+  return (set) => {
+    if (isHold(set)) return `<span class="setPct holdTime">${holdTime(set.sec)}</span>`;
+    const value = set.kg !== '' && set.reps !== '' && Number(set.reps) > 0 ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps) + repsInTank(set)) : 0;
+    const pr = prKind(exercise.name, session.date, set);
+    return `${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}<span class="setPct">${ofMax(set) ? `${Math.round(ofMax(set) * 100)}%` : ''}</span>${e1rmCell(value)}`;
+  };
+};

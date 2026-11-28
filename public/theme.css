@@ -1,0 +1,50 @@
+/* Exodia's colours, all in one place. Change a hex here and it changes everywhere: pages, charts, the strength web,
+   the muscle lists and the 3D body (app code and body3d.js read these same names). Search for a name, change the hex,
+   save. Everything else in styles.css uses these names. */
+:root {
+  /* Strength levels: list swatches, the strength web, the level key, the figure. */
+  --levelBeginner: #BDB7AA;
+  --levelNovice: #A9C4A6;
+  --levelIntermediate: #A88FB5;
+  --levelAdvanced: #C96442;
+  --levelElite: #7CA3DD;
+  --levelEliteText: #4F7FC4; /* Elite written as text on the strength web */
+
+  /* Recovery, from just trained to recovered. */
+  --recoveryJustTrained: #C96442;
+  --recoveryRecovering: #E2AF9C;
+  --recoveryNearlyThere: #D2DFCE;
+  --recoveryRecovered: #6F9B6A;
+
+  /* Brand */
+  --clay: #C96442; /* the orange accent: buttons, links, PR pills */
+  --clayRgb: 201 100 66; /* the same clay as numbers, for see-through clay */
+  --clayText: #A54A28; /* clay text on light backgrounds */
+  --claySoft: #F6DCCF;
+  --exodiaBlue: #7CA3DD; /* Exodia hit, the blue hand */
+  --exodiaInk: #23508F;
+
+  /* Page */
+  --bg: #FAF9F5;
+  --card: #FFFFFF;
+  --line: #E6E3D8;
+  --sep: #ECE9E0;
+  --text: #141413;
+  --text2: #6B6A64;
+  --field: #EFEDE5;
+  --drawer: #EFEDE5;
+  --scrim: rgba(20, 20, 19, 0.2);
+
+  /* 3D body */
+  --bodyPlain: #E9E5DC; /* a muscle with no level yet */
+  --bodySkin: #F1EEE7; /* head, hands and feet */
+  --bodyHeadBlueLight: #D3E1F6; /* the light half of the all-Elite head mark */
+  --bodyHeadClayLight: #F2B594; /* the light half of the all-Advanced head mark */
+
+  /* Older names, kept so every existing rule keeps working. */
+  --tierBeg: var(--levelBeginner);
+  --tierNov: var(--levelNovice);
+  --tierInt: var(--levelIntermediate);
+  --tierAdv: var(--levelAdvanced);
+  --tierElite: var(--levelElite);
+}

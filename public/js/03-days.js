@@ -1,0 +1,434 @@
+'use strict';
+// A day on Home: sessions, set rows, the waiting rows while the AI reads.
+
+// Typing in a set's kg or reps: every row of that lift gets its PR, % and e1RM again (a heavier set can take the PR
+// from a later one, and later sets follow a new weight), with the box you're in left alone.
+const refreshSetCells = (session, exerciseIndex) => {
+  const exercise = session.exercises[exerciseIndex];
+  if (!exercise) return;
+  const cells = setCells(session, exercise);
+  for (const box of document.querySelectorAll(`input[data-field="kg"][data-date="${session.date}"][data-exercise="${exerciseIndex}"]`)) {
+    const set = exercise.sets[Number(box.dataset.set)];
+    const cell = box.closest('.setRow')?.querySelector('.pct');
+    if (!set || !cell) continue;
+    const html = cells(set);
+    if (cell.innerHTML !== html) cell.innerHTML = html;
+  }
+};
+
+// The lift you just added from Quick add: its first weight box gets the keyboard (inside the tap, so phones raise it)
+// and the lift is scrolled to just under the top bar, where the keyboard can't cover it.
+const focusAdded = (date, name) => {
+  const session = sessionFor(date);
+  const index = session?.exercises.findIndex((exercise) => exercise.name === name) ?? -1;
+  if (index < 0) return;
+  const sets = session.exercises[index].sets;
+  const at = Math.max(0, sets.findIndex((set) => set.kg === '') >= 0 ? sets.findIndex((set) => set.kg === '') : sets.findIndex((set) => !set.warmup));
+  const box = document.querySelector(`input[data-field="kg"][data-date="${date}"][data-exercise="${index}"][data-set="${at}"]`);
+  if (!box) return;
+  box.focus({ preventScroll: true });
+  box.select?.();
+  const lift = box.closest('.exercise');
+  const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60;
+  const scrollBox = scrollerOf(lift) || null;
+  const y = lift.getBoundingClientRect().top - top - 12;
+  if (scrollBox) scrollBox.scrollBy({ top: y, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  else window.scrollBy({ top: y, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+};
+const justAddedHere = (date, name) => Boolean(view.justAdded && view.justAdded.date === date && view.justAdded.name === name && Date.now() - view.justAdded.at < 120000);
+const renderExercise = (session, exercise, exerciseIndex) => {
+  const editing = view.editDay === session.date;
+  const cells = setCells(session, exercise);
+  const timed = isTimedLift(exercise.name) || exercise.sets.some(isHold);
+  const bw = timed || shownBodyweight(exercise.name);
+  const groups = [];
+  // An opened day shows every set on its own row (a new set lands right under the last); "3 × 5" style grouping is
+  // only for the closed day's short line (Marcus, 15 Nov).
+  exercise.sets.forEach((set, index) => groups.push({ start: index, count: 1 }));
+  const rows = groups.map(({ start, count }, groupIndex) => {
+    const set = exercise.sets[start];
+    const lastRow = groupIndex === groups.length - 1;
+    // Only repeated sets carry a count ("3×"); a single set has none, so a lone number never reads as a count.
+    const numbers = count > 1 ? `${count}×` : '';
+    const label = `${esc(exercise.name)}, ${count > 1 ? `sets ${start + 1} to ${start + count}` : `set ${start + 1}`}`;
+    const where = `data-date="${session.date}" data-exercise="${exerciseIndex}" data-set="${start}" data-count="${count}"`;
+    return `<div class="swipe setSwipe"><button class="swipeDel" tabindex="-1" data-action="delete-set" ${where} aria-label="Delete ${label}">Delete</button><div class="setRow swipeFace">
+      ${editing ? `<button class="minus" data-action="delete-set" ${where} aria-label="Delete ${label}"></button>` : `<span class="setNo num">${numbers}</span>`}
+      <input class="pill num" inputmode="decimal" aria-label="${label}, ${bw ? 'weight added to your bodyweight' : 'kilograms'}" value="${bw && set.kg !== '' && !(Number(set.kg) > 0) ? '' : esc(set.kg)}" placeholder="${bw ? 'BW' : 'kg'}" ${where} data-field="kg">
+      <span class="unit">${bw ? '+kg' : 'kg'}</span><span class="unit" aria-hidden="true" style="text-align:center">${timed ? '' : '×'}</span>
+      ${timed ? `<input class="pill num" inputmode="numeric" aria-label="${label}, seconds" value="${isHold(set) ? esc(set.sec) : ''}" placeholder="sec" ${where} data-field="sec">` : `<input class="pill num" inputmode="numeric" aria-label="${label}, reps" value="${!Number(set.reps) ? '' : esc(set.reps)}" placeholder="${!Number(set.reps) && set.kg !== '' ? '?' : 'reps'}" ${where} data-field="reps">`}
+      ${editing ? `<input class="pill num rpe" inputmode="decimal" aria-label="${label}, RPE" value="${esc(set.rpe ?? '')}" placeholder="@" ${where} data-field="rpe">` : `<span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : set.rpe ? `@${set.rpe}` : ''}</span>${lastRow ? `<button class="rowPlus" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Add a ${esc(exercise.name)} set">${ICONS.plusThin}</button>` : ''}</span>`}
+      <span class="pct num">${cells(set)}</span>
+      <button class="rowX" data-action="delete-set" ${where} aria-label="Delete ${label}">×</button>
+    </div></div>`;
+  }).join('');
+  const landing = view.fresh && view.fresh.date === session.date && view.fresh.names.has(exercise.name);
+  return `<div class="exercise${landing ? ' landing' : ''}${glowing(session.date, exercise.name) ? ' glow' : ''}">
+    <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<button class="exName exNameEdit" data-action="rename-lift" data-date="${session.date}" data-name="${esc(exercise.name)}" aria-label="Rename ${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span></button>` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${!editing && justAddedHere(session.date, exercise.name) ? '<button class="addedUndo" data-action="added-undo">Undo</button>' : ''}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
+    ${rows}
+    ${editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}">Add set</button>` : ''}
+  </div>`;
+};
+
+// One word while the AI works, whether it is a set, a whole workout or an edit.
+// A note on its way: set-shaped rows that build up with a soft shimmer right where the workout will land, and a quiet
+// line that it lands by itself, so nobody has to sit and watch it.
+// While the AI writes: the Exodia hand breathing softly inside a clay line that runs round it, growing and shrinking.
+const exoSpin = '<span class="exoSpin" aria-hidden="true"><svg viewBox="0 0 28 28"><circle class="exoTrack" cx="14" cy="14" r="12.5"/><circle class="exoSnake" cx="14" cy="14" r="12.5" pathLength="100"/></svg><img src="/logo.png" alt="" draggable="false"></span>';
+// What Exodia says while it thinks: short lines of its own and Marcus Aurelius (Meditations, George Long's public-domain
+// translation), shuffled per visit so it starts somewhere new, fading to the next every few seconds.
+const THINKING = ['Pondering…', 'Weighing it up…', 'Counting the plates…', 'Reading between the reps…', 'Writing it down…', 'Checking the numbers…', 'Finding the right day…', 'Thinking it through…', 'Chalking up…', 'Loading the bar…', 'Lining up the sets…', 'Doing the maths…', 'Checking the form…', 'Racking it…'];
+const WISDOM = [
+  ['The universe is change; our life is what our thoughts make it.', 'Marcus Aurelius'],
+  ['No longer talk about the kind of man a good man ought to be, but be such.', 'Marcus Aurelius'],
+  ['Look within. Within is the fountain of good.', 'Marcus Aurelius'],
+  ['Very little indeed is necessary for living a happy life.', 'Marcus Aurelius'],
+  ['Before you start wishing for more, appreciate what you have and imagine life without it.', 'Marcus Aurelius'],
+  ['When you arise in the morning, think of what a precious privilege it is to be alive: to breathe, to think, to enjoy, to love.', 'Marcus Aurelius'],
+  ['To grow, you must be willing to look foolish and not care what others think.', 'Epictetus'],
+  ['Our deepest fear is not that we are inadequate. Our deepest fear is that we are powerful beyond measure.', 'Marianne Williamson'],
+  ['Den mätta dagen, den är aldrig störst. Den bästa dagen är en dag av törst. Nog finns det mål och mening i vår färd, men det är vägen, som är mödan värd.', 'Karin Boye'],
+  ['Den som är väldigt stark måste också vara väldigt snäll.', 'Bamse'],
+  ['If it is not right, do not do it; if it is not true, do not say it.', 'Marcus Aurelius'],
+  ['Do every act of thy life as if it were the last.', 'Marcus Aurelius'],
+  ['Loss is nothing else than change.', 'Marcus Aurelius'],
+  ['The soul becomes dyed with the colour of its thoughts.', 'Marcus Aurelius'],
+  ['Confine thyself to the present.', 'Marcus Aurelius'],
+  ['No great thing is created suddenly.', 'Epictetus'],
+  ['Difficulties strengthen the mind, as labour does the body.', 'Seneca'],
+  // From Marcus's own training program (Resurrection 3), the lines he put above his weeks.
+  ['We choose to go to the Moon… not because they are easy, but because they are hard.', 'John F. Kennedy'],
+  ['With the courage to begin and the discipline to endure, victory becomes a matter of time.', ''],
+  ['It is not death that a man should fear, but he should fear never beginning to live.', 'Marcus Aurelius'],
+  ['They didn’t believe in us. God did.', 'DJ Khaled'],
+  ['What we do in life echoes in eternity.', 'Maximus, Gladiator'],
+  ['How big would you dream if you knew you couldn’t fail?', ''],
+  ['We suffer more often in imagination than in reality.', 'Seneca'],
+  ['Luck is what happens when preparation meets opportunity.', 'Seneca'],
+  ['He who is brave is free.', 'Seneca'],
+  ['You have power over your mind, not outside events. Realise this, and you will find strength.', 'Marcus Aurelius'],
+  ['Waste no more time arguing what a good man should be. Be one.', 'Marcus Aurelius'],
+  ['First say to yourself what you would be; and then do what you have to do.', 'Epictetus'],
+  ['It does not matter how slowly you go as long as you do not stop.', 'Confucius'],
+  ['We are what we repeatedly do.', 'Will Durant, on Aristotle'],
+  ['The journey of a thousand miles begins with one step.', 'Lao Tzu'],
+  ['Knowing others is intelligence; knowing yourself is true wisdom.', 'Lao Tzu'],
+  ['Well done is better than well said.', 'Benjamin Franklin'],
+  ['Energy and persistence conquer all things.', 'Benjamin Franklin'],
+  ['It always seems impossible until it’s done.', 'Nelson Mandela'],
+  ['Strength does not come from winning. Your struggles develop your strengths.', 'Arnold Schwarzenegger'],
+  ['The last three or four reps is what makes the muscle grow.', 'Arnold Schwarzenegger'],
+  ['Everybody wants to be a bodybuilder, but nobody wants to lift no heavy-ass weights.', 'Ronnie Coleman'],
+  ['Hard work beats talent when talent doesn’t work hard.', 'Tim Notke'],
+  ['Discipline is choosing between what you want now and what you want most.', ''],
+  ['Small daily improvements are the key to staggering long-term results.', ''],
+  ['The best time to plant a tree was 20 years ago. The second best time is now.', ''],
+  ['Chop your own wood and it will warm you twice.', 'Henry Ford']
+];
+// Short true things about Exodia, every third line, so a wait teaches something. Each is checked against the app.
+const TIPS = [
+  'Say 3 sets and Exodia adds three.',
+  'Hold a day to edit it.',
+  'Paused and close-grip sets count for your bench too.',
+  'Type /feedback to tell Marcus anything.',
+  'Tap a lift’s name to open its chart in Trends.',
+  'Import a Strong, Hevy or StrengthLog export from Add your data.',
+  'Hit push, pull, legs, arms and move in 10 days for Exodia.',
+  'Say “last Friday” and it lands on that day.',
+  'Say “at 8” after a set and it keeps the RPE.',
+  'Heavy means a top set at least 80% of your best.',
+  'Any language works. Lifts are saved in English.',
+  'Type /help to see what Exodia understands.',
+  'Paste a whole week of notes at once. Each day lands on its own date.',
+  'Mark warm-ups and they stay out of your bests.',
+  'Typing help, feedback or / shows the commands.',
+  'Type /note and a few words, or tap the pencil on a day, to add a note.',
+  'Est. 1RM uses Brzycki up to 10 reps, Epley above.',
+  'The bar under a lift compares your last 10 weeks with your best.',
+  'Add your bodyweight in Trends to see your strength level.',
+  'Tap a point on a chart to see that day’s top set.',
+  'Your log syncs to every device on your link.',
+  'Download a backup of everything in Settings.'
+].map((tip) => ({ tip }));
+const shuffled = (list) => list.map((item) => [Math.random(), item]).sort((first, second) => first[0] - second[0]).map(([, item]) => item);
+// In threes: one of its own lines, a tip, a quote.
+const THINK_ORDER = (() => {
+  const lines = shuffled(THINKING);
+  const tips = shuffled(TIPS);
+  const quotes = shuffled(WISDOM);
+  return tips.flatMap((tip, index) => [lines[index % lines.length], tip, quotes[index % quotes.length]]);
+})();
+// Every time Exodia starts thinking it opens on one of its own lines ("Pondering…") and holds it a full beat before
+// the first tip, instead of picking up wherever the last message left off.
+let thinkStep = 0;
+let thinkIdle = true;
+let thinkSince = 0;
+// A short line stays 1.6 s, so even a quick answer gets to its tip; a tip or quote stays long enough to read it
+// calmly (5.5–9 s by its length).
+const thinkBeat = () => {
+  const line = THINK_ORDER[thinkStep % THINK_ORDER.length];
+  return typeof line === 'string' ? 1600 : Math.min(9000, Math.max(5500, 2500 + (line.tip || line[0]).length * 55));
+};
+// sub: the small line under a progress note ("Reading the file…") skips the own lines, which would only repeat it.
+const thinkText = (sub = false) => {
+  if (thinkIdle) {
+    thinkIdle = false;
+    thinkStep = Math.ceil(thinkStep / 3) * 3;
+    thinkSince = Date.now();
+  }
+  let line = THINK_ORDER[thinkStep % THINK_ORDER.length];
+  if (sub && typeof line === 'string') line = THINK_ORDER[(thinkStep + 1) % THINK_ORDER.length];
+  if (typeof line === 'string') return esc(line);
+  if (line.tip) return hintHtml(line.tip);
+  return `“${esc(line[0])}”${line[1] ? ` <span class="thinkWho">${esc(line[1])}</span>` : ''}`;
+};
+// One look from the first moment: the hand and its clay line, with what's happening ("Reading the file…") while there
+// is something to say and a tip under it, then the thinking lines, in the same place, so nothing swaps style halfway.
+const writingLine = (progress = '') => `<span class="ghostHead">${exoSpin}${progress ? `<span class="ghostStack"><span class="ghostText">${esc(progress)}</span><span class="ghostText thinkLine thinkSub">${thinkText(true)}</span></span>` : `<span class="ghostText thinkLine">${thinkText()}</span>`}</span>`;
+// While anything is being written, move every thinking line on together, with a soft fade between.
+setInterval(() => {
+  const shown = [...document.querySelectorAll('.thinkLine')];
+  if (!shown.length) {
+    thinkIdle = true;
+    return;
+  }
+  if (Date.now() - thinkSince < thinkBeat()) return;
+  thinkSince = Date.now();
+  thinkStep += 1;
+  shown.forEach((line) => {
+    const next = thinkText(line.classList.contains('thinkSub'));
+    if (line.dataset.said === next) return;
+    line.dataset.said = next;
+    line.classList.add('swap');
+    setTimeout(() => {
+      line.innerHTML = next;
+      line.classList.remove('swap');
+    }, 220);
+  });
+}, 250);
+// How many rows to show while a note is read: "3x5" or "3 sets" is 3, "100x5" one set each, a line per set otherwise.
+const guessSets = (text) => {
+  const words = String(text || '');
+  let count = 0;
+  for (const match of words.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:x|×|by)\s*(\d+)/gi)) count += Number(match[1]) <= 10 && !/[.,]/.test(match[1]) ? Number(match[1]) : 1;
+  for (const match of words.matchAll(/(\d+)\s*(?:sets?|set of|rounds?)\b/gi)) count += Number(match[1]);
+  if (!count) count = words.split(/\n|,|;|\bthen\b/i).filter((part) => /\d/.test(part)).length;
+  return Math.max(1, Math.min(6, count || 2));
+};
+const saidQuote = (item) => (item.text && item.text !== 'Voice note' ? `<span class="ghostSaid">“${esc(item.text.length > 160 ? `${item.text.slice(0, 157)}…` : item.text)}”</span>` : '');
+// A file import runs on this phone, part by part, so it says how far it is, roughly how long is left, and to keep
+// Exodia open (closing it stops the reading). A typed note just lands by itself.
+const importLeft = (item) => {
+  const { index = 0, total = 1 } = item.parts || {};
+  if (total < 2 || index < 1) return total > 2 ? 'This can take a few minutes.' : 'This can take a minute.';
+  const minutes = Math.max(1, Math.round((((Date.now() - item.started) / index) * (total - index)) / 60000));
+  return `About ${minutes} min left.`;
+};
+const pendingHint = (item, tag) => {
+  if (!item.import) return `<${tag} class="ghostHint">Exodia is on it in the background.</${tag}>`;
+  const { index = 0, total = 1 } = item.parts || {};
+  // The bar grows from where it was to the new part, also when the page draws again meanwhile.
+  const width = Math.round((index / total) * 100);
+  if (item.barTo !== width) Object.assign(item, { barFrom: item.barTo ?? 0, barTo: width, barAt: Date.now() });
+  const from = Date.now() - item.barAt < 600 ? item.barFrom : width;
+  const bar = total > 1 ? `<span class="importBar" aria-hidden="true"><i style="--from:${from}%;width:${width}%"></i></span>` : '';
+  return `${bar}<${tag} class="ghostHint importHint">${importLeft(item)} <b>Keep Exodia open</b> until it's done; you can keep using it.</${tag}>`;
+};
+const pendingSeen = new WeakSet();
+const pendingStill = (item) => (pendingSeen.has(item) ? ' still' : (pendingSeen.add(item), ''));
+const renderPending = (item = {}) => `<div class="ghost${item.later ? ' later' : ''}${pendingStill(item)}" role="status">${saidQuote(item)}${item.later ? '<span class="ghostText">Exodia is on it in the background · lands by itself</span>' : writingLine(item.progress || '')}${item.later ? '' : `<span class="ghostRows" aria-hidden="true"><span class="ghostName" style="--at:0ms"><i></i></span>${Array.from({ length: guessSets(item.text) }, (_, index) => index + 1).map((row) => `<span class="ghostRow setRow" style="--at:${Math.min(row, 4) * 200}ms"><i></i><b class="roll tickKg num" data-max="${row % 2 ? 140 : 100}">0</b><span class="tickX">×</span><b class="roll tickReps num" data-max="${row % 2 ? 8 : 12}">0</b><b class="roll tickE1 num" data-max="${row % 2 ? 180 : 130}">0</b></span>`).join('')}</span>${pendingHint(item, 'span')}`}</div>`;
+// What is on its way to a day: being read right now, or waiting in the background for the AI.
+// While a note is read, the waiting rows' kg, reps and e1RM count up fast and accelerating, over and over, in the
+// real columns; the real row replaces them the moment the answer lands.
+setInterval(() => {
+  if (reducedMotion.matches) return;
+  for (const tick of document.querySelectorAll('.ghostRow .roll')) {
+    const max = Number(tick.dataset.max) || 100;
+    let value = tick.dataset.v === undefined ? Math.random() * max * 0.6 : Number(tick.dataset.v);
+    value = value >= max ? 0 : Math.min(max, value + Math.max(1, value * 0.16));
+    tick.dataset.v = value;
+    tick.textContent = Math.round(value);
+  }
+}, 55);
+const inFlight = () => [...view.pending, ...laterJobs().map((job) => ({ date: job.date, known: job.known, text: job.heard || job.said, later: true }))];
+
+const accessoriesOf = (session) => session.accessories ?? (session.exercises.length ? 30 : 0);
+
+const glowFor = (items) => {
+  view.glow = new Map();
+  for (const { date, name } of items) {
+    if (!view.glow.has(date)) view.glow.set(date, new Set());
+    view.glow.get(date).add(name || '*');
+  }
+  clearTimeout(view.glowTimer);
+  view.glowTimer = setTimeout(() => {
+    view.glow = null;
+    for (const element of document.querySelectorAll('.glow')) element.classList.remove('glow');
+  }, 2800);
+};
+const glowing = (date, name) => {
+  const names = view.glow?.get(date);
+  return Boolean(names && (!name || names.has('*') || names.has(name)));
+};
+
+const KINDS = { legs: 'Leg day', pull: 'Pull day', push: 'Push day', arms: 'Arm day' };
+// What the cardio was (Football, Cycling), or plain Cardio when nobody said.
+const cardioLabel = (session) => session.cardioName || 'Movement';
+// Each cardio you name keeps its own row (Bike 20 minutes, Football 1 hour) while session.cardio stays the day's
+// total, which is what the Move goal counts. Days from before parts existed, or whose total changed somewhere else,
+// are read back into parts that add up to the total.
+// A distance you said ("swam 500 meters", "bike 90 km") stays on its row as metres. guess: the time was not said,
+// only worked out from the distance, so the row shows the distance alone; the minutes still count as cardio.
+// effort: how hard it felt in percent (optional, 10–100), the way people say "football at 80%".
+const cardioFar = (part) => ({
+  ...(Number(part.meters) > 0 ? { meters: Math.round(Number(part.meters)), ...(part.guess ? { guess: true } : {}) } : {}),
+  ...(Number(part.effort) >= 10 && Number(part.effort) <= 100 ? { effort: Math.round(Number(part.effort)) } : {}),
+});
+const humanMeters = (meters) => (meters < 1000 ? `${meters} m` : `${Math.round(meters / 100) / 10} km`);
+const cardioAmount = (part) => `${Number(part.meters) > 0 ? `${humanMeters(Math.round(Number(part.meters)))}${part.guess ? '' : ` · ${humanMinutes(part.minutes)}`}` : humanMinutes(part.minutes)}${part.effort ? ` at ${part.effort}%` : ''}`;
+// Swimming is counted in metres and paced per 100 m; everything else in km.
+const swims = (name) => /swim|simn/i.test(name);
+// Editing a cardio row: distance and effort sit next to the minutes, both optional (empty is fine).
+const cardioMore = (session, part, index) => {
+  const swim = swims(part.name);
+  const far = part.meters ? (swim ? part.meters : Math.round(part.meters / 10) / 100) : '';
+  return `<input class="pill num cardioMin" inputmode="decimal" value="${far}" placeholder="${swim ? 'm' : 'km'}" data-cardio-date="${session.date}" data-index="${index}" data-cardio-field="distance" aria-label="${esc(part.name)} distance in ${swim ? 'metres' : 'km'}"><span class="unit">${swim ? 'm' : 'km'}</span><input class="pill num cardioMin" inputmode="numeric" value="${part.effort || ''}" placeholder="effort" data-cardio-date="${session.date}" data-index="${index}" data-cardio-field="effort" aria-label="${esc(part.name)} effort in percent"><span class="unit">%</span>`;
+};
+const cardioParts = (session) => {
+  const total = Number(session.cardio) || 0;
+  if (!total) return [];
+  // Rows saved before it was called Movement still say Cardio; they read back as Movement.
+  const parts = (session.cardioParts || []).filter((part) => Number(part.minutes) > 0).map((part) => ({ name: !part.name || /^cardio$/i.test(part.name) ? 'Movement' : String(part.name), minutes: Number(part.minutes), ...cardioFar(part) }));
+  const sum = parts.reduce((all, part) => all + part.minutes, 0);
+  if (!parts.length || sum > total) return [{ name: cardioLabel(session), minutes: total }];
+  if (sum < total) parts.push({ name: parts.length ? 'Movement' : cardioLabel(session), minutes: total - sum });
+  return parts;
+};
+const setCardioParts = (session, parts) => {
+  const kept = parts.filter((part) => Number(part.minutes) > 0).map((part) => ({ name: part.name || 'Movement', minutes: Math.round(Number(part.minutes)), ...cardioFar(part) }));
+  session.cardio = kept.reduce((all, part) => all + part.minutes, 0);
+  if (kept.length > 1 || kept[0]?.meters || kept[0]?.effort) session.cardioParts = kept;
+  else delete session.cardioParts;
+  if (kept[0] && !/^(cardio|movement)$/i.test(kept[0].name)) session.cardioName = kept[0].name;
+  else delete session.cardioName;
+};
+const dayKind = (session) => {
+  if (session.label) return session.label[0].toUpperCase() + session.label.slice(1);
+  const pieces = [...new Set(session.exercises.filter((exercise) => validSets(exercise).length).map((exercise) => libraryEntry(exercise.name)?.piece).filter(Boolean))];
+  if (pieces.length === 1) return KINDS[pieces[0]];
+  if (pieces.length > 1) return pieces.slice(0, 2).map((piece) => piece[0].toUpperCase() + piece.slice(1)).join(' + ');
+  return session.cardio ? cardioLabel(session) : '';
+};
+
+const dayPrKind = (session, name) => {
+  const kinds = session.exercises.filter((exercise) => exercise.name === name).flatMap((exercise) => exercise.sets.map((set) => prKind(name, session.date, set)));
+  return kinds.includes('max') ? 'max' : kinds.includes('est') ? 'est' : null;
+};
+const hasPr = (session, name) => Boolean(dayPrKind(session, name));
+
+const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? (/[s:]/.test(String(reps)) ? '·' : '×') : ''}</span><span class="dayReps">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
+
+const daySummary = (session) => {
+  const [first, ...rest] = topSets(session);
+  const second = rest.find(({ name }) => hasPr(session, name)) || rest[0];
+  const others = [
+    ...rest.filter((item) => item !== second).map(({ name }) => name),
+    ...cardioParts(session).map((part) => `${part.name} ${cardioAmount(part)}`),
+    ...(accessoriesOf(session) ? [`Accessories ${humanMinutes(accessoriesOf(session))}`] : [])
+  ];
+  const row = ({ name, set }) => {
+    return dayRow(name, dayPrKind(session, name), setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, isHold(set) ? '' : e1rmCell(estimate(bodyLoad(name, set.kg), Number(set.reps) + repsInTank(set))));
+  };
+  // A cardio-only day already says what and how long in its header ("Football · 90 min").
+  if (!first) return session.cardio ? '' : dayRow('Nothing logged yet', false, '', '', '');
+  return `${row(first)}${second ? row(second) : ''}${others.length ? `<span class="dayOthers">+ ${esc(others.join(', '))}</span>` : ''}`;
+};
+
+// Days you hit Exodia get the small blue Exodia hand after the date, the same blue as in the Trends calendar.
+let exodiaDayCache = { from: null, set: new Set() };
+const exodiaDaySet = () => {
+  const history = exodiaHistory();
+  if (exodiaDayCache.from !== history) exodiaDayCache = { from: history, set: new Set(history.days || []) };
+  return exodiaDayCache.set;
+};
+// A session's note: one quiet line that opens to the whole note when tapped. Editing the day (the pencil) makes it a
+// text box; leaving it empty removes the note.
+const dayNote = (session, editing) => {
+  if (!session.note) return '';
+  const open = view.noteOpen === session.date;
+  return `<button class="dayNote${open ? ' open' : ''}" data-action="toggle-note" data-date="${session.date}" aria-expanded="${open}"><span class="dayNoteLabel">Note</span><span class="dayNoteText">${esc(session.note)}</span></button>`;
+};
+// An opened day says where you trained and for how long, when your gym app or Google Maps knows:
+// "Gymmet Stockholm · in at 08:32 · 1 hour and 53 minutes".
+const dayVisit = (date) => {
+  const visit = visitOf(date);
+  if (!visit) return '';
+  const parts = [visit.place !== 'Gym' ? visit.place : '', visit.time ? `in at ${visit.time}` : '', visit.minutes ? humanMinutes(visit.minutes) : ''].filter(Boolean);
+  return parts.length ? `<p class="dayVisit">${esc(parts.join(' · '))}</p>` : '';
+};
+const renderSession = (session) => {
+  const pendings = inFlight().filter((pending) => pending.date === session.date && pending.known !== false);
+  const open = view.open.has(session.date) || pendings.length > 0;
+  const landing = view.fresh && view.fresh.date === session.date && view.fresh.isNew;
+  const editing = view.editDay === session.date;
+  // Done pulses warm once something on the day was changed, so the way out is easy to see.
+  if (editing && view.editStart?.date !== session.date) view.editStart = { date: session.date, json: JSON.stringify(session) };
+  if (!editing && view.editStart?.date === session.date) view.editStart = null;
+  const changed = editing && view.editStart.json !== JSON.stringify(session);
+  return `<section class="card session${open ? ' open' : ''}${editing ? ' editing' : ''}${landing ? ' landing' : ''}${view.opening === session.date ? ' opening' : ''}${!open && glowing(session.date) ? ' glow' : ''}" id="session-${session.date}">
+    <div class="headRow">
+      ${editing ? `<div class="head">
+        <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
+        <label class="sr" for="label-${session.date}">Name this day</label><input id="label-${session.date}" class="dayKindInput" placeholder="${esc(dayKind(session) || 'Name this day')}" value="${esc(session.label || '')}" data-day-label="${session.date}" autocomplete="off">
+        <span class="meta num">${tonnes(sessionVolume(session))}</span>
+      </div>` : `<button class="head" data-action="toggle-session" data-date="${session.date}" aria-expanded="${open}">
+        <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
+        <span class="dayKind">${esc(dayKind(session))}</span>
+        <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? tonnes(sessionVolume(session)) : `${tonnes(sessionVolume(session))} · ${setCount(sessionSets(session))}`}</span>
+      </button>`}
+      ${open ? `<button class="editBtn${editing ? ' done' : ''}${changed ? ' changed' : ''}" data-action="edit-day" data-date="${session.date}"${editing ? '' : ` aria-label="Edit ${dayLabel(session.date)}" title="Edit"`}>${editing ? 'Done' : ICONS.pencil}</button>` : ''}
+      <button class="chevBtn" data-action="toggle-session" data-date="${session.date}" aria-label="${open ? 'Collapse' : 'Expand'} ${dayLabel(session.date)}">${ICONS.chev}</button>
+    </div>
+    ${open && !editing ? dayVisit(session.date) : ''}
+    ${open && editing && view.menuEnter ? '<span class="editHint" aria-hidden="true"></span>' : ''}${open && editing ? `<div class="dayMenu${view.menuEnter ? ' enter' : ''}">
+      <p class="dayMenuLabel">Move to</p>
+      <div class="days scroll moveDays">${Array.from({ length: 21 }, (unused, index) => addDays(todayIso(), index - 20)).filter((iso) => iso !== session.date).map((iso) => `<button class="chip" data-action="move-day" data-date="${session.date}" data-to="${iso}"><span class="chipFace">${dayLabel(iso)}</span></button>`).join('')}<label class="chip pickDate"><span class="chipFace">${ICONS.calendar || ''}Pick a date</span><input type="date" max="${todayIso()}" value="${session.date}" data-move-from="${session.date}" aria-label="Move ${dayLabel(session.date)} to a date"></label></div>
+    </div>` : ''}
+    ${open ? `
+      ${session.exercises.map((exercise, index) => renderExercise(session, exercise, index)).join('')}
+      ${pendings.map(renderPending).join('')}
+      ${cardioParts(session).map((part, index) => `<div class="swipe"><button class="swipeDel" tabindex="-1" data-action="remove-cardio" data-date="${session.date}" data-index="${index}" aria-label="Delete ${esc(part.name)}">Delete</button><div class="cardio swipeFace">${editing ? `<button class="minus" data-action="remove-cardio" data-date="${session.date}" data-index="${index}" aria-label="Delete ${esc(part.name)}"></button>` : ''}<span>${esc(part.name)}</span>${editing ? `<span class="cardioEdit"><input class="pill num cardioMin" inputmode="numeric" value="${part.minutes}" placeholder="min" data-cardio-date="${session.date}" data-index="${index}" aria-label="${esc(part.name)} minutes"><span class="unit">min</span>${featureOn('cardio') ? cardioMore(session, part, index) : ''}</span>` : `<button class="meta num cardioTime" data-action="edit-day" data-date="${session.date}" aria-label="Change ${esc(part.name)} time">${cardioAmount(part)}</button>`}<button class="rowX" data-action="remove-cardio" data-date="${session.date}" data-index="${index}" aria-label="Delete ${esc(part.name)}">×</button></div></div>`).join('')}
+      ${dayNote(session, editing)}
+      <div class="dayActions">
+        <span class="dayAdd">${session.exercises.length && !editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${session.exercises.length - 1}">+ Set</button>` : ''}<button class="textBtn" data-action="open-composer" data-date="${session.date}">+ Exercise</button>${editing ? `<button class="textBtn" data-action="add-note" data-date="${session.date}">+ Note</button>` : ''}</span>
+        <span class="dayAccLabel">Accessories</span>${[[10, '10 min'], [30, '30 min'], [60, '1 hour']].map(([minutes, label]) => `<button class="chip" data-action="accessories" data-date="${session.date}" data-minutes="${minutes}" aria-pressed="${accessoriesOf(session) === minutes}" aria-label="Accessories ${label}"><span class="chipFace">${label}</span></button>`).join('')}
+      </div>
+      ${editing ? `<button class="textBtn logDay" data-action="log-day" data-date="${session.date}">Open in Log</button>` : ''}
+      ${editing ? `<button class="deleteDay" data-action="delete-day" data-date="${session.date}">Delete this whole day</button>` : ''}` : `<div class="daySummary num" data-action="toggle-session" data-date="${session.date}">${daySummary(session)}${session.note ? '<span class="dayNoteMark">Note</span>' : ''}</div>`}
+  </section>`;
+};
+
+// A card for what's on its way fades in once, then holds its size and look on every redraw until the answer lands
+// (it used to replay its entrance each time the page drew).
+const ghostSeen = new WeakSet();
+const ghostIn = (items) => {
+  const first = items.some((item) => !ghostSeen.has(item));
+  items.forEach((item) => ghostSeen.add(item));
+  return first ? ' ghostIn' : '';
+};
+const listWithGhosts = (sessions) => {
+  const known = inFlight().filter((pending) => pending.known !== false);
+  const ghostDates = [...new Set(known.map((pending) => pending.date))].filter((date) => !sessions.some((session) => session.date === date));
+  const ghosts = ghostDates.map((date) => ({ date, html: `<section class="card session open${ghostIn(known.filter((pending) => pending.date === date))}" id="session-${date}"><div class="head"><span class="headName">${dayLabel(date)}</span></div>${known.filter((pending) => pending.date === date).map(renderPending).join('')}</section>` }));
+  const unsure = inFlight().filter((pending) => pending.known === false);
+  return (unsure.length ? `<section class="card session open incoming${ghostIn(unsure)}" id="session-incoming">${unsure.map(renderPending).join('')}</section>` : '') + [...sessions.map((session) => ({ date: session.date, html: renderSession(session) })), ...ghosts]
+    .sort((first, second) => second.date.localeCompare(first.date))
+    .map((item) => item.html)
+    .join('');
+};
+
+const quickStart = () => `<p class="empty">Tap a lift to log it, or say or type what you did in the box below.</p>${quickAdd()}`;
+
+const fullExodia = () => exodiaActive();
+const exodiaHit = () => Boolean(view.devHit) || fullExodia();
+

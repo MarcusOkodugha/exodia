@@ -40,7 +40,9 @@ const BACK = new Set(['rearDelts', 'traps', 'upperBack', 'lowerBack', 'triceps',
 // groin between the quads and take their colour; the neck extensors lie under the traps. Neck flexors, hands and
 // feet are not trained as a group and stay plain.
 const GROUP = (n) => /hamstring/.test(n) ? 'hamstrings' : /pec/.test(n) ? 'chest' : /posterior_delt/.test(n) ? 'rearDelts' : /delt/.test(n) ? 'shoulders' : /trap|neck_ext/.test(n) ? 'traps' : /triceps/.test(n) ? 'triceps' : /biceps|brachialis/.test(n) ? 'biceps' : /forearm|brachiorad/.test(n) ? 'forearms' : /hip_rotator/.test(n) ? 'glutes' : /lats|rhomboid|teres|rotator|serratus/.test(n) ? 'upperBack' : /erector/.test(n) ? 'lowerBack' : /abdom|oblique/.test(n) ? 'abs' : /glute/.test(n) ? 'glutes' : /rectus_femoris|vastus|hip_flex/.test(n) ? 'quads' : /adductor/.test(n) ? 'adductors' : /gastro|soleus|fibularis|tibialis/.test(n) ? 'calves' : null;
-const PLAIN = '#E9E5DC', SKIN = '#F1EEE7', CLAY = '#C96442';
+// Colours from theme.css (the hex after each is only used if the theme can't be read).
+const theme = (name, fallback) => { try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch { return fallback; } };
+const PLAIN = theme('--bodyPlain', '#E9E5DC'), SKIN = theme('--bodySkin', '#F1EEE7'), CLAY = theme('--clay', '#C96442');
 const DEFAULT_CM = 178;
 
 // Size by strength (look R, "Recommended" in the lab). Every muscle starts from G's build (BASE, pushed out along
@@ -561,7 +563,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // The Exodia mark on the head (person.head: 'blue' with Exodia, 'clay' when all Advanced). The head takes the
   // logo's own colours: its fill all over, and the hand drawn in the logo's lighter line colour, with the eye on
   // the face and the plain hand on the back of the head, as the flat figure had it.
-  const HEADS = { blue: ['#7CA3DD', '#D3E1F6'], clay: ['#C96442', '#F2B594'] }; // the level colours themselves, so the body is one colour with Elite or Advanced muscles
+  const HEADS = { blue: [theme('--levelElite', '#7CA3DD'), theme('--bodyHeadBlueLight', '#D3E1F6')], clay: [theme('--levelAdvanced', '#C96442'), theme('--bodyHeadClayLight', '#F2B594')] }; // the level colours themselves, so the body is one colour with Elite or Advanced muscles
   // headMark 'crest' (lab, the better mark): the real logo at full sharpness, laid round the head's own curve
   // (measured as angles from the middle of the head, so it does not stretch at the sides): on the forehead with
   // the eye, on the back of the head without it. The hand is a shade deeper than the head and its lines stand up

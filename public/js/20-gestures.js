@@ -1,0 +1,398 @@
+'use strict';
+// Swipes and drags: the panel, rows, banners.
+
+let sheetDrag = null;
+document.addEventListener('pointerdown', (event) => {
+  const grab = event.target.closest('.dock .grabber');
+  if (!grab) return;
+  sheetDrag = { y: event.clientY, h: grab.closest('.sheet').offsetHeight, moved: false, samples: [[event.timeStamp, event.clientY]] };
+  grab.setPointerCapture?.(event.pointerId);
+});
+document.addEventListener('pointermove', (event) => {
+  if (!sheetDrag) return;
+  const pulled = sheetDrag.y - event.clientY;
+  if (Math.abs(pulled) > 5) sheetDrag.moved = true;
+  if (!sheetDrag.moved) return;
+  const dockBox = document.querySelector('.dock .prompt')?.getBoundingClientRect();
+  const most = Math.max(SHEET_PEEK, (dockBox ? dockBox.top : window.innerHeight) - 72);
+  setSheet(Math.round(Math.max(SHEET_PEEK, Math.min(most, sheetDrag.h + pulled))));
+  sheetDrag.samples = [...sheetDrag.samples.slice(-5), [event.timeStamp, event.clientY]];
+});
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => {
+  const drag = sheetDrag;
+  sheetDrag = null;
+  if (!drag?.moved) return;
+  view.sheetDragged = Date.now();
+  const [first, last] = [drag.samples[0], drag.samples.at(-1)];
+  const speed = (first[1] - last[1]) / Math.max(1, last[0] - first[0]);
+  const now = document.querySelector('.dock .sheet')?.offsetHeight || SHEET_PEEK;
+  const usual = Math.round(preferredSheet());
+  if (speed > 0.5) setSheet(Math.max(now, usual), true);
+  else if (speed < -0.5) {
+    if (now > usual + 24) setSheet(usual, true);
+    else if (drag.h <= SHEET_SMALL + 4) closeTray();
+    else setSheet(SHEET_SMALL, true);
+  }
+});
+
+let hold = null;
+let held = false;
+let renameHeld = false;
+document.addEventListener('pointerdown', (event) => {
+  held = false;
+  renameHeld = false;
+  // Holding a lift's name: the box opens with that name selected, so you just type the right one (or pick it below).
+  const nameButton = event.target.closest('.homePage .exName');
+  if (nameButton) {
+    const section = nameButton.closest('.session');
+    const date = section?.id.replace('session-', '');
+    const name = nameButton.dataset.name;
+    hold = { ...uiPoint(event), timer: setTimeout(() => {
+      hold = null;
+      if (!sessionFor(date)?.exercises.some((exercise) => exercise.name === name)) return;
+      buzz(15);
+      startRename(date, name);
+      held = true;
+      renameHeld = true;
+    }, 550) };
+    return;
+  }
+  const section = event.target.closest('.homePage .session:not(.editing)');
+  if (!section || event.target.closest('.dayLift, input, .dayActions, .swipeDel')) return;
+  const date = section.id.replace('session-', '');
+  hold = { ...uiPoint(event), timer: setTimeout(() => {
+    hold = null;
+    const session = sessionFor(date);
+    if (!session) return;
+    if (!view.open.has(date)) view.opening = date;
+    view.open.add(date);
+    view.editDay = date;
+    buzz(15);
+    view.menuEnter = true;
+    view.fixing = null;
+    view.editContext = { date, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
+    held = true;
+    render();
+  }, 700) };
+});
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => {
+  if (hold) clearTimeout(hold.timer);
+  hold = null;
+  // The phone only opens the keyboard from a touch: the finger lifting off the name is that touch.
+  if (renameHeld) {
+    renameHeld = false;
+    const draft = document.getElementById('draft');
+    draft?.focus();
+    draft?.setSelectionRange(0, draft.value.length);
+  }
+});
+document.addEventListener('pointermove', (event) => {
+  const point = uiPoint(event);
+  if (hold && Math.hypot(point.x - hold.x, point.y - hold.y) > 10) {
+    clearTimeout(hold.timer);
+    hold = null;
+  }
+});
+
+document.addEventListener('mousedown', (event) => {
+  if (event.target.closest('.dock .promptBar button, .dock .contextX')) event.preventDefault();
+});
+let swipe = null;
+let lastSwipe = 0;
+// The Delete behind a row is out of the Tab order until a swipe shows it.
+const openSwipe = (row, open) => {
+  row.classList.toggle('open', open);
+  row.querySelector('.swipeDel')?.setAttribute('tabindex', open ? '0' : '-1');
+};
+document.addEventListener('pointerdown', (event) => {
+  const face = event.target.closest('.swipeFace');
+  // A tap on the Delete a swipe showed must reach it: closing its row first slid the row back over the button.
+  const shown = event.target.closest('.swipe.open .swipeDel')?.closest('.swipe');
+  for (const open of document.querySelectorAll('.swipe.open')) if (open !== face?.parentElement && open !== shown) openSwipe(open, false);
+  if (shown) {
+    swipe = null;
+    lastSwipe = 0;
+    return;
+  }
+  swipe = face && event.pointerType !== 'mouse' ? { face, ...uiPoint(event), dx: 0, active: false } : null;
+});
+document.addEventListener('pointermove', (event) => {
+  if (!swipe) return;
+  const point = uiPoint(event);
+  const dx = point.x - swipe.x;
+  const dy = point.y - swipe.y;
+  if (!swipe.active) {
+    if (Math.abs(dy) > 10) swipe = null;
+    if (!swipe || Math.abs(dx) < 10) return;
+    swipe.active = true;
+    swipe.face.style.transition = 'none';
+  }
+  swipe.dx = Math.min(0, Math.max(-swipe.face.offsetWidth, dx + (swipe.face.parentElement.classList.contains('open') ? -76 : 0)));
+  swipe.face.style.transform = `translateX(${swipe.dx}px)`;
+});
+const endSwipe = () => {
+  if (!swipe) return;
+  const { face, dx, active } = swipe;
+  swipe = null;
+  face.style.transition = '';
+  face.style.transform = '';
+  if (!active) return;
+  // A long swipe deletes a set at once; a whole lift only goes after its Delete is tapped (a swipe just above the first
+  // set used to take the lift and the day with it).
+  if (dx < -face.offsetWidth * 0.55 && !face.matches('.exHead')) {
+    buzz(15);
+    face.parentElement.querySelector('.swipeDel').click();
+    lastSwipe = Date.now();
+    return;
+  }
+  lastSwipe = Date.now();
+  openSwipe(face.parentElement, dx < -40);
+};
+document.addEventListener('pointerup', endSwipe);
+document.addEventListener('pointercancel', endSwipe);
+document.addEventListener('click', (event) => {
+  if (held) {
+    held = false;
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  if (Date.now() - lastSwipe < 350) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
+
+const closeTray = () => {
+  if (!view.composer) return;
+  stopRename();
+  view.composer = false;
+  // Nothing typed: the next log goes to today again, not to the old day the box was pointed at.
+  if (!view.draft.trim() && !view.editDay) view.composerDate = null;
+  view.showQuick = false;
+  view.quickHidden = false;
+  if (!desktopQuery.matches && document.activeElement?.closest?.('.dock')) document.activeElement.blur();
+  syncDock();
+};
+for (const type of ['wheel', 'touchmove']) {
+  document.addEventListener(type, (event) => {
+    if (!event.target.closest('.dock')) closeTray();
+  }, { passive: true });
+}
+document.addEventListener('focusout', (event) => {
+  if (event.target.closest?.('.dock') && event.relatedTarget && !event.relatedTarget.closest('.dock')) closeTray();
+});
+document.addEventListener('focusout', () => {
+  if (!view.renderOnBlur) return;
+  setTimeout(() => {
+    if (document.activeElement && document.activeElement.matches('.page input, #draft')) return;
+    view.renderOnBlur = false;
+    render();
+  });
+});
+tickTypewriter();
+
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+// On the Mac: an old service worker would keep serving yesterday's files, so it goes and edits show on reload.
+if (LOCAL_DEV && 'serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((list) => list.forEach((one) => one.unregister())).catch(() => {});
+// A first open on the Mac starts in a test log named Test (half a year of training, a body for the anatomy and the
+// strength levels), so it's never mistaken for a real one. Clear site data to start again.
+if (devFresh) {
+  state = { version: 1, deviceId: state.deviceId || 'local-test', name: 'Test', started: true, bests: {}, body: { kg: 88, sex: 'male', cm: 182, age: 30 }, sessions: demoSessions(26) };
+  writeLocal();
+  render();
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV) {
+  // New versions install quietly in the background and load only while Exodia is out of sight (updateQuietly).
+  // Looks for a new version when the app opens, when you come back to it, and every 2 minutes while it's on screen.
+  navigator.serviceWorker.register('/sw.js').then((registration) => {
+    // Also when you leave: a new version then installs (and loads) while Exodia is out of sight, not as you open it.
+    document.addEventListener('visibilitychange', () => registration.update().catch(() => {}));
+    // Every minute while it's on screen (a check is one tiny request), so a new version is downloaded and ready
+    // before you next leave the app, and loads that same time instead of the time after.
+    setInterval(() => {
+      if (!document.hidden) registration.update().catch(() => {});
+    }, 60000);
+    window.addEventListener('pageshow', () => registration.update().catch(() => {}));
+  });
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const open = typeof event.data?.open === 'string' ? new URL(event.data.open, location.origin) : null;
+    if (open && open.origin === location.origin && open.hash) location.hash = open.hash;
+  });
+  // A new version took over in the background: it loads the next time Exodia is out of sight, with nothing shown.
+  const hadVersion = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadVersion || view.updateReady) return;
+    view.updateReady = true;
+    updateQuietly();
+  });
+}
+
+// Every button gives a little the moment a finger lands on it, before the tap is even finished: small controls sink to
+// 96 %, wide rows (a day, a setting) dim a touch instead, since a whole row shrinking reads as the page moving. It
+// eases back when the finger lifts, and lets go at once if the finger starts to scroll or swipe. With reduced motion
+// everything dims instead. Web Animations on `scale` and `opacity`, so it never fights an element's own transform or
+// transitions. Things you drag (swipe rows' Delete, the box's grabber, the 3D body) and controls with their own press
+// look are left alone.
+const PRESSABLE = 'button, a[href], label.chip, [role="button"], .daySummary, .muscleRow[data-action]';
+const NO_PRESS = ':disabled, [aria-disabled="true"], .swipeDel, .grabber, .body3dSlot *, .body3dOver, .body3dOver *, .calDay, .onboardChoice.main, .bubbleIn, .repTable button, .devMenu button, .leftDev button';
+const canScale = Boolean(window.CSS?.supports?.('scale', '0.5'));
+let pressing = null;
+const pressOff = () => {
+  if (!pressing) return;
+  const { animation, at } = pressing;
+  pressing = null;
+  // A quick tap still shows its press for a moment before it eases back.
+  setTimeout(() => {
+    animation.reverse();
+    animation.finished.then(() => animation.cancel(), () => {});
+  }, Math.max(0, 90 - (performance.now() - at)));
+};
+document.addEventListener('pointerdown', (event) => {
+  pressOff();
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  const element = event.target.closest?.(PRESSABLE);
+  if (!element || !element.animate || element.matches(NO_PRESS)) return;
+  const wide = element.offsetWidth > Math.min(260, window.innerWidth * 0.6);
+  const frames = !wide && canScale && !reducedMotion.matches ? [{ scale: 1 }, { scale: 0.96 }] : [{ opacity: getComputedStyle(element).opacity }, { opacity: 0.6 }];
+  pressing = { element, x: event.clientX, y: event.clientY, at: performance.now(), animation: element.animate(frames, { duration: 90, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' }) };
+}, { capture: true, passive: true });
+document.addEventListener('pointermove', (event) => {
+  if (pressing && Math.hypot(event.clientX - pressing.x, event.clientY - pressing.y) > 10) pressOff();
+}, { capture: true, passive: true });
+for (const type of ['pointerup', 'pointercancel', 'dragstart']) document.addEventListener(type, pressOff, { capture: true, passive: true });
+document.addEventListener('scroll', pressOff, { capture: true, passive: true });
+
+// A warm, quiet sign of life: a soft clay bloom where a finger lands, and a faint glow along the edge the page is
+// being scrolled toward, fading as it slows. Nothing to tap, never in the way; off with reduced motion.
+(() => {
+  if (reducedMotion.matches) return;
+  const bloom = document.createElement('div');
+  bloom.className = 'touchBloom';
+  bloom.setAttribute('aria-hidden', 'true');
+  const edge = document.createElement('div');
+  edge.className = 'scrollGlow';
+  edge.setAttribute('aria-hidden', 'true');
+  document.body.append(bloom, edge);
+  document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    bloom.style.left = `${event.clientX}px`;
+    bloom.style.top = `${event.clientY}px`;
+    bloom.getAnimations().forEach((animation) => animation.cancel());
+    bloom.animate([
+      { opacity: 0, transform: 'translate(-50%, -50%) scale(0.4)' },
+      { opacity: 1, transform: 'translate(-50%, -50%) scale(0.9)', offset: 0.25 },
+      { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)' }
+    ], { duration: 720, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  }, { passive: true });
+  let lastY = 0;
+  let lastT = 0;
+  const onScroll = () => {
+    const y = scroller().scrollTop;
+    const now = performance.now();
+    const speed = Math.abs(y - lastY) / Math.max(16, now - lastT);
+    const down = y > lastY;
+    lastY = y;
+    lastT = now;
+    if (speed < 0.4) return;
+    edge.classList.toggle('up', !down);
+    edge.getAnimations().forEach((animation) => animation.cancel());
+    edge.animate([{ opacity: Math.min(0.9, speed / 4) }, { opacity: 0 }], { duration: 650, easing: 'ease-out' });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  document.getElementById('app')?.addEventListener('scroll', onScroll, { passive: true });
+})();
+
+// Phone: swipe between the three screens like an app. On Home, swipe left for Trends and right for the sidebar; on
+// Trends, swipe right back to Home. The page follows the finger and glides out; a short or slow swipe springs back.
+let pageSwipe = null;
+let pageSwipedAt = 0;
+// The anatomy (3D body and flat figures) is never a page swipe: a sideways drag there spins the body.
+const PAGE_SWIPE_SKIP = '.body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
+document.addEventListener('pointerdown', (event) => {
+  pageSwipe = null;
+  if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || !['home', 'trends'].includes(view.route)) return;
+  // A body opened full screen is spun sideways; the page under it never moves (it used to slide away to Home).
+  if (event.target.closest(PAGE_SWIPE_SKIP) || document.querySelector('.body3dOver.on')) return;
+  const page = document.querySelector('main.page');
+  if (page) pageSwipe = { page, x: event.clientX, y: event.clientY, t: event.timeStamp, dx: 0, active: false };
+});
+document.addEventListener('pointermove', (event) => {
+  if (!pageSwipe) return;
+  const dx = event.clientX - pageSwipe.x;
+  const dy = event.clientY - pageSwipe.y;
+  if (!pageSwipe.active) {
+    // Mostly up or down is scrolling: let it be.
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+      pageSwipe = null;
+      return;
+    }
+    if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    pageSwipe.active = true;
+    pageSwipe.page.style.transition = 'none';
+  }
+  // Trends has nothing further right: that way only gives a little.
+  const allowed = view.route === 'home' || dx > 0;
+  pageSwipe.dx = allowed ? dx : dx * 0.18;
+  pageSwipe.page.style.transform = `translateX(${pageSwipe.dx.toFixed(1)}px)`;
+  pageSwipe.page.style.opacity = String(1 - Math.min(0.35, Math.abs(pageSwipe.dx) / window.innerWidth * 0.5));
+});
+const endPageSwipe = (event) => {
+  const swipe = pageSwipe;
+  pageSwipe = null;
+  if (!swipe?.active) return;
+  pageSwipedAt = Date.now();
+  const width = window.innerWidth;
+  const speed = swipe.dx / Math.max(1, event.timeStamp - swipe.t);
+  const far = Math.abs(swipe.dx) > width * 0.28 || Math.abs(speed) > 0.45;
+  const target = swipe.dx < 0 ? (view.route === 'home' ? 'trends' : null) : view.route === 'trends' ? 'home' : 'menu';
+  const page = swipe.page;
+  page.style.transition = 'transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease';
+  if (!far || !target || event.type === 'pointercancel') {
+    page.style.transform = '';
+    page.style.opacity = '';
+    return;
+  }
+  if (target === 'menu') {
+    page.style.transform = '';
+    page.style.opacity = '';
+    view.menu = true;
+    render();
+    return;
+  }
+  page.style.transform = `translateX(${swipe.dx < 0 ? -width : width}px)`;
+  page.style.opacity = '0';
+  setTimeout(() => {
+    view.pageEnter = swipe.dx < 0 ? 'right' : 'left';
+    location.hash = target === 'trends' ? '#/trends' : '#/';
+  }, 200);
+};
+document.addEventListener('pointerup', endPageSwipe);
+document.addEventListener('pointercancel', endPageSwipe);
+// A swipe that ends on a button is not a tap on it.
+document.addEventListener('click', (event) => {
+  if (Date.now() - pageSwipedAt < 400) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+}, true);
+const phoneKind = /iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Windows/.test(navigator.userAgent) ? 'Windows' : '';
+noteUse('open', `${window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'app' : 'browser'}${phoneKind ? ` · ${phoneKind}` : ''}`);
+loadFeatures();
+if (featureOn('friends')) loadSocial();
+// Friends' changes (a new request, a plan someone changed) show up while Exodia is open, without a reload.
+setInterval(() => {
+  if (!document.hidden && featureOn('friends') && ['friends', 'together', 'friend'].includes(view.route)) loadSocial();
+}, 20000);
+for (const type of ['focus', 'visibilitychange']) window.addEventListener(type, () => {
+  if (document.hidden) return;
+  loadFeatures();
+  if (featureOn('friends')) loadSocial();
+});
+setTimeout(sendUse, 4000);
+// The app started: the rescue in index.html stands down (and may help again another day).
+addEventListener('beforeunload', (event) => {
+  if (view.pending.some((item) => item.import)) event.preventDefault();
+});
+window.__exodiaBooted = true;
+try { sessionStorage.removeItem('exodia.rescued'); } catch { /* private mode */ }

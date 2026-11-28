@@ -1,0 +1,473 @@
+'use strict';
+// Sending a note or voice to the AI and landing the result.
+
+// A request that was still "Sending…" when the app closed never got its answer: show that, with Try again.
+for (const run of state.claudeRuns || []) {
+  if (run.status === 'sending' && Date.now() - run.at > 60000) Object.assign(run, { status: 'failed', error: 'The app closed before the answer came. Check Admin in a minute before trying again.' });
+}
+
+// A question back comes up where you'll see it, with the answer half written: the box holds everything that was
+// caught with ___ where a number is missing (the first one selected, so you just type it), and when Exodia has a
+// likely full reading it asks "Did you mean …?" so one tap on Yes logs it.
+const askFor = (fill, guess) => {
+  if (fill && /___/.test(fill)) {
+    view.draft = fill;
+    view.selectBlank = true;
+  }
+  view.askGuess = guess || null;
+  view.focusDraft = true;
+  view.promptFlash = Date.now();
+};
+// Meanwhile a stronger model takes a slower, closer look at the same note. If it works the note out before you've
+// answered, it's logged and the question goes away; once you've answered (or asked something else), it's dropped.
+const secondTry = ({ text, audio, live, heard, date, asked }) => {
+  if (!text && !audio) return;
+  parseWithAi(text, audio, live || '', { ...(heard ? { heard } : {}), strong: true }).then((result) => {
+    const logs = Boolean(result.exercises?.length || result.cardioMinutes || result.accessoriesMinutes);
+    if (!logs || result.unclear || view.asked !== asked) return;
+    view.asked = null;
+    view.askGuess = null;
+    view.status = '';
+    if (view.draft === asked.fill) view.draft = '';
+    applyResult(result, result.date || date, result.transcript || heard || text, heard || '');
+    view.toast = { kind: 'rep', title: 'Worked it out', text: describeAdd(result, result.date || date) };
+    save();
+    render();
+  }).catch(() => {});
+};
+let nameWatch = null;
+// Their own log, on this phone: joined, the start screen gone, and a "Welcome back, Romi".
+const welcomeBack = async (key, name) => {
+  if (view.onboard) Object.assign(view.onboard, { busy: true, status: 'Opening your log…' });
+  render();
+  if (await joinProfile(key)) {
+    view.onboard = null;
+    state.started = true;
+    save();
+    view.toast = { kind: 'rep', title: `Welcome back, ${state.name || name}`, text: 'Your log is here, the same as on your other phone.' };
+    location.hash = '#/';
+    return render();
+  }
+  if (view.onboard) Object.assign(view.onboard, { busy: false, status: 'Could not reach Exodia. Check your internet and try again.' });
+  return render();
+};
+// Who has a name: { key } for someone's log, { taken } for one that can't be handed out, { free } otherwise.
+// No connection counts as free, so starting never gets stuck.
+const nameOwner = (name) => timedFetch('/api/name', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }, 10000)
+  .then((response) => (response.ok ? response.json() : { free: true }))
+  .catch(() => ({ free: true }));
+let sentContext = null;
+const send = async () => {
+  view.askGuess = null;
+  if (view.renaming) {
+    finishRename(view.draft.trim() || view.renaming.name);
+    return;
+  }
+  // ↑ before the phone handed over the microphone: there is no recording, so the listening look just ends.
+  if (!recording && view.listening) stopRecording();
+  // /admin from any box, and anything in the Admin page's box, goes to the builder before anything is awaited: the
+  // request is on screen at once, and a recording that is still finishing goes along as a promise.
+  const typed = view.draft.trim();
+  const toAdmin = view.isAdmin && !view.files?.length && view.route !== 'admin' && /^\/admin(\s|$)/i.test(typed);
+  if (toAdmin || (view.isAdmin && !view.files?.length && view.route === 'admin' && !/^\/(feedback|note)(\s|$)/i.test(typed))) {
+    const rest = typed.replace(/^\/admin\s*/i, '');
+    const voice = recording ? stopRecording() : view.voiceBlob;
+    view.voiceBlob = null;
+    view.live = '';
+    view.draft = '';
+    if (toAdmin) {
+      if (location.hash !== '#/admin') location.hash = '#/admin';
+      view.route = 'admin';
+    }
+    if (rest || voice) return sendToClaude(rest, voice);
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    render();
+    return;
+  }
+  const recorded = recording ? await stopRecording() : view.voiceBlob;
+  view.voiceBlob = null;
+  const live = (view.live || '').trim();
+  view.live = '';
+  const voice = recorded?.size > 4000 ? recorded : null;
+  let text = [view.draft.trim(), voice ? '' : live].filter(Boolean).join(' ');
+  // A file waiting in the box goes with whatever you typed or said: a voice note becomes the file's note.
+  if (view.files?.length) {
+    // Files import into your log, so they go from Home, where the result shows (Admin and Feedback have no chat).
+    if (view.route === 'admin' || view.route === 'feedback') location.hash = '#/';
+    const files = view.files;
+    view.files = [];
+    view.draft = '';
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    let note = text;
+    if (voice) {
+      view.status = 'Listening to your note…';
+      render();
+      try {
+        const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio: await wavBase64(voice) }) });
+        const body = await response.json().catch(() => ({}));
+        if (response.ok && body.text) note = [text, body.text].filter(Boolean).join(' ');
+      } catch {
+        // no note from the recording; the file still goes in
+      }
+      view.status = '';
+    }
+    return runFiles(files, note);
+  }
+  if (!text && !voice?.size) {
+    if (recorded) {
+      openChat();
+      addLog('Voice note', [`Not logged: no sound recorded (${Math.round(recorded.size / 1024)} KB)`]);
+    }
+    render();
+    return;
+  }
+  // /help from any box opens Help.
+  if (/^\/help(\s|$)/i.test(text) || /^help\??$/i.test(text)) {
+    view.draft = '';
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    closeTray();
+    location.hash = '#/help';
+    return;
+  }
+  // /feedback from any box, for anyone: the rest goes to Marcus as feedback.
+  if (/^\/feedback(\s|$)/i.test(text)) {
+    const rest = text.replace(/^\/feedback\s*/i, '');
+    if (!rest && !voice) {
+      view.draft = '';
+      render();
+      return;
+    }
+    return sendFeedback(rest, voice);
+  }
+  if (view.route === 'feedback') return sendFeedback(text, voice);
+  // /note: the rest is a note for a session (the AI finds which), never sets.
+  if (/^\/note(\s|$)/i.test(text)) {
+    const rest = text.replace(/^\/note\s*/i, '');
+    if (!rest && !voice) {
+      view.draft = '';
+      render();
+      return;
+    }
+    const day = view.editContext?.date || (view.dayPicked ? view.composerDate : null);
+    const target = day && sessionFor(day);
+    if (target && rest && !voice) {
+      const note = rest.trim().slice(0, 600);
+      view.sentAt = Date.now();
+      target.note = target.note ? `${target.note}\n${note}` : note;
+      view.open.add(day);
+      view.noteOpen = day;
+      view.draft = '';
+      save();
+      const did = [`Note on ${dayLabel(day)}: ${note.length > 60 ? `${note.slice(0, 60)}…` : note}`];
+      view.scrollTarget = day;
+      view.focusLanded = '.dayNote';
+      addLog(text, did, { by: 'phone' });
+      if (!desktopQuery.matches) document.activeElement?.blur();
+      render();
+      return;
+    }
+    text = `Note: ${rest}`;
+    if (view.route === 'admin') location.hash = '#/';
+  }
+  const date = view.editContext?.date || view.composerDate || todayIso();
+  // One set changed in plain words ("change the last set of hammer curls to 15 kg"): done right here, no AI.
+  const setEdit = !voice && !view.fixing ? localSetEdit(text, view.editContext?.date || guessDate(text, null)) : null;
+  if (setEdit) {
+    view.draft = '';
+    view.status = '';
+    view.sentAt = Date.now();
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    applySetEdit(setEdit, text);
+    render();
+    return;
+  }
+  // Long text, or rows pasted from a spreadsheet (they come with tabs), is a history to import.
+  if (!voice && (text.length > 600 || (/\t/.test(view.draft) && view.draft.trim().includes('\n'))) && !view.fixing && !view.editContext) {
+    const pasted = view.draft;
+    view.draft = '';
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    const rows = pasted.trim().split('\n').length;
+    return runImport(pasted.trim(), /\t/.test(pasted) ? `Pasted from a spreadsheet · ${rows} rows` : `${text.slice(0, 120)}${text.length > 120 ? '…' : ''}`, () => {
+      view.draft = pasted;
+    });
+  }
+  if (!voice && view.confirm && (YES.test(text) || NO.test(text))) {
+    answerConfirm(YES.test(text));
+    closeComposer();
+    render();
+    return;
+  }
+  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(text) && !EDIT_WORDS.test(text) && !/rpe|@/i.test(text) ? parseLocally(text) : null;
+  // On the Mac without the server: simple lines still log on the computer; anything else says so instead of waiting.
+  if (!local && LOCAL_DEV && !(await apiReachable())) {
+    local = voice ? null : parseLocally(devLines(text));
+    if (!local) {
+      view.status = 'Needs the server. Here only simple lines log, like "bench 100x5" or "squat 140 5".';
+      render();
+      return;
+    }
+  }
+  if (local) {
+    const before = JSON.stringify(state.sessions);
+    view.draft = '';
+    view.status = '';
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    view.sentAt = Date.now();
+    land(local, date);
+    showResult([describeAdd(local, date)], local.exercises.map(({ name }) => ({ date, name })), before);
+    addLog(text, [describeAdd(local, date)], { raw: JSON.stringify(local).slice(0, 1500), by: 'phone' });
+    showChat();
+    if (view.route === 'home') view.sheetH = SHEET_PEEK;
+    render();
+    scrollChat();
+    return;
+  }
+  if (!navigator.onLine && !view.fixing) {
+    view.draft = '';
+    view.status = '';
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    await queueLater({ prompt: text, said: text || live || 'Voice note', date: guessDate(text || live, date), known: Boolean(guessDate(text || live, null) || view.dayPicked || view.editContext || view.editDay), live, voice });
+    render();
+    closeTray();
+    return;
+  }
+  // The day is only certain when you picked it (a day's + Exercise, the day chips, editing a day) or named it ("yesterday");
+  // otherwise what's on its way waits at the top, under no day, until the answer says where it goes.
+  // The iPhone's live dictation is often wrong, so it's never shown: a voice note shows Whisper's words as soon as
+  // they're back (a second or two), and only those.
+  const named = guessDate(text, null);
+  const known = Boolean(view.dayPicked || view.editContext || view.editDay || named);
+  const pending = { date: named || date, known, label: text || 'your voice note', text: text || 'Voice note' };
+  view.pending.push(pending);
+  view.sentAt = Date.now();
+  view.draft = '';
+  view.status = '';
+  view.scrollTarget = known ? pending.date : 'incoming';
+  view.focusLanded = '.ghost';
+  if (!desktopQuery.matches) document.activeElement?.blur();
+  showChat();
+  if (view.route === 'home') view.sheetH = SHEET_PEEK;
+  render();
+  scrollChat();
+  let heard = '';
+  let done = false;
+  let audio;
+  let early = '';
+  try {
+    audio = voice?.size ? await wavBase64(voice).catch(() => Promise.reject(new Error('Could not read the recording. Try again.'))) : undefined;
+    const fixing = view.fixing;
+    view.lastSaid = text;
+    sentContext = noteContext();
+    // Whisper first, on its own: your words show in the bubble and on the day right away, then go along to the AI.
+    if (audio) {
+      try {
+        const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio, known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) }) }, 20000);
+        const body = await response.json().catch(() => ({}));
+        if (response.ok && body.text) {
+          early = body.text;
+          pending.text = [text, early].filter(Boolean).join(' ');
+          const when = guessDate(early, null);
+          if (when && !pending.known) Object.assign(pending, { date: when, known: true });
+          render();
+          scrollChat();
+        }
+      } catch {
+        // no words yet: the AI still gets the recording and hears it itself
+      }
+    }
+    const result = await parseWithAi(fixing ? `Correct an earlier note. Earlier note: "${fixing.said}". It was logged as: ${fixing.did}. Corrected note: ${text ? `"${text}"` : 'in the audio'}. Change what was logged so it matches the corrected note: use replace for changed sets, remove for things that should not be there, move for a wrong day, and exercises only for things that were not logged at all before.` : text, audio, voice ? live : '', early ? { heard: early } : null);
+    heard = result.transcript || '';
+    const said = fixing ? `Fix: ${text}` : heard || text;
+    // Feedback only when they say "feedback" or "feature"; everything else in this box is training.
+    if (result.feedback && !/\b(feedback|feature)\b/i.test(`${text} ${result.transcript || ''}`)) delete result.feedback;
+    const logsSomething = Boolean(result.exercises?.length || result.cardioMinutes || result.remove?.length || result.replace?.length || result.move?.length || result.rename?.length || result.accessoriesMinutes || result.label || result.note);
+    if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
+    else if (view.confirm && (YES.test(said) || NO.test(said))) answerConfirm(YES.test(said));
+    else if (result.remove?.length && voice) {
+      view.confirm = { result, date, said, heard, text: describeRemoval(result) };
+      view.scrollTarget = null;
+    } else applyResult(result, date, said, voice ? heard : '');
+    // A question about part of the note (missing reps): above the box where it's seen, and sent with the next note so
+    // the answer completes it.
+    if (result.unclear && logsSomething) {
+      view.asked = { question: result.unclear, said, at: Date.now(), fill: result.fill || '' };
+      view.status = result.unclear;
+      askFor(result.fill, '');
+    } else if (logsSomething) view.asked = null;
+    if (result.feedback && logsSomething) routeFeedback(result.feedback, said).catch((error) => addLog(said, [`Feedback not sent: ${error.message}`]));
+    if (view.editDay !== view.editContext?.date) view.editContext = null;
+    view.fixing = null;
+    if (view.retryVoice) dropVoice(view.retryVoice);
+    view.retryVoice = null;
+    done = !view.confirm && !result.unclear && !view.draft.trim() && !view.listening && view.pending.length === 1;
+  } catch (error) {
+    // A friend's note the AI has a question about: the question shows above the box with an example answer in it, nothing
+    // is logged, and the note goes along with their answer.
+    if (error.question && (text || heard) && !view.isAdmin && !view.sandbox && !view.fixing) {
+      view.asked = { question: error.question, said: text || heard, at: Date.now(), fill: error.fill || '' };
+      view.draft = '';
+      view.status = error.question;
+      openChat();
+      view.sheetH = SHEET_PEEK;
+      askFor(error.fill, error.guess);
+      secondTry({ text, audio, live, heard: heard || early, date, asked: view.asked });
+      return;
+    }
+    // Busy or offline: it waits and tries again by itself; nothing for the person to do.
+    if (error.later && !view.fixing) {
+      await queueLater({ prompt: text, said: text || heard || error.heard || live || 'Voice note', date: pending.date, known: pending.known, live, voice, heard: heard || error.heard || '', context: sentContext || noteContext() });
+      return;
+    }
+    const spoken = heard || error.heard || '';
+    const rescue = error.unclear && spoken && !view.fixing ? localSetEdit(spoken, view.editContext?.date || guessDate(spoken, null)) : null;
+    if (rescue) {
+      applySetEdit(rescue, spoken);
+      return;
+    }
+    view.composerDate = date === todayIso() ? null : date;
+    openChat();
+    const voiceId = voice ? `voice-${Date.now()}` : null;
+    if (voiceId) keepVoice(voiceId, voice);
+    const words = text || heard || error.heard || live || 'Voice note';
+    // A question back (nothing could be logged without it): above the box, with an example answer in the box, and the
+    // note goes along with the answer so "10" is enough.
+    if (error.question) {
+      view.asked = { question: error.question, said: words, at: Date.now(), fill: error.fill || '' };
+      view.status = error.question;
+      askFor(error.fill, error.guess);
+      secondTry({ text, audio, live, heard: heard || early || error.heard || '', date, asked: view.asked });
+    } else if (!view.draft.trim() && words !== 'Voice note') view.draft = words;
+    view.promptFlash = Date.now();
+    view.focusDraft = true;
+    const kept = voice && !error.unclear ? (words !== 'Voice note' ? ' Your words are saved, tap Try again.' : ' Your recording is saved, tap Try again.') : '';
+    addLog(words, [`Not logged: ${error.message}${kept}`], { ...(voiceId ? { voiceId } : {}), ...(voice && !text && words !== 'Voice note' ? { heard: words } : {}), ...(error.engine ? { by: error.engine, raw: error.raw } : {}) });
+  } finally {
+    view.pending = view.pending.filter((item) => item !== pending);
+    if (done && !desktopQuery.matches) document.activeElement?.blur();
+    if (view.composer && !view.showQuick) showChat();
+    render();
+    scrollChat();
+  }
+};
+
+// Taps that change what's shown keep the thing you tapped under your finger: its place on screen is noted before the
+// redraw and the page (or the panel it sits in) is shifted back by however much it moved.
+const KEEP_STILL = new Set(['pick-trend', 'trend-more', 'cal-all', 'range', 'toggle-line', 'muscle-mode', 'web-now', 'level-info', 'pick-week', 'focus-lift', 'toggle-exodia', 'accessories', 'toggle-info', 'pick-point', 'toggle-session', 'home-more']);
+const scrollerOf = (element) => {
+  for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+  }
+  return null;
+};
+const anchorOf = (target) => {
+  const keys = ['action', 'name', 'date', 'index', 'mode', 'days', 'now', 'level', 'where', 'line'];
+  const selector = keys.filter((key) => target.dataset[key] !== undefined).map((key) => `[data-${key}="${CSS.escape(target.dataset[key])}"]`).join('');
+  return { selector, right: Boolean(target.closest('.right')), top: target.getBoundingClientRect().top };
+};
+// A "show more" button sits under what it opens, so keeping the button still would carry you to the bottom of
+// everything it just opened (Show every year landed on 2021). Opening one keeps the top of that list still instead,
+// so you read on from where you were; more days on Home simply appear under the ones you've seen.
+const OPENS_ABOVE = { 'cal-all': '.calCard .calStats', 'trend-more': '.liftList', 'home-more': null };
+const stillPoint = (action, target) => {
+  const opening = (action === 'cal-all' && !view.calAll) || (action === 'trend-more' && !view.trendMore) || action === 'home-more';
+  if (!opening || !(action in OPENS_ABOVE)) return anchorOf(target);
+  const top = OPENS_ABOVE[action] && document.querySelector(OPENS_ABOVE[action]);
+  return top ? { selector: OPENS_ABOVE[action], right: Boolean(top.closest('.right')), top: top.getBoundingClientRect().top } : null;
+};
+const keepAnchor = (anchor) => {
+  const found = [...document.querySelectorAll(anchor.selector)].find((element) => Boolean(element.closest('.right')) === anchor.right);
+  if (!found) return;
+  const moved = found.getBoundingClientRect().top - anchor.top;
+  if (Math.abs(moved) < 1) return;
+  const scroller = scrollerOf(found);
+  if (scroller) scroller.scrollTop += moved;
+  else window.scrollBy(0, moved);
+};
+// An opened day glides to the middle of the screen (or, if it's taller than the screen, its top just under the bar).
+// Your last own touch, scroll or key: a result that lands while you're doing something else never moves the page.
+let lastUserAt = 0;
+for (const type of ['pointerdown', 'wheel', 'touchmove', 'keydown']) document.addEventListener(type, () => { lastUserAt = Date.now(); }, { capture: true, passive: true });
+const userBusy = () => Date.now() - lastUserAt < 1500 && lastUserAt > (view.sentAt || 0) + 400;
+// What's on its way (the counting rows) and then what landed (the glowing lifts, or the day) is brought fully into
+// view between the top bar or toast and the box. The open panel (and its dimming) folds to its peek first,
+// unless you're typing in it. Anything taller than the room shows from its top.
+const focusLanded = (date, selector = '.exercise.glow', again = true) => {
+  const card = document.getElementById(`session-${date}`);
+  if (!card || userBusy() || view.route !== 'home') return;
+  if (again && view.composer && !sheetPeek() && !view.draft.trim()) {
+    setSheet(SHEET_PEEK, true);
+    setTimeout(() => focusLanded(date, selector, false), 320);
+    return;
+  }
+  const parts = [...card.querySelectorAll(selector)];
+  const boxes = (parts.length ? parts : [card]).map((element) => element.getBoundingClientRect());
+  const target = { top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)) };
+  const topBar = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0;
+  const toast = document.querySelector('.toast')?.getBoundingClientRect().bottom || 0;
+  const top = Math.max(topBar, toast, desktopQuery.matches ? 12 : 0) + 12;
+  const dock = document.querySelector('.dock');
+  const bottom = (dock ? dock.getBoundingClientRect().top : window.innerHeight) - 16;
+  const need = target.bottom - target.top;
+  const shift = need > bottom - top || target.top < top ? target.top - top : target.bottom > bottom ? target.bottom - bottom : 0;
+  if (Math.abs(shift) < 4) return;
+  const scroller = scrollerOf(card);
+  (scroller || window).scrollBy({ top: shift, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+};
+const centreDay = (date) => {
+  const card = document.getElementById(`session-${date}`);
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  const box = { top: rect.top, height: dayHeights.get(card) || rect.height };
+  const top = desktopQuery.matches ? 24 : 72;
+  const room = window.innerHeight - top - 120;
+  const shift = box.height < room ? box.top + box.height / 2 - (top + room / 2) : box.top - top;
+  const scroller = scrollerOf(card);
+  if (scroller) scroller.scrollBy({ top: shift, behavior: 'smooth' });
+  else window.scrollBy({ top: shift, behavior: 'smooth' });
+};
+
+// Days and rows glide instead of jumping. A day that opens or closes goes from its old height to its new one, so the
+// days under it slide along; closing, what it showed stays inside and fades while the day folds up over it. Its final
+// height is kept for centreDay, which runs while it is still growing.
+const dayHeights = new WeakMap();
+const GLIDE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const dayBefore = (date) => {
+  const card = document.getElementById(`session-${date}`);
+  if (!card || !card.animate || reducedMotion.matches) return null;
+  return { date, height: card.offsetHeight, closing: view.open.has(date) ? card.cloneNode(true) : null };
+};
+const glideDay = (before) => {
+  const card = document.getElementById(`session-${before.date}`);
+  if (!card) return;
+  const height = card.offsetHeight;
+  if (Math.abs(height - before.height) < 2) return;
+  dayHeights.set(card, height);
+  card.classList.add('gliding');
+  let ghost = null;
+  if (before.closing) {
+    // A still copy of the open day, nothing in it tappable or findable, under the day's own head.
+    ghost = document.createElement('div');
+    ghost.className = 'dayGhost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.append(...before.closing.childNodes);
+    for (const element of ghost.querySelectorAll('*')) {
+      for (const name of [...element.getAttributeNames()]) if (name === 'id' || name === 'for' || name === 'name' || name.startsWith('data-') || name.startsWith('aria-')) element.removeAttribute(name);
+      if (element.matches('input, textarea, button, a')) element.setAttribute('tabindex', '-1');
+      // Copies would play their arrival animations again.
+      element.classList.remove('landing', 'glow', 'enter');
+    }
+    ghost.querySelector('.editHint')?.remove();
+    card.append(ghost);
+    // The copy is gone before the closed day's one-line summary fades in, so the two never sit on top of each other.
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-out', fill: 'forwards' });
+    card.querySelector(':scope > .daySummary')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: 110, easing: 'ease-out', fill: 'backwards' });
+  }
+  const animation = card.animate([{ height: `${before.height}px` }, { height: `${height}px` }], { duration: 260, easing: GLIDE });
+  const done = () => {
+    card.classList.remove('gliding');
+    ghost?.remove();
+    dayHeights.delete(card);
+  };
+  animation.finished.then(done, done);
+};

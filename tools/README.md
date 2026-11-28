@@ -28,10 +28,8 @@ On localhost the app knows it's on your Mac:
 
 ## Where the colours are
 
-- `public/styles.css`, at the top in `:root`: `--clay` (the orange accent), `--tierBeg`, `--tierNov`, `--tierInt` (the
-  strength levels grey, sage, purple; Advanced is `--clay`, Elite is `--exodiaBlue`), `--bg`, `--card`, `--text`.
-- `public/app.js`: `TIER_COLOURS` (the same level colours, for the 3D body and the charts) and `RECOVERY_HEX` (the four
-  recovery steps, just trained to recovered). Change a level colour in both `styles.css` and `TIER_COLOURS`.
-- `public/body3d.js`: `HEADS` (the whole-body colour when every muscle is Advanced or Elite).
+All in `public/theme.css`, by name: `--levelBeginner` … `--levelElite` (strength levels), `--recoveryJustTrained` …
+`--recoveryRecovered` (recovery), `--clay` (the orange accent), `--exodiaBlue`, `--bg`, `--text`, `--bodyPlain` (3D body).
+Change the hex after a name and save: pages, charts and the 3D body all follow.
 
 Your edits only go live when they're committed and pushed to `main`; until then the live site stays as it is.

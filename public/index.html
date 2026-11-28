@@ -25,8 +25,8 @@
   <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/1242x2688.png">
   <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/828x1792.png">
   <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/750x1334.png">
-  <link rel="preload" href="/app.js" as="script">
   <link rel="preload" href="/logo.png" as="image">
+  <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -42,10 +42,29 @@
         .then(function (regs) { return Promise.all(regs.map(function (reg) { return reg.update(); })); })
         .catch(function () {}).then(function () { location.reload(); });
     };
-    window.addEventListener('error', function (event) { if (event.filename && /\/app\.js/.test(event.filename)) setTimeout(rescue, 300); });
+    window.addEventListener('error', function (event) { if (event.filename && /\/js\//.test(event.filename)) setTimeout(rescue, 300); });
     setTimeout(rescue, 8000);
   })();
   </script>
-  <script src="/app.js" defer></script>
+  <script src="/js/01-core.js" defer></script>
+  <script src="/js/02-history.js" defer></script>
+  <script src="/js/03-days.js" defer></script>
+  <script src="/js/04-exodia-card.js" defer></script>
+  <script src="/js/05-recovery.js" defer></script>
+  <script src="/js/06-body.js" defer></script>
+  <script src="/js/07-admin.js" defer></script>
+  <script src="/js/08-settings.js" defer></script>
+  <script src="/js/09-strength.js" defer></script>
+  <script src="/js/10-ask.js" defer></script>
+  <script src="/js/11-dock.js" defer></script>
+  <script src="/js/12-shell.js" defer></script>
+  <script src="/js/13-friends.js" defer></script>
+  <script src="/js/14-render.js" defer></script>
+  <script src="/js/15-logging.js" defer></script>
+  <script src="/js/16-import.js" defer></script>
+  <script src="/js/17-send.js" defer></script>
+  <script src="/js/18-actions.js" defer></script>
+  <script src="/js/19-inputs.js" defer></script>
+  <script src="/js/20-gestures.js" defer></script>
 </body>
 </html>

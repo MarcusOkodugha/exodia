@@ -1,23 +1,7 @@
 :root {
   /* Always light, also when the computer or phone is set to dark: the browser never paints a dark page or frame. */
   color-scheme: light only;
-  --bg: #FAF9F5;
-  --card: #FFFFFF;
-  --line: #E6E3D8;
-  --sep: #ECE9E0;
-  --text: #141413;
-  --text2: #6B6A64;
-  --field: #EFEDE5;
-  --drawer: #EFEDE5;
-  --clay: #C96442;
-  /* Strength levels, the same everywhere (anatomy, spider web, keys): grey, sage, mauve, clay, Exodia blue. */
-  --tierBeg: #BDB7AA;
-  --tierNov: #A9C4A6;
-  --tierInt: #A88FB5;
-  --clayRgb: 201 100 66;
-  --clayText: #A54A28;
-  --claySoft: #F6DCCF;
-  --scrim: rgba(20, 20, 19, 0.2);
+  /* Colours live in theme.css. */
   --serif: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
   --top: env(safe-area-inset-top, 0px);
@@ -538,7 +522,6 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .muscleRow.muted span:first-child { color: var(--text2); }
 
 /* Exodia hit: the bars, the counter and the logos turn blue until a piece drops off the rolling week. */
-:root { --exodiaBlue: #7CA3DD; --exodiaInk: #23508F; }
 .exodiaCard.hit .fill, .exodiaCard.hit .fill.done { background: var(--exodiaBlue); }
 .exodiaCard.hit .exodiaHits { background: var(--exodiaBlue); color: var(--exodiaInk); }
 .logo.blue { background-image: url(/logo-blue.png); }
@@ -955,8 +938,8 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .tierBeg { fill: var(--tierBeg); background: var(--tierBeg); }
 .tierNov { fill: var(--tierNov); background: var(--tierNov); }
 .tierInt { fill: var(--tierInt); background: var(--tierInt); }
-.tierAdv { fill: var(--clay); background: var(--clay); }
-.tierElite { fill: var(--exodiaBlue); background: var(--exodiaBlue); }
+.tierAdv { fill: var(--levelAdvanced); background: var(--levelAdvanced); }
+.tierElite { fill: var(--levelElite); background: var(--levelElite); }
 .muscleSwatch.tierNone { background: var(--line); }
 .tierWord { font-size: 12px; color: var(--text2); }
 .tierLegend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -979,19 +962,19 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .webLift { font-size: 17px; }
 .webLevel { font-size: 14.5px; fill: var(--text2); }
 .webLevel.tierAdv { fill: var(--clayText); font-weight: 600; }
-.webLevel.tierElite { fill: #4F7FC4; font-weight: 600; }
+.webLevel.tierElite { fill: var(--levelEliteText); font-weight: 600; }
 .webLevel.tierBeg { fill: #8E897D; }
 .webEver { font-size: 13px; }
 .webRing.adv { stroke: rgb(var(--clayRgb) / 0.4); }
 .webRing.elite { stroke: var(--exodiaBlue); stroke-width: 2; }
 .webRingName { font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 3.5px; stroke-linejoin: round; }
 .webRingName.tierAdv { fill: var(--clayText); }
-.webRingName.tierElite { fill: #4F7FC4; }
+.webRingName.tierElite { fill: var(--levelEliteText); }
 .webDot { stroke: var(--card); stroke-width: 1.5; }
 .webDot.tierNov { fill: var(--tierNov); }
 .webDot.tierInt { fill: var(--tierInt); }
-.webDot.tierAdv { fill: var(--clay); }
-.webDot.tierElite { fill: var(--exodiaBlue); }
+.webDot.tierAdv { fill: var(--levelAdvanced); }
+.webDot.tierElite { fill: var(--levelElite); }
 .webTop .webIntro { font-size: 14px; }
 .webTop .webLegend { font-size: 14px; }
 /* Anatomy: a real two-part switch, easy to see and tap. */
@@ -1012,7 +995,7 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .webEdge { stroke-width: 3; stroke-linecap: round; }
 .webLevel, .webLevel.tierInt, .webLevel.tierNov, .webLevel.tierBeg, .webLevel.tierAdv, .webLevel.tierElite { fill: var(--text); font-weight: 500; }
 .webSwatch { font-size: 12px; }
-.webSwatch.tierBeg { fill: var(--tierBeg); } .webSwatch.tierNov { fill: var(--tierNov); } .webSwatch.tierInt { fill: var(--tierInt); } .webSwatch.tierAdv { fill: var(--clay); } .webSwatch.tierElite { fill: var(--exodiaBlue); }
+.webSwatch.tierBeg { fill: var(--tierBeg); } .webSwatch.tierNov { fill: var(--tierNov); } .webSwatch.tierInt { fill: var(--tierInt); } .webSwatch.tierAdv { fill: var(--levelAdvanced); } .webSwatch.tierElite { fill: var(--levelElite); }
 .webPill { stroke: var(--card); stroke-width: 1.5; }
 .webRingName, .webRingName.tierNov, .webRingName.tierInt { font-size: 11.5px; font-weight: 600; fill: #3F2E25; stroke: none; }
 .webRingName.tierAdv, .webRingName.tierElite { fill: #FFFFFF; stroke: none; }
@@ -1031,7 +1014,7 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .webRing.tierNov { stroke: var(--tierNov); }
 .webRing.tierInt { stroke: var(--tierInt); }
 .webRing.tierAdv { stroke: rgb(var(--clayRgb) / 0.55); }
-.webRing.tierElite { stroke: var(--exodiaBlue); stroke-width: 2; }
+.webRing.tierElite { stroke: var(--levelElite); stroke-width: 2; }
 .webSpoke { stroke: var(--line); }
 .webShape { fill: rgb(var(--clayRgb) / 0.08); }
 .webEverShape { fill: none; }
@@ -1042,7 +1025,7 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .webRings { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 6px 8px 2px; font-size: 13px; color: var(--text2); }
 .webRings span { display: inline-flex; align-items: center; gap: 6px; }
 .webRings i { width: 14px; height: 0; border-top: 2px solid; border-radius: 1px; background: none; }
-.webRings i.tierNov { border-color: var(--tierNov); } .webRings i.tierInt { border-color: var(--tierInt); } .webRings i.tierAdv { border-color: var(--clay); } .webRings i.tierElite { border-color: var(--exodiaBlue); }
+.webRings i.tierNov { border-color: var(--tierNov); } .webRings i.tierInt { border-color: var(--tierInt); } .webRings i.tierAdv { border-color: var(--levelAdvanced); } .webRings i.tierElite { border-color: var(--levelElite); }
 /* Anatomy Strength list: the full level word and its number where there's room, the short word where there isn't. */
 .muscleList { container-type: inline-size; }
 .tierLong { display: none; }
@@ -1093,7 +1076,7 @@ button.calDay:active { transform: scale(0.85); }
 /* Ring key: squares in the level colours (easier to see than thin lines), centred under the web. */
 .webRings { justify-content: center; gap: 4px 12px; }
 .webRings i { width: 10px; height: 10px; border: 0; border-radius: 2.5px; }
-.webRings i.tierBeg { background: var(--tierBeg); } .webRings i.tierNov { background: var(--tierNov); } .webRings i.tierInt { background: var(--tierInt); } .webRings i.tierAdv { background: var(--clay); } .webRings i.tierElite { background: var(--exodiaBlue); }
+.webRings i.tierBeg { background: var(--tierBeg); } .webRings i.tierNov { background: var(--tierNov); } .webRings i.tierInt { background: var(--tierInt); } .webRings i.tierAdv { background: var(--levelAdvanced); } .webRings i.tierElite { background: var(--levelElite); }
 .webRing.tierBeg { stroke: var(--tierBeg); }
 /* The anatomy's head: Exodia blue when you've hit Exodia, else your average level (Strength view). */
 .bodyHead { transition: fill 0.35s ease; }
@@ -1581,10 +1564,10 @@ button.pickInfo { display: block; width: calc(100% - 40px); text-align: left; ba
 /* What you said, quoted on the day it's about to land on, while Exodia reads it. */
 .ghostSaid { display: block; margin: 0 0 6px; font-size: 14px; line-height: 1.4; color: var(--text2); overflow-wrap: anywhere; }
 /* Recovery in four clear steps, red to green: just trained, recovering, nearly there, recovered. */
-.recov4 { --recov: var(--clay); }
-.recov3 { --recov: color-mix(in srgb, var(--clay) 50%, var(--bg)); }
-.recov2 { --recov: color-mix(in srgb, var(--tierNov) 50%, var(--bg)); }
-.recov1 { --recov: #6F9B6A; }
+.recov4 { --recov: var(--recoveryJustTrained); }
+.recov3 { --recov: var(--recoveryRecovering); }
+.recov2 { --recov: var(--recoveryNearlyThere); }
+.recov1 { --recov: var(--recoveryRecovered); }
 .bodyRecov { fill: var(--recov); transition: fill 0.35s ease; }
 .muscleSwatch.recov1, .muscleSwatch.recov2, .muscleSwatch.recov3, .muscleSwatch.recov4 { background: var(--recov); opacity: 1; }
 .recovKey { align-items: center; gap: 0 5px; }
@@ -1637,7 +1620,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .muscles.picking .bodyFig polygon[data-action]:not(.picked) { opacity: 0.4; }
 /* The picked one a touch deeper and more saturated than its level colour, so it stands out without an outline. */
 .bodyFig polygon.picked.tierBeg { --pk: var(--tierBeg); } .bodyFig polygon.picked.tierNov { --pk: var(--tierNov); } .bodyFig polygon.picked.tierInt { --pk: var(--tierInt); }
-.bodyFig polygon.picked.tierAdv { --pk: var(--clay); } .bodyFig polygon.picked.tierElite { --pk: var(--exodiaBlue); } .bodyFig polygon.picked.bodyRecov { --pk: var(--recov); }
+.bodyFig polygon.picked.tierAdv { --pk: var(--levelAdvanced); } .bodyFig polygon.picked.tierElite { --pk: var(--levelElite); } .bodyFig polygon.picked.bodyRecov { --pk: var(--recov); }
 .bodyFig polygon.picked:is(.tierBeg, .tierNov, .tierInt, .tierAdv, .tierElite, .bodyRecov) { fill: oklch(from var(--pk) calc(l - 0.03) calc(c + 0.025) h); }
 .muscleRow[data-action] { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease; }
 .muscleRow.picked { position: relative; z-index: 1; border-radius: 0; background: rgb(var(--clayRgb) / 0.1) !important; box-shadow: 0 0 14px rgb(var(--clayRgb) / 0.32), 0 0 4px rgb(var(--clayRgb) / 0.14); }

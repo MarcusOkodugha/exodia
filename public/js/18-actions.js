@@ -1,0 +1,1308 @@
+'use strict';
+// Every tap: the main click handler (data-action="…").
+
+// Something new in a day grows in from nothing, so the rows under it slide down instead of jumping.
+const growIn = (element) => {
+  if (!element?.animate || reducedMotion.matches) return;
+  const height = element.offsetHeight;
+  element.animate([{ height: '0px', opacity: 0 }, { height: `${height}px`, opacity: 1 }], { duration: 240, easing: GLIDE });
+};
+// A short pop on what just changed: the new set's numbers, or the count that went up ("2×" to "3×").
+const popOnce = (elements) => {
+  if (reducedMotion.matches) return;
+  for (const element of elements) element?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
+};
+const setRowsOf = (root, exercise) => (root ? [...root.querySelectorAll(`input[data-field="kg"][data-exercise="${exercise}"]`)] : []);
+const popAddedSet = ({ date, exercise, rows }) => {
+  const boxes = setRowsOf(document.getElementById(`session-${date}`), exercise);
+  const row = boxes.at(-1)?.closest('.swipe');
+  const face = row?.querySelector('.setRow');
+  if (!face) return;
+  if (boxes.length > rows) {
+    growIn(row);
+    popOnce(face.querySelectorAll('.pill'));
+  } else popOnce([face.querySelector('.setNo')]);
+};
+// A deleted set, lift or cardio row slides off to the left and closes up before it goes, so what was under it glides
+// up into its place; the last thing in a lift takes the lift with it, the last thing in a day the whole day.
+let rowLeaving = false;
+const leavingRow = (action, target) => {
+  const session = sessionFor(target.dataset.date);
+  if (!session) return null;
+  const card = target.closest('.session');
+  const onlyThing = (exercises, cardio) => exercises === 0 && cardio === 0;
+  if (action === 'delete-set') {
+    const exercise = session.exercises[Number(target.dataset.exercise)];
+    if (!exercise) return null;
+    const emptied = exercise.sets.length <= (Number(target.dataset.count) || 1);
+    if (!emptied) return target.closest('.swipe');
+    return onlyThing(session.exercises.length - 1, Number(session.cardio) || 0) ? card : target.closest('.exercise');
+  }
+  if (action === 'delete-exercise') return onlyThing(session.exercises.length - 1, Number(session.cardio) || 0) ? card : target.closest('.exercise');
+  return !session.exercises.length && cardioParts(session).length <= 1 ? card : target.closest('.swipe');
+};
+const slideAway = (element, done) => {
+  rowLeaving = true;
+  const finish = () => {
+    if (!rowLeaving) return;
+    rowLeaving = false;
+    done();
+  };
+  const face = element.matches('.swipe') ? element.querySelector(':scope > .swipeFace') : null;
+  const style = getComputedStyle(element);
+  element.style.pointerEvents = 'none';
+  element.style.overflow = 'hidden';
+  if (face) face.animate([{ transform: getComputedStyle(face).transform }, { transform: 'translateX(-60%)' }], { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  else element.animate([{ transform: 'none' }, { transform: 'translateX(-24px)' }], { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+  const full = { height: `${element.offsetHeight}px`, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginTop: style.marginTop, marginBottom: style.marginBottom, borderTopWidth: style.borderTopWidth, borderBottomWidth: style.borderBottomWidth };
+  const none = { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '0px', marginBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px' };
+  element.animate([{ ...full, opacity: 1 }, { ...full, opacity: 0, offset: 0.4 }, { ...none, opacity: 0 }], { duration: 300, easing: 'ease-in-out', fill: 'forwards' });
+  // Timed rather than waiting on the animation, so a redraw in the middle (a sync) can never hold the delete back.
+  setTimeout(finish, 300);
+};
+const deleteRow = (action, target) => {
+  // A number box still open would get the next set's value typed into it once the rows move up.
+  if (document.activeElement?.matches?.('input[data-field]')) document.activeElement.blur();
+  const date = target.dataset.date;
+  const session = sessionFor(date);
+  if (!session) return;
+  if (action === 'delete-set') {
+    const exercise = session.exercises[Number(target.dataset.exercise)];
+    const set = exercise?.sets[Number(target.dataset.set)];
+    if (!set) return;
+    // A row can stand for several identical sets ("3× 30 × 10"); deleting the row deletes all of them.
+    const count = Number(target.dataset.count) || 1;
+    changeWithUndo(`Deleted ${exercise.name} ${count > 1 ? `${count}× ` : ''}${setWords(exercise.name, set)} on ${dayLabel(date)}`, () => {
+      exercise.sets.splice(Number(target.dataset.set), count);
+      if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
+    }, 'Delete set');
+  } else if (action === 'delete-exercise') {
+    const exercise = session.exercises[Number(target.dataset.exercise)];
+    if (!exercise) return;
+    changeWithUndo(`Deleted ${exercise.name} on ${dayLabel(date)}`, () => session.exercises.splice(Number(target.dataset.exercise), 1), 'Delete exercise');
+  } else if (action === 'remove-cardio') {
+    const parts = cardioParts(session);
+    const index = target.dataset.index === undefined ? -1 : Number(target.dataset.index);
+    const gone = parts[index]?.name || 'cardio';
+    changeWithUndo(`Removed ${gone === 'Movement' ? 'movement' : gone} on ${dayLabel(date)}`, () => setCardioParts(session, index >= 0 ? parts.filter((part, at) => at !== index) : []), 'Remove cardio');
+  }
+};
+
+// Tapping a lift's name while typing keeps the keyboard up (the name goes into the box).
+document.addEventListener('mousedown', (event) => {
+  if (event.target.closest('[data-action="fill-name"]')) event.preventDefault();
+});
+// A tapped muscle lights up on the body and in the list, the rest fades back. Tap it again, or anywhere else, to clear.
+function pickMuscle(key) {
+  view.musclePick = key;
+  if (body3d && document.querySelector('[data-body3d]') && !(view.route === 'together' && view.together?.picking)) body3d.setSelected(key);
+  for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
+  for (const item of document.querySelectorAll('[data-action="pick-muscle"]')) item.classList.toggle('picked', item.dataset.muscle === key);
+  syncB3dWhy();
+}
+
+document.addEventListener('click', (event) => {
+  if (view.musclePick && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo')) pickMuscle(null);
+  if (view.editDay && !event.target.closest(`#session-${view.editDay}`) && !event.target.closest('.dock')) {
+    if (view.editContext?.date === view.editDay) view.editContext = null;
+    view.editDay = null;
+    if (!event.target.closest('[data-action]')) {
+      render();
+      return;
+    }
+  }
+  const insideDock = Boolean(event.target.closest('.dock'));
+  if (view.composer && !insideDock && !event.target.closest('[data-action]')) {
+    closeTray();
+    return;
+  }
+  if (view.composer && !insideDock) view.composer = false;
+  if (insideDock && !event.target.closest('[data-action]') && !view.composer) {
+    view.composer = true;
+    view.sheetH = SHEET_SMALL;
+    if (!view.composerDate) view.composerDate = todayIso();
+    syncDock();
+    document.getElementById('draft')?.focus();
+    return;
+  }
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.dataset.action;
+  noteUse('tap', action);
+  // A friend's "1 error": straight to what didn't go through on their page.
+  if (action === 'friend-fails') {
+    event.preventDefault();
+    const go = () => document.getElementById('fails')?.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    if (location.hash === `#/friend/${target.dataset.handle}`) go();
+    else { location.hash = `#/friend/${target.dataset.handle}`; setTimeout(go, 120); }
+    return;
+  }
+  if (action === 'stuck-open') {
+    view.stuckOpen = view.stuckOpen === Number(target.dataset.at) ? null : Number(target.dataset.at);
+    render();
+    return;
+  }
+  // Fix it on someone's message that didn't go through: Exodia builder works out what they meant, builds or logs it,
+  // and puts a done card on their phone (CLAUDE.md, "Done card").
+  if (action === 'fix-for') {
+    const { who, said, did, at } = target.dataset;
+    const day = new Date(Number(at)).toISOString().slice(0, 10);
+    askClaude(`Fix this for ${who}. ${who} sent this in Exodia on ${day} and it didn't go through: "${said}" (Exodia answered: ${did}). Work out what they meant. If they want something in the app changed, build it following CLAUDE.md and push. If it was training to log, write it into their log in D1 with wrangler: find their profile with SELECT id FROM profiles WHERE json_extract(meta,'$.name')='${who}'; read the days involved first; bump profiles.seq by one and write each changed day with updated = now in ms and seq = the new profiles.seq; keep every set they didn't mention. Never put their data in the repo. When it's done, put a done card on their phone as CLAUDE.md says under "Done card", with what they asked in their own words and one line on what's done and how to use it. If it's not clear what they meant, change nothing and say what you need.`).catch(() => {});
+    if (state.claudeRuns?.[0]) state.claudeRuns[0].fixFor = `${who}|${at}`;
+    save();
+    render();
+    return;
+  }
+  if (action === 'toggle-note') {
+    view.noteOpen = view.noteOpen === target.dataset.date ? null : target.dataset.date;
+    render();
+    return;
+  }
+  // + Note: the box opens with /note, on this day ("Editing … · day"), so the note lands right here.
+  if (action === 'add-note') {
+    const day = target.dataset.date;
+    const session = sessionFor(day);
+    openChat();
+    view.composerDate = day;
+    view.dayPicked = true;
+    if (session) view.editContext = { date: day, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
+    if (!/^\/note(\s|$)/i.test(view.draft)) view.draft = `/note ${view.draft.trim()}`.trimEnd() + ' ';
+    view.focusDraft = true;
+    view.sheetH = SHEET_PEEK;
+    view.open.add(day);
+    render();
+    return;
+  }
+  if (action === 'dash-filter') {
+    view.dashFilter = target.dataset.filter;
+    render();
+    return;
+  }
+  if (action === 'admin-tab') {
+    view.adminTab = target.dataset.tab;
+    try { localStorage.setItem('exodia.adminTab', view.adminTab); } catch { /* private mode */ }
+    render();
+    scrollPage(view.adminTab === 'chat' ? scroller().scrollHeight : 0);
+    return;
+  }
+  if (action === 'admin-dash') {
+    view.adminDashOpen = !view.adminDashOpen;
+    render();
+    return;
+  }
+  const date = target.dataset.date;
+  const session = date ? sessionFor(date) : null;
+  const anchor = KEEP_STILL.has(action) ? stillPoint(action, target) : null;
+  if (action === 'import') return;
+  if ((action === 'delete-set' || action === 'delete-exercise' || action === 'remove-cardio') && session) {
+    if (rowLeaving) return;
+    const row = reducedMotion.matches ? null : leavingRow(action, target);
+    if (!row?.animate) deleteRow(action, target);
+    else {
+      slideAway(row, () => {
+        deleteRow(action, target);
+        render();
+      });
+      return;
+    }
+    render();
+    return;
+  }
+  const dayGlide = action === 'toggle-session' && date ? dayBefore(date) : null;
+  const setsBefore = action === 'add-set' && session ? setRowsOf(target.closest('.session'), target.dataset.exercise).length : null;
+  // A day in the calendar opens right under it: a logged day as its full card (sets, edit), a gym visit as a small
+  // card with the gym, time and how long. Tap it again (or the ×) to close it.
+  if (action === 'visit-day') {
+    view.visitOpen = view.visitOpen === target.dataset.date ? null : target.dataset.date;
+    render();
+    // Fully in view, above the box at the bottom (scrollIntoView doesn't know about the box).
+    requestAnimationFrame(() => {
+      const card = document.querySelector('.visitCard, .calDayCard');
+      if (!card) return;
+      const box = card.getBoundingClientRect();
+      const floor = (document.querySelector('.dock')?.getBoundingClientRect().top || window.innerHeight) - 16;
+      // Its bottom comes into view, but never so far that its own top (the date) goes under the bar.
+      const shift = box.bottom > floor ? Math.min(box.bottom - floor, box.top - 110) : 0;
+      if (shift > 0) (scrollerOf(card) || window).scrollBy({ top: shift, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    });
+    return;
+  }
+  if (action === 'visit-close') {
+    view.visitOpen = null;
+    render();
+    return;
+  }
+  if (action === 'visit-add') {
+    const date = target.dataset.date;
+    view.visitOpen = null;
+    openChat();
+    view.composerDate = date;
+    view.dayPicked = true;
+    view.sheetH = SHEET_PEEK;
+    view.focusDraft = true;
+    render();
+    return;
+  }
+  if (action === 'pick-file') {
+    filePicker.click();
+    return;
+  }
+  if (action === 'onboard-mic' && view.onboard) return startOnboardMic();
+  if (action === 'onboard-stop' && view.onboard) return stopOnboardMic();
+  if (action === 'onboard-unfile' && view.onboard) {
+    view.onboard.file = null;
+    render();
+    return;
+  }
+  if (action === 'link-own' && view.linkOffer) {
+    view.linkOffer = null;
+    history.replaceState(null, '', `/${location.hash}`);
+    pointManifest();
+    render();
+    return;
+  }
+  if (action === 'link-open' && view.linkOffer) {
+    const { key } = view.linkOffer;
+    view.linkOffer = null;
+    render();
+    joinProfile(key).then(render);
+    return;
+  }
+  if (action === 'start-fresh') return startFresh();
+  if (action === 'split-pick' && view.splitAsk) return pickSplit(target.dataset.name);
+  if (action === 'slash-admin') {
+    const box = document.getElementById('draft');
+    view.draft = `${target.dataset.cmd || '/admin'} `;
+    if (box) {
+      box.value = view.draft;
+      fitDraft(box);
+      box.focus();
+      box.setSelectionRange(view.draft.length, view.draft.length);
+    }
+    paintSlash();
+    return;
+  }
+  if (action === 'toggle-left') {
+    view.leftOpen = !view.leftOpen;
+    render();
+    // Admin's Dev button opens the same panel at its Developer part (Lab looks and the test buttons).
+    if (view.leftOpen && target.dataset.dev) document.querySelector('.leftDev')?.previousElementSibling?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (action === 'left-item') {
+    const index = /^f/.test(target.dataset.index) ? target.dataset.index : Number(target.dataset.index);
+    view.leftItem = view.leftItem === index ? null : index;
+    render();
+    return;
+  }
+  if (action === 'left-reply') {
+    const item = leftItems()[Number(target.dataset.index)];
+    if (!item) return;
+    // The item shows up in the chat, then your reply goes to Claude together with it.
+    view.replyTo = { title: item.title.replace(/^Decide:\s*/i, ''), why: item.why };
+    addLog(`Exodia asked: ${view.replyTo.title}. ${item.why}`, ['Reply below with your follow-up.'], { manual: true });
+    view.leftOpen = false;
+    view.leftItem = null;
+    view.draft = '';
+    view.focusDraft = true;
+    // The box opens with "Replying to …" in it, so it's clear what the words go with.
+    view.composer = true;
+    view.sheetH = SHEET_SMALL;
+    if (location.hash !== '#/admin') location.hash = '#/admin';
+    view.route = 'admin';
+    render();
+    return;
+  }
+  if (action === 'left-answer') {
+    const item = leftItems()[Number(target.dataset.index)];
+    if (!item) return;
+    const answer = target.dataset.answer === 'yes' ? 'Yes' : 'No';
+    askClaude(`Marcus decided: ${answer} to "${item.title.replace(/^Decide:\s*/i, '')}" (${item.why}). Do what that answer means, and update public/TODO.md: take this item off "Waiting on Marcus".`)
+      .then(() => {
+        try {
+          localStorage.setItem('exodia.answered', JSON.stringify({ ...answeredLeft(), [item.title]: Date.now() }));
+        } catch {
+          // storage blocked: the item stays until TODO.md drops it
+        }
+        view.leftItem = null;
+        render();
+      })
+      .catch((error) => note('Answer not sent', error.message));
+    return;
+  }
+  if (action === 'onboard-demo') return startDemo();
+  if (action === 'onboard-bring' && view.onboard) {
+    view.onboard.bring = !view.onboard.bring;
+    render();
+    if (view.onboard.bring) {
+      document.getElementById('onboardData')?.focus({ preventScroll: true });
+      // Small phones: the how-to sits where the box now covers it, so bring it up above the box.
+      requestAnimationFrame(() => document.querySelector('.onboardMove')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    }
+    return;
+  }
+  if (action === 'setup-done') {
+    if (pushPre()) turnPush(true);
+    view.setupNote = false;
+    location.hash = '#/';
+    render();
+    return;
+  }
+  // Two taps, so a tap that lands on the pill by mistake never throws the example away.
+  if (action === 'end-demo') {
+    if (!view.endDemoAsk) {
+      view.endDemoAsk = true;
+      setTimeout(() => {
+        view.endDemoAsk = false;
+        render();
+      }, 4000);
+      return render();
+    }
+    view.endDemoAsk = false;
+    return endDemo();
+  }
+  if (action === 'reload-app') return reloadInPlace();
+  if ((action === 'onboard-start' || action === 'onboard-blank') && view.onboard) {
+    // First name, last name and bodyweight first: the first one missing gets the keyboard, the rest keep glowing.
+    const missing = onboardMissing();
+    if (missing.length) {
+      view.onboard.status = `Add your ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}.`;
+      render();
+      const first = document.querySelector('.onboard .onboardField.needs, .onboard .bodyField.needs input');
+      first?.focus();
+      first?.closest('.bodyField, .onboardNames')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    const name = view.onboard.name.trim();
+    // A name someone already has opens their log: same person, new phone, deleted app or a fresh link.
+    if (name && !view.onboard.nameChecked) {
+      view.onboard.busy = true;
+      view.onboard.status = 'Checking your name…';
+      render();
+      nameOwner(name).then(async (owner) => {
+        view.onboard.busy = false;
+        view.onboard.status = '';
+        if (owner.taken) {
+          view.onboard.status = `${name} is taken. Use another name, or open your own link.`;
+          return render();
+        }
+        if (owner.key) return welcomeBack(owner.key, name);
+        view.onboard.nameChecked = true;
+        render();
+        document.querySelector(`[data-action="${action}"]`)?.click();
+      });
+      return;
+    }
+    if (name) state.name = name.slice(0, 40);
+    // The body, the same way Settings keeps it; the best lifts you typed land on today as singles.
+    const o = view.onboard;
+    const holder = document.createElement('div');
+    holder.innerHTML = `<input class="bodyKg" value="${esc(o.kg || '')}"><input class="bodyCm" value="${esc(o.cm || '')}"><input class="bodyAge" value="${esc(o.age || '')}">`;
+    keepBody(holder);
+    try { localStorage.setItem('exodia.bodyAsked', '1'); } catch { /* the banner may ask once more */ }
+    const best = ONBOARD_BEST.map(([key, lift]) => [lift, Math.round(Number(String(o[key] || '').replace(',', '.')) * 2) / 2]).filter(([, kg]) => kg >= 20 && kg <= 500);
+    if (best.length) {
+      const day = ensureSession(todayIso());
+      if (!day.exercises.length) day.accessories = 0;
+      day.label ||= 'Best lifts';
+      for (const [lift, kg] of best) day.exercises.push({ name: lift, sets: [{ kg: String(kg), reps: '1', edited: true }] });
+    }
+    state.started = true;
+    save();
+    // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
+    const parts = action === 'onboard-blank' ? [] : [view.onboard.file?.text, view.onboard.data.trim()].filter((part) => part?.trim());
+    // Notifications start on and the phone asks once, inside this tap (as the old setup step's Done did).
+    if (pushRow() && pushState() === 'off' && typeof Notification !== 'undefined' && Notification.permission === 'default') turnPush(true);
+    if (!parts.length) {
+      view.onboard = null;
+      location.hash = '#/';
+      render();
+      return;
+    }
+    view.onboard.busy = true;
+    view.onboard.status = '';
+    render();
+    const summary = [];
+    parts.reduce((done, part) => done.then(() => importText(part, (index, total, note) => {
+      view.onboard.status = note || (total > 1 ? `Reading part ${index + 1} of ${total}…` : '');
+      render();
+    }).then((did) => summary.push(...(Array.isArray(did) ? did : [])))), Promise.resolve())
+      .then(() => {
+        view.onboard = null;
+        // Always say what came in (new people never saw a confirmation: the next screen opened straight away).
+        const said = summary.filter((line) => typeof line === 'string' && line.trim());
+        view.toast = said.length ? { kind: 'rep', title: said[0], text: said.slice(1).join(' · ') || 'Your training is in. Trends shows it now.' } : { kind: 'info', title: 'Nothing was added', text: 'Exodia found no workouts in that. Try a file from your app, or a day like "Bench 100 × 5".' };
+        location.hash = '#/';
+      })
+      .catch((error) => {
+        view.onboard.busy = false;
+        view.onboard.status = `${error.message} Your text is still here.`;
+      })
+      .finally(render);
+    return;
+  }
+  if (action === 'copy-ai') {
+    navigator.clipboard.writeText(aiInstructions()).then(() => {
+      view.copiedAi = true;
+      render();
+      setTimeout(() => {
+        view.copiedAi = false;
+        render();
+      }, 1600);
+    });
+    return;
+  }
+  if (action === 'feedback-claude') {
+    const item = view.adminFeedback?.find((entry) => entry.id === Number(target.dataset.id));
+    if (!item) return;
+    askClaude(`${item.kind === 'bug' ? 'Fix this bug' : 'Build this idea'} from Exodia feedback: ${item.title}. ${item.details}`)
+      .then(() => {
+        item.status = 'planned';
+        fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ id: item.id, status: 'planned' }) });
+      })
+      .catch(() => {});
+    return;
+  }
+  if (action === 'admin-reload') {
+    view.adminRows = null;
+    view.adminError = '';
+    render();
+    return;
+  }
+  // Tap a muscle (on the body or in the list): it lights up in both, the rest fades back. Tap it again to clear.
+  if (action === 'feature-launch') {
+    const launch = target.dataset.launch === '1';
+    fetch('/api/features', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ name: target.dataset.name, launch }) })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.beta) view.beta = data.beta;
+        view.launched = data.launched || view.launched;
+        render();
+      })
+      .catch(() => {});
+    return;
+  }
+  if (['friend-ask', 'friend-accept', 'friend-decline', 'friend-cancel', 'friend-remove', 'friend-share', 'friend-hide'].includes(action)) {
+    // A quick second tap on the same row (the button just changed under the finger) is ignored for a second.
+    const tapKey = `${action}|${target.dataset.handle || target.dataset.key || ''}`;
+    const rowKey = target.dataset.handle || target.dataset.key || '';
+    if (rowKey && view.friendTap?.row === rowKey && Date.now() - view.friendTap.at < 1000 && view.friendTap.key !== tapKey) return;
+    view.friendTap = { row: rowKey, key: tapKey, at: Date.now() };
+    if (target.disabled) return;
+    const step = { 'friend-ask': 'ask', 'friend-accept': 'accept', 'friend-decline': 'decline', 'friend-cancel': 'decline', 'friend-remove': 'remove', 'friend-share': 'sharing', 'friend-hide': 'hide' }[action];
+    if (step === 'hide') {
+      if (view.everyone) view.everyone = view.everyone.filter((row) => row.handle !== target.dataset.handle);
+      if (view.friendSearch?.people) view.friendSearch.people = view.friendSearch.people.filter((row) => row.handle !== target.dataset.handle);
+    }
+    const body = { action: step, handle: target.dataset.handle };
+    if (step === 'sharing') {
+      const key = target.dataset.key;
+      const on = !view.social?.me?.shares?.[key];
+      body.settings = { [key]: on };
+      if (view.social?.me) view.social.me.shares = { ...view.social.me.shares, [key]: on };
+    }
+    // Shown at once; the server's answer replaces it.
+    for (const row of [...(view.friendSearch?.people || []), ...(view.everyone || [])]) if (row.handle === target.dataset.handle) row.status = step === 'ask' ? (row.status === 'asks' ? 'friends' : 'asked') : step === 'accept' ? 'friends' : 'none';
+    target.disabled = true;
+    view.friendNote = '';
+    render();
+    socialPost('/api/friends', body)
+      .then(({ ok, data }) => {
+        if (ok) keepSocial(data);
+        else view.friendNote = data?.error === 'Not found' ? 'That person is not findable any more.' : data?.error || 'Exodia could not do that. Try again.';
+        if (view.together) syncTogether();
+      })
+      .catch(() => {
+        view.friendNote = "You're offline. Nothing changed, try again when you're back.";
+        loadSocial();
+      })
+      .finally(render);
+    return;
+  }
+  if (action === 'together-with') {
+    view.togetherWith = target.dataset.handle;
+    startTogether(target.dataset.handle);
+    return;
+  }
+  if (action === 'together-person') {
+    const together = view.together;
+    const handle = target.dataset.handle;
+    const adding = !together.people.has(handle);
+    if (adding) together.people.add(handle);
+    else together.people.delete(handle);
+    together.conflict = null;
+    render();
+    togetherSend({ action: adding ? 'add' : 'remove', handle });
+    return;
+  }
+  if (action === 'together-kind') {
+    const together = view.together;
+    const kind = target.dataset.kind;
+    const plan = togetherPlan();
+    together.conflict = null;
+    // The figures switch to Workout, so what you picked shows on everyone at once.
+    if (!aura && KIND_MUSCLES[kind] && together.show !== 'focus') { together.show = 'focus'; together.showAt = Date.now(); }
+    if (plan && plan.kind !== kind) {
+      // Someone else picked it: ask first. Your own pick just changes (nobody is told until Notify again).
+      if (plan.by !== 'me') together.conflict = { plan, wanted: kind };
+      else {
+        together.kind = kind;
+        togetherSend({ action: 'kind', kind, version: plan.version });
+      }
+    } else together.kind = kind;
+    render();
+    return;
+  }
+  if (action === 'together-confirm') {
+    const together = view.together;
+    const plan = togetherPlan() || together.conflict?.plan;
+    together.kind = target.dataset.kind;
+    together.conflict = null;
+    render();
+    if (plan) togetherSend({ action: 'kind', kind: target.dataset.kind, version: plan.version, confirm: true });
+    return;
+  }
+  if (action === 'together-next') {
+    const together = view.together;
+    together.chosen = false;
+    together.conflict = null;
+    together.note = '';
+    view.visitOpen = null;
+    view.whenScroll = null;
+    if (!nextPlan()) {
+      together.date = todayIso();
+      together.people = new Set();
+      together.kind = null;
+    }
+    render();
+    return;
+  }
+  if (action === 'together-move') {
+    const together = view.together;
+    const from = togetherPlan(target.dataset.from);
+    if (!from) return;
+    together.kind = from.kind;
+    together.chosen = true;
+    render();
+    togetherSend({ action: 'move', date: from.date, to: together.date });
+    return;
+  }
+  if (action === 'together-keep') {
+    const together = view.together;
+    together.kind = together.conflict?.plan.kind || together.kind;
+    together.conflict = null;
+    render();
+    return;
+  }
+  if (action === 'toast-link') {
+    const link = view.toast?.link;
+    view.toast = null;
+    if (link) location.hash = link;
+    render();
+    return;
+  }
+  if (action === 'toast-go') {
+    const date = view.toast?.go;
+    view.toast = null;
+    startTogether();
+    if (date) view.together.date = date;
+    syncTogether();
+    // Opening Train together normally starts on today; this one opens on the planned day.
+    view.together.chosen = true;
+    view.togetherWith = true;
+    location.hash = '#/together';
+    render();
+    return;
+  }
+  if (action === 'body3d-expand') {
+    body3d?.expand(Number(target.dataset.index) || 0);
+    view.body3dOpen = true;
+    render();
+    return;
+  }
+  if (action === 'together-aura') {
+    if (aura) auraStop();
+    else auraStart();
+    return;
+  }
+  if (action === 'together-aura-mute') {
+    if (!aura) return;
+    aura.muted = !aura.muted;
+    aura.audio.muted = aura.muted;
+    if (aura.synth) aura.synth.mute(aura.muted);
+    render();
+    return;
+  }
+  if (action === 'together-show') {
+    const pick = target.dataset.show;
+    view.together.showAt = Date.now();
+    if (pick === 'aura') {
+      if (!aura) auraStart();
+      return;
+    }
+    // An opened figure while Aura plays: the music and the drops go on, the figure wears what you picked.
+    if (aura && view.body3dOpen) {
+      aura.look = pick;
+      render();
+      return;
+    }
+    if (aura) auraStop(true);
+    view.together.show = pick;
+    render();
+    return;
+  }
+  if (action === 'body3d-height') {
+    view.bodyEdit = true;
+    location.hash = '#/you';
+    return;
+  }
+  if (action === 'dev-3d') {
+    location.href = '/lab/playground.html';
+    return;
+  }
+  // The new hit animations live in the Playground until one is picked; these open it playing that one.
+  if (action === 'dev-hit') {
+    location.href = `/lab/playground.html?play=${target.dataset.hit}`;
+    return;
+  }
+  if (action === 'push-hits') {
+    setPushHits(!pushHits());
+    return;
+  }
+  if (action === 'push-toggle') {
+    if (view.push === 'asking') return;
+    if (pushPre()) {
+      view.pushPre = false;
+      render();
+      return;
+    }
+    view.pushOfferGone = true;
+    turnPush(view.push !== 'on');
+    return;
+  }
+  if (action === 'invite-going') {
+    const plan = (view.social?.plans || []).find((one) => one.date === target.dataset.date && !isDraft(one));
+    const going = plan?.members.find((member) => member.me)?.going === 'yes';
+    answerInvite(target.dataset.date, going ? 'no' : 'yes', target);
+    return;
+  }
+  if (action === 'together-copy') {
+    const friend = friendByHandle(target.dataset.handle);
+    const date = view.together.date;
+    const lifts = copyable(friendDay(friend, date), date);
+    if (!friend || !lifts.length) return;
+    changeWithUndo(`Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup ? { warmup: true } : {}) })) })) }, date), `Copy ${friend.name}`);
+    // Your day opens in Edit with the copied lifts glowing, ready for your own weights and reps.
+    const session = sessionFor(date);
+    view.open.add(date);
+    view.editDay = date;
+    view.menuEnter = true;
+    if (session) view.editContext = { date, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
+    glowFor(lifts.map((exercise) => ({ date, name: findExerciseName(exercise.name) || titleCase(exercise.name) })));
+    // Already Home before the hash changes, so going there keeps the Undo message.
+    view.route = 'home';
+    location.hash = '#/';
+    render();
+    // The day's top lands just under the header: its name, then the first copied lift.
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`session-${date}`);
+      const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60;
+      if (card) scrollPage(scroller().scrollTop + card.getBoundingClientRect().top - top - 64);
+    });
+    return;
+  }
+  if (action === 'together-leave') {
+    view.together.people = new Set();
+    view.together.kind = null;
+    render();
+    togetherSend({ action: 'leave' });
+    return;
+  }
+  if (action === 'together-date') {
+    const together = view.together;
+    if (together.date === target.dataset.date) return;
+    // Another day just opens that day: a plan never moves by itself (that's "Move your … day here").
+    together.date = target.dataset.date;
+    together.inviteNote = undefined;
+    together.chosen = true;
+    together.conflict = null;
+    together.note = '';
+    view.visitOpen = null;
+    together.people = new Set();
+    together.kind = null;
+    syncTogether();
+    render();
+    return;
+  }
+  if ((action === 'pick-muscle' || action === 'together-pick') && view.route === 'together' && view.together?.picking) {
+    const plan = togetherPlan();
+    if (!plan) return;
+    // A row for a muscle on the side you can't see turns your figure to it, and it stays there.
+    const key = target.dataset.muscle;
+    if (action === 'together-pick' && body3d?.facing && view.body3dOpen) {
+      const back = BACK_MUSCLES.has(key);
+      if (back !== (body3d.facing() === 'back')) body3d.setMode({ pick: true, face: back ? Math.PI : 0 });
+    }
+    togetherMuscle(plan, key, true);
+    return;
+  }
+  if (action === 'level-up') {
+    playLevelUp(target.dataset.muscle);
+    return;
+  }
+  if (action === 'together-muscle-off') {
+    const plan = togetherPlan();
+    if (plan) togetherMuscle(plan, target.dataset.muscle, false);
+    return;
+  }
+  if (action === 'together-muscles') {
+    view.together.picking = !view.together.picking;
+    // Picking opens your own figure full screen (it stops turning); Done closes it again.
+    if (view.together.picking) {
+      setTimeout(() => {
+        const mine = Math.max(0, view.squadMe ?? 0);
+        if (!body3d) return;
+        body3d.expand(mine);
+        view.body3dOpen = true;
+        render();
+      }, 60);
+    } else if (view.body3dOpen) {
+      view.body3dOpen = false;
+      body3d?.collapse();
+    }
+    const plan = togetherPlan();
+    // Start from the day's usual muscles on screen; nothing is saved for everyone until a muscle is tapped.
+    if (view.together.picking && plan && !plan.muscles?.length && KIND_MUSCLES[plan.kind]) plan.muscles = [...KIND_MUSCLES[plan.kind]];
+    render();
+    return;
+  }
+  if (action === 'pick-muscle') {
+    const key = target.dataset.muscle;
+    pickMuscle(view.musclePick === key ? null : key);
+    return;
+  }
+  if (action === 'muscle-mode') {
+    if (view.muscleMode === target.dataset.mode) return;
+    view.muscleMode = target.dataset.mode;
+    // The knob slides over first, then the body recolours.
+    const segment = target.closest('.segment');
+    segment?.querySelector('.segmentKnob')?.classList.toggle('on', view.muscleMode === 'recovery');
+    segment?.querySelectorAll('.segmentOption').forEach((option) => option.setAttribute('aria-pressed', String(option === target)));
+    try {
+      localStorage.setItem('exodia.muscleMode', view.muscleMode);
+    } catch {
+      // not remembered: fine
+    }
+    const anchor = anchorOf(target);
+    return setTimeout(() => {
+      render();
+      keepAnchor(anchor);
+    }, 230);
+  }
+  if (action === 'body-sex') {
+    view.bodySex = target.dataset.sex;
+    document.querySelectorAll('[data-action="body-sex"]').forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.sex === target.dataset.sex)));
+    target.closest('.segment')?.querySelector('.segmentKnob')?.classList.toggle('on', target.dataset.sex === 'female');
+    // Takes effect at once (after the knob has slid), as long as a bodyweight is known.
+    if (keepBody(target.closest('.bodyForm'))) setTimeout(render, 260);
+    return;
+  }
+  if (action === 'body-edit') {
+    view.bodyEdit = true;
+    return render();
+  }
+  if (action === 'body-save') {
+    const kg = Number(String(target.closest('.bodyForm')?.querySelector('.bodyKg')?.value || '').replace(',', '.'));
+    const sex = view.bodySex || state.body?.sex;
+    const cmText = String(target.closest('.bodyForm')?.querySelector('.bodyCm')?.value || '').trim();
+    const cm = Math.round(Number(cmText.replace(',', '.')));
+    if (!(kg >= 30 && kg <= 250) || !sex || (cmText && !(cm >= 120 && cm <= 230))) {
+      view.bodyError = !(kg >= 30 && kg <= 250) ? 'Type your bodyweight in kg, like 85.' : !sex ? 'Pick Male or Female.' : 'Type your height in cm, like 180.';
+      return render();
+    }
+    // Height is optional; it lines people up by height in Train together.
+    state.body = { kg: Math.round(kg * 10) / 10, sex, ...(cm >= 120 && cm <= 230 ? { cm } : {}) };
+    view.bodyEdit = false;
+    view.bodyError = '';
+    save();
+    syncNow();
+    return render();
+  }
+  if (action === 'claude-retry') {
+    const run = (state.claudeRuns || []).find((entry) => String(entry.at) === target.dataset.at);
+    if (run && run.status === 'failed' && run.said && !/^Voice note/.test(run.said)) askClaude(run.said, run).catch(() => {});
+    return;
+  }
+  if (action === 'feedback-status') {
+    const item = view.adminFeedback?.find((entry) => entry.id === Number(target.dataset.id));
+    if (!item) return;
+    item.status = target.dataset.status;
+    render();
+    fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ id: item.id, status: item.status }) });
+    return;
+  }
+  if (action === 'toggle-toast' && view.toast) {
+    view.toast.open = !view.toast.open;
+    view.toast.pinned = view.toast.open;
+    target.closest('.toast').classList.toggle('open', view.toast.open);
+    target.setAttribute('aria-expanded', String(view.toast.open));
+    clearTimeout(view.toastTimer);
+    if (!view.toast.open) view.toastTimer = setTimeout(clearToast, 4000);
+    return;
+  }
+  if (action === 'dismiss-toast') {
+    view.toast = null;
+  } else if (action === 'done-log') {
+    view.toast = null;
+    openChat();
+    view.focusDraft = true;
+    view.sheetH = SHEET_PEEK;
+  } else if (action === 'undo-change') {
+    view.menu = false;
+    undoStep();
+  } else if (action === 'redo-change') {
+    view.menu = false;
+    redoStep();
+  } else if (action === 'delete-day' && session) {
+    view.editDay = null;
+    changeWithUndo(`Deleted ${dayLabel(date)}`, () => {
+      session.exercises = [];
+      session.cardio = 0;
+    }, 'Delete day');
+  } else if (action === 'edit-day') {
+    view.editDay = view.editDay === date ? null : date;
+    view.menuEnter = Boolean(view.editDay);
+    view.fixing = null;
+    if (view.editDay && session) view.editContext = { date, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
+    else if (view.editContext?.date === date) view.editContext = null;
+  } else if (action === 'log-day') {
+    view.logDate = date;
+    view.editDay = null;
+    if (session) view.editContext = { date, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
+    location.hash = '#/log';
+    return;
+  } else if (action === 'log-lift') {
+    view.logLift = target.dataset.name;
+    view.logDate = null;
+    location.hash = '#/log';
+    return;
+  } else if (action === 'log-all') {
+    view.logDate = null;
+    view.logLift = null;
+  } else if (action === 'move-day' && session) {
+    const to = target.dataset.to;
+    view.editDay = null;
+    changeWithUndo(`Moved ${dayLabel(date)} to ${dayLabel(to)}`, () => moveSession(session, to), `Move to ${dayLabel(to)}`);
+    glowFor([{ date: to, name: null }]);
+    view.open.add(to);
+    view.scrollTarget = to;
+  }
+  if (action === 'dev-menu') view.devMenu = !view.devMenu;
+  else if (action === 'close-dev') view.devMenu = false;
+  else if (action === 'dev-exodia') {
+    view.leftOpen = false;
+    view.exodiaStyle = target.dataset.style;
+    view.devMenu = false;
+    view.devHit = true;
+    view.wasHit = false;
+    if (view.route !== 'home') location.hash = '#/';
+    scrollPage(0);
+  } else if (action === 'dev-normal') {
+    view.leftOpen = false;
+    view.devMenu = false;
+    view.devHit = false;
+    view.celebrating = false;
+    document.querySelectorAll('.exodiaShow').forEach((show) => show.click());
+    document.documentElement.classList.remove('exodiaBlue');
+  } else if (action === 'dev-newuser') return enterSandbox();
+  else if (action === 'dev-exit') return exitSandbox();
+  else if (action === 'open-log') {
+    // The Log page is reached from the open box (no Log button in the menu any more).
+    closeTray();
+    location.hash = '#/log';
+    return;
+  } else if (action === 'open-menu') view.menu = true;
+  else if (action === 'close-menu') view.menu = false;
+  else if (action === 'open-composer') {
+    view.trayEnter = !view.composer;
+    view.composer = true;
+    view.composerDate = target.dataset.date || todayIso();
+    view.dayPicked = Boolean(target.dataset.date);
+    view.focusDraft = true;
+  } else if (action === 'composer-day') {
+    view.composerDate = date;
+    view.dayPicked = true;
+    view.focusDraft = true;
+  }
+  else if (action === 'toggle-exodia') {
+    view.exodiaOpen = !view.exodiaOpen;
+    view.rulesEnter = view.exodiaOpen;
+  }
+  else if (action === 'toggle-info') view.info = !view.info;
+  else if (action === 'web-now') view.webNow = target.dataset.now === '1';
+  else if (action === 'level-info') {
+    const level = Number(target.dataset.level);
+    const where = target.dataset.where;
+    const wasOpen = view.levelInfo?.where === where;
+    view.levelInfo = wasOpen && (view.levelInfo.level === level || !level) ? null : { where, level };
+    view.levelInfoEnter = Boolean(view.levelInfo) && !wasOpen;
+  }
+  else if (action === 'confirm-yes') answerConfirm(true);
+  else if (action === 'guess-yes' && view.askGuess) {
+    view.draft = view.askGuess;
+    view.askGuess = null;
+    view.asked = null;
+    view.status = '';
+    send();
+    return;
+  } else if (action === 'guess-no') {
+    view.askGuess = null;
+    view.focusDraft = true;
+    view.selectBlank = true;
+  }
+  else if (action === 'import-yes') answerImport(true);
+  else if (action === 'variant-yes') answerVariant(true);
+  else if (action === 'variant-no') answerVariant(false);
+  else if (action === 'outlier-yes') answerOutliers(true);
+  else if (action === 'outlier-no') answerOutliers(false);
+  else if (action === 'import-no') answerImport(false);
+  else if (action === 'clear-reply') view.replyTo = null;
+  else if (action === 'unfile') view.files = (view.files || []).filter((file, index) => index !== Number(target.dataset.index));
+  else if (action === 'retry-said') {
+    const entry = state.log?.[Number(target.dataset.index)];
+    if (!entry) return;
+    if (view.draft.trim() && view.draft !== entry.said) {
+      view.status = 'Send or clear what you are typing first.';
+      render();
+      return;
+    }
+    view.replacing = entry.at;
+    view.draft = entry.said;
+    return send();
+  }
+  else if (action === 'said-builder') {
+    // The same builder that changes the app fixes the log: it reads what was said and writes it into the database.
+    const entry = state.log?.[Number(target.dataset.index)];
+    if (!entry) return;
+    askClaude(`Data fix, not an app change. Marcus said this in the app and it didn't go through: "${entry.said}" (on ${new Date(entry.at).toISOString().slice(0, 10)}, the app replied: ${entry.did.join(' ')}). Make his log match what he meant, in D1 with wrangler: find his profile with SELECT id FROM profiles WHERE json_extract(meta,'$.name')='Marcus'; read the days involved first; then bump profiles.seq by one and write each changed day with updated = now in ms and seq = the new profiles.seq (a removed day has data NULL). Keep sets he didn't mention. Never put his data in the repo. Reply with exactly what changed. If it's not clear what he meant, change nothing and say what you need.`).catch(() => {});
+    return;
+  }
+  else if (action === 'said-feedback') {
+    const entry = state.log?.[Number(target.dataset.index)];
+    if (!entry) return;
+    view.replacing = entry.at;
+    return routeFeedback(entry.said, entry.said).catch((error) => addLog(entry.said, [`Feedback not sent: ${error.message}`])).finally(render);
+  }
+  else if (action === 'retry-voice') {
+    const voiceId = target.dataset.voice;
+    return loadVoice(voiceId).then((blob) => {
+      if (!blob) {
+        view.status = 'That recording is on another device, or was already sent.';
+        render();
+        return;
+      }
+      view.voiceBlob = blob;
+      view.retryVoice = voiceId;
+      view.replacing = state.log?.find((entry) => entry.voiceId === voiceId)?.at ?? null;
+      return send();
+    });
+  }
+  else if (action === 'edit-added' && view.toast?.edit) {
+    view.editContext = view.toast.edit;
+    view.composerDate = view.toast.edit.date;
+    view.focusDraft = desktopQuery.matches;
+    view.toast = null;
+  } else if (action === 'clear-day') {
+    view.composerDate = todayIso();
+  } else if (action === 'rename-lift') {
+    startRename(target.dataset.date, target.dataset.name);
+    return;
+  } else if (action === 'clear-rename') {
+    stopRename();
+    closeComposer();
+  } else if (action === 'rename-to') {
+    finishRename(target.dataset.name);
+    return;
+  } else if (action === 'clear-edit') {
+    if (view.editContext && view.editContext.date === view.editDay) view.editDay = null;
+    view.editContext = null;
+    view.fixing = null;
+    view.replacing = null;
+  }
+  else if (action === 'edit-said') {
+    const entry = state.log?.[Number(target.dataset.index)];
+    if (!entry) return;
+    const failed = OFF_LINE.test(entry.did[0] || '');
+    if (failed && entry.voiceId && entry.said === 'Voice note') {
+      target.closest('.chatItem').querySelector('[data-action="retry-voice"]')?.click();
+      return;
+    }
+    if (view.draft.trim() && view.draft !== entry.said) {
+      view.status = 'Send or clear what you are typing first.';
+      render();
+      return;
+    }
+    view.fixing = failed ? null : { said: entry.said, did: entry.did.join('; ') };
+    view.replacing = failed ? entry.at : null;
+    view.editContext = null;
+    view.draft = entry.said === 'Voice note' ? '' : entry.said;
+    openChat();
+    view.focusDraft = true;
+    view.selectDraft = true;
+  }
+  else if (action === 'close-chat') {
+    closeTray();
+    return;
+  } else if (action === 'sheet-toggle') {
+    if (Date.now() - (view.sheetDragged || 0) < 400) return;
+    setSheet(sheetFull() ? SHEET_SMALL : Math.round(preferredSheet()), true);
+    return;
+  } else if (action === 'sheet-top') {
+    if (!sheetAtTop()) view.sheetBefore = document.querySelector('.dock .sheet')?.getBoundingClientRect().height || SHEET_SMALL;
+    setSheet(sheetAtTop() ? Math.round(view.sheetBefore || SHEET_SMALL) : window.innerHeight, true);
+    return;
+  } else if (action === 'sheet-size') {
+    setSheet(sheetFull() ? SHEET_SMALL : Math.round(preferredSheet()), true);
+    return;
+  }
+  else if (action === 'confirm-no') answerConfirm(false);
+  else if (action === 'pick-point') view.chartPick = view.chartPick === date ? null : date;
+  else if (action === 'toggle-line') view.lines = { lift: view.lines?.lift !== false, est: view.lines?.est !== false, [target.dataset.line]: view.lines?.[target.dataset.line] === false };
+  else if (action === 'toggle-session') {
+    if (view.open.has(date)) view.open.delete(date);
+    else {
+      view.open.add(date);
+      view.opening = date;
+    }
+  }
+  else if (action === 'focus-lift') view.focusLift = target.dataset.name;
+  else if (action === 'pick-week') view.weekPick = { ...view.weekPick, [target.dataset.chart]: Number(target.dataset.index) };
+  else if (action === 'open-trend') {
+    view.trendOpen = target.dataset.name;
+    view.trendScroll = target.dataset.name;
+    view.menu = false;
+    if (view.route !== 'trends') {
+      location.hash = '#/trends';
+      return;
+    }
+  } else if (action === 'show-exodia') {
+    view.exodiaOpen = true;
+    view.menu = false;
+    if (view.route !== 'home') {
+      location.hash = '#/';
+      return;
+    }
+  } else if (action === 'prefill') {
+    if (view.draft.trim() && view.draft !== target.dataset.text) {
+      view.status = 'Send or clear what you are typing first.';
+      render();
+      return;
+    }
+    view.composer = true;
+    view.composerDate = todayIso();
+    view.draft = target.dataset.text;
+    view.status = '';
+    view.focusDraft = true;
+  } else if (action === 'pick-builder') {
+    view.adminBuilder = Number(target.dataset.slot);
+    fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ builder: view.adminBuilder }) }).catch(() => {});
+  } else if (action === 'jump-session') {
+    view.open.add(date);
+    view.menu = false;
+    view.scrollTarget = date;
+    // Home draws the newest days first; an older day asks it to draw down to that day.
+    const index = sortedSessions().filter((item) => item.exercises.length > 0 || item.cardio > 0).findIndex((item) => item.date === date);
+    if (index >= 0) view.homeCount = Math.max(view.homeCount || HOME_PAGE, index + 5);
+    if (view.route !== 'home') {
+      location.hash = '#/';
+      return;
+    }
+  } else if (action === 'toggle-trend') view.trendOpen = view.trendOpen === target.dataset.name ? '' : target.dataset.name;
+  else if (action === 'pick-trend') view.trendOpen = target.dataset.name;
+  else if (action === 'trend-more') view.trendMore = !view.trendMore;
+  else if (action === 'home-more') view.homeCount = (view.homeCount || HOME_PAGE) + 60;
+  else if (action === 'cal-all') {
+    view.calAll = !view.calAll;
+    view.calEnter = view.calAll;
+  }
+  else if (action === 'range') view.range = Number(target.dataset.days);
+  else if (action === 'accessories' && session) {
+    session.accessories = accessoriesOf(session) === Number(target.dataset.minutes) ? 0 : Number(target.dataset.minutes);
+    addLog(`Accessories ${target.textContent.trim()}`, [session.accessories ? `Accessories ${session.accessories} min on ${dayLabel(date)}` : `No accessories on ${dayLabel(date)}`], { manual: true, merge: `acc:${date}` });
+  } else if (action === 'add-set' && session) {
+    buzz(8);
+    const exercise = session.exercises[Number(target.dataset.exercise)];
+    // Following last time's sets: the next one from last time (the working set after the warm-ups), else a copy of the last.
+    const prev = lastSetsFor(exercise.name, date), n = exercise.sets.length;
+    const follows = prev && n < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
+    const last = (follows ? prev[n] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
+    changeWithUndo(`Added a ${exercise.name} set on ${dayLabel(date)}`, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
+    if (last.kg === '') view.focusSet = { date, name: exercise.name };
+  } else if (action === 'quick-all') {
+    view.quickAll = !view.quickAll;
+    const body = document.querySelector('.sheetBody');
+    if (body) {
+      body.innerHTML = sheetBody();
+      // Showing every lift brings Quick add's top into view; showing fewer goes back to the bottom.
+      const quick = body.querySelector('.quickAdd');
+      body.scrollTop = view.quickAll && quick ? quick.offsetTop - body.offsetTop - 8 : restingScroll(body);
+    } else render();
+    return;
+  } else if (action === 'hide-quick') {
+    view.showQuick = false;
+    view.quickHidden = true;
+    render();
+    return;
+  } else if (action === 'open-quick') {
+    // Opens calm, like tapping the box: the latest message, then Import and the first lifts; the arrow shows them all.
+    openChat();
+    // Tall enough for most of Quick add at once; the log is a short peek above it.
+    view.sheetH = Math.max(SHEET_SMALL, Math.round(Math.min(preferredSheet(), window.innerHeight * 0.6)));
+    view.showQuick = true;
+    view.quickHidden = false;
+    if (!desktopQuery.matches) document.activeElement?.blur();
+    render();
+    scrollChat();
+    calloutQuick();
+    return;
+  } else if (action === 'fill-name') {
+    // The lift's name goes in the box with a space after it, so you just keep writing ("… 30 3x10").
+    view.draft = `${target.dataset.name} `;
+    view.focusDraft = true;
+    render();
+    const draft = document.getElementById('draft');
+    draft?.focus();
+    draft?.setSelectionRange(draft.value.length, draft.value.length);
+    return;
+  } else if (action === 'pick' || action === 'create') {
+    const name = action === 'create' ? titleCase(target.dataset.name) : target.dataset.name;
+    const day = view.composerDate || todayIso();
+    lastSwipe = Date.now(); // a double tap must not fall through to the day underneath once the panel closes
+    // Added a moment ago in this same panel: a second tap takes it off again (Undo is on the toast either way).
+    const key = `${day}|${name}`;
+    const session = sessionFor(day);
+    if (view.addedNow?.has(key) && session?.exercises.some((exercise) => exercise.name === name)) {
+      buzz(8);
+      changeWithUndo(`Took ${name} off ${dayLabel(day)}`, () => { session.exercises = session.exercises.filter((exercise) => exercise.name !== name); }, `Remove ${name}`);
+      view.addedNow.delete(key);
+      save();
+      holdQuickPlace();
+      render();
+      return;
+    }
+    // Already on that day from before: nothing is added again, the page just goes to it.
+    if (session?.exercises.some((exercise) => exercise.name === name)) {
+      closeComposer();
+      glowFor([{ date: day, name }]);
+      revealDay([day]);
+      render();
+      return;
+    }
+    const last = usualStart(name, day);
+    // The way up (below the top weight) is warm-up, so it never counts for e1RM, volume or Exodia by itself.
+    // usualStart stops below 90% of last time's top set, so when it returned a shorter ladder every set in it is a warm-up.
+    const full = lastSetsFor(name, day), ladder = Boolean(last && full && last.length < full.length);
+    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? last.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup || ladder ? { warmup: true } : {}) })) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
+    // You see it land (Marcus, 28 Nov): the panel steps aside, the lift sits in view on its day with the first weight
+    // box ready to type in, and Undo waits next to its name instead of a banner over what you're doing.
+    buzz(8);
+    view.toast = null;
+    clearTimeout(view.toastTimer);
+    closeComposer();
+    view.focusDraft = false;
+    view.open.add(day);
+    view.justAdded = { date: day, name, at: Date.now() };
+    glowFor([{ date: day, name }]);
+    save();
+    render();
+    focusAdded(day, name);
+    return;
+  } else if (action === 'added-undo') {
+    view.justAdded = null;
+    undoStep();
+  } else if (action === 'pick-cardio') {
+    const day = view.composerDate || todayIso();
+    changeWithUndo(`Added movement 30 min to ${dayLabel(day)}`, () => addEntries({ exercises: [], cardioMinutes: 30 }, day), 'Add cardio');
+    buzz(8);
+    holdQuickPlace();
+  } else if (action === 'mic') {
+    return view.listening ? send() : startListening();
+  } else if (action === 'stop-mic') {
+    return stopRecording().then((blob) => {
+      view.voiceBlob = blob?.size > 4000 ? blob : null;
+      if (!view.voiceBlob) view.status = 'Didn’t catch anything. Hold the mic a little longer and try again.';
+      view.live = '';
+      view.focusDraft = desktopQuery.matches;
+      render();
+    });
+  } else if (action === 'cancel-mic') {
+    return stopRecording().then(() => {
+      view.live = '';
+      view.voiceBlob = null;
+      render();
+    });
+  } else if (action === 'send') return send();
+  else if (action === 'hide-banner') {
+    view.bannerHidden = Number(target.dataset.at);
+    return render();
+  }
+  else if (action === 'copy-invite') {
+    navigator.clipboard.writeText(inviteLink(view.isAdmin ? view.shareName || '' : '')).then(() => {
+      view.copiedInvite = true;
+      render();
+      setTimeout(() => {
+        view.copiedInvite = false;
+        render();
+      }, 1600);
+    });
+    return;
+  } else if (action === 'share-invite') {
+    const link = inviteLink(view.isAdmin ? view.shareName || '' : '');
+    if (navigator.share) navigator.share({ title: 'Exodia', text: 'Try Exodia, a training log you talk to.', url: link }).catch(() => {});
+    else navigator.clipboard.writeText(link).then(() => {
+      view.copiedInvite = true;
+      render();
+      setTimeout(() => {
+        view.copiedInvite = false;
+        render();
+      }, 1600);
+    });
+    return;
+  } else if (action === 'copy-link') {
+    navigator.clipboard.writeText(profileLink()).then(() => {
+      view.copied = true;
+      render();
+      setTimeout(() => {
+        view.copied = false;
+        render();
+      }, 1600);
+    });
+    return;
+  } else if (action === 'join-link') {
+    const key = (document.getElementById('join-link')?.value || '').match(/[a-f0-9]{32}/);
+    if (!key) {
+      view.linkNote = 'That link does not look right.';
+    } else {
+      view.linkNote = 'Joining…';
+      render();
+      return joinProfile(key[0]).then((joined) => {
+        view.linkNote = joined ? 'Done. This device now shows the same lifts.' : 'Could not reach Exodia. Check your internet and try again.';
+        render();
+      });
+    }
+  } else if (action === 'export') {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `exodia-backup-${todayIso()}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    return;
+  }
+  render();
+  if (anchor) keepAnchor(anchor);
+  if (dayGlide) glideDay(dayGlide);
+  if (setsBefore !== null) popAddedSet({ date, exercise: target.dataset.exercise, rows: setsBefore });
+  if (action === 'toggle-session' && view.open.has(date)) requestAnimationFrame(() => centreDay(date));
+});
+

@@ -6,7 +6,12 @@ This repo is **public**. Never commit keys, tokens, profile keys, personal `/me/
 
 ## How it's built
 
-- `public/app.js`: the whole app in vanilla JS, with no framework or build step. `public/styles.css` holds every style, and `public/index.html` is the shell.
+- `public/js/`: the app in vanilla JS, no framework or build step, split by feature into 20 files that load in number order and share one scope (any function can call any other, no imports). Open only the file you need; each starts with a one-line summary:
+  - `01-core` start-up, storage, sync, dates, exercise library, icons · `02-history` sets, holds, PRs, Exodia logic · `03-days` a day on Home · `04-exodia-card` Exodia card, Trends charts · `05-recovery` · `06-body` strength view of muscles, 3D body, Trends and Log pages · `07-admin` · `08-settings` incl. body form · `09-strength` standards tables, strength web · `10-ask` questions answered on the phone, search · `11-dock` the box, Quick add, chat panel · `12-shell` example data, banners, quiet updates, onboarding, mic · `13-friends` friends, Train together, notifications · `14-render` render() · `15-logging` changing the log, undo · `16-import` files, gym visits · `17-send` sending notes to the AI · `18-actions` every tap (data-action) · `19-inputs` typing, drop/paste, start-up calls · `20-gestures` swipes and drags.
+  - Top-level code in a file may only use what earlier files define (later files aren't loaded yet); inside functions anything goes. A new file goes in `index.html` and the `SHELL` list in `public/sw.js`, in order.
+  - Find where something lives: `grep -n "name" public/js/*.js`.
+- `public/theme.css`: every colour, by plain name (`--levelElite`, `--recoveryRecovered`, `--clay`, `--bodyPlain`…). JS and the 3D body read the same names (`themeColour()`), so a hex changed there changes everywhere. Never write a colour hex in JS or `styles.css`; add a name to `theme.css`.
+- `public/styles.css` holds every style, and `public/index.html` is the shell.
 - `public/sw.js`: the service worker. The app opens from cache and refreshes in the background.
 - `src/worker.js`: a Cloudflare Worker that handles the API and serves assets. Its routes:
   - `/api/sync`: syncs between devices, with per-day timestamps.
@@ -53,7 +58,7 @@ No Cloudflare access in the session: say so in the reply, Marcus can run it.
 
 ## Design decisions (keep unless Marcus changes them)
 
-- Strength levels use five colours everywhere (anatomy Strength view, spider web, keys), defined once as `--tierBeg`, `--tierNov`, `--tierInt` in `styles.css` plus `--clay` and `--exodiaBlue`: grey, sage, soft purple, clay, Exodia blue. `TIER_COLOURS` in `app.js` repeats them for SVG gradients.
+- Strength levels use five colours everywhere (anatomy Strength view, spider web, keys, 3D body), defined once in `public/theme.css` as `--levelBeginner` … `--levelElite`: grey, sage, soft purple, clay, Exodia blue.
 - Recovery uses four clear steps: full clay (just trained), light clay, light sage, sage (recovered); grey only for a muscle never trained. Heavy days (85%+ of your best) take the full recovery time, so a 290 deadlift at RPE 8.5 keeps the lower back recovering about 5 days. The list shows days since you trained each muscle.
 - Switching views (Strength/Recovery and any other toggle) must never move the page: both sides keep exactly the same height. Measure it before pushing.
 - Strength web: straight lines (`WEB_CURVE = 0`), legs at the top, push on the right, pull on the left; rings 2–5 (Novice–Elite) in the level colours with their numbers; no Beginner ring.
@@ -97,7 +102,8 @@ Marcus sends several messages in a row and misses replies higher up in the chat.
    - Mock `/api/**` when serving statically.
    - Look at the screenshot before saying a change is done.
    - Then run the full sweep, every page at 393, 375 and desktop (1440) with realistic data: `node tools/screens.cjs <scratchpad>/screens` (with `python3 -m http.server 8765` running in `public/`). Look at the `sheet-*.png` contact sheets it writes (one per screen size, every page at once): a change in one place often breaks another layout (one column vs two, phone vs desktop). Open full images only for the pages you changed and any page that looks off on a sheet; every image read costs usage. It also prints page errors and anything wider than the screen. With the 3D body in play, give it three.js so it also opens the 3D body and fails if anything of the page shows through or peeks around it: `npm i --no-save three@0.170.0` once in your scratchpad, then `THREE_DIR=<scratchpad>/node_modules/three node tools/screens.cjs …`. Never add controls on top of or under an opened figure that Marcus didn't ask for. Run it a second time as a friend (`ADMIN=0 node tools/screens.cjs …`): friends see a different app (no Admin, no red pill, feedback goes to Marcus), and what works for Marcus has failed for them before. Fix what you find before pushing. Accuracy over speed.
-4. **Run syntax checks:** `node --check public/app.js && node --check src/worker.js`.
+4. **Run syntax checks:** `for f in public/js/*.js public/body3d.js src/worker.js; do node --check $f || echo BROKEN $f; done`.
+4a. **Prove nothing else changed:** `node tools/same-screens.cjs` draws 17 screens at phone and computer size from the last commit and from your files, same clock and data, and compares every pixel. Only the screens you meant to change may say DIFF (it writes old/new pictures). A refactor must say SAME everywhere. Then `node tools/core-flows.cjs` for the flows that must never break.
 4b. **Never `git stash` / `git stash pop` to get around other sessions' pushes**: an old stash entry is still in this clone and popping it once pushed conflict markers live (the core-flows check reverted it). Commit first, then `git pull --rebase origin main`.
 5. **Commit straight to `main`** with a short, plain commit message in the style of `git log`, such as "Plus after the @, tighter rows". Commit as Marcus, with no AI attribution: `git -c user.name="Marcus Okodugha" -c user.email="marcus.okodugha247@gmail.com" commit -m "…"`. Then push.
 

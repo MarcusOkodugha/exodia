@@ -1,0 +1,611 @@
+'use strict';
+// The box at the bottom: Quick add, the chat panel, slash commands, layout helpers.
+
+// A lift already on that day shows a clay check instead of the plus, so you see what you've added while you keep
+// tapping (Quick add stays open, like StrengthLog's add exercise).
+// Quick add holds still while you tap lift after lift: the log above it grows with each one, so the panel scrolls by
+// exactly that much after the redraw.
+const holdQuickPlace = () => {
+  const top = document.querySelector('.dock .sheet .quickAdd')?.getBoundingClientRect().top;
+  if (top === undefined) return;
+  requestAnimationFrame(() => {
+    const quick = document.querySelector('.dock .sheet .quickAdd');
+    const body = quick?.closest('.sheetBody');
+    if (!body) return;
+    body.scrollTop += quick.getBoundingClientRect().top - top;
+    body.dataset.rest = String(body.scrollTop);
+  });
+};
+const pickButton = (name, date) => {
+  const last = lastSetsFor(name, date);
+  const on = Boolean(sessionFor(date)?.exercises.some((exercise) => exercise.name === name));
+  return `<button class="pick${on ? ' on' : ''}" data-action="pick" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${on ? `${esc(name)} is on ${dayLabel(date)}` : `Add ${esc(name)} to ${dayLabel(date)}`}"><span style="flex:1;min-width:0"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></span><span class="plusDot" aria-hidden="true">${on ? ICONS.check : ICONS.plus}</span></button>`;
+};
+const nameQuery = () => {
+  const text = view.draft.trim();
+  return text && !/\d/.test(text) && text.split(/\s+/).length <= 3 && !view.fixing && !view.editContext ? text : '';
+};
+
+const pendingChat = () => view.pending.map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div><div class="bubbleOut" role="status"><p>${writingLine(pending.progress || '')}</p>${pendingHint(pending, 'p')}</div></div>`).join('');
+
+// + says "here": Quick add lights up softly, then settles. Import from a file is always marked in clay (styles.css).
+const calloutQuick = () => requestAnimationFrame(() => {
+  if (reducedMotion.matches) return;
+  for (const element of [document.querySelector('.sheet .quickAdd')]) {
+    if (!element) continue;
+    element.classList.remove('callout');
+    void element.offsetWidth;
+    element.classList.add('callout');
+    element.addEventListener('animationend', () => element.classList.remove('callout'), { once: true });
+  }
+});
+const quickAdd = () => `<div class="quickAdd"><p class="section quickHead">Quick add</p><div class="picks"><button class="pick importPick" data-action="pick-file"><span style="flex:1"><span class="pickName">Import a file</span><span class="pickLast">A StrengthLog or Strong export, notes, Excel or CSV</span></span><span class="plusDot" aria-hidden="true">${ICONS.clip}</span></button>${renderPicks()}</div>${quickExtras()}</div>`;
+
+// On Admin and Feedback the panel above the box shows that page's own conversation, never training or exercises.
+const typingBubble = () => `<div class="bubbleOut" role="status"><p>${writingLine()}</p></div>`;
+const feedbackChat = () => `${(state.feedback || []).map((item) => `<div class="chatItem"><div class="bubbleIn">${esc(item.said)}</div><div class="bubbleOut"><p>Sent to Marcus · ${item.kind === 'bug' ? 'Bug' : 'Idea'}: ${esc(item.title)}</p></div></div>`).join('')}${view.pending.filter((pending) => pending.feedback).map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div>${typingBubble()}</div>`).join('')}` || '<p class="empty">Say or type an idea or a bug.</p>';
+
+// Quick add gets the whole panel when it shows; the log stays on the Log page.
+// The open box shows your log with Quick add under it, also while you type (only a lift name switches to picks).
+const quickShown = () => !view.renaming && !nameQuery() && (view.showQuick || !view.quickHidden);
+
+const sheetBody = () => (view.route === 'feedback' ? `<div class="chat">${feedbackChat()}</div>`
+  : view.renaming
+  ? `<div class="picks">${renamePicks()}</div>`
+  : nameQuery()
+  ? `<div class="picks">${renderPicks()}</div>`
+  : quickShown()
+  // Your log runs above Quick add in the same scroll: the panel opens on Quick add with the latest messages just above
+  // it, and you scroll up for older ones (tap one to fix it). A small line says the log is up there.
+  ? `${(view.route !== 'admin' && ((state.log || []).length || view.pending.length)) ? `<div class="chat quickLog">${chatList((state.log || []).map((entry, index) => ({ entry, index })).slice(0, 60).reverse(), true)}${pendingChat()}</div><p class="logHint"><span class="logWords">${ICONS.up}Your log<span aria-hidden="true">·</span>more below<span class="logDown">${ICONS.up}</span></span></p>` : ''}${quickAdd()}`
+  : `<div class="chat">${chatList((state.log || []).map((entry, index) => ({ entry, index })).reverse(), true)}${pendingChat()}</div>`);
+
+// The panel above the box opens small (a peek), with a bar that bounces once or twice to say "pull me".
+// Drag the bar: let go anywhere and it stays that tall; a quick flick up snaps to the usual size, a flick down closes.
+const SHEET_PEEK = 30;
+// Tapping the box opens the panel this tall: the latest messages, then Quick add's first rows.
+let SHEET_SMALL = 360;
+const sheetSmall = () => typeof view.sheetH === 'number' && view.sheetH > SHEET_PEEK + 4 && view.sheetH <= SHEET_SMALL + 4;
+const sheetStyle = () => (view.route === 'admin' && quickShown() ? ` style="height:auto;max-height:min(${SHEET_SMALL}px,var(--sheet-room, 100vh))"` : typeof view.sheetH === 'number' ? ` style="height:${view.sheetH}px;max-height:var(--sheet-room, none)"` : '');
+const sheetPeek = () => typeof view.sheetH === 'number' && view.sheetH <= SHEET_PEEK + 4;
+const preferredSheet = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-h')) || window.innerHeight * 0.6;
+const setSheet = (height, animate = false) => {
+  view.sheetH = height;
+  const sheet = document.querySelector('.dock .sheet');
+  if (!sheet) return;
+  sheet.classList.toggle('peek', sheetPeek());
+  sheet.classList.toggle('small', sheetSmall());
+  const sizeBtn = sheet.querySelector('[data-action="sheet-size"]');
+  if (sizeBtn) sizeBtn.outerHTML = sizeButton();
+  const topBtn = sheet.querySelector('[data-action="sheet-top"]');
+  if (topBtn) topBtn.outerHTML = topButton();
+  sheet.style.transition = animate && !reducedMotion.matches ? 'height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
+  sheet.style.height = typeof height === 'number' ? `${height}px` : '';
+  sheet.style.maxHeight = typeof height === 'number' ? 'var(--sheet-room, none)' : '';
+  if (!sheetPeek()) scrollChat();
+};
+// Next to "Quick add": an arrow up makes the panel full size, an arrow down takes it back to the small size.
+const sheetFull = () => typeof view.sheetH !== 'number' || view.sheetH > SHEET_SMALL + 4;
+const sizeButton = () => `<button class="sizeBtn${sheetFull() ? ' full' : ''}" data-action="sheet-size" aria-label="${sheetFull() ? 'Make smaller' : 'Show more'}">${ICONS.chev}</button>`;
+// Top right, inside the grabber's own row (no space of its own): one small arrow takes the panel all the way up, the
+// same arrow brings it back (Marcus, 28 Nov: the Full log pill wasted the top).
+const sheetAtTop = () => typeof view.sheetH === 'number' && view.sheetH >= window.innerHeight - 4;
+const topButton = () => `<button class="sheetTop${sheetAtTop() ? ' up' : ''}" data-action="sheet-top" aria-label="${sheetAtTop() ? 'Make smaller' : 'Open all the way'}">${ICONS.chev}</button>`;
+const renderSheet = () => `<div class="sheet${quickShown() ? ' quickMode' : ''}${nameQuery() || view.renaming ? ' nameMode' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
+  <button class="grabber" data-action="sheet-toggle" aria-label="${sheetPeek() ? 'Show more' : 'Show less'}"></button>
+  ${topButton()}
+  <div class="sheetBody scroll" data-mode="${nameQuery() ? `q:${esc(nameQuery())}` : quickShown() ? 'quick' : 'chat'}">${sheetBody()}</div>
+</div>`;
+
+const openChat = () => {
+  if (!view.composer) view.trayEnter = true;
+  // Every fresh open shows both again: the log and Quick add.
+  if (!view.composer) view.quickHidden = false;
+  if (!view.composer) SHEET_SMALL = 360;
+  if (!view.composer) view.addedNow = new Set();
+  view.composer = true;
+  if (!view.composerDate) view.composerDate = todayIso();
+};
+
+// After sending, the conversation opens small right above the box: the note at once, then the reply sliding in,
+// newest at the bottom; scroll up for older ones. A tap outside closes it as usual.
+const showChat = () => {
+  openChat();
+  view.showQuick = false;
+  view.quickHidden = true;
+  if (typeof view.sheetH !== 'number' || view.sheetH <= SHEET_PEEK + 4) view.sheetH = SHEET_SMALL;
+};
+// The chat sits at the bottom of the panel (newest last). With Quick add, the latest messages sit in a short strip
+// above it (newest showing, scroll it for older) and Quick add stays in full view under it.
+// Where the panel rests when it opens: the chat at its newest message; with Quick add, the "Your log" line just under
+// the middle, so the latest messages show above it and Quick add's first rows below.
+// Quick add always keeps its heading and about two rows in view (150 px), however short the panel is; the log gets the rest.
+// With Quick add: the first three picks (Import and your top two lifts) sit fully in view at the bottom, and the
+// chat gets what's above them, never less than CHAT_PEEK; a panel too short for both grows (up to the room there is).
+const CHAT_PEEK = 64;
+// Layout positions (offsets), so it also holds when the phone is turned and the app is drawn rotated.
+const offsetY = (element) => {
+  let y = 0;
+  for (let node = element; node; node = node.offsetParent) y += node.offsetTop;
+  return y;
+};
+const inBody = (body, element, edge) => offsetY(element) - offsetY(body) + (edge === 'bottom' ? element.offsetHeight : 0);
+const quickEnd = (body) => {
+  const picks = body.querySelectorAll('.quickAdd .picks .pick');
+  return picks.length ? inBody(body, picks[Math.min(2, picks.length - 1)], 'bottom') + 10 : 0;
+};
+const restingScroll = (body) => {
+  // Renaming opens on the lifts closest to the old name, at the top of the list.
+  if (view.renaming) return 0;
+  const hint = body.querySelector('.logHint');
+  // Quick add with no log yet opens at its top, so Import and the first lifts show.
+  if (!hint) return body.querySelector('.quickAdd') ? 0 : body.scrollHeight;
+  const end = quickEnd(body);
+  if (!end) return Math.max(0, hint.offsetTop - body.offsetTop - Math.round(Math.max(body.clientHeight * 0.35, body.clientHeight - 150)));
+  // Quick add gets the panel: only a peek of your log (its last line) sits above it; scroll up for the rest
+  // (Marcus, 23 Nov: like StrengthLog's add exercise, the lifts are what you see).
+  return Math.max(0, Math.min(body.scrollHeight - body.clientHeight, Math.round(inBody(body, hint, 'top') - CHAT_PEEK)));
+};
+const fitQuick = (body) => {
+  const hint = body.querySelector('.logHint');
+  const sheet = body.closest('.sheet');
+  const end = quickEnd(body);
+  if (!hint || !sheet || !end || !sheetSmall()) return;
+  const short = end - (inBody(body, hint, 'top') - CHAT_PEEK) - body.clientHeight;
+  if (short <= 2) return;
+  const room = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-room')) || window.innerHeight;
+  const height = Math.round(Math.min(room, sheet.offsetHeight + short));
+  if (height <= sheet.offsetHeight + 2) return;
+  SHEET_SMALL = height;
+  view.sheetH = height;
+  sheet.style.height = `${height}px`;
+};
+const scrollChat = (again = true) => {
+  const body = document.querySelector('.sheetBody');
+  if (!body) return;
+  fitQuick(body);
+  body.scrollTop = restingScroll(body);
+  body.dataset.rest = String(body.scrollTop);
+  // The panel's content settles a moment after it opens (fonts, wrapping): settle again then, unless you've scrolled it.
+  if (again) for (const wait of [350, 900]) setTimeout(() => {
+    const now = document.querySelector('.dock .sheetBody');
+    if (now && view.composer && now.dataset.rest && Math.abs(now.scrollTop - Number(now.dataset.rest)) < 4) scrollChat(false);
+  }, wait);
+};
+// The iPhone keyboard shrinks the panel after it opened; settle it again unless you've scrolled it yourself.
+const resettle = () => {
+  const body = document.querySelector('.dock .sheetBody');
+  if (body && view.composer && body.dataset.rest && Math.abs(body.scrollTop - Number(body.dataset.rest)) < 4) scrollChat();
+};
+
+const animateChat = (opening) => {
+  const dock = document.querySelector('.dock');
+  const sheet = dock?.querySelector('.sheet');
+  if (!sheet || reducedMotion.matches) return Promise.resolve();
+  const hidden = `inset(${sheet.offsetHeight + 8}px 0px 0px 0px round 20px 20px 0px 0px)`;
+  const shown = 'inset(0px 0px 0px 0px round 20px 20px 0px 0px)';
+  const timing = opening ? { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' } : { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' };
+  document.querySelector('.chatScrim')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: timing.duration, direction: opening ? 'normal' : 'reverse', fill: 'forwards' });
+  sheet.querySelector('.sheetBody').animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { ...timing, direction: opening ? 'normal' : 'reverse' });
+  return dock.animate(opening ? [{ clipPath: hidden }, { clipPath: shown }] : [{ clipPath: shown }, { clipPath: hidden }], timing).finished.catch(() => null);
+};
+
+const promptButtons = () => {
+  if (view.listening) return `<div class="promptButtons"><button class="roundBtn stopBtn" data-action="stop-mic" aria-label="Stop listening">${ICONS.stop}</button><button class="roundBtn send" data-action="send" aria-label="Log it">${ICONS.up}</button></div>`;
+  const hasText = view.draft.trim().length > 0 || Boolean(view.voiceBlob) || Boolean(view.files?.length);
+  return `<div class="promptButtons">${hasText
+    ? `<button class="roundBtn soft" data-action="mic" aria-label="Speak">${ICONS.mic}</button><button class="roundBtn send" data-action="send" aria-label="Log it">${ICONS.up}</button>`
+    : `<button class="roundBtn send" data-action="mic" aria-label="Speak">${ICONS.mic}</button>`}</div>`;
+};
+
+const fileChips = () => (view.files || []).map((file, index) => `<div class="contextChip fileChip"><span class="contextKind">${ICONS.clip}</span><span class="contextLabel">${esc(file.name)}</span><button class="contextX" data-action="unfile" data-index="${index}" aria-label="Remove ${esc(file.name)}">${ICONS.close}</button></div>`).join('');
+const contextChip = () => {
+  const chips = fileChips() + otherChip();
+  return chips ? `<div class="promptChips">${chips}</div>` : '';
+};
+const otherChip = () => {
+  const [kind, label, action, aria] = view.renaming ? ['Renaming', `${view.renaming.name} · ${dayLabel(view.renaming.date)}`, 'clear-rename', 'Stop renaming']
+    : view.replyTo ? ['Replying to', view.replyTo.title, 'clear-reply', 'Stop replying']
+    : view.fixing ? ['Fixing', 'an earlier message', 'clear-edit', 'Stop fixing']
+    : view.editContext ? ['Editing', `${view.editContext.label || view.editContext.names.join(', ') || 'Workout'} · ${dayLabel(view.editContext.date)}`, 'clear-edit', 'Stop editing']
+    : view.composerDate && view.composerDate !== todayIso() ? ['Adding to', dayLabel(view.composerDate), 'clear-day', 'Add to today instead'] : [];
+  return kind ? `<div class="contextChip"><span class="contextKind">${kind}</span><span class="contextLabel">${esc(label)}</span><button class="contextX" data-action="${action}" aria-label="${aria}">${ICONS.close}</button></div>` : '';
+};
+
+// Admin and Feedback show everything on the page itself, so the box never opens a panel over them.
+const showSheet = () => view.composer && ((view.route !== 'admin' && view.route !== 'feedback') || Boolean(view.showQuick));
+
+// /admin typed in any box turns clay (the box can't colour part of its own text, so a copy sits behind it) and is suggested while you type "/".
+// Slash commands in the box turn red: /admin (Marcus only) sends the rest to Claude to build; /feedback (anyone)
+// sends the rest as feedback to Marcus. Typing "/" or the start of one offers it.
+const SLASHES = [['/admin', 'Send this to Exodia', true], ['/note', 'Add a note to a session', false], ['/feedback', 'Send this as feedback', false], ['/help', 'How Exodia works', false]];
+const slashCommand = () => SLASHES.find(([cmd, , admin]) => (!admin || view.isAdmin) && new RegExp(`^\\${cmd}(\\s|$)`, 'i').test(view.draft))?.[0] || '';
+const slashOn = () => Boolean(slashCommand());
+// "/" lists every command; "/h" narrows it; the bare word ("help", "feedback") offers its command too, Tab takes it.
+const slashOffer = () => {
+  const typed = view.draft.trim().toLowerCase();
+  const allowed = SLASHES.filter(([cmd, , admin]) => !admin || view.isAdmin);
+  if (/^\/[a-z]*$/.test(view.draft.toLowerCase())) return allowed.filter(([cmd]) => cmd.startsWith(view.draft.toLowerCase()));
+  return /^[a-z]{4,}$/.test(typed) ? allowed.filter(([cmd]) => cmd.slice(1).startsWith(typed)) : [];
+};
+const slashSuggest = () => slashOffer().length > 0;
+const slashListHtml = () => slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
+const slashHtml = () => {
+  const cmd = slashCommand();
+  return cmd ? `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b` : '';
+};
+const paintSlash = () => {
+  const prompt = document.querySelector('.prompt');
+  if (!prompt) return;
+  prompt.classList.toggle('slashOn', slashOn());
+  const mirror = prompt.querySelector('.promptMirror');
+  if (mirror) {
+    mirror.innerHTML = slashHtml();
+    mirror.scrollTop = document.getElementById('draft')?.scrollTop || 0;
+  }
+  const list = document.querySelector('.slashList');
+  if (list) {
+    const html = slashListHtml();
+    if (list.innerHTML !== html) list.innerHTML = html;
+    list.hidden = !html;
+  }
+};
+// Over the Admin box: how your latest request is going (sending, failed with Try again, building, live) for 10
+// minutes, so a request never seems to vanish; otherwise what the box does.
+const adminDockLine = () => {
+  const run = (state.claudeRuns || [])[0];
+  if (run?.status === 'sending') return writingLine('Sending to Exodia builder');
+  if (buildingNow()) return writingLine('Exodia is building');
+  if (run && Date.now() - (run.doneAt || run.at) < 10 * 60000) return runStatus(run);
+  return 'Exodia builds whatever you write or say here';
+};
+const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">
+  ${showSheet() ? renderSheet() : ''}
+  ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
+  ${view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm import"><p>${esc(importConfirmText())}</p>${view.importConfirm.unclear ? `<p class="confirmNote">${esc(view.importConfirm.unclear)}</p>` : ''}<div class="confirmRow"><button class="textBtn" data-action="import-no">Cancel</button><button class="confirmYes" data-action="import-yes">Add it</button></div></div>` : ''}
+  ${view.variantAsk?.length && !view.confirm && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Variant"><p>You said <b>${esc(view.variantAsk[0].variant)}</b>. Add it as its own variant, or log it as ${esc(view.variantAsk[0].name)}?</p><div class="confirmRow pair"><button class="confirmNo" data-action="variant-no">Log as ${esc(view.variantAsk[0].name)}</button><button class="confirmYes" data-action="variant-yes">Add variant</button></div></div>` : ''}
+  ${view.askGuess && askedOpen() && !view.confirm ? `<div class="confirm askGuess" role="alertdialog" aria-label="Did you mean"><p>Did you mean <b>${esc(view.askGuess)}</b>?</p><div class="confirmRow"><button class="textBtn" data-action="guess-no">No, I'll fill it in</button><button class="confirmYes" data-action="guess-yes">Yes, log it</button></div></div>` : ''}
+  ${view.confirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm removal"><p>Remove ${esc(view.confirm.text)}?</p><div class="confirmRow"><button class="textBtn" data-action="confirm-no">Cancel</button><button class="confirmYes" data-action="confirm-yes">Yes, remove</button></div></div>` : ''}
+  ${view.status ? `<p class="dockStatus${askedOpen() && view.status === view.asked.question ? ' asking' : ''}" role="status">${esc(view.status)}</p>` : ''}${view.route === 'admin' && view.isAdmin ? `<p class="dockStatus" role="status">${adminDockLine()}</p>` : ''}
+  <div class="slashList"${slashSuggest() ? '' : ' hidden'}>${slashListHtml()}</div>
+  <div class="prompt${view.promptFlash && Date.now() - view.promptFlash < 2600 ? ' flash' : ''}${slashOn() ? ' slashOn' : ''}${view.draft.trim() ? ' hasText' : ''}${view.listening ? ' listening' : ''}${contextChip() ? ' hasChip' : ''}" style="--flashAt:-${view.promptFlash ? Math.min(2600, Date.now() - view.promptFlash) : 0}ms">
+    ${contextChip()}
+    <label for="draft" class="sr">Type or say what you did</label>
+    <div class="promptMirror" aria-hidden="true">${slashHtml()}</div>
+    <textarea id="draft" class="promptInput" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false">${esc(view.draft)}</textarea>
+    ${view.listening
+      ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(liveLine())}</span></span>`
+      : view.voiceBlob && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Voice note ready · tap ↑ to log it</span></span>'
+      : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
+      : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(exampleAnswer(view.asked.question))}</span></span>`
+      : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${hintHtml(typewriter.text)}</span>`}
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<span class="modelTag">Exodia <span class="modelVersion">1.0</span></span>`}${promptButtons()}</div>
+  </div>
+</div>`;
+
+const fitDraft = (draft) => {
+  // Empty: its natural one-line height, no measuring (measuring forces the whole page to lay out before it's drawn).
+  if (!draft.value) { draft.style.height = ''; draft.classList.remove('overflowing'); return; }
+  draft.style.height = 'auto';
+  draft.style.height = `${draft.scrollHeight}px`;
+  // Taller than the box allows: the text scrolls inside, with a soft fade at the edge instead of a hard cut.
+  draft.classList.toggle('overflowing', draft.scrollHeight > draft.clientHeight + 2);
+};
+
+const syncDock = () => {
+  const dock = document.querySelector('.dock');
+  const prompt = dock?.querySelector('.prompt');
+  if (!prompt) return;
+  prompt.classList.toggle('hasText', view.draft.trim().length > 0);
+  const buttons = prompt.querySelector('.promptButtons'); // the first screen's box has none
+  if (buttons) buttons.outerHTML = promptButtons();
+  const sheet = dock.querySelector('.sheet');
+  if (showSheet() && (!sheet || sheet.classList.contains('leaving'))) {
+    sheet?.remove();
+    document.querySelector('.chatScrim')?.remove();
+    dock.getAnimations().forEach((animation) => animation.cancel());
+    dock.classList.add('open');
+    dock.insertAdjacentHTML('afterbegin', renderSheet());
+    dock.insertAdjacentHTML('beforebegin', '<div class="chatScrim"></div>');
+    tuckCards();
+    scrollChat();
+    animateChat(true);
+  } else if (showSheet()) {
+    sheet.classList.toggle('quickMode', quickShown());
+    sheet.classList.toggle('nameMode', Boolean(nameQuery() || view.renaming));
+    const body = sheet.querySelector('.sheetBody');
+    const mode = nameQuery() ? `q:${nameQuery()}` : quickShown() ? 'quick' : 'chat';
+    if (body.dataset.mode !== mode) {
+      if (mode.startsWith('q:') && sheetPeek()) setSheet(null);
+      body.dataset.mode = mode;
+      body.innerHTML = sheetBody();
+      scrollChat();
+    }
+  } else if (sheet && !sheet.classList.contains('leaving')) {
+    sheet.classList.add('leaving');
+    animateChat(false).then(() => {
+      if (view.composer || !sheet.isConnected) return;
+      sheet.remove();
+      document.querySelector('.chatScrim')?.remove();
+      dock.classList.remove('open');
+      dock.getAnimations().forEach((animation) => animation.cancel());
+      tuckCards();
+    });
+  }
+  tuckCards();
+};
+
+// About one in four is a command, its /word typed in clay like a command you type yourself; never the first.
+const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', 'Squat 140 for 5, 5 and 5 at RPE 8', 'Deadlift 200 x 3 yesterday', '/note felt heavy today, try a wider grip next time', 'Pull-ups 3x8, dips 3x12', 'Paste notes from any app, even years of them', 'Incline dumbbell 32 kg 3x10 last Friday', 'Walked 40 min', '/help for tips and exports', 'Type / to see every command'];
+// The hint is a span over the box, so the /word in it can take the same clay look as .slashCmd.
+const hintHtml = (text) => esc(text).replace(/(^|\s)(\/[a-z]*)/i, '$1<span class="slashCmd">$2</span>');
+// After a few logged days people know what the box does, so the typing examples step aside for one quiet line.
+const QUIET_HINT = 'Log training, paste notes or give feedback';
+const KNOWN_EXAMPLES = [QUIET_HINT, 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', QUIET_HINT, 'Squat 140 for 5, 5 and 5 at RPE 8', '/help for tips and exports', QUIET_HINT, 'Deadlift 200 x 3 yesterday', 'Type / to see every command'];
+const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
+const typewriter = { text: '', index: 0, length: 0, fading: false };
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+setTimeout(() => (window.requestIdleCallback || setTimeout)(preloadHands), 2000); // after the opening, never during it
+
+const tickTypewriter = () => {
+  // People who know the box get the quiet line, held still, with a command typed out in orange between.
+  const examples = view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? KNOWN_EXAMPLES : EXAMPLES;
+  typewriter.index %= examples.length;
+  let delay = 70 + Math.random() * 60;
+  if (reducedMotion.matches) {
+    typewriter.index = (typewriter.index + 1) % examples.length;
+    typewriter.length = examples[typewriter.index].length;
+    delay = 4500;
+  } else if (typewriter.fading) {
+    typewriter.fading = false;
+    typewriter.length = 0;
+    typewriter.index = (typewriter.index + 1) % examples.length;
+    delay = 600;
+  } else if (examples[typewriter.index] === QUIET_HINT && typewriter.length < QUIET_HINT.length) {
+    typewriter.length = QUIET_HINT.length;
+    delay = 9000;
+  } else if (typewriter.length < examples[typewriter.index].length) {
+    typewriter.length += 1;
+    if (typewriter.length === examples[typewriter.index].length) delay = 3400;
+  } else {
+    typewriter.fading = true;
+    delay = 800;
+  }
+  typewriter.text = examples[typewriter.index].slice(0, typewriter.length);
+  const hint = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live)');
+  if (hint) {
+    hint.classList.toggle('fading', typewriter.fading);
+    hint.innerHTML = hintHtml(typewriter.text);
+  }
+  setTimeout(tickTypewriter, delay);
+};
+
+const setVar = (name, value) => {
+  if (document.documentElement.style.getPropertyValue(name) !== value) document.documentElement.style.setProperty(name, value);
+};
+
+// iOS web apps can't lock rotation, so in phone landscape the whole UI turns back to portrait.
+// Only the phone itself being sideways counts: an open keyboard also makes the window wider than tall,
+// and turning the app then put the box under the keyboard and moved every tap.
+const turnQuery = window.matchMedia('(orientation: landscape) and (pointer: coarse) and (max-height: 520px)');
+const coarseQuery = window.matchMedia('(pointer: coarse)');
+let turn = 0;
+const phoneSideways = () => {
+  if (!coarseQuery.matches || Math.min(screen.width, screen.height) > 520) return false;
+  const angle = screen.orientation?.angle ?? window.orientation;
+  if (typeof angle === 'number') return angle % 180 !== 0;
+  return screen.width > screen.height;
+};
+const turnUi = () => {
+  const angle = screen.orientation?.angle ?? window.orientation ?? 0;
+  turn = phoneSideways() ? (angle === 90 ? -90 : 90) : 0;
+  const root = document.documentElement;
+  root.classList.toggle('turned', Boolean(turn));
+  root.dataset.turn = turn;
+  setVar('--vw', `${window.innerWidth}px`);
+  setVar('--vh', `${window.innerHeight}px`);
+};
+const scroller = () => (turn ? document.getElementById('app') : document.scrollingElement);
+const scrollPage = (top) => scroller().scrollTo(0, top);
+const uiPoint = (event) => turn === -90 ? { x: -event.clientY, y: event.clientX } : turn === 90 ? { x: event.clientY, y: -event.clientX } : { x: event.clientX, y: event.clientY };
+const uiBox = (el) => {
+  const box = el.getBoundingClientRect();
+  if (turn === -90) return { top: box.left, bottom: box.right, height: box.width };
+  if (turn === 90) return { top: window.innerWidth - box.right, bottom: window.innerWidth - box.left, height: box.width };
+  return box;
+};
+turnUi();
+turnQuery.addEventListener('change', turnUi);
+screen.orientation?.addEventListener('change', turnUi);
+window.addEventListener('orientationchange', turnUi);
+window.addEventListener('resize', () => { turnUi(); fitNames(); placeTopRight(); });
+
+const SHORTER = [[/\bExtensions?\b/, 'Ext.'], [/\b(Single|One)[ -]Arm\b/i, '1-Arm'], [/\bDumbbell\b/, 'DB'], [/\bBarbell\b/, 'BB'], [/\bOverhead\b/, 'OH'], [/\bMachine\b/, 'Mach.'], [/\bIncline\b/, 'Inc.'], [/\bDecline\b/, 'Dec.'], [/\bAbduction\b/, 'Abd.'], [/\bAdduction\b/, 'Add.'], [/\bRomanian Deadlift\b/, 'RDL']];
+// All names are written first and measured together, one shortening step at a time for all of them, so a page with
+// a hundred names costs a few layouts instead of one per name (it was most of the opening time on Home).
+const fitNames = () => {
+  let todo = [];
+  for (const el of document.querySelectorAll('.dayLift, .exName, .liftName')) {
+    if (el.childElementCount) continue;
+    if (!el.dataset.full) el.dataset.full = el.textContent;
+    if (el.textContent !== el.dataset.full) el.textContent = el.dataset.full;
+    todo.push({ el, name: el.dataset.full, step: 0 });
+  }
+  while (todo.length) {
+    todo = todo.filter((one) => one.el.scrollWidth > one.el.clientWidth + 1);
+    for (const one of todo) {
+      while (one.step < SHORTER.length && !SHORTER[one.step][0].test(one.name)) one.step++;
+      if (one.step >= SHORTER.length) { one.done = true; continue; }
+      one.name = one.name.replace(...SHORTER[one.step++]);
+      one.el.textContent = one.name;
+      one.el.title = one.el.dataset.full;
+    }
+    todo = todo.filter((one) => !one.done);
+  }
+};
+
+// Top right, right to left: the Trends/Home icon, then the red pill, then the dev button, each tight against the
+// next one, measured from where the icon really is (the bar is centred on wider windows, so fixed offsets drifted).
+const placeTopRight = () => {
+  const pill = document.querySelector('.leftPill');
+  const devs = [...document.querySelectorAll('.devBtn')].filter((button) => !button.closest('.side'));
+  let edge;
+  // Computer: the dot sits in the sidebar beside the name (styles.css), nothing to line up.
+  if (desktopQuery.matches) {
+    if (pill) pill.style.right = '';
+    return;
+  } else {
+    const icon = document.querySelector('.topbarInner > .bellBtn') || document.querySelector('.topbarInner > .iconBtn:last-child');
+    if (!icon) return;
+    if (turn) return;
+    edge = icon.getBoundingClientRect().left;
+  }
+  if (pill) {
+    const width = pill.getBoundingClientRect().width;
+    pill.style.right = `${Math.round(window.innerWidth - edge + (desktopQuery.matches ? 0 : 2))}px`;
+    edge -= width + (desktopQuery.matches ? 0 : 2);
+  }
+  for (const dev of devs) {
+    const inBar = getComputedStyle(dev).position === 'absolute' && dev.offsetParent;
+    const right = inBar ? dev.offsetParent.getBoundingClientRect().right : window.innerWidth;
+    dev.style.left = 'auto';
+    dev.style.right = `${Math.round(right - edge + 2)}px`;
+  }
+};
+// Phone: the back figure shifts a few pixels so its head sits right under the Exodia logo in the header as you scroll,
+// a hint that the head can become Exodia.
+// Measured on the drawn page, not worked out from sizes, so it holds in Safari and Chrome alike and after the header's
+// font has loaded: the shift needed is the logo's centre minus where the head is now, plus the shift it already has.
+const alignBackHead = () => {
+  const back = document.querySelectorAll('.page .bodyFig')[1];
+  const logo = document.querySelector('.brand .logo') || document.querySelector('.logo');
+  if (!back) return;
+  if (desktopQuery.matches || !logo) {
+    back.style.transform = '';
+    return;
+  }
+  const head = back.querySelector('[data-head]')?.getBoundingClientRect();
+  const mark = logo.getBoundingClientRect();
+  if (!head?.width || !mark.width) return;
+  const now = Number(back.dataset.shift) || 0;
+  const shift = now + (mark.x + mark.width / 2) - (head.x + head.width / 2);
+  if (Math.abs(shift) > 24 || Math.abs(shift - now) < 0.1) return;
+  back.dataset.shift = shift.toFixed(2);
+  back.style.transform = `translateX(${shift.toFixed(2)}px)`;
+};
+// The strength web: its outer ring's centre goes to the screen's centre (phone), measured the same way.
+const centreWeb = () => {
+  const web = document.querySelector('.page svg.web');
+  const ring = web?.querySelector('.webRing.tierElite');
+  if (!web || !ring) return;
+  if (desktopQuery.matches) {
+    web.style.transform = '';
+    return;
+  }
+  const box = ring.getBoundingClientRect();
+  if (!box.width) return;
+  const now = Number(web.dataset.shift) || 0;
+  const shift = now + window.innerWidth / 2 - (box.x + box.width / 2);
+  if (Math.abs(shift) > 40 || Math.abs(shift - now) < 0.1) return;
+  web.dataset.shift = shift.toFixed(2);
+  web.style.transform = `translateX(${shift.toFixed(2)}px)`;
+};
+let alignFrame = 0;
+const alignSoon = () => {
+  if (alignFrame) return;
+  alignFrame = requestAnimationFrame(() => {
+    alignFrame = 0;
+    alignBackHead();
+    centreWeb();
+  });
+};
+window.addEventListener('scroll', alignSoon, { passive: true });
+document.getElementById('app')?.addEventListener('scroll', alignSoon, { passive: true });
+// The figure moves a little once the text font has loaded; line it up again then.
+document.fonts?.ready.then(alignSoon);
+document.fonts?.addEventListener?.('loadingdone', alignSoon);
+const tuckCards = () => {
+  placeTopRight();
+  alignBackHead();
+  centreWeb();
+  const dock = document.querySelector('.dock');
+  if (!dock) return;
+  const sheet = dock.querySelector('.sheet');
+  const box = dock.offsetHeight - (sheet ? sheet.offsetHeight + 8 : 0);
+  setVar('--dock-h', `${box}px`);
+  const tall = turn ? window.innerWidth : window.visualViewport?.height || window.innerHeight;
+  // Never taller than the room under the top bar: on a small phone with the keyboard up, Import from a file stays in sight.
+  const room = tall - box - 64;
+  setVar('--sheet-room', `${Math.max(60, Math.round(room))}px`);
+  setVar('--sheet-h', `${Math.round(Math.max(Math.min(180, room), Math.min(720, tall - box - (desktopQuery.matches ? 64 : quickShown() ? 80 : Math.max(120, tall * 0.24)))))}px`);
+  const line = uiBox(dock).bottom - box;
+  // The Exodia card is never tucked: measured at a bad moment (keyboard opening, a turn, a redraw mid-scroll) it was
+  // marked as under the box and stayed invisible at the top of Home.
+  for (const card of document.querySelectorAll('.page .card:not(.exodiaCard)')) {
+    const box = uiBox(card);
+    const shown = line - box.top;
+    card.classList.toggle('tucked', box.height <= 140 && shown < box.height);
+  }
+};
+document.addEventListener('scroll', () => requestAnimationFrame(tuckCards), { passive: true, capture: true });
+window.addEventListener('resize', tuckCards);
+// iPhone: the keyboard covers the page instead of shrinking it, so the box is lifted by exactly the part the keyboard
+// hides (--kb). Android shrinks the page itself, so --kb stays 0 there.
+const fitKeyboard = () => {
+  const viewport = window.visualViewport;
+  if (!viewport || turn) return;
+  const hidden = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+  setVar('--kb', `${hidden}px`);
+  document.documentElement.classList.toggle('keyboard', hidden > 80);
+};
+for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, () => requestAnimationFrame(() => {
+  fitKeyboard();
+  tuckCards();
+  resettle();
+}));
+document.addEventListener('focusout', () => setTimeout(fitKeyboard, 60));
+// The box must always be there. It has gone missing now and then (left lifted by a keyboard that's gone, left clipped
+// by a closing animation, or not drawn after a page change), so it's checked often and put right: missing → drawn,
+// lifted with no keyboard open → back down, clipped with nothing animating → clip cleared.
+const ensureDock = () => {
+  if (onboarding() || view.splitAsk || view.linkOffer || (view.route === 'friend' && featureOn('friends'))) return;
+  const dock = document.querySelector('.dock');
+  if (!dock) {
+    render();
+    return;
+  }
+  const typing = document.activeElement?.matches?.('input, textarea, [contenteditable]');
+  const lifted = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb')) || 0;
+  if (!typing && lifted > 0) {
+    setVar('--kb', '0px');
+    document.documentElement.classList.remove('keyboard');
+  }
+  if (!dock.getAnimations().some((animation) => animation.playState === 'running')) {
+    if (getComputedStyle(dock).clipPath !== 'none') dock.getAnimations().forEach((animation) => animation.cancel());
+    dock.style.clipPath = '';
+    // iOS can leave the visible screen shifted after the keyboard closes; the box is then drawn below what you see
+    // while still inside the window, so measure against what is visible and settle the shift.
+    const vv = window.visualViewport;
+    if (!typing && vv && vv.offsetTop > 1) window.scrollTo(window.scrollX, window.scrollY);
+    const floor = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const box = dock.getBoundingClientRect();
+    if (box.height < 20 || box.top > Math.min(window.innerHeight, floor) - 20 || box.bottom < 40) {
+      setVar('--kb', '0px');
+      render();
+    }
+  }
+};
+setInterval(() => { if (document.visibilityState === 'visible') ensureDock(); }, 1500);
+for (const type of ['pageshow', 'hashchange', 'orientationchange', 'focusout']) window.addEventListener(type, () => setTimeout(ensureDock, 350));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(ensureDock, 350); });
+
+const onboarding = () => view.route === 'home' && (Boolean(view.onboard?.busy || view.onboard?.status) || (!state.name && !state.started && state.sessions.length === 0));
+
+const ONBOARD_EXAMPLES = [
+  'Mon 28 Oct\nBench 100 × 5, 5, 5\nIncline dumbbell 30s for 10',
+  'Date,Exercise,Weight,Reps\n2026-10-28,Squat,140,5\n2026-10-28,Squat,140,5',
+  'Last week I deadlifted 220 for 3,\nbench was 100 for 5 paused,\nand I ran 25 minutes on Friday',
+  'Leg day 24/10\nHack squat 200×8, 200×8, 200×6\nLeg extension 70×12, 70×12'
+];
+const onboardExample = { index: 0, fading: false };
+
