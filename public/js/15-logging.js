@@ -436,11 +436,15 @@ const showResult = (did, touched, before = null) => {
   const detail = resultDetail(touched);
   const named = touched.filter((item) => item.name);
   const edit = named.length ? { date: named[0].date, names: [...new Set(named.filter((item) => item.date === named[0].date).map((item) => item.name))] } : null;
+  // No banner (Marcus, 28 Nov): Undo sits next to what was added, on its day, and takes back the whole note (every
+  // set, or the whole day if the day was new). A new best still gets its banner.
   if (view.toast?.name && ['max', 'rep'].includes(view.toast.kind)) Object.assign(view.toast, { detail, edit });
-  else view.toast = { kind: 'result', title: did[0], text: did.length > 1 ? `and ${did.length - 1} more` : navigator.onLine === false ? 'Saved on this phone · syncs when you’re online' : 'Synced to all your devices', detail, edit, undo: before, open: false };
-  if (before && view.toast) view.toast.undo = before;
-  clearTimeout(view.toastTimer);
-  view.toastTimer = setTimeout(clearToast, 12000);
+  else { view.toast = null; clearTimeout(view.toastTimer); }
+  if (before && edit) {
+    view.justAdded = { date: edit.date, name: edit.names[0], at: Date.now() };
+    const step = undoSteps.at(-1);
+    if (step && !step.title) step.title = did[0]; // its own step, so a quick edit after it isn't undone with it
+  }
 };
 
 const note = (title, text) => {
@@ -728,7 +732,7 @@ const land = (result, date) => {
   const existing = sessionFor(date);
   const isNew = !existing || (existing.exercises.length === 0 && !existing.cardio);
   const names = addEntries(result, date);
-  view.fresh = { date, isNew, names };
+  view.fresh = { date, isNew, names, at: Date.now() };
   view.scrollTarget = date;
   view.focusLanded = '.exercise.glow';
   setTimeout(() => {

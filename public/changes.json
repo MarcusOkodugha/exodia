@@ -1,4 +1,9 @@
 {
+  "569": [
+    "No banner after logging: Undo sits next to what was added and takes back the whole note, or the whole day if it was new",
+    "The landing bounce and glow play once, never again on a redraw; a new day bounces as one card",
+    "Typed notes with commas (\"bench 100x5, 105x3\") land instantly too"
+  ],
   "568": [
     "Phone: + opens Quick add up to half the screen, the page stays bright behind the panel",
     "The box sits lower and the panel's first words sit right under its handle",

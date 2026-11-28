@@ -62,8 +62,8 @@ const renderExercise = (session, exercise, exerciseIndex) => {
       <button class="rowX" data-action="delete-set" ${where} aria-label="Delete ${label}">×</button>
     </div></div>`;
   }).join('');
-  const landing = view.fresh && view.fresh.date === session.date && view.fresh.names.has(exercise.name);
-  return `<div class="exercise${landing ? ' landing' : ''}${glowing(session.date, exercise.name) ? ' glow' : ''}">
+  const landing = view.fresh && view.fresh.date === session.date && view.fresh.names.has(exercise.name) && !view.fresh.isNew; // a new day bounces as one card, not the card and its lift
+  return `<div class="exercise${landing ? ' landing' : ''}${glowing(session.date, exercise.name) ? ' glow' : ''}"${animSince()}>
     <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<button class="exName exNameEdit" data-action="rename-lift" data-date="${session.date}" data-name="${esc(exercise.name)}" aria-label="Rename ${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span></button>` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${!editing && justAddedHere(session.date, exercise.name) ? '<button class="addedUndo" data-action="added-undo">Undo</button>' : ''}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
     ${rows}
     ${editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}">Add set</button>` : ''}
@@ -254,8 +254,13 @@ const inFlight = () => [...view.pending, ...laterJobs().map((job) => ({ date: jo
 
 const accessoriesOf = (session) => session.accessories ?? (session.exercises.length ? 30 : 0);
 
+// A redraw builds the day again, which started its land bounce and glow over: each one carries how far along it is,
+// so it plays once, however many redraws happen (Marcus, 28 Nov: the bounce played twice).
+const animSince = () => { const now = Date.now(), ago = (at) => (at ? Math.min(9999, now - at) : 0);
+  return ` style="--landSince:-${ago(view.fresh?.at)}ms;--glowSince:-${ago(view.glowAt)}ms"`; };
 const glowFor = (items) => {
   view.glow = new Map();
+  view.glowAt = Date.now();
   for (const { date, name } of items) {
     if (!view.glow.has(date)) view.glow.set(date, new Set());
     view.glow.get(date).add(name || '*');
@@ -375,7 +380,7 @@ const renderSession = (session) => {
   if (editing && view.editStart?.date !== session.date) view.editStart = { date: session.date, json: JSON.stringify(session) };
   if (!editing && view.editStart?.date === session.date) view.editStart = null;
   const changed = editing && view.editStart.json !== JSON.stringify(session);
-  return `<section class="card session${open ? ' open' : ''}${editing ? ' editing' : ''}${landing ? ' landing' : ''}${view.opening === session.date ? ' opening' : ''}${!open && glowing(session.date) ? ' glow' : ''}" id="session-${session.date}">
+  return `<section class="card session${open ? ' open' : ''}${editing ? ' editing' : ''}${landing ? ' landing' : ''}${view.opening === session.date ? ' opening' : ''}${!open && glowing(session.date) ? ' glow' : ''}" id="session-${session.date}"${animSince()}>
     <div class="headRow">
       ${editing ? `<div class="head">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>

@@ -2345,3 +2345,8 @@ body:has(.desk) .verCorner { display: none; }
    sheet over the page (no line). */
 .dock:has(.sheet:not(.peek)) { border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgb(20 20 19 / 0.1); }
 .desk .dock:has(.sheet:not(.peek)) { box-shadow: none; border-radius: 0; }
+
+/* The land bounce and the glow keep their place across redraws (03-days animSince): they play once. */
+.landing, .exercise.landing { animation-delay: var(--landSince, 0ms); }
+.exercise.glow::after, .session.glow::after { animation-delay: var(--glowSince, 0ms); }
+.glow .pill, .glow .e1rm, .glow .setPct, .glow .exName, .glow .dayLift, .glow .dayKg, .glow .dayReps, .glow .dayX { animation-delay: var(--glowSince, 0ms); }

@@ -1222,6 +1222,9 @@ document.addEventListener('click', (event) => {
   } else if (action === 'added-undo') {
     view.justAdded = null;
     undoStep();
+    // The lift goes away where you tapped; no banner to say so.
+    view.toast = null;
+    clearTimeout(view.toastTimer);
   } else if (action === 'pick-cardio') {
     const day = view.composerDate || todayIso();
     changeWithUndo(`Added movement 30 min to ${dayLabel(day)}`, () => addEntries({ exercises: [], cardioMinutes: 30 }, day), 'Add cardio');

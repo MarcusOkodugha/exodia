@@ -197,7 +197,7 @@ const send = async () => {
     render();
     return;
   }
-  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(text) && !EDIT_WORDS.test(text) && !/rpe|@/i.test(text) ? parseLocally(text) || parseLocally(devLines(text)) : null;
+  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(text) && !EDIT_WORDS.test(text) && !/rpe|@/i.test(text) ? parseLocally(text) || parseLocally(devLines(text)) || parseLocally(spokenAsTyped(text)) || parseLocally(devLines(spokenAsTyped(text))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
   // On the Mac without the server: simple lines still log on the computer; anything else says so instead of waiting.
   if (!local && LOCAL_DEV && !(await apiReachable())) {
     local = voice ? null : parseLocally(devLines(text));
