@@ -132,7 +132,20 @@ const parseIso = (iso) => {
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(year, month - 1, day);
 };
+// Day-by-day walks (Exodia's 10-day window, calendars) ask for the next day thousands of times on open: remembered.
+const nextDayCache = new Map();
 const addDays = (iso, days) => {
+  if (days === 1) {
+    let next = nextDayCache.get(iso);
+    if (next === undefined) {
+      const date = parseIso(iso);
+      date.setDate(date.getDate() + 1);
+      next = isoDate(date);
+      if (nextDayCache.size > 20000) nextDayCache.clear();
+      nextDayCache.set(iso, next);
+    }
+    return next;
+  }
   const date = parseIso(iso);
   date.setDate(date.getDate() + days);
   return isoDate(date);
@@ -943,10 +956,20 @@ const parseWithAi = async (text, audio, hint = '', saved = null) => {
 };
 
 const announced = new Set();
-const priorSets = (name, date) => remember(`prior|${name}|${date}`, () => state.sessions
-  .filter((session) => session.date < date)
-  .flatMap((session) => session.exercises.filter((exercise) => countsFor(name).includes(exercise.name)).flatMap(validSets))
-  .map((set) => ({ kg: Number(set.kg), reps: Number(set.reps) })));
+// One pass per lift: its days in date order with their valid sets, so "before this day" is a quick cut, not a read of
+// every workout for every PR badge on screen (that was most of the time Home took to open).
+const liftDayIndex = (name) => remember(`liftDayIndex|${name}`, () => {
+  const names = countsFor(name);
+  return state.sessions.map((session) => ({ date: session.date, sets: session.exercises.filter((exercise) => names.includes(exercise.name)).flatMap(validSets) }))
+    .filter((day) => day.sets.length).sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0));
+});
+const liftDaysBefore = (name, date) => {
+  const days = liftDayIndex(name);
+  let low = 0, high = days.length;
+  while (low < high) { const mid = (low + high) >> 1; if (days[mid].date < date) low = mid + 1; else high = mid; }
+  return days.slice(0, low);
+};
+const priorSets = (name, date) => remember(`prior|${name}|${date}`, () => liftDaysBefore(name, date).flatMap((day) => day.sets).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps) })));
 const singleBefore = (name, date, logged = false) => remember(`single|${name}|${date}|${logged}`, () => Math.max(logged ? 0 : Number(state.bests?.[name]) || 0, ...priorSets(name, date).filter((set) => set.reps === 1).map((set) => set.kg)));
 
 const earlierToday = (name, date, set) => {
@@ -954,9 +977,7 @@ const earlierToday = (name, date, set) => {
   return sets.slice(0, Math.max(0, sets.indexOf(set))).filter((other) => !other.warmup);
 };
 
-const earlierDays = (name, date) => remember(`days|${name}|${date}`, () => new Set(state.sessions
-  .filter((session) => session.date < date && session.exercises.some((exercise) => countsFor(name).includes(exercise.name) && validSets(exercise).length))
-  .map((session) => session.date)).size);
+const earlierDays = (name, date) => remember(`days|${name}|${date}`, () => new Set(liftDaysBefore(name, date).map((day) => day.date)).size);
 
 const prKind = (name, date, set) => {
   const kg = Number(set.kg);
@@ -4836,6 +4857,8 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">
 </div>`;
 
 const fitDraft = (draft) => {
+  // Empty: its natural one-line height, no measuring (measuring forces the whole page to lay out before it's drawn).
+  if (!draft.value) { draft.style.height = ''; draft.classList.remove('overflowing'); return; }
   draft.style.height = 'auto';
   draft.style.height = `${draft.scrollHeight}px`;
   // Taller than the box allows: the text scrolls inside, with a soft fade at the edge instead of a hard cut.
@@ -4895,7 +4918,7 @@ const KNOWN_EXAMPLES = [QUIET_HINT, 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
 const typewriter = { text: '', index: 0, length: 0, fading: false };
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-(window.requestIdleCallback || setTimeout)(preloadHands);
+setTimeout(() => (window.requestIdleCallback || setTimeout)(preloadHands), 2000); // after the opening, never during it
 
 const tickTypewriter = () => {
   // People who know the box get the quiet line, held still, with a command typed out in orange between.
@@ -10877,7 +10900,8 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
 // The 3D body takes a moment to build (three.js, the model, then the figure), so it starts as soon as the first
 // screen is up, while the phone is idle, and is ready by the time Trends opens instead of appearing late.
 // It waits until the first screen has settled, so it never competes with the opening itself.
-setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 400)))(() => { if (body3dOn()) loadBody3d(); }, { timeout: 3000 }), 600);
+// A page that shows a figure (Trends, a friend, the computer's right side) still starts it at once, from its slot.
+setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 400)))(() => { if (body3dOn()) loadBody3d(); }, { timeout: 4000 }), 2500);
 noteUpdate();
 pointManifest();
 syncNow();
@@ -11113,9 +11137,12 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV
   navigator.serviceWorker.register('/sw.js').then((registration) => {
     // Also when you leave: a new version then installs (and loads) while Exodia is out of sight, not as you open it.
     document.addEventListener('visibilitychange', () => registration.update().catch(() => {}));
+    // Every minute while it's on screen (a check is one tiny request), so a new version is downloaded and ready
+    // before you next leave the app, and loads that same time instead of the time after.
     setInterval(() => {
-      if (!document.hidden) registration.update();
-    }, 120000);
+      if (!document.hidden) registration.update().catch(() => {});
+    }, 60000);
+    window.addEventListener('pageshow', () => registration.update().catch(() => {}));
   });
   navigator.serviceWorker.addEventListener('message', (event) => {
     const open = typeof event.data?.open === 'string' ? new URL(event.data.open, location.origin) : null;

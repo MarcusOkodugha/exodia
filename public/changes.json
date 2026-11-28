@@ -1,4 +1,9 @@
 {
+  "546": [
+    "Opens faster: Home draws in about 40% less time with a long log",
+    "The 3D body and animation pictures get ready after the opening instead of during it",
+    "New versions are ready sooner and still only load while Exodia is out of sight"
+  ],
   "545": [
     "Tap a lift in Quick add and the panel steps aside: the lift sits in view on its day, ready to type the weight",
     "Undo sits right next to the lift you just added, not in a banner over it"
