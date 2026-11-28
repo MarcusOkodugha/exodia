@@ -1,0 +1,19 @@
+#!/bin/sh
+# Before every push (GitHub Actions is blocked on the account, so nothing checks after a push):
+#   1. syntax of every script
+#   2. the flows that must never break (logging, Quick add, Import, /admin), in Chrome and Safari's engine
+#   3. 17 screens at phone and computer size against the last commit, pixel by pixel
+# Use: sh tools/check.sh            (first run installs Playwright and its browsers into /tmp, about a minute)
+# A refactor must end with "Every screen is the same."; a visual change may only change the screens it meant to.
+set -e
+cd "$(dirname "$0")/.."
+for f in public/js/*.js public/body3d.js public/sw.js src/worker.js; do node --check "$f"; done
+echo "Syntax OK"
+TOOLS=/tmp/exodia-tools
+if [ ! -d "$TOOLS/node_modules/playwright" ]; then
+  npm i --no-save --silent --prefix "$TOOLS" playwright@1.49.0
+  (cd "$TOOLS" && npx playwright install chromium webkit >/dev/null)
+fi
+export NODE_PATH="$TOOLS/node_modules"
+node tools/core-flows.cjs
+node tools/same-screens.cjs HEAD "${1:-/tmp/same-screens}"

@@ -337,7 +337,28 @@ const findExerciseName = (rawName) => {
   }
   const known = new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)));
   for (const name of known) if (name.toLowerCase() === clean) return name;
+  // Written together or apart ("benchpress", "dead lift", "pullups"): compared without spaces and dashes.
+  const squashed = clean.replace(/[\s-]/g, '');
+  for (const entry of LIBRARY) if ([entry.name, ...entry.aliases].some((one) => one.toLowerCase().replace(/[\s-]/g, '') === squashed)) return entry.name;
+  for (const name of known) if (name.toLowerCase().replace(/[\s-]/g, '') === squashed) return name;
+  // Holds by their usual names ("planky", "planka" in Swedish, "l sit").
+  if (/^plank[a-z]*$/.test(squashed)) return 'Plank';
+  if (/^sideplank/.test(squashed)) return 'Side Plank';
+  if (/^lsits?$/.test(squashed)) return 'L-Sit';
+  if (/^planche/.test(squashed)) return 'Planche';
+  if (/^deadhang/.test(squashed)) return 'Dead Hang';
+  if (/^wallsit/.test(squashed)) return 'Wall Sit';
+  if (/^hollow(body)?(hold)?$/.test(squashed)) return 'Hollow Hold';
   return null;
+};
+// A hold's time: "45s", "45 sec", "1 min", "1:30", "1.5 min".
+const HOLD_TIME = /^(\d+(?:[.,]\d+)?|\d+:\d{2})\s*(s|sec|secs|seconds?|min|mins|minutes?|m)?$/;
+const holdFrom = (value) => {
+  const found = String(value).trim().match(HOLD_TIME);
+  if (!found) return 0;
+  if (found[1].includes(':')) return holdSeconds(found[1]);
+  const amount = Number(found[1].replace(',', '.'));
+  return Math.round(/^m/.test(found[2] || '') ? amount * 60 : amount);
 };
 
 const parseChunk = (chunk) => {
@@ -355,13 +376,45 @@ const parseChunk = (chunk) => {
     const name = /^(run|ran|running|löpning)$/.test(word) ? 'Running' : /^(bike|biked|cycling|cykel)$/.test(word) ? 'Cycling' : /^(walk|walked|walking|promenad)$/.test(word) ? 'Walk' : /^(hike|hiked|hiking|vandring)$/.test(word) ? 'Hiking' : /^(swim|swam)$/.test(word) ? 'Swimming' : /^rowing$/.test(word) ? 'Rowing' : '';
     return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}) } : null;
   }
-  const match = text.match(/^([\p{L}][\p{L}\s-]*?)\s+(\d.*)$/u);
+  // Holds: "1min plank", "plank 45s", "3x30s l-sit", "l-sit 3 x 30 sec".
+  const holdBefore = text.match(/^(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?\s*(?:s|sec|secs|seconds?|min|mins|minutes?)|\d+:\d{2})\s+([\p{L}][\p{L}\s-]*)$/u);
+  const holdAfter = text.match(/^([\p{L}][\p{L}\s-]*?)\s+(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?\s*(?:s|sec|secs|seconds?|min|mins|minutes?)|\d+:\d{2})$/u);
+  const hold = holdBefore ? { count: holdBefore[1], time: holdBefore[2], name: holdBefore[3] } : holdAfter ? { name: holdAfter[1], count: holdAfter[2], time: holdAfter[3] } : null;
+  if (hold) {
+    const holdName = findExerciseName(hold.name);
+    const sec = holdFrom(hold.time);
+    const count = Number(hold.count || 1);
+    if (!holdName || !isTimedLift(holdName) || !(sec > 0 && sec <= 3600) || !(count >= 1 && count <= 10)) return null;
+    return { name: holdName, sets: Array.from({ length: count }, () => ({ kg: '0', reps: '1', sec: String(sec) })) };
+  }
+  // "bw" or "bodyweight" before or after the name: no added weight.
+  const bodyweight = /\b(bw|bodyweight)\b/.test(text);
+  const match = text.replace(/\b(bw|bodyweight)\b/g, ' ').replace(/\s+/g, ' ').trim().match(/^([\p{L}][\p{L}\s-]*?)\s+(\d.*)$/u);
   if (!match) return null;
   const name = findExerciseName(match[1]);
   if (!name) return null;
-  const numbers = match[2].replace(/\s+reps?\b/g, ' ').replace(/\s+/g, ' ').trim();
+  if (bodyweight && !shownBodyweight(name)) return null;
+  const raw = match[2].replace(/\s+/g, ' ').trim();
+  // Reps said first: "6 reps 60, 1 set", "10 reps at 40".
+  const repsFirst = raw.match(/^(\d+)\s*reps?\s*(?:x|at|@|with|på)?\s*(\d+(?:[.,]\d+)?)\s*(?:,?\s*(\d+)\s*sets?)?$/);
+  if (repsFirst) {
+    const count = Number(repsFirst[3] || 1);
+    return count >= 1 && count <= 15 && Number(repsFirst[1]) <= 50 ? { name, sets: Array.from({ length: count }, () => ({ kg: repsFirst[2].replace(',', '.'), reps: repsFirst[1] })) } : null;
+  }
+  const numbers = raw.replace(/(\d)\s*reps?\b/g, '$1 ').replace(/\s+/g, ' ').trim();
+  // One number. A bodyweight lift: that many reps ("dips 12"). Anything else: your best single ("bench 110").
+  const single = numbers.match(/^(\d+(?:[.,]\d+)?)$/);
+  if (single) {
+    const value = Number(single[1].replace(',', '.'));
+    if (shownBodyweight(name)) return Number.isInteger(value) && value >= 1 && value <= 100 ? { name, sets: [{ kg: '0', reps: String(value) }] } : null;
+    // Only the big lifts people quote as a max; "leg extension 125" more likely misses its reps, so the AI asks.
+    return BIG_LIFTS.includes(name) && value >= 20 && value <= 500 ? { name, sets: [{ kg: String(value), reps: '1' }] } : null;
+  }
   // Anything that looks off (dozens of sets, reps over 50, a 2 kg squat) goes to the AI instead of being guessed.
   const sane = (sets) => sets.length > 0 && sets.length <= 15 && sets.every((set) => Number(set.reps) > 0 && Number(set.reps) <= 50 && Number(set.kg) >= 0 && Number(set.kg) <= 500) ? { name, sets } : null;
+  // Weight then reps with nothing between: "80 8" (from "overhead press 80 kg 8 reps").
+  const pair = numbers.match(/^(\d+(?:[.,]\d+)?)\s+(\d{1,2})$/);
+  if (pair && Number(pair[1].replace(',', '.')) > Number(pair[2])) return sane([{ kg: pair[1].replace(',', '.'), reps: pair[2] }]);
   // "N sets" means N of the same set: "100 for 5, 3 sets", "3 sets of 5 at 100", "3x5 100".
   const copies = (count, kg, reps) => sane(Array.from({ length: Number(count) }, () => ({ kg: kg.replace(',', '.'), reps })));
   const forSets = numbers.match(/^(\d+(?:[.,]\d+)?)\s*(?:for|x)\s*(\d+)\s*,?\s*(\d+)\s*sets?$/);
@@ -391,9 +444,9 @@ const parseChunk = (chunk) => {
   return null;
 };
 
-// Local development only: "bench 144 1 deadlift 299 1" becomes one line per lift, "144 1" becomes 144x1.
+// "bench 144 1 deadlift 299 1" becomes one line per lift, "144 1" becomes 144x1.
 const devLines = (text) => text
-  .replace(/(\d)\s+(?=(?!(?:for|x|kg|kilos?|reps?|sets?|times)\b)[a-zåäö])/gi, '$1\n')
+  .replace(/(\d)\s+(?=(?!(?:for|x|kg|kilos?|reps?|sets?|times|at|with|and|och|s|sec|secs|seconds?|min|mins|minutes?|bw|bodyweight)\b)[a-zåäö])/gi, '$1\n')
   .replace(/(\d+(?:[.,]\d+)?)\s+(\d{1,2})(?=\s*(?:\n|$))/g, '$1x$2');
 let apiCheck = null;
 const apiReachable = () => (apiCheck ||= fetch('/api/features').then((response) => response.ok && /json/.test(response.headers.get('content-type') || '')).catch(() => false));

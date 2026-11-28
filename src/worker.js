@@ -53,6 +53,7 @@ Weights are kilograms. Return only sets that were actually done.
 "warm up 100 6, 140 4" means warm-up sets; keep them and set warmup true. Never invent warm-up sets: add them only when the user says they warmed up or worked up. If they say they warmed up or worked up plate by plate without exact numbers, add warm-up sets below the first working weight in steps of one 20 kg plate per side (40 kg), starting at 60 kg, with fewer reps as it gets heavier (60x6, 100x4, 140x2, 180x1 style), and copy their usual warm-ups from the recent log if it has any. Reps in reserve N means rpe 10 minus N, never rpe N: "3 in reserve" is rpe 7, "8 reps in reserve" is rpe 2. Accessory work in minutes ("30 minutes of accessories") goes in accessoriesMinutes. For lifts measured in lengths, distance or time (sled drag, sled push, farmer's walk, carries), log kg as the load and reps as the number of lengths or rounds. If part of the note cannot be logged at all, put that part, in the user's words, in unclear, and still log everything else. Unclear holds only the user's own words or a short question to them, never your reasoning. Pullover, pull-over or lat pullover is the exercise Lat Pullover (Dumbbell Pullover when they say dumbbell), never Lat Pulldown; pulldown and pullover are different exercises. A number said with "kg" or "kilos" is always the weight, never reps: "two sets of 12 kg curls" is two sets at kg 12. Never invent a number the user did not say. When the user changes only the weight or only the reps of a logged set ("make the last set 15 kg instead of 17.5"), keep the other numbers of that set exactly as the recent log has them and don't ask about them. If a change or a new set still misses a number you can't find anywhere (like reps), make the change anyway with reps 0, which shows as ? in the app, and put a short question in unclear; never drop the whole change because one number is missing. If the sets or weight are known but the reps are not ("two sets of 12 kg curls", "three sets reps"), still log those sets with reps 0, which means reps unknown, and put a short question in unclear, like "Dumbbell Curl 12 kg: how many reps?". If the weight is unknown, use kg 0 only for bodyweight lifts; otherwise ask in unclear. For pull-ups, chin-ups, dips, push-ups and muscle-ups, kg is only the weight added on top of the body (kg 0 when nothing was added). When the user's bodyweight is given and a set's weight is within 5 kg of it, that set is bodyweight only: kg 0. When a weight is clearly bodyweight plus a plate (more than the bodyweight), subtract the bodyweight. Whenever you use unclear, also give fill and, if you can, guess. fill is the note written out as one log line with everything you did catch and ___ for each number you are missing, in the app's words, like "Overhead Press ___ kg × ___ reps, 3 sets" or "Bench Press 100 kg × 5, 5 sets, then Squat ___ kg × ___". guess is your single best complete reading of the note as a log line when the sound or the recent log makes one likely ("Overhead Press 60 kg × 6, 3 sets"); leave guess out when you would only be making numbers up.
 "effort 70%" or "felt light" can become rpe (70% effort is about rpe 7).
 Bodyweight exercises use kg 0, or the added weight.
+A squat, bench or deadlift with only one number and nothing else ("benchpress 110 squat 150 deadlift 210") is that weight for 1 rep: their best single.
 Holds are measured in time, not reps: Plank, Side Plank, L-Sit, Planche, Front Lever, Back Lever, Handstand Hold, Hollow Hold, Dead Hang, Wall Sit and any static hold. Put the time in sec (seconds) and reps 1 for each hold; kg is only weight added on top of the body (kg 0 when none). "1min plank" is Plank, one set, sec 60. "3x30s L-sit" is L-Sit, three sets of sec 30. "planky" or "planka" is Plank. A set that is not a hold leaves sec out.
 Running, cycling, walking, sports and other cardio go in cardioMinutes, and what it was goes in cardioName in short Title Case English ("Football", "Cycling", "Running", "Walk", "Plyometrics", "Padel"); leave cardioName out when they only said "cardio". When they give a distance ("swam 500 meters", "bike 90 km", "ran 5k", "walked 3 miles", "rowed 2000 m", "sprang en mil" is 10 km), put it in cardioMeters as whole metres (miles times 1609) and keep the activity in cardioName ("Swimming", "Cycling", "Running", "Walk", "Rowing", "Skiing"). cardioMinutes is still needed: use the time they said; if they gave only the distance, estimate it at an easy pace (swimming 6 min per 100 m, so 500 m is 30 minutes and 1 km an hour, breaks included, running 6 min per km, cycling 2.4 min per km, walking 12 min per km, rowing 2.5 min per 500 m, skiing 5 min per km) and set cardioGuess true. A distance never becomes an exercise or a set. When they say how hard it was in percent ("football 90 min at 80%", "effort 70%", "sprang 5 km, 85 procent"), put it in cardioEffort (10–100); never guess one from words like "hard" or "easy". Downhill skiing and snowboarding are "Skiing", längdskidor and cross-country skiing are "Cross-Country Skiing". If the user changes or corrects the cardio already logged for a day ("change the cardio to 50", "50 minutes instead of 60", "it was 50, not 60"), put the new total in cardioMinutes and set cardioTotal true; otherwise cardioMinutes is added to what is there.
 Keep the exercise the user named, in Title Case English: "single arm tricep extension" is "Single Arm Tricep Extension", never a different exercise like "Triceps Pushdown". Use a name from the known list only when it is the same exercise, differing just in spelling, plural or word order. If they name no specific variant, use common names like "Bench Press", "Deadlift", "Hack Squat".
@@ -717,6 +718,79 @@ const parse = async (request, env, ctx) => {
   // Saved with each note so speed per model can be read from the commands table: "3.5-flash 200 2140".
   const timing = () => ({ ms: Date.now() - begun, tried: trace.map((step) => `${step.model.replace('gemini-', '')} ${step.status} ${step.ms}`) });
   let asking = 0;
+  // One model, one try, given up after limit ms. Returns { result, model } or null (the reason is in lastError).
+  const askOne = async (model, limit) => {
+    const started = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), limit);
+    let response;
+    try {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [...(audio ? [{ inlineData: { mimeType: 'audio/wav', data: audio } }] : []), { text: text || 'Log the sets in this voice note.' }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: 'application/json', responseSchema: SCHEMA, ...(THINK_LOW ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
+        }),
+        signal: controller.signal
+      });
+    } catch {
+      clearTimeout(timer);
+      trace.push({ model, status: 'timeout', ms: Date.now() - started });
+      COOLING.set(model, Math.max(COOLING.get(model) || 0, Date.now() + 60000));
+      lastError = `${model}: no answer in time`;
+      busy = true;
+      return null;
+    }
+    trace.push({ model, status: response.status, ms: Date.now() - started });
+    if (!response.ok) {
+      clearTimeout(timer);
+      const reason = await response.text().catch(() => '');
+      const why = coolDown(model, response.status, reason);
+      lastError = `${model}: ${response.status} ${why || reason.replace(/\s+/g, ' ').slice(0, 160)}`;
+      trace.at(-1).error = lastError.slice(0, 160);
+      busy = busy || response.status === 429 || response.status >= 500;
+      return null;
+    }
+    const data = await response.json().catch(() => null);
+    clearTimeout(timer);
+    const output = data?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
+    try {
+      return { result: clean(JSON.parse(output), today, text || heard), model };
+    } catch {
+      lastError = `${model}: answer could not be read`;
+      return null;
+    }
+  };
+  // Typed notes don't wait in line (28 Nov: half took over 10 s): the strongest free model starts, and if it hasn't
+  // answered in 2.5 s a Lite model starts beside it. The first good answer wins; the strong one still wins when it's
+  // back first. Nothing waits on a model that hangs.
+  const hedged = () => new Promise((resolve) => {
+    const fresh = models.filter((model) => !cooling(model));
+    const strong = fresh.find((model) => !/lite/.test(model));
+    const lite = fresh.find((model) => /lite/.test(model)) || models.find((model) => /lite/.test(model));
+    if (!strong || !lite) return resolve(null);
+    asking = Date.now();
+    let done = false;
+    let pending = 0;
+    let liteOn = false;
+    const settle = (found) => {
+      if (done) return;
+      if (found) { done = true; resolve(found); return; }
+      pending -= 1;
+      if (pending === 0) { done = true; resolve(null); }
+    };
+    const startLite = () => {
+      if (liteOn || done) return;
+      liteOn = true;
+      pending += 1;
+      askOne(lite, 12000).then(settle, () => settle(null));
+    };
+    pending += 1;
+    askOne(strong, 7000).then((found) => { if (!found) startLite(); settle(found); }, () => { startLite(); settle(null); });
+    setTimeout(startLite, 2500);
+  });
   const ask = async (all, rounds) => {
     // Models that just failed sit out a minute (unless nothing else is left), so the next note doesn't wait on them.
     const fresh = all.filter((model) => !cooling(model));
@@ -726,54 +800,14 @@ const parse = async (request, env, ctx) => {
       if (round) await new Promise((resolve) => setTimeout(resolve, 1500 * round));
       for (const model of list) {
         const started = Date.now();
-        // Busy Google: the strong models get 10 s of the note's time in all, then a Lite model answers (1–3 s). A note
-        // that waited 40 s for three busy models before Flash-Lite read it in 2 s is what this stops.
+        // Busy Google: the strong models get 10 s of the note's time in all, then a Lite model answers (1–3 s).
         const lite = /lite/.test(model);
         asking = asking || started;
         const spare = asking + 10000 - started;
         if (!lite && spare < 2500 && list.some((other) => /lite/.test(other))) continue;
-        // Google sometimes hangs for minutes when busy; with low thinking a normal answer takes 1–3 s, so give up on a
-        // model after 7 s (18 s with audio) and ask the next one instead of keeping the person waiting.
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), Math.min(audio ? 18000 : 7000, lite || !list.some((other) => /lite/.test(other)) ? Infinity : spare));
-        let response;
-        try {
-          response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: system }] },
-            contents: [{ role: 'user', parts: [...(audio ? [{ inlineData: { mimeType: 'audio/wav', data: audio } }] : []), { text: text || 'Log the sets in this voice note.' }] }],
-            generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: 'application/json', responseSchema: SCHEMA, ...(THINK_LOW ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) }
-          }),
-          signal: controller.signal
-        });
-        } catch (error) {
-          clearTimeout(timer);
-          trace.push({ model, status: 'timeout', ms: Date.now() - started });
-          COOLING.set(model, Math.max(COOLING.get(model) || 0, Date.now() + 60000));
-          lastError = `${model}: no answer in time`;
-          busy = true;
-          continue;
-        }
-        trace.push({ model, status: response.status, ms: Date.now() - started });
-        if (!response.ok) {
-          clearTimeout(timer);
-          const reason = await response.text().catch(() => '');
-          const why = coolDown(model, response.status, reason);
-          lastError = `${model}: ${response.status} ${why || reason.replace(/\s+/g, ' ').slice(0, 160)}`;
-          trace.at(-1).error = lastError.slice(0, 160);
-          busy = busy || response.status === 429 || response.status >= 500;
-          continue;
-        }
-        const data = await response.json().catch(() => null);
-        clearTimeout(timer);
-        const output = data?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
-        try {
-          return { result: clean(JSON.parse(output), today, text || heard), model };
-        } catch {
-          lastError = `${model}: answer could not be read`;
-        }
+        // Google sometimes hangs for minutes when busy: give up on a model after 7 s (18 s with audio).
+        const found = await askOne(model, Math.min(audio ? 18000 : 7000, lite || !list.some((other) => /lite/.test(other)) ? Infinity : spare));
+        if (found) return found;
       }
     }
     return null;
@@ -791,7 +825,7 @@ const parse = async (request, env, ctx) => {
   const tries = audio && env.GEMINI_VOICE_MODEL ? [...new Set([env.GEMINI_VOICE_MODEL, ...models])] : models;
   // The app's background second try: straight to the stronger models, no hurry (the note already got its quick answer).
   const strongModels = (env.GEMINI_IMPORT_MODELS || IMPORT_MODELS).split(',').map((model) => model.trim()).filter((model) => model && !/pro/.test(model));
-  let found = body?.strong === true ? await ask(strongModels, 1) : await ask(tries, 2);
+  let found = body?.strong === true ? await ask(strongModels, 1) : (!audio && (await hedged())) || await ask(tries, 2);
   // Not understood (and not feedback): a stronger model that thinks first gets one more look before giving up.
   // The second look only gets a note that's still young: after 12 s you'd rather hear "which lift?" than wait 40 s.
   if ((!found || (!logs(found.result) && !found.result.feedback)) && Date.now() - begun < 12000) {

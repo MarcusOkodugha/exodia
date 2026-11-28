@@ -98,6 +98,8 @@ const renderSheet = () => `<div class="sheet${quickShown() ? ' quickMode' : ''}$
 </div>`;
 
 const openChat = () => {
+  // The first time the panel opens: where the arrow that opens it all the way is.
+  if (!view.composer) tipOnce('top', 'The small arrow, top right', 'Opens this panel all the way up. Tap it again to bring it back.');
   if (!view.composer) view.trayEnter = true;
   // Every fresh open shows both again: the log and Quick add.
   if (!view.composer) view.quickHidden = false;

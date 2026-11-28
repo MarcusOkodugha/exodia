@@ -58,7 +58,7 @@ const shoot = async (browser, base, width, [, state, hash, steps]) => {
   await page.clock.install({ time: NOW });
   await page.clock.pauseAt(NOW);
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], launched: ['friends', 'notifications', 'cardio'], admin: true }) }));
-  await page.addInitScript(([saved, soc]) => { let seed = 7; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); window.SOCIAL = soc; if (saved) localStorage.setItem('exodia.v1', saved); }, [state, social]);
+  await page.addInitScript(([saved, soc]) => { let seed = 7; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); window.SOCIAL = soc; if (saved) localStorage.setItem('exodia.v1', saved); localStorage.setItem('exodia.tips', JSON.stringify(['log', 'edit', 'top'])); }, [state, social]);
   await page.goto(`${base}/${hash}`);
   await page.clock.runFor(1500);
   for (const step of steps) {

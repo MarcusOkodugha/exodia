@@ -197,7 +197,7 @@ const send = async () => {
     render();
     return;
   }
-  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(text) && !EDIT_WORDS.test(text) && !/rpe|@/i.test(text) ? parseLocally(text) : null;
+  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(text) && !EDIT_WORDS.test(text) && !/rpe|@/i.test(text) ? parseLocally(text) || parseLocally(devLines(text)) : null;
   // On the Mac without the server: simple lines still log on the computer; anything else says so instead of waiting.
   if (!local && LOCAL_DEV && !(await apiReachable())) {
     local = voice ? null : parseLocally(devLines(text));
@@ -281,7 +281,11 @@ const send = async () => {
     // Feedback only when they say "feedback" or "feature"; everything else in this box is training.
     if (result.feedback && !/\b(feedback|feature)\b/i.test(`${text} ${result.transcript || ''}`)) delete result.feedback;
     const logsSomething = Boolean(result.exercises?.length || result.cardioMinutes || result.remove?.length || result.replace?.length || result.move?.length || result.rename?.length || result.accessoriesMinutes || result.label || result.note);
-    if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
+    // A request, not a workout (Romi, 26 Nov: "Bro, kan du ändra så att…"): no numbers, a full sentence asking for
+    // something. It goes to Marcus as feedback by itself instead of "Nothing to log".
+    const asksForSomething = !logsSomething && !voice && !fixing && !/\d/.test(said) && said.trim().split(/\s+/).length >= 5 && /\?|\b(kan du|kan ni|can you|could you|please|snälla|lägg till|add|make|gör|fixa?|want|vill|should|borde|bro|wish|önskar|feature|idea|idé)\b/i.test(said);
+    if (asksForSomething) await routeFeedback(said, said);
+    else if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
     else if (view.confirm && (YES.test(said) || NO.test(said))) answerConfirm(YES.test(said));
     else if (result.remove?.length && voice) {
       view.confirm = { result, date, said, heard, text: describeRemoval(result) };

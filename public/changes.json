@@ -1,4 +1,10 @@
 {
+  "548": [
+    "Logging is faster: plain notes like \"bench 100x5\", \"plank 1 min\", \"dips bw 12\" or \"bench 110 squat 150 deadlift 210\" land instantly, without waiting for the AI",
+    "Notes that do need the AI no longer wait on a busy model",
+    "A request typed in the box (\"can you add…\") goes to Marcus as feedback instead of \"Nothing to log\"",
+    "A few one-time tips: how to log, how to change a day, and the arrow that opens the panel"
+  ],
   "547": [
     "Under the hood: the app is now in smaller parts and all colours sit in one place, so changes ship faster and safer. Nothing looks different."
   ],
