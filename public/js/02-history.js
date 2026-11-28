@@ -389,7 +389,7 @@ const parseChunk = (chunk) => {
   }
   // "bw" or "bodyweight" before or after the name: no added weight.
   const bodyweight = /\b(bw|bodyweight)\b/.test(text);
-  const match = text.replace(/\b(bw|bodyweight)\b/g, ' ').replace(/\s+/g, ' ').trim().match(/^([\p{L}][\p{L}\s-]*?)\s+(\d.*)$/u);
+  const match = text.replace(/\b(bw|bodyweight)\b/g, ' ').replace(/\s+/g, ' ').trim().match(/^([\p{L}][\p{L}\s-]*?)\s+\+?(\d.*)$/u); // "+20 8": 20 kg added
   if (!match) return null;
   const name = findExerciseName(match[1]);
   if (!name) return null;
@@ -423,6 +423,11 @@ const parseChunk = (chunk) => {
   if (setsOf) return copies(setsOf[1], setsOf[3], setsOf[2]);
   const setsFirst = numbers.match(/^(\d+)\s*x\s*(\d+)\s+(?:at\s*|@\s*)?(\d+(?:[.,]\d+)?)$/);
   if (setsFirst) return Number(setsFirst[1]) <= 12 && Number(setsFirst[3].replace(',', '.')) > 20 ? copies(setsFirst[1], setsFirst[3], setsFirst[2]) : null;
+  // Weight, then sets x reps: "knäböj 140 3x5", "lat pulldown 70 3x10".
+  const kgSets = numbers.match(/^(\d+(?:[.,]\d+)?)\s+(\d{1,2})\s*x\s*(\d{1,2})$/);
+  if (kgSets && Number(kgSets[2]) <= 12 && Number(kgSets[1].replace(',', '.')) > Number(kgSets[3])) return copies(kgSets[2], kgSets[1], kgSets[3]);
+  // A bodyweight lift with one number per set: "chins 10 8 6".
+  if (shownBodyweight(name) && /^\d{1,2}(\s+\d{1,2}){1,9}$/.test(numbers)) return sane(numbers.split(' ').map((reps) => ({ kg: '0', reps })));
   // Any other way of saying sets is left to the AI rather than guessed.
   if (/\bsets?\b/.test(numbers)) return null;
   const straight = numbers.match(/^(\d+(?:[.,]\d+)?)\s*x\s*(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*$/);

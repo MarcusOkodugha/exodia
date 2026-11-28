@@ -244,6 +244,8 @@ const send = async () => {
   view.status = '';
   view.scrollTarget = known ? pending.date : 'incoming';
   view.focusLanded = '.ghost';
+  // Sent from another page: Home opens, so the words show on the day the moment Whisper has them (Marcus, 28 Nov).
+  if (!['home', 'admin', 'feedback'].includes(view.route) && !view.fixing) location.hash = '#/';
   if (!desktopQuery.matches) document.activeElement?.blur();
   showChat();
   if (view.route === 'home') view.sheetH = SHEET_PEEK;
@@ -270,7 +272,7 @@ const send = async () => {
           if (when && !pending.known) Object.assign(pending, { date: when, known: true });
           // Said like a typed note ("squat 120 for 5"): it lands now, as fast as typing, without waiting for the AI.
           const plain = spokenAsTyped(pending.text);
-          const quick = !fixing && !DAY_WORDS.test(plain) && !EDIT_WORDS.test(plain) && !/rpe|@/i.test(plain) ? parseLocally(plain) : null;
+          const quick = !fixing && !DAY_WORDS.test(plain) && !EDIT_WORDS.test(plain) && !/rpe|@/i.test(plain) ? parseLocally(plain) || parseLocally(devLines(plain)) : null;
           if (quick) {
             const before = JSON.stringify(state.sessions);
             land(quick, pending.date);
