@@ -64,7 +64,7 @@ const sheetBody = () => (view.route === 'feedback' ? `<div class="chat">${feedba
 // Drag the bar: let go anywhere and it stays that tall; a quick flick up snaps to the usual size, a flick down closes.
 const SHEET_PEEK = 30;
 // Tapping the box opens the panel this tall: the latest messages, then Quick add's first rows.
-let SHEET_SMALL = 360;
+let SHEET_SMALL = 300;
 const sheetSmall = () => typeof view.sheetH === 'number' && view.sheetH > SHEET_PEEK + 4 && view.sheetH <= SHEET_SMALL + 4;
 const sheetStyle = () => (view.route === 'admin' && quickShown() ? ` style="height:auto;max-height:min(${SHEET_SMALL}px,var(--sheet-room, 100vh))"` : typeof view.sheetH === 'number' ? ` style="height:${view.sheetH}px;max-height:var(--sheet-room, none)"` : '');
 const sheetPeek = () => typeof view.sheetH === 'number' && view.sheetH <= SHEET_PEEK + 4;
@@ -103,7 +103,7 @@ const openChat = () => {
   if (!view.composer) view.trayEnter = true;
   // Every fresh open shows both again: the log and Quick add.
   if (!view.composer) view.quickHidden = false;
-  if (!view.composer) SHEET_SMALL = 360;
+  if (!view.composer) SHEET_SMALL = 300; // shorter, so more of the page shows above (Marcus, 28 Nov)
   if (!view.composer) view.addedNow = new Set();
   view.composer = true;
   if (!view.composerDate) view.composerDate = todayIso();
@@ -152,7 +152,7 @@ const fitQuick = (body) => {
   const hint = body.querySelector('.logHint');
   const sheet = body.closest('.sheet');
   const end = quickEnd(body);
-  if (!hint || !sheet || !end || !sheetSmall()) return;
+  if (!hint || !sheet || !end || !sheetSmall() || (view.quickHalf && view.showQuick)) return; // + on a phone stays at half the screen
   const short = end - (inBody(body, hint, 'top') - CHAT_PEEK) - body.clientHeight;
   if (short <= 2) return;
   const room = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-room')) || window.innerHeight;
@@ -268,7 +268,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">
   ${view.variantAsk?.length && !view.confirm && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Variant"><p>You said <b>${esc(view.variantAsk[0].variant)}</b>. Add it as its own variant, or log it as ${esc(view.variantAsk[0].name)}?</p><div class="confirmRow pair"><button class="confirmNo" data-action="variant-no">Log as ${esc(view.variantAsk[0].name)}</button><button class="confirmYes" data-action="variant-yes">Add variant</button></div></div>` : ''}
   ${view.askGuess && askedOpen() && !view.confirm ? `<div class="confirm askGuess" role="alertdialog" aria-label="Did you mean"><p>Did you mean <b>${esc(view.askGuess)}</b>?</p><div class="confirmRow"><button class="textBtn" data-action="guess-no">No, I'll fill it in</button><button class="confirmYes" data-action="guess-yes">Yes, log it</button></div></div>` : ''}
   ${view.confirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm removal"><p>Remove ${esc(view.confirm.text)}?</p><div class="confirmRow"><button class="textBtn" data-action="confirm-no">Cancel</button><button class="confirmYes" data-action="confirm-yes">Yes, remove</button></div></div>` : ''}
-  ${view.status ? `<p class="dockStatus${askedOpen() && view.status === view.asked.question ? ' asking' : ''}" role="status">${esc(view.status)}</p>` : ''}${view.route === 'admin' && view.isAdmin ? `<p class="dockStatus" role="status">${adminDockLine()}</p>` : ''}
+  ${view.status && !(askedOpen() && view.status === view.asked.question) ? `<p class="dockStatus" role="status">${esc(view.status)}</p>` : ''}${view.route === 'admin' && view.isAdmin ? `<p class="dockStatus" role="status">${adminDockLine()}</p>` : ''}
   <div class="slashList"${slashSuggest() ? '' : ' hidden'}>${slashListHtml()}</div>
   <div class="prompt${view.promptFlash && Date.now() - view.promptFlash < 2600 ? ' flash' : ''}${slashOn() ? ' slashOn' : ''}${view.draft.trim() ? ' hasText' : ''}${view.listening ? ' listening' : ''}${contextChip() ? ' hasChip' : ''}" style="--flashAt:-${view.promptFlash ? Math.min(2600, Date.now() - view.promptFlash) : 0}ms">
     ${contextChip()}
@@ -279,9 +279,9 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">
       ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(liveLine())}</span></span>`
       : view.voiceBlob && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Voice note ready · tap ↑ to log it</span></span>'
       : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
-      : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(exampleAnswer(view.asked.question))}</span></span>`
+      : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${hintHtml(typewriter.text)}</span>`}
-    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<span class="modelTag">Exodia <span class="modelVersion">1.0</span></span>`}${promptButtons()}</div>
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<span class="modelTag">Exodia <span class="modelVersion">1.0</span></span>${!desktopQuery.matches && view.appVersion ? `<span class="appVer num">v${view.appVersion}</span>` : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
 

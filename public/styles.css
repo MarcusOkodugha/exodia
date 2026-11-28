@@ -165,7 +165,7 @@ html { touch-action: manipulation; }
 .chip[aria-pressed="true"] .chipFace { background: var(--text); color: var(--bg); }
 .cardio { border-top: 1px solid var(--sep); min-height: 48px; display: flex; align-items: center; gap: 8px; font-size: 17px; }
 
-.dock { position: fixed; z-index: 4; left: 0; right: 0; bottom: var(--kb, 0px); padding: 12px 16px max(14px, calc(var(--bottom) + 2px)); background: var(--bg); }
+.dock { position: fixed; z-index: 4; left: 0; right: 0; bottom: var(--kb, 0px); padding: 12px 16px max(10px, calc(var(--bottom) - 10px)); background: var(--bg); } /* the box sits down into the home bar's space (it leaves the bar itself clear) */
 html.keyboard .dock { padding-bottom: 8px; }
 /* Text scrolling under the box melts away: a tall, eased fade with a light blur that only builds up near the box,
    full width so there is no edge where it suddenly stops. */
@@ -205,7 +205,7 @@ html.keyboard .dock { padding-bottom: 8px; }
 .promptBar .wave { margin-left: 4px; margin-right: auto; }
 .roundBtn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.25); }
 .dockStatus { max-width: 528px; margin: 0 auto 8px; padding: 0 4px; font-size: 13px; line-height: 18px; color: var(--clayText); }
-.chatScrim { position: fixed; z-index: 3; inset: 0; background: rgba(20, 20, 19, 0.18); }
+.chatScrim { position: fixed; z-index: 3; inset: 0; background: transparent; } /* catches the tap that closes the panel; the page stays bright behind it (Marcus, 28 Nov) */
 .dock.open { border-radius: 20px 20px 0 0; }
 .dock.open::before { display: none; }
 .sheet { max-width: 528px; height: var(--sheet-h, 60vh); margin: 0 auto 8px; display: flex; flex-direction: column; }
@@ -214,7 +214,7 @@ html.keyboard .dock { padding-bottom: 8px; }
 .grabber::after { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(20, 20, 19, 0.16); }
 .sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 0 2px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 20px); mask-image: linear-gradient(180deg, transparent, #000 20px); }
 .sheetBody > * { margin-top: auto; }
-.sheet .chat { gap: 14px; padding: 16px 0 12px; }
+.sheet .chat { gap: 14px; padding: 4px 0 12px; } /* the first words sit just under the grabber and the arrow, not a band below them */
 .sheet .chat .empty { margin: 0; text-align: center; }
 .sheet .picks { margin-bottom: 8px; }
 button.bubbleIn { display: block; text-align: left; color: var(--text); }
@@ -2339,3 +2339,9 @@ body:has(.desk) .verCorner { display: none; }
 .auraGlow.on { opacity: 1; transform: scale(1); transition: opacity 0.5s ease-out, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); animation: auraBreathe 2.42s ease-in-out 0.7s infinite; }
 @keyframes auraBreathe { 50% { transform: scale(1.04); opacity: 0.8; } }
 @media (prefers-reduced-motion: reduce) { .auraGlow.on { animation: none; } }
+/* Phones: the version this phone runs, small and grey after Exodia 1.0, in the row the box already has (Marcus, 28 Nov). */
+.promptBar .appVer { margin-left: 10px; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
+/* Without the grey over the page, the open panel's top edge is a soft shadow and round corners, so it reads as a
+   sheet over the page (no line). */
+.dock:has(.sheet:not(.peek)) { border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgb(20 20 19 / 0.1); }
+.desk .dock:has(.sheet:not(.peek)) { box-shadow: none; border-radius: 0; }

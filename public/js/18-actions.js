@@ -1156,8 +1156,10 @@ document.addEventListener('click', (event) => {
   } else if (action === 'open-quick') {
     // Opens calm, like tapping the box: the latest message, then Import and the first lifts; the arrow shows them all.
     openChat();
-    // Tall enough for most of Quick add at once; the log is a short peek above it.
-    view.sheetH = Math.max(SHEET_SMALL, Math.round(Math.min(preferredSheet(), window.innerHeight * 0.6)));
+    // Up to half the screen (Marcus, 28 Nov: it covered three quarters): the log peeks, then Quick add's rows.
+    const promptTop = document.querySelector('.dock .prompt')?.getBoundingClientRect().top || window.innerHeight - 110;
+    view.sheetH = desktopQuery.matches ? Math.max(SHEET_SMALL, Math.round(Math.min(preferredSheet(), window.innerHeight * 0.6))) : Math.max(200, Math.round(promptTop - 8 - window.innerHeight / 2));
+    view.quickHalf = !desktopQuery.matches;
     view.showQuick = true;
     view.quickHidden = false;
     if (!desktopQuery.matches) document.activeElement?.blur();

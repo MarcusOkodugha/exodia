@@ -825,7 +825,8 @@ const parse = async (request, env, ctx) => {
   const tries = audio && env.GEMINI_VOICE_MODEL ? [...new Set([env.GEMINI_VOICE_MODEL, ...models])] : models;
   // The app's background second try: straight to the stronger models, no hurry (the note already got its quick answer).
   const strongModels = (env.GEMINI_IMPORT_MODELS || IMPORT_MODELS).split(',').map((model) => model.trim()).filter((model) => model && !/pro/.test(model));
-  let found = body?.strong === true ? await ask(strongModels, 1) : (!audio && (await hedged())) || await ask(tries, 2);
+  // A voice note Whisper already wrote out races like a typed one (it waited 10 s on a slow model before, 28 Nov).
+  let found = body?.strong === true ? await ask(strongModels, 1) : ((!audio || heard) && (await hedged())) || await ask(tries, 2);
   // Not understood (and not feedback): a stronger model that thinks first gets one more look before giving up.
   // The second look only gets a note that's still young: after 12 s you'd rather hear "which lift?" than wait 40 s.
   if ((!found || (!logs(found.result) && !found.result.feedback)) && Date.now() - begun < 12000) {
