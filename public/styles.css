@@ -2302,3 +2302,6 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .pill.bwField::placeholder { color: var(--text); opacity: 1; }
 /* A fixed message that didn't go through stays in the list, quieter, with when it was fixed and whether they saw it. */
 .fxFail.fixed .fxFailSaid, .fxFail.fixed .fxFailDid { color: var(--text2); }
+/* Computers: the version, always, small and quiet in the top-right corner (phones get the 10-second stamp). */
+.verCorner { position: fixed; z-index: 60; top: calc(var(--top) + 54px); right: 16px; font-size: 12px; line-height: 16px; color: var(--text2); pointer-events: none; }
+@media (min-width: 1024px) { .verCorner { top: 46px; } }
