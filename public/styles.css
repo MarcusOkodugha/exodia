@@ -2358,3 +2358,8 @@ body:has(.desk) .verCorner { display: none; }
 .auraGlow.on::after { animation: auraTwinkle 0.9s ease-in-out 0.45s infinite alternate; }
 @keyframes auraTwinkle { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .auraGlow.on::before, .auraGlow.on::after { animation: none; opacity: 0.6; } }
+
+/* Aura: the muscle's name needs the headline's line, so the link to the next workout steps aside while Aura plays
+   (a long "Pull day on Tuesday" plus the link cut the name off). */
+.tgHead:has(.auraName) > :not(.tgDay) { display: none; }
+.tgHead:has(.auraName) .tgDay { overflow: visible; }

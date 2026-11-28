@@ -457,7 +457,6 @@ const auraBuild = (show, ms = AURA_BEAT * 10 * 1000, { picks = 'all' } = {}) => 
   // The new colours on see-through figures, then each group turns solid as its colour climbs, a beat apart per person.
   auraShow({ show, picks: 'none', pick: true });
   if (!body3d) return;
-  body3d.throwSpin(0.05);
   const seqs = keys ? AURA_FROM.map((seq) => seq.map((group) => group.filter((key) => keys.includes(key))).filter((group) => group.length)) : AURA_FROM;
   const mine = aura; // a build from an Aura that was stopped must not touch a new one (it showed full strength 5 s in)
   body3d.buildSeq(seqs, ms, { stagger: AURA_BEAT * 1000, first: auraOrder().first, shine: 1.4, ghost: true })
@@ -472,12 +471,14 @@ const auraLand = () => {
   // Spread over the wait (the song's drop is about 40 s after the tap), the last one in about 12 s before the drop:
   // the timing Marcus liked (28 Nov), kept even though the muscles of the day now get their own time after it.
   const step = names.length > 1 ? Math.min(10000, (AURA.drop * 1000 - 12000) / (names.length - 1)) : 0;
-  const order = names.map((_, index) => index).sort((one, two) => (one === first ? -1 : two === first ? 1 : one - two));
+  // The one in the middle arrives first, the others in a random order, each from their own side (Marcus, 28 Nov).
+  const middle = Math.floor((names.length - 1) / 2);
+  const order = [middle, ...names.map((_, index) => index).filter((index) => index !== middle).sort(() => Math.random() - 0.5)];
   const now = performance.now();
   aura.lands = [];
   // Everyone after the first comes half a second sooner than an even spread, so they land on the song (Marcus, 28 Nov).
   order.forEach((index, k) => { aura.lands[index] = now + (k ? k * step - 200 : 300) + 1800; }); // when each one stands
-  body3d.appearIn(step, 1800, first, -200, 500);
+  body3d.appearIn(step, 1800, first, -200, 500, order);
 };
 // Before the drop, after the last person lands (Marcus, 28 Nov): the orange headline stays ("Pull day on Tuesday") and
 // beside it, in the same orange, each of the day's muscles assembles from particles while it's painted clay on
@@ -530,22 +531,23 @@ const auraName = (text, ms) => {
 };
 const auraBeforeDrop = (now, dropAt) => {
   const later = (at, run) => aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) run(); }, Math.max(0, at - now)));
-  const sweepMs = Math.max(1500, Math.min(3000, dropAt - now - 400)); // the last 3 s before the drop (Marcus, 28 Nov)
+  const sweepMs = Math.max(1500, Math.min(2500, dropAt - now - 400)); // starts 2.5 s before the drop, done on it (Marcus, 28 Nov)
   const sweepAt = dropAt - 150 - sweepMs;
-  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.throwSpin(0.02); body3d?.sweep(AURA_DIRS, sweepMs); });
+  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs); });
   // Every muscle of the day, smallest first, so the build grows to the big ones (Marcus, 28 Nov).
   const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key)).sort((one, two) => AURA_SMALL_FIRST.indexOf(one) - AURA_SMALL_FIRST.indexOf(two));
   const lastLand = Math.max(now, ...(aura.lands || []));
   const drainAt = sweepAt - 1200;
   const focusAt = lastLand + 400;
-  const slot = muscles.length ? (drainAt - focusAt) / muscles.length : 0;
   if (!muscles.length) return;
   later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
-  // Too many to give each its own moment (a full body day): they all build together, still before the drop.
-  if (slot < 700) { later(focusAt + 300, () => body3d?.buildSeq([[muscles]], Math.min(3200, drainAt - focusAt - 600), { shine: 0, ghost: true })); later(drainAt, () => body3d?.drainAll(900)); return; }
-  muscles.forEach((key, index) => later(focusAt + index * slot, () => {
-    auraName(MUSCLES.find(([one]) => one === key)[1], slot);
-    body3d?.buildSeq([[[key]]], Math.min(3200, slot * 0.85), { shine: 0, ghost: true });
+  // Each moment gets at least 1.6 s: a full body day goes in small groups (still smallest first), each named.
+  const per = Math.max(1, Math.ceil(muscles.length / Math.max(1, Math.floor((drainAt - focusAt) / 1600))));
+  const groups = []; for (let index = 0; index < muscles.length; index += per) groups.push(muscles.slice(index, index + per));
+  const each = (drainAt - focusAt) / groups.length;
+  groups.forEach((keys, index) => later(focusAt + index * each, () => {
+    auraName(keys.map((key) => MUSCLES.find(([one]) => one === key)[1]).join(' · '), each);
+    body3d?.buildSeq([[keys]], Math.min(3200, each * 0.85), { shine: 0, ghost: true });
   }));
   later(drainAt, () => { if (aura) aura.name = ''; body3d?.drainAll(900); });
 };
@@ -558,7 +560,7 @@ const auraGlow = (on) => {
 const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
-  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); auraGlow(true); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
+  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
   () => auraBuild('recovery'),
   () => auraBuild('strength'),
   () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
@@ -582,12 +584,10 @@ const auraTick = () => {
     auraShow({ show: 'strength', picks: 'none', pick: true });
     auraBeforeDrop(performance.now(), performance.now() + (drop - time) * 1000);
     const bar = AURA_BEAT * 4;
-    for (let at = Math.ceil(time / (bar * 2)) * bar * 2; at < drop - bar; at += bar * 2) aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) body3d?.throwSpin(0.03); }, (at - time) * 1000));
   } else if (aura.at === 0) body3d?.appearIn(null);
   // After the drop: the glow and the spin hold for a second scene, then a new look only every other scene, so each one
   // still feels special (Marcus, 28 Nov: recovery first, don't overuse them).
   if (at === 0) AURA_SCENES[0]();
-  else if (at === 1) body3d?.throwSpin(0.06);
   else if (at % 2 === 0) { auraGlow(false); AURA_SCENES[1 + ((at - 2) / 2) % (AURA_SCENES.length - 1)](); }
 };
 const auraStop = (quiet = false) => {

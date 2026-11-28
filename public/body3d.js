@@ -1029,11 +1029,12 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // so the whole squad stands there when the drop hits. null shows everyone again at once.
     // delay: ms before the first one starts. Everyone else follows stagger ms apart, each taking ms to come in.
     // firstLead: extra wait for the first one only (the others come that much sooner relative to it).
-    appearIn(stagger, ms = 900, first = 0, delay = 0, firstLead = 0) { if (dead) return;
+    appearIn(stagger, ms = 900, first = 0, delay = 0, firstLead = 0, given = null) { if (dead) return;
       if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }
-      const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
+      const order = given?.length === people.length ? given : people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
+      const mid = (people.length - 1) / 2;
       for (const p of people) p.appear = 0; layout();
-      order.forEach((i, k) => { const p = people[i]; p.enterFrom = k % 2 ? 1 : -1; // from the left, then the right, …
+      order.forEach((i, k) => { const p = people[i]; p.enterFrom = given ? (i < mid ? -1 : i > mid ? 1 : k % 2 ? 1 : -1) : k % 2 ? 1 : -1; // from their own side
         const go = () => run(ms, (u) => { p.appear = 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; });
         const wait = k * stagger + delay + (k ? 0 : firstLead); if (wait > 0) run(wait, () => {}, go); else go(); });
       dirty = true; kick(); },
