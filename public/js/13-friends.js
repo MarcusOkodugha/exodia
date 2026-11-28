@@ -473,8 +473,9 @@ const auraLand = () => {
   const order = names.map((_, index) => index).sort((one, two) => (one === first ? -1 : two === first ? 1 : one - two));
   const now = performance.now();
   aura.lands = [];
-  order.forEach((index, k) => { aura.lands[index] = now + 300 + k * step + 1800; }); // when each one stands
-  body3d.appearIn(step, 1800, first, 300);
+  // Everyone after the first comes half a second sooner than an even spread, so they land on the song (Marcus, 28 Nov).
+  order.forEach((index, k) => { aura.lands[index] = now + (k ? k * step - 200 : 300) + 1800; }); // when each one stands
+  body3d.appearIn(step, 1800, first, -200, 500);
 };
 const AURA_SCENES = [
   // The drop: everyone is built by now (the build ran up to it), so they all shine at once, then it turns to what
@@ -498,18 +499,14 @@ const auraTick = () => {
   for (const timer of aura.timers) clearTimeout(timer);
   aura.timers = [];
   if (at < 0) { // before the drop (and when the song comes round again)
-    // Everyone is landing (from the tap). Each person's colours then write onto their see-through body, slowly, each
-    // from their own place, every one finishing exactly on the drop (Marcus, 28 Nov). Until then the squad turns a
-    // little on every second bar, so there's always something moving.
+    // Everyone is landing (from the tap); the squad turns a little on every second bar while you wait.
     if (!aura.landed) auraLand();
     auraShow({ show: 'strength', picks: 'none', pick: true });
     const now = performance.now(), dropAt = now + (drop - time) * 1000;
-    (aura.lands || []).forEach((landed, index) => {
-      const start = Math.max(landed + 1500, dropAt - 24000, now);
-      const ms = dropAt - 150 - start;
-      if (ms < 1500) return;
-      aura.timers.push(setTimeout(() => { if (aura && aura.at < 0 && body3d) body3d.buildSeq(AURA_FROM, ms, { only: index, shine: 0, ghost: true }); }, start - now));
-    });
+    // They stay see-through, then 3 seconds before the drop everyone's colours are painted on, each from their own
+    // place, all finishing exactly on the drop (Marcus, 28 Nov).
+    const paint = Math.min(3000, dropAt - now - 150);
+    if (paint > 800) aura.timers.push(setTimeout(() => { if (aura && aura.at < 0 && body3d) body3d.buildSeq(AURA_FROM, paint, { shine: 0, ghost: true }); }, dropAt - 150 - paint - now));
     const bar = AURA_BEAT * 4;
     for (let at = Math.ceil(time / (bar * 2)) * bar * 2; at < drop - bar; at += bar * 2) aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) body3d?.throwSpin(0.03); }, (at - time) * 1000));
   } else if (aura.at === 0) body3d?.appearIn(null);

@@ -1008,13 +1008,14 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Aura before the drop: everyone starts hidden and fades in see-through one after another (first = who leads),
     // so the whole squad stands there when the drop hits. null shows everyone again at once.
     // delay: ms before the first one starts. Everyone else follows stagger ms apart, each taking ms to come in.
-    appearIn(stagger, ms = 900, first = 0, delay = 0) { if (dead) return;
+    // firstLead: extra wait for the first one only (the others come that much sooner relative to it).
+    appearIn(stagger, ms = 900, first = 0, delay = 0, firstLead = 0) { if (dead) return;
       if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       for (const p of people) p.appear = 0; layout();
       order.forEach((i, k) => { const p = people[i]; p.enterFrom = k % 2 ? 1 : -1; // from the left, then the right, …
         const go = () => run(ms, (u) => { p.appear = 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; });
-        if (k * stagger + delay > 0) run(k * stagger + delay, () => {}, go); else go(); });
+        const wait = k * stagger + delay + (k ? 0 : firstLead); if (wait > 0) run(wait, () => {}, go); else go(); });
       dirty = true; kick(); },
     // Everyone glows: one bright light runs up every muscle of every body at the same moment (Aura's drop).
     shineAll(shine = 2.6, ms = 1800) { if (dead) return; for (const p of people) { const fx = { on: new Array(16).fill(1), t: 2, s: -1, k: 0, shine }; fx.on[0] = 0; p.fx = fx;
