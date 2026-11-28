@@ -1,4 +1,9 @@
 {
+  "549": [
+    "3D figures are smooth: a hidden bug drew them many times per frame during builds, so Aura, level-ups and opening a figure stuttered",
+    "Aura: before the drop the muscles build in a group at a time; at the drop each person builds their own way, from the feet, the head or the hands",
+    "Aura builds use the same smooth build as a level-up on Trends, with no visible lines"
+  ],
   "548": [
     "Logging is faster: plain notes like \"bench 100x5\", \"plank 1 min\", \"dips bw 12\" or \"bench 110 squat 150 deadlift 210\" land instantly, without waiting for the AI",
     "Notes that do need the AI no longer wait on a busy model",

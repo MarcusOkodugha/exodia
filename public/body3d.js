@@ -531,6 +531,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       .replace('#include <color_fragment>', `diffuseColor.rgb = vCol;
         // Building up: only the slices under the edge exist yet; the newest ones are lit and their seams show.
         float growGlow = 0.0, growSeam = 0.0;
+        if (vGrow.x > 1.5) discard; // waiting its turn in a cascade (Aura): not there yet
         if (vGrow.x > 0.5) { if (floor(vGrow.y * uGrowN) / uGrowN >= uGrowT) discard;
           float gd = uGrowT - vGrow.y; growGlow = (1.0 - smoothstep(0.0, 0.09, gd)) * smoothstep(0.0, 0.12, 1.0 - uGrowT);
           growSeam = smoothstep(0.36, 0.5, abs(fract(vGrow.y * uGrowN) - 0.5)) * (1.0 - smoothstep(0.05, 0.4, gd)); }
@@ -646,6 +647,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const fit = () => { measured = false; const inHost = !inOver; canvas.style.bottom = inHost ? 'auto' : ''; canvas.style.height = inHost ? `calc(100% + ${bleedPx}px)` : ''; canvas.style.pointerEvents = inHost ? 'none' : ''; canvas.style.zIndex = inHost ? '1' : ''; };
   const bleedAt = (r) => Math.round(bleedPx * (1 - r.e));
   let people = [], slots = [], ts = [];
+  // A build or level-up that ends clears itself from whoever wears it now: a redraw mid-build hands the same effect to
+  // a new person object, and clearing only the old one left the new one drawing in the build mode for good.
+  const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1;
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
@@ -763,7 +767,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       const calm = !drag && !anim && !dirty && Math.abs(speed) < 0.008;
       if (!calm || now - lastDraw >= 30) { size(); render(); lastDraw = now; }
     }
-    if (moving || anim || idleSpeed()) raf = requestAnimationFrame(tick); else lastT = 0;
+    // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
+    // turn) calls kick(), which already asked for the next frame; asking again here started a second loop, and they
+    // multiplied: about 400 draws a second in Aura's drop, eight frames a second on screen (found 28 Nov).
+    if (moving || anim || idleSpeed()) { if (!raf) raf = requestAnimationFrame(tick); } else lastT = 0;
   };
   const kick = () => { if (!raf && live()) raf = requestAnimationFrame(tick); };
 
@@ -943,11 +950,28 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     levelUp(index, key, color, level) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
       return new Promise((res) => { const fx = p.fx = { on: new Array(16).fill(0), t: 1.001, s: -1, k: 0 }; fx.on[g] = 1;
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
-        const end = () => { if (p.fx === fx) p.fx = null; face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
+        const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
         run(560, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
           p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
           run(1800, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
             run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
+    // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle
+    // (its own height, 24 slices: the smooth path; a whole-body sweep was choppy and left the GPU slow). seqs is a list
+    // of orders, one per person in squad order, round again for more people: [[['calves'], ['quads', 'hamstrings'], …], …].
+    // Groups waiting their turn are hidden (uGrowOn 2), the group building uses the clock, built ones are done (0).
+    // stagger (ms): people start one after another from first; the promise ends when the last one stands.
+    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
+      const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
+      const one = (p, wait, i) => new Promise((res) => {
+        const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter(Boolean)).filter((gs) => gs.length);
+        const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0 }; for (const gs of steps) for (const g of gs) fx.on[g] = 2;
+        p.fx = fx; dirty = true;
+        const each = ms / Math.max(1, steps.length);
+        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
+          fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; fx.t = 0;
+          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; step(n + 1); }); };
+        if (wait > 0) run(wait, () => {}, () => step(0)); else step(0); });
+      return Promise.all(order.map((i, k) => one(people[i], k * stagger, i))).then(() => {}); },
     // Aura. Everyone's muscles in keys (all of them when keys is null) build up together, as in a level-up.
     // from 'feet': heights are measured over the whole body, so it is one sweep from the soles to the crown.
     // stagger (ms): people build one after another in the order given by first (an index, e.g. whoever made the plan),
@@ -957,7 +981,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       const one = (p, wait) => new Promise((res) => { const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0, body: from === 'feet' }; for (const g of gs) fx.on[g] = 1; if (fx.body) fx.on[0] = 1;
         p.fx = fx; dirty = true;
         const go = () => run(ms, (u) => { const e = 0.15 * u + 0.85 * sm(u); fx.t = 1.001 * e; fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
-          run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { if (p.fx === fx) p.fx = null; dirty = true; kick(); res(); }); });
+          run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); });
         if (wait > 0) run(wait, () => {}, go); else go(); });
       return Promise.all(order.map((i, k) => one(people[i], k * stagger))).then(() => {}); },
     // Aura before the drop: everyone starts hidden and fades in see-through one after another (first = who leads),
