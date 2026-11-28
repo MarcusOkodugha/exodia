@@ -2349,15 +2349,13 @@ body:has(.desk) .verCorner { display: none; }
 .exercise.glow::after, .session.glow::after { animation-delay: var(--glowSince, 0ms); }
 .glow .pill, .glow .e1rm, .glow .setPct, .glow .exName, .glow .dayLift, .glow .dayKg, .glow .dayReps, .glow .dayX { animation-delay: var(--glowSince, 0ms); }
 
-/* At the drop the glow sparkles like the Eiffel Tower at night: small orange points twinkling behind the squad. */
-.auraGlow::before, .auraGlow::after { content: ""; position: absolute; inset: 8% 6%; opacity: 0; will-change: opacity; background-repeat: no-repeat;
-  background-image: radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.8) 0 1px, transparent 2px), radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.7) 0 1px, transparent 2px), radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.8) 0 1px, transparent 2px), radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.7) 0 1px, transparent 2px);
-  background-size: 8px 8px; background-position: 12% 20%, 30% 72%, 47% 35%, 63% 80%, 78% 25%, 90% 60%, 22% 48%, 70% 50%; }
-.auraGlow::after { background-position: 18% 65%, 36% 28%, 52% 78%, 58% 18%, 84% 42%, 8% 38%, 42% 55%, 95% 82%; }
-.auraGlow.on::before { animation: auraTwinkle 0.9s ease-in-out infinite alternate; }
-.auraGlow.on::after { animation: auraTwinkle 0.9s ease-in-out 0.45s infinite alternate; }
-@keyframes auraTwinkle { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .auraGlow.on::before, .auraGlow.on::after { animation: none; opacity: 0.6; } }
+/* At the drop: a fine orange grain drifts slowly inside the glow, like dust in light (no dots). */
+.auraGlow::before { content: ""; position: absolute; inset: -20%; opacity: 0; will-change: transform, opacity;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.79 0 0 0 0 0.39 0 0 0 0 0.26 0 0 0 2.4 -1.25'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-image: radial-gradient(ellipse 45% 42% at 50% 52%, #000, transparent 75%); mask-image: radial-gradient(ellipse 45% 42% at 50% 52%, #000, transparent 75%); }
+.auraGlow.on::before { opacity: 0.85; transition: opacity 0.6s ease-out; animation: auraDrift 6s linear infinite; }
+@keyframes auraDrift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-36px, -90px, 0); } }
+@media (prefers-reduced-motion: reduce) { .auraGlow.on::before { animation: none; } }
 
 /* Aura: the muscle's name needs the headline's line, so the link to the next workout steps aside while Aura plays
    (a long "Pull day on Tuesday" plus the link cut the name off). */
