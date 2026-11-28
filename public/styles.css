@@ -2294,3 +2294,7 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .dock .sheet .sheetTop.up .chev { transform: none; }
 .dock .sheet.peek .sheetTop { display: none; }
 .dock .sheet .quickAdd > .quickHead:first-child { margin-top: 0; }
+/* Undo beside a lift just added from Quick add: right after its name, in the row it already has. */
+.exHead .addedUndo { flex: none; margin-left: 10px; min-height: 32px; padding: 0 2px; font-size: 14px; font-weight: 600; color: var(--clayText); }
+.exHead .exName:has(+ .addedUndo) { margin-right: 0; }
+.exHead .addedUndo { margin-right: auto; }

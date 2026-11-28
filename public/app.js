@@ -1113,6 +1113,26 @@ const refreshSetCells = (session, exerciseIndex) => {
   }
 };
 
+// The lift you just added from Quick add: its first weight box gets the keyboard (inside the tap, so phones raise it)
+// and the lift is scrolled to just under the top bar, where the keyboard can't cover it.
+const focusAdded = (date, name) => {
+  const session = sessionFor(date);
+  const index = session?.exercises.findIndex((exercise) => exercise.name === name) ?? -1;
+  if (index < 0) return;
+  const sets = session.exercises[index].sets;
+  const at = Math.max(0, sets.findIndex((set) => set.kg === '') >= 0 ? sets.findIndex((set) => set.kg === '') : sets.findIndex((set) => !set.warmup));
+  const box = document.querySelector(`input[data-field="kg"][data-date="${date}"][data-exercise="${index}"][data-set="${at}"]`);
+  if (!box) return;
+  box.focus({ preventScroll: true });
+  box.select?.();
+  const lift = box.closest('.exercise');
+  const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60;
+  const scrollBox = scrollerOf(lift) || null;
+  const y = lift.getBoundingClientRect().top - top - 12;
+  if (scrollBox) scrollBox.scrollBy({ top: y, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  else window.scrollBy({ top: y, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+};
+const justAddedHere = (date, name) => Boolean(view.justAdded && view.justAdded.date === date && view.justAdded.name === name && Date.now() - view.justAdded.at < 120000);
 const renderExercise = (session, exercise, exerciseIndex) => {
   const editing = view.editDay === session.date;
   const cells = setCells(session, exercise);
@@ -1141,7 +1161,7 @@ const renderExercise = (session, exercise, exerciseIndex) => {
   }).join('');
   const landing = view.fresh && view.fresh.date === session.date && view.fresh.names.has(exercise.name);
   return `<div class="exercise${landing ? ' landing' : ''}${glowing(session.date, exercise.name) ? ' glow' : ''}">
-    <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<button class="exName exNameEdit" data-action="rename-lift" data-date="${session.date}" data-name="${esc(exercise.name)}" aria-label="Rename ${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span></button>` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
+    <div class="swipe"><button class="swipeDel" tabindex="-1" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">Delete</button> <div class="exHead swipeFace">${editing ? `<button class="minus" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}"></button>` : ''}${editing ? `<button class="exName exNameEdit" data-action="rename-lift" data-date="${session.date}" data-name="${esc(exercise.name)}" aria-label="Rename ${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span></button>` : `<button class="exName" data-action="open-trend" data-name="${esc(exercise.name)}"><span class="exNameText">${esc(exercise.name)}</span>${ICONS.chevRight}</button>`}${!editing && justAddedHere(session.date, exercise.name) ? '<button class="addedUndo" data-action="added-undo">Undo</button>' : ''}${exerciseIndex === 0 ? COLUMN_HEAD : ''}<button class="rowX" data-action="delete-exercise" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Delete ${esc(exercise.name)}">×</button></div></div>
     ${rows}
     ${editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}">Add set</button>` : ''}
   </div>`;
@@ -10157,11 +10177,23 @@ document.addEventListener('click', (event) => {
     // usualStart stops below 90% of last time's top set, so when it returned a shorter ladder every set in it is a warm-up.
     const full = lastSetsFor(name, day), ladder = Boolean(last && full && last.length < full.length);
     changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? last.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup || ladder ? { warmup: true } : {}) })) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
-    // Quick add stays open so you can tap the next lift; the lift lands on the day behind the panel.
+    // You see it land (Marcus, 28 Nov): the panel steps aside, the lift sits in view on its day with the first weight
+    // box ready to type in, and Undo waits next to its name instead of a banner over what you're doing.
     buzz(8);
-    (view.addedNow ||= new Set()).add(`${day}|${name}`);
+    view.toast = null;
+    clearTimeout(view.toastTimer);
+    closeComposer();
+    view.focusDraft = false;
+    view.open.add(day);
+    view.justAdded = { date: day, name, at: Date.now() };
     glowFor([{ date: day, name }]);
-    holdQuickPlace();
+    save();
+    render();
+    focusAdded(day, name);
+    return;
+  } else if (action === 'added-undo') {
+    view.justAdded = null;
+    undoStep();
   } else if (action === 'pick-cardio') {
     const day = view.composerDate || todayIso();
     changeWithUndo(`Added movement 30 min to ${dayLabel(day)}`, () => addEntries({ exercises: [], cardioMinutes: 30 }, day), 'Add cardio');
