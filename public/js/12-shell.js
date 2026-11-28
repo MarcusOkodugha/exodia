@@ -466,7 +466,7 @@ try {
 } catch {
   view.launched = [];
 }
-const featureOn = (name) => Boolean(view.isAdmin) || /^test\s/i.test(state.name || '') || (view.launched || []).includes(name);
+const featureOn = (name) => Boolean(view.isAdmin) || (LOCAL_DEV && !navigator.webdriver) || /^test\s/i.test(state.name || '') || (view.launched || []).includes(name);
 // Notifications: only when a friend adds you to a workout, changes, moves or leaves it, or asks to be your friend.
 // iPhone only allows them for Exodia on the Home Screen, so Safari in a tab gets that one step instead of a switch.
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

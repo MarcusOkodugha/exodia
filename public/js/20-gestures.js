@@ -195,10 +195,22 @@ tickTypewriter();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 // On the Mac: an old service worker would keep serving yesterday's files, so it goes and edits show on reload.
 if (LOCAL_DEV && 'serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((list) => list.forEach((one) => one.unregister())).catch(() => {});
-// A first open on the Mac starts in a test log named Test (half a year of training, a body for the anatomy and the
-// strength levels), so it's never mistaken for a real one. Clear site data to start again.
-if (devFresh) {
-  state = { version: 1, deviceId: state.deviceId || 'local-test', name: 'Test', started: true, bests: {}, body: { kg: 88, sex: 'male', cm: 182, age: 30 }, sessions: demoSessions(26) };
+// On the Mac (localhost) Exodia opens in a test world, never a real log: a strong test body with half a year of
+// training, and three friends for Train together (two men, one woman) with their own lifts, so colours and the 3D
+// bodies can be tried at once (Marcus, 28 Nov). It comes when there's no training yet, or with ?seed in the address.
+const devFriendSessions = (scale) => demoSessions(8).map((day) => ({ ...day, exercises: day.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((set) => ({ ...set, kg: String(Math.round((Number(set.kg) * scale) / 2.5) * 2.5) })) })) }));
+const devTops = (sessions) => { const best = new Map();
+  for (const day of sessions) for (const exercise of day.exercises) for (const set of exercise.sets) { const e = Number(set.kg) * (1 + Number(set.reps) / 30), was = best.get(exercise.name);
+    if (!was || e > was.e) best.set(exercise.name, { e, top: { name: exercise.name, date: day.date, set: { kg: Number(set.kg), reps: Number(set.reps) } } }); }
+  return [...best.values()].map((item) => item.top); };
+const devFriends = () => {
+  const friend = (handle, name, sex, kg, cm, scale) => { const sessions = devFriendSessions(scale);
+    return { handle, name, shares: { recovery: true, strength: true, workouts: true, bodyweight: true }, body: { kg, sex, cm, exact: true }, sessions, tops: devTops(sessions) }; };
+  return { me: { name: state.name || 'Test Marcus', handle: 'testmarcustestma', shares: {} }, requests: [], asked: [], plans: [], notices: [],
+    friends: [friend('romiromiromiromi', 'Romi', 'male', 84, 180, 0.8), friend('benjaminbenjamin', 'Benjamin', 'male', 96, 195, 1.05), friend('sarasarasarasara', 'Sara', 'female', 62, 168, 0.5)] };
+};
+if (LOCAL_DEV && !navigator.webdriver && (devFresh || !state.sessions.length || /[?&]seed\b/.test(location.search))) {
+  state = { version: 1, deviceId: state.deviceId || 'local-test', name: 'Test Marcus', started: true, bests: {}, body: { kg: 100, sex: 'male', cm: 194, age: 26 }, sessions: demoSessions(26) };
   writeLocal();
   render();
 }

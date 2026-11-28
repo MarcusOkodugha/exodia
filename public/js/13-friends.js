@@ -35,6 +35,8 @@ const loadEveryone = () => {
     .finally(() => { view.everyoneLoading = false; });
 };
 const loadSocial = () => {
+  // On the Mac without the server: the test friends (20-gestures devFriends).
+  if (LOCAL_DEV && !navigator.webdriver && !view.social?.friends?.length) apiReachable().then((up) => { if (!up && !view.social?.friends?.length) { keepSocial(devFriends()); prepareBodies(); render(); } });
   if (!featureOn('friends') || !syncState?.profile || socialLoading) return socialLoading;
   socialLoading = socialPost('/api/friends', { action: 'list' })
     .then(({ ok, data }) => {
@@ -807,7 +809,12 @@ const renderTogether = () => {
     syncTogether();
   }
   const plan = togetherPlan();
-  const people = togetherPeople(together.date);
+  let people = togetherPeople(together.date);
+  // Aura: everyone gets a random spot for the whole run (who lands first in the middle is random too), kept across redraws.
+  if (aura) {
+    if (aura.seats?.length !== people.length) aura.seats = people.map((_, index) => index).sort(() => Math.random() - 0.5);
+    people = aura.seats.map((index) => people[index]);
+  }
   const fit = bestFit(people, together.date);
   together.fit = fit.best;
   const picked = together.kind || fit.best;
