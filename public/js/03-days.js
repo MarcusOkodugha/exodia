@@ -264,7 +264,7 @@ const glowFor = (items) => {
   view.glowTimer = setTimeout(() => {
     view.glow = null;
     for (const element of document.querySelectorAll('.glow')) element.classList.remove('glow');
-  }, 2800);
+  }, 5200); // long enough to see what just came in and tap it to change it (Marcus, 28 Nov)
 };
 const glowing = (date, name) => {
   const names = view.glow?.get(date);

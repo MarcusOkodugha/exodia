@@ -268,6 +268,19 @@ const send = async () => {
           pending.text = [text, early].filter(Boolean).join(' ');
           const when = guessDate(early, null);
           if (when && !pending.known) Object.assign(pending, { date: when, known: true });
+          // Said like a typed note ("squat 120 for 5"): it lands now, as fast as typing, without waiting for the AI.
+          const plain = spokenAsTyped(pending.text);
+          const quick = !fixing && !DAY_WORDS.test(plain) && !EDIT_WORDS.test(plain) && !/rpe|@/i.test(plain) ? parseLocally(plain) : null;
+          if (quick) {
+            const before = JSON.stringify(state.sessions);
+            land(quick, pending.date);
+            showResult([describeAdd(quick, pending.date)], quick.exercises.map(({ name }) => ({ date: pending.date, name })), before);
+            addLog(early, [describeAdd(quick, pending.date)], { raw: JSON.stringify(quick).slice(0, 1500), by: 'phone' });
+            if (view.retryVoice) dropVoice(view.retryVoice);
+            view.retryVoice = null;
+            done = view.pending.length === 1;
+            return;
+          }
           render();
           scrollChat();
         }
@@ -354,6 +367,15 @@ const send = async () => {
   }
 };
 
+// Whisper writes what was said as a sentence ("Bench 120 for one."): without the full stops, commas and number words it
+// reads like a typed note, so the phone can log it on its own.
+const SPOKEN_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, två: 2, tre: 3, fyra: 4, fem: 5, sju: 7, åtta: 8, nio: 9, tio: 10, tolv: 12 };
+const spokenAsTyped = (said) => String(said || '').toLowerCase()
+  .replace(/[.,!?;:]+(?=\s|$)/g, ' ')
+  .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|tolv)\b|(?<![\p{L}])(två|tre|fyra|fem|sju|åtta|nio|tio)(?![\p{L}])/gu, (word) => String(SPOKEN_NUMBERS[word]))
+  .replace(/\b(times|gånger)\b/g, 'x')
+  .replace(/\s+/g, ' ').trim();
+
 // Taps that change what's shown keep the thing you tapped under your finger: its place on screen is noted before the
 // redraw and the page (or the panel it sits in) is shifted back by however much it moved.
 const KEEP_STILL = new Set(['pick-trend', 'trend-more', 'cal-all', 'range', 'toggle-line', 'muscle-mode', 'web-now', 'level-info', 'pick-week', 'focus-lift', 'toggle-exodia', 'accessories', 'toggle-info', 'pick-point', 'toggle-session', 'home-more']);
@@ -396,9 +418,11 @@ const userBusy = () => Date.now() - lastUserAt < 1500 && lastUserAt > (view.sent
 // What's on its way (the counting rows) and then what landed (the glowing lifts, or the day) is brought fully into
 // view between the top bar or toast and the box. The open panel (and its dimming) folds to its peek first,
 // unless you're typing in it. Anything taller than the room shows from its top.
-const focusLanded = (date, selector = '.exercise.glow', again = true) => {
+const focusLanded = (date, selector = '.exercise.glow', again = true, tries = 0) => {
   const card = document.getElementById(`session-${date}`);
-  if (!card || userBusy() || view.route !== 'home') return;
+  if (userBusy()) return;
+  // Sent from another page: Home is on its way (revealDay), so wait for the day to be there.
+  if (!card || view.route !== 'home') { if (tries < 15) setTimeout(() => focusLanded(date, selector, again, tries + 1), 80); return; }
   if (again && view.composer && !sheetPeek() && !view.draft.trim()) {
     setSheet(SHEET_PEEK, true);
     setTimeout(() => focusLanded(date, selector, false), 320);

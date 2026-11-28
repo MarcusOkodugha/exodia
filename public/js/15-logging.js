@@ -414,13 +414,15 @@ const resultDetail = (touched) => {
 const revealDay = (dates) => {
   const date = [...new Set(dates)].filter(Boolean).sort().pop();
   if (!date) return;
-  if (view.route === 'import') location.hash = '#/';
+  // Logged from any page (Trends, a friend, Import): Home opens on the day, so you see it land (Marcus, 28 Nov).
+  if (view.route !== 'home') location.hash = '#/';
   const go = (tries = 0) => {
     const card = document.getElementById(`session-${date}`);
     if (!card) return tries < 10 && setTimeout(() => go(tries + 1), 60);
     // The new sets, not the top of a long day: the part that glows is what you look for.
     const target = card.querySelector('.exercise.glow') || card;
-    const box = target.getBoundingClientRect(), top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60;
+    // Below the banner with Undo, never under it.
+    const box = target.getBoundingClientRect(), top = Math.max(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60, (document.querySelector('.toast')?.getBoundingClientRect().bottom || 0) + 12);
     const dock = document.querySelector('.dock')?.getBoundingClientRect().top || innerHeight;
     if (box.top >= top && box.bottom <= dock - 8) return; // already fully in view
     const room = dock - top, y = scrollY + box.top - top - Math.max(16, (room - Math.min(box.height, room)) / 2);
