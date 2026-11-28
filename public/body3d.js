@@ -430,7 +430,7 @@ const V_BODY = `
 // plane families, each used where it crosses the surface cleanly. As the fan widens new lines fade in between the
 // old ones. Where lines would sit closer than the screen can draw they melt into their own average (no moire).
 const F_PARS = `
-  uniform float uShine; uniform float uGrowPlain; uniform float uFreq; uniform vec4 uP; uniform vec4 uQ; uniform vec3 uPlain; uniform float uBook; uniform float uXr; uniform float uGrowT; uniform float uGrowN; uniform float uGrowS;
+  uniform vec3 uClay; uniform float uShine; uniform float uGrowPlain; uniform float uFreq; uniform vec4 uP; uniform vec4 uQ; uniform vec3 uPlain; uniform float uBook; uniform float uXr; uniform float uGrowT; uniform float uGrowN; uniform float uGrowS;
   ${VARY}
   ${NOISE}
   float fibreFam(float u, float sc, float kf){
@@ -570,7 +570,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         float tend = smoothstep(0.45, 0.95, vShade.y) * vDef.y; float fAmt = (1.0 - 0.85 * tend) * uQ.x * vDef.x * (1.0 - 0.6 * vFade); float fG = fibre(normalize(vON));
         diffuseColor.rgb = mix(diffuseColor.rgb, uPlain * 1.04, tend * uQ.z);
         diffuseColor.rgb *= 1.0 - uP.x * fG * fAmt;
-        diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.16 * growSeam), vec3(1.0, 0.98, 0.94), 0.5 * growGlow);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.16 * growSeam), mix(vec3(1.0, 0.98, 0.94), uClay, 0.65), 0.5 * growGlow);`) // the building edge glows Exodia orange (Marcus, 28 Nov)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float hgt = -fG * fAmt * uP.y * 0.0007; vec2 dH = vec2(dFdx(hgt), dFdy(hgt));
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
@@ -579,7 +579,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
         vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + normalize(vViewPosition));
         outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w;
-        outgoingLight += vec3(1.0, 0.97, 0.93) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
+        outgoingLight += mix(vec3(1.0, 0.97, 0.93), uClay, 0.7) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
         #include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'body3dMuscle' + Boolean(xray); return m; };
   const muscleMat = mkMuscle(false);

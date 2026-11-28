@@ -2335,7 +2335,7 @@ body:has(.desk) .verCorner { display: none; }
 .auraDust { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; }
 /* Aura's drop: the whole squad glows softly at once, then it fades away over a couple of seconds (Marcus, 28 Nov). */
 .tgSquad { isolation: isolate; }
-.auraGlow { position: absolute; inset: -4% -6%; z-index: -1; pointer-events: none; border-radius: 40%; background: radial-gradient(ellipse 58% 52% at 50% 52%, rgb(var(--clayRgb) / 0.28), rgb(var(--clayRgb) / 0.1) 55%, transparent 78%); opacity: 0; transition: opacity 2.2s ease; }
+.auraGlow { will-change: opacity; position: absolute; inset: -4% -6%; z-index: -1; pointer-events: none; border-radius: 40%; background: radial-gradient(ellipse 58% 52% at 50% 52%, rgb(var(--clayRgb) / 0.28), rgb(var(--clayRgb) / 0.1) 55%, transparent 78%); opacity: 0; transition: opacity 2.2s ease; }
 .auraGlow.on { opacity: 1; transition: opacity 0.45s ease-out; }
 /* Phones: the version this phone runs, small and grey after Exodia 1.0, in the row the box already has (Marcus, 28 Nov). */
 .promptBar .appVer { margin-left: 10px; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
@@ -2348,3 +2348,13 @@ body:has(.desk) .verCorner { display: none; }
 .landing, .exercise.landing { animation-delay: var(--landSince, 0ms); }
 .exercise.glow::after, .session.glow::after { animation-delay: var(--glowSince, 0ms); }
 .glow .pill, .glow .e1rm, .glow .setPct, .glow .exName, .glow .dayLift, .glow .dayKg, .glow .dayReps, .glow .dayX { animation-delay: var(--glowSince, 0ms); }
+
+/* At the drop the glow sparkles like the Eiffel Tower at night: small orange points twinkling behind the squad. */
+.auraGlow::before, .auraGlow::after { content: ""; position: absolute; inset: 8% 6%; opacity: 0; will-change: opacity; background-repeat: no-repeat;
+  background-image: radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.8) 0 1px, transparent 2px), radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.7) 0 1px, transparent 2px), radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.8) 0 1px, transparent 2px), radial-gradient(circle, rgb(var(--clayRgb) / 0.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgb(var(--clayRgb) / 0.7) 0 1px, transparent 2px);
+  background-size: 8px 8px; background-position: 12% 20%, 30% 72%, 47% 35%, 63% 80%, 78% 25%, 90% 60%, 22% 48%, 70% 50%; }
+.auraGlow::after { background-position: 18% 65%, 36% 28%, 52% 78%, 58% 18%, 84% 42%, 8% 38%, 42% 55%, 95% 82%; }
+.auraGlow.on::before { animation: auraTwinkle 0.9s ease-in-out infinite alternate; }
+.auraGlow.on::after { animation: auraTwinkle 0.9s ease-in-out 0.45s infinite alternate; }
+@keyframes auraTwinkle { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .auraGlow.on::before, .auraGlow.on::after { animation: none; opacity: 0.6; } }

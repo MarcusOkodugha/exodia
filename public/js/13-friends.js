@@ -483,6 +483,7 @@ const auraLand = () => {
 // beside it, in the same orange, each of the day's muscles assembles from particles while it's painted clay on
 // everyone (the bodies turn to show it), then dissolves as the next begins. Then the clay drains away and in the last
 // seconds everyone's strength colours paint over their bodies in one steady sweep from the feet up, done on the drop.
+const AURA_SMALL_FIRST = ['forearms', 'calves', 'biceps', 'triceps', 'rearDelts', 'shoulders', 'traps', 'abs', 'lowerBack', 'adductors', 'hamstrings', 'chest', 'upperBack', 'glutes', 'quads'];
 const AURA_DIRS = ['feet', 'feet', 'feet']; // everyone from the feet up (Marcus, 28 Nov)
 // The particles live on a canvas over the name's place, outside the page, so a redraw of the page doesn't cut them.
 const auraName = (text, ms) => {
@@ -532,13 +533,16 @@ const auraBeforeDrop = (now, dropAt) => {
   const sweepMs = Math.max(1500, Math.min(3000, dropAt - now - 400)); // the last 3 s before the drop (Marcus, 28 Nov)
   const sweepAt = dropAt - 150 - sweepMs;
   later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.throwSpin(0.02); body3d?.sweep(AURA_DIRS, sweepMs); });
-  const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key));
+  // Every muscle of the day, smallest first, so the build grows to the big ones (Marcus, 28 Nov).
+  const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key)).sort((one, two) => AURA_SMALL_FIRST.indexOf(one) - AURA_SMALL_FIRST.indexOf(two));
   const lastLand = Math.max(now, ...(aura.lands || []));
   const drainAt = sweepAt - 1200;
   const focusAt = lastLand + 400;
   const slot = muscles.length ? (drainAt - focusAt) / muscles.length : 0;
-  if (!muscles.length || slot < 900) return; // no room before the drop: only the paint
+  if (!muscles.length) return;
   later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
+  // Too many to give each its own moment (a full body day): they all build together, still before the drop.
+  if (slot < 700) { later(focusAt + 300, () => body3d?.buildSeq([[muscles]], Math.min(3200, drainAt - focusAt - 600), { shine: 0, ghost: true })); later(drainAt, () => body3d?.drainAll(900)); return; }
   muscles.forEach((key, index) => later(focusAt + index * slot, () => {
     auraName(MUSCLES.find(([one]) => one === key)[1], slot);
     body3d?.buildSeq([[[key]]], Math.min(3200, slot * 0.85), { shine: 0, ghost: true });
@@ -554,7 +558,7 @@ const auraGlow = (on) => {
 const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
-  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); auraGlow(true); aura.timers.push(setTimeout(() => auraGlow(false), 2600)); },
+  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); auraGlow(true); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
   () => auraBuild('recovery'),
   () => auraBuild('strength'),
   () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
