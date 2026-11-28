@@ -2333,12 +2333,10 @@ body:has(.desk) .verCorner { display: none; }
 .auraName.on { opacity: 1; }
 /* Aura's particles that assemble a muscle's name and blow away again (13-friends auraName). */
 .auraDust { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; }
-/* Aura's orange glow round everyone at the drop: fades in fast on the drop, breathes with the spin, fades out slowly. */
+/* Aura's drop: the whole squad glows softly at once, then it fades away over a couple of seconds (Marcus, 28 Nov). */
 .tgSquad { isolation: isolate; }
-.auraGlow { position: absolute; inset: -6% -2%; z-index: -1; pointer-events: none; opacity: 0; transform: scale(0.9); transition: opacity 2.4s ease, transform 2.4s ease; }
-.auraGlow.on { opacity: 1; transform: scale(1); transition: opacity 0.5s ease-out, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); animation: auraBreathe 2.42s ease-in-out 0.7s infinite; }
-@keyframes auraBreathe { 50% { transform: scale(1.04); opacity: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .auraGlow.on { animation: none; } }
+.auraGlow { position: absolute; inset: -4% -6%; z-index: -1; pointer-events: none; border-radius: 40%; background: radial-gradient(ellipse 58% 52% at 50% 52%, rgb(var(--clayRgb) / 0.28), rgb(var(--clayRgb) / 0.1) 55%, transparent 78%); opacity: 0; transition: opacity 2.2s ease; }
+.auraGlow.on { opacity: 1; transition: opacity 0.45s ease-out; }
 /* Phones: the version this phone runs, small and grey after Exodia 1.0, in the row the box already has (Marcus, 28 Nov). */
 .promptBar .appVer { margin-left: 10px; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
 /* Without the grey over the page, the open panel's top edge is a soft shadow and round corners, so it reads as a

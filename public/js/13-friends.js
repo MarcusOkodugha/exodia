@@ -469,9 +469,9 @@ const auraLand = () => {
   if (!aura || !body3d) return;
   aura.landed = true;
   const { names, first } = auraOrder();
-  // Spread over the wait (the song's drop is about 40 s after the tap), the last one in about 20 s before the drop, so
-  // the muscles of the day have time to be painted one by one before the strength paint (Marcus, 28 Nov).
-  const step = names.length > 1 ? Math.min(9000, (AURA.drop * 1000 - 20000) / (names.length - 1)) : 0;
+  // Spread over the wait (the song's drop is about 40 s after the tap), the last one in about 12 s before the drop:
+  // the timing Marcus liked (28 Nov), kept even though the muscles of the day now get their own time after it.
+  const step = names.length > 1 ? Math.min(10000, (AURA.drop * 1000 - 12000) / (names.length - 1)) : 0;
   const order = names.map((_, index) => index).sort((one, two) => (one === first ? -1 : two === first ? 1 : one - two));
   const now = performance.now();
   aura.lands = [];
@@ -499,7 +499,7 @@ const auraName = (text, ms) => {
   const g = canvas.getContext('2d'); g.scale(dpr, dpr);
   // Where the letters are: the word drawn once off screen in the name's own font, read back as dots.
   const off = document.createElement('canvas'); off.width = w; off.height = h;
-  const o = off.getContext('2d'); o.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; o.textBaseline = 'middle'; o.fillText(text, pad, h / 2);
+  const o = off.getContext('2d', { willReadFrequently: true }); // read back on the CPU: no GPU round trip (a 200 ms stall) o.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; o.textBaseline = 'middle'; o.fillText(text, pad, h / 2);
   const data = o.getImageData(0, 0, w, h).data, dots = [];
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(y * w + x) * 4 + 3] > 128) {
     const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 34;
@@ -540,7 +540,6 @@ const auraBeforeDrop = (now, dropAt) => {
   if (!muscles.length || slot < 900) return; // no room before the drop: only the paint
   later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
   muscles.forEach((key, index) => later(focusAt + index * slot, () => {
-    body3d?.faceMuscle(key);
     auraName(MUSCLES.find(([one]) => one === key)[1], slot);
     body3d?.buildSeq([[[key]]], Math.min(3200, slot * 0.85), { shine: 0, ghost: true });
   }));
@@ -555,7 +554,7 @@ const auraGlow = (on) => {
 const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
-  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); auraGlow(true); },
+  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); auraGlow(true); aura.timers.push(setTimeout(() => auraGlow(false), 2600)); },
   () => auraBuild('recovery'),
   () => auraBuild('strength'),
   () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
@@ -849,7 +848,7 @@ const renderTogether = () => {
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
   const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
-  const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}" style="background:${people.map((_, index) => `radial-gradient(ellipse ${48 / people.length}% 44% at ${((index + 0.5) * 100) / people.length}% 50%, rgb(var(--clayRgb) / 0.6), rgb(var(--clayRgb) / 0.2) 50%, transparent 72%)`).join(',')}"></div>` : '';
+  const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}"></div>` : ''; // one soft glow behind the whole squad at the drop
   const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
