@@ -126,7 +126,24 @@ const parseGlb = (THREE, buf) => {
     for (const ch of nd.children || []) walk(ch, world, name);
   };
   for (const r of json.scenes[json.scene || 0].nodes) walk(r, new THREE.Matrix4(), null);
-  return parts;
+  return shinToCalf(parts);
+};
+// The shin bone in front and the Achilles tendon behind showed as white strips down the calves (Marcus, 28 Nov):
+// between knee and ankle they're drawn as calf, so the lower leg is one colour. Knee and feet stay plain.
+const SHIN = [-0.845, -0.43];
+const shinToCalf = (parts) => {
+  const out = [];
+  for (const o of parts) {
+    if (!/context_(bone|tendon)/.test(o.name)) { out.push(o); continue; }
+    const keep = [], move = [], y = (v) => o.pos[v * 3 + 1];
+    for (let t = 0; t < o.idx.length; t += 3) { const a = o.idx[t], b = o.idx[t + 1], c = o.idx[t + 2], m = (y(a) + y(b) + y(c)) / 3;
+      (m > SHIN[0] && m < SHIN[1] ? move : keep).push(a, b, c); }
+    if (!move.length) { out.push(o); continue; }
+    const map = new Map(), pos = [], nor = [], ao = [];
+    const idx = Uint32Array.from(move, (v) => { if (!map.has(v)) { map.set(v, map.size); for (let k = 0; k < 3; k++) { pos.push(o.pos[v * 3 + k]); nor.push(o.nor[v * 3 + k]); } if (o.ao) ao.push(o.ao[v]); } return map.get(v); });
+    out.push({ ...o, idx: Uint32Array.from(keep) }, { name: 'gastrocnemius_shin', pos: Float32Array.from(pos), nor: Float32Array.from(nor), ao: o.ao ? Float32Array.from(ao) : null, idx, count: map.size });
+  }
+  return out;
 };
 
 // One geometry for all muscles and one for everything else (head, bones, hands, feet): two draw calls a figure.
