@@ -50,8 +50,8 @@ const renderYou = () => {
       <div class="row"><span style="flex:1">Synced</span><span class="muted">${view.syncFailed ? 'Offline, will retry' : view.syncedAt ? 'Up to date' : 'Connecting…'}</span></div>
     </section>
     <p class="note">${view.isAdmin ? 'Only for your own phone or computer: open it there once and your lifts are there. Don’t send it to anyone, it opens your log.' : 'Your lifts are saved online as you log them.'}</p>
-    <p class="section">What's new${installedVersion() ? `<span class="sectionNote num">This device: v${installedVersion()}</span>` : ''}</p>
-    <section class="card whatsNew">${view.changes ? Object.keys(view.changes).map(Number).sort((first, second) => second - first).slice(0, 6).map((version) => `<div class="whatsNewItem"><p class="whatsNewVersion num">v${version}</p><ul>${view.changes[version].map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>`).join('') : '<p class="empty">Loading…</p>'}</section>
+    <p class="section">What's new</p>
+    <section class="card whatsNew">${view.changes ? Object.keys(view.changes).map(Number).sort((first, second) => second - first).map((version) => `<div class="whatsNewItem"><p class="whatsNewVersion num">v${version}${version === (view.appVersion || installedVersion()) ? '<span class="muted"> · this device</span>' : ''}</p><ul>${view.changes[version].map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>`).join('') : '<p class="empty">Loading…</p>'}</section>
     <p class="section">Backup</p>
     <section class="card">
       <div class="row"><button class="textBtn" data-action="export">Download a backup</button></div>

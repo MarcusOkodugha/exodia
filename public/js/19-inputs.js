@@ -590,7 +590,7 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}) });
 route();
 if (resume) requestAnimationFrame(() => scrollPage(resume.scroll || 0));
 // Back from loading a new version: fade in once the page is drawn and in place.

@@ -1,4 +1,11 @@
 {
+  "554": [
+    "New versions load by themselves the next time Exodia is out of sight, even with text in the box or the menu open; the text is kept",
+    "The version you run sits under Undo and Redo in the menu, on every screen size",
+    "What's new lists every version in one box you scroll",
+    "Every banner looks the same and has the same × to close it",
+    "BW on bodyweight sets is in black: your bodyweight is already counted"
+  ],
   "553": [
     "On the computer, the version and when it shipped sit under Undo and Redo in the sidebar"
   ],

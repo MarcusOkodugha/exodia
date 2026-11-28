@@ -187,19 +187,22 @@ const reloadInPlace = () => {
   if (view.reloading) return;
   view.reloading = true;
   try {
-    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), scroll: scroller().scrollTop, open: [...view.open], trendOpen: view.trendOpen, trendMore: view.trendMore }));
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), scroll: scroller().scrollTop, open: [...view.open], trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '' }));
   } catch {
     // no session storage: reload anyway
   }
   location.reload();
 };
+// Only what a reload would really lose waits: a recording, a note or change request sent in the last 2 minutes, a
+// file being read, the first screen working. Text in the box comes back after the reload. (Before 28 Nov a typed
+// draft, an open menu, a focused field or a request stuck on "sending" held the update back for good, so Marcus
+// only ever got new versions by closing the app; proven with a real update test.)
 const updateQuietly = () => {
-  if (!view.updateReady || !outOfSight() || view.pending.length || recording || view.listening) return false;
-  // Never while something is being typed anywhere (search, a name, a number) or a change request is on its way.
-  const field = document.activeElement;
-  if (field && /^(INPUT|TEXTAREA)$/.test(field.tagName) && field.value) return false;
-  if ((state.claudeRuns || []).some((run) => run.status === 'sending')) return false;
-  if (view.draft.trim() || view.files?.length || view.editDay || view.onboard?.busy || view.onboard?.file || view.leftOpen || view.menu) return false;
+  if (!view.updateReady || !outOfSight() || recording || view.listening) return false;
+  const recent = (at) => Date.now() - (Number(at) || 0) < 120000;
+  if (view.pending.length && recent(view.sentAt)) return false;
+  if ((state.claudeRuns || []).some((run) => run.status === 'sending' && recent(run.at))) return false;
+  if (view.files?.length || view.onboard?.busy || view.onboard?.file) return false;
   reloadInPlace();
   return true;
 };
