@@ -557,7 +557,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         else if (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
         else if (vGrow.x > 0.5) {
           float gd = uGrowT - vGrow.y; growGlow = (1.0 - smoothstep(0.0, 0.09, gd)) * smoothstep(0.0, 0.12, 1.0 - uGrowT);
-          growSeam = smoothstep(0.36, 0.5, abs(fract(vGrow.y * uGrowN) - 0.5)) * (1.0 - smoothstep(0.05, 0.4, gd)); }
+          growSeam = uGrowN > 100.0 ? 0.0 : smoothstep(0.36, 0.5, abs(fract(vGrow.y * uGrowN) - 0.5)) * (1.0 - smoothstep(0.05, 0.4, gd)); } // a whole-body sweep's 240 slices drew fine horizontal lines over the quads
         #ifdef XRAY
           diffuseColor.a = 0.82 * uXr * step(0.5, vShade.z); if (diffuseColor.a < 0.01) discard;
         #else
@@ -1038,7 +1038,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         const wait = k * stagger + delay + (k ? 0 : firstLead); if (wait > 0) run(wait, () => {}, go); else go(); });
       dirty = true; kick(); },
     // Everyone glows: one bright light runs up every muscle of every body at the same moment (Aura's drop).
-    shineAll(shine = 2.6, ms = 1800) { if (dead) return; for (const p of people) { const fx = { on: new Array(16).fill(1), t: 2, s: -1, k: 0, shine }; fx.on[0] = 0; p.fx = fx;
+    shineAll(shine = 2.6, ms = 1800) { if (dead) return; for (const p of people) { const fx = { on: p.has.map((v, g) => (g && v ? 1 : 0)), t: 2, s: -1, k: 0, shine }; p.fx = fx; // only muscles with a colour: an untrained one turned solid for the shine, then vanished
       run(ms, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); }); } dirty = true; kick(); },
     // Aura's drop: everyone's colours paint over their see-through bodies in one smooth sweep across the whole body,
     // from the feet up, the head down or out from the hands (dirs, one per person in squad order), slices as fine as a
@@ -1065,6 +1065,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       }))).then(() => {}); },
     hideAll() { for (const p of people) p.appear = 0; layout(); dirty = true; kick(); },
     throwSpin(s) { speed = reduced.matches ? 0 : s; hold = false; face = null; kick(); },
+    // Aura: everyone turns to show a muscle while it's painted (an upper back painted from the front was never seen).
+    faceMuscle(key) { if (dead) return; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; kick(); },
+    // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
+    calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
     expand(index) { doExpand(index); },
     collapse() { doCollapse(); },
     // Which side of the figures faces you right now: 'front' or 'back'.

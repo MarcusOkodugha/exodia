@@ -459,8 +459,9 @@ const auraBuild = (show, ms = AURA_BEAT * 10 * 1000, { picks = 'all' } = {}) => 
   if (!body3d) return;
   body3d.throwSpin(0.05);
   const seqs = keys ? AURA_FROM.map((seq) => seq.map((group) => group.filter((key) => keys.includes(key))).filter((group) => group.length)) : AURA_FROM;
+  const mine = aura; // a build from an Aura that was stopped must not touch a new one (it showed full strength 5 s in)
   body3d.buildSeq(seqs, ms, { stagger: AURA_BEAT * 1000, first: auraOrder().first, shine: 1.4, ghost: true })
-    .then(() => { if (aura && aura.scene.show === show) auraShow(keys ? { show, picks: 'day', pick: true } : { show, picks: 'has', pick: true }); });
+    .then(() => { if (aura === mine && aura.scene.show === show) auraShow(keys ? { show, picks: 'day', pick: true } : { show, picks: 'has', pick: true }); });
 };
 // The landings: the first person right away (a moment after the tap, even while the song loads), the others a few
 // seconds apart, so there's always something coming while you wait for the drop.
@@ -468,8 +469,9 @@ const auraLand = () => {
   if (!aura || !body3d) return;
   aura.landed = true;
   const { names, first } = auraOrder();
-  // Spread over the wait (the song's drop is about 40 s after the tap), the last one in about 12 s before the drop.
-  const step = names.length > 1 ? Math.min(10000, (AURA.drop * 1000 - 12000) / (names.length - 1)) : 0;
+  // Spread over the wait (the song's drop is about 40 s after the tap), the last one in about 20 s before the drop, so
+  // the muscles of the day have time to be painted one by one before the strength paint (Marcus, 28 Nov).
+  const step = names.length > 1 ? Math.min(9000, (AURA.drop * 1000 - 20000) / (names.length - 1)) : 0;
   const order = names.map((_, index) => index).sort((one, two) => (one === first ? -1 : two === first ? 1 : one - two));
   const now = performance.now();
   aura.lands = [];
@@ -477,48 +479,75 @@ const auraLand = () => {
   order.forEach((index, k) => { aura.lands[index] = now + (k ? k * step - 200 : 300) + 1800; }); // when each one stands
   body3d.appearIn(step, 1800, first, -200, 500);
 };
-// Before the drop, after the last person lands (Marcus, 28 Nov): a typewriter says what you'll train ("Pull on
-// Tuesday"), then each of those muscles' names types out while it's painted clay on everyone, one after another. Then
-// the words and the clay drain away, and in the last seconds everyone's strength colours paint over their bodies in one
-// smooth sweep from the feet up, finishing exactly on the drop.
+// Before the drop, after the last person lands (Marcus, 28 Nov): the orange headline stays ("Pull day on Tuesday") and
+// beside it, in the same orange, each of the day's muscles assembles from particles while it's painted clay on
+// everyone (the bodies turn to show it), then dissolves as the next begins. Then the clay drains away and in the last
+// seconds everyone's strength colours paint over their bodies in one steady sweep from the feet up, done on the drop.
 const AURA_DIRS = ['feet', 'feet', 'feet']; // everyone from the feet up (Marcus, 28 Nov)
-const auraType = (text) => {
+// The particles live on a canvas over the name's place, outside the page, so a redraw of the page doesn't cut them.
+const auraName = (text, ms) => {
   if (!aura) return;
-  clearInterval(aura.typer);
-  aura.typeOut = false;
-  let shown = 0;
-  const write = () => { aura.typed = text.slice(0, shown); const line = document.querySelector('.auraType'); if (line) { line.textContent = aura.typed; line.classList.remove('out'); } };
-  write();
-  aura.typer = setInterval(() => { shown += 1; write(); if (shown >= text.length) clearInterval(aura.typer); }, 45);
-};
-const auraTypeOut = () => { if (!aura) return; clearInterval(aura.typer); aura.typeOut = true; document.querySelector('.auraType')?.classList.add('out'); };
-const auraDayText = () => {
-  const today = todayIso();
-  const when = !aura.date || aura.date === today ? 'today' : aura.date === addDays(today, 1) ? 'tomorrow' : `on ${parseIso(aura.date).toLocaleDateString('en-GB', { weekday: 'long' })}`;
-  return `${aura.what || 'Training'} ${when}`;
+  aura.name = text;
+  const span = document.querySelector('.auraName');
+  if (span) { span.textContent = text; span.classList.remove('on'); }
+  if (!span || matchMedia('(prefers-reduced-motion: reduce)').matches) { span?.classList.add('on'); return; }
+  const box = span.getBoundingClientRect(), style = getComputedStyle(span), dpr = Math.min(2, devicePixelRatio || 1);
+  const pad = 40, w = Math.ceil(box.width + pad * 2), h = Math.ceil(box.height + pad * 2);
+  const canvas = document.createElement('canvas');
+  canvas.className = 'auraDust'; canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+  document.body.appendChild(canvas);
+  const g = canvas.getContext('2d'); g.scale(dpr, dpr);
+  // Where the letters are: the word drawn once off screen in the name's own font, read back as dots.
+  const off = document.createElement('canvas'); off.width = w; off.height = h;
+  const o = off.getContext('2d'); o.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; o.textBaseline = 'middle'; o.fillText(text, pad, h / 2);
+  const data = o.getImageData(0, 0, w, h).data, dots = [];
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(y * w + x) * 4 + 3] > 128) {
+    const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 34;
+    dots.push({ x, y, sx: x + Math.cos(a) * r, sy: y + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
+  }
+  const colour = style.color, t0 = performance.now(), inMs = 900, outMs = 700, outAt = Math.max(inMs + 300, ms - outMs);
+  const ease = (u) => 1 - (1 - u) ** 3;
+  const frame = (now) => {
+    const t = now - t0, here = document.querySelector('.auraName');
+    if (!aura || aura.name !== text || !here || t > outAt + outMs) { canvas.remove(); return; }
+    const at = here.getBoundingClientRect();
+    canvas.style.transform = `translate(${at.left - pad}px, ${at.top + at.height / 2 - h / 2}px)`;
+    g.clearRect(0, 0, w, h); g.fillStyle = colour;
+    const out = t > outAt ? (t - outAt) / outMs : 0;
+    here.classList.toggle('on', t > inMs * 0.85 && !out);
+    for (const p of dots) {
+      const u = Math.min(1, Math.max(0, (t / inMs - p.d) / (1 - p.d))), k = ease(u), v = ease(Math.min(1, out * (1 + p.e)));
+      const x = p.sx + (p.x - p.sx) * k + (p.x - p.sx) * -0.9 * v, y = p.sy + (p.y - p.sy) * k - 14 * v * p.e;
+      g.globalAlpha = Math.min(1, u * 1.6) * (1 - v) * (here.classList.contains('on') ? 0.25 : 1);
+      g.fillRect(x, y, 1.6, 1.6);
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 };
 const auraBeforeDrop = (now, dropAt) => {
   const later = (at, run) => aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) run(); }, Math.max(0, at - now)));
   const sweepMs = Math.max(1500, Math.min(8000, dropAt - now - 400));
   const sweepAt = dropAt - 150 - sweepMs;
-  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs); });
+  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.throwSpin(0.02); body3d?.sweep(AURA_DIRS, sweepMs); });
   const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key));
   const lastLand = Math.max(now, ...(aura.lands || []));
   const drainAt = sweepAt - 1200;
-  const focusAt = lastLand + 600;
-  const slot = muscles.length ? (drainAt - focusAt - 1800) / muscles.length : 0;
+  const focusAt = lastLand + 400;
+  const slot = muscles.length ? (drainAt - focusAt) / muscles.length : 0;
   if (!muscles.length || slot < 900) return; // no room before the drop: only the paint
-  later(focusAt, () => { auraType(auraDayText()); auraShow({ show: 'focus', picks: 'none', pick: true }); });
-  muscles.forEach((key, index) => later(focusAt + 1800 + index * slot, () => {
-    auraType(MUSCLES.find(([one]) => one === key)[1]);
-    body3d?.buildSeq([[[key]]], slot * 0.8, { shine: 0, ghost: true });
+  later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
+  muscles.forEach((key, index) => later(focusAt + index * slot, () => {
+    body3d?.faceMuscle(key);
+    auraName(MUSCLES.find(([one]) => one === key)[1], slot);
+    body3d?.buildSeq([[[key]]], slot * 0.85, { shine: 0, ghost: true });
   }));
-  later(drainAt, () => { auraTypeOut(); body3d?.drainAll(900); });
+  later(drainAt, () => { if (aura) aura.name = ''; body3d?.drainAll(900); });
 };
 const AURA_SCENES = [
   // The drop: everyone is built by now (the build ran up to it), so they all shine at once, then it turns to what
   // you'll train together.
-  () => { auraTypeOut(); auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); },
+  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); },
   () => auraBuild('recovery'),
   () => auraBuild('strength'),
   () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
@@ -556,6 +585,7 @@ const auraStop = (quiet = false) => {
   was.audio.load();
   if (was.synth) was.synth.stop();
   body3d?.appearIn(null);
+  body3d?.calm();
   if (was.ac) was.ac.close().catch(() => {});
   if (!quiet) render();
 };
@@ -806,13 +836,13 @@ const renderTogether = () => {
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
   const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
-  const bodies = squad3d ? `<div class="tgSquad">${squad3d}${auraMute}${aura ? `<p class="auraType${aura.typeOut ? ' out' : ''}" aria-live="polite">${esc(aura.typed || '')}</p>` : ''}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
+  const bodies = squad3d ? `<div class="tgSquad">${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
   // Top right: the way to the next workout when there is one; otherwise "not planned yet" for a day without a plan.
   const status = back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);
-  const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}</p>${status}</div>`;
+  const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}${aura ? `<span class="auraName" aria-live="polite">${esc(aura.name || '')}</span>` : ''}</p>${status}</div>`; // Aura: the muscle being painted, beside the headline
   const conflict = together.conflict;
   const what = `<p class="tgLabel">What to train</p>
     <div class="segment full tgWhat" role="group" aria-label="What to train">${PLAN_KINDS.map((kind) => `<button class="segmentOption" data-action="together-kind" data-kind="${kind}" aria-pressed="${picked === kind}">${kind}</button>`).join('')}</div>
@@ -868,11 +898,11 @@ const whenCalendar = () => {
     // The week is named after the month most of its days are in (its Thursday); the name shows next to When.
     const named = cells[3];
     const month = parseIso(named).toLocaleDateString('en-GB', { month: 'long', ...(named.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
-    weeks.push(`<div class="wnWeek${week === monday(today) ? ' now' : ''}" data-month="${month}">${cells.map((iso) => {
+    weeks.push(`<div class="wnWeek${week === monday(today) ? ' now' : ''}" data-month="${month}">${cells.map((iso, column) => {
       const day = days.get(iso);
       const shade = day ? (day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1) : 0;
       const mark = day ? `<i class="calDay ${exodiaDays.has(iso) ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}"></i>` : '';
-      const classes = `wnDay${iso === today ? ' today' : ''}${iso === view.together.date ? ' picked' : ''}${planned.has(iso) ? ' planned' : ''}${iso < today ? ' past' : ''}`;
+      const classes = `wnDay${iso === today ? ' today' : ''}${iso === view.together.date ? ' picked' : ''}${planned.has(iso) ? ' planned' : ''}${iso < today ? ' past' : ''}${column > 4 ? ' we' : ''}`;
       const number = parseIso(iso).getDate() === 1 ? `<b class="wnFirst">${parseIso(iso).toLocaleDateString('en-GB', { month: 'short' })}</b>1` : parseIso(iso).getDate();
       if (iso < today) return day ? `<button class="${classes}" data-action="visit-day" data-date="${iso}" aria-label="${dayLabel(iso)}, open"><span>${number}</span>${mark}</button>` : `<span class="${classes}"><span>${number}</span></span>`;
       return `<button class="${classes}" data-action="together-date" data-date="${iso}" aria-label="${dayLabel(iso)}" aria-pressed="${iso === view.together.date}"><span>${number}</span>${mark}</button>`;
