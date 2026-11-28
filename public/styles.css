@@ -2312,3 +2312,9 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
    are clay words beside the text, with no divider (28 Nov). */
 @media (min-width: 1024px) { .toast, .buildBanner { max-width: 608px; } }
 .toast .toastEdit { border-left: 0; padding: 0 14px 0 4px; color: var(--clayText); }
+/* Aura: what you'll train, typed out over the squad, then each muscle's name as it's painted on. */
+.tgSquad .auraType { position: absolute; z-index: 2; top: -36px; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--serif); font-size: 22px; line-height: 28px; color: var(--text); pointer-events: none; transition: opacity 0.6s ease; min-height: 28px; }
+.tgSquad .auraType.out { opacity: 0; }
+/* While Aura types, its words take the line above the figures (the day line steps aside), never over a head. */
+.tgHead { transition: opacity 0.4s ease; }
+body:has(.auraType:not(:empty):not(.out)) .tgHead { opacity: 0; }

@@ -380,7 +380,7 @@ float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
 const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn;';
 const V_PARS = `
   attribute vec4 aApex; attribute vec3 aAxis; attribute vec2 aNear; attribute float aGroup; attribute float aO; attribute float aEnd;
-  uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK;
+  uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK;
   ${VARY}`;
 // Bulk. A muscle moves out along its normals by its own amount. Where it meets or lies over a muscle of another
 // group, both move by the average of the two, so neighbours of different sizes meet without a step. The belly
@@ -401,7 +401,10 @@ const V_BODY = `
   vCol = mix(vCol, mix(uPal[0], vCol, smoothstep(${(WRIST - 0.03).toFixed(3)}, ${(WRIST + 0.004).toFixed(3)}, position.y)), 1.0 - step(0.5, abs(aGroup - 9.0)));
   // Building a muscle up (level-up). x: this muscle is being built, y: how far up the muscle this point is (0 its
   // lowest point, 1 its top).
-  vGrow = vec2(uGrowOn[gi], clamp((position.y - uGrowLo[gi]) / max(1e-4, uGrowHi[gi] - uGrowLo[gi]), 0.0, 0.999));
+  float growY = clamp((position.y - uGrowLo[gi]) / max(1e-4, uGrowHi[gi] - uGrowLo[gi]), 0.0, 0.999);
+  // A whole-body paint (Aura's drop) starts from the feet (0), the head (1) or out from hand height (2).
+  growY = uGrowDir < 0.5 ? growY : uGrowDir < 1.5 ? 0.999 - growY : clamp(abs(growY - 0.45) / 0.55, 0.0, 0.999);
+  vGrow = vec2(uGrowOn[gi], growY);
   vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
   float bulk = mix(uBulk[gi], uBulk[int(aNear.x + 0.5)], aNear.y);
   transformed += normal * bulk * aLift * mix(0.15, 1.15, smoothstep(0.3, 0.85, aO)) * step(0.5, aGroup);
@@ -517,7 +520,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // One scene, drawn once per person with that person's colours and bulk as uniforms.
   const plainC = new THREE.Color(PLAIN);
   const U = { uPal: { value: Array.from({ length: 16 }, () => plainC) }, uBulk: { value: new Array(16).fill(0) }, uBook: { value: 0 }, uXr: { value: 0 }, uPick: { value: new Array(16).fill(0) }, uPickOn: { value: 0 }, uSel: { value: new THREE.Vector4(-1, 0, -1, 0) },
-    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 },
+    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 },
     uP: { value: new THREE.Vector4(LOOK.groove, LOOK.bump, LOOK.crease, LOOK.sheen) }, uQ: { value: new THREE.Vector4(1, LOOK.warm, LOOK.tendon, 0) } };
   // Transparent so that, with the drawing on, every muscle but the picked one can fade away (one pass, not two).
   // The x-ray copy draws the picked muscle where other muscles cover it, clearly, over the drawing, so turning the
@@ -711,7 +714,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const grow = p.appear === undefined ? 1 : 0.9 + 0.1 * (1 - Math.pow(1 - p.appear, 3));
     pivot.rotation.y = angle; pivot.scale.set(p.wx * grow, grow, p.wx * grow); useGeo(p);
     U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.has;
-    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowK.value = fx ? fx.k : 0; }
+    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
       if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4];
         HU.uHeadLook.value = p.headLook && HU.tCrest.value ? 1 : 0; HU.uHeadC.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, (hb[5] + hb[6]) / 2); } }
@@ -1020,6 +1023,23 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Everyone glows: one bright light runs up every muscle of every body at the same moment (Aura's drop).
     shineAll(shine = 2.6, ms = 1800) { if (dead) return; for (const p of people) { const fx = { on: new Array(16).fill(1), t: 2, s: -1, k: 0, shine }; fx.on[0] = 0; p.fx = fx;
       run(ms, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); }); } dirty = true; kick(); },
+    // Aura's drop: everyone's colours paint over their see-through bodies in one smooth sweep across the whole body,
+    // from the feet up, the head down or out from the hands (dirs, one per person in squad order), slices as fine as a
+    // level-up's (240 over the body), so no steps or lines. Muscles without a colour stay see-through.
+    sweep(dirs, ms = 6000) { if (dead) return Promise.resolve();
+      return Promise.all(people.map((p, i) => new Promise((res) => {
+        const dir = { feet: 0, head: 1, hands: 2 }[dirs[i % dirs.length]] || 0;
+        const fx = { on: p.has.map((v, g) => (g && v ? 1 : 0)), t: 0, s: -1, k: 0, body: true, dir }; p.fx = fx;
+        p.pick = p.pick.map(() => 0); dirty = true;
+        run(ms, (u) => { fx.t = 1.001 * (0.1 * u + 0.9 * sm(u)); }, () => { p.pick = p.has.slice(); clearFx(fx); dirty = true; kick(); res(); });
+      }))).then(() => {}); },
+    // Smoothly back to see-through: every solid muscle drains from the top down (as a level-up starts), then is
+    // see-through again.
+    drainAll(ms = 900) { if (dead) return Promise.resolve();
+      return Promise.all(people.map((p) => new Promise((res) => {
+        const fx = { on: p.pick.map((v, g) => (g && v ? 1 : 0)), t: 1.001, s: -1, k: 0 }; p.fx = fx; dirty = true;
+        run(ms, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => { p.pick = p.pick.map(() => 0); clearFx(fx); dirty = true; kick(); res(); });
+      }))).then(() => {}); },
     hideAll() { for (const p of people) p.appear = 0; layout(); dirty = true; kick(); },
     throwSpin(s) { speed = reduced.matches ? 0 : s; hold = false; face = null; kick(); },
     expand(index) { doExpand(index); },
