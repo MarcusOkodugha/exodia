@@ -496,7 +496,7 @@ const auraName = (text, ms) => {
   if (span) { span.textContent = text; span.classList.remove('on'); }
   if (!span || matchMedia('(prefers-reduced-motion: reduce)').matches) { span?.classList.add('on'); return; }
   const box = span.getBoundingClientRect(), style = getComputedStyle(span), dpr = Math.min(2, devicePixelRatio || 1);
-  const pad = 40, w = Math.ceil(box.width + pad * 2), h = Math.ceil(box.height + pad * 2);
+  const pad = 70, w = Math.ceil(box.width + pad * 2), h = Math.ceil(box.height + pad * 2);
   const canvas = document.createElement('canvas');
   canvas.className = 'auraDust'; canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
   document.body.appendChild(canvas);
@@ -506,10 +506,10 @@ const auraName = (text, ms) => {
   const o = off.getContext('2d', { willReadFrequently: true }); // read back on the CPU: no GPU round trip (a 200 ms stall) o.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; o.textBaseline = 'middle'; o.fillText(text, pad, h / 2);
   const data = o.getImageData(0, 0, w, h).data, dots = [];
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(y * w + x) * 4 + 3] > 128) {
-    const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 34;
+    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
     dots.push({ x, y, sx: x + Math.cos(a) * r, sy: y + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
   }
-  const colour = style.color, t0 = performance.now(), inMs = 900, outMs = 700, outAt = Math.max(inMs + 300, ms - outMs);
+  const colour = style.color, t0 = performance.now(), inMs = 1300, outMs = 800, outAt = Math.max(inMs + 300, ms - outMs);
   const ease = (u) => 1 - (1 - u) ** 3;
   const frame = (now) => {
     const t = now - t0, here = document.querySelector('.auraName');
@@ -525,7 +525,7 @@ const auraName = (text, ms) => {
       const u = Math.min(1, Math.max(0, (t / inMs - p.d) / (1 - p.d))), k = ease(u), v = ease(Math.min(1, out * (1 + p.e)));
       const x = p.sx + (p.x - p.sx) * k + (p.x - p.sx) * -0.9 * v, y = p.sy + (p.y - p.sy) * k - 14 * v * p.e;
       g.globalAlpha = Math.min(1, u * 1.6) * (1 - v) * (1 - 0.85 * crisp);
-      g.fillRect(x, y, 1.6, 1.6);
+      g.fillRect(x, y, 2, 2);
     }
     requestAnimationFrame(frame);
   };
@@ -547,10 +547,10 @@ const auraBeforeDrop = (now, dropAt) => {
   const per = Math.max(1, Math.ceil(muscles.length / Math.max(1, Math.floor((drainAt - focusAt) / 1600))));
   const groups = []; for (let index = 0; index < muscles.length; index += per) groups.push(muscles.slice(index, index + per));
   const each = (drainAt - focusAt) / groups.length;
-  groups.forEach((keys, index) => later(focusAt + index * each, () => {
-    auraName(keys.map((key) => MUSCLES.find(([one]) => one === key)[1]).join(' · '), each);
-    body3d?.buildSeq([[keys]], Math.min(3200, each * 0.85), { shine: 0, ghost: true });
-  }));
+  // One build for the whole day, a step per group: muscles waiting their turn stay plain (they showed faint orange
+  // before, so the build looked like a pop), then the orange climbs each one in turn (Marcus, 29 Nov).
+  later(focusAt, () => body3d?.buildSeq([groups], each * groups.length, { shine: 0, ghost: true, plainWait: true }));
+  groups.forEach((keys, index) => later(focusAt + index * each, () => auraName(keys.map((key) => MUSCLES.find(([one]) => one === key)[1]).join(' · '), each)));
   later(drainAt, () => { if (aura) aura.name = ''; body3d?.drainAll(900); });
 };
 // The orange glow round everyone at the drop: it lives in the page (aura.glow), and switching it fades it in or out.
@@ -559,10 +559,38 @@ const auraGlow = (on) => {
   aura.glow = on;
   requestAnimationFrame(() => document.querySelector('.auraGlow')?.classList.toggle('on', on));
 };
+// The drop's particle field (Marcus, 29 Nov): fine orange specks across the whole squad, rising and swirling a little,
+// each twinkling, behind the figures; it fades in on the drop and out after a few seconds. A canvas of its own in the
+// squad, put back if the page redraws, so a redraw never cuts it.
+const auraField = (ms = 5500) => {
+  const dpr = Math.min(2, devicePixelRatio || 1), clay = getComputedStyle(document.documentElement).getPropertyValue('--clay').trim() || '#C96442';
+  const canvas = document.createElement('canvas'); canvas.className = 'auraField'; canvas.setAttribute('aria-hidden', 'true');
+  const g = canvas.getContext('2d'); let w = 0, h = 0, last = 0;
+  const dots = Array.from({ length: 320 }, () => ({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.3, v: 0.02 + Math.random() * 0.06, s: Math.random() * 6.28, k: 1 + Math.random() * 2.5, d: (Math.random() - 0.5) * 0.02 }));
+  const t0 = performance.now();
+  const frame = (now) => {
+    const t = now - t0, squad = document.querySelector('.tgSquad');
+    if (!aura || !squad || t > ms) { canvas.remove(); return; }
+    if (canvas.parentNode !== squad) squad.insertBefore(canvas, squad.firstChild);
+    const box = canvas.getBoundingClientRect();
+    if (Math.round(box.width) !== w || Math.round(box.height) !== h) { w = Math.round(box.width); h = Math.round(box.height); canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    const fade = Math.min(1, t / 500) * Math.min(1, (ms - t) / 1500);
+    g.clearRect(0, 0, w, h); g.fillStyle = clay;
+    for (const p of dots) {
+      p.y -= p.v * dt; p.x += (p.d + Math.sin(t / 900 + p.s) * 0.01) * dt; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+      const edge = Math.min(1, p.x * 6, (1 - p.x) * 6, p.y * 5, (1 - p.y) * 5);
+      g.globalAlpha = fade * edge * (0.35 + 0.65 * Math.abs(Math.sin(t / 1000 * p.k + p.s)));
+      g.beginPath(); g.arc(p.x * w, p.y * h, p.r, 0, 6.283); g.fill();
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+};
 const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
-  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
+  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); auraField(); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
   () => auraBuild('recovery'),
   () => auraBuild('strength'),
   () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })

@@ -2361,3 +2361,6 @@ body:has(.desk) .verCorner { display: none; }
    (a long "Pull day on Tuesday" plus the link cut the name off). */
 .tgHead:has(.auraName) > :not(.tgDay) { display: none; }
 .tgHead:has(.auraName) .tgDay { overflow: visible; }
+
+/* The drop's particle field (13-friends auraField): over the whole squad, behind the figures. */
+.auraField { position: absolute; inset: -4% -4%; width: 108%; height: 108%; z-index: -1; pointer-events: none; }

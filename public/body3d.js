@@ -565,7 +565,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         #endif
         // Where the model has a gap (the tendon diamond between the traps), the inside shows as pale tendon.
         #ifndef XRAY
-          if (!gl_FrontFacing) diffuseColor.rgb = mix(uPlain * 0.97, vCol, vOwn); // through a gap between two abs sheets you see abs, not pale specks
+          // A muscle still waiting for its turn in a build is plain inside too (its inside showed faint orange through the body).
+          bool waiting = uGrowPlain > 0.5 && (vGrow.x > 1.5 || (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT));
+          if (!gl_FrontFacing) diffuseColor.rgb = mix(uPlain * 0.97, vCol, waiting ? 0.0 : vOwn); // through a gap between two abs sheets you see abs, not pale specks
         #endif
         float tend = smoothstep(0.45, 0.95, vShade.y) * vDef.y; float fAmt = (1.0 - 0.85 * tend) * uQ.x * vDef.x * (1.0 - 0.6 * vFade); float fG = fibre(normalize(vON));
         diffuseColor.rgb = mix(diffuseColor.rgb, uPlain * 1.04, tend * uQ.z);
@@ -730,7 +732,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // and slowing into place. Never past its size, no bounce (Marcus, 28 Nov: Iron Man, not a cartoon).
     const grow = p.appear === undefined ? 1 : 0.9 + 0.1 * (1 - Math.pow(1 - p.appear, 3));
     pivot.rotation.y = angle; pivot.scale.set(p.wx * grow, grow, p.wx * grow); useGeo(p);
-    U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.has;
+    U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
       if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4];
@@ -999,11 +1001,11 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // ghost: built on the see-through figures (pick view): each group turns solid as it builds, the rest stays
     // see-through, never plain white (Marcus, 28 Nov). shine 0: no light at the end (Aura shines everyone at the drop).
     // only: just that person (index), so each person can start and finish on their own clock.
-    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false, only = -1 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
+    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false, only = -1, plainWait = false } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const one = (p, wait, i) => new Promise((res) => {
         const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter((g) => g && (!ghost || p.has[g]))).filter((gs) => gs.length);
-        const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0, shine: shine || 1, plain: !ghost }; for (const gs of steps) for (const g of gs) fx.on[g] = 2;
+        const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0, shine: shine || 1, plain: !ghost || plainWait }; /* plainWait: muscles not built yet stay plain see-through, no colour until their turn */ for (const gs of steps) for (const g of gs) fx.on[g] = 2;
         if (ghost) { p.pick = p.pick.slice(); for (const gs of steps) for (const g of gs) p.pick[g] = 0; }
         p.fx = fx; dirty = true;
         const each = ms / Math.max(1, steps.length);
