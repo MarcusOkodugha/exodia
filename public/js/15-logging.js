@@ -175,7 +175,8 @@ const startListening = async () => {
   view.live = '';
   view.listening = true;
   view.status = '';
-  openChat();
+  // The box shows it's listening right where it is; the panel stays as it was (Marcus, 28 Nov: no full-screen panel
+  // for the mic).
   render();
   let stream;
   try {

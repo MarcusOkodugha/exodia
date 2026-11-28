@@ -2308,3 +2308,7 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 /* Aura's entrances: each name under its own person, moving with them (positions come from the 3D body). */
 .tgNames.flying { position: relative; display: block; height: 26px; }
 .tgNames.flying .tgNameCell { position: absolute; top: 0; display: flex; justify-content: center; }
+/* Banners match the Exodia card and the box on the computer too (608 px there, the box's width), and Undo, Redo, Log it
+   are clay words beside the text, with no divider (28 Nov). */
+@media (min-width: 1024px) { .toast, .buildBanner { max-width: 608px; } }
+.toast .toastEdit { border-left: 0; padding: 0 14px 0 4px; color: var(--clayText); }
