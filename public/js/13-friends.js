@@ -41,6 +41,7 @@ const loadSocial = () => {
   socialLoading = socialPost('/api/friends', { action: 'list' })
     .then(({ ok, data }) => {
       if (ok) {
+        if (LOCAL_DEV && !navigator.webdriver && !data?.friends?.length) data = devFriends(); // the local Worker has no friends: the test three
         keepSocial(data);
         if (view.route === 'notifications') markInvitesSeen();
         if (view.route === 'together') markPlansSeen();
@@ -413,7 +414,7 @@ const auraSynth = (ac) => {
   };
   const fill = () => {
     while (next < ac.currentTime + 0.4) {
-      const dropped = count >= 8;
+      const dropped = count >= (LOCAL_DEV ? Math.round(AURA.drop / AURA_BEAT) : 8);
       if (dropped) note('sine', 105, 44, next, 0.34, 0.6, 0.01);
       if (count % 8 === 0) for (const tone of chords[(count / 8) % 4]) note('triangle', tone, 0, next, AURA_BEAT * 8, dropped ? 0.11 : 0.07, 0.5);
       count += 1;
@@ -422,7 +423,7 @@ const auraSynth = (ac) => {
   };
   const timer = setInterval(fill, 120);
   fill();
-  return { drop: AURA_BEAT * 8, time: () => (performance.now() - began) / 1000, mute: (muted) => out.gain.setTargetAtTime(muted ? 0.0001 : 0.4, ac.currentTime, 0.05), stop: () => clearInterval(timer) };
+  return { drop: LOCAL_DEV ? Math.round(AURA.drop / AURA_BEAT) * AURA_BEAT : AURA_BEAT * 8, time: /* on the Mac (no song in the local Worker) the beat keeps the song's own drop, so the whole show can be tried */ () => (performance.now() - began) / 1000, mute: (muted) => out.gain.setTargetAtTime(muted ? 0.0001 : 0.4, ac.currentTime, 0.05), stop: () => clearInterval(timer) };
 };
 // A new scene only changes the figures: they're worked out again and handed to the 3D body, without redrawing the
 // page (a full redraw mid-build was a visible hitch on the phone). Anywhere else, or before the figures exist, the
@@ -480,7 +481,7 @@ const auraLand = () => {
   aura.lands = [];
   // Everyone after the first comes half a second sooner than an even spread, so they land on the song (Marcus, 28 Nov).
   order.forEach((index, k) => { aura.lands[index] = now + (k ? k * step - 200 : 300) + 1800; }); // when each one stands
-  body3d.appearIn(step, 1800, first, -200, 500, order);
+  body3d.appearIn(step, 1800, first, -200, 500, order, true); // each one forms from dust in their spot, on the timing Marcus approved (29 Nov)
 };
 // Before the drop, after the last person lands (Marcus, 28 Nov): the orange headline stays ("Pull day on Tuesday") and
 // beside it, in the same orange, each of the day's muscles assembles from particles while it's painted clay on
@@ -566,7 +567,7 @@ const auraField = (ms = 5500) => {
   const dpr = Math.min(2, devicePixelRatio || 1), clay = getComputedStyle(document.documentElement).getPropertyValue('--clay').trim() || '#C96442';
   const canvas = document.createElement('canvas'); canvas.className = 'auraField'; canvas.setAttribute('aria-hidden', 'true');
   const g = canvas.getContext('2d'); let w = 0, h = 0, last = 0;
-  const dots = Array.from({ length: 320 }, () => ({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.3, v: 0.02 + Math.random() * 0.06, s: Math.random() * 6.28, k: 1 + Math.random() * 2.5, d: (Math.random() - 0.5) * 0.02 }));
+  const dots = Array.from({ length: 520 }, () => ({ x: Math.random(), y: Math.random(), r: 0.3 + Math.random() * 0.55, /* fine specks, no big dots */ v: 0.02 + Math.random() * 0.06, s: Math.random() * 6.28, k: 1 + Math.random() * 2.5, d: (Math.random() - 0.5) * 0.02 }));
   const t0 = performance.now();
   const frame = (now) => {
     const t = now - t0, squad = document.querySelector('.tgSquad');
@@ -620,8 +621,54 @@ const auraTick = () => {
   if (at === 0) AURA_SCENES[0]();
   else if (at % 2 === 0) { auraGlow(false); AURA_SCENES[1 + ((at - 2) / 2) % (AURA_SCENES.length - 1)](); }
 };
+// Exodia mode (Marcus, 29 Nov): Aura with your hands on the figures, through the camera. Google's open hand tracker
+// (MediaPipe Hand Landmarker) is fetched only when Exodia is picked, so the app itself loads no slower. Each camera
+// frame is read the moment it arrives (requestVideoFrameCallback) and moves the figures that same frame:
+// one hand, left and right, turns everyone; two hands apart or together zoom. Stops with Aura.
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let hands = null;
+const handsStop = () => {
+  if (!hands) return;
+  hands.on = false;
+  hands.stream?.getTracks().forEach((track) => track.stop());
+  hands.landmarker?.close?.();
+  hands = null;
+  body3d?.letGo();
+};
+const handsApply = (result) => {
+  const list = (result?.landmarks || []).map((points) => ({ x: 1 - points[9].x, y: points[9].y })); // the middle knuckle; mirrored, so your right is the screen's right
+  if (list.length !== hands.count) { hands.count = list.length; hands.from = list; hands.angle0 = body3d?.angleNow() ?? 0; hands.zoom0 = body3d?.zoomNow() ?? 1; }
+  if (!list.length) { if (!hands.gone) hands.gone = setTimeout(() => body3d?.letGo(), 1500); return; }
+  clearTimeout(hands.gone); hands.gone = 0;
+  if (list.length === 1) body3d?.steer(hands.angle0 + (list[0].x - hands.from[0].x) * Math.PI * 2.4);
+  else { const gap = (a) => Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); body3d?.steer(undefined, hands.zoom0 * gap(list) / Math.max(0.05, gap(hands.from))); }
+};
+const handsStart = async () => {
+  if (hands) return;
+  hands = { on: true, count: -1 };
+  const mine = hands;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
+    if (hands !== mine) { stream.getTracks().forEach((track) => track.stop()); return; }
+    const video = document.createElement('video');
+    Object.assign(video, { muted: true, playsInline: true, srcObject: stream });
+    video.setAttribute('playsinline', '');
+    await video.play();
+    const vision = await import(`${MP}/vision_bundle.mjs`);
+    const files = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
+    const landmarker = await vision.HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 });
+    if (hands !== mine) { landmarker.close(); stream.getTracks().forEach((track) => track.stop()); return; }
+    Object.assign(hands, { stream, video, landmarker });
+    const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
+    const read = () => { if (hands !== mine || !mine.on) return; handsApply(landmarker.detectForVideo(video, performance.now())); next(); };
+    next();
+  } catch (error) {
+    if (hands === mine) { handsStop(); if (aura) { aura.hands = false; render(); } view.status = 'Exodia needs the camera to follow your hands. Aura keeps playing.'; render(); }
+  }
+};
 const auraStop = (quiet = false) => {
   if (!aura) return;
+  handsStop();
   const was = aura;
   aura = null;
   cancelAnimationFrame(was.raf);
@@ -882,10 +929,10 @@ const renderTogether = () => {
   const squad3d = body3dOn() ? body3dSlot('squad', people.map((entry) => (entry.me ? body3dPerson('me', entry.name, state.body?.cm, colourOf(entry), labelOf, extra(entry)) : asPerson(entry.person, () => body3dPerson(entry.name, entry.name, entry.person.body?.cm, colourOf(entry), labelOf, extra(entry))))), '', scene ? (scene.pick ? { pick: true, spin: true } : null) : picking ? { pick: true, face: picked === 'Pull' ? Math.PI : 0 } : focusView ? { pick: true, spin: true } : null) : null;
   // One row under the figures, evenly spaced: what they show. Aura plays while it's picked; its sound button sits in the
   // corner of the figures, so the row never changes.
-  const showing = aura ? 'aura' : show;
+  const showing = aura ? (aura.hands ? 'exodia' : 'aura') : show;
   // Radio buttons, iOS-clean: a ring each, the picked one filled clay with the planned-day glow as it's picked.
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
-  const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
+  const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura'], ['exodia', 'Exodia']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
   const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}"></div>` : ''; // one soft glow behind the whole squad at the drop
   const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there

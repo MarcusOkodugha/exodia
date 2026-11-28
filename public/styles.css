@@ -2363,4 +2363,4 @@ body:has(.desk) .verCorner { display: none; }
 .tgHead:has(.auraName) .tgDay { overflow: visible; }
 
 /* The drop's particle field (13-friends auraField): over the whole squad, behind the figures. */
-.auraField { position: absolute; inset: -4% -4%; width: 108%; height: 108%; z-index: -1; pointer-events: none; }
+.auraField { position: absolute; inset: -4% -4%; width: 108%; height: 108%; z-index: -1; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%); } /* soft all round: no edge where the field ends */

@@ -638,6 +638,15 @@ document.addEventListener('click', (event) => {
     view.together.showAt = Date.now();
     if (pick === 'aura') {
       if (!aura) auraStart();
+      else if (aura.hands) { aura.hands = false; handsStop(); render(); }
+      return;
+    }
+    // Exodia: Aura, same song and timing, and your hands steer the figures through the camera (asked only now).
+    if (pick === 'exodia') {
+      if (!aura) auraStart();
+      aura.hands = true;
+      handsStart();
+      render();
       return;
     }
     // An opened figure while Aura plays: the music and the drops go on, the figure wears what you picked.
