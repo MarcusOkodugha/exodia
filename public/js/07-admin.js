@@ -636,6 +636,8 @@ const renderAdminStats = () => {
     <div class="card dashCard">${list(data.taps, (row) => actionName(row.detail))}</div>
     <p class="section">Pages · 30 days</p>
     <div class="card dashCard">${list(data.views, (row) => (row.detail || 'home').replace(/^./, (first) => first.toUpperCase()))}</div>
+    <p class="section">Done cards</p>
+    <div class="card dashCard">${(data.done || []).length ? data.done.map((row) => `<div class="dashPerson"><p class="dashRow"><b>${esc(row.who)}</b><span class="muted num">${row.seen ? `Seen ${stamp(row.seen)}` : 'Not seen yet'}</span></p><p class="dashSub">“${esc(row.asked)}”</p><p class="dashSub">${esc(row.done)} · sent ${stamp(row.at)}</p></div>`).join('') : '<p class="empty">None yet. Fix it on a friend\'s message sends one when it\'s done.</p>'}</div>
     <p class="section">Where people got stuck</p>
     <div class="card dashCard">${data.stuck.length ? data.stuck.map((row) => (view.stuckOpen === row.at ? `<button class="dashRow dashOpen" data-action="stuck-open" data-at="${row.at}" aria-expanded="true"><span>${esc(row.detail)}</span><span class="muted">${esc(row.who)} · ${ago(row.at)}</span></button>${failRow({ at: row.at, said: row.said, did: row.detail }, row.who)}` : `<button class="dashRow dashOpen" data-action="stuck-open" data-at="${row.at}" aria-expanded="false"><span>${esc(row.detail)}</span><span class="muted">${esc(row.who)} · ${ago(row.at)}</span></button>`)).join('') : '<p class="empty">Nothing yet. Notes the AI didn\'t understand are also in Every command below.</p>'}</div>
     <p class="note">Opens, taps, pages and too-many-requests errors are counted from 6 November 2026. Real people leaves out you and links that were opened once and never used.</p>`;

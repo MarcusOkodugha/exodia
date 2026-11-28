@@ -1080,7 +1080,7 @@ const startClaudeTaskNow = async (text, env) => {
 
 // What people do in the app (opens, pages, taps, things that went wrong), sent in small batches, for the admin
 // dashboard. Only the kind and a short name of what was tapped; never training data or what was typed.
-const EVENT_KINDS = ['open', 'view', 'tap', 'stuck'];
+const EVENT_KINDS = ['open', 'view', 'tap', 'stuck', 'seen']; // seen: done:<notice id>, a done card shown on their phone
 const events = async (request, env) => {
   if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
   const key = request.headers.get('x-exodia-key') ?? '';
@@ -1130,6 +1130,10 @@ const stats = async (env) => {
     people,
     taps: taps.results, views: views.results,
     errors: [...limits.results, ...failures.results].sort((first, second) => second.last - first.last),
+    done: await (async () => {
+      const { results } = await env.DB.prepare("SELECT n.id, n.profile, n.title, n.body, n.created, (SELECT MIN(e.at) FROM events e WHERE e.profile = n.profile AND e.kind = 'seen' AND e.detail = 'done:' || n.id) AS seen FROM notices n WHERE n.url = '/#/done' AND n.created > ? ORDER BY n.created DESC LIMIT 20").bind(now - 30 * DAY).all().catch(() => ({ results: [] }));
+      return results.map((row) => ({ at: row.created, who: names.get(row.profile.slice(0, 6)) || row.profile.slice(0, 6), asked: row.title, done: row.body, seen: row.seen || null }));
+    })(),
     stuck: await Promise.all(stuck.results.map(async (row) => {
       const sent = await env.DB.prepare('SELECT said FROM commands WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 1').bind(row.profile, row.at - 120000, row.at + 5000).first().catch(() => null);
       return { at: row.at, who: names.get(row.profile.slice(0, 6)) || row.profile.slice(0, 6), detail: row.detail, said: String(sent?.said || '').slice(0, 300) };
@@ -1457,7 +1461,16 @@ const friendView = async (env, profile, share, isAdmin, today) => {
       failed.push({ at: row.at, said: String(sent?.said || '').slice(0, 300), heard: '', did: String(row.detail || '').slice(0, 300), by });
     }
     failed.sort((one, two) => two.at - one.at);
-    out.admin = { online: last?.at || open?.at || null, phone: String(open?.detail || '').split(' · ')[1] || '', errors: failed.length, failed };
+    // Fixed: a done card went to them after it failed. It stays in the list (marked fixed, and seen once their phone
+    // showed it) but no longer counts as an error; everything drops off after 7 days.
+    const { results: cards } = await env.DB.prepare("SELECT id, created, title FROM notices WHERE profile = ? AND url = '/#/done' AND created > ? ORDER BY created").bind(profile, Date.now() - 14 * 86400000).all();
+    const { results: seenRows } = await env.DB.prepare("SELECT detail, at FROM events WHERE profile = ? AND kind = 'seen'").bind(profile).all();
+    const seenAt = new Map(seenRows.map((row) => [String(row.detail), row.at]));
+    for (const entry of failed) {
+      const card = cards.find((one) => one.created > entry.at);
+      if (card) entry.fixed = { at: card.created, seen: seenAt.get(`done:${card.id}`) || null };
+    }
+    out.admin = { online: last?.at || open?.at || null, phone: String(open?.detail || '').split(' · ')[1] || '', errors: failed.filter((entry) => !entry.fixed).length, failed };
   }
   return out;
 };

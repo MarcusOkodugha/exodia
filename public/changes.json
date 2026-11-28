@@ -1,4 +1,7 @@
 {
+  "555": [
+    "A message that didn't go through stops counting as an error once it's fixed, and shows when it was fixed"
+  ],
   "554": [
     "New versions load by themselves the next time Exodia is out of sight, even with text in the box or the menu open; the text is kept",
     "The version you run sits under Undo and Redo in the menu, on every screen size",

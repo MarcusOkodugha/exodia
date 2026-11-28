@@ -40,6 +40,9 @@ const showDoneOnce = () => {
   if (!notice) return;
   try { localStorage.setItem('exodia.doneSeen', JSON.stringify([...doneSeen(), notice.id].slice(-50))); } catch { /* shown once per open then */ }
   view.toast = { kind: 'info', title: notice.body, text: `You asked: “${notice.title}”`, pinned: true, act: { label: 'Log it', action: 'done-log' } };
+  // Marcus sees in Admin that it reached them.
+  noteUse('seen', `done:${notice.id}`);
+  sendUse();
 };
 // A redraw that comes in while you turn a 3D body (a sync, friends refreshing) waits until you let go, so the body
 // never stutters under your finger (Marcus, 19 Nov: Train together lagged while turning).
