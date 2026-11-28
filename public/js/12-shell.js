@@ -80,16 +80,32 @@ const runningVersion = () => new Promise((done) => {
   const heard = (event) => {
     if (!event.data?.version) return;
     navigator.serviceWorker.removeEventListener('message', heard);
+    runningBuilt = String(event.data.built || '');
     done(Number(event.data.version) || 0);
   };
   navigator.serviceWorker.addEventListener('message', heard);
   worker.postMessage('version');
   setTimeout(() => done(0), 3000);
 });
+let runningBuilt = '';
+// Marcus only (28 Nov): the first time the app runs a new version, "v551 · Sat 28 Nov 19:29" shows in small black
+// text at the top right for 10 seconds and fades, so he knows he's on the latest. Nothing reloads or moves for it.
+const versionStamp = (version) => {
+  const at = runningBuilt ? new Date(runningBuilt) : null;
+  const when = at && !Number.isNaN(at.getTime()) ? ` · ${at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : '';
+  const stamp = document.createElement('div');
+  stamp.className = 'verStamp num';
+  stamp.textContent = `v${version}${when}`;
+  document.body.appendChild(stamp);
+  requestAnimationFrame(() => requestAnimationFrame(() => stamp.classList.add('on')));
+  setTimeout(() => { stamp.classList.remove('on'); setTimeout(() => stamp.remove(), 700); }, 10000);
+};
 const noteUpdate = async () => {
   if (!window.caches) return;
+  const before = installedVersion();
   const version = await runningVersion();
   if (!version || view.reloading) return;
+  if (before && version > before) setTimeout(() => { if (view.isAdmin) versionStamp(version); }, 1500);
   try { localStorage.setItem(VERSION_KEY, String(version)); } catch { /* private mode */ }
 };
 // Any banner (Undo, a PR, what was added, Sent to Marcus, Exodia is on it) swipes away: it

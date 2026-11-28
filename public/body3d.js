@@ -410,7 +410,7 @@ const V_BODY = `
 // plane families, each used where it crosses the surface cleanly. As the fan widens new lines fade in between the
 // old ones. Where lines would sit closer than the screen can draw they melt into their own average (no moire).
 const F_PARS = `
-  uniform float uFreq; uniform vec4 uP; uniform vec4 uQ; uniform vec3 uPlain; uniform float uBook; uniform float uXr; uniform float uGrowT; uniform float uGrowN; uniform float uGrowS;
+  uniform float uShine; uniform float uGrowPlain; uniform float uFreq; uniform vec4 uP; uniform vec4 uQ; uniform vec3 uPlain; uniform float uBook; uniform float uXr; uniform float uGrowT; uniform float uGrowN; uniform float uGrowS;
   ${VARY}
   ${NOISE}
   float fibreFam(float u, float sc, float kf){
@@ -517,7 +517,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // One scene, drawn once per person with that person's colours and bulk as uniforms.
   const plainC = new THREE.Color(PLAIN);
   const U = { uPal: { value: Array.from({ length: 16 }, () => plainC) }, uBulk: { value: new Array(16).fill(0) }, uBook: { value: 0 }, uXr: { value: 0 }, uPick: { value: new Array(16).fill(0) }, uPickOn: { value: 0 }, uSel: { value: new THREE.Vector4(-1, 0, -1, 0) },
-    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uGrowS: { value: -1 }, uGrowK: { value: 0 },
+    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 },
     uP: { value: new THREE.Vector4(LOOK.groove, LOOK.bump, LOOK.crease, LOOK.sheen) }, uQ: { value: new THREE.Vector4(1, LOOK.warm, LOOK.tendon, 0) } };
   // Transparent so that, with the drawing on, every muscle but the picked one can fade away (one pass, not two).
   // The x-ray copy draws the picked muscle where other muscles cover it, clearly, over the drawing, so turning the
@@ -531,8 +531,11 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       .replace('#include <color_fragment>', `diffuseColor.rgb = vCol;
         // Building up: only the slices under the edge exist yet; the newest ones are lit and their seams show.
         float growGlow = 0.0, growSeam = 0.0;
-        if (vGrow.x > 1.5) discard; // waiting its turn in a cascade (Aura): not there yet
-        if (vGrow.x > 0.5) { if (floor(vGrow.y * uGrowN) / uGrowN >= uGrowT) discard;
+        // Aura's builds (uGrowPlain): what isn't built yet is the plain body, and the colour flows up over it. A
+        // level-up instead has nothing above the edge yet.
+        if (vGrow.x > 1.5) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
+        else if (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
+        else if (vGrow.x > 0.5) {
           float gd = uGrowT - vGrow.y; growGlow = (1.0 - smoothstep(0.0, 0.09, gd)) * smoothstep(0.0, 0.12, 1.0 - uGrowT);
           growSeam = smoothstep(0.36, 0.5, abs(fract(vGrow.y * uGrowN) - 0.5)) * (1.0 - smoothstep(0.05, 0.4, gd)); }
         #ifdef XRAY
@@ -556,7 +559,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
         vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + normalize(vViewPosition));
         outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w;
-        outgoingLight += vec3(1.0, 0.97, 0.93) * (0.3 * exp(-pow((vGrow.y - uGrowS) / 0.07, 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
+        outgoingLight += vec3(1.0, 0.97, 0.93) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
         #include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'body3dMuscle' + Boolean(xray); return m; };
   const muscleMat = mkMuscle(false);
@@ -664,9 +667,12 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const n = people.length; slots = [];
     if (!n || hostW < 2 || hostH < 2) return;
     // Columns by weight: everyone 1, except someone set bigger (you, while picking muscles).
-    const maxCm = Math.max(...people.map((p) => p.cm)), total = people.reduce((sum, p) => sum + (p.zoom || 1), 0);
+    // Aura's entrances: someone not in yet takes no room and someone arriving takes more as they come, so the first
+    // stands in the middle and the others slide aside smoothly to make room for each new one.
+    const room = (p) => (p.zoom || 1) * (p.appear === undefined ? 1 : sm(Math.min(1, p.appear * 1.6)));
+    const maxCm = Math.max(...people.map((p) => p.cm)), total = Math.max(1e-6, people.reduce((sum, p) => sum + room(p), 0));
     let x = 0;
-    slots = people.map((p) => { const colW = hostW * (p.zoom || 1) / total;
+    slots = people.map((p) => { const colW = Math.max(1, hostW * room(p) / total);
       const ppuMax = Math.min(hostH / (height * 1.04), colW / (height * WIDE * (n > 1 ? 1 : 1.04))), foot = (hostH - height * ppuMax) / 2; // px from the bottom to the soles
       const ppu = ppuMax * p.cm / maxCm, slot = { x, y: 0, w: colW, h: hostH, ppu, cy: -height / 2 + (hostH / 2 - foot) / ppu }; x += colW; return slot; });
   };
@@ -699,12 +705,13 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (p.appear !== undefined && p.appear <= 0.002) return; // not in yet (Aura, before the drop)
     if (!geoFor(p.shape, p.fem)) return; // their shape is still being built in the background
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
-    // Coming in (Aura, before the drop): the figure grows from 80% to its size as it fades in, easing out, so it
-    // arrives softly instead of popping up.
-    const grow = p.appear === undefined ? 1 : 0.8 + 0.2 * (1 - Math.pow(1 - p.appear, 3));
+    // Coming in (Aura, before the drop): out of nowhere, small and far, it shoots up to a little past its size and
+    // settles (an overshoot), like a hero landing.
+    const back = (u) => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+    const grow = p.appear === undefined ? 1 : 0.35 + 0.65 * back(p.appear);
     pivot.rotation.y = angle; pivot.scale.set(p.wx * grow, grow, p.wx * grow); useGeo(p);
     U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.has;
-    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uGrowK.value = fx ? fx.k : 0; }
+    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowK.value = fx ? fx.k : 0; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
       if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4];
         HU.uHeadLook.value = p.headLook && HU.tCrest.value ? 1 : 0; HU.uHeadC.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, (hb[5] + hb[6]) / 2); } }
@@ -761,6 +768,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     for (let i = 0; i < people.length; i++) { const to = open === i ? 1 : 0, t = ts[i] || 0; if (t !== to) { ts[i] = Math.max(0, Math.min(1, t + Math.sign(to - t) * ms / (reduced.matches ? 1 : 480))); anim = true; } }
     if (Math.abs(pickTo - pickOn) > 0.002) { pickOn += (pickTo - pickOn) * Math.min(1, 0.2 * dt); anim = true; } else pickOn = pickTo;
     if (face !== null && !drag) { const d = Math.atan2(Math.sin(face - angle), Math.cos(face - angle)); if (Math.abs(d) > 0.002) { angle += d * Math.min(1, 0.15 * dt); speed = 0; anim = true; } }
+    if (people.some((p) => p.appear !== undefined && p.appear > 0 && p.appear < 1)) layout();
     if (anims.length) { anim = true; for (const a of anims.slice()) { if (a.t0 === null) a.t0 = now; const u = Math.min(1, (now - a.t0) / a.ms); a.step(u); if (u >= 1) { anims.splice(anims.indexOf(a), 1); if (a.done) a.done(); } } }
     const sy = selGroup === sel.x ? 1 : 0;
     if (Math.abs(sy - sel.y) > 0.002 || sel.w > 0.002) { sel.y += (sy - sel.y) * Math.min(1, 0.2 * dt); sel.w += (0 - sel.w) * Math.min(1, 0.2 * dt); anim = true; } else { sel.y = sy; sel.w = 0; }
@@ -963,14 +971,15 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // of orders, one per person in squad order, round again for more people: [[['calves'], ['quads', 'hamstrings'], …], …].
     // Groups waiting their turn are hidden (uGrowOn 2), the group building uses the clock, built ones are done (0).
     // stagger (ms): people start one after another from first; the promise ends when the last one stands.
-    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
+    // shine: how bright the light that runs over each body once it stands (1 as a level-up; Aura's drop shines more).
+    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const one = (p, wait, i) => new Promise((res) => {
         const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter(Boolean)).filter((gs) => gs.length);
-        const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0 }; for (const gs of steps) for (const g of gs) fx.on[g] = 2;
+        const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0, shine, plain: true }; for (const gs of steps) for (const g of gs) fx.on[g] = 2;
         p.fx = fx; dirty = true;
         const each = ms / Math.max(1, steps.length);
-        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
+        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); run(shine > 1 ? 1500 : 900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
           fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; fx.t = 0;
           run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; step(n + 1); }); };
         if (wait > 0) run(wait, () => {}, () => step(0)); else step(0); });
@@ -991,12 +1000,13 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // so the whole squad stands there when the drop hits. null shows everyone again at once.
     // delay: ms before the first one starts. Everyone else follows stagger ms apart, each taking ms to come in.
     appearIn(stagger, ms = 900, first = 0, delay = 0) { if (dead) return;
-      if (stagger === null) { for (const p of people) delete p.appear; dirty = true; kick(); return; }
+      if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
-      for (const p of people) p.appear = 0;
+      for (const p of people) p.appear = 0; layout();
       order.forEach((i, k) => { const p = people[i]; const go = () => run(ms, (u) => { p.appear = sm(u); }, () => { p.appear = 1; });
         if (k * stagger + delay > 0) run(k * stagger + delay, () => {}, go); else go(); });
       dirty = true; kick(); },
+    hideAll() { for (const p of people) p.appear = 0; layout(); dirty = true; kick(); },
     throwSpin(s) { speed = reduced.matches ? 0 : s; hold = false; face = null; kick(); },
     expand(index) { doExpand(index); },
     collapse() { doCollapse(); },

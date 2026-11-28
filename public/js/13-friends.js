@@ -442,33 +442,34 @@ const AURA_FROM = [
   [['traps'], ['shoulders', 'rearDelts'], ['chest', 'upperBack'], ['biceps', 'triceps'], ['abs', 'lowerBack', 'forearms'], ['glutes'], ['quads', 'hamstrings', 'adductors'], ['calves']],
   [['forearms'], ['biceps', 'triceps'], ['shoulders', 'rearDelts'], ['chest', 'upperBack', 'traps'], ['abs', 'lowerBack'], ['glutes'], ['quads', 'hamstrings', 'adductors'], ['calves']]
 ];
-// From see-through, the whole body builds from the feet up over two bars while it turns, then stands complete.
-const auraBuild = (show, wait, together = false) => {
-  auraShow({ show, picks: 'none', pick: true });
+// Every Aura change builds its colours in, never a plain swap (Marcus, 28 Nov): the bodies stay standing (what isn't
+// built yet is the plain body) and the new colours build over them group by group, each person from their own place (AURA_FROM: feet, head,
+// hands), the same build as a level-up on Trends. picks 'day' builds only the muscles of the planned day (clay).
+// together: everyone at once with a strong shine (the drop); otherwise a beat apart.
+const auraOrder = () => {
+  const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)];
+  return { names, first: Math.max(0, plan?.by ? names.indexOf(plan.by) : 0) };
+};
+const auraBuild = (show, wait = 0, { together = false, picks = 'all' } = {}) => {
+  const keys = picks === 'day' ? aura.day : null;
+  if (picks === 'day' && !keys.length) return auraShow({ show, picks: 'none', pick: false });
   aura.timers.push(setTimeout(() => {
     if (!aura) return;
-    // The build is set up first (muscles hidden, clock not started) and the page redraw comes after, so the heavy
-    // redraw lands before the first frame of the build and the climb from the feet stays smooth.
     if (body3d) {
-      body3d.throwSpin(0.07);
-      // One after another, a beat apart, starting with whoever made the plan (Marcus, 17 Nov), each from the toes up.
-      const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)]; // squad order, cheap
-      const first = Math.max(0, plan?.by ? names.indexOf(plan.by) : 0);
-      body3d.buildSeq(AURA_FROM, AURA_BEAT * 6 * 1000, { stagger: together ? 0 : AURA_BEAT * 1000, first }).then(() => { if (aura?.scene.build) auraShow({ show, picks: 'none', pick: false }); });
+      body3d.throwSpin(together ? 0.09 : 0.06);
+      const seqs = keys ? AURA_FROM.map((seq) => seq.map((group) => group.filter((key) => keys.includes(key))).filter((group) => group.length)) : AURA_FROM;
+      body3d.buildSeq(seqs, AURA_BEAT * (keys ? 4 : 6) * 1000, { stagger: together ? 0 : AURA_BEAT * 1000, first: auraOrder().first, shine: together ? 2.4 : 1.4 })
+        .then(() => { if (aura?.scene.build) auraShow(keys ? { show, picks: 'day', pick: true } : { show, picks: 'none', pick: false }); });
     }
-    // Built on the normal, solid figures, exactly like a level-up on Trends: building inside the see-through view with
-    // every muscle solid ran at about 11 frames a second (measured 28 Nov), solid it holds 60.
+    // Built on the solid bodies (the see-through view drew the unbuilt muscles black): not built yet is the plain body.
     auraShow({ show, picks: 'none', pick: false, build: true });
   }, wait));
 };
 const AURA_SCENES = [
-  () => auraBuild('strength', 0, true), // the drop: everyone builds and shines at once, each their own way
-  () => auraShow({ show: 'focus', picks: 'day', pick: true }),
-  () => { auraShow({ show: 'recovery', picks: 'none', pick: false }); body3d?.throwSpin(0.05); },
-  () => auraBuild('recovery', AURA_BEAT * 2 * 1000),
-  () => { auraShow({ show: 'focus', picks: 'day', pick: true }); if (aura.day.length) body3d?.buildIn(aura.day, null, AURA_BEAT * 4 * 1000); },
-  () => { auraShow({ show: 'strength', picks: 'none', pick: false }); body3d?.throwSpin(0.09); },
-  () => auraBuild('strength', AURA_BEAT * 2 * 1000)
+  () => auraBuild('strength', 0, { together: true }), // the drop: everyone builds and shines at once, each their own way
+  () => auraBuild('focus', 0, { picks: 'day' }),
+  () => auraBuild('recovery'),
+  () => auraBuild('strength')
 ];
 const auraTick = () => {
   if (!aura) return;
@@ -484,17 +485,13 @@ const auraTick = () => {
   aura.timers = [];
   if (at < 0) { // before the drop (and when the song comes round again)
     auraShow({ show: 'strength', picks: 'none', pick: true });
-    // The stage starts empty. Then one person at a time comes in, see-through, growing softly into place, slowly
-    // and spread over the whole wait, whoever made the plan first, the last one standing just before the drop
-    // (Marcus, 28 Nov: build the anticipation, then everyone shines at once on the drop).
-    const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)];
-    const first = Math.max(0, plan?.by ? names.indexOf(plan.by) : 0);
-    // Each arrival is slow (up to 20 s) and the next starts before it's done, so something is always coming in; the
-    // whole line-up ends just before the drop, after a short empty stage.
-    const room = Math.max(0, drop - time - 2.5) * 1000, n = Math.max(1, names.length);
-    const quiet = Math.min(5000, room * 0.12); // the empty stage, at most 5 s
-    const each = Math.max(600, Math.min(20000, (room - quiet) / (1 + (n - 1) * 0.75)));
-    const step = each * 0.75;
+    // An empty stage, then one person at a time lands out of nowhere, boom: the first in the middle, the others
+    // sliding aside for each new one, spread over the wait so it builds up, the last landing a few seconds before
+    // the drop, where everyone shines at once (Marcus, 28 Nov).
+    const { names, first } = auraOrder();
+    const room = Math.max(0, drop - time - 3) * 1000, n = Math.max(1, names.length);
+    const each = Math.min(1400, room / n); // one landing
+    const step = n > 1 ? Math.max(each, (room * 0.8 - each) / (n - 1)) : 0;
     const delay = Math.max(0, room - each - (n - 1) * step);
     body3d?.appearIn(step, each, first, delay);
   } else if (aura.at === 0) body3d?.appearIn(null);
@@ -529,6 +526,8 @@ const auraStart = () => {
   audio.src = '/api/aura-song';
   audio.play().catch(fallBack);
   render();
+  // Empty from the tap, while the song is still loading; the landings start once it plays.
+  body3d?.hideAll();
   auraTick();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) auraStop(); });

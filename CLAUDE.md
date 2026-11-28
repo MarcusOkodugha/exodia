@@ -39,7 +39,7 @@ Logging must be fast and never fail: a note should land in a second or two, and 
 
 1. Read `public/TODO.md` (open items only) and `git log --oneline -10 origin/main` (other sessions push there). When Marcus asks whether something is done, also check `public/changes.json` and the `commands` table before answering; never build a thing twice.
 2. Make the change in the file that owns it. Keep the style: plain functions, template strings, no new dependencies.
-3. Bump `exodia-vNNN` in `public/sw.js` for any change in `public/`, and add `"NNN": ["plain bullet"]` to `public/changes.json` (everyone can read it: no names, keys or admin details).
+3. Bump `exodia-vNNN` and `BUILT` (Stockholm time, it shows in Marcus's version stamp) in `public/sw.js` for any change in `public/`, and add `"NNN": ["plain bullet"]` to `public/changes.json` (everyone can read it: no names, keys or admin details).
 4. Check, cheapest first, and stop adding checks once the change is proven:
    - Always: `sh tools/check.sh`. Syntax, the core flows in Chrome and Safari's engine, and 17 screens at phone and computer size against the last commit, pixel by pixel. Only the screens you meant to change may say DIFF; look at those pictures (old/new are written for you).
    - When you changed a layout or something only a picture shows: one screenshot at 393 wide of exactly that, plus 1440 if it shows on the computer. Test data goes in `localStorage['exodia.v1']` before load; mock `/api/**`.
