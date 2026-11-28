@@ -2288,3 +2288,9 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .doneText { margin-top: 8px !important; font-size: 16px; line-height: 22px; color: var(--text); }
 .doneActions { display: flex; gap: 20px; }
 .doneActions .textBtn.clay { color: var(--clayText); }
+/* The arrow that opens the panel all the way: in the grabber's row, top right, no room of its own. Down when open. */
+.dock .sheet .sheetTop { position: absolute; z-index: 3; top: -12px; right: 6px; width: 40px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+.dock .sheet .sheetTop .chev { width: 16px; height: 16px; transform: rotate(180deg); transition: transform 0.25s ease; }
+.dock .sheet .sheetTop.up .chev { transform: none; }
+.dock .sheet.peek .sheetTop { display: none; }
+.dock .sheet .quickAdd > .quickHead:first-child { margin-top: 0; }

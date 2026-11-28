@@ -4571,7 +4571,7 @@ const calloutQuick = () => requestAnimationFrame(() => {
     element.addEventListener('animationend', () => element.classList.remove('callout'), { once: true });
   }
 });
-const quickAdd = () => `<div class="quickAdd"><p class="section quickHead">Quick add${view.composer ? sizeButton() : ''}</p><div class="picks"><button class="pick importPick" data-action="pick-file"><span style="flex:1"><span class="pickName">Import a file</span><span class="pickLast">A StrengthLog or Strong export, notes, Excel or CSV</span></span><span class="plusDot" aria-hidden="true">${ICONS.clip}</span></button>${renderPicks()}</div>${quickExtras()}</div>`;
+const quickAdd = () => `<div class="quickAdd"><p class="section quickHead">Quick add</p><div class="picks"><button class="pick importPick" data-action="pick-file"><span style="flex:1"><span class="pickName">Import a file</span><span class="pickLast">A StrengthLog or Strong export, notes, Excel or CSV</span></span><span class="plusDot" aria-hidden="true">${ICONS.clip}</span></button>${renderPicks()}</div>${quickExtras()}</div>`;
 
 // On Admin and Feedback the panel above the box shows that page's own conversation, never training or exercises.
 const typingBubble = () => `<div class="bubbleOut" role="status"><p>${writingLine()}</p></div>`;
@@ -4609,6 +4609,8 @@ const setSheet = (height, animate = false) => {
   sheet.classList.toggle('small', sheetSmall());
   const sizeBtn = sheet.querySelector('[data-action="sheet-size"]');
   if (sizeBtn) sizeBtn.outerHTML = sizeButton();
+  const topBtn = sheet.querySelector('[data-action="sheet-top"]');
+  if (topBtn) topBtn.outerHTML = topButton();
   sheet.style.transition = animate && !reducedMotion.matches ? 'height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
   sheet.style.height = typeof height === 'number' ? `${height}px` : '';
   sheet.style.maxHeight = typeof height === 'number' ? 'var(--sheet-room, none)' : '';
@@ -4617,9 +4619,13 @@ const setSheet = (height, animate = false) => {
 // Next to "Quick add": an arrow up makes the panel full size, an arrow down takes it back to the small size.
 const sheetFull = () => typeof view.sheetH !== 'number' || view.sheetH > SHEET_SMALL + 4;
 const sizeButton = () => `<button class="sizeBtn${sheetFull() ? ' full' : ''}" data-action="sheet-size" aria-label="${sheetFull() ? 'Make smaller' : 'Show more'}">${ICONS.chev}</button>`;
+// Top right, inside the grabber's own row (no space of its own): one small arrow takes the panel all the way up, the
+// same arrow brings it back (Marcus, 28 Nov: the Full log pill wasted the top).
+const sheetAtTop = () => typeof view.sheetH === 'number' && view.sheetH >= window.innerHeight - 4;
+const topButton = () => `<button class="sheetTop${sheetAtTop() ? ' up' : ''}" data-action="sheet-top" aria-label="${sheetAtTop() ? 'Make smaller' : 'Open all the way'}">${ICONS.chev}</button>`;
 const renderSheet = () => `<div class="sheet${quickShown() ? ' quickMode' : ''}${nameQuery() || view.renaming ? ' nameMode' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
   <button class="grabber" data-action="sheet-toggle" aria-label="${sheetPeek() ? 'Show more' : 'Show less'}"></button>
-  ${view.route === 'log' || view.route === 'feedback' ? '' : `<button class="logOpen" data-action="open-log" aria-label="Open your whole log">${ICONS.expand}<span>Full log</span></button>`}
+  ${topButton()}
   <div class="sheetBody scroll" data-mode="${nameQuery() ? `q:${esc(nameQuery())}` : quickShown() ? 'quick' : 'chat'}">${sheetBody()}</div>
 </div>`;
 
@@ -10004,6 +10010,10 @@ document.addEventListener('click', (event) => {
   } else if (action === 'sheet-toggle') {
     if (Date.now() - (view.sheetDragged || 0) < 400) return;
     setSheet(sheetFull() ? SHEET_SMALL : Math.round(preferredSheet()), true);
+    return;
+  } else if (action === 'sheet-top') {
+    if (!sheetAtTop()) view.sheetBefore = document.querySelector('.dock .sheet')?.getBoundingClientRect().height || SHEET_SMALL;
+    setSheet(sheetAtTop() ? Math.round(view.sheetBefore || SHEET_SMALL) : window.innerHeight, true);
     return;
   } else if (action === 'sheet-size') {
     setSheet(sheetFull() ? SHEET_SMALL : Math.round(preferredSheet()), true);
