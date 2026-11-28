@@ -443,7 +443,7 @@ const AURA_FROM = [
   [['forearms'], ['biceps', 'triceps'], ['shoulders', 'rearDelts'], ['chest', 'upperBack', 'traps'], ['abs', 'lowerBack'], ['glutes'], ['quads', 'hamstrings', 'adductors'], ['calves']]
 ];
 // From see-through, the whole body builds from the feet up over two bars while it turns, then stands complete.
-const auraBuild = (show, wait) => {
+const auraBuild = (show, wait, together = false) => {
   auraShow({ show, picks: 'none', pick: true });
   aura.timers.push(setTimeout(() => {
     if (!aura) return;
@@ -454,7 +454,7 @@ const auraBuild = (show, wait) => {
       // One after another, a beat apart, starting with whoever made the plan (Marcus, 17 Nov), each from the toes up.
       const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)]; // squad order, cheap
       const first = Math.max(0, plan?.by ? names.indexOf(plan.by) : 0);
-      body3d.buildSeq(AURA_FROM, AURA_BEAT * 6 * 1000, { stagger: AURA_BEAT * 1000, first }).then(() => { if (aura?.scene.build) auraShow({ show, picks: 'none', pick: false }); });
+      body3d.buildSeq(AURA_FROM, AURA_BEAT * 6 * 1000, { stagger: together ? 0 : AURA_BEAT * 1000, first }).then(() => { if (aura?.scene.build) auraShow({ show, picks: 'none', pick: false }); });
     }
     // Built on the normal, solid figures, exactly like a level-up on Trends: building inside the see-through view with
     // every muscle solid ran at about 11 frames a second (measured 28 Nov), solid it holds 60.
@@ -462,7 +462,7 @@ const auraBuild = (show, wait) => {
   }, wait));
 };
 const AURA_SCENES = [
-  () => auraBuild('strength', 0), // the drop
+  () => auraBuild('strength', 0, true), // the drop: everyone builds and shines at once, each their own way
   () => auraShow({ show: 'focus', picks: 'day', pick: true }),
   () => { auraShow({ show: 'recovery', picks: 'none', pick: false }); body3d?.throwSpin(0.05); },
   () => auraBuild('recovery', AURA_BEAT * 2 * 1000),
@@ -470,26 +470,6 @@ const AURA_SCENES = [
   () => { auraShow({ show: 'strength', picks: 'none', pick: false }); body3d?.throwSpin(0.09); },
   () => auraBuild('strength', AURA_BEAT * 2 * 1000)
 ];
-// Before the drop (Marcus, 28 Nov: something should happen there too): once everyone stands see-through, the muscles
-// build in one group at a time, the same build as a level-up on Trends, a person at a time: arms, then shoulders and
-// chest, then the back, then the legs, each in its strength colour until the next comes. The last bars before the drop
-// hold still, so the drop's full build lands on a quiet body.
-const AURA_GROUPS = [['biceps', 'triceps', 'forearms'], ['shoulders', 'chest', 'rearDelts'], ['upperBack', 'traps', 'lowerBack', 'abs'], ['quads', 'hamstrings', 'glutes', 'adductors', 'calves']];
-const auraBeforeDrop = (time, drop, first) => {
-  const bar = AURA_BEAT * 4;
-  const start = time + Math.max(bar, (drop - time) / 3);
-  AURA_GROUPS.forEach((group, index) => {
-    const at = start + index * bar * 2;
-    if (at + bar * 2 > drop - bar) return;
-    aura.timers.push(setTimeout(() => {
-      if (!aura || aura.at >= 0) return;
-      // Only the group building now stands solid, the rest stays see-through: the see-through view gets heavy with
-      // many solid muscles in it, so the group goes back to see-through when the next one comes.
-      if (body3d) body3d.buildIn(group, null, bar * 1000, { stagger: AURA_BEAT * 500, first });
-      auraShow({ show: 'strength', picks: group, pick: true });
-    }, (at - time) * 1000));
-  });
-};
 const auraTick = () => {
   if (!aura) return;
   aura.raf = requestAnimationFrame(auraTick);
@@ -504,12 +484,19 @@ const auraTick = () => {
   aura.timers = [];
   if (at < 0) { // before the drop (and when the song comes round again)
     auraShow({ show: 'strength', picks: 'none', pick: true });
-    // Everyone fades in see-through one after another, whoever made the plan first, all standing in the first third.
+    // The stage starts empty. Then one person at a time comes in, see-through, growing softly into place, slowly
+    // and spread over the whole wait, whoever made the plan first, the last one standing just before the drop
+    // (Marcus, 28 Nov: build the anticipation, then everyone shines at once on the drop).
     const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)];
     const first = Math.max(0, plan?.by ? names.indexOf(plan.by) : 0);
-    const room = Math.max(0, drop - time - 1.5) * 1000, step = Math.min(1600, room / 3 / Math.max(1, names.length));
-    body3d?.appearIn(step, Math.min(900, step || 900), first);
-    auraBeforeDrop(time, drop, first);
+    // Each arrival is slow (up to 20 s) and the next starts before it's done, so something is always coming in; the
+    // whole line-up ends just before the drop, after a short empty stage.
+    const room = Math.max(0, drop - time - 2.5) * 1000, n = Math.max(1, names.length);
+    const quiet = Math.min(5000, room * 0.12); // the empty stage, at most 5 s
+    const each = Math.max(600, Math.min(20000, (room - quiet) / (1 + (n - 1) * 0.75)));
+    const step = each * 0.75;
+    const delay = Math.max(0, room - each - (n - 1) * step);
+    body3d?.appearIn(step, each, first, delay);
   } else if (aura.at === 0) body3d?.appearIn(null);
   if (at >= 0) AURA_SCENES[at === 0 ? 0 : 1 + (at - 1) % (AURA_SCENES.length - 1)]();
 };

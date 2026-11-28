@@ -699,7 +699,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (p.appear !== undefined && p.appear <= 0.002) return; // not in yet (Aura, before the drop)
     if (!geoFor(p.shape, p.fem)) return; // their shape is still being built in the background
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
-    pivot.rotation.y = angle; pivot.scale.set(p.wx, 1, p.wx); useGeo(p);
+    // Coming in (Aura, before the drop): the figure grows from 80% to its size as it fades in, easing out, so it
+    // arrives softly instead of popping up.
+    const grow = p.appear === undefined ? 1 : 0.8 + 0.2 * (1 - Math.pow(1 - p.appear, 3));
+    pivot.rotation.y = angle; pivot.scale.set(p.wx * grow, grow, p.wx * grow); useGeo(p);
     U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.has;
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uGrowK.value = fx ? fx.k : 0; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
@@ -986,12 +989,13 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       return Promise.all(order.map((i, k) => one(people[i], k * stagger))).then(() => {}); },
     // Aura before the drop: everyone starts hidden and fades in see-through one after another (first = who leads),
     // so the whole squad stands there when the drop hits. null shows everyone again at once.
-    appearIn(stagger, ms = 900, first = 0) { if (dead) return;
+    // delay: ms before the first one starts. Everyone else follows stagger ms apart, each taking ms to come in.
+    appearIn(stagger, ms = 900, first = 0, delay = 0) { if (dead) return;
       if (stagger === null) { for (const p of people) delete p.appear; dirty = true; kick(); return; }
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       for (const p of people) p.appear = 0;
       order.forEach((i, k) => { const p = people[i]; const go = () => run(ms, (u) => { p.appear = sm(u); }, () => { p.appear = 1; });
-        if (k) run(k * stagger, () => {}, go); else go(); });
+        if (k * stagger + delay > 0) run(k * stagger + delay, () => {}, go); else go(); });
       dirty = true; kick(); },
     throwSpin(s) { speed = reduced.matches ? 0 : s; hold = false; face = null; kick(); },
     expand(index) { doExpand(index); },
