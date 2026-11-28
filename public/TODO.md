@@ -114,6 +114,7 @@ Three big pieces Marcus wants done properly when the time comes. Don't start one
 
 ## Done (recent)
 
+- ✓ Holds in seconds (plank, L-sit, planche…), BW instead of 0 kg for bodyweight work, volume counts both; onboarding in one screen (name, last name, bodyweight glow until filled, optional best SBD on today, clay Done → Home); friend figures never borrow your held level-up colour (Benjamin's abs); errors open to the message with Fix it (friend page, Admin chat, dashboard); done card on a friend's Home after their request is live (CLAUDE.md "Done card"); builder slots 1–6 (v543)
 - ✓ Abs: vertical/inverted/hanging/GHD sit-ups count bodyweight as load (est. 1RM vs Cable Crunch table); weighted crunches as est. 1RM; any sit-up/crunch name counts (v541)
 - Quick add stays open for several lifts, clay check on added ones, tap again to take off, holds still; locked by a core-flows check that reverts any push breaking it (v540).
 - Plus: Quick add fills the panel (about 60% of the screen), the log is a one-line peek above it; v537's variants moved under More exercises (v539).

@@ -44,7 +44,7 @@ const THINK_LOW = true;
 const DEFAULT_MODELS = 'gemini-3.8-flash,gemini-3.5-flash,gemini-3.7-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite';
 
 // One name per exercise for everyone: StrengthLog's, or the shorter name people already write (Marcus, 19 Nov).
-const STRENGTHLOG = `Write exercise names from this list, so every lifter's log uses the same name (StrengthLog's names, kept short): Bench Press, Pause Bench Press, Close-Grip Bench Press, Incline Bench Press, Incline Dumbbell Press, Dumbbell Bench Press, Machine Chest Press, Smith Machine Bench Press, Machine Chest Fly, Pec Deck, Dumbbell Chest Fly, Cable Fly, Dips, Push-Up, Overhead Press, Seated Overhead Press, Dumbbell Shoulder Press, Seated Dumbbell Press, Machine Shoulder Press, Arnold Press, Push Press, Landmine Press, Lateral Raise, Cable Lateral Raise, Machine Lateral Raise, Dumbbell Front Raise, Face Pull, Reverse Dumbbell Flyes, Reverse Machine Fly, Upright Row, Deadlift, Sumo Deadlift, Pause Deadlift, Deficit Deadlift, Trap Bar Deadlift, Romanian Deadlift, Stiff-Legged Deadlift, Rack Pull, Good Morning, Back Extension, Reverse Hyperextension, Barbell Row, Pendlay Row, Dumbbell Row, T-Bar Row, Seal Row, Machine Row, Seated Cable Row, One-Handed Cable Row, Pull-Up, Chin-Up, Lat Pulldown, Reverse-Grip Lat Pulldown, Close-Grip Lat Pulldown, Machine Lat Pulldown, Straight Arm Pulldown, Lat Pullover, Dumbbell Pullover, Barbell Shrug, Dumbbell Shrug, Squat, Pause Squat, Front Squat, Box Squat, Safety Bar Squat, Smith Machine Squat, Hack Squat, Pendulum Squat, Belt Squat, Goblet Squat, Split Squat, Lunge, Walking Lunge, Step Up, Leg Press, Leg Extension, Leg Curl, Lying Leg Curl, Seated Leg Curl, Standing Leg Curl, Nordic Curl, Glute Ham Raise, Hip Thrust, Hip Thrust Machine, Glute Bridge, Cable Kickback, Hip Abduction Machine, Hip Adduction Machine, Calf Raise, Seated Calf Raise, Barbell Curl, EZ Curl, Dumbbell Curl, Hammer Curl, Incline Dumbbell Curl, Preacher Curl, Concentration Curl, Spider Curl, Bayesian Curl, Cable Curl, Machine Bicep Curl, Reverse Curl, Triceps Pushdown, Rope Pushdown, Overhead Triceps Extension, Skull Crusher, Tate Press, Wrist Curl, Farmers Walk, Cable Crunch, Machine Crunch, Crunch, Sit-Up, Hanging Leg Raise, Plank, Ab Wheel. Use these exact names for those exercises, without extra words: "leg extension machine" is "Leg Extension", "lateral dumbbell raise" is "Lateral Raise", "pull up" is "Pull-Up", "parallel bar dips" is "Dips", "skull crushers" is "Skull Crusher", "rope push down" is "Rope Pushdown". Seated and standing are different exercises: "seated overhead press", "seated barbell press", "seated military press" or "seated OHP" is always "Seated Overhead Press", never "Overhead Press"; keep words like seated, standing, incline, decline, pause, paused, box, deficit, close-grip, wide-grip, reverse-grip, single-arm, one-arm, single-leg, dumbbell, machine, smith, cable, trap bar, safety bar, lying or rope that the user said, they make it another exercise: "seated leg curl" is "Seated Leg Curl", "paused squat" is "Pause Squat", "rope pushdown" is "Rope Pushdown", never the plain lift. Speech-to-text often mishears seated as "cedar", "cedars", "seeded", "seat it" or "sated" before a lift: "cedar overhead press" is "Seated Overhead Press". Keep names short, never longer than what the user said. An exercise that is not on this list keeps the user's name. When the user's words for an exercise have a word that changes how it is done (upside down, vertical, inverted, hanging, decline, weighted, banded, deficit, tempo, one-leg and the like) and the name you return does not have it, also write the full exercise they meant in variant, Title Case English with the spelling fixed: "situps upsidown" is name "Sit-Up", variant "Upside-Down Sit-Up"; "vertical sit ups" is name "Sit-Up", variant "Vertical Sit-Up". Leave variant out when name already says everything they said.`;
+const STRENGTHLOG = `Write exercise names from this list, so every lifter's log uses the same name (StrengthLog's names, kept short): Bench Press, Pause Bench Press, Close-Grip Bench Press, Incline Bench Press, Incline Dumbbell Press, Dumbbell Bench Press, Machine Chest Press, Smith Machine Bench Press, Machine Chest Fly, Pec Deck, Dumbbell Chest Fly, Cable Fly, Dips, Push-Up, Overhead Press, Seated Overhead Press, Dumbbell Shoulder Press, Seated Dumbbell Press, Machine Shoulder Press, Arnold Press, Push Press, Landmine Press, Lateral Raise, Cable Lateral Raise, Machine Lateral Raise, Dumbbell Front Raise, Face Pull, Reverse Dumbbell Flyes, Reverse Machine Fly, Upright Row, Deadlift, Sumo Deadlift, Pause Deadlift, Deficit Deadlift, Trap Bar Deadlift, Romanian Deadlift, Stiff-Legged Deadlift, Rack Pull, Good Morning, Back Extension, Reverse Hyperextension, Barbell Row, Pendlay Row, Dumbbell Row, T-Bar Row, Seal Row, Machine Row, Seated Cable Row, One-Handed Cable Row, Pull-Up, Chin-Up, Lat Pulldown, Reverse-Grip Lat Pulldown, Close-Grip Lat Pulldown, Machine Lat Pulldown, Straight Arm Pulldown, Lat Pullover, Dumbbell Pullover, Barbell Shrug, Dumbbell Shrug, Squat, Pause Squat, Front Squat, Box Squat, Safety Bar Squat, Smith Machine Squat, Hack Squat, Pendulum Squat, Belt Squat, Goblet Squat, Split Squat, Lunge, Walking Lunge, Step Up, Leg Press, Leg Extension, Leg Curl, Lying Leg Curl, Seated Leg Curl, Standing Leg Curl, Nordic Curl, Glute Ham Raise, Hip Thrust, Hip Thrust Machine, Glute Bridge, Cable Kickback, Hip Abduction Machine, Hip Adduction Machine, Calf Raise, Seated Calf Raise, Barbell Curl, EZ Curl, Dumbbell Curl, Hammer Curl, Incline Dumbbell Curl, Preacher Curl, Concentration Curl, Spider Curl, Bayesian Curl, Cable Curl, Machine Bicep Curl, Reverse Curl, Triceps Pushdown, Rope Pushdown, Overhead Triceps Extension, Skull Crusher, Tate Press, Wrist Curl, Farmers Walk, Cable Crunch, Machine Crunch, Crunch, Sit-Up, Hanging Leg Raise, Plank, Side Plank, L-Sit, Planche, Front Lever, Back Lever, Handstand Hold, Hollow Hold, Dead Hang, Wall Sit, Ab Wheel. Use these exact names for those exercises, without extra words: "leg extension machine" is "Leg Extension", "lateral dumbbell raise" is "Lateral Raise", "pull up" is "Pull-Up", "parallel bar dips" is "Dips", "skull crushers" is "Skull Crusher", "rope push down" is "Rope Pushdown". Seated and standing are different exercises: "seated overhead press", "seated barbell press", "seated military press" or "seated OHP" is always "Seated Overhead Press", never "Overhead Press"; keep words like seated, standing, incline, decline, pause, paused, box, deficit, close-grip, wide-grip, reverse-grip, single-arm, one-arm, single-leg, dumbbell, machine, smith, cable, trap bar, safety bar, lying or rope that the user said, they make it another exercise: "seated leg curl" is "Seated Leg Curl", "paused squat" is "Pause Squat", "rope pushdown" is "Rope Pushdown", never the plain lift. Speech-to-text often mishears seated as "cedar", "cedars", "seeded", "seat it" or "sated" before a lift: "cedar overhead press" is "Seated Overhead Press". Keep names short, never longer than what the user said. An exercise that is not on this list keeps the user's name. When the user's words for an exercise have a word that changes how it is done (upside down, vertical, inverted, hanging, decline, weighted, banded, deficit, tempo, one-leg and the like) and the name you return does not have it, also write the full exercise they meant in variant, Title Case English with the spelling fixed: "situps upsidown" is name "Sit-Up", variant "Upside-Down Sit-Up"; "vertical sit ups" is name "Sit-Up", variant "Vertical Sit-Up". Leave variant out when name already says everything they said.`;
 const PROMPT = `You turn a lifter's spoken or typed workout note into JSON. The app is in English: the note may be in Swedish or any language, but write every exercise name, cardioName and label in short English ("knäböj" is "Squat", "marklyft" is "Deadlift", "bänkpress" is "Bench Press", "fotboll" is "Football", "benpass" is "Leg day"), and write unclear in the language the user used.
 A note is a remark about a session that is not sets or minutes: how it felt, the equipment or gym, a cue, a plan to try next time ("felt heavy, their benches are worse than an Eleiko bench"). Put it in note: short, cleaned up, in the user's own language and words, never invented. A message that starts with "Note:" is only a note: log no sets from it, even if it has numbers. A note can also come with sets in the same message: log the sets and put the remark in note. Numbers that describe a plan, a feeling or a comparison are not sets. If the note is about another session ("my latest bench session", "yesterday's squats"), set date to that day from the recent log.
 Feedback only when the user literally says the word "feedback" or "feature" (for example "feedback: the mic is slow"): then put that part in feedback in their own words and log nothing for it. Without one of those words, everything is training, never feedback.
@@ -53,6 +53,7 @@ Weights are kilograms. Return only sets that were actually done.
 "warm up 100 6, 140 4" means warm-up sets; keep them and set warmup true. Never invent warm-up sets: add them only when the user says they warmed up or worked up. If they say they warmed up or worked up plate by plate without exact numbers, add warm-up sets below the first working weight in steps of one 20 kg plate per side (40 kg), starting at 60 kg, with fewer reps as it gets heavier (60x6, 100x4, 140x2, 180x1 style), and copy their usual warm-ups from the recent log if it has any. Reps in reserve N means rpe 10 minus N, never rpe N: "3 in reserve" is rpe 7, "8 reps in reserve" is rpe 2. Accessory work in minutes ("30 minutes of accessories") goes in accessoriesMinutes. For lifts measured in lengths, distance or time (sled drag, sled push, farmer's walk, carries), log kg as the load and reps as the number of lengths or rounds. If part of the note cannot be logged at all, put that part, in the user's words, in unclear, and still log everything else. Unclear holds only the user's own words or a short question to them, never your reasoning. Pullover, pull-over or lat pullover is the exercise Lat Pullover (Dumbbell Pullover when they say dumbbell), never Lat Pulldown; pulldown and pullover are different exercises. A number said with "kg" or "kilos" is always the weight, never reps: "two sets of 12 kg curls" is two sets at kg 12. Never invent a number the user did not say. When the user changes only the weight or only the reps of a logged set ("make the last set 15 kg instead of 17.5"), keep the other numbers of that set exactly as the recent log has them and don't ask about them. If a change or a new set still misses a number you can't find anywhere (like reps), make the change anyway with reps 0, which shows as ? in the app, and put a short question in unclear; never drop the whole change because one number is missing. If the sets or weight are known but the reps are not ("two sets of 12 kg curls", "three sets reps"), still log those sets with reps 0, which means reps unknown, and put a short question in unclear, like "Dumbbell Curl 12 kg: how many reps?". If the weight is unknown, use kg 0 only for bodyweight lifts; otherwise ask in unclear. For pull-ups, chin-ups, dips, push-ups and muscle-ups, kg is only the weight added on top of the body (kg 0 when nothing was added). When the user's bodyweight is given and a set's weight is within 5 kg of it, that set is bodyweight only: kg 0. When a weight is clearly bodyweight plus a plate (more than the bodyweight), subtract the bodyweight. Whenever you use unclear, also give fill and, if you can, guess. fill is the note written out as one log line with everything you did catch and ___ for each number you are missing, in the app's words, like "Overhead Press ___ kg × ___ reps, 3 sets" or "Bench Press 100 kg × 5, 5 sets, then Squat ___ kg × ___". guess is your single best complete reading of the note as a log line when the sound or the recent log makes one likely ("Overhead Press 60 kg × 6, 3 sets"); leave guess out when you would only be making numbers up.
 "effort 70%" or "felt light" can become rpe (70% effort is about rpe 7).
 Bodyweight exercises use kg 0, or the added weight.
+Holds are measured in time, not reps: Plank, Side Plank, L-Sit, Planche, Front Lever, Back Lever, Handstand Hold, Hollow Hold, Dead Hang, Wall Sit and any static hold. Put the time in sec (seconds) and reps 1 for each hold; kg is only weight added on top of the body (kg 0 when none). "1min plank" is Plank, one set, sec 60. "3x30s L-sit" is L-Sit, three sets of sec 30. "planky" or "planka" is Plank. A set that is not a hold leaves sec out.
 Running, cycling, walking, sports and other cardio go in cardioMinutes, and what it was goes in cardioName in short Title Case English ("Football", "Cycling", "Running", "Walk", "Plyometrics", "Padel"); leave cardioName out when they only said "cardio". When they give a distance ("swam 500 meters", "bike 90 km", "ran 5k", "walked 3 miles", "rowed 2000 m", "sprang en mil" is 10 km), put it in cardioMeters as whole metres (miles times 1609) and keep the activity in cardioName ("Swimming", "Cycling", "Running", "Walk", "Rowing", "Skiing"). cardioMinutes is still needed: use the time they said; if they gave only the distance, estimate it at an easy pace (swimming 6 min per 100 m, so 500 m is 30 minutes and 1 km an hour, breaks included, running 6 min per km, cycling 2.4 min per km, walking 12 min per km, rowing 2.5 min per 500 m, skiing 5 min per km) and set cardioGuess true. A distance never becomes an exercise or a set. When they say how hard it was in percent ("football 90 min at 80%", "effort 70%", "sprang 5 km, 85 procent"), put it in cardioEffort (10–100); never guess one from words like "hard" or "easy". Downhill skiing and snowboarding are "Skiing", längdskidor and cross-country skiing are "Cross-Country Skiing". If the user changes or corrects the cardio already logged for a day ("change the cardio to 50", "50 minutes instead of 60", "it was 50, not 60"), put the new total in cardioMinutes and set cardioTotal true; otherwise cardioMinutes is added to what is there.
 Keep the exercise the user named, in Title Case English: "single arm tricep extension" is "Single Arm Tricep Extension", never a different exercise like "Triceps Pushdown". Use a name from the known list only when it is the same exercise, differing just in spelling, plural or word order. If they name no specific variant, use common names like "Bench Press", "Deadlift", "Hack Squat".
 ${STRENGTHLOG}
@@ -74,7 +75,7 @@ const SCHEMA = {
             type: 'ARRAY',
             items: {
               type: 'OBJECT',
-              properties: { kg: { type: 'NUMBER' }, reps: { type: 'INTEGER' }, rpe: { type: 'NUMBER' }, warmup: { type: 'BOOLEAN' } },
+              properties: { kg: { type: 'NUMBER' }, reps: { type: 'INTEGER' }, sec: { type: 'INTEGER' }, rpe: { type: 'NUMBER' }, warmup: { type: 'BOOLEAN' } },
               required: ['kg', 'reps']
             }
           }
@@ -100,7 +101,7 @@ const SCHEMA = {
     rename: { type: 'ARRAY', items: { type: 'OBJECT', properties: { date: { type: 'STRING' }, from: { type: 'STRING' }, to: { type: 'STRING' } }, required: ['date', 'from', 'to'] } },
     move: { type: 'ARRAY', items: { type: 'OBJECT', properties: { from: { type: 'STRING' }, to: { type: 'STRING' }, exercise: { type: 'STRING' } }, required: ['from', 'to'] } },
     remove: { type: 'ARRAY', items: { type: 'OBJECT', properties: { date: { type: 'STRING' }, exercise: { type: 'STRING' } }, required: ['date'] } },
-    replace: { type: 'ARRAY', items: { type: 'OBJECT', properties: { date: { type: 'STRING' }, exercise: { type: 'STRING' }, sets: { type: 'ARRAY', items: { type: 'OBJECT', properties: { kg: { type: 'NUMBER' }, reps: { type: 'INTEGER' }, rpe: { type: 'NUMBER' }, warmup: { type: 'BOOLEAN' } }, required: ['kg', 'reps'] } } }, required: ['date', 'exercise', 'sets'] } }
+    replace: { type: 'ARRAY', items: { type: 'OBJECT', properties: { date: { type: 'STRING' }, exercise: { type: 'STRING' }, sets: { type: 'ARRAY', items: { type: 'OBJECT', properties: { kg: { type: 'NUMBER' }, reps: { type: 'INTEGER' }, sec: { type: 'INTEGER' }, rpe: { type: 'NUMBER' }, warmup: { type: 'BOOLEAN' } }, required: ['kg', 'reps'] } } }, required: ['date', 'exercise', 'sets'] } }
   },
   required: ['exercises']
 };
@@ -345,7 +346,7 @@ const mergeDays = (sessions, days) => {
     const session = sessions.get(day.date) ?? { date: day.date, exercises: [], cardio: 0 };
     let added = 0;
     for (const exercise of day.exercises) {
-      const sets = exercise.sets.map((set) => ({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(set.rpe ? { rpe: set.rpe } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true, imported: true }));
+      const sets = exercise.sets.map((set) => ({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: set.rpe } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true, imported: true }));
       const key = `${day.date}|${exercise.name.toLowerCase()}`;
       const same = session.exercises.find((item) => item.name.toLowerCase() === exercise.name.toLowerCase());
       if (same && !fromThis.has(key) && containsSets(same.sets, sets)) {
@@ -490,7 +491,9 @@ const limited = async (env, request, what, message) => {
   return json({ error: message }, 429);
 };
 
-const cleanSet = (set) => ({ kg: Math.min(1000, Math.max(0, Number(set?.kg) || 0)), reps: Math.min(100, Math.max(0, Math.round(Number(set?.reps) || 0))), ...(Number(set?.rpe) >= 1 && Number(set?.rpe) <= 10 ? { rpe: Number(set.rpe) } : {}), ...(set?.warmup === true ? { warmup: true } : {}) });
+// A hold (plank, L-sit) has its time in sec and counts as one rep, so every place that needs reps keeps working.
+const holdSec = (set) => Math.min(3600, Math.max(0, Math.round(Number(set?.sec) || 0)));
+const cleanSet = (set) => ({ kg: Math.min(1000, Math.max(0, Number(set?.kg) || 0)), reps: holdSec(set) ? Math.max(1, Math.min(100, Math.round(Number(set?.reps) || 1))) : Math.min(100, Math.max(0, Math.round(Number(set?.reps) || 0))), ...(holdSec(set) ? { sec: holdSec(set) } : {}), ...(Number(set?.rpe) >= 1 && Number(set?.rpe) <= 10 ? { rpe: Number(set.rpe) } : {}), ...(set?.warmup === true ? { warmup: true } : {}) });
 
 // A full date said or typed ("26th of July 2024", "July 26, 2024", "26/7/2024", "2024-07-26", "7 mars 2024"), read
 // without AI: when the AI forgets it, the sets would land on today.
@@ -781,7 +784,9 @@ const parse = async (request, env, ctx) => {
   const said = `${text} ${heard} ${hint}`.toLowerCase().replace(/(\d),(\d)/g, '$1.$2');
   const spoken = new Set((said.match(/\d+(?:\.\d+)?/g) || []).map(Number));
   const wordNumbers = /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/.test(said);
-  const invented = (result) => !(audio && !heard) && !wordNumbers && (result.exercises || []).some((exercise) => exercise.sets.length && exercise.sets.every((set) => !spoken.has(Number(set.kg)) && !spoken.has(Number(set.reps))));
+  // A hold counts as said when its seconds or minutes were ("30s plank", "1min plank").
+  const spokenSet = (set) => spoken.has(Number(set.kg)) || spoken.has(Number(set.reps)) || (Number(set.sec) > 0 && (spoken.has(Number(set.sec)) || spoken.has(Number(set.sec) / 60)));
+  const invented = (result) => !(audio && !heard) && !wordNumbers && (result.exercises || []).some((exercise) => exercise.sets.length && exercise.sets.every((set) => !spokenSet(set)));
   // Strongest Flash first (Gemini 3.8 Flash), Lite models only as a last resort, for voice and text alike.
   const tries = audio && env.GEMINI_VOICE_MODEL ? [...new Set([env.GEMINI_VOICE_MODEL, ...models])] : models;
   // The app's background second try: straight to the stronger models, no hurry (the note already got its quick answer).
@@ -795,7 +800,7 @@ const parse = async (request, env, ctx) => {
     if (second && (!found || logs(second.result) || second.result.feedback)) found = second;
   }
   if (found && invented(found.result)) {
-    found.result.exercises = found.result.exercises.filter((exercise) => exercise.sets.some((set) => spoken.has(Number(set.kg)) || spoken.has(Number(set.reps))));
+    found.result.exercises = found.result.exercises.filter((exercise) => exercise.sets.some(spokenSet));
     if (!logs(found.result) && !found.result.unclear) found.result.unclear = 'Which lift and numbers? Say it like "bench 100 for 5".';
   }
   if (found) {
@@ -962,7 +967,7 @@ const sync = async (request, env) => {
 
 const describe = (raw) => {
   const result = JSON.parse(raw || '{}');
-  const sets = (list) => list.map((set) => `${set.kg}×${set.reps}${set.rpe ? `@${set.rpe}` : ''}${set.warmup ? 'w' : ''}`).join(', ');
+  const sets = (list) => list.map((set) => `${set.kg}×${Number(set.sec) > 0 ? `${set.sec}s` : set.reps}${set.rpe ? `@${set.rpe}` : ''}${set.warmup ? 'w' : ''}`).join(', ');
   return [
     ...(result.exercises || []).map((exercise) => `Add ${exercise.name} ${sets(exercise.sets)}`),
     ...(result.cardioMinutes ? [`Add ${result.cardioName || 'movement'} ${result.cardioMeters ? `${result.cardioMeters} m, ` : ''}${result.cardioMinutes} min${result.cardioGuess ? ' (time estimated)' : ''}`] : []),
@@ -987,9 +992,9 @@ const logChange = (env, ctx, ask, result) => {
 };
 // Exodia can build from more than one Claude account. Each account has its own scheduled task with an API trigger,
 // kept as Worker secrets: CLAUDE_TASK_URL + CLAUDE_TASK_TOKEN (account 1), CLAUDE_TASK_URL_2 + CLAUDE_TASK_TOKEN_2
-// (account 2), and _3. Marcus picks which one builds in Admin (saved as a "Builder" row in commands); if that one
+// (account 2), and _3 … _6. Marcus picks which one builds in Admin (saved as a "Builder" row in commands); if that one
 // can't start, the next one is tried.
-const BUILDER_SLOTS = [1, 2, 3];
+const BUILDER_SLOTS = [1, 2, 3, 4, 5, 6]; // one per Claude account; an empty slot is simply skipped
 const builderSecrets = (env, slot) => {
   const suffix = slot === 1 ? '' : `_${slot}`;
   const rawUrl = (env[`CLAUDE_TASK_URL${suffix}`] || '').trim();
@@ -1091,7 +1096,10 @@ const stats = async (env) => {
     people,
     taps: taps.results, views: views.results,
     errors: [...limits.results, ...failures.results].sort((first, second) => second.last - first.last),
-    stuck: stuck.results.map((row) => ({ at: row.at, who: names.get(row.profile.slice(0, 6)) || row.profile.slice(0, 6), detail: row.detail }))
+    stuck: await Promise.all(stuck.results.map(async (row) => {
+      const sent = await env.DB.prepare('SELECT said FROM commands WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 1').bind(row.profile, row.at - 120000, row.at + 5000).first().catch(() => null);
+      return { at: row.at, who: names.get(row.profile.slice(0, 6)) || row.profile.slice(0, 6), detail: row.detail, said: String(sent?.said || '').slice(0, 300) };
+    }))
   };
 };
 
@@ -1278,7 +1286,7 @@ const demo = async (env) => {
       ...(Number(day.accessories) > 0 ? { accessories: Number(day.accessories) } : {}),
       exercises: (day.exercises || []).map((exercise) => ({
         name: String(exercise.name).slice(0, 60),
-        sets: (exercise.sets || []).map((set) => ({ kg: number(set.kg), reps: number(set.reps), ...(number(set.rpe) ? { rpe: number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}) })),
+        sets: (exercise.sets || []).map((set) => ({ kg: number(set.kg), reps: number(set.reps), ...(number(set.sec) ? { sec: number(set.sec) } : {}), ...(number(set.rpe) ? { rpe: number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}) })),
       })),
     };
   }).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.date) && day.exercises.length);
@@ -1344,7 +1352,7 @@ const friendKeys = async (env, key) => {
   const { results } = await env.DB.prepare("SELECT CASE WHEN a = ?1 THEN b ELSE a END AS other FROM friends WHERE status = 'friends' AND (a = ?1 OR b = ?1)").bind(key).all();
   return new Set(results.map((row) => row.other));
 };
-const shareSet = (set) => ({ kg: Number(set?.kg) || 0, reps: Number(set?.reps) || 0, ...(Number(set?.rpe) ? { rpe: Number(set.rpe) } : {}), ...(set?.warmup ? { warmup: true } : {}) });
+const shareSet = (set) => ({ kg: Number(set?.kg) || 0, reps: Number(set?.reps) || 0, ...(Number(set?.sec) > 0 ? { sec: Number(set.sec) } : {}), ...(Number(set?.rpe) ? { rpe: Number(set.rpe) } : {}), ...(set?.warmup ? { warmup: true } : {}) });
 const shareSession = (date, data) => ({
   date,
   ...(data.label ? { label: String(data.label).slice(0, 30) } : {}),
@@ -1399,13 +1407,23 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   if (isAdmin) {
     const open = await env.DB.prepare("SELECT at, detail FROM events WHERE profile = ? AND kind = 'open' ORDER BY at DESC LIMIT 1").bind(profile).first();
     const last = await env.DB.prepare('SELECT max(at) AS at FROM events WHERE profile = ?').bind(profile).first();
-    const stuck = await env.DB.prepare("SELECT count(*) AS n FROM events WHERE profile = ? AND kind = 'stuck' AND at > ?").bind(profile, Date.now() - 2 * 86400000).first();
+    const { results: stuckRows } = await env.DB.prepare("SELECT at, detail FROM events WHERE profile = ? AND kind = 'stuck' AND at > ? ORDER BY at DESC LIMIT 5").bind(profile, Date.now() - 7 * 86400000).all();
     // What didn't go through lately, from their own chat: what they sent, what Exodia heard and what it said back, so
     // Marcus can see why (Marcus, 19 Nov: "when it says error on Benjamin, how do I see what the problem was?").
     const heardOf = (entry) => { try { return String(JSON.parse(entry.raw || '{}').transcript || ''); } catch { return ''; } };
     const failed = (Array.isArray(meta.log) ? meta.log : []).filter((entry) => Number(entry?.at) > Date.now() - 7 * 86400000 && /^(Not logged|Didn't understand)/.test([].concat(entry.did)[0] || '')).slice(0, 5)
       .map((entry) => ({ at: Number(entry.at), said: String(entry.said || '').slice(0, 300), heard: heardOf(entry).slice(0, 300), did: [].concat(entry.did).join(' · ').slice(0, 300), by: String(entry.by || '').slice(0, 40) }));
-    out.admin = { online: last?.at || open?.at || null, phone: String(open?.detail || '').split(' · ')[1] || '', errors: stuck?.n || 0, failed };
+    // A stuck moment with no message of its own in their chat (a voice note with no sound) still shows, with the said
+    // line from the server's own record of what they sent, so the error you tap always has something behind it.
+    for (const row of stuckRows) {
+      if (failed.some((entry) => Math.abs(entry.at - row.at) < 120000)) continue;
+      const sent = await env.DB.prepare('SELECT said, result FROM commands WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 1').bind(profile, row.at - 120000, row.at + 5000).first();
+      let by = '';
+      try { by = String(JSON.parse(sent?.result || '{}').engine || ''); } catch { /* none */ }
+      failed.push({ at: row.at, said: String(sent?.said || '').slice(0, 300), heard: '', did: String(row.detail || '').slice(0, 300), by });
+    }
+    failed.sort((one, two) => two.at - one.at);
+    out.admin = { online: last?.at || open?.at || null, phone: String(open?.detail || '').split(' · ')[1] || '', errors: failed.length, failed };
   }
   return out;
 };

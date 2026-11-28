@@ -2255,3 +2255,36 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 /* Quick add stays open: a lift already on the day shows a clay check where the plus was. */
 .quickAdd .pick.on .pickName { color: var(--clayText, var(--clay)); }
 .quickAdd .pick.on .plusDot { color: var(--clay); }
+/* Onboarding in one go (28 Nov): names, body and best lifts, then the clay Done pill (the same as "Back to …"). The
+   fields that must be filled glow until they are. */
+.onboardTwo .onboardBody { display: grid; gap: 12px; margin-top: 22px; }
+.onboardTwo .onboardBestHead { margin: 10px 0 -2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+.onboardTwo .onboardBestHead span { font-weight: 400; }
+.onboardTwo .bodyFields.onboardBest { grid-template-columns: 1fr 1fr 1fr; }
+.onboardTwo .onboardChoices { margin-top: 22px; }
+.onboardTwo .onboardChoice.on b { color: var(--clayText); }
+.onboardField.needs { box-shadow: 0 1px 0 rgb(var(--clayRgb) / 0.5); animation: needsLine 2.4s ease-in-out infinite; }
+.onboardField.needs:focus { animation: none; }
+@keyframes needsLine { 0%, 100% { border-bottom-color: rgb(var(--clayRgb) / 0.35); } 50% { border-bottom-color: rgb(var(--clayRgb) / 0.95); } }
+@media (prefers-reduced-motion: reduce) { .onboardField.needs { animation: none; border-bottom-color: var(--clay); } }
+.onboardInline { margin: 14px 0 0; max-width: none; }
+.onboardTwo { padding-bottom: calc(var(--bottom) + 120px); }
+.onboardDone, .desk .onboardDone { left: 0; right: 0; }
+.onboardDone .backHome { min-width: 160px; justify-content: center; }
+.onboardDone .backHome:disabled { opacity: 0.6; }
+/* A message that didn't go through: Fix it as a quiet clay word under it; dashboard rows open to the message. */
+.fxFail .fxFailFix { min-height: 32px; margin-top: 2px; font-size: 14px; color: var(--clayText); }
+.fxFail p.fxFailFix { min-height: 0; margin-top: 4px; font-weight: 500; color: var(--text2); }
+.dashOpen { width: 100%; text-align: left; }
+.dashCard .fxFail { padding: 2px 0 12px; }
+.fxErr[data-action] { cursor: pointer; }
+/* A hold's time sits where % and e1RM go. */
+.setPct.holdTime { color: var(--text2); }
+/* Done card on Home: what you asked, and that it's done. */
+.doneCard { margin-top: 20px; padding: 16px 18px 6px; }
+.doneCard p { margin: 0; }
+.doneFrom { font-size: 13px; line-height: 18px; color: var(--text2); }
+.doneSaid { margin-top: 6px !important; font-size: 15px; line-height: 21px; color: var(--text2); font-style: italic; }
+.doneText { margin-top: 8px !important; font-size: 16px; line-height: 22px; color: var(--text); }
+.doneActions { display: flex; gap: 20px; }
+.doneActions .textBtn.clay { color: var(--clayText); }

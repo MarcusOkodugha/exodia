@@ -1,4 +1,11 @@
 {
+  "543": [
+    "Holds are logged in time: plank, L-sit, planche, levers, dead hang and wall sits take seconds instead of reps",
+    "Bodyweight work shows BW instead of 0 kg; type a number to make it weighted (+10)",
+    "Training volume counts bodyweight work at your bodyweight, and holds too",
+    "New here: one screen with your name, bodyweight and optional best lifts, then one Done that takes you home",
+    "A friend's strength figure always shows their own colours"
+  ],
   "542": [
     "Say a variant like upside-down sit-ups and Exodia asks: Add variant, or log it as the plain lift. Your choice is remembered",
     "That question has two equal buttons lined up with its text"

@@ -555,12 +555,27 @@ const ensureSession = (date) => {
   return session;
 };
 const validSets = (exercise) => exercise.sets.filter((set) => Number(set.kg) >= 0 && Number(set.reps) > 0 && set.kg !== '' && set.reps !== '');
-const sessionVolume = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).reduce((total, set) => total + Number(set.kg) * Number(set.reps), 0), 0);
+// Volume counts bodyweight work at your bodyweight (+ what you added), and a hold as one rep for every 3 seconds.
+const setTonnes = (name, set) => (shownBodyweight(name) || isHold(set) ? Number(set.kg || 0) + (Number(state.body?.kg) || 0) : Number(set.kg)) * (isHold(set) ? Math.round(Number(set.sec) / 3) : Number(set.reps));
+const sessionVolume = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).reduce((total, set) => total + setTonnes(exercise.name, set), 0), 0);
 const sessionSets = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).length, 0);
 // Bodyweight lifts (pull-ups, chin-ups, dips, push-ups, muscle-ups): the kg logged is what was added on top of you,
 // so with a bodyweight saved, estimates use bodyweight + added, like other apps do.
 const BODYWEIGHT_LIFT = /pull-?\s?ups?|chin-?\s?ups?|\bdips?\b|push-?\s?ups?|muscle-?\s?ups?/i;
 const isBodyweightLift = (name) => BODYWEIGHT_LIFT.test(String(name || ''));
+// Holds (Romi, 26 Nov: plank, L-sit) are measured in time: a set has its seconds in sec and reps 1, so it counts as a
+// set everywhere (recovery, volume, Exodia) without a reps number of its own.
+const TIMED_LIFT = /plank|\bl-?\s?sits?\b|planche|\blevers?\b|hollow|dead ?hang|wall ?sit|handstand(?!.*push)|\bholds?\b|isometric/i;
+const isTimedLift = (name) => TIMED_LIFT.test(String(name || ''));
+const isHold = (set) => Number(set?.sec) > 0;
+const holdTime = (sec) => { const all = Math.round(Number(sec) || 0); return all >= 60 ? `${Math.floor(all / 60)}:${String(all % 60).padStart(2, '0')}` : `${all} s`; };
+const holdSeconds = (text) => { const value = String(text || '').trim().replace(',', '.'); const parts = value.split(':'); if (parts.length === 2) return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0); return Math.max(0, Math.round(parseFloat(value) || 0)); };
+// Bodyweight work shows BW instead of 0 kg, and +10 once weight is added (pull-ups, dips, sit-ups, leg raises, holds…).
+const SHOWN_BODYWEIGHT = /sit-?\s?ups?|leg raises?|knee raises?|pistol|inverted row|nordic|burpees?|bodyweight|\bbw\b|back extensions?|hyperextensions?/i;
+const shownBodyweight = (name) => isBodyweightLift(name) || isTimedLift(name) || (SHOWN_BODYWEIGHT.test(String(name || '')) && !/machine|cable|weighted/i.test(String(name || '')));
+// One set in words, the same everywhere: 100 × 5, BW × 9, +10 × 9, BW · 45 s, +10 · 1:30.
+const setKgText = (name, set) => (shownBodyweight(name) || isHold(set) ? (Number(set.kg) > 0 ? `+${Number(set.kg)}` : 'BW') : set.kg);
+const setWords = (name, set) => (isHold(set) ? `${setKgText(name, set)} · ${holdTime(set.sec)}` : `${setKgText(name, set)} × ${set.reps}`);
 const bodyLoad = (name, kg) => (isBodyweightLift(name) && Number(state.body?.kg) > 0 ? Number(kg || 0) + Number(state.body.kg) : Number(kg));
 const repsInTank = (set) => (Number(set.rpe) >= 1 ? Math.min(5, Math.max(0, 10 - Number(set.rpe))) : 0);
 const setEstimate = (set) => (set.warmup ? 0 : estimate(Number(set.kg), Number(set.reps) + repsInTank(set)));
@@ -881,7 +896,7 @@ const parseLocally = (text) => {
 const recentLog = () => sortedSessions()
   .filter((session) => session.exercises.length || session.cardio)
   .slice(0, 12)
-  .map((session) => `${session.date}: ${[...session.exercises.map((exercise) => `${exercise.name} ${validSets(exercise).map((set) => `${set.kg}x${set.reps}${set.rpe ? `@${set.rpe}` : ''}${set.warmup ? ' warm-up' : ''}`).join(', ')}`), session.cardio ? `Cardio ${session.cardio} min` : null].filter(Boolean).join('; ')}`)
+  .map((session) => `${session.date}: ${[...session.exercises.map((exercise) => `${exercise.name} ${validSets(exercise).map((set) => `${set.kg}x${isHold(set) ? `${set.sec}s hold` : set.reps}${set.rpe ? `@${set.rpe}` : ''}${set.warmup ? ' warm-up' : ''}`).join(', ')}`), session.cardio ? `Cardio ${session.cardio} min` : null].filter(Boolean).join('; ')}`)
   .join('\n');
 
 const laterJobs = () => (state.later || []);
@@ -946,7 +961,7 @@ const earlierDays = (name, date) => remember(`days|${name}|${date}`, () => new S
 const prKind = (name, date, set) => {
   const kg = Number(set.kg);
   const reps = Number(set.reps);
-  if (set.warmup || set.kg === '' || set.reps === '' || !(kg > 0) || !(reps > 0)) return null;
+  if (set.warmup || isHold(set) || set.kg === '' || set.reps === '' || !(kg > 0) || !(reps > 0)) return null;
   const today = earlierToday(name, date, set);
   // PRs compare against logged history only; imported all-time bests would hide every climb up to them. A single is a
   // PR as soon as it beats every single you logged on earlier days (160, 180, then 200 × 1: the 200 is a PR).
@@ -991,7 +1006,7 @@ const addEntries = (result, date = todayIso()) => {
       exercise = { name, sets: [] };
       session.exercises.push(exercise);
     }
-    for (const set of item.sets) exercise.sets.push({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(set.rpe ? { rpe: Number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true });
+    for (const set of item.sets) exercise.sets.push({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: Number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true });
     checkPr(name, date);
   }
   // "Change the cardio to 50" sets the day's cardio; "30 min cardio" adds to it. A note that says
@@ -1058,7 +1073,7 @@ const BIG_LIFTS = ['Bench Press', 'Pause Bench Press', 'Close-Grip Bench Press',
 const topSets = (session) => session.exercises
   .map((exercise) => ({
     name: exercise.name,
-    set: validSets(exercise).filter((set) => !set.warmup).reduce((winner, set) => (!winner || Number(set.kg) > Number(winner.kg) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) > Number(winner.reps)) ? set : winner), null)
+    set: validSets(exercise).filter((set) => !set.warmup).reduce((winner, set) => (!winner || Number(set.kg) > Number(winner.kg) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) > Number(winner.reps)) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) === Number(winner.reps) && Number(set.sec || 0) > Number(winner.sec || 0)) ? set : winner), null)
   }))
   .filter((item) => item.set)
   .sort((first, second) => Number(BIG_LIFTS.includes(second.name)) - Number(BIG_LIFTS.includes(first.name)) || Number(second.set.kg) - Number(first.set.kg));
@@ -1077,6 +1092,7 @@ const setCells = (session, exercise) => {
   const actualMax = single > 0 ? bodyLoad(exercise.name, single) : 0;
   const ofMax = (set) => (set.kg === '' || !(Number(set.reps) > 0) ? 0 : actualMax ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps)) / actualMax : best ? setValue(exercise.name, set) / best : 0);
   return (set) => {
+    if (isHold(set)) return `<span class="setPct holdTime">${holdTime(set.sec)}</span>`;
     const value = set.kg !== '' && set.reps !== '' && Number(set.reps) > 0 ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps) + repsInTank(set)) : 0;
     const pr = prKind(exercise.name, session.date, set);
     return `${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}<span class="setPct">${ofMax(set) ? `${Math.round(ofMax(set) * 100)}%` : ''}</span>${e1rmCell(value)}`;
@@ -1100,6 +1116,8 @@ const refreshSetCells = (session, exerciseIndex) => {
 const renderExercise = (session, exercise, exerciseIndex) => {
   const editing = view.editDay === session.date;
   const cells = setCells(session, exercise);
+  const timed = isTimedLift(exercise.name) || exercise.sets.some(isHold);
+  const bw = timed || shownBodyweight(exercise.name);
   const groups = [];
   // An opened day shows every set on its own row (a new set lands right under the last); "3 × 5" style grouping is
   // only for the closed day's short line (Marcus, 15 Nov).
@@ -1113,9 +1131,9 @@ const renderExercise = (session, exercise, exerciseIndex) => {
     const where = `data-date="${session.date}" data-exercise="${exerciseIndex}" data-set="${start}" data-count="${count}"`;
     return `<div class="swipe setSwipe"><button class="swipeDel" tabindex="-1" data-action="delete-set" ${where} aria-label="Delete ${label}">Delete</button><div class="setRow swipeFace">
       ${editing ? `<button class="minus" data-action="delete-set" ${where} aria-label="Delete ${label}"></button>` : `<span class="setNo num">${numbers}</span>`}
-      <input class="pill num" inputmode="decimal" aria-label="${label}, kilograms" value="${esc(set.kg)}" placeholder="kg" ${where} data-field="kg">
-      <span class="unit">${isBodyweightLift(exercise.name) ? '+kg' : 'kg'}</span><span class="unit" aria-hidden="true" style="text-align:center">×</span>
-      <input class="pill num" inputmode="numeric" aria-label="${label}, reps" value="${!Number(set.reps) ? '' : esc(set.reps)}" placeholder="${!Number(set.reps) && set.kg !== '' ? '?' : 'reps'}" ${where} data-field="reps">
+      <input class="pill num" inputmode="decimal" aria-label="${label}, ${bw ? 'weight added to your bodyweight' : 'kilograms'}" value="${bw && set.kg !== '' && !(Number(set.kg) > 0) ? '' : esc(set.kg)}" placeholder="${bw ? 'BW' : 'kg'}" ${where} data-field="kg">
+      <span class="unit">${bw ? '+kg' : 'kg'}</span><span class="unit" aria-hidden="true" style="text-align:center">${timed ? '' : '×'}</span>
+      ${timed ? `<input class="pill num" inputmode="numeric" aria-label="${label}, seconds" value="${isHold(set) ? esc(set.sec) : ''}" placeholder="sec" ${where} data-field="sec">` : `<input class="pill num" inputmode="numeric" aria-label="${label}, reps" value="${!Number(set.reps) ? '' : esc(set.reps)}" placeholder="${!Number(set.reps) && set.kg !== '' ? '?' : 'reps'}" ${where} data-field="reps">`}
       ${editing ? `<input class="pill num rpe" inputmode="decimal" aria-label="${label}, RPE" value="${esc(set.rpe ?? '')}" placeholder="@" ${where} data-field="rpe">` : `<span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : set.rpe ? `@${set.rpe}` : ''}</span>${lastRow ? `<button class="rowPlus" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Add a ${esc(exercise.name)} set">${ICONS.plusThin}</button>` : ''}</span>`}
       <span class="pct num">${cells(set)}</span>
       <button class="rowX" data-action="delete-set" ${where} aria-label="Delete ${label}">×</button>
@@ -1385,7 +1403,7 @@ const dayPrKind = (session, name) => {
 };
 const hasPr = (session, name) => Boolean(dayPrKind(session, name));
 
-const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? '×' : ''}</span><span class="dayReps">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
+const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? (/[s:]/.test(String(reps)) ? '·' : '×') : ''}</span><span class="dayReps">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
 
 const daySummary = (session) => {
   const [first, ...rest] = topSets(session);
@@ -1396,7 +1414,7 @@ const daySummary = (session) => {
     ...(accessoriesOf(session) ? [`Accessories ${humanMinutes(accessoriesOf(session))}`] : [])
   ];
   const row = ({ name, set }) => {
-    return dayRow(name, dayPrKind(session, name), isBodyweightLift(name) ? (Number(set.kg) > 0 ? `+${set.kg}` : 'BW') : set.kg, set.reps, e1rmCell(estimate(bodyLoad(name, set.kg), Number(set.reps) + repsInTank(set))));
+    return dayRow(name, dayPrKind(session, name), setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, isHold(set) ? '' : e1rmCell(estimate(bodyLoad(name, set.kg), Number(set.reps) + repsInTank(set))));
   };
   // A cardio-only day already says what and how long in its header ("Football · 90 min").
   if (!first) return session.cardio ? '' : dayRow('Nothing logged yet', false, '', '', '');
@@ -1871,6 +1889,13 @@ const MUSCLES = [
 ];
 // First match wins: [name pattern, muscles worked hard, muscles helping (half a set)].
 const MUSCLE_RULES = [
+  // Holds (Romi, 26 Nov), before the patterns their names would also match.
+  [/planche/, ['shoulders', 'chest'], ['triceps', 'abs']],
+  [/front lever|back lever|\blevers?\b/, ['upperBack', 'abs'], ['biceps', 'rearDelts']],
+  [/handstand/, ['shoulders'], ['triceps', 'traps']],
+  [/\bl-?\s?sits?\b|hollow|v-?sit/, ['abs'], ['triceps', 'quads']],
+  [/dead ?hang/, ['forearms'], ['upperBack']],
+  [/wall ?sit/, ['quads'], ['glutes']],
   [/leg curl|hamstring curl|nordic/, ['hamstrings']],
   [/leg ext/, ['quads']],
   [/back ext|hyperext|good morning/, ['lowerBack'], ['glutes', 'hamstrings']],
@@ -2220,7 +2245,11 @@ const playLevelUp = (key) => {
     try { localStorage.setItem('exodia.muscleMode', 'strength'); } catch {}
   }
   render();
+  // Once, and at the latest after 6 s: a figure moved off screen mid-animation never held the colour back for good.
+  let ended = false;
   const done = () => {
+    if (ended) return;
+    ended = true;
     const notice = document.querySelector('.lvlUp');
     const finish = () => { levelUpBusy = false; levelUpPlaying = null; render(); };
     if (notice) { notice.classList.add('out'); setTimeout(finish, 320); } else finish();
@@ -2228,13 +2257,14 @@ const playLevelUp = (key) => {
   requestAnimationFrame(() => {
     document.querySelector('[data-body3d="one"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     body3d.levelUp(0, key, TIER_COLOURS[tier[2]], muscleLevels()[key]).then(done, done);
+    setTimeout(done, 6000);
   });
 };
 const TIER_BY_RANK = Object.fromEntries(Object.entries(TIER_RANK).map(([name, rank]) => [rank, name]));
 const body3dPerson = (id, name, cm, colours, labels = null, extra = {}) => {
   const levels = state.body?.kg && state.body?.sex ? muscleLevels() : {};
   // Your own Strength figure keeps a muscle in its old colour and size until its level-up has been played.
-  const held = id === 'me' && colours === strengthColour ? Object.fromEntries([...levelUps(), ...(levelUpPlaying ? [levelUpPlaying] : [])].map((one) => [one.key, one.from + 0.5])) : {};
+  const held = id === 'me' && colours === strengthColour && typeof memoSaved !== 'symbol' ? Object.fromEntries([...levelUps(), ...(levelUpPlaying ? [levelUpPlaying] : [])].map((one) => [one.key, one.from + 0.5])) : {};
   // The head mark is about strength, so it shows only on the Strength figure, never on Recovery or Train together.
   return { ...extra, ...(id === 'me' && colours === strengthColour ? { head: headMark(levels), headMark: 'crest' } : {}), id, name, heightCm: Number(cm) || null, kg: Number(state.body?.kg) || null, sex: state.body?.sex || null, muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: colours(key, held[key] || levels[key]) || null, level: held[key] || levels[key] || null, label: labels ? labels(key, title, levels[key]) : title }])) };
 };
@@ -2481,7 +2511,7 @@ const renderTrends = () => {
     const points = all.filter((point) => view.range === 0 || point.date >= since);
     const lifted = heaviestLifted(name);
     const last = all.at(-1);
-    const lastTop = last.sets.reduce((winner, set) => (!winner || Number(set.kg) > Number(winner.kg) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) > Number(winner.reps)) ? set : winner), null);
+    const lastTop = last.sets.reduce((winner, set) => (!winner || Number(set.kg) > Number(winner.kg) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) > Number(winner.reps)) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) === Number(winner.reps) && Number(set.sec || 0) > Number(winner.sec || 0)) ? set : winner), null);
     return `<section class="card${open ? ' open' : ''}" data-trend="${esc(name)}">
       <p class="head trendHead"><span class="headName">${esc(name)}</span></p>
       ${open ? `
@@ -2542,7 +2572,7 @@ const engineName = (engine) => {
   const gemini = engine.match(/^gemini-(.+?)(-lite)?$/);
   return gemini ? `${brand('Gemini')} ${gemini[1].split('-').map((part) => (/^\d/.test(part) ? part : part[0].toUpperCase() + part.slice(1))).join(' ')}${gemini[2] ? '-Lite' : ''}` : view.isAdmin ? engine : 'Exodia';
 };
-const chatEntry = ({ stamp, who, said, heard, voice, did, raw, by, fixIndex: index, voiceId, compact, manual, theirs, laterId, fresh }) => {
+const chatEntry = ({ at, stamp, who, said, heard, voice, did, raw, by, fixIndex: index, voiceId, compact, manual, theirs, laterId, fresh }) => {
   const fixIndex = manual ? undefined : index;
   const handled = engineName(by || (raw && /"engine":"([^"]+)"/.exec(raw)?.[1]) || '');
   const lines = [].concat(did);
@@ -2555,7 +2585,7 @@ const chatEntry = ({ stamp, who, said, heard, voice, did, raw, by, fixIndex: ind
   return `<div class="chatItem${off ? ' off' : ''}${theirs ? ' theirs' : ''}${fresh ? ' fresh' : ''}">
   ${theirs ? `${stamp ? `<p class="chatTime">${stamp}</p>` : ''}<p class="chatWho">${esc(who || 'Someone')}</p>` : stamp || who ? `<p class="chatTime">${[stamp, who && esc(who)].filter(Boolean).join(' · ')}</p>` : ''}
   ${fixIndex === undefined ? `<div class="bubbleIn">${youSaid}</div>` : `<button class="bubbleIn" data-action="edit-said" data-index="${fixIndex}">${youSaid}</button>`}
-  <div class="bubbleOut"><p>${laterId && laterJobs().some((job) => job.id === laterId) ? `<span class="ghostText">${esc(lines.join(' · '))}</span>` : esc(lines.join(' · '))}</p>${handled ? `<p class="handledBy">${failed ? `Tried by ${esc(handled)}${/Didn.t understand|Nothing to log/.test(lines.join(' ')) && !/phone|import/.test(handled) ? ` · ${view.isAdmin ? 'needs a stronger model' : 'needs a stronger Exodia, Marcus can turn one on'}` : ''}` : `Handled by ${esc(handled)}`}</p>` : ''}${compact ? '' : rawDetails(raw)}${voiceId ? `<button class="textBtn" data-action="retry-voice" data-voice="${voiceId}">Try again</button>` : failed && fixIndex !== undefined && said !== 'Voice note' ? `<button class="textBtn" data-action="retry-said" data-index="${fixIndex}">Try again</button>` : ''}${failed && fixIndex !== undefined && /Didn't understand/.test(lines[0]) && said.split(/\s+/).length >= 8 ? `<button class="textBtn" data-action="said-feedback" data-index="${fixIndex}">Send as feedback</button>` : ''}${failed && fixIndex !== undefined && view.isAdmin && said !== 'Voice note' ? `<button class="textBtn" data-action="said-builder" data-index="${fixIndex}">Ask Exodia builder</button>` : ''}</div>
+  <div class="bubbleOut"><p>${laterId && laterJobs().some((job) => job.id === laterId) ? `<span class="ghostText">${esc(lines.join(' · '))}</span>` : esc(lines.join(' · '))}</p>${handled ? `<p class="handledBy">${failed ? `Tried by ${esc(handled)}${/Didn.t understand|Nothing to log/.test(lines.join(' ')) && !/phone|import/.test(handled) ? ` · ${view.isAdmin ? 'needs a stronger model' : 'needs a stronger Exodia, Marcus can turn one on'}` : ''}` : `Handled by ${esc(handled)}`}</p>` : ''}${compact ? '' : rawDetails(raw)}${voiceId ? `<button class="textBtn" data-action="retry-voice" data-voice="${voiceId}">Try again</button>` : failed && fixIndex !== undefined && said !== 'Voice note' ? `<button class="textBtn" data-action="retry-said" data-index="${fixIndex}">Try again</button>` : ''}${failed && fixIndex !== undefined && /Didn't understand/.test(lines[0]) && said.split(/\s+/).length >= 8 ? `<button class="textBtn" data-action="said-feedback" data-index="${fixIndex}">Send as feedback</button>` : ''}${failed && fixIndex !== undefined && view.isAdmin && said !== 'Voice note' ? `<button class="textBtn" data-action="said-builder" data-index="${fixIndex}">Ask Exodia builder</button>` : ''}${theirs && view.isAdmin && at && said && said !== 'Voice note' && (failed || !lines.some(Boolean) || /"(error|unclear)"/.test(raw || '')) ? ((state.claudeRuns || []).some((run) => run.fixFor === `${who}|${at}`) ? '<p class="handledBy">Sent to Exodia builder</p>' : `<button class="textBtn" data-action="fix-for" data-who="${esc(who)}" data-said="${esc(said)}" data-did="${esc(lines.join(' · ') || 'nothing logged')}" data-at="${at}">Fix it</button>`) : ''}</div>
 </div>`;
 };
 
@@ -3220,7 +3250,7 @@ const renderAdminStats = () => {
     <p class="section">Pages · 30 days</p>
     <div class="card dashCard">${list(data.views, (row) => (row.detail || 'home').replace(/^./, (first) => first.toUpperCase()))}</div>
     <p class="section">Where people got stuck</p>
-    <div class="card dashCard">${data.stuck.length ? data.stuck.map((row) => `<p class="dashRow"><span>${esc(row.detail)}</span><span class="muted">${esc(row.who)} · ${ago(row.at)}</span></p>`).join('') : '<p class="empty">Nothing yet. Notes the AI didn\'t understand are also in Every command below.</p>'}</div>
+    <div class="card dashCard">${data.stuck.length ? data.stuck.map((row) => (view.stuckOpen === row.at ? `<button class="dashRow dashOpen" data-action="stuck-open" data-at="${row.at}" aria-expanded="true"><span>${esc(row.detail)}</span><span class="muted">${esc(row.who)} · ${ago(row.at)}</span></button>${failRow({ at: row.at, said: row.said, did: row.detail }, row.who)}` : `<button class="dashRow dashOpen" data-action="stuck-open" data-at="${row.at}" aria-expanded="false"><span>${esc(row.detail)}</span><span class="muted">${esc(row.who)} · ${ago(row.at)}</span></button>`)).join('') : '<p class="empty">Nothing yet. Notes the AI didn\'t understand are also in Every command below.</p>'}</div>
     <p class="note">Opens, taps, pages and too-many-requests errors are counted from 6 November 2026. Real people leaves out you and links that were opened once and never used.</p>`;
 };
 const renderAdmin = () => {
@@ -5350,32 +5380,46 @@ const startFresh = () => {
 
 // The new first screen, for every new person (Marcus, 15 Nov).
 const onboardV2 = () => true;
-// Two clear choices, a name, and example data as a quiet link far below. Bringing data opens the box.
+// One screen, one way through (Marcus, 28 Nov): first name, last name and bodyweight glow until they're filled, Male or
+// Female, your best squat, bench and deadlift if you know them, and the same clay pill as "Back to …" to finish. It
+// lands on Home with you on it. Bringing old training is a quiet row that opens a paste box; Done reads it too.
+const ONBOARD_BEST = [['squat', 'Squat'], ['bench', 'Bench Press'], ['deadlift', 'Deadlift']];
+const onboardMissing = () => {
+  const o = view.onboard || {};
+  const kg = Number(String(o.kg || '').replace(',', '.'));
+  return [...(String(o.first || '').trim() ? [] : ['first name']), ...(String(o.last || '').trim() ? [] : ['last name']), ...(kg >= 30 && kg <= 250 ? [] : ['bodyweight'])];
+};
 const renderOnboardTwo = () => {
-  const { busy, status, recording: listening, hearing, file, bring } = view.onboard;
-  const filled = view.onboard.data.trim().length > 0 || Boolean(file);
+  const o = view.onboard;
+  const { busy, status, recording: listening, hearing, file, bring } = o;
   const locked = busy || listening || hearing;
+  const sex = view.bodySex || o.sex || 'male';
+  const field = (id, key, placeholder, extra = '') => `<input id="${id}" class="onboardField${String(o[key] || '').trim() ? '' : ' needs'}" ${extra} placeholder="${placeholder}" value="${esc(o[key] || '')}" data-onboard="${key}" ${busy ? 'disabled' : ''}>`;
+  const box = (key, label, placeholder, unit, mode, needs) => `<label class="fxSearch bodyField${needs && !String(o[key] || '').trim() ? ' needs' : ''}"><input class="num" inputmode="${mode}" placeholder="${placeholder}" aria-label="${label}" value="${esc(o[key] || '')}" data-onboard="${key}" ${busy ? 'disabled' : ''}>${unit ? `<span>${unit}</span>` : ''}</label>`;
   return `<main class="page onboard onboardTwo">
     <span class="logo onboardLogo" aria-hidden="true"></span>
     <h1 class="title">Welcome to Exodia</h1>
     <p class="onboardLead">Your training log. Say or type a workout, Exodia does the rest.</p>
-    <div class="onboardNames"><label class="sr" for="onboardName">First name</label><input id="onboardName" class="onboardField" autocomplete="given-name" placeholder="First name" value="${esc(view.onboard.first || '')}" ${busy ? 'disabled' : ''}><label class="sr" for="onboardLast">Last name</label><input id="onboardLast" class="onboardField" autocomplete="family-name" placeholder="Last name" value="${esc(view.onboard.last || '')}" ${busy ? 'disabled' : ''}></div>
-    ${busy ? `<p class="onboardStatus" role="status">${writingLine(status)}</p>` : status ? `<p class="onboardStatus" role="status">${esc(status)}</p>` : ''}
-    <div class="onboardChoices two">
-      <button class="onboardChoice main primary${bring ? ' on' : ''}" data-action="onboard-bring" aria-expanded="${Boolean(bring)}" ${locked ? 'disabled' : ''}><b>Bring my training</b><span>From another app, a spreadsheet or notes</span></button>
-      <button class="onboardChoice main" data-action="onboard-blank" ${locked ? 'disabled' : ''}><b>Start blank</b><span>Log as you go</span></button>
+    <div class="onboardNames"><label class="sr" for="onboardName">First name</label>${field('onboardName', 'first', 'First name', 'autocomplete="given-name"')}<label class="sr" for="onboardLast">Last name</label>${field('onboardLast', 'last', 'Last name', 'autocomplete="family-name"')}</div>
+    <div class="onboardBody">
+      <div class="segment full bodySex" role="group" aria-label="Sex">${['male', 'female'].map((one) => `<button class="segmentOption" data-action="body-sex" data-sex="${one}" aria-pressed="${sex === one}">${one === 'male' ? 'Male' : 'Female'}</button>`).join('')}<i class="segmentKnob${sex === 'female' ? ' on' : ''}" aria-hidden="true"></i></div>
+      <div class="bodyFields">${box('kg', 'Bodyweight in kg', '80', 'kg', 'decimal', true)}${box('cm', 'Height in cm', '180', 'cm', 'numeric', false)}${box('age', 'Age in years', '30', 'years', 'numeric', false)}</div>
+      <p class="onboardBestHead">Your best lifts in kg <span>· optional</span></p>
+      <div class="bodyFields onboardBest">${ONBOARD_BEST.map(([key, name]) => box(key, `Best ${name} in kg`, key === 'bench' ? 'Bench' : name, '', 'decimal', false)).join('')}</div>
     </div>
-    ${bring ? `<p class="onboardMove">Paste your past workouts in the box below: copied from another app, a spreadsheet or your notes. Any format works. Or tap + to add a file.</p>${exportHelp(false)}` : ''}
-    <button class="textBtn onboardLook" data-action="onboard-demo" ${locked ? 'disabled' : ''}>Just look around with example data</button>
-  </main>
-  ${`<div class="dock onboardDock">
-    <div class="prompt onboardPrompt${filled ? ' hasText' : ''}${listening ? ' listening' : ''}${file ? ' hasChip' : ''}">
+    ${busy ? `<p class="onboardStatus" role="status">${writingLine(status)}</p>` : status ? `<p class="onboardStatus" role="status">${esc(status)}</p>` : ''}
+    <div class="onboardChoices">
+      <button class="onboardChoice${bring ? ' on' : ''}" data-action="onboard-bring" aria-expanded="${Boolean(bring)}" ${locked ? 'disabled' : ''}><b>Bring my training</b><span>From another app, a spreadsheet or notes</span></button>
+    </div>
+    ${bring ? `<p class="onboardMove">Paste your past workouts below, in any format, or tap + to add a file. Done reads them in.</p>${exportHelp(false)}
+    <div class="prompt onboardPrompt onboardInline${o.data.trim() || file ? ' hasText' : ''}${file ? ' hasChip' : ''}">
       ${file ? `<div class="contextChip"><span class="contextKind">File</span><span class="contextLabel">${esc(file.name)}</span><button class="contextX" data-action="onboard-unfile" aria-label="Remove file">${ICONS.close}</button></div>` : ''}
       <label for="onboardData" class="sr">Your training so far</label>
-      <textarea id="onboardData" class="promptInput onboardData" rows="3" placeholder="Paste your past workouts here: from another app, a spreadsheet or notes. Any format." ${locked ? 'disabled' : ''}>${esc(view.onboard.data)}</textarea>
-      <div class="promptBar"><button class="roundBtn soft onboardFile" data-action="pick-file" aria-label="Add a file" ${locked ? 'disabled' : ''}>${ICONS.plus}</button><span class="modelTag onboardTag">Exodia <span class="modelVersion">1.0</span></span><button class="roundBtn send" data-action="onboard-start" aria-label="Add it" ${locked || !filled ? 'disabled' : ''}>${ICONS.up}</button></div>
-    </div>
-  </div>`}`;
+      <textarea id="onboardData" class="promptInput onboardData" rows="3" placeholder="Paste your past workouts here" ${locked ? 'disabled' : ''}>${esc(o.data)}</textarea>
+      <div class="promptBar"><button class="roundBtn soft onboardFile" data-action="pick-file" aria-label="Add a file" ${locked ? 'disabled' : ''}>${ICONS.plus}</button></div>
+    </div>` : ''}
+  </main>
+  <div class="backDock onboardDone"><button class="backHome" data-action="onboard-start" ${locked ? 'disabled' : ''}>Done</button></div>`;
 };
 // After the name and the first choice: one calm stop in Settings for body and notifications, always skippable.
 const setupNote = () => (view.setupNote ? `<section class="setupNote" role="status"><p><b>You're in.</b> Two quick things make Exodia yours: your body and notifications. Or skip for now.</p><button class="fxBtn clay" data-action="setup-done">Done</button></section>${bodyForm('Add your bodyweight, height and sex')}${pushRow() ? `<div class="fxSettings">${pushRow()}</div>` : ''}` : '');
@@ -5920,7 +5964,7 @@ const friendsSide = () => {
   const friends = friendsList();
   return `<div class="fxSide"><p class="drawerLabel">Friends</p>
     ${friends.length ? `<a class="fxRow${view.route === 'together' ? ' on' : ''}" href="#/together">${togetherIcon()}<span class="fxName">Train together</span></a>` : ''}
-    ${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}
+    ${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr" data-action="friend-fails" data-handle="${friend.handle}">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}
     <a class="fxRow fxAdd${view.route === 'friends' ? ' on' : ''}" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="fxName">Add friends</span>${requests ? `<span class="fxCount">${requests}</span>` : ''}</a></div>`;
 };
 
@@ -5952,11 +5996,17 @@ const renderFriends = () => {
 // A friend's Exodia: their name as the title, everything read only, and the way back where your box sits.
 // Admin: what didn't go through for this friend in the last 7 days, newest first: when, what they sent (and what the
 // voice note was heard as), and what Exodia answered. The error count on their row leads here.
+// A message that didn't go through, the same everywhere it shows (a friend's page, Admin's dashboard): when, what was
+// sent and heard, what Exodia answered, and for Marcus a Fix it that hands it to Exodia builder (Marcus, 28 Nov).
+const failWhen = (at) => `${dayLabel(isoDate(new Date(at)))} · ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+const failRow = (entry, who) => {
+  const fixed = (state.claudeRuns || []).some((run) => run.fixFor === `${who}|${entry.at}`);
+  return `<div class="fxFail"><p class="fxFailWhen num">${esc(failWhen(entry.at))}${who ? ` · ${esc(who)}` : ''}${entry.by ? ` · ${esc(engineName(entry.by))}` : ''}</p><p class="fxFailSaid">${esc(entry.said || 'Voice note')}${entry.said === 'Voice note' || !entry.said ? `<span class="fxFailHeard">${entry.heard ? `Heard: ${esc(entry.heard)}` : 'Heard: nothing, the recording had no words'}</span>` : ''}</p><p class="fxFailDid">${esc(entry.did)}</p>${view.isAdmin && entry.said && entry.said !== 'Voice note' ? (fixed ? '<p class="fxFailFix muted">Sent to Exodia builder</p>' : `<button class="textBtn fxFailFix" data-action="fix-for" data-who="${esc(who)}" data-said="${esc(entry.said)}" data-did="${esc(entry.did)}" data-at="${entry.at}">Fix it</button>`) : ''}</div>`;
+};
 const friendFailed = (friend) => {
   const failed = view.isAdmin ? friend.admin?.failed || [] : [];
   if (!failed.length) return '';
-  const when = (at) => `${dayLabel(isoDate(new Date(at)))} · ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-  return `<p class="section">Didn’t go through</p><div class="fxFails">${failed.map((entry) => `<div class="fxFail"><p class="fxFailWhen num">${esc(when(entry.at))}${entry.by ? ` · ${esc(engineName(entry.by))}` : ''}</p><p class="fxFailSaid">${esc(entry.said || 'Voice note')}${entry.said === 'Voice note' || !entry.said ? `<span class="fxFailHeard">${entry.heard ? `Heard: ${esc(entry.heard)}` : 'Heard: nothing, the recording had no words'}</span>` : ''}</p><p class="fxFailDid">${esc(entry.did)}</p></div>`).join('')}</div>`;
+  return `<p class="section" id="fails">Didn’t go through</p><div class="fxFails">${failed.map((entry) => failRow(entry, friend.name)).join('')}</div>`;
 };
 const renderFriend = () => {
   const friend = friendByHandle(view.friendHandle);
@@ -6377,7 +6427,7 @@ const copyable = (day, date) => { const mine = new Set((sessionFor(date)?.exerci
 const loggedTogether = (date, plan) => {
   const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(view.together?.people || [])])];
   const rows = handles.map((handle) => friendByHandle(handle)).filter(Boolean).map((friend) => [friend, friendDay(friend, date)]).filter(([, day]) => day).map(([friend, day]) => {
-    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => `<span class="fxSub"><b>${esc(exercise.name)}</b> ${esc(condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(set.warmup ? { warmup: true } : {}) }))))}</span>`).join('');
+    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => `<span class="fxSub"><b>${esc(exercise.name)}</b> ${esc(condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) }))))}</span>`).join('');
     const left = copyable(day, date).length;
     return `<div class="fxLine tgLoggedRow">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${lifts}</span>${left ? `<button class="fxBtn clay" data-action="together-copy" data-handle="${friend.handle}">Copy</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div>`;
   });
@@ -6460,6 +6510,17 @@ const askBodyOnce = () => {
   } catch { return; }
   view.toast = { kind: 'info', title: 'Add your height, weight and sex', text: featureOn('friends') ? 'Your body and strength levels then fit you. Friends is new too: train together.' : 'Your body and strength levels then fit you.', link: '#/you' };
 };
+// Done card (Marcus, 28 Nov): when Marcus has made what someone asked for, a notice with url /#/done carries what they
+// said and what's done. It shows once on Home as the banner (over the page, so nothing moves) and stays until tapped;
+// Log it opens the box. Sent from a session with the D1 command in CLAUDE.md ("Done card").
+const doneSeen = () => { try { return JSON.parse(localStorage.getItem('exodia.doneSeen') || '[]'); } catch { return []; } };
+const showDoneOnce = () => {
+  if (view.toast || view.route !== 'home' || state.demo || view.sandbox || onboarding()) return;
+  const notice = (view.social?.notices || []).find((one) => one.url === '/#/done' && !doneSeen().includes(one.id));
+  if (!notice) return;
+  try { localStorage.setItem('exodia.doneSeen', JSON.stringify([...doneSeen(), notice.id].slice(-50))); } catch { /* shown once per open then */ }
+  view.toast = { kind: 'info', title: notice.body, text: `You asked: “${notice.title}”`, pinned: true, act: { label: 'Log it', action: 'done-log' } };
+};
 // A redraw that comes in while you turn a 3D body (a sync, friends refreshing) waits until you let go, so the body
 // never stutters under your finger (Marcus, 19 Nov: Train together lagged while turning).
 let renderHeld = false;
@@ -6483,6 +6544,7 @@ const render = () => {
   } else if (view.wasHit === false && hit && view.devHit && !view.celebrating) celebrate();
   view.wasHit = hit;
   view.blue = hit && view.celebrating !== 'orange';
+  showDoneOnce();
   askBodyOnce();
   document.documentElement.classList.toggle('demo', Boolean(state.demo && !view.preview));
   if (view.splitAsk) {
@@ -6536,7 +6598,7 @@ const render = () => {
   app.innerHTML = `
     ${layout}
     ${buildBanner()}${view.toast ? `<div class="toast ${view.toast.kind}${view.toast.open ? ' open' : ''}${view.toast.shown ? ' still' : ''}" role="status">
-      <div class="toastMain"><button class="toastBody" data-action="${view.toast.link ? 'toast-link' : view.toast.go ? 'toast-go' : view.toast.detail ? 'toggle-toast' : 'dismiss-toast'}" ${view.toast.detail ? `aria-expanded="${Boolean(view.toast.open)}"` : 'aria-label="Dismiss"'}>${view.toast.kind === 'max' ? `<span class="trophy">${ICONS.trophy}</span>` : ''}<div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p><p class="toastText num">${esc(view.toast.text)}</p></div>${view.toast.detail ? `<span class="toastChev">${ICONS.chev}</span>` : ''}</button>${view.toast.undo || view.toast.redo ? `${view.toast.redo ? '<button class="toastEdit" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastEdit" data-action="undo-change">Undo</button>' : ''}` : view.toast.edit ? '<button class="toastEdit" data-action="edit-added">Edit</button>' : ''}</div>
+      <div class="toastMain"><button class="toastBody" data-action="${view.toast.link ? 'toast-link' : view.toast.go ? 'toast-go' : view.toast.detail ? 'toggle-toast' : 'dismiss-toast'}" ${view.toast.detail ? `aria-expanded="${Boolean(view.toast.open)}"` : 'aria-label="Dismiss"'}>${view.toast.kind === 'max' ? `<span class="trophy">${ICONS.trophy}</span>` : ''}<div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p><p class="toastText num">${esc(view.toast.text)}</p></div>${view.toast.detail ? `<span class="toastChev">${ICONS.chev}</span>` : ''}</button>${view.toast.undo || view.toast.redo ? `${view.toast.redo ? '<button class="toastEdit" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastEdit" data-action="undo-change">Undo</button>' : ''}` : view.toast.edit ? '<button class="toastEdit" data-action="edit-added">Edit</button>' : view.toast.act ? `<button class="toastEdit" data-action="${view.toast.act.action}">${esc(view.toast.act.label)}</button>` : ''}</div>
       ${view.toast.detail ? `<div class="toastMore"><div><div class="toastDetail">${view.toast.detail}${view.toast.edit && view.toast.undo ? '<button class="textBtn toastEditLink" data-action="edit-added">Change something</button>' : ''}</div></div></div>` : ''}
     </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${openSwitch()}`;
   const freshRight = document.querySelector('.right');
@@ -7005,10 +7067,10 @@ const moveSession = (source, to) => {
   source.cardio = 0;
 };
 
-const condenseSets = (sets) => {
+const condenseSets = (sets, name = '') => {
   const parts = [];
   for (const set of sets.filter((item) => item.kg !== '' && item.reps !== '')) {
-    const text = `${set.kg} × ${set.reps}${set.rpe ? ` @${set.rpe}` : ''}${set.warmup ? ' w' : ''}`;
+    const text = `${setWords(name, set)}${set.rpe ? ` @${set.rpe}` : ''}${set.warmup ? ' w' : ''}`;
     const last = parts.at(-1);
     if (last && last.text === text) last.count += 1;
     else parts.push({ text, count: 1 });
@@ -7025,7 +7087,7 @@ const resultDetail = (touched) => {
   return [...days].map(([date, names]) => {
     const session = sessionFor(date);
     if (!session) return '';
-    const rows = session.exercises.filter((exercise) => !names.size || names.has(exercise.name)).map((exercise) => [exercise.name, condenseSets(exercise.sets)]);
+    const rows = session.exercises.filter((exercise) => !names.size || names.has(exercise.name)).map((exercise) => [exercise.name, condenseSets(exercise.sets, exercise.name)]);
     if (!names.size && session.cardio) rows.push([cardioLabel(session), humanMinutes(session.cardio)]);
     return `<p class="toastDay">${dayLabel(date)}</p>${rows.map(([name, sets]) => `<div class="toastRow"><span class="toastLift">${esc(name)}</span><span class="toastSets num">${esc(sets)}</span></div>`).join('')}`;
   }).join('');
@@ -7121,7 +7183,7 @@ const applyEdits = (result) => {
     const name = findExerciseName(target.exercise) || titleCase(target.exercise);
     const item = { ...target, date: loggedDay(target.date, name) };
     const session = ensureSession(item.date);
-    const sets = item.sets.map((set) => ({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(set.rpe ? { rpe: Number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true }));
+    const sets = item.sets.map((set) => ({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: Number(set.rpe) } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true }));
     const exercise = session.exercises.find((other) => other.name === name);
     if (exercise) exercise.sets = sets;
     else session.exercises.push({ name, sets });
@@ -8204,7 +8266,7 @@ const aiPreview = async (text, note, progress) => {
     for (const day of program.days) {
       const date = shiftDate(start, offset(day.programDay));
       const session = days.get(date) || { date, exercises: [], cardio: 0 };
-      for (const exercise of day.exercises || []) session.exercises.push({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(set.rpe ? { rpe: set.rpe } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true })) });
+      for (const exercise of day.exercises || []) session.exercises.push({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: set.rpe } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true })) });
       if (day.cardioMinutes && !session.cardio) session.cardio = day.cardioMinutes;
       if (day.label && !session.label) session.label = day.label;
       days.set(date, session);
@@ -8958,7 +9020,7 @@ const deleteRow = (action, target) => {
     if (!set) return;
     // A row can stand for several identical sets ("3× 30 × 10"); deleting the row deletes all of them.
     const count = Number(target.dataset.count) || 1;
-    changeWithUndo(`Deleted ${exercise.name} ${count > 1 ? `${count}× ` : ''}${set.kg} × ${set.reps} on ${dayLabel(date)}`, () => {
+    changeWithUndo(`Deleted ${exercise.name} ${count > 1 ? `${count}× ` : ''}${setWords(exercise.name, set)} on ${dayLabel(date)}`, () => {
       exercise.sets.splice(Number(target.dataset.set), count);
       if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
     }, 'Delete set');
@@ -9015,6 +9077,30 @@ document.addEventListener('click', (event) => {
   if (!target) return;
   const action = target.dataset.action;
   noteUse('tap', action);
+  // A friend's "1 error": straight to what didn't go through on their page.
+  if (action === 'friend-fails') {
+    event.preventDefault();
+    const go = () => document.getElementById('fails')?.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    if (location.hash === `#/friend/${target.dataset.handle}`) go();
+    else { location.hash = `#/friend/${target.dataset.handle}`; setTimeout(go, 120); }
+    return;
+  }
+  if (action === 'stuck-open') {
+    view.stuckOpen = view.stuckOpen === Number(target.dataset.at) ? null : Number(target.dataset.at);
+    render();
+    return;
+  }
+  // Fix it on someone's message that didn't go through: Exodia builder works out what they meant, builds or logs it,
+  // and puts a done card on their phone (CLAUDE.md, "Done card").
+  if (action === 'fix-for') {
+    const { who, said, did, at } = target.dataset;
+    const day = new Date(Number(at)).toISOString().slice(0, 10);
+    askClaude(`Fix this for ${who}. ${who} sent this in Exodia on ${day} and it didn't go through: "${said}" (Exodia answered: ${did}). Work out what they meant. If they want something in the app changed, build it following CLAUDE.md and push. If it was training to log, write it into their log in D1 with wrangler: find their profile with SELECT id FROM profiles WHERE json_extract(meta,'$.name')='${who}'; read the days involved first; bump profiles.seq by one and write each changed day with updated = now in ms and seq = the new profiles.seq; keep every set they didn't mention. Never put their data in the repo. When it's done, put a done card on their phone as CLAUDE.md says under "Done card", with what they asked in their own words and one line on what's done and how to use it. If it's not clear what they meant, change nothing and say what you need.`).catch(() => {});
+    if (state.claudeRuns?.[0]) state.claudeRuns[0].fixFor = `${who}|${at}`;
+    save();
+    render();
+    return;
+  }
   if (action === 'toggle-note') {
     view.noteOpen = view.noteOpen === target.dataset.date ? null : target.dataset.date;
     render();
@@ -9225,6 +9311,16 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'reload-app') return reloadInPlace();
   if ((action === 'onboard-start' || action === 'onboard-blank') && view.onboard) {
+    // First name, last name and bodyweight first: the first one missing gets the keyboard, the rest keep glowing.
+    const missing = onboardMissing();
+    if (missing.length) {
+      view.onboard.status = `Add your ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}.`;
+      render();
+      const first = document.querySelector('.onboard .onboardField.needs, .onboard .bodyField.needs input');
+      first?.focus();
+      first?.closest('.bodyField, .onboardNames')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     const name = view.onboard.name.trim();
     // A name someone already has opens their log: same person, new phone, deleted app or a fresh link.
     if (name && !view.onboard.nameChecked) {
@@ -9246,16 +9342,28 @@ document.addEventListener('click', (event) => {
       return;
     }
     if (name) state.name = name.slice(0, 40);
+    // The body, the same way Settings keeps it; the best lifts you typed land on today as singles.
+    const o = view.onboard;
+    const holder = document.createElement('div');
+    holder.innerHTML = `<input class="bodyKg" value="${esc(o.kg || '')}"><input class="bodyCm" value="${esc(o.cm || '')}"><input class="bodyAge" value="${esc(o.age || '')}">`;
+    keepBody(holder);
+    try { localStorage.setItem('exodia.bodyAsked', '1'); } catch { /* the banner may ask once more */ }
+    const best = ONBOARD_BEST.map(([key, lift]) => [lift, Math.round(Number(String(o[key] || '').replace(',', '.')) * 2) / 2]).filter(([, kg]) => kg >= 20 && kg <= 500);
+    if (best.length) {
+      const day = ensureSession(todayIso());
+      if (!day.exercises.length) day.accessories = 0;
+      day.label ||= 'Best lifts';
+      for (const [lift, kg] of best) day.exercises.push({ name: lift, sets: [{ kg: String(kg), reps: '1', edited: true }] });
+    }
     state.started = true;
     save();
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
     const parts = action === 'onboard-blank' ? [] : [view.onboard.file?.text, view.onboard.data.trim()].filter((part) => part?.trim());
+    // Notifications start on and the phone asks once, inside this tap (as the old setup step's Done did).
+    if (pushRow() && pushState() === 'off' && typeof Notification !== 'undefined' && Notification.permission === 'default') turnPush(true);
     if (!parts.length) {
       view.onboard = null;
-      if (onboardV2()) {
-        view.setupNote = true;
-        location.hash = '#/you';
-      }
+      location.hash = '#/';
       render();
       return;
     }
@@ -9272,10 +9380,7 @@ document.addEventListener('click', (event) => {
         // Always say what came in (new people never saw a confirmation: the next screen opened straight away).
         const said = summary.filter((line) => typeof line === 'string' && line.trim());
         view.toast = said.length ? { kind: 'rep', title: said[0], text: said.slice(1).join(' · ') || 'Your training is in. Trends shows it now.' } : { kind: 'info', title: 'Nothing was added', text: 'Exodia found no workouts in that. Try a file from your app, or a day like "Bench 100 × 5".' };
-        if (onboardV2()) {
-          view.setupNote = true;
-          location.hash = '#/you';
-        }
+        location.hash = '#/';
       })
       .catch((error) => {
         view.onboard.busy = false;
@@ -9695,6 +9800,11 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'dismiss-toast') {
     view.toast = null;
+  } else if (action === 'done-log') {
+    view.toast = null;
+    openChat();
+    view.focusDraft = true;
+    view.sheetH = SHEET_PEEK;
   } else if (action === 'undo-change') {
     view.menu = false;
     undoStep();
@@ -9970,7 +10080,7 @@ document.addEventListener('click', (event) => {
     const prev = lastSetsFor(exercise.name, date), n = exercise.sets.length;
     const follows = prev && n < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
     const last = (follows ? prev[n] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
-    changeWithUndo(`Added a ${exercise.name} set on ${dayLabel(date)}`, () => exercise.sets.push({ kg: last.kg, reps: last.reps, edited: true }), 'Add set');
+    changeWithUndo(`Added a ${exercise.name} set on ${dayLabel(date)}`, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
     if (last.kg === '') view.focusSet = { date, name: exercise.name };
   } else if (action === 'quick-all') {
     view.quickAll = !view.quickAll;
@@ -10177,6 +10287,16 @@ document.addEventListener('input', (event) => {
     if (qr) qr.outerHTML = qrSvg(inviteLink(view.shareName));
     return;
   }
+  if (target.dataset.onboard && view.onboard) {
+    const key = target.dataset.onboard;
+    view.onboard[key] = target.value;
+    const filled = Boolean(target.value.trim());
+    // The glow stays on a required field only while it's empty.
+    if (key === 'first' || key === 'last') target.classList.toggle('needs', !filled);
+    if (key === 'kg') target.closest('.bodyField')?.classList.toggle('needs', !filled);
+    if (view.onboard.status && !onboardMissing().length) { view.onboard.status = ''; document.querySelector('.onboardStatus')?.remove(); }
+    if (key !== 'first' && key !== 'last') return;
+  }
   if (target.id === 'onboardLast' && view.onboard) {
     view.onboard.last = target.value;
     view.onboard.name = `${view.onboard.first || ''} ${view.onboard.last}`.trim();
@@ -10250,11 +10370,25 @@ document.addEventListener('input', (event) => {
       refreshSetCells(session, Number(target.dataset.exercise));
       return;
     }
+    const bw = shownBodyweight(exercise.name) || isTimedLift(exercise.name) || exercise.sets.some(isHold);
+    if (field === 'sec') {
+      const sec = holdSeconds(target.value);
+      for (const set of group) {
+        if (sec > 0) { set.sec = String(sec); set.reps = String(Math.max(1, Number(set.reps) || 1)); } else { delete set.sec; set.reps = ''; }
+        if (set.kg === '') set.kg = '0';
+        set.edited = true;
+      }
+      save();
+      refreshSetCells(session, Number(target.dataset.exercise));
+      return;
+    }
     const previous = exercise.sets[index][field];
-    for (const set of group) set[field] = target.value.replace(',', '.');
+    // Bodyweight work: an empty weight box is your bodyweight (BW), not a missing number.
+    for (const set of group) set[field] = field === 'kg' && bw && target.value.trim() === '' ? '0' : target.value.replace(',', '.');
+    if (field === 'reps' && bw) for (const set of group) if (set.kg === '') set.kg = '0';
     // Later sets that still have the old weight follow a new one (filling in sets copied from last time), but never
     // while the box is empty mid-typing, and never sets you added or typed yourself.
-    if (field === 'kg' && target.value.trim() === '') {
+    if (field === 'kg' && target.value.trim() === '' && !bw) {
       save();
       refreshSetCells(session, Number(target.dataset.exercise));
       return;
@@ -10384,7 +10518,7 @@ document.addEventListener('change', (event) => {
     if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
     if (session.exercises.length === 0 && !session.cardio) state.sessions = state.sessions.filter((item) => item !== session);
     const changed = exercise.sets[Number(target.dataset.set)];
-    if (changed && changed.kg !== '' && changed.reps !== '') addLog('Edit numbers', [`${exercise.name} set ${Number(target.dataset.set) + 1} is now ${changed.kg} × ${changed.reps}${changed.rpe ? ` @${changed.rpe}` : ''} on ${dayLabel(session.date)}`], { manual: true, merge: `set:${session.date}:${exercise.name}:${target.dataset.set}` });
+    if (changed && changed.kg !== '' && changed.reps !== '') addLog('Edit numbers', [`${exercise.name} set ${Number(target.dataset.set) + 1} is now ${setWords(exercise.name, changed)}${changed.rpe ? ` @${changed.rpe}` : ''} on ${dayLabel(session.date)}`], { manual: true, merge: `set:${session.date}:${exercise.name}:${target.dataset.set}` });
     checkPr(exercise.name, session.date);
     save();
     // Going from kg to reps (a tap or Tab) fires this first. Redrawing then would swap the box being typed in and drop

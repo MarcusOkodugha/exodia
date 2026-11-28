@@ -36,12 +36,20 @@ Everything a new session needs is in this repo: this file, `public/TODO.md` (ope
 1. On [claude.ai/code](https://claude.ai/code) with the other account, connect GitHub (the account that owns MarcusOkodugha/exodia) and start a session on this repo.
 2. In that session's cloud environment settings, add the environment variables `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (Marcus copies them from Cloudflare → My Profile → API Tokens, and the account ID from the Cloudflare dashboard; never pasted in chat), so `npx wrangler` can deploy and read D1.
 3. First message to the new session: "Read CLAUDE.md and public/TODO.md, check git log origin/main, and continue."
-4. Admin "Change the app" fires an "Exodia change" scheduled task on one of Marcus's Claude accounts. Each fire starts a fresh, cheap session with this repo, which follows this file and pushes to main. The Worker holds one task per account: `CLAUDE_TASK_URL` + `CLAUDE_TASK_TOKEN` (account 1, Mpya), `CLAUDE_TASK_URL_2` + `CLAUDE_TASK_TOKEN_2` (account 2), `_3` if ever needed. Admin has a "Built with Account 1 / Account 2" switch (saved as a `Builder` row in `commands`); if the picked one can't start, the other is tried. To add an account:
+4. Admin "Change the app" fires an "Exodia change" scheduled task on one of Marcus's Claude accounts. Each fire starts a fresh, cheap session with this repo, which follows this file and pushes to main. The Worker holds one task per account: `CLAUDE_TASK_URL` + `CLAUDE_TASK_TOKEN` (account 1, Mpya), `CLAUDE_TASK_URL_2` + `CLAUDE_TASK_TOKEN_2` (account 2), `_3` … `_6` for more accounts (each one is tried in turn if the picked one can't start). Admin has a "Built with Account 1 / Account 2" switch (saved as a `Builder` row in `commands`); if the picked one can't start, the other is tried. To add an account:
    - In a session on that account, create the task with create_trigger: name "Exodia change", `create_new_session_on_fire: true`, prompt "Make the change Marcus asks for in the routine-fire-payload block, following CLAUDE.md. Push to main and confirm it's live."
    - Marcus opens [claude.ai/code/routines](https://claude.ai/code/routines) → the task → the menu (⋯) next to its name → **Edit** → in the **Trigger** row tap **+** → **API** → **Generate token** → copy it (shown once). No Save needed.
    - Account 2's URL is already in `wrangler.jsonc` (`vars`); only `CLAUDE_TASK_TOKEN_2` is needed, as a Secret in Cloudflare → Workers & Pages → exodia → Settings → Variables and Secrets → + Add.
    - Terminal on his Mac: `cd ~/code/exodia && npx wrangler secret put CLAUDE_TASK_URL_2`, paste the URL; then `cd ~/code/exodia && npx wrangler secret put CLAUDE_TASK_TOKEN_2`, paste the token.
    - In Exodia → Admin, pick that account and send a small change to test it.
+
+## Done card
+
+When something a friend asked for is live (a "Fix it" from Admin, or Marcus says "tell Romi"), put a done card on their phone. It shows once on Home as the banner, with what they asked and what's done, and a Log it button. Their exact words go in the title (max 120 characters, cut with …), one plain line on what's done and how to use it in the body (max 200). Double any single quote in the text:
+
+`npx wrangler d1 execute exodia --remote --command "INSERT INTO notices (profile, title, body, url, created, who) SELECT id, 'THEIR WORDS', 'WHAT IS DONE', '/#/done', strftime('%s','now')*1000, 'Marcus' FROM profiles WHERE json_extract(meta,'$.name')='NAME'"`
+
+No Cloudflare access in the session: say so in the reply, Marcus can run it.
 
 ## Design decisions (keep unless Marcus changes them)
 
