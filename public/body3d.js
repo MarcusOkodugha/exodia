@@ -921,7 +921,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         for (const g of GROUPS) { const m = (p.muscles || {})[g] || {}; pal.push(m.color ? new THREE.Color(m.color) : plainC); has.push(m.color ? 1 : 0); if (m.label) labels[g] = String(m.label); bulk.push(strong ? bulkStrong(g, m.level, fem, avg) : bulkOf(g, m.level, fem)); }
         // Build: wider for more weight at the same height (BMI), within a calm range.
         const cm = p.heightCm > 0 ? p.heightCm : DEFAULT_CM, bmi = p.kg > 0 ? p.kg / (cm / 100) ** 2 : 23;
-        const pick = [0, ...GROUPS.map((g) => ((p.picks || []).includes(g) ? 1 : 0))];
+        // pickHas: every muscle that has a colour stands solid, the rest stays see-through (Aura: never plain white).
+        const pick = [0, ...GROUPS.map((g) => ((p.pickHas ? Boolean((p.muscles || {})[g]?.color) : (p.picks || []).includes(g)) ? 1 : 0))];
         if (HEADS[p.head]) { loadMarks(); pal[0] = new THREE.Color(HEADS[p.head][0]); } // the small muscles with no group (neck, hands, feet) go with it
         return { id: p.id, name: p.name || '', link: p.link || '', head: HEADS[p.head] ? p.head : null, headMark: p.headMark !== false, headLook: p.headMark === 'crest' ? 1 : 0, cm, pal, bulk, has, fem, labels, pick, zoom: p.zoom || 1, wx: Math.max(0.9, Math.min(strong ? frameCap(avg) : 1.12, Math.sqrt(bmi / 23))), shape: strong ? shapeOf(p, avg) : null };
       });
@@ -972,16 +973,21 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Groups waiting their turn are hidden (uGrowOn 2), the group building uses the clock, built ones are done (0).
     // stagger (ms): people start one after another from first; the promise ends when the last one stands.
     // shine: how bright the light that runs over each body once it stands (1 as a level-up; Aura's drop shines more).
-    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
+    // ghost: built on the see-through figures (pick view): each group turns solid as it builds, the rest stays
+    // see-through, never plain white (Marcus, 28 Nov). shine 0: no light at the end (Aura shines everyone at the drop).
+    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const one = (p, wait, i) => new Promise((res) => {
-        const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter(Boolean)).filter((gs) => gs.length);
-        const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0, shine, plain: true }; for (const gs of steps) for (const g of gs) fx.on[g] = 2;
+        const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter((g) => g && (!ghost || p.has[g]))).filter((gs) => gs.length);
+        const fx = { on: new Array(16).fill(0), t: 0, s: -1, k: 0, shine: shine || 1, plain: !ghost }; for (const gs of steps) for (const g of gs) fx.on[g] = 2;
+        if (ghost) { p.pick = p.pick.slice(); for (const gs of steps) for (const g of gs) p.pick[g] = 0; }
         p.fx = fx; dirty = true;
         const each = ms / Math.max(1, steps.length);
-        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); run(shine > 1 ? 1500 : 900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
+        const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); if (!shine) { clearFx(fx); dirty = true; kick(); res(); return; } run(shine > 1 ? 1500 : 900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
           fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; fx.t = 0;
-          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; step(n + 1); }); };
+          if (ghost) { p.pick = p.pick.slice(); for (const g of steps[n]) p.pick[g] = 1; }
+          // No swell: the colour climbs, the muscle keeps its shape.
+          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; step(n + 1); }); };
         if (wait > 0) run(wait, () => {}, () => step(0)); else step(0); });
       return Promise.all(order.map((i, k) => one(people[i], k * stagger, i))).then(() => {}); },
     // Aura. Everyone's muscles in keys (all of them when keys is null) build up together, as in a level-up.
@@ -1006,6 +1012,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       order.forEach((i, k) => { const p = people[i]; const go = () => run(ms, (u) => { p.appear = sm(u); }, () => { p.appear = 1; });
         if (k * stagger + delay > 0) run(k * stagger + delay, () => {}, go); else go(); });
       dirty = true; kick(); },
+    // Everyone glows: one bright light runs up every muscle of every body at the same moment (Aura's drop).
+    shineAll(shine = 2.6, ms = 1800) { if (dead) return; for (const p of people) { const fx = { on: new Array(16).fill(1), t: 2, s: -1, k: 0, shine }; fx.on[0] = 0; p.fx = fx;
+      run(ms, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); }); } dirty = true; kick(); },
     hideAll() { for (const p of people) p.appear = 0; layout(); dirty = true; kick(); },
     throwSpin(s) { speed = reduced.matches ? 0 : s; hold = false; face = null; kick(); },
     expand(index) { doExpand(index); },

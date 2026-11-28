@@ -450,24 +450,30 @@ const auraOrder = () => {
   const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)];
   return { names, first: Math.max(0, plan?.by ? names.indexOf(plan.by) : 0) };
 };
-const auraBuild = (show, wait = 0, { together = false, picks = 'all' } = {}) => {
+const auraBuild = (show, ms = AURA_BEAT * 10 * 1000, { picks = 'all' } = {}) => {
   const keys = picks === 'day' ? aura.day : null;
-  if (picks === 'day' && !keys.length) return auraShow({ show, picks: 'none', pick: false });
-  aura.timers.push(setTimeout(() => {
-    if (!aura) return;
-    if (body3d) {
-      body3d.throwSpin(together ? 0.09 : 0.06);
-      const seqs = keys ? AURA_FROM.map((seq) => seq.map((group) => group.filter((key) => keys.includes(key))).filter((group) => group.length)) : AURA_FROM;
-      body3d.buildSeq(seqs, AURA_BEAT * (keys ? 4 : 6) * 1000, { stagger: together ? 0 : AURA_BEAT * 1000, first: auraOrder().first, shine: together ? 2.4 : 1.4 })
-        .then(() => { if (aura?.scene.build) auraShow(keys ? { show, picks: 'day', pick: true } : { show, picks: 'none', pick: false }); });
-    }
-    // Built on the solid bodies (the see-through view drew the unbuilt muscles black): not built yet is the plain body.
-    auraShow({ show, picks: 'none', pick: false, build: true });
-  }, wait));
+  if (picks === 'day' && !keys.length) return auraShow({ show, picks: 'has', pick: true });
+  // The new colours on see-through figures, then each group turns solid as its colour climbs, a beat apart per person.
+  auraShow({ show, picks: 'none', pick: true });
+  if (!body3d) return;
+  body3d.throwSpin(0.05);
+  const seqs = keys ? AURA_FROM.map((seq) => seq.map((group) => group.filter((key) => keys.includes(key))).filter((group) => group.length)) : AURA_FROM;
+  body3d.buildSeq(seqs, ms, { stagger: AURA_BEAT * 1000, first: auraOrder().first, shine: 1.4, ghost: true })
+    .then(() => { if (aura && aura.scene.show === show) auraShow(keys ? { show, picks: 'day', pick: true } : { show, picks: 'has', pick: true }); });
+};
+// The landings: the first person right away (a moment after the tap, even while the song loads), the others a few
+// seconds apart, so there's always something coming while you wait for the drop.
+const auraLand = () => {
+  if (!aura || !body3d) return;
+  aura.landed = true;
+  const { names, first } = auraOrder();
+  const step = names.length > 1 ? Math.min(5000, 20000 / (names.length - 1)) : 0;
+  body3d.appearIn(step, 1100, first, 300);
 };
 const AURA_SCENES = [
-  () => auraBuild('strength', 0, { together: true }), // the drop: everyone builds and shines at once, each their own way
-  () => auraBuild('focus', 0, { picks: 'day' }),
+  // The drop: everyone is built by now (the build ran up to it), so they go solid and all glow at once.
+  () => { auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); },
+  () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' }),
   () => auraBuild('recovery'),
   () => auraBuild('strength')
 ];
@@ -484,16 +490,16 @@ const auraTick = () => {
   for (const timer of aura.timers) clearTimeout(timer);
   aura.timers = [];
   if (at < 0) { // before the drop (and when the song comes round again)
+    // Everyone is landing already (from the tap). Then the colours climb in, slowly, on the see-through figures,
+    // each person from their own place, so they stand complete right on the drop (Marcus, 28 Nov).
+    if (!aura.landed) auraLand();
     auraShow({ show: 'strength', picks: 'none', pick: true });
-    // An empty stage, then one person at a time lands out of nowhere, boom: the first in the middle, the others
-    // sliding aside for each new one, spread over the wait so it builds up, the last landing a few seconds before
-    // the drop, where everyone shines at once (Marcus, 28 Nov).
-    const { names, first } = auraOrder();
-    const room = Math.max(0, drop - time - 3) * 1000, n = Math.max(1, names.length);
-    const each = Math.min(1400, room / n); // one landing
-    const step = n > 1 ? Math.max(each, (room * 0.8 - each) / (n - 1)) : 0;
-    const delay = Math.max(0, room - each - (n - 1) * step);
-    body3d?.appearIn(step, each, first, delay);
+    const build = Math.max(4000, Math.min(16000, (drop - time - 1) * 1000));
+    const start = Math.max(0, (drop - time) * 1000 - build - 200);
+    aura.timers.push(setTimeout(() => {
+      if (!aura || aura.at >= 0 || !body3d) return;
+      body3d.buildSeq(AURA_FROM, build, { first: auraOrder().first, shine: 0, ghost: true });
+    }, start));
   } else if (aura.at === 0) body3d?.appearIn(null);
   if (at >= 0) AURA_SCENES[at === 0 ? 0 : 1 + (at - 1) % (AURA_SCENES.length - 1)]();
 };
@@ -526,8 +532,9 @@ const auraStart = () => {
   audio.src = '/api/aura-song';
   audio.play().catch(fallBack);
   render();
-  // Empty from the tap, while the song is still loading; the landings start once it plays.
+  // Empty for a moment, then the first person lands right away; the others follow (auraLand).
   body3d?.hideAll();
+  auraLand();
   auraTick();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) auraStop(); });
@@ -748,7 +755,7 @@ const renderTogether = () => {
   const labelOf = show === 'strength' ? strengthLabel : recoveryLabel;
   // A friend's opened figure has their name as a link to their page.
   view.squadMe = people.findIndex((entry) => entry.me);
-  const extra = (entry) => ({ ...(entry.me ? {} : { link: `#/friend/${entry.handle}` }), ...(scene ? { picks: scene.picks === 'all' ? MUSCLES.map(([key]) => key) : scene.picks === 'day' ? picksOf(entry) : Array.isArray(scene.picks) ? scene.picks : [] } : picking ? { picks: picksOf(entry), zoom: entry.me && people.length > 1 ? 1.6 : 1 } : focusView ? { picks: picksOf(entry) } : {}) });
+  const extra = (entry) => ({ ...(entry.me ? {} : { link: `#/friend/${entry.handle}` }), ...(scene ? { ...(scene.picks === 'has' ? { pickHas: true } : {}), picks: scene.picks === 'all' ? MUSCLES.map(([key]) => key) : scene.picks === 'day' ? picksOf(entry) : Array.isArray(scene.picks) ? scene.picks : [] } : picking ? { picks: picksOf(entry), zoom: entry.me && people.length > 1 ? 1.6 : 1 } : focusView ? { picks: picksOf(entry) } : {}) });
   const squad3d = body3dOn() ? body3dSlot('squad', people.map((entry) => (entry.me ? body3dPerson('me', entry.name, state.body?.cm, colourOf(entry), labelOf, extra(entry)) : asPerson(entry.person, () => body3dPerson(entry.name, entry.name, entry.person.body?.cm, colourOf(entry), labelOf, extra(entry))))), '', scene ? (scene.pick ? { pick: true, spin: true } : null) : picking ? { pick: true, face: picked === 'Pull' ? Math.PI : 0 } : focusView ? { pick: true, spin: true } : null) : null;
   // One row under the figures, evenly spaced: what they show. Aura plays while it's picked; its sound button sits in the
   // corner of the figures, so the row never changes.
