@@ -787,7 +787,7 @@ body:has(.sheet.peek) .chatScrim { opacity: 0 !important; pointer-events: none; 
   .toast, .buildBanner { left: calc(272px + 16px); right: calc(380px + 16px); top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .buildDot { animation: none; } }
-@media (min-width: 1024px) { .searchBox { height: 44px; margin-top: 12px; } }
+@media (min-width: 1024px) { .searchBox { margin-top: 12px; } }
 
 /* Dragging a file over the page: the box lights up. */
 body.dropping .prompt { border-color: var(--clay); border-style: dashed; }
@@ -1654,6 +1654,9 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .fxSide { margin: 18px 0 6px; }
 .fxRow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 10px; color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .fxRow.on { background: rgb(20 20 19 / 0.06); }
+/* Every row in the sidebar has the menu rows' size and corners (Marcus, 28 Nov: Train together and Search were
+   different heights): 48 high, 12 round, the same inset, so their grey backgrounds match. */
+.fxRow { min-height: 48px; padding: 0 12px; border-radius: 12px; }
 .fxText { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .fxName { font-size: 15px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fxSub { font-size: 12.5px; line-height: 16px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2326,7 +2329,13 @@ body:has(.desk) .verCorner { display: none; }
 @media (min-width: 1024px) { .toast, .buildBanner { max-width: 608px; } }
 .toast .toastEdit { border-left: 0; padding: 0 14px 0 4px; color: var(--clayText); }
 /* Aura: beside the orange headline, each muscle's name while it's painted on (same orange, a space apart). */
-.auraName { margin-left: 0.3em; color: var(--clayText); opacity: 0; transition: opacity 0.35s ease; }
+.auraName { margin-left: 0.3em; color: var(--clayText); opacity: 0; transition: opacity 0.5s ease; }
 .auraName.on { opacity: 1; }
 /* Aura's particles that assemble a muscle's name and blow away again (13-friends auraName). */
 .auraDust { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; }
+/* Aura's orange glow round everyone at the drop: fades in fast on the drop, breathes with the spin, fades out slowly. */
+.tgSquad { isolation: isolate; }
+.auraGlow { position: absolute; inset: -6% -2%; z-index: -1; pointer-events: none; opacity: 0; transform: scale(0.9); transition: opacity 2.4s ease, transform 2.4s ease; }
+.auraGlow.on { opacity: 1; transform: scale(1); transition: opacity 0.5s ease-out, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); animation: auraBreathe 2.42s ease-in-out 0.7s infinite; }
+@keyframes auraBreathe { 50% { transform: scale(1.04); opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .auraGlow.on { animation: none; } }

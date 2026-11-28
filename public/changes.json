@@ -1,4 +1,10 @@
 {
+  "565": [
+    "Aura: muscle names fade between dust and text smoothly both ways",
+    "Aura: the strength paint runs in the last 3 seconds before the drop, then an orange glow round everyone while they spin for two scenes",
+    "Aura: after that a new look only every other scene, recovery first",
+    "Sidebar: Train together, friends, Add friends and Search are all the same height as the menu"
+  ],
   "564": [
     "Aura: the orange headline stays; beside it each muscle's name builds from particles while it's painted, and the bodies turn so you see it",
     "Aura: people land sooner, so each muscle is painted slower with time to spare before the drop",

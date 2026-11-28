@@ -514,11 +514,13 @@ const auraName = (text, ms) => {
     canvas.style.transform = `translate(${at.left - pad}px, ${at.top + at.height / 2 - h / 2}px)`;
     g.clearRect(0, 0, w, h); g.fillStyle = colour;
     const out = t > outAt ? (t - outAt) / outMs : 0;
-    here.classList.toggle('on', t > inMs * 0.85 && !out);
+    // The crisp text and the dust cross over gradually both ways: no frame where one swaps for the other.
+    here.classList.toggle('on', t > inMs * 0.7 && !out);
+    const crisp = out ? Math.max(0, 1 - out * 3) : Math.min(1, Math.max(0, (t - inMs * 0.7) / 500));
     for (const p of dots) {
       const u = Math.min(1, Math.max(0, (t / inMs - p.d) / (1 - p.d))), k = ease(u), v = ease(Math.min(1, out * (1 + p.e)));
       const x = p.sx + (p.x - p.sx) * k + (p.x - p.sx) * -0.9 * v, y = p.sy + (p.y - p.sy) * k - 14 * v * p.e;
-      g.globalAlpha = Math.min(1, u * 1.6) * (1 - v) * (here.classList.contains('on') ? 0.25 : 1);
+      g.globalAlpha = Math.min(1, u * 1.6) * (1 - v) * (1 - 0.85 * crisp);
       g.fillRect(x, y, 1.6, 1.6);
     }
     requestAnimationFrame(frame);
@@ -527,7 +529,7 @@ const auraName = (text, ms) => {
 };
 const auraBeforeDrop = (now, dropAt) => {
   const later = (at, run) => aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) run(); }, Math.max(0, at - now)));
-  const sweepMs = Math.max(1500, Math.min(8000, dropAt - now - 400));
+  const sweepMs = Math.max(1500, Math.min(3000, dropAt - now - 400)); // the last 3 s before the drop (Marcus, 28 Nov)
   const sweepAt = dropAt - 150 - sweepMs;
   later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.throwSpin(0.02); body3d?.sweep(AURA_DIRS, sweepMs); });
   const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key));
@@ -540,14 +542,20 @@ const auraBeforeDrop = (now, dropAt) => {
   muscles.forEach((key, index) => later(focusAt + index * slot, () => {
     body3d?.faceMuscle(key);
     auraName(MUSCLES.find(([one]) => one === key)[1], slot);
-    body3d?.buildSeq([[[key]]], slot * 0.85, { shine: 0, ghost: true });
+    body3d?.buildSeq([[[key]]], Math.min(3200, slot * 0.85), { shine: 0, ghost: true });
   }));
   later(drainAt, () => { if (aura) aura.name = ''; body3d?.drainAll(900); });
 };
+// The orange glow round everyone at the drop: it lives in the page (aura.glow), and switching it fades it in or out.
+const auraGlow = (on) => {
+  if (!aura || aura.glow === on) return;
+  aura.glow = on;
+  requestAnimationFrame(() => document.querySelector('.auraGlow')?.classList.toggle('on', on));
+};
 const AURA_SCENES = [
-  // The drop: everyone is built by now (the build ran up to it), so they all shine at once, then it turns to what
-  // you'll train together.
-  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); },
+  // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
+  // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
+  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); auraGlow(true); },
   () => auraBuild('recovery'),
   () => auraBuild('strength'),
   () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
@@ -567,12 +575,17 @@ const auraTick = () => {
   if (at < 0) { // before the drop (and when the song comes round again)
     // Everyone is landing (from the tap); the squad turns a little on every second bar while you wait.
     if (!aura.landed) auraLand();
+    auraGlow(false);
     auraShow({ show: 'strength', picks: 'none', pick: true });
     auraBeforeDrop(performance.now(), performance.now() + (drop - time) * 1000);
     const bar = AURA_BEAT * 4;
     for (let at = Math.ceil(time / (bar * 2)) * bar * 2; at < drop - bar; at += bar * 2) aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) body3d?.throwSpin(0.03); }, (at - time) * 1000));
   } else if (aura.at === 0) body3d?.appearIn(null);
-  if (at >= 0) AURA_SCENES[at === 0 ? 0 : 1 + (at - 1) % (AURA_SCENES.length - 1)]();
+  // After the drop: the glow and the spin hold for a second scene, then a new look only every other scene, so each one
+  // still feels special (Marcus, 28 Nov: recovery first, don't overuse them).
+  if (at === 0) AURA_SCENES[0]();
+  else if (at === 1) body3d?.throwSpin(0.06);
+  else if (at % 2 === 0) { auraGlow(false); AURA_SCENES[1 + ((at - 2) / 2) % (AURA_SCENES.length - 1)](); }
 };
 const auraStop = (quiet = false) => {
   if (!aura) return;
@@ -836,7 +849,8 @@ const renderTogether = () => {
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
   const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
-  const bodies = squad3d ? `<div class="tgSquad">${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
+  const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}" style="background:${people.map((_, index) => `radial-gradient(ellipse ${48 / people.length}% 44% at ${((index + 0.5) * 100) / people.length}% 50%, rgb(var(--clayRgb) / 0.6), rgb(var(--clayRgb) / 0.2) 50%, transparent 72%)`).join(',')}"></div>` : '';
+  const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
