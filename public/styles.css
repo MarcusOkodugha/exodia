@@ -2302,9 +2302,11 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .pill.bwField::placeholder { color: var(--text); opacity: 1; }
 /* A fixed message that didn't go through stays in the list, quieter, with when it was fixed and whether they saw it. */
 .fxFail.fixed .fxFailSaid, .fxFail.fixed .fxFailDid { color: var(--text2); }
-/* Computers: the version, always, small and quiet in the top-right corner (phones get the 10-second stamp). */
-.verCorner { position: fixed; z-index: 60; top: calc(var(--top) + 54px); right: 16px; font-size: 12px; line-height: 16px; color: var(--text2); pointer-events: none; }
-@media (min-width: 1024px) { .verCorner { top: 46px; } }
+/* Computers: the version, always, small and grey in the bottom-left corner (phones get the 10-second stamp). */
+.verCorner { position: fixed; z-index: 60; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); font-size: 12px; line-height: 16px; color: var(--text2); pointer-events: none; }
+/* With the sidebar, the version is its last line, grey under Undo and Redo (Marcus, 28 Nov: bottom left, in line). */
+body:has(.desk) .verCorner { display: none; }
+@media (max-width: 639px) { .verCorner { display: none; } } /* the box reaches the edge; the menu has the version */
 /* Aura's entrances: each name under its own person, moving with them (positions come from the 3D body). */
 .tgNames.flying { position: relative; display: block; height: 26px; }
 .tgNames.flying .tgNameCell { position: absolute; top: 0; display: flex; justify-content: center; }

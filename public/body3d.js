@@ -1048,7 +1048,13 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         const dir = { feet: 0, head: 1, hands: 2 }[dirs[i % dirs.length]] || 0;
         const fx = { on: p.has.map((v, g) => (g && v ? 1 : 0)), t: 0, s: -1, k: 0, body: true, dir }; p.fx = fx;
         p.pick = p.pick.map(() => 0); dirty = true;
-        run(ms, (u) => { fx.t = 1.001 * (0.1 * u + 0.9 * sm(u)); }, () => { p.pick = p.has.slice(); clearFx(fx); dirty = true; kick(); res(); });
+        // One steady speed from the lowest coloured muscle to the top of the shoulders, so they fill on the last frame
+        // (an eased sweep over the whole height rushed through the middle and was done 1.5 s before the drop). The
+        // tops of the traps, up the neck, fill with the drop's shine.
+        const ud = muscle.geometry.userData, lo = BODY_LO[0], span = BODY_HI[0] - lo, gs = fx.on.map((v, g) => (v ? g : 0)).filter(Boolean);
+        const bot = Math.min(...gs.map((g) => ud.lo[g])), top = Math.max(...gs.filter((g) => GROUPS[g - 1] !== 'traps').map((g) => ud.hi[g]));
+        const from = gs.length ? (dir === 1 ? 1 - (top - lo) / span : (bot - lo) / span) : 0, to = gs.length ? (dir === 1 ? 1 - (bot - lo) / span : (top - lo) / span) : 1.001;
+        run(ms, (u) => { fx.t = dir === 2 ? 1.001 * u : from + (to - from) * u; }, () => { p.pick = p.has.slice(); clearFx(fx); dirty = true; kick(); res(); });
       }))).then(() => {}); },
     // Smoothly back to see-through: every solid muscle drains from the top down (as a level-up starts), then is
     // see-through again.

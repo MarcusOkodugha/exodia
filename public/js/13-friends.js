@@ -480,8 +480,8 @@ const auraLand = () => {
 // Before the drop, after the last person lands (Marcus, 28 Nov): a typewriter says what you'll train ("Pull on
 // Tuesday"), then each of those muscles' names types out while it's painted clay on everyone, one after another. Then
 // the words and the clay drain away, and in the last seconds everyone's strength colours paint over their bodies in one
-// smooth sweep (feet up, out from the hands, head down), finishing exactly on the drop.
-const AURA_DIRS = ['feet', 'hands', 'head'];
+// smooth sweep from the feet up, finishing exactly on the drop.
+const AURA_DIRS = ['feet', 'feet', 'feet']; // everyone from the feet up (Marcus, 28 Nov)
 const auraType = (text) => {
   if (!aura) return;
   clearInterval(aura.typer);
@@ -499,7 +499,7 @@ const auraDayText = () => {
 };
 const auraBeforeDrop = (now, dropAt) => {
   const later = (at, run) => aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) run(); }, Math.max(0, at - now)));
-  const sweepMs = Math.max(1500, Math.min(7000, dropAt - now - 400));
+  const sweepMs = Math.max(1500, Math.min(8000, dropAt - now - 400));
   const sweepAt = dropAt - 150 - sweepMs;
   later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs); });
   const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key));
@@ -568,7 +568,7 @@ const auraStart = () => {
   if (ac?.state === 'suspended') ac.resume().catch(() => {});
   const audio = new Audio();
   audio.loop = true;
-  aura = { audio, ac, synth: null, muted: false, scene: { show: 'strength', picks: 'none', pick: true }, timers: [], at: -1, raf: 0, day: [] };
+  aura = { audio, ac, synth: null, muted: false, scene: { show: 'strength', picks: 'none', pick: true }, timers: [], at: null, raf: 0, day: [] }; // at: null, not -1, so the first tick runs the before-the-drop steps (with -1 the real song skipped them)
   const fallBack = () => { if (aura?.audio !== audio || aura.synth || !ac) return; aura.synth = auraSynth(ac); aura.synth.mute(aura.muted); };
   audio.addEventListener('error', fallBack);
   audio.src = '/api/aura-song';

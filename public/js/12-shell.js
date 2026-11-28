@@ -112,10 +112,10 @@ const noteUpdate = async () => {
   view.appVersion = version;
   view.appBuilt = runningBuilt;
   if (document.querySelector('.drawerVersion')) document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = versionText(); });
-  // On a computer (mouse or trackpad), any window size: the version stays in the top-right corner, always.
+  // On a computer (mouse or trackpad), any window size: the version stays bottom left, always (under Undo and Redo with the sidebar).
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const corner = document.querySelector('.verCorner') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'verCorner num' }));
-    corner.textContent = versionText();
+    corner.textContent = `v${version}`; // just the number: beside the box there's room for no more
   }
   // A new version loads while Exodia is out of sight, so the stamp waits until you're looking at it again (in front,
   // window focused), then shows for its 10 seconds. Shown once per version.
