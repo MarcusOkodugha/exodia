@@ -2285,3 +2285,6 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .verStamp { position: fixed; z-index: 60; top: calc(var(--top) + 54px); right: 16px; font-size: 12px; line-height: 16px; color: var(--text); opacity: 0; transform: translateY(-4px); transition: opacity 0.6s ease, transform 0.6s ease; pointer-events: none; }
 .verStamp.on { opacity: 1; transform: none; }
 @media (min-width: 1024px) { .verStamp { top: 46px; } }
+/* The version this computer runs, always, under Undo and Redo in the sidebar. Phones show it as the stamp instead. */
+.drawerVersion { margin: 0 12px 16px; font-size: 12px; line-height: 16px; color: var(--text2); }
+@media (max-width: 1023px) { .drawerVersion { display: none; } }

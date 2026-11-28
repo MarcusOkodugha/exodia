@@ -90,12 +90,16 @@ const runningVersion = () => new Promise((done) => {
 let runningBuilt = '';
 // Marcus only (28 Nov): the first time the app runs a new version, "v551 · Sat 28 Nov 19:29" shows in small black
 // text at the top right for 10 seconds and fades, so he knows he's on the latest. Nothing reloads or moves for it.
+// "v552 · Sat 28 Nov 19:52": the version this page runs and when it shipped.
+const versionText = () => {
+  if (!view.appVersion) return '';
+  const at = view.appBuilt ? new Date(view.appBuilt) : null;
+  return `v${view.appVersion}${at && !Number.isNaN(at.getTime()) ? ` · ${at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}`;
+};
 const versionStamp = (version) => {
-  const at = runningBuilt ? new Date(runningBuilt) : null;
-  const when = at && !Number.isNaN(at.getTime()) ? ` · ${at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : '';
   const stamp = document.createElement('div');
   stamp.className = 'verStamp num';
-  stamp.textContent = `v${version}${when}`;
+  stamp.textContent = versionText() || `v${version}`;
   document.body.appendChild(stamp);
   requestAnimationFrame(() => requestAnimationFrame(() => stamp.classList.add('on')));
   setTimeout(() => { stamp.classList.remove('on'); setTimeout(() => stamp.remove(), 700); }, 10000);
@@ -105,7 +109,20 @@ const noteUpdate = async () => {
   const before = installedVersion();
   const version = await runningVersion();
   if (!version || view.reloading) return;
-  if (before && version > before) setTimeout(() => { if (view.isAdmin) versionStamp(version); }, 1500);
+  view.appVersion = version;
+  view.appBuilt = runningBuilt;
+  if (document.querySelector('.drawerVersion')) document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = versionText(); });
+  // A new version loads while Exodia is out of sight, so the stamp waits until you're looking at it again (in front,
+  // window focused), then shows for its 10 seconds. Shown once per version.
+  if (before && version > before) {
+    let tries = 0;
+    const whenSeen = () => {
+      if (document.hidden || !document.hasFocus()) { setTimeout(whenSeen, 500); return; }
+      if (!view.isAdmin) { if ((tries += 1) < 20) setTimeout(whenSeen, 1000); return; } // admin is known after the first sync
+      setTimeout(() => versionStamp(version), 800);
+    };
+    whenSeen();
+  }
   try { localStorage.setItem(VERSION_KEY, String(version)); } catch { /* private mode */ }
 };
 // Any banner (Undo, a PR, what was added, Sent to Marcus, Exodia is on it) swipes away: it
