@@ -468,15 +468,22 @@ const auraLand = () => {
   if (!aura || !body3d) return;
   aura.landed = true;
   const { names, first } = auraOrder();
-  const step = names.length > 1 ? Math.min(5000, 20000 / (names.length - 1)) : 0;
-  body3d.appearIn(step, 1100, first, 300);
+  // Spread over the wait (the song's drop is about 40 s after the tap), the last one in about 12 s before the drop.
+  const step = names.length > 1 ? Math.min(10000, (AURA.drop * 1000 - 12000) / (names.length - 1)) : 0;
+  const order = names.map((_, index) => index).sort((one, two) => (one === first ? -1 : two === first ? 1 : one - two));
+  const now = performance.now();
+  aura.lands = [];
+  order.forEach((index, k) => { aura.lands[index] = now + 300 + k * step + 1800; }); // when each one stands
+  body3d.appearIn(step, 1800, first, 300);
 };
 const AURA_SCENES = [
-  // The drop: everyone is built by now (the build ran up to it), so they go solid and all glow at once.
-  () => { auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800); },
-  () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' }),
+  // The drop: everyone is built by now (the build ran up to it), so they all shine at once, then it turns to what
+  // you'll train together.
+  () => { auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.throwSpin(0.09); body3d?.shineAll(2.6, 1800);
+    aura.timers.push(setTimeout(() => { if (aura) auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' }); }, 2600)); },
   () => auraBuild('recovery'),
-  () => auraBuild('strength')
+  () => auraBuild('strength'),
+  () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
 ];
 const auraTick = () => {
   if (!aura) return;
@@ -491,16 +498,20 @@ const auraTick = () => {
   for (const timer of aura.timers) clearTimeout(timer);
   aura.timers = [];
   if (at < 0) { // before the drop (and when the song comes round again)
-    // Everyone is landing already (from the tap). Then the colours climb in, slowly, on the see-through figures,
-    // each person from their own place, so they stand complete right on the drop (Marcus, 28 Nov).
+    // Everyone is landing (from the tap). Each person's colours then write onto their see-through body, slowly, each
+    // from their own place, every one finishing exactly on the drop (Marcus, 28 Nov). Until then the squad turns a
+    // little on every second bar, so there's always something moving.
     if (!aura.landed) auraLand();
     auraShow({ show: 'strength', picks: 'none', pick: true });
-    const build = Math.max(4000, Math.min(16000, (drop - time - 1) * 1000));
-    const start = Math.max(0, (drop - time) * 1000 - build - 200);
-    aura.timers.push(setTimeout(() => {
-      if (!aura || aura.at >= 0 || !body3d) return;
-      body3d.buildSeq(AURA_FROM, build, { first: auraOrder().first, shine: 0, ghost: true });
-    }, start));
+    const now = performance.now(), dropAt = now + (drop - time) * 1000;
+    (aura.lands || []).forEach((landed, index) => {
+      const start = Math.max(landed + 1500, dropAt - 24000, now);
+      const ms = dropAt - 150 - start;
+      if (ms < 1500) return;
+      aura.timers.push(setTimeout(() => { if (aura && aura.at < 0 && body3d) body3d.buildSeq(AURA_FROM, ms, { only: index, shine: 0, ghost: true }); }, start - now));
+    });
+    const bar = AURA_BEAT * 4;
+    for (let at = Math.ceil(time / (bar * 2)) * bar * 2; at < drop - bar; at += bar * 2) aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) body3d?.throwSpin(0.03); }, (at - time) * 1000));
   } else if (aura.at === 0) body3d?.appearIn(null);
   if (at >= 0) AURA_SCENES[at === 0 ? 0 : 1 + (at - 1) % (AURA_SCENES.length - 1)]();
 };

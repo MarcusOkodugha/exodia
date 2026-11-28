@@ -488,7 +488,7 @@ const breastGeo = (THREE) => { const g = new THREE.SphereGeometry(1, 40, 28), p 
 
 // ---------- the view ----------
 
-export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onWho, names, look, sizing, info } = {}) {
+export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onWho, onRow, names, look, sizing, info } = {}) {
   const strong = sizing === 'strong';
   const avgOf = (p, keys) => { const ls = keys.map((g) => (p.muscles || {})[g]?.level).filter((l) => l > 0); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : 0; };
   // Which shape someone stands in (see SHAPES), in quarter steps so only a few shapes are ever built.
@@ -541,7 +541,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         #ifdef XRAY
           diffuseColor.a = 0.82 * uXr * step(0.5, vShade.z); if (diffuseColor.a < 0.01) discard;
         #else
-          diffuseColor.a = 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard;
+          diffuseColor.a = vGrow.x > 0.5 && vGrow.x < 1.5 ? 1.0 : 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard; // a muscle building stands solid where it's built
         #endif
         // Where the model has a gap (the tendon diamond between the traps), the inside shows as pale tendon.
         #ifndef XRAY
@@ -693,7 +693,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const s = slots[i]; if (!s) return null;
     let ox = 0, oy = 0; if (inOver && hostEl) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; }
     const e = ease(ts[i] || 0);
-    if (e <= 0) return { x: ox + s.x, y: oy + s.y, w: s.w, h: s.h, ppu: s.ppu, cy: s.cy, e };
+    const p = people[i], fly = p && p.appear !== undefined && p.enterFrom ? p.enterFrom * Math.pow(1 - p.appear, 3) * hostW * 0.8 : 0;
+    if (e <= 0) return { x: ox + s.x + fly, y: oy + s.y, w: s.w, h: s.h, ppu: s.ppu, cy: s.cy, e };
     const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18));
     return { x: (ox + s.x) * (1 - e), y: (oy + s.y) * (1 - e), w: s.w + (W - s.w) * e, h: s.h + (H - s.h) * e, ppu: s.ppu * Math.pow(ppu1 / s.ppu, e), cy: s.cy + (-height * 0.012 - s.cy) * e, e };
   };
@@ -705,10 +706,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (p.appear !== undefined && p.appear <= 0.002) return; // not in yet (Aura, before the drop)
     if (!geoFor(p.shape, p.fem)) return; // their shape is still being built in the background
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
-    // Coming in (Aura, before the drop): out of nowhere, small and far, it shoots up to a little past its size and
-    // settles (an overshoot), like a hero landing.
-    const back = (u) => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
-    const grow = p.appear === undefined ? 1 : 0.35 + 0.65 * back(p.appear);
+    // Coming in (Aura, before the drop): flying in from the side (place() moves it), growing a little to its size
+    // and slowing into place. Never past its size, no bounce (Marcus, 28 Nov: Iron Man, not a cartoon).
+    const grow = p.appear === undefined ? 1 : 0.9 + 0.1 * (1 - Math.pow(1 - p.appear, 3));
     pivot.rotation.y = angle; pivot.scale.set(p.wx * grow, grow, p.wx * grow); useGeo(p);
     U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.has;
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowK.value = fx ? fx.k : 0; }
@@ -745,6 +745,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (!covered) for (let i = 0; i < people.length; i++) if (i !== top) show(i);
     if (top >= 0) { renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); veilMat.opacity = Math.min(1, ease(ts[top]) * 1.6); renderer.render(veilScene, veilCam); renderer.clearDepth(); show(top); }
     placeWho();
+    // Aura's entrances: where each person stands right now (in the host, CSS px) and how far in they are, so the names
+    // under the squad follow the bodies as they fly in and slide aside.
+    if (onRow && !inOver && people.some((p) => p.appear !== undefined)) onRow(people.map((p, i) => { const r = place(i); return r ? { x: r.x, w: r.w, o: p.appear ?? 1 } : null; }));
     dirty = false;
   };
 
@@ -975,7 +978,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // shine: how bright the light that runs over each body once it stands (1 as a level-up; Aura's drop shines more).
     // ghost: built on the see-through figures (pick view): each group turns solid as it builds, the rest stays
     // see-through, never plain white (Marcus, 28 Nov). shine 0: no light at the end (Aura shines everyone at the drop).
-    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
+    // only: just that person (index), so each person can start and finish on their own clock.
+    buildSeq(seqs, ms = 3600, { stagger = 0, first = 0, shine = 1, ghost = false, only = -1 } = {}) { if (dead || !people.length || !seqs?.length) return Promise.resolve();
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const one = (p, wait, i) => new Promise((res) => {
         const steps = seqs[i % seqs.length].map((keys) => keys.map((k) => GROUPS.indexOf(k) + 1).filter((g) => g && (!ghost || p.has[g]))).filter((gs) => gs.length);
@@ -985,11 +989,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         const each = ms / Math.max(1, steps.length);
         const step = (n) => { if (n >= steps.length) { fx.k = 0; fx.t = 2; fx.on = fx.on.map((v) => (v ? 1 : 0)); if (!shine) { clearFx(fx); dirty = true; kick(); res(); return; } run(shine > 1 ? 1500 : 900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, () => { clearFx(fx); dirty = true; kick(); res(); }); return; }
           fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 1; fx.t = 0;
-          if (ghost) { p.pick = p.pick.slice(); for (const g of steps[n]) p.pick[g] = 1; }
           // No swell: the colour climbs, the muscle keeps its shape.
-          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; step(n + 1); }); };
+          run(each, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); }, () => { fx.on = fx.on.slice(); for (const g of steps[n]) fx.on[g] = 0; if (ghost) { p.pick = p.pick.slice(); for (const g of steps[n]) p.pick[g] = 1; } step(n + 1); }); };
         if (wait > 0) run(wait, () => {}, () => step(0)); else step(0); });
-      return Promise.all(order.map((i, k) => one(people[i], k * stagger, i))).then(() => {}); },
+      return Promise.all(order.filter((i) => only < 0 || i === only).map((i, k) => one(people[i], k * stagger, i))).then(() => {}); },
     // Aura. Everyone's muscles in keys (all of them when keys is null) build up together, as in a level-up.
     // from 'feet': heights are measured over the whole body, so it is one sweep from the soles to the crown.
     // stagger (ms): people build one after another in the order given by first (an index, e.g. whoever made the plan),
@@ -1009,7 +1012,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }
       const order = people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       for (const p of people) p.appear = 0; layout();
-      order.forEach((i, k) => { const p = people[i]; const go = () => run(ms, (u) => { p.appear = sm(u); }, () => { p.appear = 1; });
+      order.forEach((i, k) => { const p = people[i]; p.enterFrom = k % 2 ? 1 : -1; // from the left, then the right, …
+        const go = () => run(ms, (u) => { p.appear = 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; });
         if (k * stagger + delay > 0) run(k * stagger + delay, () => {}, go); else go(); });
       dirty = true; kick(); },
     // Everyone glows: one bright light runs up every muscle of every body at the same moment (Aura's drop).

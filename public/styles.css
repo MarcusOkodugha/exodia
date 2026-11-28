@@ -2305,3 +2305,6 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 /* Computers: the version, always, small and quiet in the top-right corner (phones get the 10-second stamp). */
 .verCorner { position: fixed; z-index: 60; top: calc(var(--top) + 54px); right: 16px; font-size: 12px; line-height: 16px; color: var(--text2); pointer-events: none; }
 @media (min-width: 1024px) { .verCorner { top: 46px; } }
+/* Aura's entrances: each name under its own person, moving with them (positions come from the 3D body). */
+.tgNames.flying { position: relative; display: block; height: 26px; }
+.tgNames.flying .tgNameCell { position: absolute; top: 0; display: flex; justify-content: center; }

@@ -125,12 +125,26 @@ const prepareBodies = () => {
   body3d.prepare(people);
 };
 let body3dTries = 0;
+// Aura: the names under the squad stand under their own person while people fly in and slide aside (Marcus, 28 Nov:
+// Marcus moved to the middle and Romi's name was under him).
+const squadNamesFollow = (cells) => {
+  const row = document.querySelector('.tgSquad + .tgNames');
+  if (!row) return;
+  row.classList.add('flying');
+  row.querySelectorAll('.tgNameCell').forEach((cell, index) => {
+    const at = cells[index];
+    if (!at) return;
+    cell.style.left = `${Math.round(at.x)}px`;
+    cell.style.width = `${Math.round(at.w)}px`;
+    cell.style.opacity = String(Math.max(0, Math.min(1, (at.o - 0.4) / 0.6)));
+  });
+};
 const loadBody3d = () => {
   if (body3dState !== 'idle') return;
   body3dState = 'loading';
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onPick: body3dPick, onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; render(); }, onCollapse: () => { view.body3dOpen = false; if (aura) aura.look = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; render(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; render(); }, onCollapse: () => { view.body3dOpen = false; if (aura) aura.look = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; render(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready';
