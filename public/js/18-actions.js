@@ -922,7 +922,7 @@ document.addEventListener('click', (event) => {
   if (action === 'dismiss-toast') {
     view.toast = null;
   } else if (action === 'done-log') {
-    if (view.toast?.draft) view.draft = view.toast.draft;
+    if (view.toast?.draft) { view.draft = view.toast.draft; try { localStorage.setItem('exodia.anatomyNudge', 'next'); } catch {} } /* the lift they log next brings the See your anatomy pill */
     view.toast = null;
     openChat();
     view.focusDraft = true;

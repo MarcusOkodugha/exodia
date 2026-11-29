@@ -51,9 +51,11 @@ const showDoneOnce = () => {
 const ANATOMY_KEY = 'exodia.anatomyNudge';
 const anatomyNudge = () => { try { return localStorage.getItem(ANATOMY_KEY) || ''; } catch { return 'done'; } };
 const showAnatomyOnce = () => {
-  if (view.route === 'trends' && anatomyNudge() === 'waiting') { try { localStorage.setItem(ANATOMY_KEY, 'done'); } catch {} }
+  if (view.route === 'trends' && ['waiting', 'see'].includes(anatomyNudge())) { try { localStorage.setItem(ANATOMY_KEY, 'done'); } catch {} }
   if (!view.anatomyCheck || view.pending?.length || state.demo || view.sandbox || onboarding()) return;
   view.anatomyCheck = false;
+  // A lift logged from a done card ("log your best squat"): the pill shows even for people who know Trends.
+  if (anatomyNudge() === 'next') { try { localStorage.setItem(ANATOMY_KEY, 'see'); } catch {} return; }
   if (anatomyNudge() || Object.values(state.levelsSeen || {}).some((rank) => Number(rank) > 0)) return;
   const levels = muscleLevels();
   if (!levels || !Object.values(levels).some((level) => level > 0)) return;
@@ -65,7 +67,7 @@ const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { 
 const keep = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch {} };
 const pillNow = () => {
   if (showSheet() || view.menu || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
-  if (anatomyNudge() === 'waiting' && view.route !== 'trends') return { key: 'anatomy', label: 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
+  if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
     else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
