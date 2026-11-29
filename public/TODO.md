@@ -53,6 +53,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Hand button back on phones (v598); one-hand zoom: pinch and move up or down, sideways turns, axis picked per grab (v599)
 - ✓ Add your height and weight pill (arrow to You); See your gym visits pill until Every session is on screen; done card Log it on the grey line's row; tilt 3x; tap a muscle makes the rest see-through again; phone muscle info full width under the figure; hand button only on computers; floating pill no longer stretched in Safari (v597)
 - ✓ Your anatomy is ready as a clay pill above the box (like Back to Marcus, arrow forward), no top banner; a see-through muscle tapped says which lifts to log for its rating (v596)
 - ✓ Banner actions (See it, Log it, Undo) on the title line; muscles never trained see-through on every figure (v595)
