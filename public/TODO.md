@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Palms together: figures show by default, vanish only while both open hands are clearly together, back as soon as they aren't (v612)
 - ✓ Anatomy i: a source line under the levels, "Myology after Anatomy of Strength Training by Pat Manocchia", with the 3D atlas credit (v611)
 - ✓ Hey Exodia: Settings → Voice switch; while the app is open, "Exodia bench 100 for 5" logs, everything else heard is dropped (v610). Not yet tried on a real iPhone.
 - ✓ Exodia 2.0: tap its name in the box, it opens with "faster and smarter than 1.0", 1.0 not offered (v609)

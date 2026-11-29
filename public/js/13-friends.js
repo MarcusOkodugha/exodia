@@ -700,21 +700,20 @@ const pinchOf = (points, was) => {
 };
 // An open hand: at least three fingertips well out past their knuckles (a fist or a pinch isn't).
 const openHand = (points) => [[8, 5], [12, 9], [16, 13], [20, 17]].filter(([tip, knuckle]) => Math.hypot(points[tip].x - points[0].x, points[tip].y - points[0].y) > 1.5 * Math.hypot(points[knuckle].x - points[0].x, points[knuckle].y - points[0].y)).length >= 3;
-// Palms together, like one clap (Marcus, 29 Nov): both hands open and their palms (the middle knuckles) closer than
-// one hand's length; everyone turns to dust and flies away. Both open hands seen apart again brings them back. The
-// tracker often loses two hands that touch, so two hands near each other that become one or none count as together.
+// Palms together (Marcus, 29 Nov): the figures are there by default and turn to dust only while both hands are
+// clearly in view, open, with their palms (the middle knuckles) closer than one hand's length, held for 150 ms. The
+// moment that stops (hands apart, a hand out of view, no hands) they stream back. The tracker often loses one of two
+// hands that touch, so that counts as still together for 250 ms, never longer.
 const handsClap = (lists, time) => {
   const size = (points) => Math.hypot(points[0].x - points[9].x, points[0].y - points[9].y) || 0.1;
   const two = lists.length === 2 ? lists : null;
   const gap = two ? Math.hypot(two[0][9].x - two[1][9].x, two[0][9].y - two[1][9].y) / ((size(two[0]) + size(two[1])) / 2) : Infinity;
-  const open = two && two.every(openHand);
-  if (two) hands.pair = { gap, open, at: time };
-  const together = (open && gap < 1.1) || (lists.length < 2 && hands.pair?.open && hands.pair.gap < 1.6 && time - hands.pair.at < 250);
-  const apart = open && gap > 2.2;
-  if (time - (hands.clapAt || 0) < 900) return Boolean(hands.away);
-  if (!hands.away && together) { hands.away = true; hands.clapAt = time; hands.apartSince = 0; body3d?.scatter(); }
-  else if (hands.away && apart) { hands.apartSince ||= time; if (time - hands.apartSince > 200) { hands.away = false; hands.clapAt = time; body3d?.gather(); } }
-  else if (hands.away) hands.apartSince = 0;
+  const clear = Boolean(two && two.every(openHand) && gap < 1.1);
+  if (clear) hands.pairAt = time;
+  const together = clear || (lists.length === 1 && time - (hands.pairAt || 0) < 250);
+  if (together) hands.togetherSince ||= time; else hands.togetherSince = 0;
+  if (!hands.away && together && time - hands.togetherSince >= 150) { hands.away = true; body3d?.scatter(); }
+  else if (hands.away && !together) { hands.away = false; body3d?.gather(); }
   return Boolean(hands.away);
 };
 // What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
@@ -731,7 +730,7 @@ const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-
 const HAND_HOW = (swap = true) => `<p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(8)}<g transform="translate(64 0) scale(-1 1)">${HAND_OPEN(8)}</g></svg><span><b>Vanish</b> Palms together, open them to bring back</span></p>${swap ? `
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(8)}<g transform="translate(64 0) scale(-1 1)">${HAND_OPEN(8)}</g></svg><span><b>Vanish</b> Hold your palms together</span></p>${swap ? `
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(14)}<path d="M40 18h20M60 18l-4-3M60 18l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Swap</b> Flick an open hand sideways (Train together)</span></p>` : ''}`;
 const handGuide = () => {
   document.querySelector('.handGuide')?.remove();
