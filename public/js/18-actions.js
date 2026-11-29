@@ -628,6 +628,10 @@ document.addEventListener('click', (event) => {
     else auraStart();
     return;
   }
+  if (action === 'hand-guide-close') {
+    document.querySelector('.handGuide')?.remove();
+    return;
+  }
   if (action === 'hands-toggle') {
     if (hands) handsStop(); else handsStart().then(() => render());
     render();

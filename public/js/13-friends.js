@@ -665,13 +665,17 @@ const pinchOf = (points, was) => {
 // while a hand pinches, and for the first seconds two pictures of the moves: one hand pinched sliding sideways turns,
 // two hands pinched pulling apart zooms.
 const PINCH = (x) => `<g transform="translate(${x} 0)"><path d="M10 34c-3-4-4-9-2-13l5-9c1-2 4-2 5 0l2 5 2-9c1-2 4-2 5 0l1 8 2-4c1-2 4-1 4 1l-1 12c0 5-3 9-8 10h-6c-3 0-6-1-9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3.2" fill="var(--clay)"/></g>`;
+const HAND_GUIDE_KEY = 'exodia.handGuide';
 const handsPanel = (on) => {
   document.querySelector('.handView')?.remove(); document.querySelector('.handGuide')?.remove();
   if (!on) return;
-  document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="160" height="120" aria-hidden="true"></canvas><div class="handGuide" aria-hidden="true">
-    <svg viewBox="0 0 120 44" class="hg1">${PINCH(38)}<path d="M8 22h22M8 22l5-4M8 22l5 4M112 22H90M112 22l-5-4M112 22l-5 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-    <svg viewBox="0 0 120 44" class="hg2">${PINCH(6)}${PINCH(72)}<path d="M50 22h20M50 22l4-4M50 22l4 4M70 22l-4-4M70 22l-4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>`);
-  setTimeout(() => document.querySelector('.handGuide')?.classList.add('out'), 6500);
+  let seen = false; try { seen = localStorage.getItem(HAND_GUIDE_KEY) === '1'; } catch {}
+  // Shown once, ever (Marcus, 29 Nov), beside the hand view in the bottom corner where no one stands, with a ×.
+  document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="160" height="120" aria-hidden="true"></canvas>${seen ? '' : `<div class="handGuide" role="note">
+    <p><svg viewBox="0 0 64 44" aria-hidden="true">${PINCH(12)}<path d="M4 38h56M4 38l4-3M4 38l4 3M60 38l-4-3M60 38l-4 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand and move it sideways</span></p>
+    <p><svg viewBox="0 0 64 44" aria-hidden="true">${PINCH(-6)}${PINCH(26)}</svg><span><b>Zoom</b> Pinch both hands, pull apart or together</span></p>
+    <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`}`);
+  try { localStorage.setItem(HAND_GUIDE_KEY, '1'); } catch {}
 };
 const handsDraw = (lists, pinched) => {
   const view = document.querySelector('.handView'); if (!view) return;

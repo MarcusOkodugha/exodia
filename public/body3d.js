@@ -565,7 +565,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
           float built = vGrow.x > 0.5 && vGrow.x < 1.5 && floor(vGrow.y * uGrowN) / uGrowN < uGrowT ? 1.0 : 0.0; /* the inner parts seen through the body fill in with the build, not at its end */
           diffuseColor.a = 0.82 * uXr * max(step(0.5, vShade.z), max(built, keep ? 1.0 : 0.0)); if (diffuseColor.a < 0.01) discard;
         #else
-          diffuseColor.a = keep || (vGrow.x > 0.5 && vGrow.x < 1.5) ? 1.0 : 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard; /* a muscle building stands solid where it's built */
+          bool ahead = vGrow.x > 0.5 && vGrow.x < 1.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT; /* above the edge of a build that leaves the rest plain */
+          diffuseColor.a = keep || (vGrow.x > 0.5 && vGrow.x < 1.5 && !(ahead && uGrowPlain > 0.5)) ? 1.0 : 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard; /* solid only where built: the rest stays see-through like the body, never a white muscle under the orange */
           if (uAlpha < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uAlpha) discard; /* forming after the dust: a fine grain of pixels fills in, never a pale see-through flash */
         #endif
         // Where the model has a gap (the tendon diamond between the traps), the inside shows as pale tendon.
@@ -787,6 +788,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     U.uFreq.value = Math.max(s.ppu * Math.pow(r.ppu / s.ppu, 0.75), 380 / height) / Math.max(2.4, 3.4 / pr);
     U.uQ.value.x = Math.max(0.45, Math.min(1, (r.ppu * height - 90) / 200));
     const y = H - r.y - r.h - bl; renderer.setViewport(r.x, y, r.w, r.h + bl); renderer.setScissor(r.x, y, r.w, r.h + bl);
+    // Zoomed in with your hands: drawn over the whole canvas, so a bigger figure is never cut off by its own box.
+    if (handZoom > 1.001) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); }
     if (f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.scale.copy(pivot.scale);
       const px = Math.max(0.8, Math.min(1.5, r.h * 0.0021)); HPX.value.set(2 * px / r.w, 2 * px / (r.h + bl));
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
