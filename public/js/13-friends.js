@@ -538,7 +538,9 @@ const auraBeforeDrop = (now, dropAt) => {
   const later = (at, run) => aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) run(); }, Math.max(0, at - now)));
   const sweepMs = Math.max(1500, Math.min(2500, dropAt - now - 400)); // starts 2.5 s before the drop, done on it (Marcus, 28 Nov)
   const sweepAt = dropAt - 150 - sweepMs;
-  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs); });
+  // The strength colours paint up over the day's clay muscles (no draining first): each stays clay until the paint
+  // reaches it (Marcus, 29 Nov).
+  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs, aura.day || []); });
   // Every muscle of the day, smallest first, so the build grows to the big ones (Marcus, 28 Nov).
   const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key)).sort((one, two) => AURA_SMALL_FIRST.indexOf(one) - AURA_SMALL_FIRST.indexOf(two));
   const lastLand = Math.max(now, ...(aura.lands || []));
@@ -554,7 +556,7 @@ const auraBeforeDrop = (now, dropAt) => {
   // before, so the build looked like a pop), then the orange climbs each one in turn (Marcus, 29 Nov).
   later(focusAt, () => body3d?.buildSeq([groups], each * groups.length, { shine: 0, ghost: true, plainWait: true }));
   groups.forEach((keys, index) => later(focusAt + index * each, () => auraName(keys.map((key) => MUSCLES.find(([one]) => one === key)[1]).join(' · '), each)));
-  later(drainAt, () => { if (aura) aura.name = ''; body3d?.drainAll(900); });
+  later(drainAt, () => { if (aura) aura.name = ''; });
 };
 // The orange glow round everyone at the drop: it lives in the page (aura.glow), and switching it fades it in or out.
 const auraGlow = (on) => {
@@ -648,6 +650,7 @@ const handsStop = () => {
   hands = null;
   handsPanel(false);
   body3d?.letGo();
+  body3d?.zoomBack(); // back to the normal size when your hands let go of Exodia (Marcus, 29 Nov)
 };
 // Pinch to grab (Marcus, 29 Nov: going from one hand to two zoomed and turned by itself). Open hands do nothing, so
 // they can move freely. One hand pinched (thumb tip to index tip) turns everyone, as far round as you like; both

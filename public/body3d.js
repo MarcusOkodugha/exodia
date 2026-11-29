@@ -394,10 +394,10 @@ float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * 
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
-const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn;';
+const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying vec4 vPrev;';
 const V_PARS = `
   attribute vec4 aApex; attribute vec3 aAxis; attribute vec2 aNear; attribute float aGroup; attribute float aO; attribute float aEnd;
-  uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK;
+  uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform vec3 uPrev[16]; uniform float uPrevOn[16]; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK;
   ${VARY}`;
 // Bulk. A muscle moves out along its normals by its own amount. Where it meets or lies over a muscle of another
 // group, both move by the average of the two, so neighbours of different sizes meet without a step. The belly
@@ -422,6 +422,7 @@ const V_BODY = `
   // A whole-body paint (Aura's drop) starts from the feet (0), the head (1) or out from hand height (2).
   growY = uGrowDir < 0.5 ? growY : uGrowDir < 1.5 ? 0.999 - growY : clamp(abs(growY - 0.45) / 0.55, 0.0, 0.999);
   vGrow = vec2(uGrowOn[gi], growY);
+  vPrev = vec4(uPrev[gi], uPrevOn[gi]); /* a colour this muscle keeps above a body paint's edge (the clay of the day's muscles) */
   vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
   float bulk = mix(uBulk[gi], uBulk[int(aNear.x + 0.5)], aNear.y);
   transformed += normal * bulk * aLift * mix(0.15, 1.15, smoothstep(0.3, 0.85, aO)) * step(0.5, aGroup);
@@ -537,7 +538,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // One scene, drawn once per person with that person's colours and bulk as uniforms.
   const plainC = new THREE.Color(PLAIN);
   const U = { uPal: { value: Array.from({ length: 16 }, () => plainC) }, uBulk: { value: new Array(16).fill(0) }, uBook: { value: 0 }, uXr: { value: 0 }, uPick: { value: new Array(16).fill(0) }, uPickOn: { value: 0 }, uSel: { value: new THREE.Vector4(-1, 0, -1, 0) },
-    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 },
+    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 }, uPrev: { value: Array.from({ length: 16 }, () => new THREE.Color(CLAY)) }, uPrevOn: { value: new Array(16).fill(0) },
     uP: { value: new THREE.Vector4(LOOK.groove, LOOK.bump, LOOK.crease, LOOK.sheen) }, uQ: { value: new THREE.Vector4(1, LOOK.warm, LOOK.tendon, 0) } };
   // Transparent so that, with the drawing on, every muscle but the picked one can fade away (one pass, not two).
   // The x-ray copy draws the picked muscle where other muscles cover it, clearly, over the drawing, so turning the
@@ -553,22 +554,25 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         float growGlow = 0.0, growSeam = 0.0;
         // Aura's builds (uGrowPlain): what isn't built yet is the plain body, and the colour flows up over it. A
         // level-up instead has nothing above the edge yet.
-        if (vGrow.x > 1.5) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
+        bool keep = vPrev.w > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT; /* not reached yet by the strength paint: stays clay, solid */
+        if (keep) diffuseColor.rgb = vPrev.rgb;
+        else if (vGrow.x > 1.5) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
         else if (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
         else if (vGrow.x > 0.5) {
           float gd = uGrowT - vGrow.y; growGlow = (1.0 - smoothstep(0.0, 0.09, gd)) * smoothstep(0.0, 0.12, 1.0 - uGrowT);
           growSeam = uGrowN > 100.0 ? 0.0 : smoothstep(0.36, 0.5, abs(fract(vGrow.y * uGrowN) - 0.5)) * (1.0 - smoothstep(0.05, 0.4, gd)); } // a whole-body sweep's 240 slices drew fine horizontal lines over the quads
         #ifdef XRAY
-          diffuseColor.a = 0.82 * uXr * step(0.5, vShade.z); if (diffuseColor.a < 0.01) discard;
+          float built = vGrow.x > 0.5 && vGrow.x < 1.5 && floor(vGrow.y * uGrowN) / uGrowN < uGrowT ? 1.0 : 0.0; /* the inner parts seen through the body fill in with the build, not at its end */
+          diffuseColor.a = 0.82 * uXr * max(step(0.5, vShade.z), max(built, keep ? 1.0 : 0.0)); if (diffuseColor.a < 0.01) discard;
         #else
-          diffuseColor.a = vGrow.x > 0.5 && vGrow.x < 1.5 ? 1.0 : 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard; /* a muscle building stands solid where it's built */
+          diffuseColor.a = keep || (vGrow.x > 0.5 && vGrow.x < 1.5) ? 1.0 : 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard; /* a muscle building stands solid where it's built */
           if (uAlpha < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uAlpha) discard; /* forming after the dust: a fine grain of pixels fills in, never a pale see-through flash */
         #endif
         // Where the model has a gap (the tendon diamond between the traps), the inside shows as pale tendon.
         #ifndef XRAY
           // A muscle still waiting for its turn in a build is plain inside too (its inside showed faint orange through the body).
           bool waiting = uGrowPlain > 0.5 && (vGrow.x > 1.5 || (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT));
-          if (!gl_FrontFacing) diffuseColor.rgb = mix(uPlain * 0.97, vCol, waiting ? 0.0 : vOwn); // through a gap between two abs sheets you see abs, not pale specks
+          if (!gl_FrontFacing) diffuseColor.rgb = keep ? vPrev.rgb : mix(uPlain * 0.97, vCol, waiting ? 0.0 : vOwn); // through a gap between two abs sheets you see abs, not pale specks
         #endif
         float tend = smoothstep(0.45, 0.95, vShade.y) * vDef.y; float fAmt = (1.0 - 0.85 * tend) * uQ.x * vDef.x * (1.0 - 0.6 * vFade); float fG = fibre(normalize(vON));
         diffuseColor.rgb = mix(diffuseColor.rgb, uPlain * 1.04, tend * uQ.z);
@@ -762,7 +766,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
     pivot.rotation.y = angle; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
     U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
-    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; }
+    { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
       if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4];
         HU.uHeadLook.value = p.headLook && HU.tCrest.value ? 1 : 0; HU.uHeadC.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, (hb[5] + hb[6]) / 2); } }
@@ -1082,10 +1086,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Aura's drop: everyone's colours paint over their see-through bodies in one smooth sweep across the whole body,
     // from the feet up, the head down or out from the hands (dirs, one per person in squad order), slices as fine as a
     // level-up's (240 over the body), so no steps or lines. Muscles without a colour stay see-through.
-    sweep(dirs, ms = 6000) { if (dead) return Promise.resolve();
+    sweep(dirs, ms = 6000, keep = []) { if (dead) return Promise.resolve(); const keepOn = new Array(16).fill(0); for (const k of keep) { const g = GROUPS.indexOf(k) + 1; if (g) keepOn[g] = 1; }
       return Promise.all(people.map((p, i) => new Promise((res) => {
         const dir = { feet: 0, head: 1, hands: 2 }[dirs[i % dirs.length]] || 0;
-        const fx = { on: p.has.map((v, g) => (g && v ? 1 : 0)), t: 0, s: -1, k: 0, body: true, dir }; p.fx = fx;
+        const fx = { on: p.has.map((v, g) => (g && v ? 1 : 0)), t: 0, s: -1, k: 0, body: true, dir, keep: keepOn }; p.fx = fx;
         p.pick = p.pick.map(() => 0); dirty = true;
         // One steady speed from the lowest coloured muscle to the top of the shoulders, so they fill on the last frame
         // (an eased sweep over the whole height rushed through the middle and was done 1.5 s before the drop). The
@@ -1111,6 +1115,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     steer(a, z) { if (dead) return; if (typeof a === 'number') { angle = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') handZoom = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
     letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
     zoomNow() { return handZoom; },
+    zoomBack(ms = 600) { const from = handZoom; if (Math.abs(from - 1) < 0.001) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); dirty = true; }, () => { handZoom = 1; dirty = true; }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
     calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
     expand(index) { doExpand(index); },
