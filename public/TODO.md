@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ /search in the box opens the search (sidebar / phone menu) with the rest as the query; search reads notes on the phone and in the AI index; box hint example (v623)
 - ✓ Sidebar fits 1440x760 up (no sidebar scroll, Undo/Redo/version always visible, friends 40 px rows, recent 36 px); WCO: sidebar top matches Chrome's corner, total/full-screen header/tgHead under the strip; Train together Strength radio back; Aura titles (Strength anatomy / Squad recovery / day muscles); dust always prebuilt (v622)
 - ✓ Hand mode ends by itself (camera off) after 5 minutes with no hand moving 3% of the view (v621)
 - ✓ Dust: soft muscle colour per grain, a third more grains, built and compiled when hand mode starts (no first-time stutter), reversing mid-way keeps the stream (no jump); computer hand dots 50% bigger (v620)

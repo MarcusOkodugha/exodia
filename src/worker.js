@@ -625,6 +625,7 @@ const logCommand = (request, env, ctx, body, said, result) => {
 };
 
 const SEARCH_PROMPT = `You find workouts in a lifting log. Each line of the log is one day: the date, the weekday, an optional name in quotes, then each exercise with its set count, its top set (kg x reps) and any PR sets.
+A day can end with a note in quotes (how it felt, where, anything else): match searches about feelings, places or anything written against the notes too, and then why quotes the note's words.
 Return the days that match the search, best match first, at most 6.
 Match exercise names loosely: hack means Hack Squat, DL means Deadlift, bench means Bench Press, OHP means Overhead Press.
 Numbers are kilograms unless the search says reps. "Top set" means the heaviest set of that exercise that day. "PR" means that day has a PR on that exercise.

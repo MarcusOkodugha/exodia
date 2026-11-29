@@ -129,6 +129,18 @@ const send = async () => {
     location.hash = '#/help';
     return;
   }
+  // /search from any box: the rest is searched like the search field (sessions, lifts, PRs, notes), shown in the
+  // sidebar on a computer and in the menu on a phone; /search alone opens the field.
+  if (/^\/search(\s|$)/i.test(text)) {
+    const rest = text.replace(/^\/search\s*/i, '').trim();
+    view.draft = '';
+    closeTray();
+    if (!desktopQuery.matches) { document.activeElement?.blur(); view.menu = true; }
+    searchFor(rest);
+    render();
+    requestAnimationFrame(() => { const field = document.getElementById('search'); if (field && !rest) field.focus(); });
+    return;
+  }
   // /feedback from any box, for anyone: the rest goes to Marcus as feedback.
   if (/^\/feedback(\s|$)/i.test(text)) {
     const rest = text.replace(/^\/feedback\s*/i, '');

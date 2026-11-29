@@ -80,6 +80,7 @@ const searchLocal = (query) => {
   const year = text.match(/\b(19|20)\d{2}\b/)?.[0];
   const weekday = WEEKDAYS.findIndex((name) => new RegExp(`\\b${name}[a-z]*day\\b|\\b${name}\\b`).test(text));
   const results = [];
+  const noteWords = text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 3 && !MONTHS.some((name) => word.startsWith(name)) && !WEEKDAYS.some((name) => word.startsWith(name)));
   for (const session of sortedSessions()) {
     const date = parseIso(session.date);
     if (year && session.date.slice(0, 4) !== year) continue;
@@ -107,19 +108,21 @@ const searchLocal = (query) => {
     const dated = year || month !== -1 || dayMonth || weekday !== -1;
     const words = `${session.label || ''} ${dayKind(session)}`.toLowerCase();
     if (!best && !lifting && (dated || words.includes(text.trim()))) best = { score: 1, line: topSets(session).slice(0, 2).map(({ name, set }) => `${name} ${set.kg} × ${set.reps}`).join(' · ') || dayKind(session) };
+    // Notes count too (Marcus, 29 Nov: search anything): every word of the search found in the day's note.
+    if (!best && session.note && noteWords.length && noteWords.every((word) => session.note.toLowerCase().includes(word))) best = { score: 1, line: `“${session.note.replace(/\s+/g, ' ').slice(0, 70)}${session.note.length > 70 ? '…' : ''}”` };
     if (best) results.push({ date: session.date, ...best });
   }
   return results.sort((first, second) => second.score - first.score || second.date.localeCompare(first.date)).slice(0, 8);
 };
 
 const searchIndex = () => sortedSessions()
-  .filter((session) => session.exercises.length || session.cardio)
+  .filter((session) => session.exercises.length || session.cardio || session.note)
   .map((session) => `${session.date} ${parseIso(session.date).toLocaleDateString('en-GB', { weekday: 'short' })}${session.label ? ` "${session.label}"` : ''}: ${session.exercises.map((exercise) => {
     const sets = validSets(exercise);
     const top = topSets({ exercises: [exercise] })[0]?.set;
     const prs = sets.filter((set) => prKind(exercise.name, session.date, set));
     return `${exercise.name} ${sets.length} sets, top ${top ? `${top.kg}x${top.reps}` : '-'}${prs.length ? `, PR ${prs.map((set) => `${set.kg}x${set.reps}`).join(' ')}` : ''}`;
-  }).join('; ')}${session.cardio ? `; cardio ${session.cardio} min` : ''}`)
+  }).join('; ')}${session.cardio ? `; cardio ${session.cardio} min` : ''}${session.note ? `; note "${session.note.replace(/\s+/g, ' ').slice(0, 160)}"` : ''}`)
   .join('\n')
   .slice(0, 16000);
 
@@ -162,6 +165,18 @@ const holdSearchRoom = (on) => {
   if (list) list.style.minHeight = view.search.room ? `${view.search.room}px` : '';
 };
 
+// /search in the box (Marcus, 29 Nov): the same search as the field over Recent sessions (the phone first, then the AI),
+// opened where it shows: the sidebar on a computer, the menu on a phone.
+const searchFor = (query) => {
+  view.search.query = query;
+  view.search.answer = query.trim() ? searchAnswer(query) : null;
+  view.search.local = query.trim() && !view.search.answer ? searchLocal(query) : [];
+  view.search.ai = [];
+  view.search.loading = false;
+  searchSeq += 1;
+  clearTimeout(searchTimer);
+  if (query.trim().length >= 3 && !view.search.answer) searchTimer = setTimeout(runAiSearch, 60);
+};
 const runAiSearch = () => {
   const query = view.search.query.trim();
   // Answered from the log on the phone: no AI needed.

@@ -220,7 +220,7 @@ const showSheet = () => view.composer && ((view.route !== 'admin' && view.route 
 // /admin typed in any box turns clay (the box can't colour part of its own text, so a copy sits behind it) and is suggested while you type "/".
 // Slash commands in the box turn red: /admin (Marcus only) sends the rest to Claude to build; /feedback (anyone)
 // sends the rest as feedback to Marcus. Typing "/" or the start of one offers it.
-const SLASHES = [['/admin', 'Send this to Exodia', true], ['/note', 'Add a note to a session', false], ['/feedback', 'Send this as feedback', false], ['/help', 'How Exodia works', false]];
+const SLASHES = [['/admin', 'Send this to Exodia', true], ['/note', 'Add a note to a session', false], ['/search', 'Search your training and notes', false], ['/feedback', 'Send this as feedback', false], ['/help', 'How Exodia works', false]];
 const slashCommand = () => SLASHES.find(([cmd, , admin]) => (!admin || view.isAdmin) && new RegExp(`^\\${cmd}(\\s|$)`, 'i').test(view.draft))?.[0] || '';
 const slashOn = () => Boolean(slashCommand());
 // One or two letters for the most logged lifts (Marcus, 29 Nov). "B120" sends as Bench Press 120; "L " at the start of
@@ -373,7 +373,7 @@ const demoFrames = ({ short, name, rest }) => [
   ...[...rest].map((letter, at) => ({ html: `<span class="slashCmd">${esc(name)}</span>${esc(rest.slice(0, at + 1))}`, delay: at + 1 === rest.length ? 3400 : 70 + Math.random() * 60 })),
 ];
 const exampleSize = (example) => typeof example === 'string' ? example.length : demoFrames(example).length;
-const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', shortDemo('b', ' 120 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', 'Deadlift 200 x 3 yesterday', '/note felt heavy today, try a wider grip next time', 'Pull-ups 3x8, dips 3x12', 'Paste notes from any app, even years of them', 'Incline dumbbell 32 kg 3x10 last Friday', 'Walked 40 min', '/help for tips and exports', shortDemo('ohp', ' 60 8'), 'Type / to see every command'];
+const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', shortDemo('b', ' 120 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', 'Deadlift 200 x 3 yesterday', '/note felt heavy today, try a wider grip next time', 'Pull-ups 3x8, dips 3x12', 'Paste notes from any app, even years of them', 'Incline dumbbell 32 kg 3x10 last Friday', 'Walked 40 min', '/search my heaviest deadlift', '/help for tips and exports', shortDemo('ohp', ' 60 8'), 'Type / to see every command'];
 // The hint is a span over the box, so the /word in it can take the same clay look as .slashCmd.
 const hintHtml = (text) => esc(text).replace(/(^|\s)(\/[a-z]*)/i, '$1<span class="slashCmd">$2</span>');
 // After a few logged days people know what the box does, so the typing examples step aside for one quiet line.
