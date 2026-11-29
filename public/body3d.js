@@ -742,6 +742,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   let raf = 0, lastT = 0, lastDraw = 0, dirty = true, onScreen = false, dead = false, lastTap = null;
   // Small timed animations (a muscle building up), stepped in tick() with everything else.
   const NO_GROW = new Array(16).fill(0), anims = [], sm = (u) => u * u * (3 - 2 * u);
+  let dustGo = 0; // the latest scatter or gather; an older one stops moving the bodies
   const run = (ms, step, done) => { anims.push({ t0: null, ms: reduced.matches ? 1 : ms, step, done }); kick(); };
 
   // Where each person stands in the host: one row, feet on one line, the tallest as big as the host allows. A tall host
@@ -1146,6 +1147,16 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
           run(gap, () => {}, () => { people.forEach((p, i) => aimStream(p, i));
             run(inMs, (u) => { for (const p of people) p.appear = Math.max(0.003, u); }, () => { for (const p of people) { p.appear = 1; p.formedAt = performance.now(); } res(); }); }); });
         dirty = true; kick(); }); },
+    // Palms together in hand mode (Marcus, 29 Nov): everyone breaks into dust that streams away off the screen and
+    // stays gone; gather() streams them back. Each call takes over from wherever the last one is, mid-way too.
+    scatter(ms = 1400) { if (dead || !people.length) return; const go = ++dustGo, from = people.map((p) => p.appear ?? 1);
+      for (const [i, p] of people.entries()) { p.dust = true; aimStream(p, i); const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); }
+      run(ms, (u) => { if (go === dustGo) people.forEach((p, i) => { p.appear = (from[i] ?? 1) * (1 - u); }); }, () => { if (go === dustGo) for (const p of people) p.appear = 0; });
+      dirty = true; kick(); },
+    gather(ms = 1700) { if (dead || !people.length) return; const go = ++dustGo, from = people.map((p) => p.appear ?? 1);
+      for (const [i, p] of people.entries()) { p.dust = true; aimStream(p, i); }
+      run(ms, (u) => { if (go === dustGo) people.forEach((p, i) => { p.appear = Math.max(0.003, (from[i] ?? 0) + (1 - (from[i] ?? 0)) * u); }); }, () => { if (go === dustGo) for (const p of people) { p.appear = 1; p.formedAt = performance.now(); } });
+      dirty = true; kick(); },
     appearIn(stagger, ms = 900, first = 0, delay = 0, firstLead = 0, given = null, dust = false) { if (dead) return;
       if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }
       const order = given?.length === people.length ? given : people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));

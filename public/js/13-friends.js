@@ -681,6 +681,7 @@ let hands = null;
 const handsStop = () => {
   if (!hands) return;
   hands.on = false;
+  if (hands.away) body3d?.gather(); /* never left gone when hand mode stops */
   hands.stream?.getTracks().forEach((track) => track.stop());
   hands.landmarker?.close?.();
   hands = null;
@@ -697,6 +698,25 @@ const pinchOf = (points, was) => {
   const gap = Math.hypot(points[4].x - points[8].x, points[4].y - points[8].y) / size;
   return was ? gap < 0.55 : gap < 0.35; // a little give, so a pinch doesn't flicker on and off
 };
+// An open hand: at least three fingertips well out past their knuckles (a fist or a pinch isn't).
+const openHand = (points) => [[8, 5], [12, 9], [16, 13], [20, 17]].filter(([tip, knuckle]) => Math.hypot(points[tip].x - points[0].x, points[tip].y - points[0].y) > 1.5 * Math.hypot(points[knuckle].x - points[0].x, points[knuckle].y - points[0].y)).length >= 3;
+// Palms together, like one clap (Marcus, 29 Nov): both hands open and their palms (the middle knuckles) closer than
+// one hand's length; everyone turns to dust and flies away. Both open hands seen apart again brings them back. The
+// tracker often loses two hands that touch, so two hands near each other that become one or none count as together.
+const handsClap = (lists, time) => {
+  const size = (points) => Math.hypot(points[0].x - points[9].x, points[0].y - points[9].y) || 0.1;
+  const two = lists.length === 2 ? lists : null;
+  const gap = two ? Math.hypot(two[0][9].x - two[1][9].x, two[0][9].y - two[1][9].y) / ((size(two[0]) + size(two[1])) / 2) : Infinity;
+  const open = two && two.every(openHand);
+  if (two) hands.pair = { gap, open, at: time };
+  const together = (open && gap < 1.1) || (lists.length < 2 && hands.pair?.open && hands.pair.gap < 1.6 && time - hands.pair.at < 250);
+  const apart = open && gap > 2.2;
+  if (time - (hands.clapAt || 0) < 900) return Boolean(hands.away);
+  if (!hands.away && together) { hands.away = true; hands.clapAt = time; hands.apartSince = 0; body3d?.scatter(); }
+  else if (hands.away && apart) { hands.apartSince ||= time; if (time - hands.apartSince > 200) { hands.away = false; hands.clapAt = time; body3d?.gather(); } }
+  else if (hands.away) hands.apartSince = 0;
+  return Boolean(hands.away);
+};
 // What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
 // while a hand pinches, and for the first seconds pictures of the moves.
 const PINCH = (x) => `<g transform="translate(${x} 0)"><path d="M10 34c-3-4-4-9-2-13l5-9c1-2 4-2 5 0l2 5 2-9c1-2 4-2 5 0l1 8 2-4c1-2 4-1 4 1l-1 12c0 5-3 9-8 10h-6c-3 0-6-1-9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3.2" fill="var(--clay)"/></g>`;
@@ -710,7 +730,8 @@ const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-
 // The moves as small pictures with their words: the guide over the figures, and the same rows in What's new.
 const HAND_HOW = (swap = true) => `<p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>${swap ? `
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(8)}<g transform="translate(64 0) scale(-1 1)">${HAND_OPEN(8)}</g></svg><span><b>Vanish</b> Palms together, open them to bring back</span></p>${swap ? `
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(14)}<path d="M40 18h20M60 18l-4-3M60 18l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Swap</b> Flick an open hand sideways (Train together)</span></p>` : ''}`;
 const handGuide = () => {
   document.querySelector('.handGuide')?.remove();
@@ -767,13 +788,14 @@ const handsApply = (result) => {
     return { side, pinch: pinchOf(points, was), x: f.x(1 - (points[4].x + points[8].x) / 2, time), y: f.y((points[4].y + points[8].y) / 2, time) }; });
   hands.pinched = Object.fromEntries(now.map((hand) => [hand.side, hand.pinch]));
   handsDraw(lists, now.map((hand) => hand.pinch));
+  if (handsClap(lists, time)) { hands.key = ''; hands.last = []; hands.trail = {}; return; } /* gone as dust: nothing turns or zooms until they're back */
   const grabs = now.filter((hand) => hand.pinch);
   const key = grabs.map((hand) => hand.side).sort().join('+');
   if (hands.key && !key) hands.grabEnd = time;
   // A flick (Marcus, 29 Nov): an open hand swept fast sideways, at least a fifth of the camera's view within a fifth of
   // a second, moves everyone one place round in Train together. Open hands never turn or zoom, a slow open hand does
   // nothing, and it waits after a pinch is let go and after each flick, so it can't fire by accident.
-  if (!grabs.length && view.route === 'together' && (view.squadHandles?.length || 0) > 1 && !aura) {
+  if (!grabs.length && now.length === 1 && view.route === 'together' && (view.squadHandles?.length || 0) > 1 && !aura) {
     hands.trail ||= {};
     for (const hand of now) {
       const trail = (hands.trail[hand.side] ||= []);
