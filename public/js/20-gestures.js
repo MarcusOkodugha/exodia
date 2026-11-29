@@ -224,7 +224,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV
     // before you next leave the app, and loads that same time instead of the time after.
     setInterval(() => {
       if (!document.hidden) registration.update().catch(() => {});
-    }, 60000);
+    }, 20000); // every 20 s while it's on screen: a new version is ready by the time you next switch away
     window.addEventListener('pageshow', () => registration.update().catch(() => {}));
   });
   navigator.serviceWorker.addEventListener('message', (event) => {

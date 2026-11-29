@@ -628,6 +628,20 @@ document.addEventListener('click', (event) => {
     else auraStart();
     return;
   }
+  // Tap the version: fetch the newest one and load it now (Marcus, 29 Nov: handy while building; everyone else still
+  // gets updates quietly while Exodia is out of sight).
+  if (action === 'update-now') {
+    document.querySelectorAll('.drawerVersion, .appVer').forEach((item) => { item.textContent = 'Updating…'; });
+    const go = () => location.reload();
+    navigator.serviceWorker?.getRegistration?.().then(async (registration) => {
+      if (!registration) return go();
+      navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });
+      await registration.update().catch(() => {});
+      if (!registration.installing && !registration.waiting) go(); // already the newest: a fresh load anyway
+      setTimeout(go, 4000);
+    }).catch(go) ?? go();
+    return;
+  }
   if (action === 'hand-guide-close') {
     document.querySelector('.handGuide')?.remove();
     return;

@@ -187,7 +187,7 @@ const drawerContent = () => {
       <label class="searchBox">${ICONS.search}<span class="sr">Search your training</span><input id="search" type="search" placeholder="Search your training" enterkeyhint="search" autocomplete="off" value="${esc(view.search.query)}"></label>
       <div id="drawerList"${view.search.room ? ` style="min-height:${view.search.room}px"` : ''}>${drawerList()}</div>
       <div class="drawerTools"><button class="drawerTool" data-action="undo-change" ${undoSteps.length ? '' : 'disabled'}>Undo</button><button class="drawerTool" data-action="redo-change" ${redoSteps.length ? '' : 'disabled'}>Redo</button></div>
-      <p class="drawerVersion num">${versionText()}</p>`;
+      <button class="drawerVersion num" data-action="update-now" aria-label="Update now">${versionText()}</button>`;
 };
 
 // How to get data out of other apps; used on onboarding and on the "Add your data" page.

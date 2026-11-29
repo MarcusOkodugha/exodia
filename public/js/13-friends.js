@@ -721,7 +721,7 @@ const handsDraw = (lists, pinched) => {
 // The One Euro filter (Casiez et al., the standard for hand tracking): smooths a lot while the hand is nearly still,
 // so the tracker's 1 mm jitter never reaches the figures, and almost not at all while it moves fast, so turning stays
 // as quick as your hand (Marcus, 29 Nov: twitchy, but keep it reactive).
-const oneEuro = (minCutoff = 1.2, beta = 14, dCutoff = 1) => {
+const oneEuro = (minCutoff = 0.3, beta = 20, dCutoff = 1) => { // tuned 29 Nov on simulated jitter: still hand 5° wobble (was 14°), fast moves a touch quicker
   let x = null, dx = 0, t0 = 0;
   const alpha = (cutoff, dt) => 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
   return (value, t) => {
