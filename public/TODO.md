@@ -25,7 +25,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **Phone reader covers few notes.** Of 190 notes sent to the AI before 28 Nov, only 12 (6%) would now read on the phone. Extend parseLocally with the common shapes in the commands table so more notes land instantly.
 -  Ask Marcus if the Train together drag still lags after v527, and in which browser (not tested in Safari).
 - [ ] **Easier logging, rest of 6A (Marcus decided 16 Nov):** + lays out last time's sets as grey placeholders (warm-ups marked W) that only count once ticked; one steady "+ Add set" row under every lift (copies the next set from last time); Undo bar by the…
 - [ ] **Check on Marcus's phone (16 Nov):** level-up now plays by itself on Trends once (v502); Aura switch (v501) with the song once uploaded; window resizing on the Mac app (v499).
@@ -54,6 +53,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Hey Exodia: Settings → Voice switch; while the app is open, "Exodia bench 100 for 5" logs, everything else heard is dropped (v610). Not yet tried on a real iPhone.
+- ✓ Exodia 2.0: tap its name in the box, it opens with "faster and smarter than 1.0", 1.0 not offered (v609)
+- ✓ Phone reader: units in any order, cardio with distance or time, "today", "and" between lifts; 81 of 159 training notes (51%) log on the phone (v608)
 - ✓ Hand mode: palms together turns everyone to dust that flies away, both open hands bring them back; Vanish row in the hand guide (v607)
 - ✓ Dev menu Colours (admin, this device): skin, plain muscle and the five levels with colour wheel, hex and Matte / Titanium / Silver Surfer; live in lists, web, key, 3D body; PRs stay Exodia blue (v606)
 - ✓ Shortcuts in the box: B120 logs Bench Press 120 (a single), "B120 5" a set of 5; B, S, D, DB, H, L, IB, OHP, C, P, CU, R, LP, LE, LC, LG, F, T, HT, RDL + space at the start of a line complete in clay, one Backspace takes it back; checked in core flows (v605)
