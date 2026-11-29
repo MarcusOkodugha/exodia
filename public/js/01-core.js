@@ -54,7 +54,7 @@ const LIBRARY = [
   { name: 'Hip Abduction Machine', piece: 'legs', heavy: false, aliases: ['hip abduction', 'abduction'] },
   { name: 'Reverse Hyperextension', piece: 'legs', heavy: false, aliases: ['reverse hyper', 'reverse hyperextension'] },
   { name: 'Leg Press', piece: 'legs', heavy: false, aliases: ['leg press', 'benpress'] },
-  { name: 'Leg Curl', piece: 'legs', heavy: false, aliases: ['leg curl', 'leg curls'] },
+  { name: 'Leg Curl', piece: 'legs', heavy: false, aliases: ['leg curl', 'leg curls', 'hamstring curl', 'hamstring curls'] },
   { name: 'Leg Extension', piece: 'legs', heavy: false, aliases: ['leg extension', 'leg extensions'] },
   { name: 'Calf Raise', piece: 'legs', heavy: false, aliases: ['calf raise', 'calf raises', 'calves', 'vadpress', 'tåhävningar'] },
   { name: 'Barbell Curl', piece: 'arms', heavy: false, aliases: ['curl', 'curls', 'barbell curl', 'bicep curl', 'biceps curl'] },

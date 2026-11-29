@@ -361,19 +361,58 @@ const holdFrom = (value) => {
   return Math.round(/^m/.test(found[2] || '') ? amount * 60 : amount);
 };
 
+// Cardio words in English and Swedish, each with its name and a usual pace (minutes per km) for a distance with no time.
+const CARDIO_WORDS = [
+  [/^(run|ran|running|jog|jogged|jogging|löpning|sprang|sprungit|joggade)$/, 'Running', 6],
+  [/^(bike|biked|biking|cycling|cycled|cykel|cyklade|cyklat|cykling)$/, 'Cycling', 2.4],
+  [/^(walk|walked|walking|promenad|promenerade|gick)$/, 'Walk', 12],
+  [/^(hike|hiked|hiking|vandring|vandrade)$/, 'Hiking', 15],
+  [/^(swim|swam|swimming|simning|simmade)$/, 'Swimming', 25],
+  [/^(row|rowed|rowing|rodde|rodd)$/, 'Rowing', 5],
+  [/^(cardio|elliptical|crosstrainer|stairs|kondition)$/, '', 0]
+];
+const CARDIO_WORD = '(cardio|run|ran|running|jog|jogged|jogging|bike|biked|biking|cycling|cycled|walk|walked|walking|hike|hiked|hiking|swim|swam|swimming|row|rowed|rowing|elliptical|crosstrainer|stairs|kondition|löpning|sprang|sprungit|joggade|cykel|cyklade|cyklat|cykling|promenad|promenerade|gick|vandring|vandrade|simning|simmade|rodde|rodd)';
+const CARDIO_TIME = '(\\d+(?:[.,]\\d+)?)\\s*(min|mins|minutes?|minuter|h|hours?|hrs?|timmar?|tim)';
+const CARDIO_DIST = '(\\d+(?:[.,]\\d+)?)\\s*(km|k|kilometers?|kilometres?|mil|mi|miles?|m|meters?|metres?|meter)';
+// "ran 5k in 27 minutes", "walked for 40 minutes", "30min walking", "20 minute walk", "swimming 500 meters", "sprang en mil".
+const parseCardio = (text) => {
+  const plain = text.replace(/^(i|we|jag|vi)\s+/, '').replace(/\ben mil\b/g, '1 mil').replace(/\b(for|in|på|i|of|about|ungefär|normal pace|easy|lugnt|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const found = plain.match(new RegExp(`^${CARDIO_WORD} ${CARDIO_DIST}(?: ${CARDIO_TIME})?$`)) || plain.match(new RegExp(`^${CARDIO_WORD} ${CARDIO_TIME}$`))
+    || plain.match(new RegExp(`^${CARDIO_TIME} ${CARDIO_WORD}$`)) || plain.match(new RegExp(`^${CARDIO_DIST}(?: ${CARDIO_TIME})? ${CARDIO_WORD}$`));
+  if (!found) return null;
+  const parts = found.slice(1).filter(Boolean);
+  const word = parts.find((part) => CARDIO_WORDS.some(([test]) => test.test(part)));
+  const [, name, pace] = CARDIO_WORDS.find(([test]) => test.test(word));
+  let minutes = 0, km = 0;
+  for (let at = 0; at < parts.length - 1; at++) {
+    const amount = Number(String(parts[at]).replace(',', '.')), unit = parts[at + 1];
+    if (!Number.isFinite(amount) || !/^\d/.test(parts[at])) continue;
+    if (/^(min|mins|minutes?|minuter)$/.test(unit)) minutes = amount;
+    else if (/^(h|hours?|hrs?|timmar?|tim)$/.test(unit)) minutes = amount * 60;
+    else if (/^(km|k|kilomet)/.test(unit)) km = amount;
+    else if (unit === 'mil') km = amount * 10;
+    else if (/^(mi|miles?)$/.test(unit)) km = amount * 1.609;
+    else if (/^(m|met)/.test(unit)) km = amount / 1000;
+  }
+  // A distance with no time: the usual pace for it (5 km running is about 30 minutes).
+  if (!minutes && km && pace) minutes = km * pace;
+  minutes = Math.round(minutes);
+  return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}) } : null;
+};
+
 const parseChunk = (chunk) => {
   const text = chunk.toLowerCase().replace(/kilos?|kg/g, ' ').replace(/×/g, 'x').trim();
   if (!text) return { empty: true };
-  const cardio = text.match(/^(cardio|run|ran|running|bike|biked|cycling|walk|walked|walking|hike|hiked|hiking|swim|swam|rowing|elliptical|stairs|löpning|cykel|promenad|vandring)\D*(\d+(?:[.,]\d+)?)\s*(min|minutes?|h|hours?|hrs?|timmar?|tim|km|k|mi|miles?|m|meters?)?\b/);
-  if (cardio) {
-    const amount = Number(cardio[2].replace(',', '.'));
-    const unit = cardio[3] || 'min';
-    // Distance is not time: the AI works that out. Hours become minutes.
+  const cardio = parseCardio(chunk.toLowerCase().replace(/[.,!?]+(?=\s|$)/g, ' ').trim());
+  if (cardio) return cardio;
+  const said = text.match(/^(cardio|run|ran|running|bike|biked|cycling|walk|walked|walking|hike|hiked|hiking|swim|swam|rowing|elliptical|stairs|löpning|cykel|promenad|vandring)\D*(\d+(?:[.,]\d+)?)\s*(min|minutes?|h|hours?|hrs?|timmar?|tim|km|k|mi|miles?|m|meters?)?\b/);
+  if (said) {
+    const amount = Number(said[2].replace(',', '.'));
+    const unit = said[3] || 'min';
+    // A distance in any other shape is left to the AI. Hours become minutes.
     if (/^(km|k|mi|miles?|m|meters?)$/.test(unit)) return null;
     const minutes = /^(h|hours?|hrs?|timmar?|tim)$/.test(unit) ? Math.round(amount * 60) : Math.round(amount);
-    // Named in English whatever language it was typed in, so a Swedish note reads the same as an English one.
-    const word = cardio[1].toLowerCase();
-    const name = /^(run|ran|running|löpning)$/.test(word) ? 'Running' : /^(bike|biked|cycling|cykel)$/.test(word) ? 'Cycling' : /^(walk|walked|walking|promenad)$/.test(word) ? 'Walk' : /^(hike|hiked|hiking|vandring)$/.test(word) ? 'Hiking' : /^(swim|swam)$/.test(word) ? 'Swimming' : /^rowing$/.test(word) ? 'Rowing' : '';
+    const [, name] = CARDIO_WORDS.find(([test]) => test.test(said[1])) || [];
     return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}) } : null;
   }
   // Holds: "1min plank", "plank 45s", "3x30s l-sit", "l-sit 3 x 30 sec".
@@ -453,13 +492,47 @@ const parseChunk = (chunk) => {
 const devLines = (text) => text
   .replace(/(\d)\s+(?=(?!(?:for|x|kg|kilos?|reps?|sets?|times|at|with|and|och|s|sec|secs|seconds?|min|mins|minutes?|bw|bodyweight)\b)[a-zåäö])/gi, '$1\n')
   .replace(/(\d+(?:[.,]\d+)?)\s+(\d{1,2})(?=\s*(?:\n|$))/g, '$1x$2');
+// A lift said with its units in any order: "squat 140 kg, four sets, one rep", "130 kilo 10 reps bench press",
+// "shoulder press 70kg 3X10", "overhead press 3 sets 60 for 6", "pull-ups, one set, eleven reps, body weight". Every
+// number needs a unit or a clear place, and one lift name is left over; anything else goes to the AI.
+const TAG_FILLER = /^(i|we|did|just|top|set|sets|rep|reps|of|for|at|with|x|and|a|the|also|add|then|kg|kilos?|on)$/;
+const parseTagged = (chunk) => {
+  let text = spokenAsTyped(chunk.replace(/(\d),(\d)/g, '$1.$2').replace(/×/g, 'x').replace(/_+/g, ' ')).replace(/\b(body ?weight|bw|kroppsvikt)\b/g, ' bw ').replace(/(kg|kilos?)x/g, '$1 x ');
+  const bw = /\bbw\b/.test(text);
+  text = text.replace(/\bbw\b/g, ' ');
+  let kg = null, reps = null, sets = null, clash = false;
+  const put = (key, value) => { const now = { kg, reps, sets }[key]; if (now !== null && now !== value) clash = true; if (key === 'kg') kg = value; else if (key === 'reps') reps = value; else sets = value; };
+  const take = (pattern, use) => { text = text.replace(pattern, (...found) => { use(found); return ' '; }); };
+  take(/(\d+(?:\.\d+)?)\s*(?:kg|kgs|kilos?|kilograms?|kilogram)(?![\p{L}])/gu, (f) => put('kg', f[1]));
+  take(/(\d+)\s*sets?\s*(?:of|x)\s*(\d+)(?:\s*reps?)?(?![\d.])/g, (f) => { put('sets', f[1]); put('reps', f[2]); });
+  take(/(\d+(?:\.\d+)?)\s*x\s*(\d+)(?:\s*reps?)?(?![\d.])/g, (f) => { const first = Number(f[1]); if (kg === null && first > 20) { put('kg', f[1]); put('reps', f[2]); } else if (kg !== null && first <= 10 && Number.isInteger(first)) { put('sets', f[1]); put('reps', f[2]); } else clash = true; });
+  take(/x?\s*(\d+)\s*(?:reps?|repetitions|rep)\b/g, (f) => put('reps', f[1]));
+  take(/(\d+)\s*(?:sets?)\b/g, (f) => put('sets', f[1]));
+  take(/(\d+)\s*x(?![\p{L}\d])/gu, (f) => put('sets', f[1]));
+  if (reps === null) take(/\bfor\s+(\d+)(?![\d.])/g, (f) => put('reps', f[1]));
+  if (clash || (kg === null && reps === null && sets === null && !bw)) return null;
+  const words = text.split(/\s+/).filter(Boolean);
+  const loose = words.filter((word) => /^\d+(?:\.\d+)?$/.test(word));
+  const nameWords = words.filter((word) => !/^\d+(?:\.\d+)?$/.test(word) && !TAG_FILLER.test(word));
+  if (nameWords.some((word) => /\d/.test(word)) || loose.length > 1) return null;
+  const name = findExerciseName(nameWords.join(' '));
+  if (!name) return null;
+  const bodyLift = shownBodyweight(name);
+  if (loose.length) { if (kg === null && !bw && !bodyLift) kg = loose[0]; else if (reps === null) reps = loose[0]; else return null; }
+  if (bw && (!bodyLift || (kg !== null && Number(kg) > 0))) return null;
+  if (kg === null) { if (!bodyLift) return null; kg = '0'; }
+  const count = Number(sets || 1);
+  if (reps === null || !(Number(reps) >= 1 && Number(reps) <= 50 && Number.isInteger(Number(reps))) || !(count >= 1 && count <= 10 && Number.isInteger(count)) || !(Number(kg) >= 0 && Number(kg) <= 500)) return null;
+  return { name, sets: Array.from({ length: count }, () => ({ kg: String(kg), reps: String(reps) })) };
+};
 let apiCheck = null;
 const apiReachable = () => (apiCheck ||= fetch('/api/features').then((response) => response.ok && /json/.test(response.headers.get('content-type') || '')).catch(() => false));
 const parseLocally = (text) => {
-  const chunks = text.split(/\n|;|\.\s|\bthen\b|\bsen\b/i).map((chunk) => chunk.trim()).filter(Boolean);
+  // "and" / "och" before a word starts the next thing ("bench 100 kg 3x5 and 20 min cardio"); "8, 8 and 6" stays one.
+  const chunks = text.split(/\n|;|\.\s|\bthen\b|\bsen\b|\b(?:and|och)\b(?=\s+(?:[a-zåäö]|\d+\s*(?:min|minutes?|h|hours?|km|k)\b))/i).map((chunk) => (chunk || '').trim()).filter(Boolean);
   const result = { exercises: [], cardioMinutes: 0 };
   for (const chunk of chunks) {
-    const parsed = parseChunk(chunk);
+    const parsed = parseChunk(chunk) || parseTagged(chunk);
     if (!parsed) return null;
     if (parsed.empty) continue;
     if (parsed.cardio) {

@@ -198,7 +198,9 @@ const send = async () => {
     render();
     return;
   }
-  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(text) && !EDIT_WORDS.test(text) && !/rpe|@/i.test(text) ? parseLocally(text) || parseLocally(devLines(text)) || parseLocally(spokenAsTyped(text)) || parseLocally(devLines(spokenAsTyped(text))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
+  // "today" changes nothing when the note lands on today anyway.
+  const dayless = date === todayIso() ? text.replace(/\b(today|idag)\b/gi, ' ').trim() : text;
+  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(dayless) && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) ? parseLocally(dayless) || parseLocally(devLines(dayless)) || parseLocally(spokenAsTyped(dayless)) || parseLocally(devLines(spokenAsTyped(dayless))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
   // On the Mac without the server: simple lines still log on the computer; anything else says so instead of waiting.
   if (!local && LOCAL_DEV && !(await apiReachable())) {
     local = voice ? null : parseLocally(devLines(text));
@@ -372,10 +374,10 @@ const send = async () => {
 
 // Whisper writes what was said as a sentence ("Bench 120 for one."): without the full stops, commas and number words it
 // reads like a typed note, so the phone can log it on its own.
-const SPOKEN_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, två: 2, tre: 3, fyra: 4, fem: 5, sju: 7, åtta: 8, nio: 9, tio: 10, tolv: 12 };
+const SPOKEN_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90, två: 2, tre: 3, fyra: 4, fem: 5, sju: 7, åtta: 8, nio: 9, tio: 10, tolv: 12, femton: 15, tjugo: 20, trettio: 30, fyrtio: 40, femtio: 50, sextio: 60, nittio: 90 };
 const spokenAsTyped = (said) => String(said || '').toLowerCase()
   .replace(/[.,!?;:]+(?=\s|$)/g, ' ')
-  .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|tolv)\b|(?<![\p{L}])(två|tre|fyra|fem|sju|åtta|nio|tio)(?![\p{L}])/gu, (word) => String(SPOKEN_NUMBERS[word]))
+  .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|tolv)\b|(?<![\p{L}])(två|tre|fyra|fem|sju|åtta|nio|tio|femton|tjugo|trettio|fyrtio|femtio|sextio|nittio)(?![\p{L}])/gu, (word) => String(SPOKEN_NUMBERS[word]))
   .replace(/\b(times|gånger)\b/g, 'x')
   .replace(/\s+/g, ' ').trim();
 

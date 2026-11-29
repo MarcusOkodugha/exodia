@@ -4,7 +4,7 @@
 // the pill once more for everyone (exodia.highlightsSeen holds the ids seen on this device).
 const HIGHLIGHTS = [
   ['hands', 'Steer with your hands', 'Jarvis style, through the camera: pinch in the air to turn and zoom the figures on Trends and in Train together.'],
-  ['instant', 'Logging 1,000× faster', '"bench 100x5", "squat 140 5", "plank 1 min" land in 0.01 s on your phone, where the AI took about 10 s.'],
+  ['instant', 'Logging 1,000× faster', '"bench 100x5", "squat 140 kg, 4 sets, 1 rep", "ran 5k in 27 minutes" land in 0.01 s on your phone, where the AI took about 10 s. That is about half of all notes logged so far.'],
   ['paste', 'Paste a whole sheet', 'Reps left out count as a single, lifts with no date land as your best lifts, and your height and age are kept.'],
   ['seethrough', 'See-through muscles', 'A muscle you haven’t trained yet is see-through: tap it to see which lift rates it.']
 ];
