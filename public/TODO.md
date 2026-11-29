@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Sealed versions: the service worker no longer refreshes its cache file by file in the background (a deploy could mix new and old files in one open); install fetches every file with cache: reload; body3d.js in the shell. Tested with a simulated deploy (v628)
 - ✓ Exodia 2.0 box animates only on the opening tap; measured copy: 81/159 notes (50.9%) on the phone at ~0.007 ms, AI median 9.4 s over 6 live dry notes (v627)
 - ✓ Hand/tilt tools on every single figure (Home right panel, friend page) like Trends, hand mode keeps running there; Colours reachable from Admin (button + Developer list) (v626)
 - ✓ Sidebar roomier: 44 px rows, friends 4.5 rows from 900 px high, Recent sessions takes the rest (v625)

@@ -1,4 +1,7 @@
 {
+  "628": [
+    "Updates arrive whole: a version only ever runs its own files, so an update can no longer mix new and old parts of the app"
+  ],
   "627": [
     "Exodia 2.0: the box opens once and stays still (it kept reopening whenever the page updated), with the real numbers: 50.9% of notes log on your phone in under a millisecond, down from 9.4 s with the AI"
   ],

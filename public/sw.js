@@ -1,10 +1,11 @@
-const CACHE = 'exodia-v627';
-const BUILT = '2026-11-30T00:37'; // when this version shipped (Stockholm time): bump with CACHE
+const CACHE = 'exodia-v628';
+const BUILT = '2026-11-30T00:52'; // when this version shipped (Stockholm time): bump with CACHE
 const PIECES = ['palm', 'thumb-left', 'index', 'middle', 'ring', 'thumb-right'].flatMap((name) => [`/fist/${name}-line.png`, `/fist/${name}-fill.png`]);
-const SHELL = ['/', '/theme.css', '/styles.css', '/js/01-core.js', '/js/02-history.js', '/js/03-days.js', '/js/04-exodia-card.js', '/js/05-recovery.js', '/js/06-body.js', '/js/07-admin.js', '/js/08-settings.js', '/js/09-strength.js', '/js/10-ask.js', '/js/11-dock.js', '/js/12-shell.js', '/js/13-friends.js', '/js/14-render.js', '/js/15-logging.js', '/js/16-import.js', '/js/17-send.js', '/js/18-actions.js', '/js/19-inputs.js', '/js/20-gestures.js', '/manifest.webmanifest', '/changes.json', '/favicon-64.png', '/logo.png', '/logo-blue.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/hamsa-512.png', '/hamsa-512-blue.png', '/hamsa-mask.png', '/hamsa-mask-back.png', ...PIECES];
+const SHELL = ['/', '/theme.css', '/styles.css', '/js/01-core.js', '/js/02-history.js', '/js/03-days.js', '/js/04-exodia-card.js', '/js/05-recovery.js', '/js/06-body.js', '/js/07-admin.js', '/js/08-settings.js', '/js/09-strength.js', '/js/10-ask.js', '/js/11-dock.js', '/js/12-shell.js', '/js/13-friends.js', '/js/14-render.js', '/js/15-logging.js', '/js/16-import.js', '/js/17-send.js', '/js/18-actions.js', '/js/19-inputs.js', '/js/20-gestures.js', '/manifest.webmanifest', '/changes.json', '/body3d.js', '/favicon-64.png', '/logo.png', '/logo-blue.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/hamsa-512.png', '/hamsa-512-blue.png', '/hamsa-mask.png', '/hamsa-mask-back.png', ...PIECES];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Every file straight from the server (never the browser's own cache), so a version is one complete, matching set.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 // The 3D body's big files (the 2 MB model and three.js, pinned to one version) keep their own cache that a new
@@ -32,17 +33,17 @@ self.addEventListener('fetch', (event) => {
   }
   if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/lab/') || url.pathname === '/TODO.md') return;
   const key = event.request.mode === 'navigate' ? '/' : event.request;
+  // Each version is sealed (Marcus, 30 Nov: "is the way we update breaking the app?"): a version only ever serves the
+  // files it installed with. It used to refresh its copy from the server in the background, file by file, so after a
+  // deploy one open could mix new and old files of the same app (a new 11-dock.js with an old 06-body.js). A new
+  // version now arrives only as a whole: the new worker installs every file at once and takes over.
   event.respondWith(caches.open(CACHE).then(async (cache) => {
     const cached = await cache.match(key, { ignoreSearch: event.request.mode === 'navigate' });
-    const fresh = fetch(event.request).then((response) => {
+    if (cached) return cached;
+    return fetch(event.request).then((response) => {
       if (response.ok && event.request.mode !== 'navigate') cache.put(event.request, response.clone());
       return response;
-    });
-    if (cached) {
-      event.waitUntil(fresh.catch(() => {}));
-      return cached;
-    }
-    return fresh.catch(() => cache.match('/'));
+    }).catch(() => cache.match('/'));
   }));
 });
 
