@@ -255,7 +255,7 @@ const body3dPerson = (id, name, cm, colours, labels = null, extra = {}) => {
   // Your own Strength figure keeps a muscle in its old colour and size until its level-up has been played.
   const held = id === 'me' && colours === strengthColour && typeof memoSaved !== 'symbol' ? Object.fromEntries([...levelUps(), ...(levelUpPlaying ? [levelUpPlaying] : [])].map((one) => [one.key, one.from + 0.5])) : {};
   // The head mark is about strength, so it shows only on the Strength figure, never on Recovery or Train together.
-  return { ...extra, ...(id === 'me' && colours === strengthColour ? { head: headMark(levels), headMark: 'crest' } : {}), id, name, heightCm: Number(cm) || null, kg: Number(state.body?.kg) || null, sex: state.body?.sex || null, muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: colours(key, held[key] || levels[key]) || null, level: held[key] || levels[key] || null, label: labels ? labels(key, title, levels[key]) : title }])) };
+  return { ...(extra.picks ? {} : { pickHas: true }), ...extra, ...(id === 'me' && colours === strengthColour ? { head: headMark(levels), headMark: 'crest' } : {}), id, name, heightCm: Number(cm) || null, kg: Number(state.body?.kg) || null, sex: state.body?.sex || null, muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: colours(key, held[key] || levels[key]) || null, level: held[key] || levels[key] || null, label: labels ? labels(key, title, levels[key]) : title }])) };
 };
 // The line under an opened figure: "Traps · Elite 5.4" in Strength, "Quads · 2 days ago" in Recovery.
 const strengthLabel = (key, title, level) => (level ? `${title} · ${tierOf(level)?.[1] || ''} ${levelNumber(level)}` : title);
@@ -378,10 +378,13 @@ const placeBody3d = () => {
   }
   // The mode only when it changes: re-applied on every redraw it turned a figure you had turned (picking a muscle
   // on the back) back to the front.
-  const modeSig = JSON.stringify(want.mode || {});
+  // Every figure is the see-through view by default: a muscle with a colour stands solid, one never trained stays
+  // see-through instead of plain white (Marcus, 29 Nov), still turning.
+  const mode = want.mode || { pick: true, spin: true };
+  const modeSig = JSON.stringify(mode);
   if (modeSig !== body3dModeSig) {
     body3dModeSig = modeSig;
-    body3d.setMode(want.mode || {});
+    body3d.setMode(mode);
   }
   body3d.setSelected(want.selected);
   // A level-up waiting: it plays by itself on your Strength figure, once.

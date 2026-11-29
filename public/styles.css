@@ -2330,6 +2330,8 @@ body:has(.desk) .verCorner { display: none; }
    are clay words beside the text, with no divider (28 Nov). */
 @media (min-width: 1024px) { .toast, .buildBanner { max-width: 608px; } }
 .toast .toastEdit { border-left: 0; padding: 0 14px 0 4px; color: var(--clayText); }
+/* See it, Log it, Undo: on the title's line, never floating between two lines (Marcus, 29 Nov). */
+.toast .toastEdit { align-self: flex-start; padding-top: 10px; padding-bottom: 10px; font-size: 15px; line-height: 20px; }
 /* Aura: beside the orange headline, each muscle's name while it's painted on (same orange, a space apart). */
 .auraName { margin-left: 0.3em; color: var(--clayText); opacity: 0; transition: opacity 0.5s ease; }
 .auraName.on { opacity: 1; }
