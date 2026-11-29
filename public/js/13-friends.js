@@ -565,11 +565,14 @@ const auraGlow = (on) => {
 // The drop's particle field (Marcus, 29 Nov): fine orange specks across the whole squad, rising and swirling a little,
 // each twinkling, behind the figures; it fades in on the drop and out after a few seconds. A canvas of its own in the
 // squad, put back if the page redraws, so a redraw never cuts it.
-const auraField = (ms = 5500) => {
-  const dpr = Math.min(2, devicePixelRatio || 1), clay = getComputedStyle(document.documentElement).getPropertyValue('--clay').trim() || '#C96442';
+const auraField = (ms = 6500) => {
+  // A storm of the same fine dust the bodies form from (Marcus, 29 Nov): ~1800 specks, mostly ink with some orange,
+  // pouring up from the bottom with a swirl, fast at first and calming as it fades. Plain rectangles: cheap to draw.
+  const dpr = Math.min(2, devicePixelRatio || 1), style = getComputedStyle(document.documentElement);
+  const ink = style.getPropertyValue('--text').trim() || '#1F1E1D', clay = style.getPropertyValue('--clay').trim() || '#C96442';
   const canvas = document.createElement('canvas'); canvas.className = 'auraField'; canvas.setAttribute('aria-hidden', 'true');
   const g = canvas.getContext('2d'); let w = 0, h = 0, last = 0;
-  const dots = Array.from({ length: 520 }, () => ({ x: Math.random(), y: Math.random(), r: 0.3 + Math.random() * 0.55, /* fine specks, no big dots */ v: 0.02 + Math.random() * 0.06, s: Math.random() * 6.28, k: 1 + Math.random() * 2.5, d: (Math.random() - 0.5) * 0.02 }));
+  const dots = Array.from({ length: 1800 }, () => ({ x: Math.random(), y: 0.4 + Math.random() * 0.9, s: 0.5 + Math.random() * 1.1, v: 0.18 + Math.random() * 0.5, p: Math.random() * 6.283, o: Math.random() < 0.14 }));
   const t0 = performance.now();
   const frame = (now) => {
     const t = now - t0, squad = document.querySelector('.tgSquad');
@@ -578,13 +581,19 @@ const auraField = (ms = 5500) => {
     const box = canvas.getBoundingClientRect();
     if (Math.round(box.width) !== w || Math.round(box.height) !== h) { w = Math.round(box.width); h = Math.round(box.height); canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
-    const fade = Math.min(1, t / 500) * Math.min(1, (ms - t) / 1500);
-    g.clearRect(0, 0, w, h); g.fillStyle = clay;
-    for (const p of dots) {
-      p.y -= p.v * dt; p.x += (p.d + Math.sin(t / 900 + p.s) * 0.01) * dt; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
-      const edge = Math.min(1, p.x * 6, (1 - p.x) * 6, p.y * 5, (1 - p.y) * 5);
-      g.globalAlpha = fade * edge * (0.35 + 0.65 * Math.abs(Math.sin(t / 1000 * p.k + p.s)));
-      g.beginPath(); g.arc(p.x * w, p.y * h, p.r, 0, 6.283); g.fill();
+    const energy = 1.6 * Math.exp(-t / 2200) + 0.35, fade = Math.min(1, t / 350) * Math.min(1, (ms - t) / 1800);
+    g.clearRect(0, 0, w, h);
+    for (const colour of [ink, clay]) {
+      g.fillStyle = colour;
+      for (const d of dots) {
+        if (d.o !== (colour === clay)) continue;
+        if (colour === ink) { d.y -= d.v * energy * dt; d.x += Math.sin(d.y * 9 + d.p + t / 700) * 0.06 * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
+        else { d.y -= d.v * energy * 1.2 * dt; d.x += Math.sin(d.y * 7 + d.p + t / 600) * 0.07 * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
+        const edge = Math.min(1, d.x * 8, (1 - d.x) * 8, d.y * 6, (1 - d.y) * 6);
+        if (edge <= 0) continue;
+        g.globalAlpha = fade * edge * (colour === clay ? 0.75 : 0.45);
+        g.fillRect(d.x * w, d.y * h, d.s, d.s * (1 + energy * 1.4)); // a little streak while it rushes up
+      }
     }
     requestAnimationFrame(frame);
   };
@@ -637,6 +646,7 @@ const handsStop = () => {
   hands.stream?.getTracks().forEach((track) => track.stop());
   hands.landmarker?.close?.();
   hands = null;
+  handsPanel(false);
   body3d?.letGo();
 };
 // Pinch to grab (Marcus, 29 Nov: going from one hand to two zoomed and turned by itself). Open hands do nothing, so
@@ -648,11 +658,30 @@ const pinchOf = (points, was) => {
   const gap = Math.hypot(points[4].x - points[8].x, points[4].y - points[8].y) / size;
   return was ? gap < 0.55 : gap < 0.35; // a little give, so a pinch doesn't flicker on and off
 };
+// What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
+// while a hand pinches, and for the first seconds two pictures of the moves: one hand pinched sliding sideways turns,
+// two hands pinched pulling apart zooms.
+const PINCH = (x) => `<g transform="translate(${x} 0)"><path d="M10 34c-3-4-4-9-2-13l5-9c1-2 4-2 5 0l2 5 2-9c1-2 4-2 5 0l1 8 2-4c1-2 4-1 4 1l-1 12c0 5-3 9-8 10h-6c-3 0-6-1-9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3.2" fill="var(--clay)"/></g>`;
+const handsPanel = (on) => {
+  document.querySelector('.handView')?.remove(); document.querySelector('.handGuide')?.remove();
+  if (!on) return;
+  document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="160" height="120" aria-hidden="true"></canvas><div class="handGuide" aria-hidden="true">
+    <svg viewBox="0 0 120 44" class="hg1">${PINCH(38)}<path d="M8 22h22M8 22l5-4M8 22l5 4M112 22H90M112 22l-5-4M112 22l-5 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <svg viewBox="0 0 120 44" class="hg2">${PINCH(6)}${PINCH(72)}<path d="M50 22h20M50 22l4-4M50 22l4 4M70 22l-4-4M70 22l-4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>`);
+  setTimeout(() => document.querySelector('.handGuide')?.classList.add('out'), 6500);
+};
+const handsDraw = (lists, pinched) => {
+  const view = document.querySelector('.handView'); if (!view) return;
+  const g = view.getContext('2d'); g.clearRect(0, 0, 160, 120);
+  lists.forEach((points, index) => { g.fillStyle = pinched[index] ? themeColour('--clay') : themeColour('--text2');
+    for (const point of points) { g.beginPath(); g.arc((1 - point.x) * 160, point.y * 120, 2.2, 0, 6.283); g.fill(); } });
+};
 const handsApply = (result) => {
   const lists = result?.landmarks || [], sides = (result?.handedness || result?.handednesses || []).map((h) => h?.[0]?.categoryName || '');
   const now = lists.map((points, index) => { const side = sides[index] || String(index), was = hands.pinched?.[side];
     return { side, pinch: pinchOf(points, was), x: 1 - (points[4].x + points[8].x) / 2, y: (points[4].y + points[8].y) / 2 }; });
   hands.pinched = Object.fromEntries(now.map((hand) => [hand.side, hand.pinch]));
+  handsDraw(lists, now.map((hand) => hand.pinch));
   const grabs = now.filter((hand) => hand.pinch);
   const key = grabs.map((hand) => hand.side).sort().join('+');
   if (key !== hands.key) { hands.key = key; hands.last = grabs; return; } // a new grab starts from here: nothing moves this frame
@@ -671,6 +700,10 @@ const handsStart = async () => {
   if (hands) return;
   hands = { on: true, key: '', last: [], pinched: {} };
   const mine = hands;
+  // The tracker loads while the camera question is still open (it was one after the other: slow on the phone).
+  const loading = import(`${MP}/vision_bundle.mjs`).then(async (vision) => vision.HandLandmarker.createFromOptions(await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`), { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 }));
+  loading.catch(() => {});
+  handsPanel(true);
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
     if (hands !== mine) { stream.getTracks().forEach((track) => track.stop()); return; }
@@ -678,9 +711,8 @@ const handsStart = async () => {
     Object.assign(video, { muted: true, playsInline: true, srcObject: stream });
     video.setAttribute('playsinline', '');
     await video.play();
-    const vision = await import(`${MP}/vision_bundle.mjs`);
-    const files = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
-    const landmarker = await vision.HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 });
+    const landmarker = await loading;
+    document.querySelector('.handView')?.classList.add('live');
     if (hands !== mine) { landmarker.close(); stream.getTracks().forEach((track) => track.stop()); return; }
     Object.assign(hands, { stream, video, landmarker });
     const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
@@ -965,7 +997,7 @@ const renderTogether = () => {
   // next level takes (the same explanation as on Trends).
   const pickKey = view.squadFull && view.musclePick && MUSCLES.some(([key]) => key === view.musclePick) ? view.musclePick : null;
   const why = (entry) => (entry.me ? muscleWhy(pickKey) : entry.person && friendByHandle(entry.handle)?.shares?.strength ? asPerson(entry.person, () => muscleWhy(pickKey)) : '');
-  const infoPanel = pickKey ? `<aside class="tgInfo" aria-label="${esc(MUSCLES.find(([key]) => key === pickKey)[1])}"><p class="tgInfoTitle">${esc(MUSCLES.find(([key]) => key === pickKey)[1])}</p>${people.map((entry) => `<div class="tgInfoWho"><p class="tgInfoName">${esc(entry.me ? 'You' : entry.name)}</p>${why(entry) || '<p class="b3iNext">Strength not shared.</p>'}</div>`).join('')}</aside>` : '';
+  const infoPanel = pickKey ? `<aside class="tgInfo" style="--since:-${Math.min(2000, Date.now() - (view.pickAt || 0))}ms" aria-label="${esc(MUSCLES.find(([key]) => key === pickKey)[1])}"><p class="tgInfoTitle">${esc(MUSCLES.find(([key]) => key === pickKey)[1])}</p>${people.map((entry) => `<div class="tgInfoWho"><p class="tgInfoName">${esc(entry.me ? 'You' : entry.name)}</p>${why(entry) || '<p class="b3iNext">Strength not shared.</p>'}</div>`).join('')}</aside>` : '';
   const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${fullBtn}${auraMute}${infoPanel}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
@@ -984,7 +1016,7 @@ const renderTogether = () => {
     <div class="titleRow"><h1 class="title">Train together</h1></div>
     ${row}
     ${friends.length ? '' : '<p class="tgWhy">Add a friend to train together. Their recovery shows next to yours.</p>'}
-    <div class="tgStage${view.squadFull && squad3d ? ' full' : ''}" data-stage>${head}${bodies}</div>
+    <div class="tgStage${view.squadFull && squad3d ? ' full' : ''}" data-stage style="--since:-${Math.min(2000, Date.now() - (view.squadFullAt || 0))}ms">${head}${bodies}</div>
     ${what}
     ${planLine}
     ${plan ? planExtras(plan) : ''}
