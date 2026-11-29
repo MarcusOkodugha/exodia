@@ -2498,6 +2498,18 @@ html.b3dZoomed .tgNames, html.b3dZoomed .body3dOver.in .body3dWho { opacity: 0.1
 .handInfo { position: absolute; z-index: 2; display: none; left: calc(clamp(48px, 5vw, 96px) - 8px); bottom: -4px; width: 32px; height: 32px; color: var(--text2); opacity: 0.55; }
 .handView.live + .handInfo { display: flex; }
 /* Full screen figure: the dots sit in its bottom-left corner, over the figure's own area (Marcus, 29 Nov). */
+/* Train together: the dots and their (i) at the very bottom left, on the Recovery / Workout / Aura line; the choices
+   make room beside them while the camera is on (Marcus, 29 Nov). */
+.tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-left: calc(clamp(48px, 5vw, 96px) + 28px); }
+.tgRadios > .handView { left: -6px; top: 50%; bottom: auto; transform: translateY(-50%); }
+.tgRadios > .handInfo { left: calc(clamp(48px, 5vw, 96px) - 8px); top: 50%; bottom: auto; transform: translateY(-50%); }
+.tgTools .tgFullBtn { position: static; width: 36px; height: 36px; }
+/* Computer, full screen: the choices stay centred and the dots go to the screen's own bottom-left corner, same line. */
+@media (min-width: 1024px) {
+  .tgStage.full .tgRadios.hasHands, .tgStage.full .tgRadios:has(.handView.live) { padding-left: 0; }
+  .tgStage.full .tgRadios > .handView { left: calc((min(520px, 100vw) - 100vw) / 2 + 24px); }
+  .tgStage.full .tgRadios > .handInfo { left: calc((min(520px, 100vw) - 100vw) / 2 + 30px + clamp(48px, 5vw, 96px)); }
+}
 .body3dOver > .handView { left: max(10px, env(safe-area-inset-left, 0px)); bottom: 12px; z-index: 3; }
 .body3dOver > .handInfo { left: calc(max(10px, env(safe-area-inset-left, 0px)) + clamp(48px, 5vw, 96px)); bottom: 8px; z-index: 3; }
 body:has(.desk) .handGuide { left: 380px; } /* in the main column, not over the sidebar */
@@ -2522,7 +2534,3 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 
 /* Train together: the hand lines sit at the right end of the headline row, which is empty while Aura plays. */
 .tgHead { position: relative; }
-.tgHead > .handView { left: auto; right: 0; bottom: -10px; width: 64px; height: 48px; }
-.tgStage.full > .tgHead > .handView { right: -8px; }
-.tgHead > .handInfo { left: auto; right: 64px; bottom: -14px; }
-.tgStage.full > .tgHead > .handInfo { right: 56px; }

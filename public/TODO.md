@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Train together: hand dots and i bottom left on the Recovery / Workout / Aura line (computer full screen: screen corner), nothing top right; full screen button beside the hand on all three figure pages (v617)
 - ✓ Update button keeps page, scroll and open menu; friends list 4.5 rows with top and bottom fade; hand dots in full screen with their i beside them, guide opens above the hands; real Stockholm BUILT time (v616)
 - ✓ Menu scrolls past the friends list to search, recent sessions and version again (phone); sidebar scrolls on short computer screens (v615)
 - ✓ Hand dots: dots only, right clay, left Elite blue, size follows the screen (48 px phone up to 96 px on a TV), never over the figure (v614)
