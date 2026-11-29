@@ -2359,7 +2359,7 @@ body:has(.desk) .verCorner { display: none; }
 
 /* Aura: the muscle's name needs the headline's line, so the link to the next workout steps aside while Aura plays
    (a long "Pull day on Tuesday" plus the link cut the name off). */
-.tgHead:has(.auraName) > :not(.tgDay) { display: none; }
+.tgHead:has(.auraName) > :not(.tgDay):not(.handView), .tgHead:has(.handView.live) > :not(.tgDay):not(.handView) { display: none; }
 .tgHead:has(.auraName) .tgDay { overflow: visible; }
 
 /* The drop's particle field (13-friends auraField): over the whole squad, behind the figures. */
@@ -2398,9 +2398,9 @@ body:has(.desk) .verCorner { display: none; }
 
 /* Exodia mode: the round view of what the camera sees of your hands (bottom left, above the box), and the two
    pictures of the moves for the first seconds. */
-.handView { position: fixed; z-index: 45; display: none; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(var(--dock-h, 140px) + 8px); width: 120px; height: 90px; opacity: 0.55; transition: opacity 0.4s ease; pointer-events: none; } /* no box: just the hand's lines */
+.handView { position: absolute; z-index: 2; display: none; left: 0; bottom: 0; width: 96px; height: 72px; opacity: 0.55; transition: opacity 0.4s ease; pointer-events: none; } /* no box: the hand's lines, bottom left of the figures' area */
 .handView.live { display: block; opacity: 1; } /* only once the camera is tracking: never an empty box */
-.desk ~ .handView, body:has(.desk) .handView { left: 288px; } body:has(.desk) .handGuide { left: 380px; } /* in the main column, not over the sidebar */
+body:has(.desk) .handGuide { left: 380px; } /* in the main column, not over the sidebar */
 .handGuide { position: fixed; z-index: 45; left: calc(max(16px, env(safe-area-inset-left, 0px)) + 92px); bottom: calc(var(--dock-h, 140px) + 12px); max-width: min(300px, calc(100vw - 124px)); display: grid; gap: 6px; padding: 10px 36px 10px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--text); font-size: 13px; line-height: 17px; }
 .handGuide p { display: flex; align-items: center; gap: 10px; margin: 0; }
 .handGuide svg { flex: none; width: 44px; height: 30px; }
@@ -2419,3 +2419,8 @@ body:has(.desk) .verCorner { display: none; }
 /* The version is a button (tap: update now) that looks like the quiet grey line it was. */
 button.drawerVersion, button.appVer { background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }
 button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line-height: 16px; color: var(--text2); }
+
+/* Train together: the hand lines sit at the right end of the headline row, which is empty while Aura plays. */
+.tgHead { position: relative; }
+.tgHead > .handView { left: auto; right: 0; bottom: -10px; width: 64px; height: 48px; }
+.tgStage.full > .tgHead > .handView { right: -8px; }

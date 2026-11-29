@@ -715,8 +715,12 @@ const handsPanel = (on) => {
 // Your hands as the camera sees them: the bones as thin lines and the joints as small dots, floating with no box
 // (Marcus, 29 Nov), soft grey, orange while that hand pinches.
 const HAND_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+// It lives in the bottom-left corner of the figures' own area (the Aura squad, full screen or the Trends figure), out
+// of everyone's way (Marcus, 29 Nov), and follows that area when the page draws again.
+const handsHome = () => document.querySelector('.tgHead') || document.querySelector('.body3dSlot.one'); // Train together: the free right end of the headline row; Trends: beside the figure
 const handsDraw = (lists, pinched) => {
   const view = document.querySelector('.handView'); if (!view) return;
+  const home = handsHome(); if (home && view.parentNode !== home) home.appendChild(view);
   const g = view.getContext('2d'), W = view.width, H = view.height; g.clearRect(0, 0, W, H);
   lists.forEach((points, index) => {
     const colour = pinched[index] ? themeColour('--clay') : themeColour('--text2'), at = (point) => [(1 - point.x) * W, point.y * H];
@@ -808,8 +812,10 @@ const tiltStart = () => {
     const now = performance.now();
     if (!mine.base) mine.base = { g: event.gamma, b: event.beta, a: body3d?.angleNow() ?? 0 };
     const side = mine.fx(event.gamma - mine.base.g, now), front = mine.fy(event.beta - mine.base.b, now);
-    body3d?.steer(mine.base.a + (side * Math.PI) / 45); // 45° to the side: half a turn
-    body3d?.tilt((front * Math.PI) / 120); // 30° forward: seen a quarter from above
+    // Like filming someone standing in front of you: the phone turned 20° shows them turned 20° (it spun 4× too fast),
+    // and tipping the top of the phone towards you looks down from above, away looks up from below (it was the wrong way).
+    body3d?.steer(mine.base.a + (side * Math.PI) / 180);
+    body3d?.tilt((-front * Math.PI) / 180);
   };
   const listen = () => window.addEventListener('deviceorientation', mine.on);
   // iPhone asks first, and only from the tap itself.
