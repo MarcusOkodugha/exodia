@@ -261,7 +261,7 @@ const adminDockLine = () => {
   if (run && Date.now() - (run.doneAt || run.at) < 10 * 60000) return runStatus(run);
   return 'Exodia builds whatever you write or say here';
 };
-const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">
+const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anatomyPill()}
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
   ${view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm import"><p>${esc(importConfirmText())}</p>${view.importConfirm.unclear ? `<p class="confirmNote">${esc(view.importConfirm.unclear)}</p>` : ''}<div class="confirmRow"><button class="textBtn" data-action="import-no">Cancel</button><button class="confirmYes" data-action="import-yes">Add it</button></div></div>` : ''}

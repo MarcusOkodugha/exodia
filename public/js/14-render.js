@@ -43,23 +43,20 @@ const showDoneOnce = () => {
   sendUse();
 };
 // Your anatomy is ready (Marcus, 29 Nov): the first time what someone added rates their muscles (bodyweight, sex and
-// a lift), one banner names their strongest muscle and its level and takes them to Trends. Once on this device, and
-// never for people who have seen their levels already. It waits while another banner is up.
+// a lift), a clay pill above the box (the same one as Back to Marcus, arrow the other way) takes them to Trends. It
+// stays until they've been to Trends. Never for people who have seen their levels already.
 const ANATOMY_KEY = 'exodia.anatomyNudge';
+const anatomyNudge = () => { try { return localStorage.getItem(ANATOMY_KEY) || ''; } catch { return 'done'; } };
 const showAnatomyOnce = () => {
-  if (!view.anatomyCheck || view.toast || view.route === 'trends' || view.editDay || view.composer || view.pending?.length || (view.justAdded && Date.now() - view.justAdded.at < 10000) || state.demo || view.sandbox || onboarding()) return; /* never over a day you're changing or a paste still landing */
+  if (view.route === 'trends' && anatomyNudge() === 'waiting') { try { localStorage.setItem(ANATOMY_KEY, 'done'); } catch {} }
+  if (!view.anatomyCheck || view.pending?.length || state.demo || view.sandbox || onboarding()) return;
   view.anatomyCheck = false;
-  try { if (localStorage.getItem(ANATOMY_KEY)) return; } catch { return; }
-  if (Object.values(state.levelsSeen || {}).some((rank) => Number(rank) > 0)) return;
+  if (anatomyNudge() || Object.values(state.levelsSeen || {}).some((rank) => Number(rank) > 0)) return;
   const levels = muscleLevels();
-  const big = ['chest', 'quads', 'upperBack', 'shoulders', 'hamstrings', 'glutes', 'lowerBack', 'biceps', 'triceps']; /* a tie goes to the muscle people know (Chest before Traps) */
-  const rank = (one) => (big.includes(one) ? big.indexOf(one) : big.length);
-  const [key, level] = levels ? Object.entries(levels).sort((first, second) => second[1] - first[1] || rank(first[0]) - rank(second[0]))[0] || [] : [];
-  const tier = level > 0 && tierOf(level);
-  if (!tier) return;
-  try { localStorage.setItem(ANATOMY_KEY, '1'); } catch { return; }
-  view.toast = { kind: 'info', title: 'Your anatomy is ready', text: `Strongest: ${MUSCLES.find(([one]) => one === key)?.[1] || key}, ${tier[1]}`, pinned: true, link: '#/trends', anatomy: true, act: { label: 'See it', action: 'toast-link' } };
+  if (!levels || !Object.values(levels).some((level) => level > 0)) return;
+  try { localStorage.setItem(ANATOMY_KEY, 'waiting'); } catch {}
 };
+const anatomyPill = () => (anatomyNudge() === 'waiting' && view.route !== 'trends' && !showSheet() ? `<button class="backHome anatomyGo" data-action="anatomy-go" style="--since:-${Date.now() - (view.anatomyAt ||= Date.now())}ms">Your anatomy is ready${ICONS.chevRight}</button>` : '');
 // A redraw that comes in while you turn a 3D body (a sync, friends refreshing) waits until you let go, so the body
 // never stutters under your finger (Marcus, 19 Nov: Train together lagged while turning).
 let renderHeld = false;
@@ -69,6 +66,7 @@ for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListen
 const render = () => {
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
   keepPrivateUrl();
+  showAnatomyOnce(); /* before the page is drawn, so the pill shows in this same draw */
   if (aura && view.route !== 'together') auraStop(true); // Aura belongs to Train together: leaving stops the music
   if ((hands || tilt) && view.route !== 'trends' && view.route !== 'together') { handsStop(); tiltStop(); } // the camera and the sensor stop with the figures' pages
   body3dWant = null;
@@ -85,7 +83,6 @@ const render = () => {
   view.wasHit = hit;
   view.blue = hit && view.celebrating !== 'orange';
   showDoneOnce();
-  showAnatomyOnce();
   showTipOnce();
   askBodyOnce();
   document.documentElement.classList.toggle('demo', Boolean(state.demo && !view.preview));

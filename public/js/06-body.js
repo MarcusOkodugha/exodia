@@ -282,6 +282,12 @@ const muscleWhy = (key) => {
     return `${kg} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
   };
   const done = parts.filter((part) => part.result.everScore > 0);
+  // Never trained (the see-through muscle): just which lifts rate it (Marcus, 29 Nov).
+  if (!done.length) {
+    const names = [...new Set(parts.map(nameOf))].slice(0, 3);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0];
+    return `<p class="b3iHead">Not rated yet</p><p class="b3iNext">${view.route === 'friend' ? `Rated from ${esc(list)}.` : `Log a set of ${esc(list)} to get your rating.`}</p>`;
+  }
   const rows = done.map((part) => `<div class="b3iLift"><p class="b3iTop"><span class="b3iName">${esc(nameOf(part))}</span>${tierBox(part.result.everScore)}</p><p class="b3iSet num">${setLine(part)} · ${when(part.result.best.date)}</p></div>`).join('');
   // The main lift (the biggest share) alone is enough for the next level: a muscle never sits below its main lift.
   // Not done yet while one other lift is: that one carries the level on its own, so it's the one to name.

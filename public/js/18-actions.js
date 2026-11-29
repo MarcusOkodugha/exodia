@@ -599,9 +599,13 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (action === 'anatomy-go') {
+    view.anatomyFocus = true;
+    location.hash = '#/trends';
+    return;
+  }
   if (action === 'toast-link') {
     const link = view.toast?.link;
-    if (view.toast?.anatomy) view.anatomyFocus = true;
     view.toast = null;
     if (link) location.hash = link;
     render();

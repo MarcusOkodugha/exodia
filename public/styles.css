@@ -1700,6 +1700,11 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .desk .backDock { left: 272px; right: 380px; bottom: 30px; }
 .backHome { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 14px 22px; border-radius: 999px; background: var(--clay); color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); -webkit-tap-highlight-color: transparent; }
 .backHome .exChev.back { transform: rotate(180deg); }
+/* Your anatomy is ready: the same clay pill, floating just above the box, arrow forward; it rises in once (a redraw
+   carries on where it was). */
+.dock .anatomyGo { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; border: 0; animation: pillIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--since, 0ms); }
+@keyframes pillIn { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .dock .anatomyGo { animation: none; } }
 /* Train together: who's coming (one row that scrolls, + at the end), everyone's recovery, what, when. */
 .tgWho { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 4px -16px 14px; padding: 4px 16px 6px; overscroll-behavior-x: contain; }
 .tgWho::-webkit-scrollbar { display: none; }
