@@ -314,7 +314,9 @@ const MUSCLE_LATIN = { traps: 'Trapezius', shoulders: 'Front and side deltoid', 
 // on the phone, pushing the rows below down; picking another row or tapping away closes it again.
 let b3dWhyKey = null;
 const syncB3dWhy = () => {
-  const side = document.querySelector('.b3dList');
+  // The opened figure's list on the computer, or (Marcus, 29 Nov) the muscle list beside the figure on Trends and Home
+  // before it's opened: a picked muscle always shows how its level is set and what the next level takes.
+  const side = document.querySelector('.b3dList') || (['trends', 'home'].includes(view.route) && view.muscleMode === 'strength' ? document.querySelector('.muscles .muscleList') : null);
   if (!side) { b3dWhyKey = null; return; }
   const key = view.musclePick;
   const html = key ? body3dInfo(key, 0) : '';

@@ -635,17 +635,37 @@ const handsStop = () => {
   hands = null;
   body3d?.letGo();
 };
+// Pinch to grab (Marcus, 29 Nov: going from one hand to two zoomed and turned by itself). Open hands do nothing, so
+// they can move freely. One hand pinched (thumb tip to index tip) turns everyone, as far round as you like; both
+// hands pinched zoom, apart for bigger. Every move is measured from the last frame, so starting, stopping or adding a
+// hand never jumps.
+const pinchOf = (points, was) => {
+  const size = Math.hypot(points[0].x - points[9].x, points[0].y - points[9].y) || 0.1;
+  const gap = Math.hypot(points[4].x - points[8].x, points[4].y - points[8].y) / size;
+  return was ? gap < 0.55 : gap < 0.35; // a little give, so a pinch doesn't flicker on and off
+};
 const handsApply = (result) => {
-  const list = (result?.landmarks || []).map((points) => ({ x: 1 - points[9].x, y: points[9].y })); // the middle knuckle; mirrored, so your right is the screen's right
-  if (list.length !== hands.count) { hands.count = list.length; hands.from = list; hands.angle0 = body3d?.angleNow() ?? 0; hands.zoom0 = body3d?.zoomNow() ?? 1; }
-  if (!list.length) { if (!hands.gone) hands.gone = setTimeout(() => body3d?.letGo(), 1500); return; }
-  clearTimeout(hands.gone); hands.gone = 0;
-  if (list.length === 1) body3d?.steer(hands.angle0 + (list[0].x - hands.from[0].x) * Math.PI * 2.4);
-  else { const gap = (a) => Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); body3d?.steer(undefined, hands.zoom0 * gap(list) / Math.max(0.05, gap(hands.from))); }
+  const lists = result?.landmarks || [], sides = (result?.handedness || result?.handednesses || []).map((h) => h?.[0]?.categoryName || '');
+  const now = lists.map((points, index) => { const side = sides[index] || String(index), was = hands.pinched?.[side];
+    return { side, pinch: pinchOf(points, was), x: 1 - (points[4].x + points[8].x) / 2, y: (points[4].y + points[8].y) / 2 }; });
+  hands.pinched = Object.fromEntries(now.map((hand) => [hand.side, hand.pinch]));
+  const grabs = now.filter((hand) => hand.pinch);
+  const key = grabs.map((hand) => hand.side).sort().join('+');
+  if (key !== hands.key) { hands.key = key; hands.last = grabs; return; } // a new grab starts from here: nothing moves this frame
+  if (grabs.length === 1) {
+    const dx = grabs[0].x - hands.last[0].x;
+    body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 3);
+  } else if (grabs.length === 2) {
+    const gap = (pair) => Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
+    body3d?.steer(undefined, (body3d?.zoomNow() ?? 1) * gap(grabs) / Math.max(0.02, gap(hands.last)));
+  }
+  hands.last = grabs;
+  clearTimeout(hands.gone);
+  hands.gone = grabs.length ? 0 : setTimeout(() => body3d?.letGo(), 2500); // let go for a while: back to the slow turn
 };
 const handsStart = async () => {
   if (hands) return;
-  hands = { on: true, count: -1 };
+  hands = { on: true, key: '', last: [], pinched: {} };
   const mine = hands;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
@@ -933,9 +953,16 @@ const renderTogether = () => {
   // Radio buttons, iOS-clean: a ring each, the picked one filled clay with the planned-day glow as it's picked.
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
   const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura'], ['exodia', 'Exodia']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
+  // Everyone full screen (Marcus, 29 Nov): the corner arrow, the same one a single figure has.
+  const fullBtn = squad3d ? `<button class="iconBtn tgFullBtn" data-action="squad-full" aria-label="${view.squadFull ? 'Close full screen' : 'Everyone full screen'}">${view.squadFull ? ICONS.close : ICONS.expand}</button>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
   const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}"></div>` : ''; // one soft glow behind the whole squad at the drop
-  const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${auraMute}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
+  // Full screen, a muscle tapped: beside the squad, each person's level in it, the lifts that set it and what their
+  // next level takes (the same explanation as on Trends).
+  const pickKey = view.squadFull && view.musclePick && MUSCLES.some(([key]) => key === view.musclePick) ? view.musclePick : null;
+  const why = (entry) => (entry.me ? muscleWhy(pickKey) : entry.person && friendByHandle(entry.handle)?.shares?.strength ? asPerson(entry.person, () => muscleWhy(pickKey)) : '');
+  const infoPanel = pickKey ? `<aside class="tgInfo" aria-label="${esc(MUSCLES.find(([key]) => key === pickKey)[1])}"><p class="tgInfoTitle">${esc(MUSCLES.find(([key]) => key === pickKey)[1])}</p>${people.map((entry) => `<div class="tgInfoWho"><p class="tgInfoName">${esc(entry.me ? 'You' : entry.name)}</p>${why(entry) || '<p class="b3iNext">Strength not shared.</p>'}</div>`).join('')}</aside>` : '';
+  const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${fullBtn}${auraMute}${infoPanel}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
@@ -953,8 +980,7 @@ const renderTogether = () => {
     <div class="titleRow"><h1 class="title">Train together</h1></div>
     ${row}
     ${friends.length ? '' : '<p class="tgWhy">Add a friend to train together. Their recovery shows next to yours.</p>'}
-    ${head}
-    ${bodies}
+    <div class="tgStage${view.squadFull && squad3d ? ' full' : ''}" data-stage>${head}${bodies}</div>
     ${what}
     ${planLine}
     ${plan ? planExtras(plan) : ''}

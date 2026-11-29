@@ -99,10 +99,13 @@ function pickMuscle(key) {
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
   for (const item of document.querySelectorAll('[data-action="pick-muscle"]')) item.classList.toggle('picked', item.dataset.muscle === key);
   syncB3dWhy();
+  if (view.squadFull) render(); // the info beside the full screen squad follows the muscle
 }
 
 document.addEventListener('click', (event) => {
-  if (view.musclePick && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo')) pickMuscle(null);
+  // Full screen squad: a tap on the space round the figures (not on them or a control) closes it.
+  if (view.squadFull && (event.target.matches('[data-stage]') || event.target.matches('.tgStage.full .tgHead, .tgStage.full .tgNames'))) { view.squadFull = false; render(); return; }
+  if (view.musclePick && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, .muscles')) pickMuscle(null);
   if (view.editDay && !event.target.closest(`#session-${view.editDay}`) && !event.target.closest('.dock')) {
     if (view.editContext?.date === view.editDay) view.editContext = null;
     view.editDay = null;
@@ -623,6 +626,11 @@ document.addEventListener('click', (event) => {
   if (action === 'together-aura') {
     if (aura) auraStop();
     else auraStart();
+    return;
+  }
+  if (action === 'squad-full') {
+    view.squadFull = !view.squadFull;
+    render();
     return;
   }
   if (action === 'together-aura-mute') {

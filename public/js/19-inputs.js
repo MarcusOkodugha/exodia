@@ -401,6 +401,7 @@ document.addEventListener('scroll', (event) => {
   if (mirror) mirror.scrollTop = event.target.scrollTop;
 }, true);
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && view.squadFull) { view.squadFull = false; render(); return; }
   if (event.key === 'Escape' && view.musclePick) pickMuscle(null);
   if (event.target.id === 'search' && event.key === 'Enter') {
     event.preventDefault();
