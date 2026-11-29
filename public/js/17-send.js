@@ -181,8 +181,9 @@ const send = async () => {
     render();
     return;
   }
-  // Long text, or rows pasted from a spreadsheet (they come with tabs), is a history to import.
-  if (!voice && (text.length > 600 || (/\t/.test(view.draft) && view.draft.trim().includes('\n'))) && !view.fixing && !view.editContext) {
+  // Long text, rows pasted from a spreadsheet (they come with tabs), or someone telling Exodia about themselves (height,
+  // age) is a history to import: everything clear goes in at once, lifts with no date as bests (Marcus, 29 Nov).
+  if (!voice && (text.length > 600 || (/\t/.test(view.draft) && view.draft.trim().includes('\n')) || SAYS_BODY.test(text)) && !view.fixing && !view.editContext) {
     const pasted = view.draft;
     view.draft = '';
     if (!desktopQuery.matches) document.activeElement?.blur();

@@ -247,6 +247,9 @@ const wavBase64 = async (blob) => {
   return dataUrl.split(',')[1];
 };
 
+// Someone telling Exodia about themselves: a height in cm, an age, male or female. Such a note goes the import way, so
+// those facts are kept and lifts with no date land as bests.
+const SAYS_BODY = /\b(1[4-9]\d|2[0-2]\d)\s*cm\b|\b[1-9]\d\s*(years?\s*old|yrs?\s*old|yo|y\/o|år)\b|\b(male|female)\b|\b(i'?m|i am|jag är)\s+(a\s+|en\s+)?(man|woman|guy|girl|kille|tjej)\b/i;
 const DAY_WORDS = /\b(yesterday|today|mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(last|ago|on the)\b|\d{1,2}(st|nd|rd|th)\b|\d{1,2}\/\d{1,2}/i;
 
 // Where the writing skeleton goes until the AI answers: English and Swedish day words ("igår", "i fredags").
@@ -554,6 +557,7 @@ const describeRemoval = (result) => (result.remove || []).map((target) => {
 }).join(', ');
 
 const addLog = (said, did, extra = {}) => {
+  view.anatomyCheck = true; /* something landed: maybe the muscles can be rated now (showAnatomyOnce) */
   const replaced = view.replacing;
   view.replacing = null;
   const previous = (state.log || [])[0];

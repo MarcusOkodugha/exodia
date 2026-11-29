@@ -157,10 +157,11 @@ const askClaude = async (env, context, words) => {
 };
 
 const IMPORT_PROMPT = `You turn a lifter's training history into JSON days. The app is in English: the note may be in Swedish or any language, but write every exercise name, cardioName and label in short English ("knäböj" is "Squat", "marklyft" is "Deadlift", "bänkpress" is "Bench Press", "fotboll" is "Football", "benpass" is "Leg day"), and write unclear in the language the user used. The text can be anything: notes, an app export, messages to themselves, a spoken ramble, in any order, with unrelated talk mixed in. Ignore everything that is not training.
-Each day gets its date as YYYY-MM-DD. Use the calendar below for relative dates like "yesterday" or "last Friday". If a date has no year, use the most recent past date with that day and month. Training with no date at all goes on today's date only if the text says it was today; otherwise put it in unclear in the user's words.
+Each day gets its date as YYYY-MM-DD. Use the calendar below for relative dates like "yesterday" or "last Friday". If a date has no year, use the most recent past date with that day and month. Training with no date at all goes on today's date only if the text says it was today. Otherwise never drop it: a lift with no date (a best, a max, "I bench 120", a set from an undated note or sheet row, but never a program day, which keeps its programDay) goes in bests with its name, kg and reps (reps 1 when not said); give each lift once, its heaviest set. Only what you truly cannot read goes in unclear, as a short question in the user's words.
+If the text says the person's own height, bodyweight, age or sex now (not an old bodyweight from a dated entry), put them in body: cm, kg, age, sex ("male" or "female").
 Training programs and plans often have no real dates, only days and weeks (Day 7, Week 2 Day 3, W3D2, "Day A", a sheet called "Day 6-10"). Never invent dates for them. Give each such day programDay: its number counted from the program's first training day across the whole file, using sheet names, sheet order ("Sheet 3 of 7") and day labels to know where you are (a sheet "Day 6-10" holds days 6 to 10; "Week 2 Day 3" with 5 days a week is day 8). Set date to "" for those days. Set programStart (YYYY-MM-DD) if the user's note or the text says when the program started, and daysPerWeek if it says or shows how many training days a week. Every day in the text is a separate day: never merge two days into one.
-Get as much in as you can. A missing value never drops an exercise: "4x5" or "4 sets of 5" is four sets of 5 reps; reps without a weight get weight 0; a weight without reps gets reps 0; a percentage of a max becomes kg from the known best in the note (best × percentage, rounded to 2.5), otherwise weight 0. Ranges like "8-10" take the low end.
-Weights are kilograms; convert pounds (lb, lbs) to kg rounded to 0.5. "120 for 4, 4 and 7" means three sets of 120 kg: 4, 4 and 7 reps. "3x5 at 100" means three sets of 100 kg for 5 reps. Reps in reserve N means rpe 10 minus N. "At 9" after a set means rpe 9. Keep warm-up sets only when they are marked as warm-ups, and set warmup true. "Paused" or "pause" with bench or squat means the lift Pause Bench Press or Pause Squat. A number said with "kg" is always the weight. Never invent reps or weights; unknown reps are 0. Keep the exercise the user named in Title Case ("single arm tricep extension" is "Single Arm Tricep Extension"); use a known-list name only when it is the same exercise. Cardio and sports go in cardioMinutes, with what it was in cardioName ("Football", "Cycling"); accessory work in minutes goes in accessoriesMinutes. If they named the session or said where it was, put a short name in label. Log each set once even if it is mentioned twice. For pull-ups, chin-ups, dips, push-ups and muscle-ups, kg is only the weight added on top of the body (kg 0 when nothing was added). When the user's bodyweight is given and a set's weight is within 5 kg of it, that set is bodyweight only: kg 0. When a weight is clearly bodyweight plus a plate (more than the bodyweight), subtract the bodyweight.`;
+Get as much in as you can. A missing value never drops an exercise: "4x5" or "4 sets of 5" is four sets of 5 reps; reps without a weight get weight 0; a weight without reps gets reps 1 (a single); a percentage of a max becomes kg from the known best in the note (best × percentage, rounded to 2.5), otherwise weight 0. Ranges like "8-10" take the low end.
+Weights are kilograms; convert pounds (lb, lbs) to kg rounded to 0.5. "120 for 4, 4 and 7" means three sets of 120 kg: 4, 4 and 7 reps. "3x5 at 100" means three sets of 100 kg for 5 reps. Reps in reserve N means rpe 10 minus N. "At 9" after a set means rpe 9. Keep warm-up sets only when they are marked as warm-ups, and set warmup true. "Paused" or "pause" with bench or squat means the lift Pause Bench Press or Pause Squat. A number said with "kg" is always the weight. Never invent weights; unknown reps are 1. Keep the exercise the user named in Title Case ("single arm tricep extension" is "Single Arm Tricep Extension"); use a known-list name only when it is the same exercise. Cardio and sports go in cardioMinutes, with what it was in cardioName ("Football", "Cycling"); accessory work in minutes goes in accessoriesMinutes. If they named the session or said where it was, put a short name in label. Log each set once even if it is mentioned twice. For pull-ups, chin-ups, dips, push-ups and muscle-ups, kg is only the weight added on top of the body (kg 0 when nothing was added). When the user's bodyweight is given and a set's weight is within 5 kg of it, that set is bodyweight only: kg 0. When a weight is clearly bodyweight plus a plate (more than the bodyweight), subtract the bodyweight.`;
 
 const DAY_SCHEMA = {
   type: 'OBJECT',
@@ -182,6 +183,8 @@ const DAY_SCHEMA = {
       }
     },
     unclear: { type: 'STRING' },
+    bests: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, kg: { type: 'NUMBER' }, reps: { type: 'INTEGER' } }, required: ['name', 'kg'] } },
+    body: { type: 'OBJECT', properties: { cm: { type: 'NUMBER' }, kg: { type: 'NUMBER' }, age: { type: 'INTEGER' }, sex: { type: 'STRING' } } },
     programStart: { type: 'STRING' },
     daysPerWeek: { type: 'INTEGER' }
   },
@@ -324,7 +327,16 @@ const readDays = async (env, text, today, known, context = '', defer = false) =>
     .filter((day) => DATE.test(day?.date ?? '') && day.date <= today)
     .map((day) => ({ ...clean({ exercises: day.exercises, cardioMinutes: day.cardioMinutes, cardioName: day.cardioName, accessoriesMinutes: day.accessoriesMinutes, label: day.label }, today), date: day.date }));
   const unclear = [guessed, ...parts.map((part) => part?.unclear)].filter(Boolean).join(' ').slice(0, 500);
-  return { days, unclear, failed, models: [...new Set(parts.map((part) => part?.model).filter(Boolean))], refused: [...new Set(refusals)].slice(0, 8), program };
+  // Lifts with no date: the heaviest of each; the app puts them on today as best lifts, like the start screen does.
+  const bests = {};
+  for (const best of parts.flatMap((part) => (Array.isArray(part?.bests) ? part.bests : []))) {
+    const name = String(best?.name ?? '').slice(0, 60).trim(), kg = Math.min(1000, Number(best?.kg) || 0), reps = Math.min(30, Math.max(1, Math.round(Number(best?.reps) || 1)));
+    if (name && kg > 0 && (!bests[name] || kg * (1 + reps / 30) > bests[name].kg * (1 + bests[name].reps / 30))) bests[name] = { name, kg, reps };
+  }
+  // The person's own facts, only within sane ranges.
+  const said = Object.assign({}, ...parts.map((part) => (part?.body && typeof part.body === 'object' ? part.body : {})));
+  const body = { ...(Number(said.cm) >= 120 && Number(said.cm) <= 230 ? { cm: Math.round(Number(said.cm)) } : {}), ...(Number(said.kg) >= 30 && Number(said.kg) <= 250 ? { kg: Math.round(Number(said.kg) * 2) / 2 } : {}), ...(Number(said.age) >= 12 && Number(said.age) <= 100 ? { age: Math.round(Number(said.age)) } : {}), ...(['male', 'female'].includes(said.sex) ? { sex: said.sex } : {}) };
+  return { days, unclear, failed, models: [...new Set(parts.map((part) => part?.model).filter(Boolean))], refused: [...new Set(refusals)].slice(0, 8), program, bests: Object.values(bests).slice(0, 40), body };
 };
 
 const containsSets = (have, want) => {
@@ -467,15 +479,16 @@ const add = async (request, env, ctx) => {
   try {
     const weighs = Number(body?.bodyweight) >= 30 && Number(body?.bodyweight) <= 250 ? `The user weighs ${Number(body.bodyweight)} kg.` : '';
     const context = [typeof body?.context === 'string' ? body.context.trim().slice(0, 1500) : '', weighs].filter(Boolean).join('\n');
-    const { days, unclear, failed, models, refused, program } = await readDays(env, text, today, known, context, body.dry === true && body.defer === true);
+    const { days, unclear, failed, models, refused, program, bests, body: person } = await readDays(env, text, today, known, context, body.dry === true && body.defer === true);
+    const facts = { ...(bests.length ? { bests } : {}), ...(Object.keys(person).length ? { body: person } : {}) }; /* the app keeps these itself (bests, body) */
     if (body.dry === true) {
       const sessions = new Map();
       const added = mergeDays(sessions, days);
-      return json({ added, unclear, failed, models, refused, sessions: [...sessions.values()], ...(program ? { program } : {}) });
+      return json({ added, unclear, failed, models, refused, sessions: [...sessions.values()], ...(program ? { program } : {}), ...facts });
     }
     const added = await addDays(env, key, days);
-    logCommand(request, env, ctx, body, text.slice(0, 500), { added: added.slice(0, 40), days: added.length, unclear, failed, engine: 'add' });
-    return json({ added, unclear, failed });
+    logCommand(request, env, ctx, body, text.slice(0, 500), { added: added.slice(0, 40), days: added.length, unclear, failed, engine: 'add', ...facts });
+    return json({ added, unclear, failed, ...facts });
   } catch (error) {
     logCommand(request, env, ctx, body, text.slice(0, 500), { error: String(error.message) });
     // Say plainly what went wrong; the technical reason stays in the admin log.

@@ -42,6 +42,24 @@ const showDoneOnce = () => {
   noteUse('seen', `done:${notice.id}`);
   sendUse();
 };
+// Your anatomy is ready (Marcus, 29 Nov): the first time what someone added rates their muscles (bodyweight, sex and
+// a lift), one banner names their strongest muscle and its level and takes them to Trends. Once on this device, and
+// never for people who have seen their levels already. It waits while another banner is up.
+const ANATOMY_KEY = 'exodia.anatomyNudge';
+const showAnatomyOnce = () => {
+  if (!view.anatomyCheck || view.toast || view.route === 'trends' || view.editDay || view.composer || view.pending?.length || (view.justAdded && Date.now() - view.justAdded.at < 10000) || state.demo || view.sandbox || onboarding()) return; /* never over a day you're changing or a paste still landing */
+  view.anatomyCheck = false;
+  try { if (localStorage.getItem(ANATOMY_KEY)) return; } catch { return; }
+  if (Object.values(state.levelsSeen || {}).some((rank) => Number(rank) > 0)) return;
+  const levels = muscleLevels();
+  const big = ['chest', 'quads', 'upperBack', 'shoulders', 'hamstrings', 'glutes', 'lowerBack', 'biceps', 'triceps']; /* a tie goes to the muscle people know (Chest before Traps) */
+  const rank = (one) => (big.includes(one) ? big.indexOf(one) : big.length);
+  const [key, level] = levels ? Object.entries(levels).sort((first, second) => second[1] - first[1] || rank(first[0]) - rank(second[0]))[0] || [] : [];
+  const tier = level > 0 && tierOf(level);
+  if (!tier) return;
+  try { localStorage.setItem(ANATOMY_KEY, '1'); } catch { return; }
+  view.toast = { kind: 'info', title: 'Your anatomy is ready', text: `Strongest: ${MUSCLES.find(([one]) => one === key)?.[1] || key}, ${tier[1]}`, pinned: true, link: '#/trends', anatomy: true, act: { label: 'See it', action: 'toast-link' } };
+};
 // A redraw that comes in while you turn a 3D body (a sync, friends refreshing) waits until you let go, so the body
 // never stutters under your finger (Marcus, 19 Nov: Train together lagged while turning).
 let renderHeld = false;
@@ -67,6 +85,7 @@ const render = () => {
   view.wasHit = hit;
   view.blue = hit && view.celebrating !== 'orange';
   showDoneOnce();
+  showAnatomyOnce();
   showTipOnce();
   askBodyOnce();
   document.documentElement.classList.toggle('demo', Boolean(state.demo && !view.preview));
@@ -132,6 +151,8 @@ const render = () => {
   });
   placeWhen();
   placeBody3d();
+  // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
+  if (view.anatomyFocus && view.route === 'trends') { view.anatomyFocus = false; requestAnimationFrame(() => document.querySelector('.trendsPage .anatomySwitch')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
   if (view.toast) view.toast.shown = true;
   watchDock();
   const draft = document.getElementById('draft');

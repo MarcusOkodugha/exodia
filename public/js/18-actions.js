@@ -601,6 +601,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'toast-link') {
     const link = view.toast?.link;
+    if (view.toast?.anatomy) view.anatomyFocus = true;
     view.toast = null;
     if (link) location.hash = link;
     render();

@@ -267,7 +267,8 @@ const tableDays = (rows, given = null) => {
     const found = [];
     if (columns.weight >= 0 || columns.reps >= 0) {
       const kg = columns.weight >= 0 ? readNumber(cell('weight')) : 0;
-      const reps = Math.round(readNumber(cell('reps')));
+      const said = Math.round(readNumber(cell('reps')));
+      const reps = said > 0 ? said : kg > 0 ? 1 : 0; /* a weight with no reps is a single (Marcus, 29 Nov: add what's there) */
       const count = columns.sets >= 0 ? Math.round(readNumber(cell('sets'))) : 1;
       if (reps > 0) for (let set = 0; set < Math.min(20, count > 0 ? count : 1); set += 1) found.push({ kg: Number.isNaN(kg) ? 0 : kg, reps });
     } else {
@@ -410,11 +411,41 @@ const sendImportPart = async (text, extra = {}) => {
   if (!response.ok) throw Object.assign(new Error(body.error || 'Could not read that. Try again.'), { busy: response.status === 429 || response.status >= 500 });
   return body;
 };
+// What a dump says beyond dated days (Marcus, 29 Nov: paste anything, see your character at once). Lifts with no date
+// land on today as your best lifts, the same way the start screen's best lifts do, so your levels and anatomy show
+// straight away (the log says so; move them if you know the day). Height, age and sex said in it are kept; a
+// bodyweight only fills an empty one (an old note can carry an old weight).
+const keepFacts = (bests = [], body = {}) => {
+  const kept = [];
+  for (const best of bests || []) {
+    const name = String(best?.name || '').trim(), kg = Number(best?.kg) || 0, reps = Math.max(1, Math.round(Number(best?.reps) || 1));
+    if (!name || !(kg > 0)) continue;
+    const today = sessionFor(todayIso());
+    const exercise = today?.exercises.find((one) => one.name.toLowerCase() === name.toLowerCase());
+    if (exercise?.sets.some((set) => estimate(Number(set.kg) || 0, Number(set.reps) || 1) >= estimate(kg, reps))) continue;
+    const day = ensureSession(todayIso());
+    if (!day.exercises.length) day.label ||= 'Best lifts';
+    const set = { kg: String(kg), reps: String(reps), edited: true };
+    if (exercise) exercise.sets.push(set); else day.exercises.push({ name, sets: [set] });
+    kept.push(`${name} ${kg} kg${reps > 1 ? ` × ${reps}` : ''}`);
+  }
+  const said = Object.entries(body || {}).filter(([key, value]) => value && (key !== 'kg' || !state.body?.kg) && state.body?.[key] !== value);
+  if (said.length) state.body = { ...(state.body || {}), ...Object.fromEntries(said) };
+  if (kept.length || said.length) save();
+  if (kept.length) glowFor([{ date: todayIso(), name: null }]);
+  const words = { cm: (value) => `height ${value} cm`, kg: (value) => `bodyweight ${value} kg`, age: (value) => `age ${value}`, sex: (value) => value };
+  return [...(kept.length ? [`No date given, so these went on today as your best lifts: ${kept.join(', ')}`] : []), ...(said.length ? [`Saved your ${said.map(([key, value]) => words[key](value)).join(', ')}`] : [])];
+};
+const mergeFacts = (into, body) => {
+  if (body.bests) into.bests.push(...body.bests);
+  if (body.body) Object.assign(into.body, body.body);
+};
 // Free text goes to the AI in parts of about 24,000 characters, one after the other, so a long history never times out.
 const aiImport = async (text, progress) => {
   const pieces = splitPieces(text);
   const added = new Map();
   const unclear = [];
+  const facts = { bests: [], body: {} };
   let failed = 0;
   let lastError = null;
   for (const [index, part] of pieces.entries()) {
@@ -422,6 +453,7 @@ const aiImport = async (text, progress) => {
     for (let attempt = 0; attempt <= IMPORT_WAIT.length; attempt += 1) {
       try {
         const body = await sendImportPart(part);
+        mergeFacts(facts, body);
         for (const session of body.sessions || []) {
           state.sessions = state.sessions.filter((item) => item.date !== session.date);
           state.sessions.push(session);
@@ -440,9 +472,10 @@ const aiImport = async (text, progress) => {
       }
     }
   }
-  if (!added.size && lastError && failed >= pieces.length) throw lastError;
+  if (!added.size && !facts.bests.length && !Object.keys(facts.body).length && lastError && failed >= pieces.length) throw lastError;
+  const kept = keepFacts(facts.bests, facts.body);
   await syncNow();
-  const did = [importSummary(added.size, [...added.values()].reduce((sum, sets) => sum + sets, 0)), ...(failed ? ['Some parts could not be read. Send them again to fill the gaps.'] : []), ...(text.length > AI_TEXT_LIMIT ? ['Only the first 400,000 characters were read. A CSV or Excel export brings everything.'] : []), ...(unclear.length ? [`Didn't understand: ${unclear.join(' ').slice(0, 300)}`] : [])];
+  const did = [...(added.size || !kept.length ? [importSummary(added.size, [...added.values()].reduce((sum, sets) => sum + sets, 0))] : []), ...kept, ...(failed ? ['Some parts could not be read. Send them again to fill the gaps.'] : []), ...(text.length > AI_TEXT_LIMIT ? ['Only the first 400,000 characters were read. A CSV or Excel export brings everything.'] : []), ...(unclear.length ? [`Didn't understand: ${unclear.join(' ').slice(0, 300)}`] : [])];
   showResult(did, [...added.keys()].slice(-30).map((date) => ({ date, name: null })));
   return did;
 };
@@ -735,6 +768,7 @@ const aiPreview = async (text, note, progress) => {
   const days = new Map();
   const program = { perWeek: 0, days: [] };
   const unclear = [];
+  const facts = { bests: [], body: {} };
   let lastError = null;
   const pieces = splitPieces(text);
   for (const [index, part] of pieces.entries()) {
@@ -742,6 +776,7 @@ const aiPreview = async (text, note, progress) => {
     for (let attempt = 0; attempt <= IMPORT_WAIT.length; attempt += 1) {
       try {
         const body = await sendImportPart(part, { dry: true, defer: true, context: [note, maxesNote()].filter(Boolean).join('\n') });
+        mergeFacts(facts, body);
         if (body.program) {
           program.perWeek = program.perWeek || body.program.perWeek;
           program.days.push(...body.program.days);
@@ -777,8 +812,8 @@ const aiPreview = async (text, note, progress) => {
     }
     unclear.unshift(`No start date was given, so the program ends yesterday. Add a note like "started 7 March 2024" to place it right.`);
   }
-  if (!days.size && lastError) throw lastError;
-  return { days: [...days.values()].sort((first, second) => first.date.localeCompare(second.date)), unclear: unclear.join(' ').slice(0, 300) };
+  if (!days.size && !facts.bests.length && lastError) throw lastError;
+  return { days: [...days.values()].sort((first, second) => first.date.localeCompare(second.date)), unclear: unclear.join(' ').slice(0, 300), facts };
 };
 const countSets = (days) => days.reduce((sum, day) => sum + day.exercises.reduce((total, exercise) => total + exercise.sets.length, 0), 0);
 const addImported = (days, name) => {
@@ -829,6 +864,7 @@ const runFiles = async (files, note) => {
       }
       const preview = await aiPreview(file.text.trim(), note, progress);
       if (preview.days.length) guessed.push({ name: file.name, ...preview });
+      else if (preview.facts.bests.length || Object.keys(preview.facts.body).length) did.push(...keepFacts(preview.facts.bests, preview.facts.body)); /* bests only: nothing to place on days, so in they go */
       else did.push(`Not logged: Couldn't find training in ${file.name}. If it's a program without dates, add a note like "from March 7, 3 days a week" and send it again.`);
     }
   } catch (error) {
@@ -853,7 +889,7 @@ const answerImport = (yes) => {
   view.importConfirm = null;
   if (!ask) return;
   const did = [...ask.did];
-  if (yes) for (const file of ask.files) did.push(...addImported(file.days, file.name));
+  if (yes) for (const file of ask.files) did.push(...addImported(file.days, file.name), ...keepFacts(file.facts?.bests, file.facts?.body));
   else did.push('Not added: you cancelled it');
   addLog(ask.said, did);
   closeTray();
