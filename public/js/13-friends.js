@@ -40,8 +40,10 @@ const loadSocial = () => {
   if (!featureOn('friends') || !syncState?.profile || socialLoading) return socialLoading;
   socialLoading = socialPost('/api/friends', { action: 'list' })
     .then(({ ok, data }) => {
+      // On the Mac the local Worker doesn't know this profile ("Not found") or has no friends: the test three, local
+      // only, so nobody real is ever asked or told anything.
+      if (LOCAL_DEV && !navigator.webdriver && (!ok || !data?.friends?.length)) { ok = true; data = devFriends(); }
       if (ok) {
-        if (LOCAL_DEV && !navigator.webdriver && !data?.friends?.length) data = devFriends(); // the local Worker has no friends: the test three
         keepSocial(data);
         if (view.route === 'notifications') markInvitesSeen();
         if (view.route === 'together') markPlansSeen();
@@ -626,6 +628,8 @@ const auraTick = () => {
 // frame is read the moment it arrives (requestVideoFrameCallback) and moves the figures that same frame:
 // one hand, left and right, turns everyone; two hands apart or together zoom. Stops with Aura.
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+// The hand on the Trends figure's corner button: Exodia mode there (no song, just your hands on the figure).
+const HAND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7.5a6.5 6.5 0 0 1-6.5 6.5h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>';
 let hands = null;
 const handsStop = () => {
   if (!hands) return;

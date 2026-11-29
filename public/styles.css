@@ -2386,3 +2386,7 @@ body:has(.desk) .verCorner { display: none; }
 .tgInfo .b3iHead { margin-top: 6px; }
 /* The squad makes room for the info on a computer, so no one stands behind it. */
 @media (min-width: 701px) { .tgStage.full:has(.tgInfo) .body3dSlot.squad { margin-right: min(336px, 36%); } .tgStage.full:has(.tgInfo) .tgNames { margin-right: min(336px, 36%); } }
+
+/* Trends: Exodia mode's hand, beside the full screen arrow in the figure's corner; clay while your hands steer. */
+.body3dSlot .body3dHands { position: absolute; z-index: 2; right: 46px; bottom: -4px; width: 36px; height: 36px; color: var(--text2); }
+.body3dSlot .body3dHands.on { color: var(--clayText); }

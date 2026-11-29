@@ -75,6 +75,8 @@ const installedVersion = () => {
 // The version this page runs is the one its own service worker serves. (The newest saved copy can be one still
 // installing while this older page starts; counting that one marked its notes as seen before they ever showed.)
 const runningVersion = () => new Promise((done) => {
+  // On the Mac there's no service worker: the version is read straight from sw.js, so it shows there too.
+  if (LOCAL_DEV) return fetch('/sw.js', { cache: 'no-store' }).then((response) => response.text()).then((text) => { runningBuilt = (text.match(/BUILT = '([^']+)'/) || [])[1] || ''; done(Number((text.match(/exodia-v(\d+)/) || [])[1]) || 0); }).catch(() => done(0));
   const worker = navigator.serviceWorker?.controller;
   if (!worker) return done(0);
   const heard = (event) => {

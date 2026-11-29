@@ -628,6 +628,11 @@ document.addEventListener('click', (event) => {
     else auraStart();
     return;
   }
+  if (action === 'hands-toggle') {
+    if (hands) handsStop(); else handsStart().then(() => render());
+    render();
+    return;
+  }
   if (action === 'squad-full') {
     view.squadFull = !view.squadFull;
     render();
