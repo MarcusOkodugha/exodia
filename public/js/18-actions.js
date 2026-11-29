@@ -744,6 +744,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'model-info') {
     view.modelOpen = !view.modelOpen;
+    view.modelOpenAt = view.modelOpen ? Date.now() : 0;
     render();
     return;
   }

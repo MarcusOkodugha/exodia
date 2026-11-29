@@ -246,7 +246,10 @@ const slashOffer = () => {
 };
 // Exodia 2.0 (Marcus, 29 Nov): tapping the name opens the box upward with what it is, the way Claude shows its model.
 // One model, ticked: 1.0 isn't offered any more.
-const MODEL_INFO = `<div class="modelInfo"><div><p class="modelRow"><b>Exodia 2.0</b>${ICONS.check}</p><p class="modelWhat">Faster and smarter than 1.0. About half of all notes log on your phone at once; the AI reads the rest.</p></div></div>`;
+// The numbers are measured (29 Nov): 81 of 159 real training notes (50.9%) are read on the phone, about 0.007 ms each on
+// a computer; the AI took a median 9.4 s on six live notes (1.3 to 10.9 s). The box opens with its animation only on
+// the tap that opens it: a redraw while it's open (a sync, friends updating) used to replay it, so it kept reopening.
+const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt || 0) < 400 ? ' enter' : ''}"><div><p class="modelRow"><b>Exodia 2.0</b>${ICONS.check}</p><p class="modelWhat">Faster and smarter than 1.0. 50.9% of notes now log on your phone in under a millisecond, down from 9.4 s with the AI. The AI reads the rest.</p></div></div>`;
 const slashSuggest = () => slashOffer().length > 0;
 const slashListHtml = () => slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
 const slashHtml = () => {
@@ -307,7 +310,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
       : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
-    ${view.modelOpen && !view.listening ? MODEL_INFO : ''}
+    ${view.modelOpen && !view.listening ? modelInfo() : ''}
     <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span>${ICONS.chev}</button>${!desktopQuery.matches && view.appVersion ? `<button class="appVer num" data-action="update-now" aria-label="Update now">v${view.appVersion}</button>` : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
