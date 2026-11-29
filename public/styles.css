@@ -2603,3 +2603,9 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
   .body3dClose { top: calc(env(titlebar-area-height, 32px) + 6px); }
   .body3dWho, .body3dName { top: calc(env(titlebar-area-height, 32px) + 20px); }
 }
+
+/* Train together's buttons exactly as on Trends (Marcus, 29 Nov): one column in the corner of the figures, full screen
+   at the bottom where it naturally sits, the hand right above it, both 36 px, no gap. Aura's sound sits on top. */
+.tgTools { right: 10px; bottom: -4px; flex-direction: column; align-items: center; }
+.tgTools .tgAuraMute { order: -1; }
+.tgTools .tgFullBtn { order: 9; }
