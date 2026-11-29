@@ -2500,29 +2500,32 @@ html.b3dZoomed .tgNames, html.b3dZoomed .body3dOver.in .body3dWho { opacity: 0.1
 
 /* Exodia mode: the round view of what the camera sees of your hands (bottom left, above the box), and the two
    pictures of the moves for the first seconds. */
-.handView { position: absolute; z-index: 2; display: none; left: -6px; bottom: 0; width: clamp(48px, 5vw, 96px); height: auto; aspect-ratio: 4 / 3; opacity: 0.55; transition: opacity 0.4s ease; pointer-events: none; } /* no box: the hand's lines, bottom left of the figures' area */
+/* The hand dots' size: 48 px on a phone up to 96 px on a TV; half as big again on a computer (Marcus, 29 Nov) */
+:root { --handW: clamp(48px, 5vw, 96px); }
+@media (min-width: 1024px) { :root { --handW: clamp(72px, 7.5vw, 144px); } }
+.handView { position: absolute; z-index: 2; display: none; left: -6px; bottom: 0; width: var(--handW); height: auto; aspect-ratio: 4 / 3; opacity: 0.55; transition: opacity 0.4s ease; pointer-events: none; } /* no box: the hand's lines, bottom left of the figures' area */
 .handView.live { display: block; opacity: 1; } /* only once the camera is tracking: never an empty box */
 /* The (i) right beside the hand dots: tap for the moves; the guide opens above the hands. */
-.handInfo { position: absolute; z-index: 2; display: none; left: calc(clamp(48px, 5vw, 96px) - 8px); bottom: -4px; width: 32px; height: 32px; color: var(--text2); opacity: 0.55; }
+.handInfo { position: absolute; z-index: 2; display: none; left: calc(var(--handW) - 8px); bottom: -4px; width: 32px; height: 32px; color: var(--text2); opacity: 0.55; }
 .handView.live + .handInfo { display: flex; }
 /* Full screen figure: the dots sit in its bottom-left corner, over the figure's own area (Marcus, 29 Nov). */
 /* Train together: the dots and their (i) at the very bottom left, on the Recovery / Workout / Aura line; the choices
    make room beside them while the camera is on (Marcus, 29 Nov). */
-.tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-left: calc(clamp(48px, 5vw, 96px) + 28px); }
+.tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-left: calc(var(--handW) + 28px); }
 .tgRadios > .handView { left: -6px; top: 50%; bottom: auto; transform: translateY(-50%); }
-.tgRadios > .handInfo { left: calc(clamp(48px, 5vw, 96px) - 8px); top: 50%; bottom: auto; transform: translateY(-50%); }
+.tgRadios > .handInfo { left: calc(var(--handW) - 8px); top: 50%; bottom: auto; transform: translateY(-50%); }
 .tgTools .tgFullBtn { position: static; width: 36px; height: 36px; }
 /* Computer, full screen: the choices stay centred and the dots go to the screen's own bottom-left corner, same line. */
 @media (min-width: 1024px) {
   .tgStage.full .tgRadios.hasHands, .tgStage.full .tgRadios:has(.handView.live) { padding-left: 0; }
   /* clear of the Mac's rounded full screen corner: a little up and in (Marcus, 29 Nov) */
   .tgStage.full .tgRadios > .handView { left: calc((min(520px, 100vw) - 100vw) / 2 + 52px); transform: translateY(calc(-50% - 18px)); }
-  .tgStage.full .tgRadios > .handInfo { left: calc((min(520px, 100vw) - 100vw) / 2 + 58px + clamp(48px, 5vw, 96px)); transform: translateY(calc(-50% - 18px)); }
+  .tgStage.full .tgRadios > .handInfo { left: calc((min(520px, 100vw) - 100vw) / 2 + 58px + var(--handW)); transform: translateY(calc(-50% - 18px)); }
   html .body3dOver > .handView { left: 52px; bottom: 34px; }
-  html .body3dOver > .handInfo { left: calc(58px + clamp(48px, 5vw, 96px)); bottom: 30px; }
+  html .body3dOver > .handInfo { left: calc(58px + var(--handW)); bottom: 30px; }
 }
 .body3dOver > .handView { left: max(10px, env(safe-area-inset-left, 0px)); bottom: 12px; z-index: 3; }
-.body3dOver > .handInfo { left: calc(max(10px, env(safe-area-inset-left, 0px)) + clamp(48px, 5vw, 96px)); bottom: 8px; z-index: 3; }
+.body3dOver > .handInfo { left: calc(max(10px, env(safe-area-inset-left, 0px)) + var(--handW)); bottom: 8px; z-index: 3; }
 body:has(.desk) .handGuide { left: 380px; } /* in the main column, not over the sidebar */
 .handGuide { position: fixed; z-index: 45; left: calc(max(16px, env(safe-area-inset-left, 0px)) + 92px); bottom: calc(var(--dock-h, 140px) + 12px); max-width: min(300px, calc(100vw - 124px)); display: grid; gap: 6px; padding: 10px 36px 10px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: var(--text); font-size: 13px; line-height: 17px; }
 .handGuide p { display: flex; align-items: center; gap: 10px; margin: 0; }

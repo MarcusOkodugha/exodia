@@ -661,30 +661,40 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const muscle = new THREE.Mesh(muscleGeo, muscleMat), ctx = new THREE.Mesh(ctxGeo, ctxMat); fig.add(muscle, ctx);
   // The dust a body forms from: a point on about every fourth corner of its muscles and the rest of it, each starting
   // somewhere in a loose cloud around the body and settling onto its place, from the feet up. One cloud per body shape.
-  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) } },
+  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) }, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uHas: { value: new Array(16).fill(0) } },
     // Two ways in: a loose cloud round the body, or (uStream) a fast stream pouring from one small spot somewhere on
     // the screen and arcing onto the body, feet first.
-    vertexShader: `attribute vec3 aFrom; attribute float aDelay; uniform float uT; uniform float uSize; uniform float uStream; uniform vec3 uSrc; uniform float uArc; varying float vA; varying float vC;
+    vertexShader: `attribute vec3 aFrom; attribute float aDelay; attribute float aG; uniform float uT; uniform float uSize; uniform float uStream; uniform vec3 uSrc; uniform float uArc; uniform vec3 uPal[16]; uniform float uHas[16]; uniform vec3 uInk; uniform vec3 uClay; varying float vA; varying vec3 vCol;
       void main() { float spread = mix(0.55, 0.72, uStream), k = clamp((uT - aDelay * spread) / (1.0 - spread), 0.0, 1.0); k = 1.0 - pow(1.0 - k, 3.0);
         vec3 from = mix(position + aFrom, uSrc + aFrom * 0.08, uStream);
         vec3 p = mix(from, position, k) + vec3(0.0, 1.0, 0.0) * sin(3.14159 * k) * uArc * uStream;
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uSize * (0.6 + 0.5 * fract(aDelay * 91.7));
-        vA = smoothstep(0.0, 0.1, uT - aDelay * spread) * (1.0 - smoothstep(0.82, 1.0, uT)); vC = step(0.86, fract(aDelay * 53.3)); }`,
-    fragmentShader: `uniform vec3 uInk; uniform vec3 uClay; uniform vec2 uRes; uniform float uEdge; varying float vA; varying float vC;
+        vA = smoothstep(0.0, 0.1, uT - aDelay * spread) * (1.0 - smoothstep(0.82, 1.0, uT));
+        /* each grain in its muscle's level colour, softly (Marcus, 29 Nov); the rest ink with a few clay sparks */
+        int g = int(aG + 0.5); float own = aG > 0.5 ? uHas[g] : 0.0; vCol = mix(mix(uInk, uClay, step(0.86, fract(aDelay * 53.3))), mix(uInk, uPal[g], 0.7), own); }`,
+    fragmentShader: `uniform vec2 uRes; uniform float uEdge; varying float vA; varying vec3 vCol;
       void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard;
         vec2 f = gl_FragCoord.xy; float edge = smoothstep(0.0, uEdge, min(min(f.x, f.y), min(uRes.x - f.x, uRes.y - f.y))); /* no hard edge at the canvas border */
-        gl_FragColor = vec4(mix(uInk, uClay, vC), vA * 0.55 * edge * (1.0 - d * 2.0)); }` });
+        gl_FragColor = vec4(vCol, vA * 0.55 * edge * (1.0 - d * 2.0)); }` });
   const dusts = new WeakMap(), dustAll = [];
+  // Hand mode builds every body's dust and its shader ahead (Marcus, 29 Nov: closing the hands lagged a moment the first
+  // time, while the dust was made), and again for anyone new, in a quiet moment.
+  let dustWanted = false;
+  const warmDust = () => { if (dead || !dustWanted) return; let made = false;
+    for (const p of people) { const g = geoFor(p.shape, p.fem); if (g && !dusts.has(g.muscleGeo)) { dustFor(g.muscleGeo, g.ctxGeo); made = true; } }
+    if (made && renderer) { const was = dustAll.map((d) => d.visible); dustAll.forEach((d) => (d.visible = true)); renderer.compile(scene, cam); dustAll.forEach((d, i) => (d.visible = was[i])); } };
+  const warmSoon = () => { if (dustWanted) (window.requestIdleCallback || setTimeout)(warmDust); };
   // Where a person's stream comes from (Marcus, 29 Nov): someone on the left from the left edge, on the right from the
   // right, in the middle from above; a little different each time.
-  const aimStream = (p, i) => { const mid = (people.length - 1) / 2, side = i < mid - 0.01 ? -1 : i > mid + 0.01 ? 1 : 0; p.dustStream = true;
+  const aimStream = (p, i) => { if (p.dust && p.dustSrc && p.appear !== undefined && p.appear > 0.001 && p.appear < 0.999) return; /* turned round mid-way: the grains go back the way they came, never jump */ const mid = (people.length - 1) / 2, side = i < mid - 0.01 ? -1 : i > mid + 0.01 ? 1 : 0; p.dustStream = true;
     p.dustSrc = side ? new THREE.Vector3(center.x + side * height * (1.0 + Math.random() * 0.4), center.y + (Math.random() - 0.3) * height * 0.5, center.z + height * 0.15) : new THREE.Vector3(center.x + (Math.random() - 0.5) * height * 0.3, center.y + height * 1.0, center.z + height * 0.15); };
   const dustFor = (mg, cg) => { let d = dusts.get(mg); if (d) return d;
-    const pos = [], from = [], delay = [], lo = center.y - height / 2;
-    for (const [g, stride] of [[mg, 4], [cg, 12]]) { const a = g.getAttribute('position'); for (let i = 0; i < a.count; i += stride) { /* hands and feet are dense: fewer points there, or they turn to blobs */ const x = a.getX(i), y = a.getY(i), z = a.getZ(i); pos.push(x, y, z);
+    const pos = [], from = [], delay = [], grp = [], lo = center.y - height / 2;
+    /* a third more grains than before (Marcus, 29 Nov: a little more dust) */
+    for (const [g, stride] of [[mg, 3], [cg, 9]]) { const a = g.getAttribute('position'), ga = g === mg ? g.getAttribute('aGroup') : null; for (let i = 0; i < a.count; i += stride) { /* hands and feet are dense: fewer points there, or they turn to blobs */ const x = a.getX(i), y = a.getY(i), z = a.getZ(i); pos.push(x, y, z); grp.push(ga ? ga.getX(i) : -1); grp.push(ga ? ga.getX(i) : -1);
       const t = Math.random() * 6.283, u = Math.random() * 2 - 1, r = height * (0.15 + Math.random() * 0.45), s = Math.sqrt(1 - u * u);
       from.push(Math.cos(t) * s * r, u * r * 0.7 - height * 0.08, Math.sin(t) * s * r); delay.push(Math.min(1, 0.65 * (y - lo) / height + 0.35 * Math.random())); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); geo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delay, 1));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); geo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delay, 1)); geo.setAttribute('aG', new THREE.Float32BufferAttribute(grp, 1));
     d = new THREE.Points(geo, dustMat); d.frustumCulled = false; d.visible = false; d.renderOrder = 5; fig.add(d); dusts.set(mg, d); dustAll.push(d); return d; };
   const breastMat = new THREE.MeshLambertMaterial({ color: '#EEE3D8', transparent: true, opacity: 0.85, depthWrite: false });
   // A soft, lit form that fades out at its edge and melts into the chest along its upper slope (no sticker line).
@@ -825,7 +835,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn); U.uBook.value = book;
     ctxMat.opacity = 1 - f; HU.uDissolve.value = solid; ctx.visible = f < 0.998 && solid > 0.002; breastMat.opacity = 0.85 * (1 - f) * solid;
     const cloud = dusting ? dustFor(muscle.geometry, ctx.geometry) : null; for (const d of dustAll) d.visible = false;
-    if (cloud) { const du = cloud.material.uniforms; du.uT.value = p.appear; du.uSize.value = Math.max(1.1, 1.5 * pr); du.uStream.value = p.dustStream ? 1 : 0; du.uSrc.value.copy(p.dustSrc || center); du.uArc.value = height * 0.22; du.uRes.value.set(W * pr, H * pr); du.uEdge.value = 36 * pr; }
+    if (cloud) { const du = cloud.material.uniforms; du.uT.value = p.appear; du.uSize.value = Math.max(1.1, 1.5 * pr); du.uStream.value = p.dustStream ? 1 : 0; du.uSrc.value.copy(p.dustSrc || center); du.uArc.value = height * 0.22; du.uRes.value.set(W * pr, H * pr); du.uEdge.value = 36 * pr; du.uPal.value = p.pal; du.uHas.value = p.has; }
     // Both sides only where it's seen up close (one person, or opened); a row of many keeps the cheaper front side.
     muscleMat.side = people.length <= 3 || r.e > 0 ? THREE.DoubleSide : THREE.FrontSide;
     // Fibre spacing is fixed on the body (about 2.4 px on a figure in the row), so opening a figure zooms into it.
@@ -1060,7 +1070,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         return { id: p.id, name: p.name || '', link: p.link || '', head: HEADS[p.head] ? p.head : null, headMark: p.headMark !== false, headLook: p.headMark === 'crest' ? 1 : 0, cm, pal, fin, finOwn, bulk, has, fem, labels, pick, zoom: p.zoom || 1, wx: Math.max(0.9, Math.min(strong ? frameCap(avg) : 1.12, Math.sqrt(bmi / 23))), shape: strong ? shapeOf(p, avg) : null };
       });
       // A body not built yet is asked for in the background and drawn the moment it arrives.
-      for (const p of people) want(p.shape, p.fem).then(() => { if (!dead) { dirty = true; kick(); } });
+      for (const p of people) want(p.shape, p.fem).then(() => { if (!dead) { dirty = true; kick(); warmSoon(); } });
+      warmSoon();
       // Someone still fading in (Aura, before the drop) keeps fading in across a redraw.
       for (const p of people) { const old = prev.find((o) => o.id === p.id); if (old && old.appear !== undefined) Object.assign(p, { appear: old.appear, dust: old.dust, dustStream: old.dustStream, dustSrc: old.dustSrc, formedAt: old.formedAt }); }
       // fade: someone who was already there glides from the old colours and sizes to the new; a build in progress carries on.
@@ -1149,6 +1160,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         dirty = true; kick(); }); },
     // Palms together in hand mode (Marcus, 29 Nov): everyone breaks into dust that streams away off the screen and
     // stays gone; gather() streams them back. Each call takes over from wherever the last one is, mid-way too.
+    prepareDust() { dustWanted = true; warmSoon(); },
     scatter(ms = 1400) { if (dead || !people.length) return; const go = ++dustGo, from = people.map((p) => p.appear ?? 1);
       for (const [i, p] of people.entries()) { p.dust = true; aimStream(p, i); const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); }
       run(ms, (u) => { if (go === dustGo) people.forEach((p, i) => { p.appear = (from[i] ?? 1) * (1 - u); }); }, () => { if (go === dustGo) for (const p of people) p.appear = 0; });

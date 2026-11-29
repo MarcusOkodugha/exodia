@@ -857,7 +857,7 @@ const handsStart = async () => {
     video.setAttribute('playsinline', '');
     await video.play();
     const landmarker = await loading;
-    document.querySelector('.handView')?.classList.add('live'); mine.live = true;
+    document.querySelector('.handView')?.classList.add('live'); mine.live = true; body3d?.prepareDust?.(); /* the dust is ready before your palms ever meet */
     if (hands !== mine) { landmarker.close(); stream.getTracks().forEach((track) => track.stop()); return; }
     Object.assign(hands, { stream, video, landmarker });
     const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
