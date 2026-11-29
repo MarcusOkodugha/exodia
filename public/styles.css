@@ -2389,9 +2389,15 @@ body:has(.desk) .verCorner { display: none; }
 /* The squad makes room for the info on a computer, so no one stands behind it. */
 @media (min-width: 701px) { .tgStage.full:has(.tgInfo) .body3dSlot.squad { margin-right: min(336px, 36%); } .tgStage.full:has(.tgInfo) .tgNames { margin-right: min(336px, 36%); } }
 
-/* Trends: Exodia mode's hand, beside the full screen arrow in the figure's corner; clay while your hands steer. */
-.body3dSlot .body3dHands { position: absolute; z-index: 2; right: 46px; bottom: -4px; width: 36px; height: 36px; color: var(--text2); }
-.body3dSlot .body3dHands.on { color: var(--clayText); }
+/* Tilt and hand: two switches in the figures' bottom-right corner, clay while on. Trends: left of the full screen
+   arrow; Train together: the squad's corner, with Aura's sound button after them. */
+.b3dTools, .tgTools { position: absolute; z-index: 2; display: flex; }
+.b3dTools { right: 10px; bottom: 32px; flex-direction: column; } /* a column above the arrow, clear of the feet on a phone */
+.tgTools { right: 0; bottom: 0; }
+.b3dTools .b3dTool, .tgTools .b3dTool { width: 36px; height: 36px; color: var(--text2); }
+.b3dTools .b3dTool.on, .tgTools .b3dTool.on { color: var(--clayText); }
+.b3dTool[hidden] { display: none; }
+.tgSquad .tgTools .tgAuraMute { position: static; width: 36px; height: 36px; transform: none; background: none; }
 
 /* Opening full screen (and its info) fades in once; a redraw carries on where it was instead of starting again
    (Marcus, 29 Nov: the page behind flashed through). */

@@ -674,7 +674,8 @@ const auraTick = () => {
 // frame is read the moment it arrives (requestVideoFrameCallback) and moves the figures that same frame:
 // one hand, left and right, turns everyone; two hands apart or together zoom. Stops with Aura.
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-// The hand on the Trends figure's corner button: Exodia mode there (no song, just your hands on the figure).
+// The hand in the figures' bottom-right corner (Trends and Train together): your hands steer the figures, with or
+// without Aura (Marcus, 29 Nov).
 const HAND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7.5a6.5 6.5 0 0 1-6.5 6.5h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>';
 let hands = null;
 const handsStop = () => {
@@ -794,10 +795,10 @@ const handsStart = async () => {
     const read = () => { if (hands !== mine || !mine.on) return; handsApply(landmarker.detectForVideo(video, performance.now())); next(); };
     next();
   } catch (error) {
-    if (hands === mine) { handsStop(); if (aura) { aura.hands = false; render(); } view.status = 'Exodia needs the camera to follow your hands. Aura keeps playing.'; render(); }
+    if (hands === mine) { handsStop(); view.status = 'Hand steering needs the camera.'; render(); }
   }
 };
-// Tilt mode (Marcus, 29 Nov): Aura, steered by tilting the phone. Left and right turns everyone, forward and back
+// Tilt (Marcus, 29 Nov): the figures, steered by tilting the phone, on its own or with the hands and Aura. Left and right turns everyone, forward and back
 // shows them from above or below, measured from how you hold it when you pick Tilt. The sensor is smoothed with the
 // same One Euro filter as the hands: steady when you hold still, quick when you move. Phones with a motion sensor only.
 const TILT_OK = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
@@ -815,6 +816,7 @@ const tiltStart = () => {
   mine.on = (event) => {
     if (tilt !== mine || event.gamma === null) return;
     const now = performance.now();
+    mine.raw = { g: event.gamma, b: event.beta };
     if (!mine.base) mine.base = { g: event.gamma, b: event.beta, a: body3d?.angleNow() ?? 0 };
     const side = mine.fx(event.gamma - mine.base.g, now), front = mine.fy(event.beta - mine.base.b, now);
     // Like filming someone standing in front of you: the phone turned 20° shows them turned 20° (it spun 4× too fast),
@@ -824,13 +826,22 @@ const tiltStart = () => {
   };
   const listen = () => window.addEventListener('deviceorientation', mine.on);
   // iPhone asks first, and only from the tap itself.
-  if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); if (aura) { aura.tilt = false; render(); } view.status = 'Tilt needs motion access. Aura keeps playing.'; render(); } }).catch(() => tiltStop());
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); view.status = 'Tilt needs motion access.'; render(); } }).catch(() => { tiltStop(); render(); });
   else listen();
+};
+// The phone tilting in the hand, for the button beside the hand.
+const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12.5" rx="1.8" transform="rotate(-16 12 9.25)"/><path d="M4.5 16.5a9 9 0 0 0 15 0"/><path d="M19.5 13.6v2.9h-2.9"/></svg>';
+// Hand and tilt: two small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
+const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>`;
+// Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
+// tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
+const viewBack = () => {
+  body3d?.zoomBack();
+  if (tilt?.base && tilt.raw) Object.assign(tilt.base, { g: tilt.raw.g, b: tilt.raw.b });
+  else body3d?.tiltBack();
 };
 const auraStop = (quiet = false) => {
   if (!aura) return;
-  handsStop();
-  tiltStop();
   const was = aura;
   aura = null;
   cancelAnimationFrame(was.raf);
@@ -865,7 +876,7 @@ const auraStart = () => {
   auraLand();
   auraTick();
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) auraStop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { auraStop(); handsStop(); tiltStop(); } });
 const AURA_SOUND = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 // The plan's one row under What to train: where and when, and one clay button on its right, the size of a What to
 // train option. Yours: Send invite, then Invite sent; change anything after that and it becomes Notify again (nobody
@@ -1093,20 +1104,21 @@ const renderTogether = () => {
   if (auraBodiesOnly) return ''; // an Aura scene change only needs the figures, not the rest of the page (it stalled the switch)
   // One row under the figures, evenly spaced: what they show. Aura plays while it's picked; its sound button sits in the
   // corner of the figures, so the row never changes.
-  const showing = aura ? (aura.tilt ? 'tilt' : aura.hands ? 'exodia' : 'aura') : show;
+  const showing = aura ? 'aura' : show;
   // Radio buttons, iOS-clean: a ring each, the picked one filled clay with the planned-day glow as it's picked.
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
-  const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura'], ['exodia', 'Exodia'], ...(TILT_OK ? [['tilt', 'Tilt']] : [])].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
+  const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   // Everyone full screen (Marcus, 29 Nov): the corner arrow, the same one a single figure has.
   const fullBtn = squad3d ? `<button class="iconBtn tgFullBtn" data-action="squad-full" aria-label="${view.squadFull ? 'Close full screen' : 'Everyone full screen'}">${view.squadFull ? ICONS.close : ICONS.expand}</button>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
+  const tools = squad3d && !picking ? `<div class="tgTools">${steerTools()}${auraMute}</div>` : auraMute;
   const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}"></div>` : ''; // one soft glow behind the whole squad at the drop
   // Full screen, a muscle tapped: beside the squad, each person's level in it, the lifts that set it and what their
   // next level takes (the same explanation as on Trends).
   const pickKey = view.squadFull && view.musclePick && MUSCLES.some(([key]) => key === view.musclePick) ? view.musclePick : null;
   const why = (entry) => (entry.me ? muscleWhy(pickKey) : entry.person && friendByHandle(entry.handle)?.shares?.strength ? asPerson(entry.person, () => muscleWhy(pickKey)) : '');
   const infoPanel = pickKey ? `<aside class="tgInfo" style="--since:-${Math.min(2000, Date.now() - (view.pickAt || 0))}ms" aria-label="${esc(MUSCLES.find(([key]) => key === pickKey)[1])}"><p class="tgInfoTitle">${esc(MUSCLES.find(([key]) => key === pickKey)[1])}</p>${people.map((entry) => `<div class="tgInfoWho"><p class="tgInfoName">${esc(entry.me ? 'You' : entry.name)}</p>${why(entry) || '<p class="b3iNext">Strength not shared.</p>'}</div>`).join('')}</aside>` : '';
-  const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${fullBtn}${auraMute}${infoPanel}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
+  const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${fullBtn}${tools}${infoPanel}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';

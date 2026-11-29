@@ -104,7 +104,9 @@ function pickMuscle(key) {
 
 document.addEventListener('click', (event) => {
   // Full screen squad: a tap on the space round the figures (not on them or a control) closes it.
-  if (view.squadFull && (event.target.matches('[data-stage]') || event.target.matches('.tgStage.full .tgHead, .tgStage.full .tgNames'))) { view.squadFull = false; render(); return; }
+  if (view.squadFull && (event.target.matches('[data-stage]') || event.target.matches('.tgStage.full .tgHead, .tgStage.full .tgNames'))) { view.squadFull = false; viewBack(); render(); return; }
+  // A tap beside the figures (not on them, not a control) puts the view back to normal size and level (Marcus, 29 Nov).
+  if ((view.route === 'trends' || view.route === 'together') && !event.target.closest('.body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, button, a, input, textarea, select, label, [data-action]')) viewBack();
   if (view.musclePick && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, .muscles')) pickMuscle(null);
   if (view.editDay && !event.target.closest(`#session-${view.editDay}`) && !event.target.closest('.dock')) {
     if (view.editContext?.date === view.editDay) view.editContext = null;
@@ -651,9 +653,15 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (action === 'tilt-toggle') {
+    if (tilt) tiltStop(); else tiltStart();
+    render();
+    return;
+  }
   if (action === 'squad-full') {
     view.squadFull = !view.squadFull;
     view.squadFullAt = Date.now();
+    if (!view.squadFull) viewBack();
     render();
     return;
   }
@@ -670,27 +678,6 @@ document.addEventListener('click', (event) => {
     view.together.showAt = Date.now();
     if (pick === 'aura') {
       if (!aura) auraStart();
-      else if (aura.hands || aura.tilt) { aura.hands = false; aura.tilt = false; handsStop(); tiltStop(); render(); }
-      return;
-    }
-    // Tilt: Aura, steered by tilting the phone.
-    if (pick === 'tilt') {
-      tiltStart();
-      if (!aura) auraStart();
-      aura.tilt = true;
-      aura.hands = false;
-      handsStop();
-      render();
-      return;
-    }
-    // Exodia: Aura, same song and timing, and your hands steer the figures through the camera (asked only now).
-    if (pick === 'exodia') {
-      if (!aura) auraStart();
-      aura.tilt = false;
-      tiltStop();
-      aura.hands = true;
-      handsStart();
-      render();
       return;
     }
     // An opened figure while Aura plays: the music and the drops go on, the figure wears what you picked.

@@ -509,7 +509,7 @@ const breastGeo = (THREE) => { const g = new THREE.SphereGeometry(1, 40, 28), p 
 
 // ---------- the view ----------
 
-export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onWho, onRow, names, look, sizing, info } = {}) {
+export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info } = {}) {
   const strong = sizing === 'strong';
   const avgOf = (p, keys) => { const ls = keys.map((g) => (p.muscles || {})[g]?.level).filter((l) => l > 0); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : 0; };
   // Which shape someone stands in (see SHAPES), in quarter steps so only a few shapes are ever built.
@@ -946,15 +946,16 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (open >= 0) {
       if ((ts[open] || 0) < 0.5) return;
       const g = pick(open, x, y);
-      if (g) { if (onPick) onPick(GROUPS[g - 1], open); } else if (g === null) { if (selGroup) { if (onPick) onPick(null, open); } else userCollapse(); }
+      if (g) { if (onPick) onPick(GROUPS[g - 1], open); } else if (g === null) { if (onMiss) onMiss(); if (selGroup) { if (onPick) onPick(null, open); } else userCollapse(); }
       return;
     }
-    const i = personAt(x, y); if (i < 0) return;
+    const i = personAt(x, y); if (i < 0) { if (onMiss) onMiss(); return; } /* a tap beside every muscle: the app puts the view back */
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
     const g = twice ? 0 : pick(i, x, y);
     if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) { if (doExpand(i) && onExpand) onExpand(i); }
-    else if (g === null && !(pickTo > 0 && !pickSpin)) { hold = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
+    else if (g === null && onMiss) onMiss();
+    if (g === null && !(pickTo > 0 && !pickSpin)) { hold = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
   };
   // Drag sideways to spin (with a little throw); a touch that moved less than 6 px is a tap. Up and down is left
   // to the page (touch-action: pan-y), which then cancels the pointer.

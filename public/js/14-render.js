@@ -52,7 +52,7 @@ const render = () => {
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
   keepPrivateUrl();
   if (aura && view.route !== 'together') auraStop(true); // Aura belongs to Train together: leaving stops the music
-  if (hands && !aura && view.route !== 'trends') handsStop(); // Exodia mode's camera stops with the page it was on (its little view stayed behind)
+  if ((hands || tilt) && view.route !== 'trends' && view.route !== 'together') { handsStop(); tiltStop(); } // the camera and the sensor stop with the figures' pages
   body3dWant = null;
   const app = document.getElementById('app');
   const hit = exodiaHit();
