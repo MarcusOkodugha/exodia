@@ -680,6 +680,7 @@ const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 // without Aura (Marcus, 29 Nov).
 const HAND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7.5a6.5 6.5 0 0 1-6.5 6.5h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>';
 let hands = null;
+const HANDS_IDLE_MS = 5 * 60 * 1000;
 const handsStop = () => {
   if (!hands) return;
   hands.on = false;
@@ -795,6 +796,11 @@ const oneEuro = (minCutoff = 0.3, beta = 20, dCutoff = 1) => { // tuned 29 Nov o
 const handsApply = (result) => {
   const lists = result?.landmarks || [], sides = (result?.handedness || result?.handednesses || []).map((h) => h?.[0]?.categoryName || '');
   const time = performance.now(); hands.filters ||= {};
+  // Nobody using it for 5 minutes (Marcus, 29 Nov): no hand seen, or hands held still, and the camera turns off and hand
+  // mode ends by itself. A hand that moves a little (3% of the camera's view) counts as someone using it.
+  const wrist = lists[0]?.[0];
+  if (wrist && (!hands.anchor || Math.hypot(wrist.x - hands.anchor.x, wrist.y - hands.anchor.y) > 0.03)) { hands.anchor = { x: wrist.x, y: wrist.y }; hands.activeAt = time; }
+  if (time - (hands.activeAt || time) > HANDS_IDLE_MS) { handsStop(); render(); return; }
   const now = lists.map((points, index) => { const side = sides[index] || String(index), was = hands.pinched?.[side];
     const f = (hands.filters[side] ||= { x: oneEuro(), y: oneEuro() });
     return { side, pinch: pinchOf(points, was), x: f.x(1 - (points[4].x + points[8].x) / 2, time), y: f.y((points[4].y + points[8].y) / 2, time) }; });
@@ -843,7 +849,7 @@ const handsShuffle = (dir) => {
 };
 const handsStart = async () => {
   if (hands) return;
-  hands = { on: true, key: '', last: [], pinched: {} };
+  hands = { on: true, key: '', last: [], pinched: {}, activeAt: performance.now() };
   const mine = hands;
   // The tracker loads while the camera question is still open (it was one after the other: slow on the phone).
   const loading = import(`${MP}/vision_bundle.mjs`).then(async (vision) => vision.HandLandmarker.createFromOptions(await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`), { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 }));

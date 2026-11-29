@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Hand mode ends by itself (camera off) after 5 minutes with no hand moving 3% of the view (v621)
 - ✓ Dust: soft muscle colour per grain, a third more grains, built and compiled when hand mode starts (no first-time stutter), reversing mid-way keeps the stream (no jump); computer hand dots 50% bigger (v620)
 - ✓ See how you grew: under the anatomy, scroll the training days and the figure glides to each day's levels (day one pure Beginner), with Squat/Bench/Deadlift then; two :has() style rules no longer restyle the whole page on every change (19 ms → 1 ms at 4x CPU) (v619)
 - ✓ Box hint shows the shortcuts: types b, the b glows clay, a space fills in Bench Press, then 120 5 (also s, ohp) (v619)
