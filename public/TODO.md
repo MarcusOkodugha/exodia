@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Menu scrolls past the friends list to search, recent sessions and version again (phone); sidebar scrolls on short computer screens (v615)
 - ✓ Hand dots: dots only, right clay, left Elite blue, size follows the screen (48 px phone up to 96 px on a TV), never over the figure (v614)
 - ✓ Hand dots by side (right red, left blue); menu friends scroll after 5, half the gap above Friends; menu keeps its place on redraws, no jump while searching (v613)
 - ✓ Palms together: figures show by default, vanish only while both open hands are clearly together, back as soon as they aren't (v612)
