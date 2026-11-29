@@ -1,4 +1,7 @@
 {
+  "584": [
+    "The 3D bodies draw every frame again on fast screens, full smoothness"
+  ],
   "583": [
     "The 3D bodies use far less power on 120 Hz screens and in a window you're not using, and look exactly the same"
   ],
