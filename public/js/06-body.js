@@ -328,7 +328,7 @@ const syncB3dWhy = () => {
   if (!side) { b3dWhyKey = null; return; }
   const key = view.musclePick;
   const html = key ? body3dInfo(key, 0) : '';
-  const old = side.querySelector('.b3dWhy');
+  const old = side.querySelector('.b3dWhy') || side.closest('.muscles')?.parentNode?.querySelector(':scope > .b3dWhy.wide');
   if (old && old.dataset.key === key && html) return;
   const fresh = !old && b3dWhyKey === key && html; // the list was just drawn again: open at once, no animation
   if (old) {
@@ -340,13 +340,17 @@ const syncB3dWhy = () => {
   b3dWhyKey = html ? key : null;
   const row = html && side.querySelector(`.muscleRow[data-muscle="${key}"]`);
   if (!row) return;
-  row.classList.add('open');
-  if (MUSCLE_LATIN[key]) row.querySelector('span')?.insertAdjacentHTML('beforeend', ` <span class="muscleLatin">${MUSCLE_LATIN[key]}</span>`);
+  // Phone, the list beside the figure: too narrow for the explanation (Marcus, 29 Nov), so it opens under the figure
+  // and the list at the full width, with the muscle's name on top; the row stays lit.
+  const wide = !desktopQuery.matches && !side.closest('.b3dList') && side.closest('.muscles');
+  if (!wide) row.classList.add('open');
+  if (MUSCLE_LATIN[key] && !wide) row.querySelector('span')?.insertAdjacentHTML('beforeend', ` <span class="muscleLatin">${MUSCLE_LATIN[key]}</span>`);
   const why = document.createElement('div');
-  why.className = `b3dWhy${fresh ? ' on' : ''}`;
+  why.className = `b3dWhy${wide ? ' wide' : ''}${fresh ? ' on' : ''}`;
   why.dataset.key = key;
-  why.innerHTML = `<div class="b3dWhyIn">${html}</div>`;
-  row.after(why);
+  const title = MUSCLES.find(([one]) => one === key)?.[1] || key;
+  why.innerHTML = `<div class="b3dWhyIn">${wide ? `<p class="b3iTitle">${esc(title)}${MUSCLE_LATIN[key] ? ` <span>${MUSCLE_LATIN[key]}</span>` : ''}</p>` : ''}${html}</div>`;
+  if (wide) wide.after(why); else row.after(why);
   if (!fresh) requestAnimationFrame(() => requestAnimationFrame(() => why.classList.add('on')));
 };
 const plainWhen = (date) => { const ago = daysBetween(date, todayIso()); return ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`; };

@@ -405,7 +405,8 @@ const V_PARS = `
 // the detail stays. The ends stay near the bone unless they lie under another muscle's belly (aLift).
 const V_BODY = `
   float sa = (1.0 - step(0.5, abs(aGroup - uSel.x))) * uSel.y, sb = (1.0 - step(0.5, abs(aGroup - uSel.z))) * uSel.w;
-  int gi = int(aGroup + 0.5); float sel = max(max(sa, sb), uPick[gi] * uPickOn), anySel = max(max(uSel.y, uSel.w), uPickOn);
+  int gi = int(aGroup + 0.5); float sel = max(max(sa, sb), uPick[gi] * uPickOn * (1.0 - max(uSel.y, uSel.w))), anySel = max(max(uSel.y, uSel.w), uPickOn);
+  // A tapped muscle alone stays solid: the see-through view's solid muscles step back while one is tapped (Marcus, 29 Nov).
   // The picked muscle keeps the colour it has (its level, its recovery). With the drawing on (uBook) the rest of
   // the body fades out and the drawing shows instead; without it (a row of many) the rest fades towards plain.
   // A muscle with no colour is picked in clay.
@@ -456,7 +457,7 @@ const L_V = `
   ${L_VARY} varying vec3 vN; varying float vZ;
   void main(){
     float sa = (1.0 - step(0.5, abs(aGroup - uSel.x))) * uSel.y, sb = (1.0 - step(0.5, abs(aGroup - uSel.z))) * uSel.w;
-    int gi = int(aGroup + 0.5); float sel = max(max(sa, sb), uPick[gi] * uPickOn), anySel = max(max(uSel.y, uSel.w), uPickOn);
+    int gi = int(aGroup + 0.5); float sel = max(max(sa, sb), uPick[gi] * uPickOn * (1.0 - max(uSel.y, uSel.w))), anySel = max(max(uSel.y, uSel.w), uPickOn);
     vec3 own = uPal[gi], picked = uHas[gi] > 0.5 ? own : uClay;
     vTint = vec4(mix(own, picked, sel), mix(uHas[gi] * (1.0 - 0.6 * anySel), 1.0, sel));
     vP = position; vON = normal; vApex = aApex; vA = aAxis; vShade = vec3(aO, aEnd * step(0.5, abs(aGroup - 1.0)), sel);
@@ -678,7 +679,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     fragmentShader: 'uniform vec3 uInk; uniform float uFade; varying float vZ; void main(){ gl_FragColor = vec4(uInk, uFade * mix(1.0, 0.14, smoothstep(0.35, 0.85, -vZ)));\n#include <colorspace_fragment>\n}' });
   // Depth of every muscle but the picked one, so the picked one can be found behind them (x-ray) and in front.
   const depthM = new THREE.ShaderMaterial({ colorWrite: false, uniforms: { uSel: U.uSel, uPick: U.uPick, uPickOn: U.uPickOn },
-    vertexShader: 'uniform vec4 uSel; uniform float uPick[16]; uniform float uPickOn; attribute float aGroup; varying float vS; void main(){ vS = max(max((1.0 - step(0.5, abs(aGroup - uSel.x))) * uSel.y, (1.0 - step(0.5, abs(aGroup - uSel.z))) * uSel.w), uPick[int(aGroup + 0.5)] * uPickOn); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    vertexShader: 'uniform vec4 uSel; uniform float uPick[16]; uniform float uPickOn; attribute float aGroup; varying float vS; void main(){ vS = max(max((1.0 - step(0.5, abs(aGroup - uSel.x))) * uSel.y, (1.0 - step(0.5, abs(aGroup - uSel.z))) * uSel.w), uPick[int(aGroup + 0.5)] * uPickOn * (1.0 - max(uSel.y, uSel.w))); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying float vS; void main(){ if (vS > 0.5) discard; gl_FragColor = vec4(0.0); }' }), depthC = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
   const dScene = new THREE.Scene(), dPivot = new THREE.Group(), dFig = new THREE.Group(); dFig.position.copy(center).negate(); dPivot.add(dFig); dScene.add(dPivot);
   const dMesh = (isCtx, mat, order) => { const x = new THREE.Mesh(isCtx ? ctxGeo : muscleGeo, mat); x.renderOrder = order; x.userData.ctx = isCtx; dFig.add(x); return x; };

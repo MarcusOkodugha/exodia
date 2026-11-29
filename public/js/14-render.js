@@ -1,16 +1,17 @@
 'use strict';
 // render(): draws the whole page.
 
-// Once, on Home, for anyone who hasn't given their height, weight and sex yet: a calm banner that opens Settings.
+// Once, for anyone on Home who hasn't given their height, weight and sex yet: the clay pill above the box, pointing
+// left to You (Settings sits on the left, behind the menu). It stays until they've opened You or filled it in.
 const askBodyOnce = () => {
-  if (view.bodyAsked || view.toast || view.route !== 'home' || state.demo || view.sandbox || onboarding() || !state.sessions.length) return;
+  if (view.bodyAsked || view.route !== 'home' || state.demo || view.sandbox || onboarding() || !state.sessions.length) return;
   view.bodyAsked = true;
   if (state.body?.kg && state.body?.sex && state.body?.cm) return;
   try {
     if (localStorage.getItem('exodia.bodyAsked')) return;
     localStorage.setItem('exodia.bodyAsked', '1');
+    localStorage.setItem('exodia.bodyPill', 'waiting');
   } catch { return; }
-  view.toast = { kind: 'info', title: 'Add your height, weight and sex', text: featureOn('friends') ? 'Your body and strength levels then fit you. Friends is new too: train together.' : 'Your body and strength levels then fit you.', link: '#/you' };
 };
 // Done card (Marcus, 28 Nov): when Marcus has made what someone asked for, a notice with url /#/done carries what they
 // said and what's done. It shows once on Home as the banner (over the page, so nothing moves) and stays until tapped;
@@ -56,7 +57,41 @@ const showAnatomyOnce = () => {
   if (!levels || !Object.values(levels).some((level) => level > 0)) return;
   try { localStorage.setItem(ANATOMY_KEY, 'waiting'); } catch {}
 };
-const anatomyPill = () => (anatomyNudge() === 'waiting' && view.route !== 'trends' && !showSheet() ? `<button class="backHome anatomyGo" data-action="anatomy-go" style="--since:-${Date.now() - (view.anatomyAt ||= Date.now())}ms">Your anatomy is ready${ICONS.chevRight}</button>` : '');
+// One clay pill at a time above the box (Marcus, 29 Nov: the Back to Marcus button, never a white banner over the
+// page). Its arrow points where it takes you: right to Trends, left to You, up or down on Trends to Every session.
+const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
+const keep = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch {} };
+const pillNow = () => {
+  if (showSheet() || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
+  if (anatomyNudge() === 'waiting' && view.route !== 'trends') return { key: 'anatomy', label: 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
+  if (kept('exodia.bodyPill') === 'waiting') {
+    if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
+    else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
+  }
+  const visits = Number(kept('exodia.visitsPill')) || 0;
+  if (visits && view.route !== 'together') return { key: 'visits', label: `See your ${visits} gym ${visits === 1 ? 'visit' : 'visits'}`, action: 'visits-go', dir: view.route === 'trends' ? 'down' : 'right' };
+  return null;
+};
+const anatomyPill = () => {
+  const pill = pillNow();
+  if (!pill) return '';
+  if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); }
+  return `<button class="backHome anatomyGo" data-action="${pill.action}" data-pill="${pill.key}" style="--since:-${Date.now() - view.pillAt}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : ''}"`)}</button>`;
+};
+// The gym visits pill on Trends: gone once Every session is on screen (and done for good), else its arrow says which
+// way to scroll. Checked as the page scrolls, without drawing the page again.
+const visitsPillCheck = () => {
+  const pill = document.querySelector('.anatomyGo[data-pill="visits"]');
+  if (!pill || view.route !== 'trends') return;
+  const cal = document.querySelector('.trendsPage .calCard');
+  if (!cal) return;
+  const box = cal.getBoundingClientRect();
+  if (box.top < innerHeight * 0.8 && box.bottom > 80) { keep('exodia.visitsPill', ''); pill.remove(); return; }
+  pill.querySelector('.exChev')?.classList.toggle('up', box.bottom <= 80);
+  pill.querySelector('.exChev')?.classList.toggle('down', box.bottom > 80);
+};
+let visitsTick = 0;
+document.addEventListener('scroll', () => { if (!visitsTick) visitsTick = requestAnimationFrame(() => { visitsTick = 0; visitsPillCheck(); }); }, { capture: true, passive: true });
 // A redraw that comes in while you turn a 3D body (a sync, friends refreshing) waits until you let go, so the body
 // never stutters under your finger (Marcus, 19 Nov: Train together lagged while turning).
 let renderHeld = false;
@@ -137,7 +172,7 @@ const render = () => {
   app.innerHTML = `
     ${layout}
     ${buildBanner()}${view.toast ? `<div class="toast ${view.toast.kind}${view.toast.open ? ' open' : ''}${view.toast.shown ? ' still' : ''}" role="status">
-      <div class="toastMain"><button class="toastBody" data-action="${view.toast.link ? 'toast-link' : view.toast.go ? 'toast-go' : view.toast.detail ? 'toggle-toast' : 'dismiss-toast'}" ${view.toast.detail ? `aria-expanded="${Boolean(view.toast.open)}"` : 'aria-label="Dismiss"'}>${view.toast.kind === 'max' ? `<span class="trophy">${ICONS.trophy}</span>` : ''}<div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p><p class="toastText num">${esc(view.toast.text)}</p></div>${view.toast.detail ? `<span class="toastChev">${ICONS.chev}</span>` : ''}</button>${view.toast.undo || view.toast.redo ? `${view.toast.redo ? '<button class="toastEdit" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastEdit" data-action="undo-change">Undo</button>' : ''}` : view.toast.edit ? '<button class="toastEdit" data-action="edit-added">Edit</button>' : view.toast.act ? `<button class="toastEdit" data-action="${view.toast.act.action}">${esc(view.toast.act.label)}</button>` : ''}</div>
+      <div class="toastMain"><button class="toastBody" data-action="${view.toast.link ? 'toast-link' : view.toast.go ? 'toast-go' : view.toast.detail ? 'toggle-toast' : 'dismiss-toast'}" ${view.toast.detail ? `aria-expanded="${Boolean(view.toast.open)}"` : 'aria-label="Dismiss"'}>${view.toast.kind === 'max' ? `<span class="trophy">${ICONS.trophy}</span>` : ''}<div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p>${view.toast.act ? '' : `<p class="toastText num">${esc(view.toast.text)}</p>`}</div>${view.toast.detail ? `<span class="toastChev">${ICONS.chev}</span>` : ''}</button>${view.toast.undo || view.toast.redo ? `${view.toast.redo ? '<button class="toastEdit" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastEdit" data-action="undo-change">Undo</button>' : ''}` : view.toast.edit ? '<button class="toastEdit" data-action="edit-added">Edit</button>' : ''}</div>${view.toast.act ? `<div class="toastActs"><p class="toastText num">${esc(view.toast.text)}</p><button class="toastAct" data-action="${view.toast.act.action}">${esc(view.toast.act.label)}</button></div>` : ''}
       <button class="bannerClose" data-action="dismiss-toast" aria-label="Close">×</button>
       ${view.toast.detail ? `<div class="toastMore"><div><div class="toastDetail">${view.toast.detail}${view.toast.edit && view.toast.undo ? '<button class="textBtn toastEditLink" data-action="edit-added">Change something</button>' : ''}</div></div></div>` : ''}
     </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${openSwitch()}`;
@@ -149,7 +184,8 @@ const render = () => {
   placeWhen();
   placeBody3d();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
-  if (view.anatomyFocus && view.route === 'trends') { view.anatomyFocus = false; requestAnimationFrame(() => document.querySelector('.trendsPage .anatomySwitch')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+  if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+  visitsPillCheck();
   if (view.toast) view.toast.shown = true;
   watchDock();
   const draft = document.getElementById('draft');

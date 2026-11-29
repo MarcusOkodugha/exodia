@@ -819,9 +819,9 @@ const tiltStart = () => {
     mine.raw = { g: event.gamma, b: event.beta };
     if (!mine.base) mine.base = { g: event.gamma, b: event.beta, a: body3d?.angleNow() ?? 0 };
     const side = mine.fx(event.gamma - mine.base.g, now), front = mine.fy(event.beta - mine.base.b, now);
-    // Like filming someone standing in front of you: the phone turned 20° shows them turned 20° (it spun 4× too fast),
-    // and tipping the top of the phone towards you looks down from above, away looks up from below (it was the wrong way).
-    body3d?.steer(mine.base.a + (side * Math.PI) / 180);
+    // Turning: 3x the phone (1:1 could not reach a full circle, 4x spun too fast). Tipping the top of the phone
+    // towards you looks down from above, away looks up from below (it was the wrong way).
+    body3d?.steer(mine.base.a + (side * 3 * Math.PI) / 180); /* 3x (Marcus, 29 Nov: 1:1 couldn't turn a full circle): 60 degrees of tilt is half a turn */
     body3d?.tilt((-front * Math.PI) / 180);
   };
   const listen = () => window.addEventListener('deviceorientation', mine.on);
@@ -831,8 +831,8 @@ const tiltStart = () => {
 };
 // The phone tilting in the hand, for the button beside the hand.
 const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12.5" rx="1.8" transform="rotate(-16 12 9.25)"/><path d="M4.5 16.5a9 9 0 0 0 15 0"/><path d="M19.5 13.6v2.9h-2.9"/></svg>';
-// Hand and tilt: two small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
-const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>`;
+// Tilt (phones) and hand (computers): small switches in the figures' bottom-right corner (Marcus, 29 Nov).
+const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button>${TILT_OK && !hands ? '' : `<button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>`}`; /* phones steer by tilting, so no hand there (Marcus, 29 Nov); computers keep the hand */
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {

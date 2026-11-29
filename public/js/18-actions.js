@@ -600,8 +600,18 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'anatomy-go') {
-    view.anatomyFocus = true;
+    view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
     location.hash = '#/trends';
+    return;
+  }
+  if (action === 'body-go') {
+    view.bodyEdit = true;
+    location.hash = '#/you';
+    return;
+  }
+  if (action === 'visits-go') {
+    view.scrollTo = { route: 'trends', sel: '.trendsPage .calHead' };
+    if (view.route === 'trends') render(); else location.hash = '#/trends';
     return;
   }
   if (action === 'toast-link') {

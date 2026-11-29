@@ -697,9 +697,7 @@ const readVisits = async (files) => {
     save();
     view.status = '';
     addLog(`${files.length === 1 ? files[0].name : `${files.length} files`}`, [`Added ${fresh.length} gym ${fresh.length === 1 ? 'visit' : 'visits'} (${dayLabel(dates[0])} – ${dayLabel(dates.at(-1))}). They show in Every session on Trends.${failed ? ` ${failed} of ${parts.length} parts couldn’t be read: import the video again to fill any gaps.` : ''}`], { by: 'gym visits' });
-    view.toast = { kind: 'result', title: `Added ${fresh.length} gym ${fresh.length === 1 ? 'visit' : 'visits'}`, text: `${dayLabel(dates[0])} – ${dayLabel(dates.at(-1))} · see Every session on Trends` };
-    clearTimeout(view.toastTimer);
-    view.toastTimer = setTimeout(clearToast, 8000);
+    if (fresh.length) keep('exodia.visitsPill', String(fresh.length)); /* the clay pill: See your N gym visits, until Every session has been on screen */
   } catch (error) {
     view.status = `Gym visits not added: ${error.message}`;
     addLog('Gym visits', [`Not logged: ${error.message}`], { by: 'gym visits' });
