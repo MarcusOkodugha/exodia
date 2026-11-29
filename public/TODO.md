@@ -53,6 +53,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Banner actions (See it, Log it, Undo) on the title line; muscles never trained see-through on every figure (v595)
 - ✓ Paste anything into the box: long text, sheets or a note about yourself (height, age, sex) import at once; a weight with no reps is a single; undated lifts go on today as Best lifts; body facts saved; unclear parts in the log; one-time "Your anatomy is ready" banner that scrolls Trends to the figure (v594)
 - ✓ Hand and tilt switches bottom right on Trends and Train together, together or apart, with Aura too (tilt on phones only); Exodia/Tilt radios gone; tap beside the figures or leave full screen zooms back (v593)
 - ✓ Full screen on phones in two rows (names under each, Aura too); tips as a grey line in the box; version note under menus; no redraw every 20 s when friends are unchanged (Aura 0 slow frames at 4x slower CPU) (v592)
