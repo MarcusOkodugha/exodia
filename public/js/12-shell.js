@@ -569,3 +569,48 @@ const loadFeatures = () => fetch('/api/features', { headers: syncState?.profile 
   })
   .catch(() => {});
 
+
+// Hey Exodia (Marcus, 29 Nov): while Exodia is open on screen, the phone's own speech recogniser listens, and what
+// follows "Exodia" goes in the box and logs ("Exodia bench 100 for 5"). Everything else it hears is dropped, never
+// kept or sent. Only while the app is on screen: a web app can't listen in the background the way Siri does. The
+// mic button pauses it (one recording at a time). On this device, switched in Settings.
+const WAKE_KEY = 'exodia.wake';
+const Recogniser = window.SpeechRecognition || window.webkitSpeechRecognition;
+const wakeOn = () => { try { return localStorage.getItem(WAKE_KEY) === '1'; } catch { return false; } };
+const WAKE_WORD = /^\s*(?:(?:hey|hej|okay|ok)[\s,]+)?(?:exodia|exodya|exodiah|exotia|exodea|ex odia|x odia)\b[\s,.:!]*/i;
+let wake = null, wakeRefused = 0;
+const wakeHeard = (said) => {
+  const found = said.match(WAKE_WORD);
+  /* "Exodia", a pause, then the lift: the next sentence within 6 s counts */
+  const rest = found ? said.slice(found[0].length).trim() : wake?.armed && Date.now() - wake.armed < 6000 ? said.trim() : '';
+  if (wake) wake.armed = found && !rest ? Date.now() : 0;
+  if (!rest || view.draft.trim()) return;
+  view.draft = spokenAsTyped(rest);
+  noteUse('tap', 'hey-exodia');
+  send();
+};
+const wakeStop = () => {
+  const was = wake;
+  wake = null;
+  try { was?.rec.abort(); } catch {}
+};
+const wakeSync = () => {
+  const want = Recogniser && wakeOn() && !document.hidden && !view.listening && !recording && !onboarding();
+  if (!want) { if (wake) wakeStop(); return; }
+  if (wake) return;
+  const rec = new Recogniser();
+  Object.assign(rec, { continuous: true, interimResults: false, lang: 'en-US' });
+  const mine = (wake = { rec, armed: 0, started: Date.now() });
+  rec.onresult = (event) => { for (let at = event.resultIndex; at < event.results.length; at++) if (event.results[at].isFinal) wakeHeard(event.results[at][0].transcript); };
+  rec.onerror = (event) => { mine.error = event.error; };
+  /* the phone ends it after a silence: it starts again, a little later each time it ends straight away */
+  rec.onend = () => {
+    if (wake !== mine) return;
+    wake = null;
+    if (/not-allowed|service-not-allowed/.test(mine.error || '')) { if (++wakeRefused < 3) document.addEventListener('pointerdown', wakeSync, { once: true }); return; } /* the phone wants a tap first; after 3 no's it waits for the switch */
+    setTimeout(wakeSync, Date.now() - mine.started < 2000 ? 3000 : 300);
+  };
+  try { rec.start(); } catch { wake = null; }
+};
+document.addEventListener('visibilitychange', wakeSync);
+const wakeRow = () => (Recogniser ? `<p class="section">Voice</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${wakeOn()}" data-action="wake-toggle"><span class="fxSetText"><b>Hey Exodia</b><small>While Exodia is open, say “Exodia bench 100 for 5” and it logs. Only what follows “Exodia” is used.</small></span><i class="fxSwitch" aria-hidden="true"></i></button></div>` : '');

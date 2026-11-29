@@ -385,7 +385,7 @@ setTimeout(() => (window.requestIdleCallback || setTimeout)(preloadHands), 2000)
 const tickTypewriter = () => {
   clearTimeout(typewriter.timer); // one clock only, however it was started
   // People who know the box get the quiet line, held still, with a command typed out in orange between.
-  const examples = view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? KNOWN_EXAMPLES : EXAMPLES;
+  const examples = wake && view.route !== 'feedback' && view.route !== 'admin' ? ['Say “Exodia bench 100 for 5”'] : view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? KNOWN_EXAMPLES : EXAMPLES;
   typewriter.index %= examples.length;
   let delay = 70 + Math.random() * 60;
   const hintNow = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live)');

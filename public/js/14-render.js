@@ -112,6 +112,7 @@ document.addEventListener('b3ddragend', () => { if (renderHeld) { renderHeld = f
 for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => setTimeout(() => { if (document.documentElement.classList.contains('b3dDrag')) { document.documentElement.classList.remove('b3dDrag'); document.dispatchEvent(new Event('b3ddragend')); } }, 0));
 const render = () => {
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
+  wakeSync();
   keepPrivateUrl();
   showAnatomyOnce(); /* before the page is drawn, so the pill shows in this same draw */
   if (aura && view.route !== 'together') auraStop(true); // Aura belongs to Train together: leaving stops the music

@@ -42,6 +42,7 @@ const renderYou = () => {
       <a class="row setLink" href="#/import"><span>Add your data</span><span class="muted">Files from other apps</span>${ICONS.chevRight}</a>
     </section>
     ${settingsToggles()}
+    ${wakeRow()}
     ${view.setupNote ? '' : `<p class="section">Your body</p>
     ${bodyForm(state.body?.kg && state.body?.cm ? 'Bodyweight, height and sex' : 'Add your bodyweight, height and sex')}`}
     <p class="section">Share Exodia</p>

@@ -735,6 +735,13 @@ document.addEventListener('click', (event) => {
     location.hash = '#/you';
     return;
   }
+  if (action === 'wake-toggle') {
+    try { localStorage.setItem(WAKE_KEY, wakeOn() ? '0' : '1'); } catch {}
+    wakeRefused = 0;
+    render();
+    wakeSync(); /* from the tap itself: the phone asks for the microphone now */
+    return;
+  }
   if (action === 'model-info') {
     view.modelOpen = !view.modelOpen;
     render();
