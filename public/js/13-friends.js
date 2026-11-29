@@ -781,9 +781,38 @@ const handsStart = async () => {
     if (hands === mine) { handsStop(); if (aura) { aura.hands = false; render(); } view.status = 'Exodia needs the camera to follow your hands. Aura keeps playing.'; render(); }
   }
 };
+// Tilt mode (Marcus, 29 Nov): Aura, steered by tilting the phone. Left and right turns everyone, forward and back
+// shows them from above or below, measured from how you hold it when you pick Tilt. The sensor is smoothed with the
+// same One Euro filter as the hands: steady when you hold still, quick when you move. Phones with a motion sensor only.
+const TILT_OK = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
+let tilt = null;
+const tiltStop = () => {
+  if (!tilt) return;
+  window.removeEventListener('deviceorientation', tilt.on);
+  tilt = null;
+  body3d?.tiltBack();
+  body3d?.letGo();
+};
+const tiltStart = () => {
+  if (tilt) return;
+  const mine = (tilt = { on: null, base: null, fx: oneEuro(1.0, 0.04), fy: oneEuro(1.0, 0.04) });
+  mine.on = (event) => {
+    if (tilt !== mine || event.gamma === null) return;
+    const now = performance.now();
+    if (!mine.base) mine.base = { g: event.gamma, b: event.beta, a: body3d?.angleNow() ?? 0 };
+    const side = mine.fx(event.gamma - mine.base.g, now), front = mine.fy(event.beta - mine.base.b, now);
+    body3d?.steer(mine.base.a + (side * Math.PI) / 45); // 45° to the side: half a turn
+    body3d?.tilt((front * Math.PI) / 120); // 30° forward: seen a quarter from above
+  };
+  const listen = () => window.addEventListener('deviceorientation', mine.on);
+  // iPhone asks first, and only from the tap itself.
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); if (aura) { aura.tilt = false; render(); } view.status = 'Tilt needs motion access. Aura keeps playing.'; render(); } }).catch(() => tiltStop());
+  else listen();
+};
 const auraStop = (quiet = false) => {
   if (!aura) return;
   handsStop();
+  tiltStop();
   const was = aura;
   aura = null;
   cancelAnimationFrame(was.raf);
@@ -1046,10 +1075,10 @@ const renderTogether = () => {
   if (auraBodiesOnly) return ''; // an Aura scene change only needs the figures, not the rest of the page (it stalled the switch)
   // One row under the figures, evenly spaced: what they show. Aura plays while it's picked; its sound button sits in the
   // corner of the figures, so the row never changes.
-  const showing = aura ? (aura.hands ? 'exodia' : 'aura') : show;
+  const showing = aura ? (aura.tilt ? 'tilt' : aura.hands ? 'exodia' : 'aura') : show;
   // Radio buttons, iOS-clean: a ring each, the picked one filled clay with the planned-day glow as it's picked.
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
-  const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura'], ['exodia', 'Exodia']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
+  const showRow = squad3d && !picking ? `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura'], ['exodia', 'Exodia'], ...(TILT_OK ? [['tilt', 'Tilt']] : [])].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   // Everyone full screen (Marcus, 29 Nov): the corner arrow, the same one a single figure has.
   const fullBtn = squad3d ? `<button class="iconBtn tgFullBtn" data-action="squad-full" aria-label="${view.squadFull ? 'Close full screen' : 'Everyone full screen'}">${view.squadFull ? ICONS.close : ICONS.expand}</button>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';

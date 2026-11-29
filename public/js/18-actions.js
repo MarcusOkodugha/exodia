@@ -656,12 +656,24 @@ document.addEventListener('click', (event) => {
     view.together.showAt = Date.now();
     if (pick === 'aura') {
       if (!aura) auraStart();
-      else if (aura.hands) { aura.hands = false; handsStop(); render(); }
+      else if (aura.hands || aura.tilt) { aura.hands = false; aura.tilt = false; handsStop(); tiltStop(); render(); }
+      return;
+    }
+    // Tilt: Aura, steered by tilting the phone.
+    if (pick === 'tilt') {
+      tiltStart();
+      if (!aura) auraStart();
+      aura.tilt = true;
+      aura.hands = false;
+      handsStop();
+      render();
       return;
     }
     // Exodia: Aura, same song and timing, and your hands steer the figures through the camera (asked only now).
     if (pick === 'exodia') {
       if (!aura) auraStart();
+      aura.tilt = false;
+      tiltStop();
       aura.hands = true;
       handsStart();
       render();

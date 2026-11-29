@@ -709,7 +709,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // A build or level-up that ends clears itself from whoever wears it now: a redraw mid-build hands the same effect to
   // a new person object, and clearing only the old one left the new one drawing in the build mode for good.
   const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
-  let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1;
+  let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let pickOn = 0, pickTo = 0, face = null, pickSpin = false; // pickSpin: the see-through view keeps turning (Focus)
@@ -769,7 +769,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // body fades in under them as they arrive.
     const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42)) : 1;
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
-    pivot.rotation.y = angle; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
+    pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
     U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
@@ -793,8 +793,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     U.uQ.value.x = Math.max(0.45, Math.min(1, (r.ppu * height - 90) / 200));
     const y = H - r.y - r.h - bl; renderer.setViewport(r.x, y, r.w, r.h + bl); renderer.setScissor(r.x, y, r.w, r.h + bl);
     // Zoomed in with your hands: drawn over the whole canvas, so a bigger figure is never cut off by its own box.
-    if (handZoom > 1.001) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); }
-    if (f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.scale.copy(pivot.scale);
+    if (handZoom > 1.001 || Math.abs(tiltX) > 0.01) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); }
+    if (f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
       const px = Math.max(0.8, Math.min(1.5, r.h * 0.0021)); HPX.value.set(2 * px / r.w, 2 * px / (r.h + bl));
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
       renderer.render(dScene, cam); }
@@ -867,7 +867,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const pick = (i, x, y) => { // null: beside the body; 0: on the body, not a muscle; else the group number
     const r = place(i); if (!r) return null;
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
-    pivot.rotation.y = angle; pivot.scale.set(people[i]?.wx || 1, 1, people[i]?.wx || 1); if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
+    pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(people[i]?.wx || 1, 1, people[i]?.wx || 1); if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
     const cast = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bl) * 2 - 1)); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects([muscle, ctx], false)[0];
       return hit ? (hit.object === muscle ? muscle.geometry.userData.grp[hit.face.a] : 0) : null; };
@@ -1130,6 +1130,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     steer(a, z) { if (dead) return; if (typeof a === 'number') { angle = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') handZoom = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
     letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
     zoomNow() { return handZoom; },
+    // Tilt mode: seen from above (positive) or below, in radians; set straight away like the hands.
+    tilt(x) { if (dead) return; tiltX = Math.max(-0.9, Math.min(0.9, x)); dirty = true; kick(); },
+    tiltBack(ms = 600) { const from = tiltX; if (Math.abs(from) < 0.001) return; run(ms, (u) => { tiltX = from * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); },
     zoomBack(ms = 600) { const from = handZoom; if (Math.abs(from - 1) < 0.001) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); dirty = true; }, () => { handZoom = 1; dirty = true; }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
     calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
