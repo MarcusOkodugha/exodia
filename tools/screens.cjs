@@ -77,7 +77,7 @@ const sizes = [['large', 430, 932], ['phone', 393, 852], ['small', 375, 812], ['
       await page.route('**/me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8') }));
       if (THREE) await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
       await page.addInitScript((state) => { if (state) localStorage.setItem('exodia.v1', state); }, data === 'full' ? JSON.stringify(full) : '');
-      page.on('pageerror', (error) => problems.push(`${kind} ${name}: page error ${error.message}`));
+      page.on('pageerror', (error) => problems.push(`${kind} ${name}: page error ${error.message} @ ${(error.stack || '').split('\n').slice(1, 3).join(' | ')}`));
       page.on('console', (message) => { if (message.type() === 'error' && !/favicon|Failed to load resource/.test(message.text())) problems.push(`${kind} ${name}: console ${message.text()}`); });
       await page.goto(`${base}/${hash}`);
       await page.waitForTimeout(1500);
