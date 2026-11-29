@@ -604,6 +604,11 @@ document.addEventListener('click', (event) => {
     location.hash = '#/trends';
     return;
   }
+  if (action === 'news-go') {
+    view.scrollTo = { route: 'you', sel: '.whatsNewHead' };
+    location.hash = '#/you';
+    return;
+  }
   if (action === 'body-go') {
     view.bodyEdit = true;
     location.hash = '#/you';
@@ -657,6 +662,10 @@ document.addEventListener('click', (event) => {
       if (!registration.installing && !registration.waiting) go(); // already the newest: a fresh load anyway
       setTimeout(go, 4000);
     }).catch(go) ?? go();
+    return;
+  }
+  if (action === 'hand-guide') {
+    if (document.querySelector('.handGuide')) document.querySelector('.handGuide').remove(); else handGuide();
     return;
   }
   if (action === 'hand-guide-close') {

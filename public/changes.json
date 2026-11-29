@@ -1,4 +1,9 @@
 {
+  "600": [
+    "Home shows a clay \"New: …\" button once when there's something big, opening What's new",
+    "What's new shows the big things first; every version back to v3 scrolls under them",
+    "The hand guide shows the first 3 times, and the (i) beside the hand shows it again"
+  ],
   "599": [
     "Hand mode with one hand: pinch and move sideways to turn, up or down to zoom"
   ],
@@ -1485,5 +1490,176 @@
   ],
   "350": [
     "A new quote while Exodia thinks"
+  ],
+  "3": [
+    "Exodia v1"
+  ],
+  "9": [
+    "Desktop layout, day picker, StrengthLog import and new icon"
+  ],
+  "27": [
+    "Sync between devices, voice via Gemini and new log box"
+  ],
+  "29": [
+    "One-click personal link"
+  ],
+  "66": [
+    "Synced lifts, voice edits, swipe delete, trends and new icon"
+  ],
+  "97": [
+    "Chat panel, card-free home and trends, lighter colors, PR fixes"
+  ],
+  "139": [
+    "Exodia animation, anatomy map, dev menu and tighter days"
+  ],
+  "145": [
+    "Fist-opening Exodia animation, blue only when hit"
+  ],
+  "146": [
+    "Smoother fist: fingers slide out whole"
+  ],
+  "147": [
+    "Clean fist animation, one orange app for everyone, desktop dev menu"
+  ],
+  "148": [
+    "Fist animation: clean outline, bars under the hand, natural timing"
+  ],
+  "149": [
+    "Fist: knuckles, no top line, clean fingertips"
+  ],
+  "150": [
+    "Example data mode, optional name, export help"
+  ],
+  "151": [
+    "Layered fist animation, bars under the hand, tappable chart dots, volume and anatomy everywhere"
+  ],
+  "152": [
+    "Label accessories, softer add buttons"
+  ],
+  "153": [
+    "Compact anatomy on Trends"
+  ],
+  "156": [
+    "Stronger anatomy colours, easier muscle list"
+  ],
+  "157": [
+    "Anatomy: reds by recovery, subtler rows"
+  ],
+  "158": [
+    "Tap opens the day first, PR count per range"
+  ],
+  "159": [
+    "Plus after the @, one e1RM label per day, quieter exercise names, tighter rows"
+  ],
+  "162": [
+    "Darker rest-of-workout line on collapsed days"
+  ],
+  "163": [
+    "Quiet 'New version ready' pill after an update"
+  ],
+  "164": [
+    "Slightly darker rest-of-workout line in collapsed day"
+  ],
+  "165": [
+    "Desktop: prompt glow follows the mouse"
+  ],
+  "167": [
+    "Updates apply by themselves, shimmer on the adding text, varied box examples"
+  ],
+  "169": [
+    "Share links: copy/share invite, /Name links that greet by name"
+  ],
+  "170": [
+    "Taller search box"
+  ],
+  "171": [
+    "Stronger mouse glow, average line on weekly volume, top-rounded bars"
+  ],
+  "172": [
+    "Weekly volume: calendar weeks with week numbers"
+  ],
+  "173": [
+    "Weekly chart: avg label in its own space, bottom row lined up with bars"
+  ],
+  "175": [
+    "Smoother Exodia fist: whole finger outlines, clean closed fist"
+  ],
+  "176": [
+    "Blank start shows empty charts and Big 3 instead of an empty page"
+  ],
+  "177": [
+    "Rounder fist knuckles, cleaner thumb landing, bars card fades in"
+  ],
+  "181": [
+    "Read Excel files, raise import limit to 2000+ rows"
+  ],
+  "182": [
+    "Add your data: always in the menu, with StrengthLog export steps"
+  ],
+  "184": [
+    "Quick add: Show all lists every lift you've logged plus the library"
+  ],
+  "186": [
+    "Voice: read garbled gym words better; feedback only when you say feedback or feature"
+  ],
+  "187": [
+    "Voice: drop the phone's own speech-to-text, only the recording counts; read mangled numbers like 224 2 as 220 for 2"
+  ],
+  "188": [
+    "Import any table on the phone, ask before opening someone's link, Start fresh, lift picker on Trends, full voice text"
+  ],
+  "190": [
+    "Keep your place: Home scroll, name-only trend link, box back to today, undo on quick adds, no reload while reading"
+  ],
+  "191": [
+    "Undo and redo several steps, in the toast and the menu"
+  ],
+  "193": [
+    "Menu: Settings instead of your name"
+  ],
+  "195": [
+    "Box panel opens as a small bar you can pull up; flick snaps, release stays"
+  ],
+  "197": [
+    "Lift buttons under the chart, only three, and on desktop too"
+  ],
+  "199": [
+    "Trends: What you said opens the messages about that lift"
+  ],
+  "200": [
+    "Lift buttons show what you lifted; cardio removes like a set; Edit glow; name pencil; pill clear of the dev button"
+  ],
+  "201": [
+    "Trends: one lift card under the chart with kg and a clear Show all; pill top right in clay"
+  ],
+  "203": [
+    "Trends: one lift list under the graph, columns line up; updates load in place by themselves"
+  ],
+  "204": [
+    "Exodia updated pill for a minute after each update; swipe or × closes it"
+  ],
+  "205": [
+    "Best lifts heading and clay marker under the chart; paperclip for new users; one-time split question for a shared log"
+  ],
+  "206": [
+    "Box opens the panel small with Quick add's first rows; arrow grows and shrinks it"
+  ],
+  "207": [
+    "Exodia: 10 days to hit it, heavy at 80% of your best"
+  ],
+  "209": [
+    "Desktop right bar: other lifts under the big 3 like on the phone"
+  ],
+  "211": [
+    "Chart readout: est. kg stays on one line"
+  ],
+  "212": [
+    "Desktop search bar 40px tall"
+  ],
+  "213": [
+    "Drop or paste files into the box, box outlines while dragging"
+  ],
+  "214": [
+    "Banner and toast stop blinking on page change"
   ]
 }

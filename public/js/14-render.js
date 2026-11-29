@@ -62,12 +62,16 @@ const showAnatomyOnce = () => {
 const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
 const keep = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch {} };
 const pillNow = () => {
-  if (showSheet() || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
+  if (showSheet() || view.menu || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
   if (anatomyNudge() === 'waiting' && view.route !== 'trends') return { key: 'anatomy', label: 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
     else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
   }
+  // The big things (Settings → What's new): once per new highlight, on Home, gone after What's new has been opened.
+  const fresh = HIGHLIGHTS.filter(([id]) => !kept('exodia.highlightsSeen').split(',').includes(id));
+  if (view.route === 'you' && fresh.length) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+  else if (fresh.length && view.route === 'home' && state.sessions.length) return { key: 'news', label: `New: ${fresh[0][1].toLowerCase()}${fresh.length > 1 ? ' and more' : ''}`, action: 'news-go', dir: 'left' };
   const visits = Number(kept('exodia.visitsPill')) || 0;
   if (visits && view.route !== 'together') return { key: 'visits', label: `See your ${visits} gym ${visits === 1 ? 'visit' : 'visits'}`, action: 'visits-go', dir: view.route === 'trends' ? 'down' : 'right' };
   return null;

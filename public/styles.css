@@ -2324,7 +2324,12 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .side > .drawerTools { margin: 4px 12px 0; }
 .side > .drawerVersion { margin: 0 12px 8px; }
 /* What's new: every version, newest first, in a box of its own height that scrolls inside (the page doesn't grow). */
-.card.whatsNew { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.highlights { padding: 4px 16px; margin-bottom: 12px; }
+.highlight { padding: 10px 0; }
+.highlightTitle { margin: 0; font-size: 16px; line-height: 21px; font-weight: 600; }
+.highlightText { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--text2); }
+.whatsNewHead { scroll-margin-top: calc(var(--top) + 72px); }
+.card.whatsNew { max-height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
 .card.whatsNew::-webkit-scrollbar { display: none; }
 /* Every banner looks and closes the same (28 Nov): one white card with a plain edge, one text size, the same × in the
    top-right corner; tap the × (or swipe it away) to close. */
@@ -2427,6 +2432,7 @@ body:has(.desk) .verCorner { display: none; }
 .b3dTools .b3dTool, .tgTools .b3dTool { width: 36px; height: 36px; color: var(--text2); }
 .b3dTools .b3dTool.on, .tgTools .b3dTool.on { color: var(--clayText); }
 .b3dTool[hidden] { display: none; }
+.b3dTools .b3dInfoBtn, .tgTools .b3dInfoBtn { color: var(--text2); opacity: 0.55; }
 .tgSquad .tgTools .tgAuraMute { position: static; width: 36px; height: 36px; transform: none; background: none; }
 
 /* Opening full screen (and its info) fades in once; a redraw carries on where it was instead of starting again

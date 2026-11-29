@@ -700,22 +700,31 @@ const pinchOf = (points, was) => {
 // What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
 // while a hand pinches, and for the first seconds pictures of the moves.
 const PINCH = (x) => `<g transform="translate(${x} 0)"><path d="M10 34c-3-4-4-9-2-13l5-9c1-2 4-2 5 0l2 5 2-9c1-2 4-2 5 0l1 8 2-4c1-2 4-1 4 1l-1 12c0 5-3 9-8 10h-6c-3 0-6-1-9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3.2" fill="var(--clay)"/></g>`;
-const HAND_GUIDE_KEY = 'exodia.handGuide3'; /* 3: one-hand zoom, so everyone sees the new guide once */
+const HAND_GUIDE_KEY = 'exodia.handGuideShown'; /* how many times it has shown by itself (up to 3) */
 // Three small pictures, each with its words (Marcus, 29 Nov): a pinched hand sliding sideways (turn), a pinched hand
 // moving up or down (zoom), an open hand (stop). Once ever, in the bottom corner, gone by itself after 9 s (× too).
 const HAND_FIST = (x) => `<g transform="translate(${x} 0)"><path d="M9 30c-2-3-2-7 0-10l3-5c1-2 3-2 4 0v-3c0-2 3-2 4 0v2c1-2 4-2 4 0v2c1-1 4-1 4 1v8c0 5-3 9-8 9h-5c-2 0-4-1-6-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15c2 0 5 1 6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="17" r="2.6" fill="var(--clay)"/></g>`;
 const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-5-6-6-9-1-2 1-4 3-3l3 3V7c0-2 3-2 3 0v9-12c0-2 3-2 3 0v12-10c0-2 3-2 3 0v11-8c0-2 3-2 3 0v13c0 6-4 10-9 10h-1c-2 0-4-1-5-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>`;
-const handsPanel = (on) => {
-  document.querySelector('.handView')?.remove(); document.querySelector('.handGuide')?.remove();
-  if (!on) return;
-  let seen = false; try { seen = localStorage.getItem(HAND_GUIDE_KEY) === '1'; } catch {}
-  document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="320" height="240" aria-hidden="true"></canvas>${seen ? '' : `<div class="handGuide" role="note">
+// The guide shows by itself the first 3 times hand mode starts on this device (Marcus, 29 Nov), and again whenever
+// the small (i) beside the hand is tapped. 9 s, or ×.
+const handGuide = () => {
+  document.querySelector('.handGuide')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
-    <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`}`);
-  try { localStorage.setItem(HAND_GUIDE_KEY, '1'); } catch {}
-  setTimeout(() => { const guide = document.querySelector('.handGuide'); if (guide) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
+    <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`);
+  const guide = document.querySelector('.handGuide');
+  setTimeout(() => { if (guide.isConnected) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
+};
+const handsPanel = (on) => {
+  document.querySelector('.handView')?.remove(); document.querySelector('.handGuide')?.remove();
+  if (!on) return;
+  document.body.insertAdjacentHTML('beforeend', '<canvas class="handView" width="320" height="240" aria-hidden="true"></canvas>');
+  let shown = 0; try { shown = Number(localStorage.getItem(HAND_GUIDE_KEY)) || 0; } catch {}
+  if (shown >= 3) return;
+  try { localStorage.setItem(HAND_GUIDE_KEY, String(shown + 1)); } catch {}
+  handGuide();
 };
 // Your hands as the camera sees them: the bones as thin lines and the joints as small dots, floating with no box
 // (Marcus, 29 Nov), soft grey, orange while that hand pinches.
@@ -834,10 +843,12 @@ const tiltStart = () => {
   if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); view.status = 'Tilt needs motion access.'; render(); } }).catch(() => { tiltStop(); render(); });
   else listen();
 };
+// The (i) beside the hand while hand mode is on: shows the guide again. Grey and quiet, the hand's size.
+const INFO_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r="0.6" fill="currentColor"/></svg>';
 // The phone tilting in the hand, for the button beside the hand.
 const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12.5" rx="1.8" transform="rotate(-16 12 9.25)"/><path d="M4.5 16.5a9 9 0 0 0 15 0"/><path d="M19.5 13.6v2.9h-2.9"/></svg>';
 // Tilt (phones only) and hand: small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
-const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>`;
+const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {
