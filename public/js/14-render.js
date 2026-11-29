@@ -39,8 +39,10 @@ const showDoneOnce = () => {
   if (!notice) return;
   try { localStorage.setItem('exodia.doneSeen', JSON.stringify([...doneSeen(), notice.id].slice(-50))); } catch { /* shown once per open then */ }
   // /#/done?log=Squat%20 starts the box with those words, so they only type the number (Marcus, 29 Nov).
-  const draft = new URLSearchParams(String(notice.url).split('?')[1] || '').get('log') || '';
-  view.toast = { kind: 'info', title: notice.body, text: `You asked: “${notice.title}”`, pinned: true, draft, act: { label: 'Log it', action: 'done-log' } };
+  const params = new URLSearchParams(String(notice.url).split('?')[1] || '');
+  const draft = params.get('log') || '';
+  // msg=1: a message from Exodia (Marcus, 29 Nov): its title on top, the reply under it, no "You asked".
+  view.toast = params.get('msg') ? { kind: 'info', title: notice.title, text: notice.body, pinned: true, draft, act: { label: 'Log it', action: 'done-log' } } : { kind: 'info', title: notice.body, text: `You asked: “${notice.title}”`, pinned: true, draft, act: { label: 'Log it', action: 'done-log' } };
   // Marcus sees in Admin that it reached them.
   noteUse('seen', `done:${notice.id}`);
   sendUse();
