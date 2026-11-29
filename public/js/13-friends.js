@@ -689,8 +689,8 @@ const handsStop = () => {
   body3d?.zoomBack(); // back to the normal size when your hands let go of Exodia (Marcus, 29 Nov)
 };
 // Pinch to grab (Marcus, 29 Nov: going from one hand to two zoomed and turned by itself). Open hands do nothing, so
-// they can move freely. One hand pinched (thumb tip to index tip) turns everyone, as far round as you like; both
-// hands pinched zoom, apart for bigger. Every move is measured from the last frame, so starting, stopping or adding a
+// they can move freely. One hand pinched (thumb tip to index tip) turns everyone when moved sideways, as far round as
+// you like, and zooms when moved up or down; both hands pinched zoom too, apart for bigger. Every move is measured from the last frame, so starting, stopping or adding a
 // hand never jumps.
 const pinchOf = (points, was) => {
   const size = Math.hypot(points[0].x - points[9].x, points[0].y - points[9].y) || 0.1;
@@ -698,12 +698,11 @@ const pinchOf = (points, was) => {
   return was ? gap < 0.55 : gap < 0.35; // a little give, so a pinch doesn't flicker on and off
 };
 // What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
-// while a hand pinches, and for the first seconds two pictures of the moves: one hand pinched sliding sideways turns,
-// two hands pinched pulling apart zooms.
+// while a hand pinches, and for the first seconds pictures of the moves.
 const PINCH = (x) => `<g transform="translate(${x} 0)"><path d="M10 34c-3-4-4-9-2-13l5-9c1-2 4-2 5 0l2 5 2-9c1-2 4-2 5 0l1 8 2-4c1-2 4-1 4 1l-1 12c0 5-3 9-8 10h-6c-3 0-6-1-9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3.2" fill="var(--clay)"/></g>`;
-const HAND_GUIDE_KEY = 'exodia.handGuide2';
-// Three small pictures, each with its words (Marcus, 29 Nov): a pinched hand sliding (turn), two pinched hands apart
-// (zoom), an open hand (stop). Once ever, in the bottom corner, gone by itself after 9 s (× too).
+const HAND_GUIDE_KEY = 'exodia.handGuide3'; /* 3: one-hand zoom, so everyone sees the new guide once */
+// Three small pictures, each with its words (Marcus, 29 Nov): a pinched hand sliding sideways (turn), a pinched hand
+// moving up or down (zoom), an open hand (stop). Once ever, in the bottom corner, gone by itself after 9 s (× too).
 const HAND_FIST = (x) => `<g transform="translate(${x} 0)"><path d="M9 30c-2-3-2-7 0-10l3-5c1-2 3-2 4 0v-3c0-2 3-2 4 0v2c1-2 4-2 4 0v2c1-1 4-1 4 1v8c0 5-3 9-8 9h-5c-2 0-4-1-6-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15c2 0 5 1 6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="17" r="2.6" fill="var(--clay)"/></g>`;
 const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-5-6-6-9-1-2 1-4 3-3l3 3V7c0-2 3-2 3 0v9-12c0-2 3-2 3 0v12-10c0-2 3-2 3 0v11-8c0-2 3-2 3 0v13c0 6-4 10-9 10h-1c-2 0-4-1-5-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>`;
 const handsPanel = (on) => {
@@ -712,7 +711,7 @@ const handsPanel = (on) => {
   let seen = false; try { seen = localStorage.getItem(HAND_GUIDE_KEY) === '1'; } catch {}
   document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="320" height="240" aria-hidden="true"></canvas>${seen ? '' : `<div class="handGuide" role="note">
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(0)}${HAND_FIST(32)}</svg><span><b>Zoom</b> Pinch both hands, pull apart or together</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
     <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`}`);
   try { localStorage.setItem(HAND_GUIDE_KEY, '1'); } catch {}
@@ -759,10 +758,16 @@ const handsApply = (result) => {
   handsDraw(lists, now.map((hand) => hand.pinch));
   const grabs = now.filter((hand) => hand.pinch);
   const key = grabs.map((hand) => hand.side).sort().join('+');
-  if (key !== hands.key) { hands.key = key; hands.last = grabs; return; } // a new grab starts from here: nothing moves this frame
+  if (key !== hands.key) { hands.key = key; hands.last = grabs; hands.axis = ''; hands.travel = { x: 0, y: 0 }; return; } // a new grab starts from here: nothing moves this frame
   if (grabs.length === 1) {
-    const dx = grabs[0].x - hands.last[0].x;
-    body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); // a third of the camera's width is a full turn
+    // One hand (Marcus, 29 Nov): pinched and moved sideways turns, up or down zooms (up is closer). Each grab picks
+    // one of the two after the first 2.5 % of the camera's view, so a turn never zooms by accident and the other way
+    // round; same landmarks and filter as before, so nothing extra to compute.
+    const dx = grabs[0].x - hands.last[0].x, dy = grabs[0].y - hands.last[0].y;
+    hands.travel.x += dx; hands.travel.y += dy;
+    if (!hands.axis && Math.hypot(hands.travel.x, hands.travel.y) > 0.025) hands.axis = Math.abs(hands.travel.x) >= Math.abs(hands.travel.y) ? 'turn' : 'zoom';
+    if (hands.axis === 'turn') body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); /* a third of the camera's width is a full turn */
+    else if (hands.axis === 'zoom' && Math.abs(dy) > 0.001) body3d?.steer(undefined, (body3d?.zoomNow() ?? 1) * Math.exp(-dy * 2.5)); /* a third of the view up is about twice as big */
   } else if (grabs.length === 2) {
     const gap = (pair) => Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
     const ratio = gap(grabs) / Math.max(0.02, gap(hands.last));
