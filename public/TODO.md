@@ -53,6 +53,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Your anatomy is ready as a clay pill above the box (like Back to Marcus, arrow forward), no top banner; a see-through muscle tapped says which lifts to log for its rating (v596)
 - ✓ Banner actions (See it, Log it, Undo) on the title line; muscles never trained see-through on every figure (v595)
 - ✓ Paste anything into the box: long text, sheets or a note about yourself (height, age, sex) import at once; a weight with no reps is a single; undated lifts go on today as Best lifts; body facts saved; unclear parts in the log; one-time "Your anatomy is ready" banner that scrolls Trends to the figure (v594)
 - ✓ Hand and tilt switches bottom right on Trends and Train together, together or apart, with Aura too (tilt on phones only); Exodia/Tilt radios gone; tap beside the figures or leave full screen zooms back (v593)
