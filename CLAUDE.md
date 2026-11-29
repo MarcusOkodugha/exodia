@@ -45,7 +45,7 @@ Logging must be fast and never fail: a note should land in a second or two, and 
    - When you changed a layout or something only a picture shows: one screenshot at 393 wide of exactly that, plus 1440 if it shows on the computer. Test data goes in `localStorage['exodia.v1']` before load; mock `/api/**`.
    - Only for big layout work (a new page, a redesign): the full sweep `node tools/screens.cjs <out>` (and `ADMIN=0` for what friends see), reading the contact sheets, not every image.
 5. Commit to `main` as Marcus, short and plain like `git log`, no AI attribution: `git -c user.name="Marcus Okodugha" -c user.email="marcus.okodugha247@gmail.com" commit -m "…"`. Commit before `git pull --rebase origin main`; never stash. Push.
-6. Deploy: `npx wrangler deploy` (auto-deploy from GitHub is off, see `docs/OPERATIONS.md`). Then fetch `https://exodia.marcusokodugha.workers.dev/sw.js` and confirm the new `CACHE` version. No Cloudflare access in the session: say "pushed, not live yet" and give Marcus the deploy command.
+6. Deploy: a push to `main` deploys by itself (Cloudflare Workers Builds, working again since 29 Nov; about 30 s). Then fetch `https://exodia.marcusokodugha.workers.dev/sw.js` and confirm the new `CACHE` version. Only if it hasn't changed after 2 minutes: `npx wrangler deploy`, or tell Marcus "pushed, not live yet" with that one command.
 7. Update `public/TODO.md`: move the item to Done with its version.
 
 ## Money
@@ -89,7 +89,7 @@ Code and shipping
 - Before pushing, scan for keys and private data (profile or admin keys, `AIza`, `sk-ant`).
 
 Talking to Marcus
-- He skims and reads only lines with an emoji. Answers to his questions first, on their own line with 💬 (or ✅ / ❌ for yes/no), then 🔴 what he must decide or do, then ✅ what's live. When he repeats a question, the answer was buried: repeat it shorter. Misunderstood: "🎯 Got it, I misunderstood: …".
+- He skims and reads only lines with an emoji. Answers to his questions first, on their own line with 💬 (or ✅ / ❌ for yes/no), then 🔴 what failed, isn't live or he must do, then 🟢 what you did, and 🪬 for anything else he should read (29 Nov). Leave out the obvious. When he repeats a question, the answer was buried: repeat it shorter. Misunderstood: "🎯 Got it, I misunderstood: …".
 - Decisions are made once: a Yes (chat or Status page) means act, never re-ask. Every request and decision goes on the Exodia Status page the moment he asks, including answers given in chat.
 - Don't list everything still waiting on him each reply (it lives in the red pill in the app); mention only what's new this turn.
 - Finish every request; never defer on a guess about usage. Anything left goes first as 🔴.

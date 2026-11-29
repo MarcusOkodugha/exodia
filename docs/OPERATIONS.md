@@ -44,6 +44,10 @@ No deploy needed; it takes effect on the next open. In the app check `featureOn(
 
 Workers KV namespace `2e8d4387a94b47bd84c88799f30ac390`, each song under its own file name; key `current` names the one that plays.
 
-## Why deploys are manual (28 Nov 2026)
+## Deploys (29 Nov 2026: automatic again)
+
+Workers Builds deploys every push to `main` again (seen working 29 Nov, about 30 s per build). The note below is kept for history.
+
+## Why deploys were manual (28 Nov 2026)
 
 GitHub says "Actions has been disabled for this user" on Marcus's account, so the core-flows workflow has never run, and Cloudflare Workers Builds (auto-deploy from GitHub) stopped on 27 Nov, probably for the same reason. Until GitHub support lifts it: run `sh tools/check.sh` before pushing, then `npx wrangler deploy`.
