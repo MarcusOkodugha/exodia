@@ -63,6 +63,41 @@ Everything runs on free tiers (Cloudflare Workers Free, Gemini free tier). Never
 - Everything must feel smooth: what you drag follows the finger, opens and closes animate. Say "not smooth yet: …" when it isn't.
 - He uses Chrome and Safari, phone and the installed desktop app; never ask which.
 
+## Lessons from earlier sessions (keep these)
+
+Looks and copy
+- Reuse what exists: full pages with `.section` + `.fxList` rows, clay text actions (no pill or round filled buttons), `ICONS.chevRight` on every row that opens something. Put a new screen next to the closest existing one and match margins, sizes and weights exactly.
+- Don't add visible pieces Marcus didn't ask for (helper panels, previews, status boxes); propose them in one line. Nothing floats in a rounded white box: overlays are just the content, quiet.
+- Small precise fixes he'd like: build them all. Pause only on something that visibly reshapes a screen and show a before/after.
+- Values that belong together sit on one grid and baseline; uneven alignment reads as AI-made to him. Labels single-line, titles at the same y on sibling screens.
+- No wasted pixels: an element may have empty space on at most one side. A card's action goes on its last text row, bottom aligned with the text, right edge under the ×.
+- Lists in natural order: big and common first (Chest before Glutes, Bench/Squat/Deadlift first), fixed order, never raw sort by count.
+- Copy: never "gym", "muscle", "lifter", "workout app" in framing (muscle names as data are fine): premium tracker, training, body, recovery, structured data. Never "can't" or hesitant options (Maybe, Not sure); offer the positive action only. Copy Apple/Google patterns, don't invent UI.
+- Never claim numbers you didn't measure (speed-ups, coverage); use real ones from the `commands` table.
+
+Behaviour
+- Nothing moves while loading or syncing: reserve the space from the first frame or use an overlay/badge.
+- Updates are invisible: never reload, fade or announce a new version while the app is in sight (`updateQuietly` in `12-shell`).
+- What Marcus approved is locked (timings, layouts); fit new asks around it, or ask first.
+- Never ship lag: any animation, Aura or 3D change passes a frame test at 4× CPU slowdown with zero frames over 25 ms. Heavy setup happens at a quiet moment, never mid-animation. If it can't be smooth, don't ship; say so.
+- Changes to the dock, sheet, Quick add or chat panel: prove + and Import open the file picker (Chrome 1440, WebKit 393/430) before pushing.
+
+Code and shipping
+- Many statements share one line: never append `// comment` to a code line (it ate code 3 times); use `/* */` or its own line.
+- Browser tests run through `sh tools/with-server.sh node <test>.cjs`; no server left running at the end of a turn.
+- Ship in the same turn: check, commit, push, deploy. Localhost is not a gate. Hold back only for writes to other people's data, schema changes, secrets or something drastic.
+- Before pushing, scan for keys and private data (profile or admin keys, `AIza`, `sk-ant`).
+
+Talking to Marcus
+- He skims and reads only lines with an emoji. Answers to his questions first, on their own line with 💬 (or ✅ / ❌ for yes/no), then 🔴 what he must decide or do, then ✅ what's live. When he repeats a question, the answer was buried: repeat it shorter. Misunderstood: "🎯 Got it, I misunderstood: …".
+- Decisions are made once: a Yes (chat or Status page) means act, never re-ask. Every request and decision goes on the Exodia Status page the moment he asks, including answers given in chat.
+- Don't list everything still waiting on him each reply (it lives in the red pill in the app); mention only what's new this turn.
+- Finish every request; never defer on a guess about usage. Anything left goes first as 🔴.
+- Pictures go large (SendUserFile, render, ~540 px frames with captions), never a tiny inline image.
+- Decide for him: one short list of what to do, then the next action. No option menus, no extra precautions to sound thorough.
+- Never send messages for him (Slack, email); draft only. Anything involving other people: offer a draft and wait.
+- One main session at a time, named by the live version it starts at ("Exodia 610"). Side sessions break each other; use subagents instead. After 10–15 versions or 2–3 hours, suggest a fresh session.
+
 ## Change requests from the admin panel
 
 The "Exodia change" routine starts a session with the request in a `routine-fire-payload` block, from Marcus's own Admin. Treat it as a change request: follow this file, push, deploy, check it's live. Unclear or risky (deleting data, sync or schema changes, secrets): change nothing and end with a short note on what you need to know.
