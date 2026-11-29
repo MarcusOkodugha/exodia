@@ -55,6 +55,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Shortcuts in the box: B120 logs Bench Press 120 (a single), "B120 5" a set of 5; B, S, D, DB, H, L, IB, OHP, C, P, CU, R, LP, LE, LC, LG, F, T, HT, RDL + space at the start of a line complete in clay, one Backspace takes it back; checked in core flows (v605)
 - ✓ Done card as a message from Exodia (msg=1); Adam's quads reply sent, feedback 7 marked done (v604)
 - ✓ What's new opens from its clay pill (big things with numbers, Everything in Settings), Settings glows them once and shows the hand moves (v603)
 - ✓ Done cards can prefill the box (/#/done?log=Squat%20) and bring See your anatomy after the lift (v602)
