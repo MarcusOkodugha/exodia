@@ -53,6 +53,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Hand and tilt switches bottom right on Trends and Train together, together or apart, with Aura too (tilt on phones only); Exodia/Tilt radios gone; tap beside the figures or leave full screen zooms back (v593)
 - ✓ Full screen on phones in two rows (names under each, Aura too); tips as a grey line in the box; version note under menus; no redraw every 20 s when friends are unchanged (Aura 0 slow frames at 4x slower CPU) (v592)
 - ✓ Notes log faster: the phone reads holds, bw, reps-first, "80 8" and "bench 110 squat 150 deadlift 210" itself; typed notes race a strong model against Flash-Lite after 2.5 s; requests typed in the box go to Marcus as feedback; one-time tips (how to log, hold/swipe, the corner arrow); CLAUDE.md lean with checks in tools/check.sh, setup moved to docs/OPERATIONS.md (v548)
 - ✓ App split into public/js/ by feature, colours in public/theme.css, tools/same-screens.cjs (v547)
