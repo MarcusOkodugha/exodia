@@ -846,9 +846,14 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (Math.abs(sy - sel.y) > 0.002 || sel.w > 0.002) { sel.y += (sy - sel.y) * Math.min(1, 0.2 * dt); sel.w += (0 - sel.w) * Math.min(1, 0.2 * dt); anim = true; } else { sel.y = sy; sel.w = 0; }
     if (inOver && open < 0 && !anim && ts.every((t) => !t)) { settle(); moving = false; }
     else if (moving || anim) {
-      // Idle spin alone is drawn at about 30 frames a second; anything the finger does gets every frame.
-      const calm = !drag && !anim && !dirty && Math.abs(speed) < 0.008;
-      if (!calm || now - lastDraw >= 30) { size(); render(); lastDraw = now; }
+      // What gets drawn how often, with nothing you can see lost (Marcus, 29 Nov: the Mac ran warm):
+      // your finger or hand on a figure: every frame the screen has (120 on a ProMotion Mac). Animations (Aura, builds,
+      // fades): 60 a second, what they're made and tested at; a 120 Hz screen drew them twice. The idle turn: 30.
+      // Exodia in a window you're not using (another app in front of it): 15, still turning, back to full the moment
+      // you come back to it.
+      const calm = !drag && !anim && !dirty && Math.abs(speed) < 0.008, away = typeof document.hasFocus === 'function' && !document.hasFocus();
+      const gap = drag || hands3d() ? 0 : away ? 66 : calm ? 30 : 15.5;
+      if (now - lastDraw >= gap) { size(); render(); lastDraw = now; }
     }
     // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
     // turn) calls kick(), which already asked for the next frame; asking again here started a second loop, and they
@@ -856,6 +861,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (moving || anim || idleSpeed()) { if (!raf) raf = requestAnimationFrame(tick); } else lastT = 0;
   };
   const kick = () => { if (!raf && live()) raf = requestAnimationFrame(tick); };
+  // Your hands are on the figures (Exodia mode steering): every frame, like a finger.
+  let steeredAt = 0; const hands3d = () => performance.now() - steeredAt < 200;
 
   // Tapping.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1127,7 +1134,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     faceMuscle(key) { if (dead) return; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; kick(); },
     // Exodia mode: your hand turns everyone and your two hands zoom, straight away (no easing, no lag on our side).
     angleNow() { return angle; },
-    steer(a, z) { if (dead) return; if (typeof a === 'number') { angle = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') handZoom = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
+    steer(a, z) { if (dead) return; steeredAt = performance.now(); if (typeof a === 'number') { angle = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') handZoom = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
     letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
     zoomNow() { return handZoom; },
     zoomBack(ms = 600) { const from = handZoom; if (Math.abs(from - 1) < 0.001) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); dirty = true; }, () => { handZoom = 1; dirty = true; }); kick(); },
