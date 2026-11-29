@@ -1090,7 +1090,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }
       const order = given?.length === people.length ? given : people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const mid = (people.length - 1) / 2;
-      for (const [i, p] of people.entries()) { p.appear = 0; p.dust = dust; p.formedAt = 0; aimStream(p, i); if (dust) { const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); } } layout(); // the clouds are made now, at the tap, not mid-entrance
+      for (const [i, p] of people.entries()) { p.appear = 0; p.dust = dust; p.formedAt = 0; aimStream(p, i); if (dust) { const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); else want(p.shape, p.fem).then(() => { const ready = geoFor(p.shape, p.fem); if (ready && !dead) dustFor(ready.muscleGeo, ready.ctxGeo); }); } } layout(); // the clouds are made now, at the tap, not mid-entrance
       order.forEach((i, k) => { const p = people[i]; p.enterFrom = dust ? 0 : given ? (i < mid ? -1 : i > mid ? 1 : k % 2 ? 1 : -1) : k % 2 ? 1 : -1; // from their own side (dust forms in place)
         const go = () => run(ms, (u) => { p.appear = dust ? u : 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; p.formedAt = performance.now(); });
         const wait = k * stagger + delay + (k ? 0 : firstLead); if (wait > 0) run(wait, () => {}, go); else go(); });

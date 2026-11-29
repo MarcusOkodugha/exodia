@@ -535,12 +535,15 @@ const auraName = (text, ms) => {
     // The crisp text and the dust cross over gradually both ways: no frame where one swaps for the other.
     here.classList.toggle('on', t > inMs * 0.7 && !out);
     const crisp = out ? Math.max(0, 1 - out * 3) : Math.min(1, Math.max(0, (t - inMs * 0.7) / 500));
+    const LEVELS = 6, paths = Array.from({ length: LEVELS }, () => new Path2D()); // batched like the storm: one fill per level
     for (const p of dots) {
       const u = Math.min(1, Math.max(0, (t / inMs - p.d) / (1 - p.d))), k = ease(u), v = ease(Math.min(1, out * (1 + p.e)));
+      const a = Math.min(1, u * 1.6) * (1 - v);
+      if (a <= 0.01) continue;
       const x = p.sx + (p.x - p.sx) * k + (p.x - p.sx) * -0.9 * v, y = p.sy + (p.y - p.sy) * k - 14 * v * p.e;
-      g.globalAlpha = Math.min(1, u * 1.6) * (1 - v) * (1 - 0.85 * crisp);
-      g.fillRect(x, y, 2, 2);
+      paths[Math.min(LEVELS - 1, Math.floor(a * LEVELS))].rect(x, y, 2, 2);
     }
+    paths.forEach((path, level) => { g.globalAlpha = ((level + 0.5) / LEVELS) * (1 - 0.85 * crisp); g.fill(path); });
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -558,7 +561,7 @@ const auraBeforeDrop = (now, dropAt) => {
   const drainAt = sweepAt - 1200;
   const focusAt = lastLand + 400;
   if (!muscles.length) return;
-  later(Math.max(now, focusAt - 1500), () => auraPrepare([{ show: 'focus', picks: 'none', pick: true }, { show: 'strength', picks: 'none', pick: true }, { show: 'strength', picks: 'has', pick: true }, { show: 'recovery', picks: 'has', pick: true }]));
+  later(Math.max(now, focusAt - 1200), () => auraPrepare([{ show: 'focus', picks: 'none', pick: true }, { show: 'strength', picks: 'none', pick: true }, { show: 'strength', picks: 'has', pick: true }, { show: 'recovery', picks: 'has', pick: true }]));
   later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
   // Each moment gets at least 1.6 s: a full body day goes in small groups (still smallest first), each named.
   const per = Math.max(1, Math.ceil(muscles.length / Math.max(1, Math.floor((drainAt - focusAt) / 1600))));
@@ -579,35 +582,49 @@ const auraGlow = (on) => {
 // The drop's particle field (Marcus, 29 Nov): fine orange specks across the whole squad, rising and swirling a little,
 // each twinkling, behind the figures; it fades in on the drop and out after a few seconds. A canvas of its own in the
 // squad, put back if the page redraws, so a redraw never cuts it.
+const auraFieldReady = () => {
+  if (aura?.field) return aura.field;
+  const canvas = document.createElement('canvas'); canvas.className = 'auraField'; canvas.setAttribute('aria-hidden', 'true');
+  const squad = document.querySelector('.tgSquad'), dpr = Math.min(2, devicePixelRatio || 1);
+  if (squad) { squad.insertBefore(canvas, squad.firstChild); canvas.width = Math.round(canvas.offsetWidth) * dpr; canvas.height = Math.round(canvas.offsetHeight) * dpr; canvas.getContext('2d').clearRect(0, 0, 1, 1); }
+  if (aura) aura.field = canvas;
+  return canvas;
+};
 const auraField = (ms = 6500) => {
   // A storm of the same fine dust the bodies form from (Marcus, 29 Nov): ~1800 specks, mostly ink with some orange,
   // pouring up from the bottom with a swirl, fast at first and calming as it fades. Plain rectangles: cheap to draw.
   const dpr = Math.min(2, devicePixelRatio || 1), style = getComputedStyle(document.documentElement);
   const ink = style.getPropertyValue('--text').trim() || '#1F1E1D', clay = style.getPropertyValue('--clay').trim() || '#C96442';
-  const canvas = document.createElement('canvas'); canvas.className = 'auraField'; canvas.setAttribute('aria-hidden', 'true');
-  const g = canvas.getContext('2d'); let w = 0, h = 0, last = 0;
-  const dots = Array.from({ length: 4200 }, () => ({ x: Math.random(), y: 0.3 + Math.random() * 1.0, s: 0.35 + Math.random() * 0.6, v: 0.35 + Math.random() * 0.9, p: Math.random() * 6.283, o: Math.random() < 0.14 })); // finer and wilder (Marcus, 29 Nov)
+  // The canvas is made ahead (auraFieldReady, while everyone just stands): making a big one at the drop froze it.
+  const canvas = aura.field || auraFieldReady(); aura.field = null;
+  const g = canvas.getContext('2d'); let w = 0, h = 0, last = 0, frames = 0;
+  const dots = Array.from({ length: 5200 }, () => ({ x: Math.random(), y: 0.2 + Math.random() * 1.1, s: 0.35 + Math.random() * 0.55, v: 0.55 + Math.random() * 1.4, p: Math.random() * 6.283, o: Math.random() < 0.14 })); // rain pouring up from below (Marcus, 29 Nov)
   const t0 = performance.now();
   const frame = (now) => {
     const t = now - t0, squad = document.querySelector('.tgSquad');
     if (!aura || !squad || t > ms) { canvas.remove(); return; }
     if (canvas.parentNode !== squad) squad.insertBefore(canvas, squad.firstChild);
-    const box = canvas.getBoundingClientRect();
-    if (Math.round(box.width) !== w || Math.round(box.height) !== h) { w = Math.round(box.width); h = Math.round(box.height); canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    // Its size is read now and then, not every frame (each read made the browser lay the page out again).
+    if (!w || frames++ % 30 === 0) { const bw = Math.round(canvas.offsetWidth), bh = Math.round(canvas.offsetHeight); if (bw !== w || bh !== h) { w = bw; h = bh; if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; } g.setTransform(dpr, 0, 0, dpr, 0, 0); } }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
-    const energy = 2.2 * Math.exp(-t / 3000) + 0.45, fade = Math.min(1, t / 350) * Math.min(1, (ms - t) / 1800);
+    const energy = 2.8 * Math.exp(-t / 3200) + 0.5, fade = Math.min(1, t / 350) * Math.min(1, (ms - t) / 1800);
     g.clearRect(0, 0, w, h);
+    // Drawn in batches: each speck goes into one of 6 paths by how see-through it is, and each path is filled once
+    // (a transparency change per speck, thousands a frame, is what phones are slow at).
+    const LEVELS = 6, streak = 2 + energy * 3; // long thin streaks, like rain falling upwards
     for (const colour of [ink, clay]) {
-      g.fillStyle = colour;
+      const clayOnes = colour === clay, paths = Array.from({ length: LEVELS }, () => new Path2D());
       for (const d of dots) {
-        if (d.o !== (colour === clay)) continue;
-        if (colour === ink) { d.y -= d.v * energy * dt; d.x += (Math.sin(d.y * 9 + d.p + t / 500) * 0.09 + Math.sin(d.y * 23 + d.p * 2 + t / 230) * 0.04) * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
-        else { d.y -= d.v * energy * 1.2 * dt; d.x += (Math.sin(d.y * 7 + d.p + t / 450) * 0.1 + Math.sin(d.y * 19 + d.p * 3 + t / 210) * 0.05) * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
+        if (d.o !== clayOnes) continue;
+        const k = clayOnes ? 1.2 : 1;
+        d.y -= d.v * energy * k * dt; d.x += (Math.sin(d.y * (clayOnes ? 7 : 9) + d.p + t / (clayOnes ? 450 : 500)) * (clayOnes ? 0.1 : 0.09) + Math.sin(d.y * (clayOnes ? 19 : 23) + d.p * (clayOnes ? 3 : 2) + t / (clayOnes ? 210 : 230)) * (clayOnes ? 0.05 : 0.04)) * energy * dt;
+        if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); }
         const edge = Math.min(1, d.x * 8, (1 - d.x) * 8, d.y * 6, (1 - d.y) * 6);
         if (edge <= 0) continue;
-        g.globalAlpha = fade * edge * (colour === clay ? 0.75 : 0.45);
-        g.fillRect(d.x * w, d.y * h, d.s, d.s * (1 + energy * 1.4)); // a little streak while it rushes up
+        paths[Math.min(LEVELS - 1, Math.floor(edge * LEVELS))].rect(d.x * w, d.y * h, d.s, d.s * streak);
       }
+      g.fillStyle = colour;
+      paths.forEach((path, level) => { g.globalAlpha = fade * ((level + 0.5) / LEVELS) * (clayOnes ? 0.75 : 0.45); g.fill(path); });
     }
     requestAnimationFrame(frame);
   };
@@ -701,10 +718,26 @@ const handsDraw = (lists, pinched) => {
   lists.forEach((points, index) => { g.fillStyle = pinched[index] ? themeColour('--clay') : themeColour('--text2');
     for (const point of points) { g.beginPath(); g.arc((1 - point.x) * 160, point.y * 120, 2.2, 0, 6.283); g.fill(); } });
 };
+// The One Euro filter (Casiez et al., the standard for hand tracking): smooths a lot while the hand is nearly still,
+// so the tracker's 1 mm jitter never reaches the figures, and almost not at all while it moves fast, so turning stays
+// as quick as your hand (Marcus, 29 Nov: twitchy, but keep it reactive).
+const oneEuro = (minCutoff = 1.2, beta = 14, dCutoff = 1) => {
+  let x = null, dx = 0, t0 = 0;
+  const alpha = (cutoff, dt) => 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
+  return (value, t) => {
+    if (x === null) { x = value; t0 = t; return x; }
+    const dt = Math.max(1e-3, (t - t0) / 1000); t0 = t;
+    dx += alpha(dCutoff, dt) * ((value - x) / dt - dx);
+    x += alpha(minCutoff + beta * Math.abs(dx), dt) * (value - x);
+    return x;
+  };
+};
 const handsApply = (result) => {
   const lists = result?.landmarks || [], sides = (result?.handedness || result?.handednesses || []).map((h) => h?.[0]?.categoryName || '');
+  const time = performance.now(); hands.filters ||= {};
   const now = lists.map((points, index) => { const side = sides[index] || String(index), was = hands.pinched?.[side];
-    return { side, pinch: pinchOf(points, was), x: 1 - (points[4].x + points[8].x) / 2, y: (points[4].y + points[8].y) / 2 }; });
+    const f = (hands.filters[side] ||= { x: oneEuro(), y: oneEuro() });
+    return { side, pinch: pinchOf(points, was), x: f.x(1 - (points[4].x + points[8].x) / 2, time), y: f.y((points[4].y + points[8].y) / 2, time) }; });
   hands.pinched = Object.fromEntries(now.map((hand) => [hand.side, hand.pinch]));
   handsDraw(lists, now.map((hand) => hand.pinch));
   const grabs = now.filter((hand) => hand.pinch);
@@ -712,10 +745,11 @@ const handsApply = (result) => {
   if (key !== hands.key) { hands.key = key; hands.last = grabs; return; } // a new grab starts from here: nothing moves this frame
   if (grabs.length === 1) {
     const dx = grabs[0].x - hands.last[0].x;
-    body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 3);
+    body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); // a third of the camera's width is a full turn
   } else if (grabs.length === 2) {
     const gap = (pair) => Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
-    body3d?.steer(undefined, (body3d?.zoomNow() ?? 1) * gap(grabs) / Math.max(0.02, gap(hands.last)));
+    const ratio = gap(grabs) / Math.max(0.02, gap(hands.last));
+    if (Math.abs(ratio - 1) > 0.002) body3d?.steer(undefined, (body3d?.zoomNow() ?? 1) * ratio); // below 0.2 % is the tracker's own shimmer
   }
   hands.last = grabs;
   clearTimeout(hands.gone);
@@ -778,6 +812,7 @@ const auraStart = () => {
   audio.src = '/api/aura-song';
   audio.play().catch(fallBack);
   render();
+  auraFieldReady(); // the storm's canvas is made at the tap, while nothing moves yet
   // Empty for a moment, then the first person lands right away; the others follow (auraLand).
   body3d?.hideAll();
   auraLand();
