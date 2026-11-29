@@ -244,6 +244,9 @@ const slashOffer = () => {
   if (/^\/[a-z]*$/.test(view.draft.toLowerCase())) return allowed.filter(([cmd]) => cmd.startsWith(view.draft.toLowerCase()));
   return /^[a-z]{4,}$/.test(typed) ? allowed.filter(([cmd]) => cmd.slice(1).startsWith(typed)) : [];
 };
+// Exodia 2.0 (Marcus, 29 Nov): tapping the name opens the box upward with what it is, the way Claude shows its model.
+// One model, ticked: 1.0 isn't offered any more.
+const MODEL_INFO = `<div class="modelInfo"><div><p class="modelRow"><b>Exodia 2.0</b>${ICONS.check}</p><p class="modelWhat">Faster and smarter than 1.0. About half of all notes log on your phone at once; the AI reads the rest.</p></div></div>`;
 const slashSuggest = () => slashOffer().length > 0;
 const slashListHtml = () => slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
 const slashHtml = () => {
@@ -304,7 +307,8 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
       : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${hintHtml(typewriter.text)}</span>`}
-    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<span class="modelTag">Exodia <span class="modelVersion">1.0</span></span>${!desktopQuery.matches && view.appVersion ? `<button class="appVer num" data-action="update-now" aria-label="Update now">v${view.appVersion}</button>` : ''}`}${promptButtons()}</div>
+    ${view.modelOpen && !view.listening ? MODEL_INFO : ''}
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span>${ICONS.chev}</button>${!desktopQuery.matches && view.appVersion ? `<button class="appVer num" data-action="update-now" aria-label="Update now">v${view.appVersion}</button>` : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
 

@@ -116,6 +116,7 @@ document.addEventListener('click', (event) => {
       return;
     }
   }
+  if (view.modelOpen && !event.target.closest('[data-action="model-info"], .modelInfo')) { view.modelOpen = false; render(); return; }
   const insideDock = Boolean(event.target.closest('.dock'));
   if (view.composer && !insideDock && !event.target.closest('[data-action]')) {
     closeTray();
@@ -732,6 +733,11 @@ document.addEventListener('click', (event) => {
   if (action === 'body3d-height') {
     view.bodyEdit = true;
     location.hash = '#/you';
+    return;
+  }
+  if (action === 'model-info') {
+    view.modelOpen = !view.modelOpen;
+    render();
     return;
   }
   if (action === 'dev-colours') {
