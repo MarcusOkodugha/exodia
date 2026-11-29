@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Sidebar roomier: 44 px rows, friends 4.5 rows from 900 px high, Recent sessions takes the rest (v625)
 - ✓ Train together tools as on Trends: one 36 px column bottom right, hand above full screen, Aura sound on top (v624)
 - ✓ /search in the box opens the search (sidebar / phone menu) with the rest as the query; search reads notes on the phone and in the AI index; box hint example (v623)
 - ✓ Sidebar fits 1440x760 up (no sidebar scroll, Undo/Redo/version always visible, friends 40 px rows, recent 36 px); WCO: sidebar top matches Chrome's corner, total/full-screen header/tgHead under the strip; Train together Strength radio back; Aura titles (Strength anatomy / Squad recovery / day muscles); dust always prebuilt (v622)

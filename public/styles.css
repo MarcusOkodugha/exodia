@@ -2576,18 +2576,20 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
    rows are shorter, Friends sits closer under Settings, Add friends right under the last friend, and Recent sessions
    takes what's left (fewer rows on a short screen; the rest scroll inside it). */
 @media (min-width: 1024px) {
-  .side { overflow: hidden; }
-  .sideTop { padding-bottom: 8px; }
-  .side .navItem { min-height: 42px; }
+  .side { overflow: hidden; padding-top: 20px; }
+  .sideTop { padding-bottom: 12px; }
+  .side .navItem { min-height: 44px; }
   .side .fxSide { margin-bottom: 0; }
-  .side .fxSide > .drawerLabel { margin: 12px 12px 2px; }
-  .side .fxRow { min-height: 40px; }
-  .side .fxScroll { max-height: clamp(80px, calc(100vh - 700px), 160px); padding-bottom: 10px; }
-  .side .drawerRow { min-height: 36px; }
-  .side .searchBox { height: 42px; margin-top: 8px; }
+  .side .fxSide > .drawerLabel { margin: 16px 12px 4px; }
+  .side .fxRow { min-height: 44px; }
+  /* Friends get the room first (4.5 rows on a MacBook window), Recent sessions what's left (Marcus, 29 Nov: too tight) */
+  .side .fxScroll { max-height: clamp(88px, calc(100vh - 700px), 198px); padding-bottom: 12px; }
+  .side .searchBox { height: 44px; margin-top: 12px; }
+  .side .drawerRow { min-height: 40px; }
   .side > #drawerList { min-height: 0 !important; }
-  .side > #drawerList > .drawerLabel { margin-top: 12px; }
-  .side > .drawerTools { margin: 2px 12px 0; }
+  .side > #drawerList > .drawerLabel { margin-top: 14px; }
+  .side > .drawerTools { margin: 4px 12px 0; }
+}
 }
 
 /* Installed app with Chrome's title strip hidden (the arrow top right, Marcus 29 Nov). Chrome paints the corners round
