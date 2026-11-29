@@ -116,7 +116,9 @@ const render = () => {
   keepPrivateUrl();
   showAnatomyOnce(); /* before the page is drawn, so the pill shows in this same draw */
   if (aura && view.route !== 'together') auraStop(true); // Aura belongs to Train together: leaving stops the music
-  if ((hands || tilt) && view.route !== 'trends' && view.route !== 'together') { handsStop(); tiltStop(); } // the camera and the sensor stop with the figures' pages
+  // The camera and the sensor stop with the figures' pages: Trends, Train together, a friend's page, and Home on the
+  // computer, whose right panel has your figure with the same hand and tilt as Trends (Marcus, 29 Nov).
+  if ((hands || tilt) && !['trends', 'together', 'friend'].includes(view.route) && !(view.route === 'home' && desktopQuery.matches)) { handsStop(); tiltStop(); }
   body3dWant = null;
   const app = document.getElementById('app');
   const hit = exodiaHit();

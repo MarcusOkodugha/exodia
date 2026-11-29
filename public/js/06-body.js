@@ -384,7 +384,7 @@ const body3dSlot = (kind, people, flat, mode = null) => {
   const tall = kind === 'squad' ? (desktopQuery.matches ? (people.length <= 4 ? 420 : 360) : people.length <= 2 ? 300 : people.length <= 4 ? 260 : 210) : 0;
   // Still loading: the slot stays empty at its full size (no flat figure that then swaps), and the body fades in.
   if (body3dState !== 'ready') body3dWaited = true;
-  return `<div class="body3dSlot ${kind}" data-body3d="${kind}"${tall ? ` style="height:${tall}px"` : ''}>${kind === 'one' ? `<button class="iconBtn body3dExpand" data-action="body3d-expand" data-index="0" aria-label="Full screen">${ICONS.expand}</button>${['trends', 'friend'].includes(view.route) ? `<div class="b3dTools">${steerTools()}</div>` : ''}` : ''}</div>`;
+  return `<div class="body3dSlot ${kind}" data-body3d="${kind}"${tall ? ` style="height:${tall}px"` : ''}>${kind === 'one' ? `<button class="iconBtn body3dExpand" data-action="body3d-expand" data-index="0" aria-label="Full screen">${ICONS.expand}</button><div class="b3dTools">${steerTools()}</div>` : ''}</div>`;
 };
 const placeBody3d = () => {
   const want = body3dWant;

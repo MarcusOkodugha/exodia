@@ -749,6 +749,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'dev-colours') {
     view.devMenu = false;
+    view.leftOpen = false; /* from Admin's Colours button or the Developer list (Marcus never found it in the old dev menu) */
     render();
     openLookPanel();
     return;

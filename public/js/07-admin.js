@@ -243,6 +243,7 @@ const renderLeft = () => {
         <button data-action="dev-hit" data-hit="relief">Play Exodia: 3D hand (new)</button>
         <button data-action="dev-hit" data-hit="arcs">Play Exodia: five arcs (new)</button>
         <button data-action="dev-3d">Playground</button>
+        <button data-action="dev-colours">Colours (muscles, levels, skin)</button>
         ${view.devHit ? '<button data-action="dev-normal">Back to normal colors</button>' : ''}
         ${view.sandbox ? '<button data-action="dev-exit">Leave test mode</button>' : '<button data-action="dev-newuser">Simulate new user</button>'}
       </div>
@@ -656,7 +657,7 @@ const renderAdmin = () => {
   const tabs = `<div class="segment full adminTabs" role="tablist" aria-label="Admin">${[['chat', 'Chat'], ['dash', 'Dashboard']].map(([value, label]) => `<button class="segmentOption" role="tab" data-action="admin-tab" data-tab="${value}" aria-selected="${tab === value}" aria-pressed="${tab === value}">${label}</button>`).join('')}</div>`;
   return `<main class="page adminPage">
     <p class="eyebrow">Only visible to you</p>
-    <div class="titleRow"><h1 class="title">Admin</h1>${(() => { const waiting = leftItems().length + newFeedback().length; return `<span class="adminBtns"><button class="adminLeftBtn" data-action="toggle-left" aria-expanded="${Boolean(view.leftOpen)}"><span class="leftDot${waiting ? '' : ' calm'}" aria-hidden="true"></span>${waiting ? `${waiting} waiting` : 'Nothing waiting'}</button><button class="adminLeftBtn" data-action="toggle-left" data-dev="1" aria-expanded="${Boolean(view.leftOpen)}">Dev</button></span>`; })()}</div>
+    <div class="titleRow"><h1 class="title">Admin</h1>${(() => { const waiting = leftItems().length + newFeedback().length; return `<span class="adminBtns"><button class="adminLeftBtn" data-action="toggle-left" aria-expanded="${Boolean(view.leftOpen)}"><span class="leftDot${waiting ? '' : ' calm'}" aria-hidden="true"></span>${waiting ? `${waiting} waiting` : 'Nothing waiting'}</button><button class="adminLeftBtn" data-action="toggle-left" data-dev="1" aria-expanded="${Boolean(view.leftOpen)}">Dev</button><button class="adminLeftBtn" data-action="dev-colours">Colours</button></span>`; })()}</div>
     ${tabs}
     ${tab === 'chat' ? `
     ${buildingNow() || (state.claudeRuns || [])[0]?.status === 'sending' ? `<p class="adminWorking" role="status">${exoSpin}<span class="ghostText thinkLine">Exodia is on it…</span></p>` : ''}

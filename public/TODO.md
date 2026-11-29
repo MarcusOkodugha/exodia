@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Hand/tilt tools on every single figure (Home right panel, friend page) like Trends, hand mode keeps running there; Colours reachable from Admin (button + Developer list) (v626)
 - ✓ Sidebar roomier: 44 px rows, friends 4.5 rows from 900 px high, Recent sessions takes the rest (v625)
 - ✓ Train together tools as on Trends: one 36 px column bottom right, hand above full screen, Aura sound on top (v624)
 - ✓ /search in the box opens the search (sidebar / phone menu) with the rest as the query; search reads notes on the phone and in the AI index; box hint example (v623)
