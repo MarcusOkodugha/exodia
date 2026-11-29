@@ -734,6 +734,12 @@ document.addEventListener('click', (event) => {
     location.hash = '#/you';
     return;
   }
+  if (action === 'dev-colours') {
+    view.devMenu = false;
+    render();
+    openLookPanel();
+    return;
+  }
   if (action === 'dev-3d') {
     location.href = '/lab/playground.html';
     return;

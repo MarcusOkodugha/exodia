@@ -43,6 +43,23 @@ const GROUP = (n) => /hamstring/.test(n) ? 'hamstrings' : /pec/.test(n) ? 'chest
 // Colours from theme.css (the hex after each is only used if the theme can't be read).
 const theme = (name, fallback) => { try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch { return fallback; } };
 const PLAIN = theme('--bodyPlain', '#E9E5DC'), SKIN = theme('--bodySkin', '#F1EEE7'), CLAY = theme('--clay', '#C96442');
+// Finishes (the dev colours): 0 matte, 1 titanium, 2 Silver Surfer chrome. The metal reflects a made-up studio (dark
+// floor, bright sky, a horizon line and two soft lights) that stays put while the body turns, so the light slides
+// over it. It takes the colour after the fibres, grooves and creases are drawn, so the detail is the same as matte.
+const METAL = `
+  vec3 metalEnv(vec3 r, float rough, vec3 sky){
+    vec3 c = mix(vec3(0.2, 0.19, 0.185) + 0.2 * rough, sky, smoothstep(-0.3 - 0.5 * rough, 0.25 + 0.6 * rough, r.y));
+    c += (1.0 - rough) * 0.45 * exp(-pow((r.y + 0.04) / (0.035 + 0.25 * rough), 2.0));
+    c += 1.3 * pow(max(dot(r, normalize(vec3(-0.55, 0.65, 0.55))), 0.0), mix(90.0, 7.0, rough));
+    c += 0.5 * pow(max(dot(r, normalize(vec3(0.8, 0.2, 0.4))), 0.0), mix(40.0, 5.0, rough));
+    return c; }
+  vec3 metalLook(vec3 base, vec3 lit, vec3 n, vec3 v, float fin){
+    vec3 r = reflect(-v, n); float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0), lum = dot(base, vec3(0.299, 0.587, 0.114));
+    float shade = clamp(dot(lit, vec3(0.3333)), 0.0, 1.2);
+    if (fin < 1.5) { vec3 f0 = mix(base, vec3(lum), 0.3) * 1.08; vec3 e = metalEnv(r, 0.5, vec3(0.93, 0.92, 0.9));
+      return mix(f0 * e, vec3(0.4 + 0.6 * lum) * e, 0.5 * fr) * mix(0.6, 1.0, shade); }
+    vec3 f0 = mix(vec3(0.94), base, 0.68); vec3 e = metalEnv(r, 0.06, vec3(0.86, 0.92, 1.0));
+    return mix(f0 * e, e, fr) * mix(0.8, 1.0, shade); }`;
 const DEFAULT_CM = 178;
 
 // Size by strength (look R, "Recommended" in the lab). Every muscle starts from G's build (BASE, pushed out along
@@ -154,7 +171,6 @@ const merge = (THREE, parts, R = 0) => {
   let nv = 0, ni = 0; for (const o of parts) { nv += o.count; ni += o.idx.length; }
   let pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), axis = new Float32Array(nv * 3), col = new Float32Array(nv * 3), apex = new Float32Array(nv * 4);
   let ao = new Float32Array(nv), end = new Float32Array(nv), grp = new Float32Array(nv), pid = new Float32Array(nv), kind = new Uint8Array(nv), idx = new Uint32Array(ni);
-  const plain = new THREE.Color(PLAIN), skinC = new THREE.Color(SKIN);
   let vo = 0, io = 0, headI = null, np = 0;
   for (const o of parts) {
     const cnt = o.count, ctx = /context/.test(o.name), skin = /skin/.test(o.name), head = /body_context/.test(o.name);
@@ -169,8 +185,9 @@ const merge = (THREE, parts, R = 0) => {
     if (/rectus_abdominis/.test(o.name)) for (let i = vo; i < vo + cnt; i++) { const ax = Math.abs(pos[i * 3]), t = Math.min(1, Math.max(0, (ax - 0.035) / 0.05)); pos[i * 3] += Math.sign(pos[i * 3]) * 0.008 * t * t * (3 - 2 * t); }
     if (/obliques/.test(o.name)) for (let i = vo; i < vo + cnt; i++) { const ax = Math.abs(pos[i * 3]), t = Math.min(1, Math.max(0, (ax - 0.085) / 0.035)), w = 1 - t * t * (3 - 2 * t); for (let k = 0; k < 3; k++) pos[i * 3 + k] -= nor[i * 3 + k] * 0.004 * w; }
     if (/transverse_abdominis/.test(o.name)) for (let i = vo * 3; i < (vo + cnt) * 3; i++) pos[i] -= nor[i] * 0.01;
-    const cc = skin ? skinC : plain;
-    for (let i = 0; i < cnt; i++) { ao[vo + i] = o.ao && !skin && !head ? o.ao[i] : 1; grp[vo + i] = gi; col.set([cc.r, cc.g, cc.b], (vo + i) * 3); }
+    // Only a marker (1 skin, 0 plain): the colours are uniforms, so the dev colours change them live.
+    const cc = skin ? 1 : 0;
+    for (let i = 0; i < cnt; i++) { ao[vo + i] = o.ao && !skin && !head ? o.ao[i] : 1; grp[vo + i] = gi; col.set([cc, cc, cc], (vo + i) * 3); }
     // Fibre direction. Real fibres fan: a pec runs from the sternum and collarbone to one spot on the upper arm,
     // glutes, lats and delts converge the same way. So each muscle (left and right apart, both live in one mesh)
     // gets a point its fibres run towards: find the long axis, compare how wide the muscle is at its two ends, and
@@ -394,10 +411,10 @@ float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * 
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
-const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying vec4 vPrev;';
+const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying vec4 vPrev; varying float vFin;';
 const V_PARS = `
   attribute vec4 aApex; attribute vec3 aAxis; attribute vec2 aNear; attribute float aGroup; attribute float aO; attribute float aEnd;
-  uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform vec3 uPrev[16]; uniform float uPrevOn[16]; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK;
+  uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform vec3 uPrev[16]; uniform float uPrevOn[16]; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK; uniform float uFin[16];
   ${VARY}`;
 // Bulk. A muscle moves out along its normals by its own amount. Where it meets or lies over a muscle of another
 // group, both move by the average of the two, so neighbours of different sizes meet without a step. The belly
@@ -423,6 +440,7 @@ const V_BODY = `
   // A whole-body paint (Aura's drop) starts from the feet (0), the head (1) or out from hand height (2).
   growY = uGrowDir < 0.5 ? growY : uGrowDir < 1.5 ? 0.999 - growY : clamp(abs(growY - 0.45) / 0.55, 0.0, 0.999);
   vGrow = vec2(uGrowOn[gi], growY);
+  vFin = anySel > 0.5 && sel < 0.5 ? 0.0 : uFin[gi]; /* a finish only on muscles in plain view, not the ones stepping back */
   vPrev = vec4(uPrev[gi], uPrevOn[gi]); /* a colour this muscle keeps above a body paint's edge (the clay of the day's muscles) */
   vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
   float bulk = mix(uBulk[gi], uBulk[int(aNear.x + 0.5)], aNear.y);
@@ -435,6 +453,7 @@ const F_PARS = `
   uniform float uAlpha; uniform vec3 uClay; uniform float uShine; uniform float uGrowPlain; uniform float uFreq; uniform vec4 uP; uniform vec4 uQ; uniform vec3 uPlain; uniform float uBook; uniform float uXr; uniform float uGrowT; uniform float uGrowN; uniform float uGrowS;
   ${VARY}
   ${NOISE}
+  ${METAL}
   float fibreFam(float u, float sc, float kf){
     float x = u * sc; float aa = fwidth(u) * sc + 1e-4; float melt = smoothstep(0.3, 0.62, aa);
     return mix(mix(cos(6.2832 * x), cos(12.5664 * x), kf) * 0.5 + 0.5, 0.5, melt); }
@@ -539,7 +558,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // One scene, drawn once per person with that person's colours and bulk as uniforms.
   const plainC = new THREE.Color(PLAIN);
   const U = { uPal: { value: Array.from({ length: 16 }, () => plainC) }, uBulk: { value: new Array(16).fill(0) }, uBook: { value: 0 }, uXr: { value: 0 }, uPick: { value: new Array(16).fill(0) }, uPickOn: { value: 0 }, uSel: { value: new THREE.Vector4(-1, 0, -1, 0) },
-    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 }, uPrev: { value: Array.from({ length: 16 }, () => new THREE.Color(CLAY)) }, uPrevOn: { value: new Array(16).fill(0) },
+    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 }, uFin: { value: new Array(16).fill(0) }, uPrev: { value: Array.from({ length: 16 }, () => new THREE.Color(CLAY)) }, uPrevOn: { value: new Array(16).fill(0) },
     uP: { value: new THREE.Vector4(LOOK.groove, LOOK.bump, LOOK.crease, LOOK.sheen) }, uQ: { value: new THREE.Vector4(1, LOOK.warm, LOOK.tendon, 0) } };
   // Transparent so that, with the drawing on, every muscle but the picked one can fade away (one pass, not two).
   // The x-ray copy draws the picked muscle where other muscles cover it, clearly, over the drawing, so turning the
@@ -585,9 +604,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
       .replace('#include <opaque_fragment>', `
+        if (vFin > 0.5) outgoingLight = metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), normal, normalize(vViewPosition), vFin);
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
         vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + normalize(vViewPosition));
-        outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w;
+        outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + 0.6 * step(0.5, vFin) + 0.6 * step(1.5, vFin));
         outgoingLight += mix(vec3(1.0, 0.97, 0.93), uClay, 0.7) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
         #include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'body3dMuscle' + Boolean(xray); return m; };
@@ -596,21 +616,22 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // The Exodia mark on the head (person.head: 'blue' with Exodia, 'clay' when all Advanced). The head takes the
   // logo's own colours: its fill all over, and the hand drawn in the logo's lighter line colour, with the eye on
   // the face and the plain hand on the back of the head, as the flat figure had it.
-  const HEADS = { blue: [theme('--levelElite', '#7CA3DD'), theme('--bodyHeadBlueLight', '#D3E1F6')], clay: [theme('--levelAdvanced', '#C96442'), theme('--bodyHeadClayLight', '#F2B594')] }; // the level colours themselves, so the body is one colour with Elite or Advanced muscles
+  const HEADS = {}, readHeads = () => Object.assign(HEADS, { blue: [theme('--levelElite', '#7CA3DD'), theme('--bodyHeadBlueLight', '#D3E1F6')], clay: [theme('--levelAdvanced', '#C96442'), theme('--bodyHeadClayLight', '#F2B594')] }); readHeads(); // the level colours themselves, so the body is one colour with Elite or Advanced muscles
   // headMark 'crest' (lab, the better mark): the real logo at full sharpness, laid round the head's own curve
   // (measured as angles from the middle of the head, so it does not stretch at the sides): on the forehead with
   // the eye, on the back of the head without it. The hand is a shade deeper than the head and its lines stand up
   // from the surface, so the head's own light and shadow run over them.
   const CREST = { front: 0.56, back: 0.3, span: 1.2 }; // how far up the forehead / the back it looks, and its width in radians
   const HU = { uHead: { value: 0 }, uHeadFill: { value: new THREE.Color() }, uHeadLine: { value: new THREE.Color() }, uHeadBox: { value: new THREE.Vector4() }, uHeadZ: { value: 0 }, tMark: { value: null }, tMarkBack: { value: null },
-    uDissolve: { value: 1 }, uHeadLook: { value: 0 }, uHeadC: { value: new THREE.Vector3() }, uCrest: { value: new THREE.Vector3(CREST.front, CREST.back, CREST.span) }, tCrest: { value: null } };
+    uDissolve: { value: 1 }, uSkinC: { value: new THREE.Color(SKIN) }, uPlainC: { value: plainC }, uSkinFin: { value: 0 }, uPlainFin: { value: 0 }, uHeadLook: { value: 0 }, uHeadC: { value: new THREE.Vector3() }, uCrest: { value: new THREE.Vector3(CREST.front, CREST.back, CREST.span) }, tCrest: { value: null } };
   let marks = null; const loadMarks = () => { if (marks) return; marks = true; const tl = new THREE.TextureLoader(), done = () => { dirty = true; kick(); };
     HU.tMark.value = tl.load('/hamsa-mask.png', done); HU.tMarkBack.value = tl.load('/hamsa-mask-back.png', done);
     HU.tCrest.value = tl.load('/hamsa-512.png', done); HU.tCrest.value.anisotropy = 8; };
   ctxMat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, HU);
     sh.vertexShader = 'attribute float aHead; varying float vHead; varying vec3 vHP; varying vec3 vHN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHead = aHead; vHP = position; vHN = normal;');
-    sh.fragmentShader = 'uniform float uDissolve; uniform float uHead; uniform vec3 uHeadFill; uniform vec3 uHeadLine; uniform vec4 uHeadBox; uniform float uHeadZ; uniform sampler2D tMark; uniform sampler2D tMarkBack; uniform float uHeadLook; uniform vec3 uHeadC; uniform vec3 uCrest; uniform sampler2D tCrest; varying float vHead; varying vec3 vHP; varying vec3 vHN; float crestH = 0.0;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uDissolve; uniform float uHead; uniform vec3 uHeadFill; uniform vec3 uHeadLine; uniform vec4 uHeadBox; uniform float uHeadZ; uniform sampler2D tMark; uniform sampler2D tMarkBack; uniform float uHeadLook; uniform vec3 uHeadC; uniform vec3 uCrest; uniform sampler2D tCrest; uniform vec3 uSkinC; uniform vec3 uPlainC; uniform float uSkinFin; uniform float uPlainFin; varying float vHead; varying vec3 vHP; varying vec3 vHN; float crestH = 0.0, ctxFin = 0.0;\n' + METAL + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(uPlainC, uSkinC, vColor.r); ctxFin = mix(uPlainFin, uSkinFin, step(0.5, vColor.r));
         if (uDissolve < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uDissolve) discard;
         if (uHead > 0.5) { // the whole body outside the muscles takes the colour (neck, hands, feet); the hand is drawn on the head only
           float front = step(uHeadZ, vHP.z);
@@ -618,7 +639,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
           vec4 m = mix(texture2D(tMarkBack, uv), texture2D(tMark, uv), front);
           float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
           float line = smoothstep(0.18, 0.34, m.a) * (1.0 - smoothstep(0.62, 0.82, m.a)) * inside * smoothstep(0.25, 0.55, abs(normalize(vHN).z)) * uHeadBox.z * step(0.5, vHead); // not round the sides; z: the hand drawn or the colour alone
-          diffuseColor.rgb = mix(uHeadFill, uHeadLine, line);
+          diffuseColor.rgb = mix(uHeadFill, uHeadLine, line); ctxFin = 0.0;
           if (uHeadLook > 0.5) {
             vec3 d = normalize(vHP - uHeadC); float fr = step(0.0, d.z);
             vec3 f = normalize(vec3(0.0, mix(uCrest.y, uCrest.x, fr), fr * 2.0 - 1.0)), rt = normalize(cross(vec3(0.0, 1.0, 0.0), f)), up = cross(f, rt);
@@ -630,7 +651,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
             crestH = ln; diffuseColor.rgb = mix(mix(uHeadFill, uHeadFill * 0.84, hand), uHeadLine, ln); } }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { float hgt = crestH * 0.0016; vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-          if (crestH > 0.0 || abs(dH.x) + abs(dH.y) > 0.0) normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`); };
+          if (crestH > 0.0 || abs(dH.x) + abs(dH.y) > 0.0) normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
+      .replace('#include <opaque_fragment>', `if (ctxFin > 0.5) outgoingLight = metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), normal, normalize(vViewPosition), ctxFin);
+        #include <opaque_fragment>`); };
   ctxMat.customProgramCacheKey = () => 'body3dCtxHead';
   const BODY_LO = new Array(16).fill(center.y - height / 2), BODY_HI = new Array(16).fill(center.y + height / 2); // the whole figure, for a build from the feet
   const scene = new THREE.Scene(), pivot = new THREE.Group(), fig = new THREE.Group();
@@ -714,6 +737,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
+  let plainFin = 0; // the finish of a muscle with no colour (dev colours)
   let pickOn = 0, pickTo = 0, face = null, pickSpin = false; // pickSpin: the see-through view keeps turning (Focus)
   let raf = 0, lastT = 0, lastDraw = 0, dirty = true, onScreen = false, dead = false, lastTap = null;
   // Small timed animations (a muscle building up), stepped in tick() with everything else.
@@ -788,7 +812,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42)) : 1;
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
     pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
-    U.uPal.value = p.pal; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
+    U.uPal.value = p.pal; U.uFin.value = p.fin; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
       if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4];
@@ -1013,18 +1037,26 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       // Draw before the browser paints, so a moved or resized canvas never shows empty.
       size(); render(); kick();
     },
+    // The dev colours, live: plain muscle and skin colours and finishes (level colours and their finishes come with
+    // each person's muscles: color and fin). Heads re-read the level colours from the page.
+    setLook({ plain, skin, plainFin: pf = 0, skinFin = 0 } = {}) {
+      if (plain) plainC.set(plain); if (skin) HU.uSkinC.value.set(skin);
+      plainFin = pf; HU.uPlainFin.value = pf; HU.uSkinFin.value = skinFin; readHeads();
+      for (const p of people) { p.fin = p.finOwn.map((f) => (f < 0 ? plainFin : f)); p.fin[0] = 0; if (HEADS[p.head]) p.pal[0] = new THREE.Color(HEADS[p.head][0]); }
+      dirty = true; kick();
+    },
     setPeople(list, { fade = 0 } = {}) {
       const prev = people;
       people = (list || []).map((p) => {
-        const pal = [plainC], bulk = [0], has = [0], labels = {}, fem = p.sex === 'female';
+        const pal = [plainC], fin = [0], finOwn = [-1], bulk = [0], has = [0], labels = {}, fem = p.sex === 'female';
         const avg = strong ? avgOf(p, GROUPS) : 0;
-        for (const g of GROUPS) { const m = (p.muscles || {})[g] || {}; pal.push(m.color ? new THREE.Color(m.color) : plainC); has.push(m.color ? 1 : 0); if (m.label) labels[g] = String(m.label); bulk.push(strong ? bulkStrong(g, m.level, fem, avg) : bulkOf(g, m.level, fem)); }
+        for (const g of GROUPS) { const m = (p.muscles || {})[g] || {}; pal.push(m.color ? new THREE.Color(m.color) : plainC); fin.push(m.color ? m.fin | 0 : plainFin); finOwn.push(m.color ? m.fin | 0 : -1); has.push(m.color ? 1 : 0); if (m.label) labels[g] = String(m.label); bulk.push(strong ? bulkStrong(g, m.level, fem, avg) : bulkOf(g, m.level, fem)); }
         // Build: wider for more weight at the same height (BMI), within a calm range.
         const cm = p.heightCm > 0 ? p.heightCm : DEFAULT_CM, bmi = p.kg > 0 ? p.kg / (cm / 100) ** 2 : 23;
         // pickHas: every muscle that has a colour stands solid, the rest stays see-through (Aura: never plain white).
         const pick = [0, ...GROUPS.map((g) => ((p.pickHas ? Boolean((p.muscles || {})[g]?.color) : (p.picks || []).includes(g)) ? 1 : 0))];
         if (HEADS[p.head]) { loadMarks(); pal[0] = new THREE.Color(HEADS[p.head][0]); } // the small muscles with no group (neck, hands, feet) go with it
-        return { id: p.id, name: p.name || '', link: p.link || '', head: HEADS[p.head] ? p.head : null, headMark: p.headMark !== false, headLook: p.headMark === 'crest' ? 1 : 0, cm, pal, bulk, has, fem, labels, pick, zoom: p.zoom || 1, wx: Math.max(0.9, Math.min(strong ? frameCap(avg) : 1.12, Math.sqrt(bmi / 23))), shape: strong ? shapeOf(p, avg) : null };
+        return { id: p.id, name: p.name || '', link: p.link || '', head: HEADS[p.head] ? p.head : null, headMark: p.headMark !== false, headLook: p.headMark === 'crest' ? 1 : 0, cm, pal, fin, finOwn, bulk, has, fem, labels, pick, zoom: p.zoom || 1, wx: Math.max(0.9, Math.min(strong ? frameCap(avg) : 1.12, Math.sqrt(bmi / 23))), shape: strong ? shapeOf(p, avg) : null };
       });
       // A body not built yet is asked for in the background and drawn the moment it arrives.
       for (const p of people) want(p.shape, p.fem).then(() => { if (!dead) { dirty = true; kick(); } });

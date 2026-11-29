@@ -27,7 +27,12 @@ const MUSCLE_LIFTS = {
   abs: { 'sit-ups': 1 }
 };
 // The five level colours from theme.css (SVG gradients and the 3D body need the values themselves).
-const TIER_COLOURS = { tierBeg: themeColour('--levelBeginner', '#BDB7AA'), tierNov: themeColour('--levelNovice', '#A9C4A6'), tierInt: themeColour('--levelIntermediate', '#A88FB5'), tierAdv: themeColour('--levelAdvanced', CLAY_HEX), tierElite: themeColour('--levelElite', '#7CA3DD') };
+const TIER_VARS = { tierBeg: '--levelBeginner', tierNov: '--levelNovice', tierInt: '--levelIntermediate', tierAdv: '--levelAdvanced', tierElite: '--levelElite' };
+const TIER_COLOURS = {};
+const readTierColours = () => Object.assign(TIER_COLOURS, { tierBeg: themeColour('--levelBeginner', '#BDB7AA'), tierNov: themeColour('--levelNovice', '#A9C4A6'), tierInt: themeColour('--levelIntermediate', '#A88FB5'), tierAdv: themeColour('--levelAdvanced', CLAY_HEX), tierElite: themeColour('--levelElite', '#7CA3DD') });
+readTierColours();
+/* a strength level's finish on the 3D body (dev colours): 1 titanium, 2 chrome */
+const levelFinish = (level) => look.finish?.[TIER_VARS[tierOf(level)?.[2]]] || 0;
 // The level key, the same under the anatomy and under the strength web: the level's number in its colour, then its name.
 // Tap a level (or the i) for what each level means; it opens under the key that was tapped.
 const levelKey = (where) => {
@@ -69,6 +74,7 @@ let body3dState = 'idle';
 let body3dWant = null;
 let body3dSig = '';
 let body3dModeSig = '';
+let body3dLookSig = '';
 // The muscles on the back of the figure (as body3d.js has them), to turn it round for one picked from the list.
 const BACK_MUSCLES = new Set(['rearDelts', 'traps', 'upperBack', 'lowerBack', 'triceps', 'glutes', 'hamstrings', 'calves']);
 let body3dWaited = false;
@@ -94,6 +100,7 @@ const body3dLost = () => {
   body3dState = 'idle';
   body3dSig = '';
   body3dModeSig = '';
+  body3dLookSig = '';
   render();
 };
 // Picking muscles for a plan. On yourself: a muscle nobody has yet is added for everyone; one you have is left out
@@ -255,7 +262,7 @@ const body3dPerson = (id, name, cm, colours, labels = null, extra = {}) => {
   // Your own Strength figure keeps a muscle in its old colour and size until its level-up has been played.
   const held = id === 'me' && colours === strengthColour && typeof memoSaved !== 'symbol' ? Object.fromEntries([...levelUps(), ...(levelUpPlaying ? [levelUpPlaying] : [])].map((one) => [one.key, one.from + 0.5])) : {};
   // The head mark is about strength, so it shows only on the Strength figure, never on Recovery or Train together.
-  return { ...(extra.picks ? {} : { pickHas: true }), ...extra, ...(id === 'me' && colours === strengthColour ? { head: headMark(levels), headMark: 'crest' } : {}), id, name, heightCm: Number(cm) || null, kg: Number(state.body?.kg) || null, sex: state.body?.sex || null, muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: colours(key, held[key] || levels[key]) || null, level: held[key] || levels[key] || null, label: labels ? labels(key, title, levels[key]) : title }])) };
+  return { ...(extra.picks ? {} : { pickHas: true }), ...extra, ...(id === 'me' && colours === strengthColour ? { head: headMark(levels), headMark: 'crest' } : {}), id, name, heightCm: Number(cm) || null, kg: Number(state.body?.kg) || null, sex: state.body?.sex || null, muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: colours(key, held[key] || levels[key]) || null, level: held[key] || levels[key] || null, label: labels ? labels(key, title, levels[key]) : title, ...(colours === strengthColour && levelFinish(held[key] || levels[key]) ? { fin: levelFinish(held[key] || levels[key]) } : {}) }])) };
 };
 // The line under an opened figure: "Traps · Elite 5.4" in Strength, "Quads · 2 days ago" in Recovery.
 const strengthLabel = (key, title, level) => (level ? `${title} · ${tierOf(level)?.[1] || ''} ${levelNumber(level)}` : title);
@@ -389,6 +396,11 @@ const placeBody3d = () => {
     slot.classList.add('b3dFade');
   }
   body3d.attach(slot);
+  const lookSig = JSON.stringify(look);
+  if (lookSig !== body3dLookSig) {
+    body3dLookSig = lookSig;
+    body3d.setLook({ plain: themeColour('--bodyPlain'), skin: themeColour('--bodySkin'), plainFin: look.finish?.['--bodyPlain'] || 0, skinFin: look.finish?.['--bodySkin'] || 0 });
+  }
   const sig = JSON.stringify(want.people);
   if (sig !== body3dSig) {
     body3dSig = sig;

@@ -224,9 +224,65 @@ const devExtras = () => `${view.devMenu ? `<button class="devScrim" data-action=
     <button role="menuitem" data-action="dev-hit" data-hit="relief">Play Exodia: 3D hand (new)</button>
     <button role="menuitem" data-action="dev-hit" data-hit="arcs">Play Exodia: five arcs (new)</button>
     <button role="menuitem" data-action="dev-3d">Playground</button>
+    <button role="menuitem" data-action="dev-colours">Colours</button>
     ${view.devHit ? '<button role="menuitem" data-action="dev-normal">Back to normal colors</button>' : ''}
     ${view.sandbox ? '<button role="menuitem" data-action="dev-exit">Leave test mode</button>' : '<button role="menuitem" data-action="dev-newuser">Simulate new user</button>'}
   </div>` : ''}${view.sandbox ? '<div class="testPill" role="status">Test mode · nothing is saved<button data-action="dev-exit">Exit</button></div>' : ''}`;
+
+// Colours (dev menu): each part with the colour wheel, its hex and a finish. It lives outside the app so the page
+// redraws under it while the wheel turns; changes show at once everywhere a level shows and stay on this device.
+const LOOK_FINISHES = ['Matte', 'Titanium', 'Silver Surfer'];
+const lookHex = (name) => (look.colours?.[name] || themeColour(name, '#000000')).toLowerCase();
+const lookPanelHtml = () => `<div class="lookHead"><b>Colours</b><button class="iconBtn lookClose" data-look="close" aria-label="Close">${ICONS.close}</button></div>
+  ${LOOK_PARTS.map(([name, label]) => `<div class="lookRow" data-part="${name}"><span class="lookName">${label}</span><input class="lookWheel" type="color" value="${lookHex(name)}" aria-label="${label} colour"><input class="lookHex num" value="${lookHex(name).toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="${label} hex">
+    <div class="segment lookFin" role="group" aria-label="${label} finish">${LOOK_FINISHES.map((finish, index) => `<button class="segmentOption" data-look="finish" data-fin="${index}" aria-pressed="${(look.finish?.[name] || 0) === index}">${finish}</button>`).join('')}</div></div>`).join('')}
+  <button class="lookReset" data-look="reset">Reset</button>`;
+let lookFrame = 0;
+const setLook = (change) => {
+  change(look);
+  try { Object.keys(look.colours || {}).length || Object.keys(look.finish || {}).length ? localStorage.setItem(LOOK_KEY, JSON.stringify(look)) : localStorage.removeItem(LOOK_KEY); } catch {}
+  applyLook();
+  readTierColours();
+  if (!lookFrame) lookFrame = requestAnimationFrame(() => { lookFrame = 0; render(); });
+};
+const openLookPanel = () => {
+  document.querySelector('.lookPanel')?.remove();
+  const panel = document.createElement('div');
+  panel.className = 'lookPanel';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Colours');
+  panel.innerHTML = lookPanelHtml();
+  document.body.append(panel);
+  const colourOf = (row, hex) => setLook((next) => { next.colours = { ...next.colours, [row.dataset.part]: hex }; });
+  panel.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const button = event.target.closest('[data-look]');
+    if (!button) return;
+    if (button.dataset.look === 'close') return panel.remove();
+    if (button.dataset.look === 'reset') {
+      setLook((next) => { delete next.colours; delete next.finish; });
+      panel.innerHTML = lookPanelHtml();
+      return;
+    }
+    const row = button.closest('.lookRow'), fin = Number(button.dataset.fin);
+    row.querySelectorAll('[data-fin]').forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
+    setLook((next) => { next.finish = { ...next.finish, [row.dataset.part]: fin }; if (!fin) delete next.finish[row.dataset.part]; });
+  });
+  panel.addEventListener('input', (event) => {
+    event.stopPropagation();
+    const row = event.target.closest('.lookRow');
+    if (!row) return;
+    if (event.target.classList.contains('lookWheel')) {
+      row.querySelector('.lookHex').value = event.target.value.toUpperCase();
+      colourOf(row, event.target.value.toLowerCase());
+    } else {
+      const typed = event.target.value.trim().replace(/^#?/, '#');
+      if (!/^#[0-9a-f]{6}$/i.test(typed)) return;
+      row.querySelector('.lookWheel').value = typed.toLowerCase();
+      colourOf(row, typed.toLowerCase());
+    }
+  });
+};
 
 // Bottom right of the opened Exodia card, a thin ring like a usage meter: while you're blue it shows the days until
 // the oldest piece leaves the 10 days (if nothing new is logged); before that it fills with the pieces you have.

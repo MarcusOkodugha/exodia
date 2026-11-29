@@ -559,6 +559,19 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .devMenu { position: fixed; z-index: 31; top: calc(var(--top) + 52px); right: 16px; min-width: 220px; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(20, 20, 19, 0.12); display: grid; animation: fadeIn 0.15s ease-out; }
 .devMenu button { text-align: left; padding: 12px 14px; border-radius: 10px; font-size: 16px; font-weight: 500; }
 .devMenu button:active { background: var(--field); }
+.lookPanel { position: fixed; z-index: 40; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 12px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(20, 20, 19, 0.12); animation: fadeIn 0.15s ease-out; }
+.lookHead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: 44px; background: var(--card); font-size: 16px; }
+.lookRow { display: grid; grid-template-columns: 1fr 36px 84px; align-items: center; column-gap: 10px; padding: 6px 0 10px; }
+.lookName { font-size: 15px; font-weight: 500; }
+.lookWheel { width: 36px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.lookWheel::-webkit-color-swatch-wrapper { padding: 0; }
+.lookWheel::-webkit-color-swatch { border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(20 20 19 / 0.1); }
+.lookHex { height: 32px; padding: 0 8px; border-radius: 8px; border: 0; background: var(--field); font-size: 14px; color: var(--text); text-align: center; text-transform: uppercase; }
+.segment.lookFin { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin-top: 8px; border-radius: 10px; }
+.segment.lookFin .segmentOption { height: 32px; padding: 0 4px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.segment.lookFin .segmentOption[aria-pressed="true"] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
+.lookReset { margin-top: 4px; padding: 8px 0; color: var(--clay); font-size: 15px; font-weight: 600; }
+@media (min-width: 900px) { .lookPanel { left: auto; right: 16px; top: calc(var(--top, 0px) + 60px); bottom: auto; width: 340px; max-height: calc(100vh - 100px); } }
 .testPill { position: fixed; z-index: 40; top: calc(var(--top) + 6px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .testPill button { padding: 5px 12px; border-radius: 999px; background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; }
 

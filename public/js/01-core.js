@@ -6,6 +6,20 @@ const themeColour = (name, fallback) => {
   try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch { return fallback; }
 };
 const CLAY_HEX = themeColour('--clay', '#C96442');
+// Dev colours (the dev menu, this device only): colours and finishes picked there lie over theme.css before anything
+// reads it, and change live. finish: 1 titanium, 2 Silver Surfer chrome; matte when unset.
+const LOOK_KEY = 'exodia.look';
+const LOOK_PARTS = [['--bodySkin', 'Hands, feet, head'], ['--bodyPlain', 'Plain muscle'], ['--levelBeginner', 'Beginner'], ['--levelNovice', 'Novice'], ['--levelIntermediate', 'Intermediate'], ['--levelAdvanced', 'Advanced'], ['--levelElite', 'Elite']];
+let look = (() => { try { return JSON.parse(localStorage.getItem(LOOK_KEY)) || {}; } catch { return {}; } })();
+const mixHex = (hex, to, share) => '#' + [1, 3, 5].map((at) => Math.round(parseInt(hex.slice(at, at + 2), 16) * (1 - share) + to * share).toString(16).padStart(2, '0')).join('');
+const applyLook = () => {
+  const root = document.documentElement.style, colours = look.colours || {};
+  for (const [name] of LOOK_PARTS) colours[name] ? root.setProperty(name, colours[name]) : root.removeProperty(name);
+  /* the shades that go with a level: Elite as text, the light halves of the head marks */
+  const derived = { '--levelEliteText': colours['--levelElite'] && mixHex(colours['--levelElite'], 0, 0.3), '--bodyHeadBlueLight': colours['--levelElite'] && mixHex(colours['--levelElite'], 255, 0.65), '--bodyHeadClayLight': colours['--levelAdvanced'] && mixHex(colours['--levelAdvanced'], 255, 0.5) };
+  for (const [name, hex] of Object.entries(derived)) hex ? root.setProperty(name, hex) : root.removeProperty(name);
+};
+applyLook();
 const STORE_KEY = 'exodia.v1';
 // Exodia: a heavy set is a top set at least 80% of your best; everything counts over the last 10 days.
 const HEAVY_SHARE = 0.8;
