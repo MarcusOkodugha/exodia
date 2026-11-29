@@ -170,6 +170,44 @@ const checks = [
     if (options.adminPosts[0]?.claude !== 'test') throw new Fail(`POST body should be {"claude":"test"}, was ${JSON.stringify(options.adminPosts[0])}`);
     await until(page, 'the request "test" does not show in the chat', () => page.locator('.bubbleIn', { hasText: /^\s*(\/admin\s+)?test\s*$/ }).first().isVisible());
   }],
+  ['Shortcuts: "L " completes to Lateral Raise in clay, one Backspace gives back L, every shortcut completes', {}, async (page, setup) => {
+    await typeInBox(page, setup, 'L ');
+    const box = () => page.evaluate(() => {
+      const draft = document.getElementById('draft');
+      const mirror = document.querySelector('.promptMirror');
+      return { value: draft.value, caret: draft.selectionStart, clay: [...(mirror?.querySelectorAll('.slashCmd') || [])].map((span) => span.textContent), shown: mirror ? getComputedStyle(mirror).display : '', mirrorText: (mirror?.textContent || '').replace(/\u200b/g, ''), see: getComputedStyle(draft).color };
+    });
+    let seen = await box();
+    if (seen.value !== 'Lateral Raise ' || seen.caret !== 14) throw new Fail(`"L " should become "Lateral Raise " with the caret at 14, was "${seen.value}" at ${seen.caret}`);
+    if (seen.clay.join() !== 'Lateral Raise' || seen.shown !== 'block' || seen.mirrorText !== seen.value) throw new Fail(`completed name should show in clay over the box: ${JSON.stringify(seen)}`);
+    await page.keyboard.press('Backspace');
+    seen = await box();
+    if (seen.value !== 'L' || seen.caret !== 1 || seen.clay.length) throw new Fail(`one Backspace should give back "L" (caret 1, no clay), was ${JSON.stringify(seen)}`);
+    await page.keyboard.type(' 12');
+    seen = await box();
+    if (seen.value !== 'L 12') throw new Fail(`after taking it back, "L 12" should stay as typed, was "${seen.value}"`);
+    const shortcuts = await page.evaluate(() => SHORTCUTS);
+    for (const [short, name] of Object.entries(shortcuts)) {
+      await page.evaluate(() => { const draft = document.getElementById('draft'); draft.value = ''; draft.dispatchEvent(new Event('input', { bubbles: true })); });
+      await page.keyboard.type(`${short} 100 5`);
+      seen = await box();
+      if (seen.value !== `${name} 100 5` || seen.clay.join() !== name) throw new Fail(`"${short} " should complete to ${name}, was ${JSON.stringify(seen)}`);
+    }
+  }],
+  ['Shortcut B120 sends as Bench Press 120x1, S140 5 as Squat 140x5', {}, async (page, setup) => {
+    await typeInBox(page, setup, 'B120');
+    await send(page, setup);
+    await until(page, 'today should have Bench Press 120x1', async () => {
+      const got = await todaySets(page, 'Bench Press');
+      return got.join() === '120x1' ? true : got;
+    });
+    await typeInBox(page, setup, 'S140 5');
+    await send(page, setup);
+    await until(page, 'today should have Squat 140x5', async () => {
+      const got = await todaySets(page, 'Squat');
+      return got.join() === '140x5' ? true : got;
+    });
+  }],
   ['A note the server cannot read (502) says Not logged', { parse: [{ error: 'The AI could not read that note. Try again, or type it.', transcript: '' }, 502] }, async (page, setup) => {
     await typeInBox(page, setup, 'did some yoga and stretching after work');
     await send(page, setup);

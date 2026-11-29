@@ -2,6 +2,42 @@
 // Typing and other input events, drop and paste, invites, start-up calls.
 
 let friendSearchTimer = null;
+// "L " at the start of a line becomes "Lateral Raise " in place, before the frame is drawn, so nothing flickers; the
+// caret lands after the space. One Backspace right after puts "L" back and that "L " is left alone from then on.
+const completeShortcut = (box, event) => {
+  const before = view.autoDraft === view.draft ? view.draft : null;
+  const undo = view.autoUndo;
+  view.autoUndo = null;
+  let value = box.value;
+  const caret = box.selectionStart;
+  const marks = (before === null ? [] : view.autoNames || []).map((mark) => ({ ...mark }));
+  const delta = value.length - (before ?? value).length;
+  for (const mark of marks) if (value.slice(mark.at, mark.at + mark.name.length) !== mark.name && value.slice(mark.at + delta, mark.at + delta + mark.name.length) === mark.name) mark.at += delta;
+  let kept = marks.filter((mark) => value.slice(mark.at, mark.at + mark.name.length) === mark.name);
+  const end = undo ? undo.at + undo.name.length : -1;
+  if (undo && event.inputType === 'deleteContentBackward' && caret === end && value === `${before.slice(0, end)}${before.slice(end + 1)}`) {
+    value = `${value.slice(0, undo.at)}${undo.short}${value.slice(end)}`;
+    box.value = value;
+    box.setSelectionRange(undo.at + undo.short.length, undo.at + undo.short.length);
+    view.autoDeclined = { at: undo.at, short: undo.short };
+    kept = kept.filter((mark) => mark.at !== undo.at);
+  } else if (event.inputType === 'insertText' && event.data === ' ' && caret === box.selectionEnd && !/^\//.test(value) && view.route !== 'admin' && view.route !== 'feedback') {
+    const at = value.lastIndexOf('\n', caret - 2) + 1;
+    const short = value.slice(at, caret - 1);
+    const name = SHORTCUTS[short.toUpperCase()];
+    const declined = view.autoDeclined && view.autoDeclined.at === at && view.autoDeclined.short === short;
+    if (name && !declined) {
+      value = `${value.slice(0, at)}${name} ${value.slice(caret)}`;
+      box.value = value;
+      box.setSelectionRange(at + name.length + 1, at + name.length + 1);
+      kept = kept.filter((mark) => mark.at !== at).concat({ at, name });
+      view.autoUndo = { at, name, short };
+    }
+  }
+  if (view.autoDeclined && value.slice(view.autoDeclined.at, view.autoDeclined.at + view.autoDeclined.short.length) !== view.autoDeclined.short) view.autoDeclined = null;
+  view.autoNames = kept;
+  view.autoDraft = value;
+};
 document.addEventListener('input', (event) => {
   const target = event.target;
   if (target.id === 'planInviteNote' && view.together) {
@@ -106,6 +142,7 @@ document.addEventListener('input', (event) => {
     return;
   }
   if (target.id === 'draft') {
+    completeShortcut(target, event);
     view.draft = target.value;
     if (!view.composer) {
       view.composer = true;

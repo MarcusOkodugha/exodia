@@ -223,6 +223,20 @@ const showSheet = () => view.composer && ((view.route !== 'admin' && view.route 
 const SLASHES = [['/admin', 'Send this to Exodia', true], ['/note', 'Add a note to a session', false], ['/feedback', 'Send this as feedback', false], ['/help', 'How Exodia works', false]];
 const slashCommand = () => SLASHES.find(([cmd, , admin]) => (!admin || view.isAdmin) && new RegExp(`^\\${cmd}(\\s|$)`, 'i').test(view.draft))?.[0] || '';
 const slashOn = () => Boolean(slashCommand());
+// One or two letters for the most logged lifts (Marcus, 29 Nov). "B120" sends as Bench Press 120; "L " at the start of
+// a line completes in place to "Lateral Raise " in clay, and one Backspace right after takes it back to "L".
+const SHORTCUTS = { B: 'Bench Press', S: 'Squat', D: 'Deadlift', DB: 'Incline Dumbbell Press', H: 'Hammer Curl', L: 'Lateral Raise', IB: 'Incline Bench Press', OHP: 'Overhead Press', C: 'Barbell Curl', P: 'Pull-Up', CU: 'Chin-Up', R: 'Barbell Row', LP: 'Lat Pulldown', LE: 'Leg Extension', LC: 'Leg Curl', LG: 'Leg Press', F: 'Cable Fly', T: 'Triceps Pushdown', HT: 'Hip Thrust', RDL: 'Romanian Deadlift' };
+const SHORTCUT_GLUED = new RegExp(`(^|[\\s;,])(${Object.keys(SHORTCUTS).sort((one, two) => two.length - one.length).join('|')})(\\d+(?:[.,]\\d+)?)(?=$|[\\s;,x])`, 'gim');
+// "B120" alone is a single (like a pasted weight with no reps); "B120 5" or "B120x5" keeps its reps.
+const expandShortcuts = (text) => /^\//.test(text) ? text : text.replace(SHORTCUT_GLUED, (whole, lead, short, number, offset, all) => {
+  const name = SHORTCUTS[short.toUpperCase()];
+  const rest = all.slice(offset + whole.length);
+  const lone = /^\s*($|[\n;,])/.test(rest) || /^\s+(?!(?:kg|kilos?|reps?|x|for|sets?|bw)\b)\p{L}/iu.test(rest);
+  return `${lead}${name} ${number}${lone && !shownBodyweight(name) ? 'x1' : ''}`;
+});
+// Completed names stay clay while the text around them is what the completion left (view.autoDraft).
+const autoMarks = () => (view.autoDraft === view.draft ? view.autoNames || [] : []).filter(({ at, name }) => view.draft.slice(at, at + name.length) === name && (at === 0 || view.draft[at - 1] === '\n') && /^($|[\s])/.test(view.draft.slice(at + name.length, at + name.length + 1)));
+const mirrorOn = () => slashOn() || autoMarks().length > 0;
 // "/" lists every command; "/h" narrows it; the bare word ("help", "feedback") offers its command too, Tab takes it.
 const slashOffer = () => {
   const typed = view.draft.trim().toLowerCase();
@@ -234,12 +248,21 @@ const slashSuggest = () => slashOffer().length > 0;
 const slashListHtml = () => slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
 const slashHtml = () => {
   const cmd = slashCommand();
-  return cmd ? `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b` : '';
+  if (cmd) return `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b`;
+  const marks = autoMarks().sort((one, two) => one.at - two.at);
+  if (!marks.length) return '';
+  let html = '';
+  let from = 0;
+  for (const { at, name } of marks) {
+    html += `${esc(view.draft.slice(from, at))}<span class="slashCmd">${esc(name)}</span>`;
+    from = at + name.length;
+  }
+  return `${html}${esc(view.draft.slice(from))}\u200b`;
 };
 const paintSlash = () => {
   const prompt = document.querySelector('.prompt');
   if (!prompt) return;
-  prompt.classList.toggle('slashOn', slashOn());
+  prompt.classList.toggle('slashOn', mirrorOn());
   const mirror = prompt.querySelector('.promptMirror');
   if (mirror) {
     mirror.innerHTML = slashHtml();
@@ -270,7 +293,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
   ${view.confirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm removal"><p>Remove ${esc(view.confirm.text)}?</p><div class="confirmRow"><button class="textBtn" data-action="confirm-no">Cancel</button><button class="confirmYes" data-action="confirm-yes">Yes, remove</button></div></div>` : ''}
   ${view.status && !(askedOpen() && view.status === view.asked.question) ? `<p class="dockStatus" role="status">${esc(view.status)}</p>` : ''}${view.route === 'admin' && view.isAdmin ? `<p class="dockStatus" role="status">${adminDockLine()}</p>` : ''}
   <div class="slashList"${slashSuggest() ? '' : ' hidden'}>${slashListHtml()}</div>
-  <div class="prompt${view.promptFlash && Date.now() - view.promptFlash < 2600 ? ' flash' : ''}${slashOn() ? ' slashOn' : ''}${view.draft.trim() ? ' hasText' : ''}${view.listening ? ' listening' : ''}${contextChip() ? ' hasChip' : ''}" style="--flashAt:-${view.promptFlash ? Math.min(2600, Date.now() - view.promptFlash) : 0}ms">
+  <div class="prompt${view.promptFlash && Date.now() - view.promptFlash < 2600 ? ' flash' : ''}${mirrorOn() ? ' slashOn' : ''}${view.draft.trim() ? ' hasText' : ''}${view.listening ? ' listening' : ''}${contextChip() ? ' hasChip' : ''}" style="--flashAt:-${view.promptFlash ? Math.min(2600, Date.now() - view.promptFlash) : 0}ms">
     ${contextChip()}
     <label for="draft" class="sr">Type or say what you did</label>
     <div class="promptMirror" aria-hidden="true">${slashHtml()}</div>
