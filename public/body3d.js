@@ -686,7 +686,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const ghosts = [dMesh(false, lineMat(1, 1), 1), dMesh(true, lineMat(0, 1), 1)];
   const xrayMat = mkMuscle(true);
   dScene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 2.2)); { const sun2 = new THREE.DirectionalLight(0xffffff, 1.1); sun2.position.set(2, 3, 4); dScene.add(sun2); }
-  const dMeshes = [dMesh(false, depthM, -1), dMesh(true, depthC, -1), ...ghosts, dMesh(false, xrayMat, 4), dMesh(false, hullMat, 2), dMesh(true, hullMat, 2), dMesh(false, lineMat(1, 0), 3), dMesh(true, lineMat(0, 0), 3)];
+  const xrayMesh = dMesh(false, xrayMat, 4);
+  const dMeshes = [dMesh(false, depthM, -1), dMesh(true, depthC, -1), ...ghosts, xrayMesh, dMesh(false, hullMat, 2), dMesh(true, hullMat, 2), dMesh(false, lineMat(1, 0), 3), dMesh(true, lineMat(0, 0), 3)];
   const useGeo = (p) => { const g = geoFor(p.shape, p.fem); if (!g) return false; muscle.geometry = g.muscleGeo; ctx.geometry = g.ctxGeo; for (const m of dMeshes) m.geometry = m.userData.ctx ? g.ctxGeo : g.muscleGeo; for (const b of breasts) b.visible = p.fem && WOMAN_CHEST; return true; };
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 2.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 3, 4); scene.add(sun);
   // The sheet that covers the page while a figure is open.
@@ -815,6 +816,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
       const px = Math.max(0.8, Math.min(1.5, r.h * 0.0021)); HPX.value.set(2 * px / vw, 2 * px / vh); /* outlines one pixel-width whatever area it's drawn in (zoomed or tilted they doubled) */
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
+      // The plain see-through view (no build, nothing tapped) needs neither the build's ghost lines nor the x-ray copy:
+      // two passes fewer per person, so turning stays as quick as before the see-through view (Marcus, 29 Nov: lagged).
+      const lean = !p.fx && sel.y < 0.01 && sel.w < 0.01 && pickTo > 0 && pickSpin;
+      for (const g of ghosts) g.visible = !lean; xrayMesh.visible = !lean;
       renderer.render(dScene, cam); }
     renderer.render(scene, cam);
     // The dust is drawn over the whole canvas with this person's camera, so it can come from anywhere and is never
@@ -823,8 +828,12 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(scene, cam); cam.clearViewOffset();
       cloud.visible = false; [muscle.visible, ctx.visible] = was; for (const b of breasts) b.visible = b.userData.was; }
   };
+  let zoomedFlag = false;
   const render = () => {
     if (W < 1 || H < 1) return;
+    // Zoomed in far enough that heads reach the names: the page fades the names back (html.b3dZoomed), so a name never
+    // sits on a face (Marcus, 29 Nov).
+    if ((handZoom > 1.12) !== zoomedFlag) { zoomedFlag = handZoom > 1.12; document.documentElement.classList.toggle('b3dZoomed', zoomedFlag); }
     renderer.info.reset();
     renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
     let top = -1; for (let i = 0; i < people.length; i++) if (ts[i] > 0 && (top < 0 || ts[i] >= ts[top])) top = i;
@@ -964,7 +973,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const dragging = (on) => { document.documentElement.classList.toggle('b3dDrag', on); if (!on) document.dispatchEvent(new Event('b3ddragend')); };
   const down = (e) => { if (e.button || (e.target !== canvas && e.target !== hostEl)) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angle, last: e.clientX, lt: e.timeStamp, far: 0 }; dragging(true); speed = 0; hold = pickTo > 0 && !pickSpin; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} kick(); };
   const move = (e) => { if (!drag || drag.id !== e.pointerId) return; drag.far = Math.max(drag.far, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
-    if (drag.far < 6) return; face = null; spunSincePick = true; const k = 0.012 * Math.min(1, 393 / Math.max(393, window.innerWidth * 0.6));
+    if (drag.far < 6) return; face = null; spunSincePick = true; const k = 0.012; /* the same turn per pixel everywhere: on a wide window the mouse turned it less than half as far and felt behind (Marcus, 29 Nov) */
     angle = drag.a + (e.clientX - drag.x) * k; speed = Math.max(-0.3, Math.min(0.3, (e.clientX - drag.last) * k / Math.max(1, e.timeStamp - drag.lt) * 16.7)); drag.last = e.clientX; drag.lt = e.timeStamp; kick(); };
   const up = (e) => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; dragging(false);
     if (d.far < 6) { speed = 0.0001 * Math.sign(d.a - angle || 1); tap(e); } else if (e.timeStamp - d.lt > 80 || reduced.matches) speed = 0; kick(); };

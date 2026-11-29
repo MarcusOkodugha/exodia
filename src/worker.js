@@ -1145,7 +1145,7 @@ const stats = async (env) => {
     taps: taps.results, views: views.results,
     errors: [...limits.results, ...failures.results].sort((first, second) => second.last - first.last),
     done: await (async () => {
-      const { results } = await env.DB.prepare("SELECT n.id, n.profile, n.title, n.body, n.created, (SELECT MIN(e.at) FROM events e WHERE e.profile = n.profile AND e.kind = 'seen' AND e.detail = 'done:' || n.id) AS seen FROM notices n WHERE n.url = '/#/done' AND n.created > ? ORDER BY n.created DESC LIMIT 20").bind(now - 30 * DAY).all().catch(() => ({ results: [] }));
+      const { results } = await env.DB.prepare("SELECT n.id, n.profile, n.title, n.body, n.created, (SELECT MIN(e.at) FROM events e WHERE e.profile = n.profile AND e.kind = 'seen' AND e.detail = 'done:' || n.id) AS seen FROM notices n WHERE n.url LIKE '/#/done%' AND n.created > ? ORDER BY n.created DESC LIMIT 20").bind(now - 30 * DAY).all().catch(() => ({ results: [] }));
       return results.map((row) => ({ at: row.created, who: names.get(row.profile.slice(0, 6)) || row.profile.slice(0, 6), asked: row.title, done: row.body, seen: row.seen || null }));
     })(),
     stuck: await Promise.all(stuck.results.map(async (row) => {
@@ -1477,7 +1477,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
     failed.sort((one, two) => two.at - one.at);
     // Fixed: a done card went to them after it failed. It stays in the list (marked fixed, and seen once their phone
     // showed it) but no longer counts as an error; everything drops off after 7 days.
-    const { results: cards } = await env.DB.prepare("SELECT id, created, title FROM notices WHERE profile = ? AND url = '/#/done' AND created > ? ORDER BY created").bind(profile, Date.now() - 14 * 86400000).all();
+    const { results: cards } = await env.DB.prepare("SELECT id, created, title FROM notices WHERE profile = ? AND url LIKE '/#/done%' AND created > ? ORDER BY created").bind(profile, Date.now() - 14 * 86400000).all();
     const { results: seenRows } = await env.DB.prepare("SELECT detail, at FROM events WHERE profile = ? AND kind = 'seen'").bind(profile).all();
     const seenAt = new Map(seenRows.map((row) => [String(row.detail), row.at]));
     for (const entry of failed) {

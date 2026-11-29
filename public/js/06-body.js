@@ -311,6 +311,14 @@ const muscleWhy = (key) => {
 };
 // Your own figure on Trends and Home, or a friend's on their page, read from their log, bodyweight, sex and age.
 const body3dInfo = (key, index) => {
+  // Train together, a figure opened on Strength: that person's explanation, as on Trends (Marcus, 29 Nov).
+  if (view.route === 'together') {
+    if (!view.body3dOpen || view.together?.openShow !== 'strength' || aura) return '';
+    const who = view.squadHandles?.[index];
+    if (who === 'me') return muscleWhy(key);
+    const friend = who && friendByHandle(who);
+    return friend?.shares?.strength ? asPerson(friendState(friend), () => muscleWhy(key)) : '';
+  }
   if (index !== 0 || view.muscleMode !== 'strength' || !document.querySelector('[data-body3d="one"]')) return '';
   if (view.route === 'trends' || view.route === 'home') return muscleWhy(key);
   const friend = view.route === 'friend' && featureOn('friends') ? friendByHandle(view.friendHandle) : null;

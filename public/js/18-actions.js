@@ -697,6 +697,11 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (action === 'together-open-show') {
+    view.together.openShow = target.dataset.show;
+    render();
+    return;
+  }
   if (action === 'together-show') {
     const pick = target.dataset.show;
     view.together.showAt = Date.now();
@@ -917,6 +922,7 @@ document.addEventListener('click', (event) => {
   if (action === 'dismiss-toast') {
     view.toast = null;
   } else if (action === 'done-log') {
+    if (view.toast?.draft) view.draft = view.toast.draft;
     view.toast = null;
     openChat();
     view.focusDraft = true;

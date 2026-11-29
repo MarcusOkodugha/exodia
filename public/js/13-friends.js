@@ -712,7 +712,8 @@ const handGuide = () => {
   document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>${view.route === 'together' ? `
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(14)}<path d="M40 18h20M60 18l-4-3M60 18l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Swap</b> Flick an open hand sideways</span></p>` : ''}
     <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`);
   const guide = document.querySelector('.handGuide');
   setTimeout(() => { if (guide.isConnected) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
@@ -767,6 +768,20 @@ const handsApply = (result) => {
   handsDraw(lists, now.map((hand) => hand.pinch));
   const grabs = now.filter((hand) => hand.pinch);
   const key = grabs.map((hand) => hand.side).sort().join('+');
+  if (hands.key && !key) hands.grabEnd = time;
+  // A flick (Marcus, 29 Nov): an open hand swept fast sideways, at least a fifth of the camera's view within a fifth of
+  // a second, moves everyone one place round in Train together. Open hands never turn or zoom, a slow open hand does
+  // nothing, and it waits after a pinch is let go and after each flick, so it can't fire by accident.
+  if (!grabs.length && view.route === 'together' && (view.squadHandles?.length || 0) > 1 && !aura) {
+    hands.trail ||= {};
+    for (const hand of now) {
+      const trail = (hands.trail[hand.side] ||= []);
+      trail.push({ x: hand.x, t: time });
+      while (trail.length > 1 && time - trail[0].t > 200) trail.shift();
+      const dx = hand.x - trail[0].x;
+      if (Math.abs(dx) > 0.2 && time - (hands.flickAt || 0) > 1400 && time - (hands.grabEnd || 0) > 500) { hands.flickAt = time; hands.trail = {}; handsShuffle(dx > 0 ? 1 : -1); break; }
+    }
+  } else hands.trail = {};
   if (key !== hands.key) { hands.key = key; hands.last = grabs; hands.axis = ''; hands.travel = { x: 0, y: 0 }; return; } // a new grab starts from here: nothing moves this frame
   if (grabs.length === 1) {
     // One hand (Marcus, 29 Nov): pinched and moved sideways turns, up or down zooms (up is closer). Each grab picks
@@ -785,6 +800,11 @@ const handsApply = (result) => {
   hands.last = grabs;
   clearTimeout(hands.gone);
   hands.gone = grabs.length ? 0 : setTimeout(() => body3d?.letGo(), 2500); // let go for a while: back to the slow turn
+};
+// Everyone moves one place round: they break into dust, the order turns, they stream back in their new places.
+const handsShuffle = (dir) => {
+  if (!view.together || !body3d) return;
+  body3d.reform(380, 40, 560, () => { view.together.shift = (view.together.shift || 0) + dir; render(); });
 };
 const handsStart = async () => {
   if (hands) return;
@@ -849,6 +869,8 @@ const INFO_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12.5" rx="1.8" transform="rotate(-16 12 9.25)"/><path d="M4.5 16.5a9 9 0 0 0 15 0"/><path d="M19.5 13.6v2.9h-2.9"/></svg>';
 // Tilt (phones only) and hand: small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
 const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}`;
+// The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
+const openTools = () => `<div class="b3dTools openTools">${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {
@@ -1055,9 +1077,12 @@ const openSwitch = () => {
     const kind = view.together.kind || view.together.fit;
     const focus = Boolean(plan?.muscles?.length || (KIND_MUSCLES[plan?.kind || kind] || []).length);
     const show = aura ? aura.look || aura.scene.show : (view.together.show === 'focus' && !focus) || view.together.show === 'strength' ? 'recovery' : view.together.show || 'recovery';
-    return `<div class="body3dModes">${squadSwitch(show, focus)}</div>`;
+    const opened = view.together.openShow || 'strength';
+    return `<div class="body3dModes">${aura ? squadSwitch(show, focus) : `<div class="segment full anatomySwitch" role="group" aria-label="Showing">${[['strength', 'Strength'], ['recovery', 'Recovery']].map(([key, label]) => `<button class="segmentOption" data-action="together-open-show" data-show="${key}" aria-pressed="${opened === key}">${label}</button>`).join('')}<i class="segmentKnob${opened === 'recovery' ? ' on' : ''}" aria-hidden="true"></i></div>`}</div>${openTools()}`;
   }
-  // Trends and a friend's page: no switch on the opened figure (switch on the page, then open it, as before).
+  // Trends and a friend's page: no switch on the opened figure (switch on the page, then open it, as before); the
+  // hand and tilt stay with it in the corner.
+  if (['trends', 'home', 'friend'].includes(view.route)) return openTools();
   return '';
 };
 const renderTogether = () => {
@@ -1080,6 +1105,9 @@ const renderTogether = () => {
     if (aura.seats?.length !== people.length) aura.seats = people.map((_, index) => index).sort(() => Math.random() - 0.5);
     people = aura.seats.map((index) => people[index]);
   }
+  // A flick of an open hand moves everyone one place round (handsShuffle): who stands in the middle changes.
+  if (together.shift && people.length > 1) { const by = ((together.shift % people.length) + people.length) % people.length; people = people.map((_, index) => people[(index + by) % people.length]); }
+  view.squadHandles = people.map((entry) => (entry.me ? 'me' : entry.handle));
   const fit = bestFit(people, together.date);
   together.fit = fit.best;
   const picked = together.kind || fit.best;
@@ -1103,7 +1131,9 @@ const renderTogether = () => {
   // muscles, the rest see-through, the same view as picking but nothing changes when you tap), Strength (everyone's
   // levels) or Aura (the song runs the figures).
   // Strength isn't one of the choices here (Marcus, 19 Nov); a phone that still has it saved shows recovery.
-  const show = (together.show === 'focus' && !dayMuscles.length) || together.show === 'strength' ? 'recovery' : together.show || 'recovery';
+  // An opened figure has its own switch, Strength or Recovery like Trends (Marcus, 29 Nov); the row under the squad keeps Recovery / Workout.
+  if (view.body3dOpen && !together.openShow && !aura) together.openShow = 'strength';
+  const show = view.body3dOpen && together.openShow && !aura ? together.openShow : (together.show === 'focus' && !dayMuscles.length) || together.show === 'strength' ? 'recovery' : together.show || 'recovery';
   const focusView = show === 'focus' && !picking;
   // Aura runs the figures while it is on: its scene says which colours they wear and which muscles stand solid.
   if (picking && aura) auraStop(true);

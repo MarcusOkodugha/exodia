@@ -2433,6 +2433,13 @@ body:has(.desk) .verCorner { display: none; }
 .b3dTools .b3dTool.on, .tgTools .b3dTool.on { color: var(--clayText); }
 .b3dTool[hidden] { display: none; }
 .b3dTools .b3dInfoBtn, .tgTools .b3dInfoBtn { color: var(--text2); opacity: 0.55; }
+/* An opened (zoomed in) figure keeps its tilt, hand and (i) in the bottom-right corner, over the sheet. */
+.b3dTools.openTools { position: fixed; z-index: 82; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom) + 16px); }
+body:has(.body3dModes) .b3dTools.openTools { bottom: calc(env(safe-area-inset-bottom) + 84px); }
+body:not(:has(.body3dOver.on)) .b3dTools.openTools { display: none; }
+/* Zoomed in far enough that heads reach the names: the names fade back, so none sits on a face. */
+.tgNames, .body3dWho { transition: opacity 0.35s ease; }
+html.b3dZoomed .tgNames, html.b3dZoomed .body3dOver.in .body3dWho { opacity: 0.15; }
 .tgSquad .tgTools .tgAuraMute { position: static; width: 36px; height: 36px; transform: none; background: none; }
 
 /* Opening full screen (and its info) fades in once; a redraw carries on where it was instead of starting again

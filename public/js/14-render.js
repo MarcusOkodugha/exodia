@@ -35,10 +35,12 @@ const showTipOnce = () => {
 };
 const showDoneOnce = () => {
   if (view.toast || view.route !== 'home' || state.demo || view.sandbox || onboarding()) return;
-  const notice = (view.social?.notices || []).find((one) => one.url === '/#/done' && !doneSeen().includes(one.id));
+  const notice = (view.social?.notices || []).find((one) => String(one.url || '').startsWith('/#/done') && !doneSeen().includes(one.id));
   if (!notice) return;
   try { localStorage.setItem('exodia.doneSeen', JSON.stringify([...doneSeen(), notice.id].slice(-50))); } catch { /* shown once per open then */ }
-  view.toast = { kind: 'info', title: notice.body, text: `You asked: “${notice.title}”`, pinned: true, act: { label: 'Log it', action: 'done-log' } };
+  // /#/done?log=Squat%20 starts the box with those words, so they only type the number (Marcus, 29 Nov).
+  const draft = new URLSearchParams(String(notice.url).split('?')[1] || '').get('log') || '';
+  view.toast = { kind: 'info', title: notice.body, text: `You asked: “${notice.title}”`, pinned: true, draft, act: { label: 'Log it', action: 'done-log' } };
   // Marcus sees in Admin that it reached them.
   noteUse('seen', `done:${notice.id}`);
   sendUse();
