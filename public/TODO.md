@@ -25,7 +25,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **Dev colour picker (Marcus, 29 Nov).** In the dev menu: pick colours for hand/feet/head (--bodySkin), plain muscle (--bodyPlain) and the five levels (Beginner … Elite) with a colour wheel (input type=color) and hex field; finishes per colour: matte (today), titanium (new, fits the palette), Silver Surfer (chrome silver); same shading tricks on every finish (fibres, grooves, sheen). Applies app-wide wherever a strength level shows (lists, web, key, 3D body); PRs stay Exodia blue. Stored on this device. Needs body3d: live palette setters for PLAIN/SKIN and a per-group metal uniform in the muscle shader.
 - [ ] **Phone reader covers few notes.** Of 190 notes sent to the AI before 28 Nov, only 12 (6%) would now read on the phone. Extend parseLocally with the common shapes in the commands table so more notes land instantly.
 -  Ask Marcus if the Train together drag still lags after v527, and in which browser (not tested in Safari).
 - [ ] **Easier logging, rest of 6A (Marcus decided 16 Nov):** + lays out last time's sets as grey placeholders (warm-ups marked W) that only count once ticked; one steady "+ Add set" row under every lift (copies the next set from last time); Undo bar by the…
@@ -55,6 +54,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Hand mode: palms together turns everyone to dust that flies away, both open hands bring them back; Vanish row in the hand guide (v607)
+- ✓ Dev menu Colours (admin, this device): skin, plain muscle and the five levels with colour wheel, hex and Matte / Titanium / Silver Surfer; live in lists, web, key, 3D body; PRs stay Exodia blue (v606)
 - ✓ Shortcuts in the box: B120 logs Bench Press 120 (a single), "B120 5" a set of 5; B, S, D, DB, H, L, IB, OHP, C, P, CU, R, LP, LE, LC, LG, F, T, HT, RDL + space at the start of a line complete in clay, one Backspace takes it back; checked in core flows (v605)
 - ✓ Done card as a message from Exodia (msg=1); Adam's quads reply sent, feedback 7 marked done (v604)
 - ✓ What's new opens from its clay pill (big things with numbers, Everything in Settings), Settings glows them once and shows the hand moves (v603)
