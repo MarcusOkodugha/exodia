@@ -1,4 +1,7 @@
 {
+  "585": [
+    "Exodia mode: the little hand view shows only while the camera is tracking, sits in the main column, and goes away (camera off) when you leave the page"
+  ],
   "584": [
     "The 3D bodies draw every frame again on fast screens, full smoothness"
   ],
