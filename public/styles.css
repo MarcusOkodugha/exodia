@@ -1676,7 +1676,9 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .fav.exo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translateY(1px); }
 .fav.add { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text2); font-size: 18px; font-weight: 400; }
 /* In the sidebar and the phone menu. */
-.fxSide { margin: 18px 0 6px; }
+.fxSide { margin: 0 0 6px; } /* half the old gap under Settings (Marcus, 29 Nov) */
+.fxScroll { max-height: calc(48px * 5.5); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 20px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.fxScroll::-webkit-scrollbar { display: none; }
 .fxRow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 10px; color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .fxRow.on { background: rgb(20 20 19 / 0.06); }
 /* Every row in the sidebar has the menu rows' size and corners (Marcus, 28 Nov: Train together and Search were

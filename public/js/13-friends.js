@@ -311,13 +311,15 @@ const friendStatus = (friend) => {
   return `Fresh for ${best.toLowerCase()}`;
 };
 // The Friends part of the sidebar and the phone menu.
+// More than 5 friends: their rows scroll inside the menu, half of the 6th showing under a soft fade so it's clear
+// there are more (Marcus, 29 Nov: no wasted space, the search stays in view on a normal iPhone).
 const friendsSide = () => {
   if (!featureOn('friends')) return '';
   const requests = (view.social?.requests || []).length;
   const friends = friendsList();
   return `<div class="fxSide"><p class="drawerLabel">Friends</p>
     ${friends.length ? `<a class="fxRow${view.route === 'together' ? ' on' : ''}" href="#/together">${togetherIcon()}<span class="fxName">Train together</span></a>` : ''}
-    ${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr" data-action="friend-fails" data-handle="${friend.handle}">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}
+    ${friends.length > 5 ? '<div class="fxScroll">' : ''}${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr" data-action="friend-fails" data-handle="${friend.handle}">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}${friends.length > 5 ? '</div>' : ''}
     <a class="fxRow fxAdd${view.route === 'friends' ? ' on' : ''}" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="fxName">Add friends</span>${requests ? `<span class="fxCount">${requests}</span>` : ''}</a></div>`;
 };
 
@@ -754,13 +756,16 @@ const HAND_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 
 // It lives in the bottom-left corner of the figures' own area (the Aura squad, full screen or the Trends figure), out
 // of everyone's way (Marcus, 29 Nov), and follows that area when the page draws again.
 const handsHome = () => document.querySelector('.tgHead') || document.querySelector('.body3dSlot.one'); // Train together: the free right end of the headline row; Trends: beside the figure
-const handsDraw = (lists, pinched) => {
+// Each hand's joints in its own colour (Marcus, 29 Nov): right hand red, left hand blue, the bones stay soft grey.
+// MediaPipe names hands as if the picture were mirrored; ours isn't, so its "Left" is your right hand.
+const handsDraw = (lists, pinched, sides = []) => {
   const view = document.querySelector('.handView'); if (!view) return;
   const home = handsHome(); if (home && view.parentNode !== home) home.appendChild(view);
   const g = view.getContext('2d'), W = view.width, H = view.height; g.clearRect(0, 0, W, H);
   lists.forEach((points, index) => {
     const colour = pinched[index] ? themeColour('--clay') : themeColour('--text2'), at = (point) => [(1 - point.x) * W, point.y * H];
-    g.strokeStyle = colour; g.fillStyle = colour; g.lineWidth = 2; g.lineCap = 'round'; g.globalAlpha = 0.55;
+    const dot = pinched[index] ? colour : sides[index] === 'Left' ? themeColour('--handRight') : sides[index] === 'Right' ? themeColour('--handLeft') : colour;
+    g.strokeStyle = colour; g.fillStyle = dot; g.lineWidth = 2; g.lineCap = 'round'; g.globalAlpha = 0.55;
     g.beginPath(); for (const [a, b] of HAND_BONES) { const [x1, y1] = at(points[a]), [x2, y2] = at(points[b]); g.moveTo(x1, y1); g.lineTo(x2, y2); } g.stroke();
     g.globalAlpha = 0.9; for (const point of points) { const [x, y] = at(point); g.beginPath(); g.arc(x, y, 2.6, 0, 6.283); g.fill(); }
   });
@@ -786,7 +791,7 @@ const handsApply = (result) => {
     const f = (hands.filters[side] ||= { x: oneEuro(), y: oneEuro() });
     return { side, pinch: pinchOf(points, was), x: f.x(1 - (points[4].x + points[8].x) / 2, time), y: f.y((points[4].y + points[8].y) / 2, time) }; });
   hands.pinched = Object.fromEntries(now.map((hand) => [hand.side, hand.pinch]));
-  handsDraw(lists, now.map((hand) => hand.pinch));
+  handsDraw(lists, now.map((hand) => hand.pinch), sides);
   if (handsClap(lists, time)) { hands.key = ''; hands.last = []; hands.trail = {}; return; } /* gone as dust: nothing turns or zooms until they're back */
   const grabs = now.filter((hand) => hand.pinch);
   const key = grabs.map((hand) => hand.side).sort().join('+');

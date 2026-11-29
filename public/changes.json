@@ -1,4 +1,9 @@
 {
+  "613": [
+    "Hand mode: your hands show as small dots bottom left of the figure, right hand red, left hand blue",
+    "Menu: more than 5 friends scroll in their own list, less space above Friends, so the search stays in view",
+    "Menu: searching no longer makes the menu jump up and down when something updates"
+  ],
   "612": [
     "Hand mode: everyone stays on screen and turns to dust only while you hold your palms together, back the moment you stop"
   ],

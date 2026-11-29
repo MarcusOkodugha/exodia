@@ -180,6 +180,9 @@ const render = () => {
   // The computer's right panel scrolls on its own; a redraw builds it new, so its place is carried over (it used to
   // jump to the top whenever anything redrew, like Strength / Recovery or a sync).
   const rightTop = document.querySelector('.right')?.scrollTop || 0;
+  // The menu, the computer's sidebar and their lists keep their place too: a redraw (a sync, a friend) used to throw the
+  // menu to the top, then the search field's focus pulled it back down: the jump up and down while searching (29 Nov).
+  const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
   // The session calendar scrolls sideways back through the years; a redraw (tapping a day) keeps it where it was.
   const calLeft = [...document.querySelectorAll('.calScroll')].map((strip) => strip.scrollLeft);
   app.innerHTML = `
@@ -191,6 +194,7 @@ const render = () => {
     </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${openSwitch()}`;
   const freshRight = document.querySelector('.right');
   if (freshRight && rightTop) freshRight.scrollTop = rightTop;
+  for (const [sel, top] of keepScroll) { const box = top && document.querySelector(sel); if (box) box.scrollTop = top; }
   document.querySelectorAll('.calScroll').forEach((strip, index) => {
     if (calLeft[index]) strip.scrollLeft = calLeft[index];
   });
@@ -225,7 +229,7 @@ const render = () => {
   }
   if (searchFocused) {
     const search = document.getElementById('search');
-    search?.focus();
+    search?.focus({ preventScroll: true });
     search?.setSelectionRange(search.value.length, search.value.length);
   }
   // A lift just added with an empty set: its first empty kg box gets the caret. On a phone only when the box already
