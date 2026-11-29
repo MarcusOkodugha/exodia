@@ -1,4 +1,10 @@
 {
+  "616": [
+    "Updating from the version in the menu keeps you exactly where you were: same page, same scroll, menu still open",
+    "Menu: the friends list is a little shorter, and fades at the top too once you scroll it",
+    "Hand mode: the hand dots show on the full screen figure too, with their i right beside them; the moves open just above your hands",
+    "The version time shows the real Stockholm time"
+  ],
   "615": [
     "Menu: swiping over your friends scrolls on down to search, recent sessions and the version again; on a short computer screen the sidebar scrolls"
   ],

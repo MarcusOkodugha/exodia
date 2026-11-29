@@ -664,7 +664,7 @@ document.addEventListener('click', (event) => {
   // gets updates quietly while Exodia is out of sight).
   if (action === 'update-now') {
     document.querySelectorAll('.drawerVersion, .appVer').forEach((item) => { item.textContent = 'Updating…'; });
-    const go = () => location.reload();
+    const go = () => reloadInPlace(); /* same page, same scroll, menu still open: nothing moves (Marcus, 29 Nov) */
     navigator.serviceWorker?.getRegistration?.().then(async (registration) => {
       if (!registration) return go();
       navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });

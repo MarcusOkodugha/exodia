@@ -739,12 +739,16 @@ const handGuide = () => {
   document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">${HAND_HOW(view.route === 'together')}
     <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`);
   const guide = document.querySelector('.handGuide');
+  const dots = document.querySelector('.handView.live')?.getBoundingClientRect();
+  if (dots?.width) { guide.style.left = `${Math.max(8, Math.min(dots.left, innerWidth - guide.offsetWidth - 8))}px`; guide.style.bottom = `${innerHeight - dots.top + 8}px`; guide.style.zIndex = 90; } /* opens right above the hands */
   setTimeout(() => { if (guide.isConnected) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
 };
+// The hand dots and their (i) right beside them (Marcus, 29 Nov): made again whenever a redraw took them away.
+const handViewHtml = () => `<canvas class="handView${hands?.live ? ' live' : ''}" width="320" height="240" aria-hidden="true"></canvas><button class="iconBtn handInfo" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>`;
 const handsPanel = (on) => {
-  document.querySelector('.handView')?.remove(); document.querySelector('.handGuide')?.remove();
+  document.querySelector('.handView')?.remove(); document.querySelector('.handInfo')?.remove(); document.querySelector('.handGuide')?.remove();
   if (!on) return;
-  document.body.insertAdjacentHTML('beforeend', '<canvas class="handView" width="320" height="240" aria-hidden="true"></canvas>');
+  document.body.insertAdjacentHTML('beforeend', handViewHtml());
   let shown = 0; try { shown = Number(localStorage.getItem(HAND_GUIDE_KEY)) || 0; } catch {}
   if (shown >= 3) return;
   try { localStorage.setItem(HAND_GUIDE_KEY, String(shown + 1)); } catch {}
@@ -752,13 +756,14 @@ const handsPanel = (on) => {
 };
 // It lives in the bottom-left corner of the figures' own area (the Aura squad, full screen or the Trends figure), out
 // of everyone's way (Marcus, 29 Nov), and follows that area when the page draws again.
-const handsHome = () => document.querySelector('.tgHead') || document.querySelector('.body3dSlot.one'); // Train together: the free right end of the headline row; Trends: beside the figure
+const handsHome = () => document.querySelector('.body3dOver.on') || document.querySelector('.tgHead') || document.querySelector('.body3dSlot.one'); // Train together: the free right end of the headline row; Trends: beside the figure
 // Each hand as dots only, no lines (Marcus, 29 Nov): right hand Exodia clay, left hand Elite blue. A pinching hand's
 // dots grow a little, so you still see the grab. MediaPipe names hands as if the picture were mirrored; ours isn't,
 // so its "Left" is your right hand.
 const handsDraw = (lists, pinched, sides = []) => {
+  if (!document.querySelector('.handView') && hands?.on) document.body.insertAdjacentHTML('beforeend', handViewHtml());
   const view = document.querySelector('.handView'); if (!view) return;
-  const home = handsHome(); if (home && view.parentNode !== home) home.appendChild(view);
+  const home = handsHome(); if (home && view.parentNode !== home) { home.appendChild(view); const info = document.querySelector('.handInfo'); if (info) home.appendChild(info); }
   const g = view.getContext('2d'), W = view.width, H = view.height; g.clearRect(0, 0, W, H);
   lists.forEach((points, index) => {
     const at = (point) => [(1 - point.x) * W, point.y * H];
@@ -847,7 +852,7 @@ const handsStart = async () => {
     video.setAttribute('playsinline', '');
     await video.play();
     const landmarker = await loading;
-    document.querySelector('.handView')?.classList.add('live');
+    document.querySelector('.handView')?.classList.add('live'); mine.live = true;
     if (hands !== mine) { landmarker.close(); stream.getTracks().forEach((track) => track.stop()); return; }
     Object.assign(hands, { stream, video, landmarker });
     const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
@@ -893,7 +898,7 @@ const INFO_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 // The phone tilting in the hand, for the button beside the hand.
 const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12.5" rx="1.8" transform="rotate(-16 12 9.25)"/><path d="M4.5 16.5a9 9 0 0 0 15 0"/><path d="M19.5 13.6v2.9h-2.9"/></svg>';
 // Tilt (phones only) and hand: small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
-const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}`;
+const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>`;
 // The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
 const openTools = () => `<div class="b3dTools openTools">${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
@@ -1299,3 +1304,5 @@ const seenHit = (date) => {
   return hitSeen;
 };
 
+// The friends list in the menu fades at the top once it's scrolled down (it always fades at the bottom).
+document.addEventListener('scroll', (event) => { const box = event.target; if (box?.classList?.contains('fxScroll')) box.classList.toggle('up', box.scrollTop > 2); }, { capture: true, passive: true });

@@ -630,7 +630,10 @@ const resume = (() => {
 })();
 if (resume) Object.assign(view, { open: new Set(resume.open || []), trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}) });
 route();
-if (resume) requestAnimationFrame(() => scrollPage(resume.scroll || 0));
+// The page and the menu (its own scroll, the friends list) come back exactly where they were, in the first frame.
+const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#drawerList', '.fxScroll'].forEach((sel, index) => { const box = document.querySelector(sel); if (box && resume.menuTops?.[index]) box.scrollTop = resume.menuTops[index]; }); };
+if (resume?.menu && !desktopQuery.matches) { Object.assign(view, { menu: true, menuShown: true }); render(); } /* route() closes the menu: open it again, already in place, no slide */
+if (resume) { putBack(); requestAnimationFrame(putBack); }
 // Back from loading a new version: fade in once the page is drawn and in place.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('resuming')));
 // The 3D body takes a moment to build (three.js, the model, then the figure), so it starts as soon as the first
