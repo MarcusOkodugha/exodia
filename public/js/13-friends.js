@@ -704,7 +704,7 @@ const handsPanel = (on) => {
   document.querySelector('.handView')?.remove(); document.querySelector('.handGuide')?.remove();
   if (!on) return;
   let seen = false; try { seen = localStorage.getItem(HAND_GUIDE_KEY) === '1'; } catch {}
-  document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="160" height="120" aria-hidden="true"></canvas>${seen ? '' : `<div class="handGuide" role="note">
+  document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="320" height="240" aria-hidden="true"></canvas>${seen ? '' : `<div class="handGuide" role="note">
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(0)}${HAND_FIST(32)}</svg><span><b>Zoom</b> Pinch both hands, pull apart or together</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
@@ -712,11 +712,18 @@ const handsPanel = (on) => {
   try { localStorage.setItem(HAND_GUIDE_KEY, '1'); } catch {}
   setTimeout(() => { const guide = document.querySelector('.handGuide'); if (guide) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
 };
+// Your hands as the camera sees them: the bones as thin lines and the joints as small dots, floating with no box
+// (Marcus, 29 Nov), soft grey, orange while that hand pinches.
+const HAND_BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 const handsDraw = (lists, pinched) => {
   const view = document.querySelector('.handView'); if (!view) return;
-  const g = view.getContext('2d'); g.clearRect(0, 0, 160, 120);
-  lists.forEach((points, index) => { g.fillStyle = pinched[index] ? themeColour('--clay') : themeColour('--text2');
-    for (const point of points) { g.beginPath(); g.arc((1 - point.x) * 160, point.y * 120, 2.2, 0, 6.283); g.fill(); } });
+  const g = view.getContext('2d'), W = view.width, H = view.height; g.clearRect(0, 0, W, H);
+  lists.forEach((points, index) => {
+    const colour = pinched[index] ? themeColour('--clay') : themeColour('--text2'), at = (point) => [(1 - point.x) * W, point.y * H];
+    g.strokeStyle = colour; g.fillStyle = colour; g.lineWidth = 2; g.lineCap = 'round'; g.globalAlpha = 0.55;
+    g.beginPath(); for (const [a, b] of HAND_BONES) { const [x1, y1] = at(points[a]), [x2, y2] = at(points[b]); g.moveTo(x1, y1); g.lineTo(x2, y2); } g.stroke();
+    g.globalAlpha = 0.9; for (const point of points) { const [x, y] = at(point); g.beginPath(); g.arc(x, y, 2.6, 0, 6.283); g.fill(); }
+  });
 };
 // The One Euro filter (Casiez et al., the standard for hand tracking): smooths a lot while the hand is nearly still,
 // so the tracker's 1 mm jitter never reaches the figures, and almost not at all while it moves fast, so turning stays
