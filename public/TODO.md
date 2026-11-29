@@ -25,6 +25,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **Dev colour picker (Marcus, 29 Nov).** In the dev menu: pick colours for hand/feet/head (--bodySkin), plain muscle (--bodyPlain) and the five levels (Beginner … Elite) with a colour wheel (input type=color) and hex field; finishes per colour: matte (today), titanium (new, fits the palette), Silver Surfer (chrome silver); same shading tricks on every finish (fibres, grooves, sheen). Applies app-wide wherever a strength level shows (lists, web, key, 3D body); PRs stay Exodia blue. Stored on this device. Needs body3d: live palette setters for PLAIN/SKIN and a per-group metal uniform in the muscle shader.
+- [ ] **Phone reader covers few notes.** Of 190 notes sent to the AI before 28 Nov, only 12 (6%) would now read on the phone. Extend parseLocally with the common shapes in the commands table so more notes land instantly.
+- [ ] **Adam's quads reply (waiting on Marcus's OK of the exact text).**
 -  Ask Marcus if the Train together drag still lags after v527, and in which browser (not tested in Safari).
 - [ ] **Easier logging, rest of 6A (Marcus decided 16 Nov):** + lays out last time's sets as grey placeholders (warm-ups marked W) that only count once ticked; one steady "+ Add set" row under every lift (copies the next set from last time); Undo bar by the…
 - [ ] **Check on Marcus's phone (16 Nov):** level-up now plays by itself on Trends once (v502); Aura switch (v501) with the song once uploaded; window resizing on the Mac app (v499).
@@ -53,6 +56,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ What's new opens from its clay pill (big things with numbers, Everything in Settings), Settings glows them once and shows the hand moves (v603)
+- ✓ Done cards can prefill the box (/#/done?log=Squat%20) and bring See your anatomy after the lift (v602)
+- ✓ Mouse turns like the phone (k 0.012 everywhere) and lighter see-through drawing; names fade when zoomed; opened figure keeps tools, Train together opened has Strength/Recovery + muscle info; flick an open hand to swap places (v601)
+- ✓ What's new highlights + every version back to v3, New pill; hand guide 3 times + (i) (v600)
 - ✓ Hand button back on phones (v598); one-hand zoom: pinch and move up or down, sideways turns, axis picked per grab (v599)
 - ✓ Add your height and weight pill (arrow to You); See your gym visits pill until Every session is on screen; done card Log it on the grey line's row; tilt 3x; tap a muscle makes the rest see-through again; phone muscle info full width under the figure; hand button only on computers; floating pill no longer stretched in Safari (v597)
 - ✓ Your anatomy is ready as a clay pill above the box (like Back to Marcus, arrow forward), no top banner; a see-through muscle tapped says which lifts to log for its rating (v596)
