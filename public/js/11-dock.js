@@ -306,7 +306,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
       : view.voiceBlob && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Voice note ready · tap ↑ to log it</span></span>'
       : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
-      : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${hintHtml(typewriter.text)}</span>`}
+      : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
     ${view.modelOpen && !view.listening ? MODEL_INFO : ''}
     <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span>${ICONS.chev}</button>${!desktopQuery.matches && view.appVersion ? `<button class="appVer num" data-action="update-now" aria-label="Update now">v${view.appVersion}</button>` : ''}`}${promptButtons()}</div>
   </div>
@@ -365,14 +365,22 @@ const syncDock = () => {
 };
 
 // About one in four is a command, its /word typed in clay like a command you type yourself; never the first.
-const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', 'Squat 140 for 5, 5 and 5 at RPE 8', 'Deadlift 200 x 3 yesterday', '/note felt heavy today, try a wider grip next time', 'Pull-ups 3x8, dips 3x12', 'Paste notes from any app, even years of them', 'Incline dumbbell 32 kg 3x10 last Friday', 'Walked 40 min', '/help for tips and exports', 'Type / to see every command'];
+// Shortcut demos (Marcus, 29 Nov): the box types "b", the b glows clay, a space fills in "Bench Press", then the set.
+const shortDemo = (short, rest) => ({ short, name: SHORTCUTS[short.toUpperCase()], rest });
+const demoFrames = ({ short, name, rest }) => [
+  ...[...short].map((letter, at) => ({ html: `<span class="shortGlow">${esc(short.slice(0, at + 1))}</span>`, delay: at + 1 === short.length ? 1300 : 180 })),
+  { html: `<span class="slashCmd">${esc(name[0])}</span><span class="slashCmd shortFill">${esc(name.slice(1))}</span>`, delay: 700 },
+  ...[...rest].map((letter, at) => ({ html: `<span class="slashCmd">${esc(name)}</span>${esc(rest.slice(0, at + 1))}`, delay: at + 1 === rest.length ? 3400 : 70 + Math.random() * 60 })),
+];
+const exampleSize = (example) => typeof example === 'string' ? example.length : demoFrames(example).length;
+const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', shortDemo('b', ' 120 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', 'Deadlift 200 x 3 yesterday', '/note felt heavy today, try a wider grip next time', 'Pull-ups 3x8, dips 3x12', 'Paste notes from any app, even years of them', 'Incline dumbbell 32 kg 3x10 last Friday', 'Walked 40 min', '/help for tips and exports', shortDemo('ohp', ' 60 8'), 'Type / to see every command'];
 // The hint is a span over the box, so the /word in it can take the same clay look as .slashCmd.
 const hintHtml = (text) => esc(text).replace(/(^|\s)(\/[a-z]*)/i, '$1<span class="slashCmd">$2</span>');
 // After a few logged days people know what the box does, so the typing examples step aside for one quiet line.
 const QUIET_HINT = 'Log training, paste notes, give feedback';
-const KNOWN_EXAMPLES = [QUIET_HINT, 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', QUIET_HINT, 'Squat 140 for 5, 5 and 5 at RPE 8', '/help for tips and exports', QUIET_HINT, 'Deadlift 200 x 3 yesterday', 'Type / to see every command'];
+const KNOWN_EXAMPLES = [QUIET_HINT, shortDemo('b', ' 120 5'), 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', QUIET_HINT, shortDemo('s', ' 140 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', '/help for tips and exports', QUIET_HINT, shortDemo('ohp', ' 60 8'), 'Deadlift 200 x 3 yesterday', 'Type / to see every command'];
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
-const typewriter = { text: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
+const typewriter = { text: '', html: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
 // A one-time tip takes the box's grey hint for a few seconds each line, then the examples carry on.
 const showBoxTip = (lines) => {
   typewriter.tips = [...lines];
@@ -392,15 +400,17 @@ const tickTypewriter = () => {
   if (typewriter.tips.length && hintNow) {
     typewriter.fading = false;
     typewriter.length = 0;
+    typewriter.html = '';
     hintNow.classList.remove('fading');
     typewriter.text = typewriter.tips.shift();
     hintNow.innerHTML = hintHtml(typewriter.text);
     typewriter.timer = setTimeout(tickTypewriter, 5000);
     return;
   }
+  const size = () => exampleSize(examples[typewriter.index]);
   if (reducedMotion.matches) {
     typewriter.index = (typewriter.index + 1) % examples.length;
-    typewriter.length = examples[typewriter.index].length;
+    typewriter.length = size();
     delay = 4500;
   } else if (typewriter.fading) {
     typewriter.fading = false;
@@ -410,18 +420,29 @@ const tickTypewriter = () => {
   } else if (examples[typewriter.index] === QUIET_HINT && typewriter.length < QUIET_HINT.length) {
     typewriter.length = QUIET_HINT.length;
     delay = 9000;
-  } else if (typewriter.length < examples[typewriter.index].length) {
+  } else if (typewriter.length < size()) {
     typewriter.length += 1;
-    if (typewriter.length === examples[typewriter.index].length) delay = 3400;
+    if (typewriter.length === size()) delay = 3400;
   } else {
     typewriter.fading = true;
     delay = 800;
   }
-  typewriter.text = examples[typewriter.index].slice(0, typewriter.length);
+  const example = examples[typewriter.index];
+  if (typeof example === 'string') {
+    typewriter.text = example.slice(0, typewriter.length);
+    typewriter.html = '';
+  } else {
+    const frames = demoFrames(example);
+    const frame = typewriter.length ? frames[typewriter.length - 1] : null;
+    /* the fill-in plays once, on the frame right after the space; reduced motion shows the finished line */
+    typewriter.text = frame ? `${example.name}${example.rest}` : '';
+    typewriter.html = frame ? (reducedMotion.matches ? frames[frames.length - 1].html : frame.html) : '';
+    if (frame && !typewriter.fading && typewriter.length < frames.length) delay = frame.delay;
+  }
   const hint = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live)');
   if (hint) {
     hint.classList.toggle('fading', typewriter.fading);
-    hint.innerHTML = hintHtml(typewriter.text);
+    hint.innerHTML = typewriter.html || hintHtml(typewriter.text);
   }
   typewriter.timer = setTimeout(tickTypewriter, delay);
 };

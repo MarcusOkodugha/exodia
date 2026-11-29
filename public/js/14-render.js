@@ -200,6 +200,7 @@ const render = () => {
   });
   placeWhen();
   placeBody3d();
+  placeGrow();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
   if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
   visitsPillCheck();

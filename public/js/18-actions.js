@@ -1219,6 +1219,17 @@ document.addEventListener('click', (event) => {
   else if (action === 'pick-trend') view.trendOpen = target.dataset.name;
   else if (action === 'trend-more') view.trendMore = !view.trendMore;
   else if (action === 'home-more') view.homeCount = (view.homeCount || HOME_PAGE) + 60;
+  else if (action === 'grow-open') {
+    view.growOpen = !view.growOpen;
+    view.growEnter = view.growOpen;
+    view.growDate = null;
+    view.body3dGlide = true;
+  }
+  else if (action === 'grow-day') {
+    const scroll = document.querySelector('.growScroll');
+    if (scroll) growScrollTo(scroll, target.dataset.date, true);
+    return;
+  }
   else if (action === 'cal-all') {
     view.calAll = !view.calAll;
     view.calEnter = view.calAll;
