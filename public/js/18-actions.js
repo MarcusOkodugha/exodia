@@ -604,7 +604,16 @@ document.addEventListener('click', (event) => {
     location.hash = '#/trends';
     return;
   }
+  if (action === 'news-open') {
+    view.newsOpen = !view.newsOpen;
+    if (!view.newsOpen) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(',')); /* read and closed: done */
+    render();
+    return;
+  }
   if (action === 'news-go') {
+    view.newsOpen = false;
+    view.flashNews = true; /* the big things glow orange once in Settings, so the eye lands there */
+    setTimeout(() => { view.flashNews = false; }, 2500);
     view.scrollTo = { route: 'you', sel: '.whatsNewHead' };
     location.hash = '#/you';
     return;

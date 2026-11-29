@@ -2329,7 +2329,21 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .highlightTitle { margin: 0; font-size: 16px; line-height: 21px; font-weight: 600; }
 .highlightText { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--text2); }
 .whatsNewHead { scroll-margin-top: calc(var(--top) + 72px); }
-.card.whatsNew { max-height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.card.highlights.flash { animation: newsFlash 1.8s ease 0.4s both; }
+@keyframes newsFlash { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 35% { box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.45), 0 0 22px rgb(var(--clayRgb) / 0.3); } }
+.highlightHow { margin-top: 8px; display: grid; gap: 6px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.highlightHow p { display: flex; align-items: center; gap: 10px; margin: 0; }
+.highlightHow svg { flex: none; width: 40px; height: 27px; color: var(--text); }
+.highlightHow b { font-weight: 600; color: var(--text); margin-right: 4px; }
+/* What's new, opened out of its pill: the same clay, the big things in white, the way to Settings at the bottom. */
+.dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.newsHead, .newsAll { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px 0; font-size: 16px; font-weight: 600; color: #fff; }
+.newsHead .exChev.down { transform: rotate(90deg); }
+.newsItem { margin: 0 0 10px; font-size: 14px; line-height: 19px; color: rgb(255 255 255 / 0.85); }
+.newsItem b { color: #fff; font-weight: 600; }
+.newsAll { flex-direction: row-reverse; font-size: 15px; }
+.newsAll .exChev { transform: rotate(180deg); }
+.card.whatsNew { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
 .card.whatsNew::-webkit-scrollbar { display: none; }
 /* Every banner looks and closes the same (28 Nov): one white card with a plain edge, one text size, the same × in the
    top-right corner; tap the × (or swipe it away) to close. */

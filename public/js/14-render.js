@@ -75,7 +75,7 @@ const pillNow = () => {
   // The big things (Settings → What's new): once per new highlight, on Home, gone after What's new has been opened.
   const fresh = HIGHLIGHTS.filter(([id]) => !kept('exodia.highlightsSeen').split(',').includes(id));
   if (view.route === 'you' && fresh.length) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
-  else if (fresh.length && view.route === 'home' && state.sessions.length) return { key: 'news', label: `New: ${fresh[0][1].toLowerCase()}${fresh.length > 1 ? ' and more' : ''}`, action: 'news-go', dir: 'left' };
+  else if (fresh.length && view.route === 'home' && state.sessions.length) return { key: 'news', label: `New: ${fresh[0][1].toLowerCase()}`, action: 'news-open', dir: view.newsOpen ? 'up' : 'down', fresh };
   const visits = Number(kept('exodia.visitsPill')) || 0;
   if (visits && view.route !== 'together') return { key: 'visits', label: `See your ${visits} gym ${visits === 1 ? 'visit' : 'visits'}`, action: 'visits-go', dir: view.route === 'trends' ? 'down' : 'right' };
   return null;
@@ -84,7 +84,9 @@ const anatomyPill = () => {
   const pill = pillNow();
   if (!pill) return '';
   if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); }
-  return `<button class="backHome anatomyGo" data-action="${pill.action}" data-pill="${pill.key}" style="--since:-${Date.now() - view.pillAt}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : ''}"`)}</button>`;
+  // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
+  if (pill.key === 'news' && view.newsOpen) return `<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
+  return `<button class="backHome anatomyGo" data-action="${pill.action}" data-pill="${pill.key}" style="--since:-${Date.now() - view.pillAt}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : pill.dir === 'up' ? ' up' : ''}"`)}</button>`;
 };
 // The gym visits pill on Trends: gone once Every session is on screen (and done for good), else its arrow says which
 // way to scroll. Checked as the page scrolls, without drawing the page again.

@@ -3,9 +3,10 @@
 // The big things, on top of What's new and behind the clay pill (Marcus, 29 Nov): newest first. A new id here shows
 // the pill once more for everyone (exodia.highlightsSeen holds the ids seen on this device).
 const HIGHLIGHTS = [
-  ['paste', 'Paste anything', 'Notes, a whole sheet, a message about yourself: what is clear lands at once, the rest is asked in the log.'],
-  ['hands', 'Steer with your hands', 'Jarvis style: pinch in the air to turn and zoom the figures on Trends and in Train together. Tilt your phone too.'],
-  ['instant', 'Logging in a blink', 'Simple notes like "bench 100x5" land on the phone in a split second, where the AI took about 10 seconds.']
+  ['hands', 'Steer with your hands', 'Jarvis style, through the camera: pinch in the air to turn and zoom the figures on Trends and in Train together.'],
+  ['instant', 'Logging 1,000× faster', '"bench 100x5", "squat 140 5", "plank 1 min" land in 0.01 s on your phone, where the AI took about 10 s.'],
+  ['paste', 'Paste a whole sheet', 'Reps left out count as a single, lifts with no date land as your best lifts, and your height and age are kept.'],
+  ['seethrough', 'See-through muscles', 'A muscle you haven’t trained yet is see-through: tap it to see which lift rates it.']
 ];
 
 // Settings holds every setting, even ones that also sit where they're used: notifications and what friends see
@@ -58,7 +59,7 @@ const renderYou = () => {
     </section>
     <p class="note">${view.isAdmin ? 'Only for your own phone or computer: open it there once and your lifts are there. Don’t send it to anyone, it opens your log.' : 'Your lifts are saved online as you log them.'}</p>
     <p class="section whatsNewHead">What's new</p>
-    <section class="card highlights">${HIGHLIGHTS.map(([, title, text]) => `<div class="highlight"><p class="highlightTitle">${esc(title)}</p><p class="highlightText">${esc(text)}</p></div>`).join('')}</section>
+    <section class="card highlights${view.flashNews ? ' flash' : ''}">${HIGHLIGHTS.map(([id, title, text]) => `<div class="highlight"><p class="highlightTitle">${esc(title)}</p><p class="highlightText">${esc(text)}</p>${id === 'hands' ? `<div class="highlightHow">${HAND_HOW()}</div>` : ''}</div>`).join('')}</section>
     <section class="card whatsNew" aria-label="Every version">${view.changes ? Object.keys(view.changes).map(Number).sort((first, second) => second - first).map((version) => `<div class="whatsNewItem"><p class="whatsNewVersion num">v${version}${version === (view.appVersion || installedVersion()) ? '<span class="muted"> · this device</span>' : ''}</p><ul>${view.changes[version].map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>`).join('') : '<p class="empty">Loading…</p>'}</section>
     <p class="section">Backup</p>
     <section class="card">

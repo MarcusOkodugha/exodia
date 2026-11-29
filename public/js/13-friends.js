@@ -707,13 +707,14 @@ const HAND_FIST = (x) => `<g transform="translate(${x} 0)"><path d="M9 30c-2-3-2
 const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-5-6-6-9-1-2 1-4 3-3l3 3V7c0-2 3-2 3 0v9-12c0-2 3-2 3 0v12-10c0-2 3-2 3 0v11-8c0-2 3-2 3 0v13c0 6-4 10-9 10h-1c-2 0-4-1-5-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>`;
 // The guide shows by itself the first 3 times hand mode starts on this device (Marcus, 29 Nov), and again whenever
 // the small (i) beside the hand is tapped. 9 s, or ×.
+// The moves as small pictures with their words: the guide over the figures, and the same rows in What's new.
+const HAND_HOW = (swap = true) => `<p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>${swap ? `
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(14)}<path d="M40 18h20M60 18l-4-3M60 18l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Swap</b> Flick an open hand sideways (Train together)</span></p>` : ''}`;
 const handGuide = () => {
   document.querySelector('.handGuide')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>${view.route === 'together' ? `
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(14)}<path d="M40 18h20M60 18l-4-3M60 18l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Swap</b> Flick an open hand sideways</span></p>` : ''}
+  document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">${HAND_HOW(view.route === 'together')}
     <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`);
   const guide = document.querySelector('.handGuide');
   setTimeout(() => { if (guide.isConnected) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
