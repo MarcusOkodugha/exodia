@@ -16,23 +16,21 @@ const askBodyOnce = () => {
 // said and what's done. It shows once on Home as the banner (over the page, so nothing moves) and stays until tapped;
 // Log it opens the box. Sent from a session with the D1 command in CLAUDE.md ("Done card").
 const doneSeen = () => { try { return JSON.parse(localStorage.getItem('exodia.doneSeen') || '[]'); } catch { return []; } };
-// Tips, each shown once ever on this device, one per open, as the banner over the page (nothing moves): how to log
-// (new people), how to change a day (hold, swipe), and the arrow that opens the panel all the way.
+// Tips, each shown once ever on this device, one per open, as the grey hint inside the box for a few seconds
+// (Marcus, 29 Nov: never a banner over the page): how to log (new people), how to change a day, the panel's arrow.
 const tipsSeen = () => { try { return JSON.parse(localStorage.getItem('exodia.tips') || '[]'); } catch { return []; } };
-const tipOnce = (key, title, text) => {
-  if (view.toast || view.tipShown || tipsSeen().includes(key)) return false;
+const tipOnce = (key, ...lines) => {
+  if (view.tipShown || tipsSeen().includes(key)) return false;
   try { localStorage.setItem('exodia.tips', JSON.stringify([...tipsSeen(), key])); } catch { return false; }
   view.tipShown = true;
-  view.toast = { kind: 'info', title, text };
-  clearTimeout(view.toastTimer);
-  view.toastTimer = setTimeout(clearToast, 8000);
+  showBoxTip(lines);
   return true;
 };
 const showTipOnce = () => {
   if (view.route !== 'home' || state.demo || view.sandbox || onboarding() || view.composer) return;
   const days = state.sessions.filter((session) => session.exercises.length || session.cardio).length;
-  if (days < 3 && tipOnce('log', 'Say or type your workout', 'Like "bench 100x5" or "plank 1 min" in the box. Or tap + for a lift.')) return;
-  if (days >= 1) tipOnce('edit', 'Hold a day to change it', 'Swipe a set left to delete it. Undo is always one tap away.');
+  if (days < 3 && tipOnce('log', 'Try "bench 100x5", or tap + for a lift')) return;
+  if (days >= 1) tipOnce('edit', 'Hold a day to change it', 'Swipe a set left to delete it');
 };
 const showDoneOnce = () => {
   if (view.toast || view.route !== 'home' || state.demo || view.sandbox || onboarding()) return;

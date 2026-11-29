@@ -99,7 +99,7 @@ const renderSheet = () => `<div class="sheet${quickShown() ? ' quickMode' : ''}$
 
 const openChat = () => {
   // The first time the panel opens: where the arrow that opens it all the way is.
-  if (!view.composer) tipOnce('top', 'The small arrow, top right', 'Opens this panel all the way up. Tap it again to bring it back.');
+  if (!view.composer) tipOnce('top', 'The arrow top right opens it all the way');
   if (!view.composer) view.trayEnter = true;
   // Every fresh open shows both again: the log and Quick add.
   if (!view.composer) view.quickHidden = false;
@@ -342,18 +342,35 @@ const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', 'Squat 140 for 5, 5 
 // The hint is a span over the box, so the /word in it can take the same clay look as .slashCmd.
 const hintHtml = (text) => esc(text).replace(/(^|\s)(\/[a-z]*)/i, '$1<span class="slashCmd">$2</span>');
 // After a few logged days people know what the box does, so the typing examples step aside for one quiet line.
-const QUIET_HINT = 'Log training, paste notes or give feedback';
+const QUIET_HINT = 'Log training, paste notes, give feedback';
 const KNOWN_EXAMPLES = [QUIET_HINT, 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', QUIET_HINT, 'Squat 140 for 5, 5 and 5 at RPE 8', '/help for tips and exports', QUIET_HINT, 'Deadlift 200 x 3 yesterday', 'Type / to see every command'];
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
-const typewriter = { text: '', index: 0, length: 0, fading: false };
+const typewriter = { text: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
+// A one-time tip takes the box's grey hint for a few seconds each line, then the examples carry on.
+const showBoxTip = (lines) => {
+  typewriter.tips = [...lines];
+  clearTimeout(typewriter.timer);
+  typewriter.timer = setTimeout(tickTypewriter, 300);
+};
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 setTimeout(() => (window.requestIdleCallback || setTimeout)(preloadHands), 2000); // after the opening, never during it
 
 const tickTypewriter = () => {
+  clearTimeout(typewriter.timer); // one clock only, however it was started
   // People who know the box get the quiet line, held still, with a command typed out in orange between.
   const examples = view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? KNOWN_EXAMPLES : EXAMPLES;
   typewriter.index %= examples.length;
   let delay = 70 + Math.random() * 60;
+  const hintNow = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live)');
+  if (typewriter.tips.length && hintNow) {
+    typewriter.fading = false;
+    typewriter.length = 0;
+    hintNow.classList.remove('fading');
+    typewriter.text = typewriter.tips.shift();
+    hintNow.innerHTML = hintHtml(typewriter.text);
+    typewriter.timer = setTimeout(tickTypewriter, 5000);
+    return;
+  }
   if (reducedMotion.matches) {
     typewriter.index = (typewriter.index + 1) % examples.length;
     typewriter.length = examples[typewriter.index].length;
@@ -379,7 +396,7 @@ const tickTypewriter = () => {
     hint.classList.toggle('fading', typewriter.fading);
     hint.innerHTML = hintHtml(typewriter.text);
   }
-  setTimeout(tickTypewriter, delay);
+  typewriter.timer = setTimeout(tickTypewriter, delay);
 };
 
 const setVar = (name, value) => {

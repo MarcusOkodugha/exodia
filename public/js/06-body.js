@@ -126,7 +126,8 @@ const prepareBodies = () => {
 };
 let body3dTries = 0;
 // Aura: the names under the squad stand under their own person while people fly in and slide aside (Marcus, 28 Nov:
-// Marcus moved to the middle and Romi's name was under him).
+// Marcus moved to the middle and Romi's name was under him). In two rows (full screen on a phone) the top row's names
+// move up under their own row.
 const squadNamesFollow = (cells) => {
   const row = document.querySelector('.tgSquad + .tgNames');
   if (!row) return;
@@ -135,6 +136,7 @@ const squadNamesFollow = (cells) => {
     const at = cells[index];
     if (!at) return;
     cell.style.left = `${Math.round(at.x)}px`;
+    cell.style.top = `${at.top || 0}px`;
     cell.style.width = `${Math.round(at.w)}px`;
     cell.style.opacity = String(Math.max(0, Math.min(1, (at.o - 0.4) / 0.6)));
   });

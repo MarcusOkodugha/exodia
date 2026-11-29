@@ -2287,8 +2287,9 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .exHead .addedUndo { flex: none; margin-left: 10px; min-height: 32px; padding: 0 2px; font-size: 14px; font-weight: 600; color: var(--clayText); }
 .exHead .exName:has(+ .addedUndo) { margin-right: 0; }
 .exHead .addedUndo { margin-right: auto; }
-/* The version stamp after an update (Marcus only): small black text at the top right, fades in and out. */
-.verStamp { position: fixed; z-index: 60; top: calc(var(--top) + 54px); right: 16px; font-size: 12px; line-height: 16px; color: var(--text); opacity: 0; transform: translateY(-4px); transition: opacity 0.6s ease, transform 0.6s ease; pointer-events: none; }
+/* The version stamp after an update (Marcus only): small black text at the top right, fades in and out. It sits under
+   everything that opens (menu, panels, sheets, toasts), so it never covers them (Marcus, 29 Nov). */
+.verStamp { position: fixed; z-index: 2; top: calc(var(--top) + 54px); right: 16px; font-size: 12px; line-height: 16px; color: var(--text); opacity: 0; transform: translateY(-4px); transition: opacity 0.6s ease, transform 0.6s ease; pointer-events: none; }
 .verStamp.on { opacity: 1; transform: none; }
 @media (min-width: 1024px) { .verStamp { top: 46px; } }
 /* The version this device runs, always, under Undo and Redo in the sidebar and the phone menu. */

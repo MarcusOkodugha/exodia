@@ -718,7 +718,11 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const NO_GROW = new Array(16).fill(0), anims = [], sm = (u) => u * u * (3 - 2 * u);
   const run = (ms, step, done) => { anims.push({ t0: null, ms: reduced.matches ? 1 : ms, step, done }); kick(); };
 
-  // Where each person stands in the host: one row, feet on one line, the tallest as big as the host allows.
+  // Where each person stands in the host: one row, feet on one line, the tallest as big as the host allows. A tall host
+  // (everyone full screen on a phone, Marcus 29 Nov) takes two rows when that makes them bigger; a gap under the
+  // top row leaves room for its names, and a strip at the top for the headline that floats there.
+  let rows = 1, rowsSent = 1;
+  const NAME_GAP = 26, HEAD_GAP = 40;
   const layout = () => {
     const n = people.length; slots = [];
     if (!n || hostW < 2 || hostH < 2) return;
@@ -726,11 +730,23 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Aura's entrances: someone not in yet takes no room and someone arriving takes more as they come, so the first
     // stands in the middle and the others slide aside smoothly to make room for each new one.
     const room = (p) => (p.zoom || 1) * (p.appear === undefined ? 1 : sm(Math.min(1, p.appear * 1.6)));
-    const maxCm = Math.max(...people.map((p) => p.cm)), total = Math.max(1e-6, people.reduce((sum, p) => sum + room(p), 0));
-    let x = 0;
-    slots = people.map((p) => { const colW = Math.max(1, hostW * room(p) / total);
-      const ppuMax = Math.min(hostH / (height * 1.04), colW / (height * WIDE * (n > 1 ? 1 : 1.04))), foot = (hostH - height * ppuMax) / 2; // px from the bottom to the soles
-      const ppu = ppuMax * p.cm / maxCm, slot = { x, y: 0, w: colW, h: hostH, ppu, cy: -height / 2 + (hostH / 2 - foot) / ppu }; x += colW; return slot; });
+    const fits = (r) => { const cols = Math.ceil(n / r); return Math.min((hostH - (r > 1 ? HEAD_GAP + (r - 1) * NAME_GAP : 0)) / r / (height * 1.04), hostW / cols / (height * WIDE)); };
+    rows = n >= 3 && fits(2) > fits(1) * 1.08 ? 2 : 1;
+    // Rows share the height by who is in them: a row nobody has reached yet in Aura takes none, so the first person
+    // stands big in the middle, and each row grows smoothly as its people arrive.
+    const perRow = Math.ceil(n / rows), groups = Array.from({ length: rows }, (_, row) => people.slice(row * perRow, (row + 1) * perRow));
+    const weights = groups.map((group) => Math.max(...group.map(room))), sumW = Math.max(1e-6, weights.reduce((a, b) => a + b, 0));
+    const gap = rows > 1 ? NAME_GAP * Math.min(...weights) : 0, top = rows > 1 ? HEAD_GAP : 0, free = hostH - top - gap * (rows - 1);
+    const maxCm = Math.max(...people.map((p) => p.cm));
+    let y = top;
+    groups.forEach((group, row) => {
+      const rowH = Math.max(1, free * weights[row] / sumW), total = Math.max(1e-6, group.reduce((sum, p) => sum + room(p), 0));
+      let x = 0;
+      for (const p of group) { const colW = Math.max(1, hostW * room(p) / total);
+        const ppuMax = Math.min(rowH / (height * 1.04), colW / (height * WIDE * (n > 1 ? 1 : 1.04))), foot = (rowH - height * ppuMax) / 2; // px from the row's bottom to the soles
+        const ppu = ppuMax * p.cm / maxCm; slots.push({ x, y, w: colW, h: rowH, ppu, cy: -height / 2 + (rowH / 2 - foot) / ppu }); x += colW; }
+      y += rowH + gap;
+    });
   };
   // Sizes are read only after something could have changed them (attach, open, close, a resize), never every frame:
   // reading them each frame made the browser lay out the whole page 120 times a second while you turned a body.
@@ -817,7 +833,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     placeWho();
     // Aura's entrances: where each person stands right now (in the host, CSS px) and how far in they are, so the names
     // under the squad follow the bodies as they fly in and slide aside.
-    if (onRow && !inOver && people.some((p) => p.appear !== undefined)) onRow(people.map((p, i) => { const r = place(i); return r ? { x: r.x, w: r.w, o: p.dust ? (p.appear < 1 || !p.formedAt ? 0 : Math.min(1, Math.max(0, (performance.now() - p.formedAt - 250) / 600))) : p.appear ?? 1 } : null; })); // a name comes just after its person has formed
+    if (onRow && !inOver && (rows > 1 || rowsSent > 1 || people.some((p) => p.appear !== undefined))) { rowsSent = rows; onRow(people.map((p, i) => { const r = place(i); return r ? { x: r.x, w: r.w, top: Math.round(r.y + r.h - hostH), o: p.dust ? (p.appear < 1 || !p.formedAt ? 0 : Math.min(1, Math.max(0, (performance.now() - p.formedAt - 250) / 600))) : p.appear ?? 1 } : null; })); } // a name comes just after its person has formed; in two rows the top row's names sit in the gap under it
     dirty = false;
   };
 

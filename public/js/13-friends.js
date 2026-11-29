@@ -9,7 +9,7 @@ try {
 } catch {
   view.social = null;
 }
-let socialLoading = null;
+let socialLoading = null, socialSeen = '';
 const socialPost = (path, body) => timedFetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ ...body, today: todayIso() }) }, 15000)
   .then(async (response) => ({ ok: response.ok, status: response.status, data: await response.json().catch(() => ({})) }));
 const keepSocial = (data) => {
@@ -43,6 +43,11 @@ const loadSocial = () => {
       // On the Mac the local Worker doesn't know this profile ("Not found") or has no friends: the test three, local
       // only, so nobody real is ever asked or told anything.
       if (LOCAL_DEV && !navigator.webdriver && (!ok || !data?.friends?.length)) { ok = true; data = devFriends(); }
+      // Nothing changed since the last check (most of the 20-second checks): nothing to redraw. Redrawing the page and
+      // rebuilding every body anyway made Aura and a turning figure hitch every 20 s (29 Nov, at 4x slower CPU).
+      const seen = ok ? JSON.stringify(data) : '';
+      if (ok && seen === socialSeen && view.social) return;
+      if (ok) socialSeen = seen;
       if (ok) {
         keepSocial(data);
         if (view.route === 'notifications') markInvitesSeen();
