@@ -1199,6 +1199,7 @@ main.page { overflow-x: clip; }
 .levelRow.on .levelName, .levelRow.on .levelBeats { font-weight: 650; }
 .levelRow.on .levelBeats { color: var(--clayText); }
 .levelInfoNote { font-size: 12px; line-height: 17px; }
+.levelInfoNote + .levelInfoNote { margin-top: 6px; }
 
 /* Your most impressive lift, at the bottom of Trends (the computer: bottom of the right panel). No box. */
 .feat { margin: 0 4px; }

@@ -53,6 +53,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Anatomy i: a source line under the levels, "Myology after Anatomy of Strength Training by Pat Manocchia", with the 3D atlas credit (v611)
 - ✓ Hey Exodia: Settings → Voice switch; while the app is open, "Exodia bench 100 for 5" logs, everything else heard is dropped (v610). Not yet tried on a real iPhone.
 - ✓ Exodia 2.0: tap its name in the box, it opens with "faster and smarter than 1.0", 1.0 not offered (v609)
 - ✓ Phone reader: units in any order, cardio with distance or time, "today", "and" between lifts; 81 of 159 training notes (51%) log on the phone (v608)
