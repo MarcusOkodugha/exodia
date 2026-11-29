@@ -2570,3 +2570,36 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .growGrid { position: relative; padding-right: 0; }
 .growPick { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--clay); pointer-events: none; will-change: transform; }
 .growHead { position: absolute; left: 50%; top: 12px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--clay); pointer-events: none; }
+
+/* Computer sidebar, tighter (Marcus, 29 Nov: "do not waste any space"). Everything fits a 14-inch MacBook window and
+   shorter: the logo on top, Undo, Redo and the version always at the bottom, the sidebar itself never scrolls. Friends
+   rows are shorter, Friends sits closer under Settings, Add friends right under the last friend, and Recent sessions
+   takes what's left (fewer rows on a short screen; the rest scroll inside it). */
+@media (min-width: 1024px) {
+  .side { overflow: hidden; }
+  .sideTop { padding-bottom: 8px; }
+  .side .navItem { min-height: 42px; }
+  .side .fxSide { margin-bottom: 0; }
+  .side .fxSide > .drawerLabel { margin: 12px 12px 2px; }
+  .side .fxRow { min-height: 40px; }
+  .side .fxScroll { max-height: clamp(80px, calc(100vh - 700px), 160px); padding-bottom: 10px; }
+  .side .drawerRow { min-height: 36px; }
+  .side .searchBox { height: 42px; margin-top: 8px; }
+  .side > #drawerList { min-height: 0 !important; }
+  .side > #drawerList > .drawerLabel { margin-top: 12px; }
+  .side > .drawerTools { margin: 2px 12px 0; }
+}
+
+/* Installed app with Chrome's title strip hidden (the arrow top right, Marcus 29 Nov). Chrome paints the corners round
+   its window buttons in the app's light background colour, so the sidebar is that colour behind the buttons and only
+   then turns to its own; the total, the full screen figure's header and Train together's headline sit under the strip,
+   never under the buttons. */
+@media (display-mode: window-controls-overlay) {
+  .side { background: linear-gradient(180deg, var(--bg) 0, var(--bg) env(titlebar-area-height, 32px), var(--drawer) calc(env(titlebar-area-height, 32px) + 40px)); }
+  .rightTotal { top: calc(env(titlebar-area-height, 32px) + 4px); }
+  .right { padding-top: calc(env(titlebar-area-height, 32px) + 46px); }
+  .leftPill { top: calc(env(titlebar-area-height, 32px) + 8px); }
+  .tgStage.full { --top: env(titlebar-area-height, 32px); }
+  .body3dClose { top: calc(env(titlebar-area-height, 32px) + 6px); }
+  .body3dWho, .body3dName { top: calc(env(titlebar-area-height, 32px) + 20px); }
+}

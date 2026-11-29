@@ -512,6 +512,8 @@ const AURA_DIRS = ['feet', 'feet', 'feet']; // everyone from the feet up (Marcus
 // The particles live on a canvas over the name's place, outside the page, so a redraw of the page doesn't cut them.
 const auraName = (text, ms) => {
   if (!aura) return;
+  /* the same title already showing just stays longer: no second dust-in */
+  if (aura.name === text && performance.now() < (aura.nameOutAt || 0)) { aura.nameOutAt = Math.max(aura.nameOutAt, performance.now() + ms - 800); return; }
   aura.name = text;
   const span = document.querySelector('.auraName');
   if (span) { span.textContent = text; span.classList.remove('on'); }
@@ -530,10 +532,11 @@ const auraName = (text, ms) => {
     const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
     dots.push({ x, y, sx: x + Math.cos(a) * r, sy: y + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
   }
-  const colour = style.color, t0 = performance.now(), inMs = 1300, outMs = 800, outAt = Math.max(inMs + 300, ms - outMs);
+  const colour = style.color, t0 = performance.now(), inMs = 1300, outMs = 800;
+  aura.nameOutAt = t0 + Math.max(inMs + 300, ms - outMs);
   const ease = (u) => 1 - (1 - u) ** 3;
   const frame = (now) => {
-    const t = now - t0, here = document.querySelector('.auraName');
+    const t = now - t0, here = document.querySelector('.auraName'), outAt = (aura?.nameOutAt || 0) - t0;
     if (!aura || aura.name !== text || !here || t > outAt + outMs) { canvas.remove(); return; }
     const at = here.getBoundingClientRect();
     canvas.style.transform = `translate(${at.left - pad}px, ${at.top + at.height / 2 - h / 2}px)`;
@@ -561,7 +564,7 @@ const auraBeforeDrop = (now, dropAt) => {
   const sweepAt = dropAt - 150 - sweepMs;
   // The strength colours paint up over the day's clay muscles (no draining first): each stays clay until the paint
   // reaches it (Marcus, 29 Nov).
-  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs, aura.day || []); });
+  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs, aura.day || []); auraName('Strength anatomy', sweepMs + AURA_SCENE_MS * 2); });
   // Every muscle of the day, smallest first, so the build grows to the big ones (Marcus, 28 Nov).
   const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key)).sort((one, two) => AURA_SMALL_FIRST.indexOf(one) - AURA_SMALL_FIRST.indexOf(two));
   const lastLand = Math.max(now, ...(aura.lands || []));
@@ -578,7 +581,6 @@ const auraBeforeDrop = (now, dropAt) => {
   // before, so the build looked like a pop), then the orange climbs each one in turn (Marcus, 29 Nov).
   later(focusAt, () => body3d?.buildSeq([groups], each * groups.length, { shine: 0, ghost: true, plainWait: true }));
   groups.forEach((keys, index) => later(focusAt + index * each, () => auraName(keys.map((key) => MUSCLES.find(([one]) => one === key)[1]).join(' · '), each)));
-  later(drainAt, () => { if (aura) aura.name = ''; });
 };
 // The orange glow round everyone at the drop: it lives in the page (aura.glow), and switching it fades it in or out.
 const auraGlow = (on) => {
@@ -637,14 +639,18 @@ const auraField = (ms = 6500) => {
   };
   requestAnimationFrame(frame);
 };
+// What the squad shows, in the orange beside the headline while it shows (Marcus, 29 Nov): Strength anatomy,
+// Squad recovery, or the muscles of the planned day.
+const AURA_SCENE_MS = AURA_BEAT * 4 * AURA.bars * 1000;
+const auraDayTitle = () => { const names = (aura?.day || []).map((key) => MUSCLES.find(([one]) => one === key)?.[1]).filter(Boolean); return names.length > 3 ? `${names.slice(0, 3).join(' · ')} …` : names.join(' · '); };
 const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
-  () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); auraField(); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
+  () => { auraName('Strength anatomy', AURA_SCENE_MS * 2); auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); auraField(); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
   // After the drop: everyone breaks into dust and streams back in wearing their recovery (Marcus, 29 Nov).
-  () => body3d?.reform(1100, 250, 1800, () => auraShow({ show: 'recovery', picks: 'has', pick: true })),
-  () => auraBuild('strength'),
-  () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
+  () => body3d?.reform(1100, 250, 1800, () => { auraShow({ show: 'recovery', picks: 'has', pick: true }); auraName('Squad recovery', AURA_SCENE_MS - 1400); }),
+  () => { auraBuild('strength'); auraName('Strength anatomy', AURA_SCENE_MS); },
+  () => { auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' }); if (auraDayTitle()) auraName(auraDayTitle(), AURA_SCENE_MS); }
 ];
 const auraTick = () => {
   if (!aura) return;
@@ -1100,7 +1106,7 @@ const planExtras = (plan) => {
   return `<div class="tgPlanExtras">${note}${muscles}${links}</div>`;
 };
 // The radios under an opened figure: the same as under the squad, without Aura (Aura keeps playing if it's on).
-const squadSwitch = (show, focus) => `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout']].map(([key, label]) => `<button class="tgRadio${view.together?.showAt && Date.now() - view.together.showAt < 1800 && show === key ? ' just' : ''}" role="radio" data-action="together-show" data-show="${key}" aria-checked="${show === key}"${key === 'focus' && !focus ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>`;
+const squadSwitch = (show, focus) => `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['strength', 'Strength']].map(([key, label]) => `<button class="tgRadio${view.together?.showAt && Date.now() - view.together.showAt < 1800 && show === key ? ' just' : ''}" role="radio" data-action="together-show" data-show="${key}" aria-checked="${show === key}"${key === 'focus' && !focus ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>`;
 // An opened (full-screen) figure keeps the same switch at the bottom: Strength / Recovery on Trends and a friend's
 // page, Recovery / Strength / Focus in Train together.
 const openSwitch = () => {
@@ -1117,7 +1123,7 @@ const openSwitch = () => {
     }
     const kind = view.together.kind || view.together.fit;
     const focus = Boolean(plan?.muscles?.length || (KIND_MUSCLES[plan?.kind || kind] || []).length);
-    const show = aura ? aura.look || aura.scene.show : (view.together.show === 'focus' && !focus) || view.together.show === 'strength' ? 'recovery' : view.together.show || 'recovery';
+    const show = aura ? aura.look || aura.scene.show : view.together.show === 'focus' && !focus ? 'recovery' : view.together.show || 'recovery';
     const opened = view.together.openShow || 'strength';
     return `<div class="body3dModes">${aura ? squadSwitch(show, focus) : `<div class="segment full anatomySwitch" role="group" aria-label="Showing">${[['strength', 'Strength'], ['recovery', 'Recovery']].map(([key, label]) => `<button class="segmentOption" data-action="together-open-show" data-show="${key}" aria-pressed="${opened === key}">${label}</button>`).join('')}<i class="segmentKnob${opened === 'recovery' ? ' on' : ''}" aria-hidden="true"></i></div>`}</div>${openTools()}`;
   }
@@ -1174,7 +1180,7 @@ const renderTogether = () => {
   // Strength isn't one of the choices here (Marcus, 19 Nov); a phone that still has it saved shows recovery.
   // An opened figure has its own switch, Strength or Recovery like Trends (Marcus, 29 Nov); the row under the squad keeps Recovery / Workout.
   if (view.body3dOpen && !together.openShow && !aura) together.openShow = 'strength';
-  const show = view.body3dOpen && together.openShow && !aura ? together.openShow : (together.show === 'focus' && !dayMuscles.length) || together.show === 'strength' ? 'recovery' : together.show || 'recovery';
+  const show = view.body3dOpen && together.openShow && !aura ? together.openShow : together.show === 'focus' && !dayMuscles.length ? 'recovery' : together.show || 'recovery';
   const focusView = show === 'focus' && !picking;
   // Aura runs the figures while it is on: its scene says which colours they wear and which muscles stand solid.
   if (picking && aura) auraStop(true);
@@ -1194,7 +1200,7 @@ const renderTogether = () => {
   const showing = aura ? 'aura' : show;
   // Radio buttons, iOS-clean: a ring each, the picked one filled clay with the planned-day glow as it's picked.
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
-  const showRow = squad3d && !picking ? `<div class="tgRadios${hands?.live ? ' hasHands' : ''}" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
+  const showRow = squad3d && !picking ? `<div class="tgRadios${hands?.live ? ' hasHands' : ''}" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['strength', 'Strength'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   // Everyone full screen (Marcus, 29 Nov): the corner arrow, the same one a single figure has.
   const fullBtn = squad3d ? `<button class="iconBtn tgFullBtn" data-action="squad-full" aria-label="${view.squadFull ? 'Close full screen' : 'Everyone full screen'}">${view.squadFull ? ICONS.close : ICONS.expand}</button>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';

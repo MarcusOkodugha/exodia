@@ -679,7 +679,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const dusts = new WeakMap(), dustAll = [];
   // Hand mode builds every body's dust and its shader ahead (Marcus, 29 Nov: closing the hands lagged a moment the first
   // time, while the dust was made), and again for anyone new, in a quiet moment.
-  let dustWanted = false;
+  let dustWanted = true; /* always: Aura's first person forms from dust too, and must not wait for it (Marcus, 29 Nov) */
   const warmDust = () => { if (dead || !dustWanted) return; let made = false;
     for (const p of people) { const g = geoFor(p.shape, p.fem); if (g && !dusts.has(g.muscleGeo)) { dustFor(g.muscleGeo, g.ctxGeo); made = true; } }
     if (made && renderer) { const was = dustAll.map((d) => d.visible); dustAll.forEach((d) => (d.visible = true)); renderer.compile(scene, cam); dustAll.forEach((d, i) => (d.visible = was[i])); } };
@@ -835,7 +835,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn); U.uBook.value = book;
     ctxMat.opacity = 1 - f; HU.uDissolve.value = solid; ctx.visible = f < 0.998 && solid > 0.002; breastMat.opacity = 0.85 * (1 - f) * solid;
     const cloud = dusting ? dustFor(muscle.geometry, ctx.geometry) : null; for (const d of dustAll) d.visible = false;
-    if (cloud) { const du = cloud.material.uniforms; du.uT.value = p.appear; du.uSize.value = Math.max(1.1, 1.5 * pr); du.uStream.value = p.dustStream ? 1 : 0; du.uSrc.value.copy(p.dustSrc || center); du.uArc.value = height * 0.22; du.uRes.value.set(W * pr, H * pr); du.uEdge.value = 36 * pr; du.uPal.value = p.pal; du.uHas.value = p.has; }
+    if (cloud) { const du = cloud.material.uniforms; du.uT.value = p.appear; du.uSize.value = Math.max(1.1, 1.5 * pr); du.uStream.value = p.dustStream ? 1 : 0; du.uSrc.value.copy(p.dustSrc || center); du.uArc.value = height * 0.22; du.uRes.value.set(W * pr, H * pr); du.uEdge.value = 90 * pr; /* a wide soft edge: grains fade in from the edge of the figures' space, never a cut line */ du.uPal.value = p.pal; du.uHas.value = p.has; }
     // Both sides only where it's seen up close (one person, or opened); a row of many keeps the cheaper front side.
     muscleMat.side = people.length <= 3 || r.e > 0 ? THREE.DoubleSide : THREE.FrontSide;
     // Fibre spacing is fixed on the body (about 2.4 px on a figure in the row), so opening a figure zooms into it.

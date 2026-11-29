@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Sidebar fits 1440x760 up (no sidebar scroll, Undo/Redo/version always visible, friends 40 px rows, recent 36 px); WCO: sidebar top matches Chrome's corner, total/full-screen header/tgHead under the strip; Train together Strength radio back; Aura titles (Strength anatomy / Squad recovery / day muscles); dust always prebuilt (v622)
 - ✓ Hand mode ends by itself (camera off) after 5 minutes with no hand moving 3% of the view (v621)
 - ✓ Dust: soft muscle colour per grain, a third more grains, built and compiled when hand mode starts (no first-time stutter), reversing mid-way keeps the stream (no jump); computer hand dots 50% bigger (v620)
 - ✓ See how you grew: under the anatomy, scroll the training days and the figure glides to each day's levels (day one pure Beginner), with Squat/Bench/Deadlift then; two :has() style rules no longer restyle the whole page on every change (19 ms → 1 ms at 4x CPU) (v619)
