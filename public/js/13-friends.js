@@ -702,21 +702,26 @@ const pinchOf = (points, was) => {
 };
 // An open hand: at least three fingertips well out past their knuckles (a fist or a pinch isn't).
 const openHand = (points) => [[8, 5], [12, 9], [16, 13], [20, 17]].filter(([tip, knuckle]) => Math.hypot(points[tip].x - points[0].x, points[tip].y - points[0].y) > 1.5 * Math.hypot(points[knuckle].x - points[0].x, points[knuckle].y - points[0].y)).length >= 3;
-// Palms together (Marcus, 29 Nov): the figures are there by default and turn to dust only while both hands are
-// clearly in view, open, with their palms (the middle knuckles) closer than one hand's length, held for 150 ms. The
-// moment that stops (hands apart, a hand out of view, no hands) they stream back. The tracker often loses one of two
-// hands that touch, so that counts as still together for 250 ms, never longer.
+// Palms together (Marcus, 29 Nov): everyone turns to dust the instant both open hands meet, and comes back the moment
+// you do anything else. The tracker often loses one or both hands while they touch, so a pair that was closing in and
+// then drops to one hand or none counts as together. While gone they come back as soon as: two hands are seen apart,
+// one hand shows up away from where you clapped, a hand pinches, or no hand is seen for 4 s.
 const handsClap = (lists, time) => {
   const size = (points) => Math.hypot(points[0].x - points[9].x, points[0].y - points[9].y) || 0.1;
   const two = lists.length === 2 ? lists : null;
   const gap = two ? Math.hypot(two[0][9].x - two[1][9].x, two[0][9].y - two[1][9].y) / ((size(two[0]) + size(two[1])) / 2) : Infinity;
-  const clear = Boolean(two && two.every(openHand) && gap < 1.1);
-  if (clear) hands.pairAt = time;
-  const together = clear || (lists.length === 1 && time - (hands.pairAt || 0) < 250);
-  if (together) hands.togetherSince ||= time; else hands.togetherSince = 0;
-  if (!hands.away && together && time - hands.togetherSince >= 150) { hands.away = true; body3d?.scatter(); }
-  else if (hands.away && !together) { hands.away = false; body3d?.gather(); }
-  return Boolean(hands.away);
+  const open = Boolean(two && two.every(openHand));
+  if (two) hands.pair = { gap, open, at: time, x: (two[0][9].x + two[1][9].x) / 2, y: (two[0][9].y + two[1][9].y) / 2 };
+  const closing = hands.pair && hands.pair.open && hands.pair.gap < 1.6 && time - hands.pair.at < 250;
+  const together = (open && gap < 1.1) || (lists.length < 2 && closing);
+  if (together) { hands.clapSeen = time; if (!hands.away) { hands.away = true; body3d?.scatter(); } return true; }
+  if (!hands.away) return false;
+  let back = Object.values(hands.pinched || {}).some(Boolean);
+  if (two) back ||= gap > 1.6;
+  else if (lists.length === 1) back ||= !hands.pair || Math.hypot(lists[0][9].x - hands.pair.x, lists[0][9].y - hands.pair.y) / size(lists[0]) > 1.2;
+  else back ||= time - (hands.clapSeen || 0) > 4000;
+  if (back) { hands.away = false; body3d?.gather(); }
+  return hands.away;
 };
 // What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
 // while a hand pinches, and for the first seconds pictures of the moves.
