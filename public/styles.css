@@ -2363,7 +2363,8 @@ body:has(.desk) .verCorner { display: none; }
 .tgHead:has(.auraName) .tgDay { overflow: visible; }
 
 /* The drop's particle field (13-friends auraField): over the whole squad, behind the figures. */
-.auraField { position: absolute; inset: -4% -4%; width: 108%; height: 108%; z-index: -1; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%); } /* soft all round: no edge where the field ends */
+.auraField { position: absolute; left: -30%; top: -22%; width: 160%; height: 150%; z-index: -1; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%); } /* far past the squad, behind the text round it, soft all round: no edge shows */
+.togetherPage .tgHead, .togetherPage .tgNames, .togetherPage .tgRadios { position: relative; z-index: 1; }
 
 /* Everyone full screen (Train together): the headline, the squad as big as the window, the names, the switches. */
 .tgFullBtn { position: absolute; top: 0; right: 0; z-index: 2; color: var(--text2); }
@@ -2409,3 +2410,7 @@ body:has(.desk) .verCorner { display: none; }
 .tgStage.full { padding-top: calc(var(--top) + 8px); }
 .tgStage.full > .tgHead { position: absolute; z-index: 3; top: calc(var(--top) + 12px); left: max(24px, env(safe-area-inset-left, 0px)); right: 120px; pointer-events: none; }
 .tgStage.full > .tgHead * { pointer-events: auto; }
+.togetherPage { overflow-x: clip; } /* the storm reaches past the page: never a sideways scroll */
+@media (min-width: 1024px) { .auraField { left: -12%; width: 124%; } }
+.handGuide { transition: opacity 0.6s ease; }
+.handGuide.out { opacity: 0; }

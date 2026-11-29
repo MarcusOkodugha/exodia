@@ -651,6 +651,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         vec2 f = gl_FragCoord.xy; float edge = smoothstep(0.0, uEdge, min(min(f.x, f.y), min(uRes.x - f.x, uRes.y - f.y))); /* no hard edge at the canvas border */
         gl_FragColor = vec4(mix(uInk, uClay, vC), vA * 0.55 * edge * (1.0 - d * 2.0)); }` });
   const dusts = new WeakMap(), dustAll = [];
+  // Where a person's stream comes from (Marcus, 29 Nov): someone on the left from the left edge, on the right from the
+  // right, in the middle from above; a little different each time.
+  const aimStream = (p, i) => { const mid = (people.length - 1) / 2, side = i < mid - 0.01 ? -1 : i > mid + 0.01 ? 1 : 0; p.dustStream = true;
+    p.dustSrc = side ? new THREE.Vector3(center.x + side * height * (1.0 + Math.random() * 0.4), center.y + (Math.random() - 0.3) * height * 0.5, center.z + height * 0.15) : new THREE.Vector3(center.x + (Math.random() - 0.5) * height * 0.3, center.y + height * 1.0, center.z + height * 0.15); };
   const dustFor = (mg, cg) => { let d = dusts.get(mg); if (d) return d;
     const pos = [], from = [], delay = [], lo = center.y - height / 2;
     for (const [g, stride] of [[mg, 4], [cg, 12]]) { const a = g.getAttribute('position'); for (let i = 0; i < a.count; i += stride) { /* hands and feet are dense: fewer points there, or they turn to blobs */ const x = a.getX(i), y = a.getY(i), z = a.getZ(i); pos.push(x, y, z);
@@ -997,7 +1001,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       // A body not built yet is asked for in the background and drawn the moment it arrives.
       for (const p of people) want(p.shape, p.fem).then(() => { if (!dead) { dirty = true; kick(); } });
       // Someone still fading in (Aura, before the drop) keeps fading in across a redraw.
-      for (const p of people) { const old = prev.find((o) => o.id === p.id); if (old && old.appear !== undefined) p.appear = old.appear; }
+      for (const p of people) { const old = prev.find((o) => o.id === p.id); if (old && old.appear !== undefined) Object.assign(p, { appear: old.appear, dust: old.dust, dustStream: old.dustStream, dustSrc: old.dustSrc, formedAt: old.formedAt }); }
       // fade: someone who was already there glides from the old colours and sizes to the new; a build in progress carries on.
       if (fade) for (const p of people) { const old = prev.find((o) => o.id === p.id); if (!old) continue;
         const to = { pal: p.pal, bulk: p.bulk }, from = { pal: old.pal.map((c) => c.clone()), bulk: old.bulk.slice() };
@@ -1074,11 +1078,19 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // so the whole squad stands there when the drop hits. null shows everyone again at once.
     // delay: ms before the first one starts. Everyone else follows stagger ms apart, each taking ms to come in.
     // firstLead: extra wait for the first one only (the others come that much sooner relative to it).
+    // Everyone breaks into dust and streams back in (Aura, after the drop): out over outMs, then mid() (the new look,
+    // while no one is visible), then each forms again from their own side over inMs.
+    reform(outMs = 1100, gap = 250, inMs = 1800, mid = null) { if (dead || !people.length) return Promise.resolve();
+      return new Promise((res) => { for (const [i, p] of people.entries()) { p.dust = true; aimStream(p, i); const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); } const from = people.map((p) => p.appear ?? 1);
+        run(outMs, (u) => { people.forEach((p, i) => { p.appear = (from[i] ?? 1) * (1 - u); }); }, () => { if (mid) mid();
+          run(gap, () => {}, () => { people.forEach((p, i) => aimStream(p, i));
+            run(inMs, (u) => { for (const p of people) p.appear = Math.max(0.003, u); }, () => { for (const p of people) { p.appear = 1; p.formedAt = performance.now(); } res(); }); }); });
+        dirty = true; kick(); }); },
     appearIn(stagger, ms = 900, first = 0, delay = 0, firstLead = 0, given = null, dust = false) { if (dead) return;
       if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }
       const order = given?.length === people.length ? given : people.map((_, i) => i).sort((a, b) => (a === first ? -1 : b === first ? 1 : a - b));
       const mid = (people.length - 1) / 2;
-      for (const p of people) { p.appear = 0; p.dust = dust; p.formedAt = 0; p.dustStream = Math.random() < 0.5; const side = Math.random() < 0.5 ? -1 : 1; p.dustSrc = new THREE.Vector3(center.x + side * height * (0.7 + Math.random() * 0.6), center.y + (Math.random() - 0.4) * height * 0.7, center.z + height * 0.15); if (dust) { const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); } } layout(); // the clouds are made now, at the tap, not mid-entrance
+      for (const [i, p] of people.entries()) { p.appear = 0; p.dust = dust; p.formedAt = 0; aimStream(p, i); if (dust) { const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); } } layout(); // the clouds are made now, at the tap, not mid-entrance
       order.forEach((i, k) => { const p = people[i]; p.enterFrom = dust ? 0 : given ? (i < mid ? -1 : i > mid ? 1 : k % 2 ? 1 : -1) : k % 2 ? 1 : -1; // from their own side (dust forms in place)
         const go = () => run(ms, (u) => { p.appear = dust ? u : 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; p.formedAt = performance.now(); });
         const wait = k * stagger + delay + (k ? 0 : firstLead); if (wait > 0) run(wait, () => {}, go); else go(); });

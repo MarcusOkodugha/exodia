@@ -392,6 +392,7 @@ const backDock = () => `<div class="backDock"><a class="backHome" href="#/">${IC
 const AURA = { drop: 39.5, bpm: 99, bars: 4 }; // drop at 0:39.5 (Marcus, 16 Nov: 39–40 s) // measured from the song: the drop, the tempo, bars per scene
 const AURA_BEAT = 60 / AURA.bpm;
 let aura = null;
+let auraBodiesOnly = false;
 const auraSynth = (ac) => {
   const out = ac.createGain();
   out.gain.value = 0.4;
@@ -430,12 +431,22 @@ const auraSynth = (ac) => {
 // A new scene only changes the figures: they're worked out again and handed to the 3D body, without redrawing the
 // page (a full redraw mid-build was a visible hitch on the phone). Anywhere else, or before the figures exist, the
 // page draws as usual.
+const auraKey = (scene) => `${JSON.stringify(scene)}|${(aura.day || []).join(',')}|${aura.look || ''}|${view.together?.date || ''}`; // a change of what you train or the day makes new looks
+const auraLook = (scene) => {
+  const was = aura.scene; aura.scene = scene; body3dWant = null; auraBodiesOnly = true;
+  try { renderTogether(); } finally { auraBodiesOnly = false; aura.scene = was; }
+  const want = body3dWant; body3dWant = null;
+  return ((aura.looks ||= {})[auraKey(scene)] = want);
+};
+// Ahead of the switches, in a quiet moment: the looks the run will need.
+const auraPrepare = (scenes) => scenes.forEach((scene, index) => setTimeout(() => { if (aura && !(aura.looks || {})[auraKey(scene)]) auraLook(scene); }, index * 180)); // one look at a time, never a stall
 const auraShow = (scene) => {
   if (!aura) return;
   aura.scene = scene;
   if (view.route === 'together' && document.querySelector('[data-body3d="squad"]') && body3d && !view.body3dOpen) {
-    body3dWant = null;
-    renderTogether();
+    // Each look is worked out once per run (the people don't change during Aura), ahead of time where possible
+    // (auraPrepare), so the switch itself only hands the figures over (Marcus, 29 Nov: the switch lagged).
+    body3dWant = (aura.looks ||= {})[auraKey(scene)] || auraLook(scene);
     placeBody3d();
     return;
   }
@@ -547,6 +558,7 @@ const auraBeforeDrop = (now, dropAt) => {
   const drainAt = sweepAt - 1200;
   const focusAt = lastLand + 400;
   if (!muscles.length) return;
+  later(Math.max(now, focusAt - 1500), () => auraPrepare([{ show: 'focus', picks: 'none', pick: true }, { show: 'strength', picks: 'none', pick: true }, { show: 'strength', picks: 'has', pick: true }, { show: 'recovery', picks: 'has', pick: true }]));
   later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
   // Each moment gets at least 1.6 s: a full body day goes in small groups (still smallest first), each named.
   const per = Math.max(1, Math.ceil(muscles.length / Math.max(1, Math.floor((drainAt - focusAt) / 1600))));
@@ -574,7 +586,7 @@ const auraField = (ms = 6500) => {
   const ink = style.getPropertyValue('--text').trim() || '#1F1E1D', clay = style.getPropertyValue('--clay').trim() || '#C96442';
   const canvas = document.createElement('canvas'); canvas.className = 'auraField'; canvas.setAttribute('aria-hidden', 'true');
   const g = canvas.getContext('2d'); let w = 0, h = 0, last = 0;
-  const dots = Array.from({ length: 1800 }, () => ({ x: Math.random(), y: 0.4 + Math.random() * 0.9, s: 0.5 + Math.random() * 1.1, v: 0.18 + Math.random() * 0.5, p: Math.random() * 6.283, o: Math.random() < 0.14 }));
+  const dots = Array.from({ length: 4200 }, () => ({ x: Math.random(), y: 0.3 + Math.random() * 1.0, s: 0.35 + Math.random() * 0.6, v: 0.35 + Math.random() * 0.9, p: Math.random() * 6.283, o: Math.random() < 0.14 })); // finer and wilder (Marcus, 29 Nov)
   const t0 = performance.now();
   const frame = (now) => {
     const t = now - t0, squad = document.querySelector('.tgSquad');
@@ -583,14 +595,14 @@ const auraField = (ms = 6500) => {
     const box = canvas.getBoundingClientRect();
     if (Math.round(box.width) !== w || Math.round(box.height) !== h) { w = Math.round(box.width); h = Math.round(box.height); canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
-    const energy = 1.6 * Math.exp(-t / 2200) + 0.35, fade = Math.min(1, t / 350) * Math.min(1, (ms - t) / 1800);
+    const energy = 2.2 * Math.exp(-t / 3000) + 0.45, fade = Math.min(1, t / 350) * Math.min(1, (ms - t) / 1800);
     g.clearRect(0, 0, w, h);
     for (const colour of [ink, clay]) {
       g.fillStyle = colour;
       for (const d of dots) {
         if (d.o !== (colour === clay)) continue;
-        if (colour === ink) { d.y -= d.v * energy * dt; d.x += Math.sin(d.y * 9 + d.p + t / 700) * 0.06 * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
-        else { d.y -= d.v * energy * 1.2 * dt; d.x += Math.sin(d.y * 7 + d.p + t / 600) * 0.07 * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
+        if (colour === ink) { d.y -= d.v * energy * dt; d.x += (Math.sin(d.y * 9 + d.p + t / 500) * 0.09 + Math.sin(d.y * 23 + d.p * 2 + t / 230) * 0.04) * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
+        else { d.y -= d.v * energy * 1.2 * dt; d.x += (Math.sin(d.y * 7 + d.p + t / 450) * 0.1 + Math.sin(d.y * 19 + d.p * 3 + t / 210) * 0.05) * energy * dt; if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); } }
         const edge = Math.min(1, d.x * 8, (1 - d.x) * 8, d.y * 6, (1 - d.y) * 6);
         if (edge <= 0) continue;
         g.globalAlpha = fade * edge * (colour === clay ? 0.75 : 0.45);
@@ -605,7 +617,8 @@ const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
   () => { aura.name = ''; auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); auraField(); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
-  () => auraBuild('recovery'),
+  // After the drop: everyone breaks into dust and streams back in wearing their recovery (Marcus, 29 Nov).
+  () => body3d?.reform(1100, 250, 1800, () => auraShow({ show: 'recovery', picks: 'has', pick: true })),
   () => auraBuild('strength'),
   () => auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' })
 ];
@@ -665,17 +678,22 @@ const pinchOf = (points, was) => {
 // while a hand pinches, and for the first seconds two pictures of the moves: one hand pinched sliding sideways turns,
 // two hands pinched pulling apart zooms.
 const PINCH = (x) => `<g transform="translate(${x} 0)"><path d="M10 34c-3-4-4-9-2-13l5-9c1-2 4-2 5 0l2 5 2-9c1-2 4-2 5 0l1 8 2-4c1-2 4-1 4 1l-1 12c0 5-3 9-8 10h-6c-3 0-6-1-9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3.2" fill="var(--clay)"/></g>`;
-const HAND_GUIDE_KEY = 'exodia.handGuide';
+const HAND_GUIDE_KEY = 'exodia.handGuide2';
+// Three small pictures, each with its words (Marcus, 29 Nov): a pinched hand sliding (turn), two pinched hands apart
+// (zoom), an open hand (stop). Once ever, in the bottom corner, gone by itself after 9 s (× too).
+const HAND_FIST = (x) => `<g transform="translate(${x} 0)"><path d="M9 30c-2-3-2-7 0-10l3-5c1-2 3-2 4 0v-3c0-2 3-2 4 0v2c1-2 4-2 4 0v2c1-1 4-1 4 1v8c0 5-3 9-8 9h-5c-2 0-4-1-6-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15c2 0 5 1 6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="17" r="2.6" fill="var(--clay)"/></g>`;
+const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-5-6-6-9-1-2 1-4 3-3l3 3V7c0-2 3-2 3 0v9-12c0-2 3-2 3 0v12-10c0-2 3-2 3 0v11-8c0-2 3-2 3 0v13c0 6-4 10-9 10h-1c-2 0-4-1-5-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>`;
 const handsPanel = (on) => {
   document.querySelector('.handView')?.remove(); document.querySelector('.handGuide')?.remove();
   if (!on) return;
   let seen = false; try { seen = localStorage.getItem(HAND_GUIDE_KEY) === '1'; } catch {}
-  // Shown once, ever (Marcus, 29 Nov), beside the hand view in the bottom corner where no one stands, with a ×.
   document.body.insertAdjacentHTML('beforeend', `<canvas class="handView" width="160" height="120" aria-hidden="true"></canvas>${seen ? '' : `<div class="handGuide" role="note">
-    <p><svg viewBox="0 0 64 44" aria-hidden="true">${PINCH(12)}<path d="M4 38h56M4 38l4-3M4 38l4 3M60 38l-4-3M60 38l-4 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand and move it sideways</span></p>
-    <p><svg viewBox="0 0 64 44" aria-hidden="true">${PINCH(-6)}${PINCH(26)}</svg><span><b>Zoom</b> Pinch both hands, pull apart or together</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(0)}${HAND_FIST(32)}</svg><span><b>Zoom</b> Pinch both hands, pull apart or together</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
     <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`}`);
   try { localStorage.setItem(HAND_GUIDE_KEY, '1'); } catch {}
+  setTimeout(() => { const guide = document.querySelector('.handGuide'); if (guide) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
 };
 const handsDraw = (lists, pinched) => {
   const view = document.querySelector('.handView'); if (!view) return;
@@ -990,6 +1008,7 @@ const renderTogether = () => {
   view.squadMe = people.findIndex((entry) => entry.me);
   const extra = (entry) => ({ ...(entry.me ? {} : { link: `#/friend/${entry.handle}` }), ...(scene ? { ...(scene.picks === 'has' ? { pickHas: true } : {}), picks: scene.picks === 'all' ? MUSCLES.map(([key]) => key) : scene.picks === 'day' ? picksOf(entry) : Array.isArray(scene.picks) ? scene.picks : [] } : picking ? { picks: picksOf(entry), zoom: entry.me && people.length > 1 ? 1.6 : 1 } : focusView ? { picks: picksOf(entry) } : {}) });
   const squad3d = body3dOn() ? body3dSlot('squad', people.map((entry) => (entry.me ? body3dPerson('me', entry.name, state.body?.cm, colourOf(entry), labelOf, extra(entry)) : asPerson(entry.person, () => body3dPerson(entry.name, entry.name, entry.person.body?.cm, colourOf(entry), labelOf, extra(entry))))), '', scene ? (scene.pick ? { pick: true, spin: true } : null) : picking ? { pick: true, face: picked === 'Pull' ? Math.PI : 0 } : focusView ? { pick: true, spin: true } : null) : null;
+  if (auraBodiesOnly) return ''; // an Aura scene change only needs the figures, not the rest of the page (it stalled the switch)
   // One row under the figures, evenly spaced: what they show. Aura plays while it's picked; its sound button sits in the
   // corner of the figures, so the row never changes.
   const showing = aura ? (aura.hands ? 'exodia' : 'aura') : show;
