@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Exodia 2.0 pill without chevron; box shows Exodia 1.0 greyed with a Legacy tag, not selectable (v638)
 - ✓ Undo after logging: one clay Undo in the newest touched day's head row, undoes the whole note, 60 s; day kind hidden meanwhile; core flow updated (v637)
 - ✓ Aura letter dust behind the figures (z 1 vs squad z 2), inside the full screen stage when open (v636)
 - ✓ Hey Exodia: interim words in the box, wake wave by the pill driven by mic level (not on iOS), wider wake word, error line; mic wave follows loudness; micStream kept 2 min; tilt permission cached per visit (v635). Check on a real iPhone.

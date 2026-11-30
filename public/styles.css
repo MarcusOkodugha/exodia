@@ -2644,3 +2644,8 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 /* Undo in the day's top bar (30 Nov): a clean clay word between the day and its pencil, the pencil's height. */
 .dayUndo { flex: none; height: 32px; margin-left: 12px; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--clayText); animation: fadeIn 0.25s ease-out; }
 .headRow:has(> .dayUndo) .dayKind { display: none; } /* for the minute Undo shows: no cut-off day name beside it */
+
+/* Exodia 1.0, retired: greyed, can't be picked (30 Nov). */
+.modelOld { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--text2); opacity: 0.55; cursor: default; user-select: none; }
+.modelOld .modelVersion { margin-left: -4px; }
+.modelLegacy { padding: 1px 7px; border-radius: 999px; background: var(--field); font-size: 11.5px; font-weight: 600; }
