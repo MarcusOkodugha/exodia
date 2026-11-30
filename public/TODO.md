@@ -55,6 +55,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Level-up pill (to Trends, plays once) + local notification once per muscle/level; calf raise scores merged (max of both tables' name lists); news pill: white chevrons, ×, 10 s then seen (v644). Friend's purple calves after removing the set: not reproduced (removal clears list and figure in tests); needs his log.
 - ✓ Name search in the sheet rests at scrollTop 0 (was the bottom, first result hidden) (v643)
 - ✓ usualStart skips sets under 40% of the top; fallback is the first working set; quick add marks only sets under 90% of the top as warm-ups (v642). Marcus's own Hammer Curl data not seen: confirm on the phone.
 - ✓ See how you grew: clock tool in the figure's column (Trends, Home) and in full screen, where the strip docks at the bottom (v641)

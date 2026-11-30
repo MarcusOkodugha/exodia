@@ -2671,3 +2671,7 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .grow.overFull > * { max-width: 560px; margin-left: auto; margin-right: auto; }
 html.growFull .b3dTools.openTools { bottom: calc(env(safe-area-inset-bottom) + 206px); }
 html.growFull .body3dName { opacity: 0; }
+
+/* Pills above the box: white arrows (they looked grey on the clay), and the What's new pill's × (30 Nov). */
+.anatomyGo .exChev, .newsCard .exChev { color: inherit; opacity: 1; }
+.anatomyGo .pillX { order: 9; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -4px -10px -4px 8px; border-radius: 50%; font-size: 18px; line-height: 1; font-weight: 500; background: rgb(255 255 255 / 0.18); }

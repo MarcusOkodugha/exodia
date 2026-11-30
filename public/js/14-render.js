@@ -67,6 +67,7 @@ const showAnatomyOnce = () => {
 // page). Its arrow points where it takes you: right to Trends, left to You, up or down on Trends to Every session.
 const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
 const keep = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch {} };
+const NEWS_MS = 10000;
 const pillNow = () => {
   if (showSheet() || view.menu || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
   if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
@@ -74,9 +75,16 @@ const pillNow = () => {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
     else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
   }
-  // The big things (Settings → What's new): once per new highlight, on Home, gone after What's new has been opened.
+  // A muscle went up a level and you haven't seen it grow (Marcus, 30 Nov: a friend never went to Trends and missed it):
+  // the pill says which and takes you to Trends, where it plays once.
+  const up = view.route !== 'trends' ? levelUps()[0] : null;
+  if (up) { const level = muscleLevels()?.[up.key] || 0; return { key: `up-${up.key}`, label: `${MUSCLES.find(([one]) => one === up.key)?.[1]}: ${tierOf(level)?.[1] || 'up a level'}`, action: 'levelup-go', dir: 'right' }; }
+  // The big things (Settings → What's new): once per new highlight, on Home, for 10 seconds, with an × (Marcus, 30 Nov:
+  // it never went away); shown, closed or opened, it's done for good.
   const fresh = HIGHLIGHTS.filter(([id]) => !kept('exodia.highlightsSeen').split(',').includes(id));
-  if (view.route === 'you' && fresh.length) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+  const newsDone = () => keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+  if (fresh.length && !view.newsOpen && view.pillKey === 'news' && Date.now() - view.pillAt > NEWS_MS) newsDone();
+  else if (view.route === 'you' && fresh.length) newsDone();
   else if (fresh.length && view.route === 'home' && state.sessions.length) return { key: 'news', label: `New: ${fresh[0][1].toLowerCase()}`, action: 'news-open', dir: view.newsOpen ? 'up' : 'down', fresh };
   const visits = Number(kept('exodia.visitsPill')) || 0;
   if (visits && view.route !== 'together') return { key: 'visits', label: `See your ${visits} gym ${visits === 1 ? 'visit' : 'visits'}`, action: 'visits-go', dir: view.route === 'trends' ? 'down' : 'right' };
@@ -85,10 +93,10 @@ const pillNow = () => {
 const anatomyPill = () => {
   const pill = pillNow();
   if (!pill) return '';
-  if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); }
+  if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); if (pill.key === 'news') setTimeout(() => { if (view.pillKey === 'news' && !view.newsOpen) render(); }, NEWS_MS + 50); }
   // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
   if (pill.key === 'news' && view.newsOpen) return `<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
-  return `<button class="backHome anatomyGo" data-action="${pill.action}" data-pill="${pill.key}" style="--since:-${Date.now() - view.pillAt}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : pill.dir === 'up' ? ' up' : ''}"`)}</button>`;
+  return `<button class="backHome anatomyGo" data-action="${pill.action}" data-pill="${pill.key}" style="--since:-${Date.now() - view.pillAt}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.key === 'news' ? '<span class="pillX" data-action="news-close" role="button" aria-label="Close">×</span>' : ''}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : pill.dir === 'up' ? ' up' : ''}"`)}</button>`;
 };
 // The gym visits pill on Trends: gone once Every session is on screen (and done for good), else its arrow says which
 // way to scroll. Checked as the page scrolls, without drawing the page again.
@@ -203,6 +211,7 @@ const render = () => {
   placeWhen();
   placeBody3d();
   placeGrow();
+  levelUpNotify();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
   if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
   visitsPillCheck();

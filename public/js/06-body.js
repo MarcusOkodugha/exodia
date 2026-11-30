@@ -51,10 +51,10 @@ const muscleLevels = () => remember(`muscleLevels|${state.body?.kg}|${state.body
 const muscleLevelsFresh = () => {
   const body = state.body;
   if (!body?.kg || !body?.sex) return null;
-  const scores = Object.fromEntries([...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS.filter((lift) => Object.values(MUSCLE_LIFTS).some((lifts) => lift.key in lifts))].map((lift) => {
-    const result = liftStrength(lift, body);
-    return [lift.key, result.everScore || 0];
-  }));
+  // A table can come from two lists (Calf Raise is in both, with different names): the better score counts, so
+  // "Machine Calf Raise" isn't wiped out by a list that only knows "Calf Raise" (30 Nov).
+  const scores = {};
+  for (const lift of [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS.filter((lift) => Object.values(MUSCLE_LIFTS).some((lifts) => lift.key in lifts))]) scores[lift.key] = Math.max(scores[lift.key] || 0, liftStrength(lift, body).everScore || 0);
   // A muscle's main lift (the biggest share: deadlift for the lower back) proves its level, and a weaker lift that
   // also trains it never pulls it below that (Marcus, 15 Nov: rows must not take a 300 kg deadlift's lower back
   // from Elite). Other lifts can still lift it higher through the weighted mix.
@@ -215,6 +215,21 @@ const levelUps = () => {
     queueMicrotask(save);
   }
   return MUSCLES.filter(([key]) => now[key] > seen[key]).map(([key]) => ({ key, from: seen[key] }));
+};
+// A level-up also comes as a notification on the phone (Marcus, 30 Nov), once per muscle and level; tapping it opens
+// Trends, where it plays. Only where notifications are already allowed: Exodia never asks just for this.
+const levelUpNotify = () => {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
+  const ups = levelUps();
+  if (!ups.length) return;
+  let told = [];
+  try { told = JSON.parse(localStorage.getItem('exodia.levelTold') || '[]'); } catch {}
+  const levels = muscleLevels() || {};
+  const fresh = ups.map((up) => ({ ...up, tier: tierOf(levels[up.key] || 0)?.[1] })).filter((up) => up.tier && !told.includes(`${up.key}:${up.tier}`));
+  if (!fresh.length) return;
+  try { localStorage.setItem('exodia.levelTold', JSON.stringify([...told, ...fresh.map((up) => `${up.key}:${up.tier}`)].slice(-60))); } catch {}
+  const names = fresh.map((up) => `${MUSCLES.find(([one]) => one === up.key)?.[1]} ${up.tier}`);
+  navigator.serviceWorker.getRegistration().then((registration) => registration?.showNotification(`Level up: ${names.join(', ')}`, { body: 'Tap to see it grow on your anatomy', tag: `exodia-levelup-${fresh.map((up) => up.key).join('-')}`, icon: '/icon-192.png', badge: '/favicon-64.png', data: { url: '/#/trends' } })).catch(() => {});
 };
 const levelUpNotice = () => {
   const key = levelUpPlaying?.key;

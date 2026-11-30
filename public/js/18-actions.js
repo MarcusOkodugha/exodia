@@ -600,6 +600,17 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (action === 'news-close') {
+    keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+    view.newsOpen = false;
+    render();
+    return;
+  }
+  if (action === 'levelup-go') {
+    view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
+    location.hash = '#/trends';
+    return;
+  }
   if (action === 'anatomy-go') {
     view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
     location.hash = '#/trends';
