@@ -679,10 +679,11 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const dusts = new WeakMap(), dustAll = [];
   // Hand mode builds every body's dust and its shader ahead (Marcus, 29 Nov: closing the hands lagged a moment the first
   // time, while the dust was made), and again for anyone new, in a quiet moment.
+  let dustCompiled = false;
   let dustWanted = true; /* always: Aura's first person forms from dust too, and must not wait for it (Marcus, 29 Nov) */
   const warmDust = () => { if (dead || !dustWanted) return; let made = false;
     for (const p of people) { const g = geoFor(p.shape, p.fem); if (g && !dusts.has(g.muscleGeo)) { dustFor(g.muscleGeo, g.ctxGeo); made = true; } }
-    if (made && renderer) { const was = dustAll.map((d) => d.visible); dustAll.forEach((d) => (d.visible = true)); renderer.compile(scene, cam); dustAll.forEach((d, i) => (d.visible = was[i])); } };
+    if ((made || !dustCompiled) && renderer && dustAll.length) { dustCompiled = true; const was = dustAll.map((d) => d.visible); dustAll.forEach((d) => (d.visible = true)); renderer.compile(scene, cam); dustAll.forEach((d, i) => (d.visible = was[i])); } };
   const warmSoon = () => { if (dustWanted) (window.requestIdleCallback || setTimeout)(warmDust); };
   // Where a person's stream comes from (Marcus, 29 Nov): someone on the left from the left edge, on the right from the
   // right, in the middle from above; a little different each time.
@@ -753,7 +754,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // Small timed animations (a muscle building up), stepped in tick() with everything else.
   const NO_GROW = new Array(16).fill(0), anims = [], sm = (u) => u * u * (3 - 2 * u);
   let dustGo = 0; // the latest scatter or gather; an older one stops moving the bodies
-  const run = (ms, step, done) => { anims.push({ t0: null, ms: reduced.matches ? 1 : ms, step, done }); kick(); };
+  // steady: the animation counts only frames it gets, each at most 34 ms, so a busy moment (Aura starting, the page
+  // redrawing) slows it down instead of skipping it: a person forming from dust always plays all the way (Marcus, 30 Nov).
+  const run = (ms, step, done, steady = false) => { anims.push({ t0: null, ms: reduced.matches ? 1 : ms, step, done, steady, el: 0, last: null }); kick(); };
 
   // Where each person stands in the host: one row, feet on one line, the tallest as big as the host allows. A tall host
   // (everyone full screen on a phone, Marcus 29 Nov) takes two rows when that makes them bigger; a gap under the
@@ -903,7 +906,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (Math.abs(pickTo - pickOn) > 0.002) { pickOn += (pickTo - pickOn) * Math.min(1, 0.2 * dt); anim = true; } else pickOn = pickTo;
     if (face !== null && !drag) { const d = Math.atan2(Math.sin(face - angle), Math.cos(face - angle)); if (Math.abs(d) > 0.002) { angle += d * Math.min(1, 0.15 * dt); speed = 0; anim = true; } }
     if (people.some((p) => p.appear !== undefined && p.appear > 0 && p.appear < 1)) layout();
-    if (anims.length) { anim = true; for (const a of anims.slice()) { if (a.t0 === null) a.t0 = now; const u = Math.min(1, (now - a.t0) / a.ms); a.step(u); if (u >= 1) { anims.splice(anims.indexOf(a), 1); if (a.done) a.done(); } } }
+    if (anims.length) { anim = true; for (const a of anims.slice()) { if (a.t0 === null) a.t0 = now; if (a.steady) { a.el += a.last === null ? 0 : Math.min(34, now - a.last); a.last = now; } const u = Math.min(1, (a.steady ? a.el : now - a.t0) / a.ms); a.step(u); if (u >= 1) { anims.splice(anims.indexOf(a), 1); if (a.done) a.done(); } } }
     const sy = selGroup === sel.x ? 1 : 0;
     if (Math.abs(sy - sel.y) > 0.002 || sel.w > 0.002) { sel.y += (sy - sel.y) * Math.min(1, 0.2 * dt); sel.w += (0 - sel.w) * Math.min(1, 0.2 * dt); anim = true; } else { sel.y = sy; sel.w = 0; }
     if (inOver && open < 0 && !anim && ts.every((t) => !t)) { settle(); moving = false; }
@@ -1175,7 +1178,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       const mid = (people.length - 1) / 2;
       for (const [i, p] of people.entries()) { p.appear = 0; p.dust = dust; p.formedAt = 0; aimStream(p, i); if (dust) { const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); else want(p.shape, p.fem).then(() => { const ready = geoFor(p.shape, p.fem); if (ready && !dead) dustFor(ready.muscleGeo, ready.ctxGeo); }); } } layout(); // the clouds are made now, at the tap, not mid-entrance
       order.forEach((i, k) => { const p = people[i]; p.enterFrom = dust ? 0 : given ? (i < mid ? -1 : i > mid ? 1 : k % 2 ? 1 : -1) : k % 2 ? 1 : -1; // from their own side (dust forms in place)
-        const go = () => run(ms, (u) => { p.appear = dust ? u : 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; p.formedAt = performance.now(); });
+        // From dust: only once this person's own body shape and its dust are ready (a stand-in shape's dust swapped
+        // for the real one mid-way and flickered), and steady, so it always plays from the first grain to the last.
+        const start = () => run(ms, (u) => { p.appear = dust ? u : 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; p.formedAt = performance.now(); }, dust);
+        const go = () => { if (!dust || dead) return start(); const g = geoFor(p.shape, p.fem); if (g) { dustFor(g.muscleGeo, g.ctxGeo); warmDust(); return start(); } want(p.shape, p.fem).then(() => { if (dead) return; const ready = geoFor(p.shape, p.fem); if (ready) { dustFor(ready.muscleGeo, ready.ctxGeo); warmDust(); } start(); }); };
         const wait = k * stagger + delay + (k ? 0 : firstLead); if (wait > 0) run(wait, () => {}, go); else go(); });
       dirty = true; kick(); },
     // Everyone glows: one bright light runs up every muscle of every body at the same moment (Aura's drop).
