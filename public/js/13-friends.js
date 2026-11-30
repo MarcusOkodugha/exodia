@@ -934,7 +934,7 @@ const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 // Tilt (phones only) and hand: small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
 const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button>`;
 // The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
-const openTools = () => `<div class="b3dTools openTools">${steerTools()}</div>`;
+const openTools = () => `<div class="b3dTools openTools">${growTool()}${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {

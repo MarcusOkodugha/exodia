@@ -26,6 +26,7 @@
 
   /* Page */
   --bg: #FAF9F5;
+  --bgRgb: 250 249 245; /* the same page colour as numbers, for a fade to it */
   --card: #FFFFFF;
   --line: #E6E3D8;
   --sep: #ECE9E0;

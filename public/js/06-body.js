@@ -387,7 +387,7 @@ const body3dSlot = (kind, people, flat, mode = null) => {
   const tall = kind === 'squad' ? (desktopQuery.matches ? (people.length <= 4 ? 420 : 360) : people.length <= 2 ? 300 : people.length <= 4 ? 260 : 210) : 0;
   // Still loading: the slot stays empty at its full size (no flat figure that then swaps), and the body fades in.
   if (body3dState !== 'ready') body3dWaited = true;
-  return `<div class="body3dSlot ${kind}" data-body3d="${kind}"${tall ? ` style="height:${tall}px"` : ''}>${kind === 'one' ? `<button class="iconBtn body3dExpand" data-action="body3d-expand" data-index="0" aria-label="Full screen">${ICONS.expand}</button><div class="b3dTools">${steerTools()}</div>` : ''}</div>`;
+  return `<div class="body3dSlot ${kind}" data-body3d="${kind}"${tall ? ` style="height:${tall}px"` : ''}>${kind === 'one' ? `<button class="iconBtn body3dExpand" data-action="body3d-expand" data-index="0" aria-label="Full screen">${ICONS.expand}</button><div class="b3dTools">${growTool()}${steerTools()}</div>` : ''}</div>`;
 };
 const placeBody3d = () => {
   const want = body3dWant;
@@ -534,6 +534,10 @@ const growNowHtml = (date) => {
   return `<p class="growNow"><span class="growDate">${now.date}</span><span class="growLevel num"><b data-tier="${now.tier[2]}">${now.tier[1]}</b> <span class="growNum">${now.number}</span></span></p>
     <p class="growLifts num"><span class="growCount">${now.count}</span><span class="growSbd">${now.lifts}</span></p>`;
 };
+// The clock in the figure's own buttons (Marcus, 30 Nov: "closer to the anatomy, and in it"): on Trends and Home it opens
+// the days under the figure, and in full screen it opens them along the bottom, over the big figure.
+const GROW_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg>';
+const growTool = () => (['trends', 'home'].includes(view.route) && view.muscleMode === 'strength' && state.body?.kg && state.body?.sex && growDays().length > 1 ? `<button class="iconBtn b3dTool${growOn() ? ' on' : ''}" data-action="grow-open" aria-pressed="${growOn()}" aria-label="${growOn() ? 'Back to today' : 'See how you grew'}">${GROW_ICON}</button>` : '');
 const growPanel = () => {
   if (growDays().length < 2) return '';
   const open = growOn();
@@ -556,7 +560,7 @@ const growPanel = () => {
       return `<button class="calDay shade${shade}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}"></button>`;
     }).join('')}`;
   }).join('');
-  return `${button}<div class="grow${view.growEnter ? ' enter' : ''}">
+  return `${button}<div class="grow${view.growEnter ? ' enter' : ''}${view.body3dOpen ? ' overFull' : ''}">
     <div class="growStats">${growNowHtml(date)}</div>
     <div class="growStrip"><div class="growScroll"><div class="calGrid growGrid" role="group" aria-label="Training days, first on the left; scroll to see your anatomy on each day">${columns}<i class="growPick" aria-hidden="true"></i></div></div><i class="growHead" aria-hidden="true"></i></div>
   </div>`;
@@ -647,6 +651,7 @@ window.addEventListener('pointerup', () => {
 });
 // After each redraw: the strip opens on the picked day under the line, and scrolling or dragging it picks the day.
 const placeGrow = () => {
+  document.documentElement.classList.toggle('growFull', Boolean(document.querySelector('.grow.overFull')));
   const scroll = document.querySelector('.growScroll');
   if (!scroll || scroll === growBound) return;
   growBound = scroll;

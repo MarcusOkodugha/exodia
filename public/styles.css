@@ -2664,3 +2664,10 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 }
 /* Friends take the room a tall screen has (30 Nov): from 4.5 rows on a MacBook window up to every friend. */
 @media (min-width: 1024px) { .side .fxScroll { max-height: max(88px, calc(100vh - 700px)); } }
+
+/* See how you grew in full screen (30 Nov): the date, level and days along the bottom over the big figure, no box, a
+   soft fade from the page colour; the buttons and the name step up out of its way. */
+.grow.overFull { position: fixed; z-index: 83; left: 0; right: 0; bottom: 0; margin: 0; padding: 28px max(16px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(rgb(var(--bgRgb) / 0), var(--bg) 34%); }
+.grow.overFull > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+html.growFull .b3dTools.openTools { bottom: calc(env(safe-area-inset-bottom) + 206px); }
+html.growFull .body3dName { opacity: 0; }
