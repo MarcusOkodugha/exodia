@@ -351,15 +351,21 @@ const renderFriends = () => {
 // A message that didn't go through, the same everywhere it shows (a friend's page, Admin's dashboard): when, what was
 // sent and heard, what Exodia answered, and for Marcus a Fix it that hands it to Exodia builder (Marcus, 28 Nov).
 const failWhen = (at) => `${dayLabel(isoDate(new Date(at)))} · ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-const failRow = (entry, who) => {
+const failRow = (entry, who, handle = '') => {
   const fixed = (state.claudeRuns || []).some((run) => run.fixFor === `${who}|${entry.at}`);
   const fixedLine = entry.fixed ? `<p class="fxFailFix muted">Fixed ${esc(failWhen(entry.fixed.at))} · ${entry.fixed.seen ? `${esc(who || 'They')} saw it ${esc(failWhen(entry.fixed.seen))}` : 'not seen yet'}</p>` : '';
-  return `<div class="fxFail${entry.fixed ? ' fixed' : ''}"><p class="fxFailWhen num">${esc(failWhen(entry.at))}${who ? ` · ${esc(who)}` : ''}${entry.by ? ` · ${esc(engineName(entry.by))}` : ''}</p><p class="fxFailSaid">${esc(entry.said || 'Voice note')}${entry.said === 'Voice note' || !entry.said ? `<span class="fxFailHeard">${entry.heard ? `Heard: ${esc(entry.heard)}` : 'Heard: nothing, the recording had no words'}</span>` : ''}</p><p class="fxFailDid">${esc(entry.did)}</p>${fixedLine}${!entry.fixed && view.isAdmin && entry.said && entry.said !== 'Voice note' ? (fixed ? '<p class="fxFailFix muted">Sent to Exodia builder</p>' : `<button class="textBtn fxFailFix" data-action="fix-for" data-who="${esc(who)}" data-said="${esc(entry.said)}" data-did="${esc(entry.did)}" data-at="${entry.at}">Fix it</button>`) : ''}</div>`;
+  const said = entry.said && entry.said !== 'Voice note';
+  // On a friend's page (Marcus, 30 Nov): Yes, build it (with what you add in the box), or No, seen. Either way it
+  // leaves the list for good, so a thing you've handled never sits there as an error.
+  const acts = handle && view.isAdmin && !entry.fixed
+    ? `${said ? `<input class="fxFailNote" id="failNote-${entry.at}" data-at="${entry.at}" value="${esc(view.failNotes?.[entry.at] || '')}" placeholder="Add context for the build (optional)" autocomplete="off" enterkeyhint="send">` : ''}<div class="fxFailActs">${said ? `<button class="fxBtn clay" data-action="fail-build" data-handle="${handle}" data-who="${esc(who)}" data-said="${esc(entry.said)}" data-did="${esc(entry.did)}" data-at="${entry.at}">Yes, build it</button>` : ''}<button class="fxBtn" data-action="fail-seen" data-handle="${handle}" data-at="${entry.at}">${said ? 'No, seen' : 'Seen'}</button></div>`
+    : !entry.fixed && view.isAdmin && said ? (fixed ? '<p class="fxFailFix muted">Sent to Exodia builder</p>' : `<button class="textBtn fxFailFix" data-action="fix-for" data-who="${esc(who)}" data-said="${esc(entry.said)}" data-did="${esc(entry.did)}" data-at="${entry.at}">Fix it</button>`) : '';
+  return `<div class="fxFail${entry.fixed ? ' fixed' : ''}"><p class="fxFailWhen num">${esc(failWhen(entry.at))}${who ? ` · ${esc(who)}` : ''}${entry.by ? ` · ${esc(engineName(entry.by))}` : ''}</p><p class="fxFailSaid">${esc(entry.said || 'Voice note')}${!said ? `<span class="fxFailHeard">${entry.heard ? `Heard: ${esc(entry.heard)}` : 'Heard: nothing, the recording had no words'}</span>` : ''}</p><p class="fxFailDid">${esc(entry.did)}</p>${fixedLine}${acts}</div>`;
 };
 const friendFailed = (friend) => {
   const failed = view.isAdmin ? friend.admin?.failed || [] : [];
   if (!failed.length) return '';
-  return `<p class="section" id="fails">Didn’t go through</p><div class="fxFails">${failed.map((entry) => failRow(entry, friend.name)).join('')}</div>`;
+  return `<p class="section" id="fails">Didn’t go through</p><div class="fxFails">${failed.map((entry) => failRow(entry, friend.name, friend.handle)).join('')}</div>`;
 };
 const renderFriend = () => {
   const friend = friendByHandle(view.friendHandle);

@@ -111,7 +111,7 @@ const buildBanner = () => {
   const seen = bannerSeen === run.at;
   bannerSeen = run.at;
   // The whole request, as you sent it, with its orange /admin; a long one scrolls inside the banner.
-  return `<div class="buildBanner${seen ? ' still' : ''}" role="status"><span class="buildDot"></span><div class="toastWords"><p class="toastTitle">Exodia is on it</p><p class="toastText buildSaid"><span class="slashCmd">/admin</span> ${saidHtml(run.said)}</p><p class="bannerThink"><span class="ghostText thinkLine">${thinkText()}</span></p></div><button class="bannerClose" data-action="hide-banner" data-at="${run.at}" aria-label="Hide. Admin keeps showing how it goes">×</button></div>`;
+  return `<div class="buildBanner${seen ? ' still' : ''}" role="status"><span class="buildDot"></span><div class="toastWords"><p class="toastTitle">Exodia is on it</p><p class="toastText buildSaid">${run.label ? esc(run.label) : `<span class="slashCmd">/admin</span> ${saidHtml(run.said)}`}</p><p class="bannerThink"><span class="ghostText thinkLine">${thinkText()}</span></p></div><button class="bannerClose" data-action="hide-banner" data-at="${run.at}" aria-label="Hide. Admin keeps showing how it goes">×</button></div>`;
 };
 let buildWatch = 0;
 const watchBuilds = () => {

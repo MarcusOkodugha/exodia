@@ -2729,3 +2729,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .favFx::after { animation: none; opacity: 0; }
 .fav.shine .favFx::after { opacity: 1; animation: favOnce 1.2s ease-in-out var(--shineSince, 0ms) both; } /* a redraw never plays it twice */
 @keyframes favOnce { 0% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+/* A friend's message that didn't go through (Marcus only): a box for context, then Yes, build it or No, seen. */
+.fxFailNote { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--field); color: var(--text); font: inherit; font-size: 15px; line-height: 20px; }
+.fxFailNote:focus { outline: 2px solid rgb(var(--clayRgb) / 0.4); outline-offset: 0; }
+.fxFailActs { display: flex; gap: 8px; margin-top: 8px; }

@@ -200,6 +200,7 @@ const render = () => {
   const searchFocused = focused && focused.id === 'search';
   const friendSearchFocused = focused && focused.id === 'friendSearch';
   const inviteFocused = focused && focused.id === 'planInviteNote';
+  const failNoteFocused = focused?.id?.startsWith('failNote-') ? [focused.id, focused.selectionStart, focused.selectionEnd] : null; /* context for a fix, typed while friends refresh */
   // A set's kg / reps / @ box has no id, so it is found again by what it edits, and keeps its caret.
   const setFocus = focused && focused.dataset?.field && focused.matches('input') ? { ...focused.dataset, caret: [focused.selectionStart, focused.selectionEnd] } : null;
   const oldBody = document.querySelector('.sheetBody');
@@ -262,6 +263,7 @@ const render = () => {
     }
   }
   // The invite note survives redraws while you type it (a friend's sync can redraw the page mid-word).
+  if (failNoteFocused) { const box = document.getElementById(failNoteFocused[0]); if (box) { box.focus({ preventScroll: true }); box.setSelectionRange(failNoteFocused[1], failNoteFocused[2]); } }
   if (inviteFocused) {
     const box = document.getElementById('planInviteNote');
     box?.focus();

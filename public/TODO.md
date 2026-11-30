@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Friend errors: fxFailNote + Yes, build it (fixFor with "Marcus adds") / No, seen; POST friends fail-seen → events kind handled (detail = at), server drops handled from admin.failed and errors; run.label for the build banner (v655)
 - ✓ Calm: html.calm + exodiacalm event when hidden/unfocused/60 s no input (not during Aura, hands, mic); body3d idleSpeed 0 → loop stops; CSS animations paused. Measured whole-Chrome CPU 16.7% → 2.0% (swiftshader). Avatars: --avatar1…8 Exodia tones by name hash, lighter self-cloud + faint neighbour, used-colour spreading, grain 0.8; favFx shine only once on together-person add (v654)
 - ✓ Avatars: hue = murmur-mixed name hash over 360° (AURORA palette was 5/8 warm-purple: R, H, A, O all purple/mauve), clouds ±16–40°, --avatarSat/--avatarLight in theme.css; avatarLook pushes colliding hues a golden angle on (by hash order); togetherIcon bubble uses the friend's aurora instead of the fixed brown gradient (v653)
 - ✓ MUSCLE_RULES: abs rule before overhead/press, so "Decline Sit Up" (matched /decline/) is abs not chest; checked all 117 logged names, only that one changes. Copied lifts: exercise.from + set.copied (no edited, so kg carries down), fromFriend/fromRow/copiedSet, cleared per set on typing; Copy pill → copyCard with per-lift + (view.copyOpen, stays over editDay), scrolls to the copied lift (v652)

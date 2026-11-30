@@ -1475,6 +1475,10 @@ const friendView = async (env, profile, share, isAdmin, today) => {
       try { by = String(JSON.parse(sent?.result || '{}').engine || ''); } catch { /* none */ }
       failed.push({ at: row.at, said: String(sent?.said || '').slice(0, 300), heard: '', did: String(row.detail || '').slice(0, 300), by });
     }
+    // Handled by Marcus (built it or seen it): gone from the list.
+    const { results: handledRows } = await env.DB.prepare("SELECT detail FROM events WHERE profile = ? AND kind = 'handled' AND at > ?").bind(profile, Date.now() - 8 * 86400000).all();
+    const handled = new Set(handledRows.map((row) => String(row.detail)));
+    for (let index = failed.length - 1; index >= 0; index -= 1) if (handled.has(String(failed[index].at))) failed.splice(index, 1);
     failed.sort((one, two) => two.at - one.at);
     // Fixed: a done card went to them after it failed. It stays in the list (marked fixed, and seen once their phone
     // showed it) but no longer counts as an error; everything drops off after 7 days.
@@ -1670,6 +1674,12 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
     const settings = body.settings && typeof body.settings === 'object' ? body.settings : {};
     const keys = SHARE_KEYS.filter((name) => typeof settings[name] === 'boolean');
     if (keys.length) await env.DB.prepare(`UPDATE sharing SET ${keys.map((name) => `${name} = ?`).join(', ')}, updated = ? WHERE profile = ?`).bind(...keys.map((name) => (settings[name] ? 1 : 0)), now, key).run();
+  } else if (action === 'fail-seen' && isAdmin && Number.isFinite(body.at)) {
+    // Marcus only: a message of theirs that didn't go through is handled (built, or just seen): it leaves the list and
+    // stops counting as an error, on every device (Marcus, 30 Nov: Romi's 45° sit-up stayed after it was fixed).
+    const target = await other(body.handle);
+    if (!target) return json({ error: 'Not found' }, 404);
+    await env.DB.prepare('INSERT INTO events (at, profile, kind, detail) VALUES (?, ?, ?, ?)').bind(now, target.profile, 'handled', String(Math.round(body.at))).run();
   } else if (action === 'hide' && isAdmin) {
     // Marcus only: off People on Exodia and search. Their log and friends stay.
     const target = await other(body.handle);

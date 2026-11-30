@@ -102,6 +102,13 @@ function pickMuscle(key) {
   if (view.squadFull) { view.pickAt = Date.now(); render(); } // the info beside the full screen squad follows the muscle
 }
 
+// Exodia builder fixes a friend's message that didn't go through; extra is what Marcus added in its box.
+const fixFor = (who, said, did, at, extra = '') => {
+  const day = new Date(Number(at)).toISOString().slice(0, 10);
+  askClaude(`Fix this for ${who}. ${who} sent this in Exodia on ${day} and it didn't go through: "${said}" (Exodia answered: ${did}).${extra ? ` Marcus adds: ${extra}` : ''} Work out what they meant. If they want something in the app changed, build it following CLAUDE.md and push. If it was training to log, write it into their log in D1 with wrangler: find their profile with SELECT id FROM profiles WHERE json_extract(meta,'$.name')='${who}'; read the days involved first; bump profiles.seq by one and write each changed day with updated = now in ms and seq = the new profiles.seq; keep every set they didn't mention. Never put their data in the repo. When it's done, put a done card on their phone as CLAUDE.md says under "Done card", with what they asked in their own words and one line on what's done and how to use it. If it's not clear what they meant, change nothing and say what you need.`).catch(() => {});
+  if (state.claudeRuns?.[0]) Object.assign(state.claudeRuns[0], { fixFor: `${who}|${at}`, label: `Fix for ${who}: “${said}”${extra ? ` · ${extra}` : ''}` }); /* the banner shows this, not the whole instruction */
+  save();
+};
 document.addEventListener('click', (event) => {
   // Full screen squad: a tap on the space round the figures (not on them or a control) closes it.
   if (view.squadFull && (event.target.matches('[data-stage]') || event.target.matches('.tgStage.full .tgHead, .tgStage.full .tgNames'))) { view.squadFull = false; viewBack(); render(); return; }
@@ -164,12 +171,28 @@ document.addEventListener('click', (event) => {
   }
   // Fix it on someone's message that didn't go through: Exodia builder works out what they meant, builds or logs it,
   // and puts a done card on their phone (CLAUDE.md, "Done card").
+  // Yes, build it / No, seen on a friend's message that didn't go through: it leaves the list at once and for good
+  // (the server remembers it as handled); Yes also sends it to Exodia builder with what you typed in its box.
+  if (action === 'fail-seen' || action === 'fail-build') {
+    const { handle, at } = target.dataset;
+    const friend = friendByHandle(handle);
+    if (action === 'fail-build') {
+      const { who, said, did } = target.dataset;
+      const extra = String(view.failNotes?.[at] || document.getElementById(`failNote-${at}`)?.value || '').trim();
+      fixFor(who, said, did, at, extra);
+    }
+    if (friend?.admin) {
+      friend.admin.failed = (friend.admin.failed || []).filter((entry) => String(entry.at) !== String(at));
+      friend.admin.errors = friend.admin.failed.filter((entry) => !entry.fixed).length;
+    }
+    if (view.failNotes) delete view.failNotes[at];
+    socialPost('/api/friends', { action: 'fail-seen', handle, at: Number(at) }).catch(() => {});
+    render();
+    return;
+  }
   if (action === 'fix-for') {
     const { who, said, did, at } = target.dataset;
-    const day = new Date(Number(at)).toISOString().slice(0, 10);
-    askClaude(`Fix this for ${who}. ${who} sent this in Exodia on ${day} and it didn't go through: "${said}" (Exodia answered: ${did}). Work out what they meant. If they want something in the app changed, build it following CLAUDE.md and push. If it was training to log, write it into their log in D1 with wrangler: find their profile with SELECT id FROM profiles WHERE json_extract(meta,'$.name')='${who}'; read the days involved first; bump profiles.seq by one and write each changed day with updated = now in ms and seq = the new profiles.seq; keep every set they didn't mention. Never put their data in the repo. When it's done, put a done card on their phone as CLAUDE.md says under "Done card", with what they asked in their own words and one line on what's done and how to use it. If it's not clear what they meant, change nothing and say what you need.`).catch(() => {});
-    if (state.claudeRuns?.[0]) state.claudeRuns[0].fixFor = `${who}|${at}`;
-    save();
+    fixFor(who, said, did, at);
     render();
     return;
   }

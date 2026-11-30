@@ -40,6 +40,7 @@ const completeShortcut = (box, event) => {
 };
 document.addEventListener('input', (event) => {
   const target = event.target;
+  if (target.classList?.contains('fxFailNote')) { (view.failNotes ||= {})[target.dataset.at] = target.value; return; }
   if (target.id === 'planInviteNote' && view.together) {
     view.together.inviteNote = target.value;
     // After sending, typing a different note turns the button into Notify again, without a redraw.
@@ -441,6 +442,8 @@ document.addEventListener('scroll', (event) => {
   if (mirror) mirror.scrollTop = event.target.scrollTop;
 }, true);
 document.addEventListener('keydown', (event) => {
+  // Enter in the context box of a message that didn't go through: Yes, build it.
+  if (event.key === 'Enter' && event.target.classList?.contains('fxFailNote')) { event.preventDefault(); event.target.closest('.fxFail')?.querySelector('[data-action="fail-build"]')?.click(); return; }
   if (event.key === 'Escape' && view.squadFull) { view.squadFull = false; viewBack(); render(); return; }
   if (event.key === 'Escape' && view.musclePick) pickMuscle(null);
   if (event.target.id === 'search' && event.key === 'Enter') {
