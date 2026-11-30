@@ -174,6 +174,7 @@ document.addEventListener('input', (event) => {
     if (field === 'sec') {
       const sec = holdSeconds(target.value);
       for (const set of group) {
+        delete set.copied;
         if (sec > 0) { set.sec = String(sec); set.reps = String(Math.max(1, Number(set.reps) || 1)); } else { delete set.sec; set.reps = ''; }
         if (set.kg === '') set.kg = '0';
         set.edited = true;
@@ -182,6 +183,8 @@ document.addEventListener('input', (event) => {
       refreshSetCells(session, Number(target.dataset.exercise));
       return;
     }
+    for (const set of group) delete set.copied; /* your own number: no longer theirs */
+    if (!exercise.sets.some((set) => set.copied)) delete exercise.from;
     const previous = exercise.sets[index][field];
     // Bodyweight work: an empty weight box is your bodyweight (BW), not a missing number.
     for (const set of group) set[field] = field === 'kg' && bw && target.value.trim() === '' ? '0' : target.value.replace(',', '.');

@@ -127,6 +127,7 @@ document.addEventListener('click', (event) => {
     aside = { [key]: (aside[key] || 0) + 1 }; /* only the pill on screen is counted */
     keep('exodia.copyAside', JSON.stringify(aside));
     if (aside[key] >= 2) pillGone(copyPill.dataset.pill); else view.copySnoozed = key; /* the second time beside it, it's a no */
+    view.copyOpen = null;
     copyPill.classList.add('pillAway');
     setTimeout(() => copyPill.remove(), 220);
   }
@@ -647,6 +648,12 @@ document.addEventListener('click', (event) => {
     location.hash = '#/trends';
     return;
   }
+  if (action === 'copy-open') {
+    const handle = target.closest('[data-handle]')?.dataset.handle || null;
+    view.copyOpen = view.copyOpen && (!handle || view.copyOpen === handle) ? null : handle;
+    render();
+    return;
+  }
   if (action === 'news-open') {
     view.newsOpen = !view.newsOpen;
     if (!view.newsOpen) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(',')); /* read and closed: done */
@@ -834,7 +841,16 @@ document.addEventListener('click', (event) => {
     /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill) */
     const lifts = copyable(friendDay(friend, date), date).filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
     if (!friend || !lifts.length) return;
-    changeWithUndo(`Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup ? { warmup: true } : {}) })) })) }, date), `Copy ${friend.name}`);
+    changeWithUndo(`Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => {
+      addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup ? { warmup: true } : {}) })) })) }, date);
+      // Copied sets stay marked as theirs until you type your own number in them (Marcus, 30 Nov), and aren't "typed
+      // by you", so a new weight in the first one carries down the ones still at their weight.
+      const copied = new Set(lifts.map((exercise) => strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name))));
+      for (const exercise of sessionFor(date)?.exercises || []) if (copied.has(exercise.name)) {
+        exercise.from = friend.name.split(' ')[0];
+        for (const set of exercise.sets) { set.copied = true; delete set.edited; }
+      }
+    }, `Copy ${friend.name}`);
     // Your day opens in Edit with the copied lifts glowing, ready for your own weights and reps.
     const session = sessionFor(date);
     view.open.add(date);
@@ -846,11 +862,14 @@ document.addEventListener('click', (event) => {
     view.route = 'home';
     location.hash = '#/';
     render();
-    // The day's top lands just under the header: its name, then the first copied lift.
+    // The lift you just copied lands just under the header (the open Copy card sits at the bottom, so it never hides
+    // it); a whole workout lands with the day's name on top.
     requestAnimationFrame(() => {
       const card = document.getElementById(`session-${date}`);
+      const lift = lifts.length === 1 ? [...(card?.querySelectorAll('.exercise.fromFriend') || [])].at(-1) : null;
       const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60;
-      if (card) scrollPage(scroller().scrollTop + card.getBoundingClientRect().top - top - 64);
+      const at = lift || card;
+      if (at) scrollPage(scroller().scrollTop + at.getBoundingClientRect().top - top - (lift ? 96 : 64)); // under the Undo message
     });
     return;
   }

@@ -78,16 +78,9 @@ const pillGone = (key) => {
   else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), key.slice(5)].slice(-20).join('|'));
   else if (key.startsWith('up-')) { const muscle = key.slice(3), level = muscleLevels()?.[muscle] || 0; state.levelsSeen = { ...(state.levelsSeen || {}), [muscle]: Math.max(Number(state.levelsSeen?.[muscle]) || 0, TIER_RANK[tierOf(level)?.[2]] || 0) }; save(); }
 };
-const pillNow = () => {
-  if (view.route !== 'home') view.copySnoozed = null; /* back on Home, the Copy pill has its second chance */
-  if (showSheet() || view.menu || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
-  if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
-  if (kept('exodia.bodyPill') === 'waiting') {
-    if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
-    else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
-  }
-  // Training together today and a friend in it logged something you don't have (Marcus, 30 Nov): one tap copies their
-  // sets to your day, glowing, ready to change. A tap anywhere else hides that one until they log something new.
+// Training together today and a friend in it logged something you don't have (Marcus, 30 Nov): the pill opens into
+// their lifts, each with its own +. While it's open it stays over your day as you copy, one lift after another.
+const copyPillNow = () => {
   if (view.route === 'home' && featureOn('friends')) {
     const plan = togetherPlan(todayIso());
     const mineIn = plan?.members?.some((member) => member.me);
@@ -96,9 +89,22 @@ const pillNow = () => {
       const friend = friendByHandle(member.handle);
       const lifts = copyable(friendDay(friend, todayIso()), todayIso());
       const key = `${member.handle}:${lifts.map((exercise) => exercise.name).join(',')}`;
-      if (friend && lifts.length && !shown.includes(key) && view.copySnoozed !== key) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'together-copy', handle: member.handle, date: todayIso(), dir: 'right' };
+      if (friend && lifts.length && !shown.includes(key) && view.copySnoozed !== key) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'copy-open', handle: member.handle, date: todayIso(), dir: 'up', friend, lifts };
     }
   }
+  return null;
+};
+const pillNow = () => {
+  if (view.route !== 'home') view.copySnoozed = null; /* back on Home, the Copy pill has its second chance */
+  if (view.copyOpen && !showSheet()) { const open = copyPillNow(); if (open) return open; view.copyOpen = null; }
+  if (showSheet() || view.menu || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
+  if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
+  if (kept('exodia.bodyPill') === 'waiting') {
+    if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
+    else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
+  }
+  const copy = copyPillNow();
+  if (copy) return copy;
   // A muscle went up a level and you haven't seen it grow (Marcus, 30 Nov: a friend never went to Trends and missed it):
   // the pill says which and takes you to Trends, where it plays once.
   const up = view.route !== 'trends' ? levelUps()[0] : null;
@@ -120,6 +126,9 @@ const anatomyPill = () => {
   if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); if (pill.key === 'news') setTimeout(() => { if (view.pillKey === 'news' && !view.newsOpen) render(); }, NEWS_MS + 50); }
   // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
   if (pill.key === 'news' && view.newsOpen) return `<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
+  // The Copy pill opens upwards into the friend's lifts, each with its own + (as in Train together), and Copy all
+  // (Marcus, 30 Nov).
+  if (pill.lifts && view.copyOpen === pill.handle) return `<div class="newsCard copyCard anatomyGo" data-pill="${pill.key}" style="--since:0ms"><button class="newsHead" data-action="copy-open">${esc(pill.label.replace(/ · Copy$/, ''))}${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.lifts.map((exercise) => `<button class="copyLift" data-action="together-copy" data-handle="${pill.handle}" data-lift="${esc(exercise.name)}" data-date="${pill.date}" aria-label="Copy ${esc(pill.friend.name)}'s ${esc(exercise.name)}"><span class="copyLiftText"><b>${esc(exercise.name)}</b> ${esc(condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) }))))}</span><span class="copyPlus" aria-hidden="true">+</span></button>`).join('')}${pill.lifts.length > 1 ? `<button class="newsAll copyAll" data-action="together-copy" data-handle="${pill.handle}" data-date="${pill.date}">Copy all</button>` : ''}</div>`;
   return `<button class="backHome anatomyGo" data-action="${pill.action}"${pill.handle ? ` data-handle="${pill.handle}" data-date="${pill.date}"` : ''} data-pill="${pill.key}" style="--since:-${Date.now() - view.pillAt}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.key === 'news' ? '<span class="pillX" data-action="news-close" role="button" aria-label="Close">×</span>' : pill.close ? `<span class="pillX" data-action="${pill.close}" data-key="${esc(pill.hideKey)}" role="button" aria-label="Close">×</span>` : ''}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : pill.dir === 'up' ? ' up' : ''}"`)}</button>`;
 };
 // The gym visits pill on Trends: gone once Every session is on screen (and done for good), else its arrow says which

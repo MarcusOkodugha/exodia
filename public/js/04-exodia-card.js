@@ -520,11 +520,12 @@ const MUSCLE_RULES = [
   [/curl/, ['biceps'], ['forearms']],
   [/face pull|rear delt|reverse fl|reverse pec|rear fl|band pull/, ['rearDelts'], ['traps']],
   [/upright/, ['shoulders'], ['traps']],
+  // Before the press rule: "Decline Sit Up" would match "decline" and count as chest (Romi, 30 Nov).
+  [/crunch|sit.?up|plank|\babs?\b|leg raise|core|oblique/, ['abs']],
   [/overhead|ohp|shoulder|military|arnold|lateral|delt|front raise/, ['shoulders'], ['triceps']],
   [/bench|chest|push.?up|fly|flye|pec|incline|decline|press/, ['chest'], ['shoulders', 'triceps']],
   [/row/, ['upperBack'], ['biceps', 'traps', 'rearDelts']],
   [/pull.?up|chin.?up|pulldown|\blat\b/, ['upperBack'], ['biceps']],
-  [/crunch|sit.?up|plank|\babs?\b|leg raise|core|oblique/, ['abs']],
   [/wrist|forearm|farmer|grip/, ['forearms']],
 ];
 // Cardio on the muscles it works, by what it was: [name pattern, muscles worked, muscles helping]. First match wins.

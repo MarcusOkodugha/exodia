@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ MUSCLE_RULES: abs rule before overhead/press, so "Decline Sit Up" (matched /decline/) is abs not chest; checked all 117 logged names, only that one changes. Copied lifts: exercise.from + set.copied (no edited, so kg carries down), fromFriend/fromRow/copiedSet, cleared per set on typing; Copy pill → copyCard with per-lift + (view.copyOpen, stays over editDay), scrolls to the copied lift (v652)
 - ✓ Full screen: tgRadios absolute over the bottom, WCO padding-top only the strip (headline band gone); WCO total right under Chrome's buttons (v651). Marcus to confirm on the Mac.
 - ✓ sitUpFactor: 45°/decline 1.7, vertical/hanging/90 3 (reps path; vertical keeps the loaded path, better wins); sit-up angle picks over the box; together icon back to two bubbles + friend initial (v650)
 - ✓ Pills swipe away (70 px or a flick, follows the finger, pillGone per kind); Copy pill: tap beside = snooze until next Home visit, second time = gone (v649)
