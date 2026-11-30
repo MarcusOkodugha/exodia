@@ -68,7 +68,18 @@ const showAnatomyOnce = () => {
 const kept = (key) => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
 const keep = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch {} };
 const NEWS_MS = 10000;
+// Swiped away (Marcus, 30 Nov: "when someone clearly wants it gone, it goes"): each pill is done for good, the way its
+// own end would be. A tap beside the Copy pill only steps it aside until the next time you're on Home.
+const pillGone = (key) => {
+  if (key === 'news') keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+  else if (key === 'anatomy') keep(ANATOMY_KEY, 'done');
+  else if (key === 'body') keep('exodia.bodyPill', 'done');
+  else if (key === 'visits') keep('exodia.visitsPill', '');
+  else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), key.slice(5)].slice(-20).join('|'));
+  else if (key.startsWith('up-')) { const muscle = key.slice(3), level = muscleLevels()?.[muscle] || 0; state.levelsSeen = { ...(state.levelsSeen || {}), [muscle]: Math.max(Number(state.levelsSeen?.[muscle]) || 0, TIER_RANK[tierOf(level)?.[2]] || 0) }; save(); }
+};
 const pillNow = () => {
+  if (view.route !== 'home') view.copySnoozed = null; /* back on Home, the Copy pill has its second chance */
   if (showSheet() || view.menu || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
   if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
@@ -85,7 +96,7 @@ const pillNow = () => {
       const friend = friendByHandle(member.handle);
       const lifts = copyable(friendDay(friend, todayIso()), todayIso());
       const key = `${member.handle}:${lifts.map((exercise) => exercise.name).join(',')}`;
-      if (friend && lifts.length && !shown.includes(key)) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'together-copy', handle: member.handle, date: todayIso(), dir: 'right' };
+      if (friend && lifts.length && !shown.includes(key) && view.copySnoozed !== key) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'together-copy', handle: member.handle, date: todayIso(), dir: 'right' };
     }
   }
   // A muscle went up a level and you haven't seen it grow (Marcus, 30 Nov: a friend never went to Trends and missed it):

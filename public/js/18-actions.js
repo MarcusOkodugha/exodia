@@ -117,10 +117,19 @@ document.addEventListener('click', (event) => {
     }
   }
   if (view.modelOpen && !event.target.closest('[data-action="model-info"], .modelInfo')) { view.modelOpen = false; render(); return; }
-  // The Copy pill (a friend logged something): a tap beside it puts it away, no × (Marcus, 30 Nov). The tap still does
-  // what it was for.
+  // The Copy pill (a friend logged something): a tap beside it steps it aside until you're next on Home; the second time
+  // it's gone for good (Marcus, 30 Nov: one quick tap beside it lost it). The tap still does what it was for.
   const copyPill = document.querySelector('.anatomyGo[data-pill^="copy-"]');
-  if (copyPill && !event.target.closest('.anatomyGo')) { keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), copyPill.dataset.pill.slice(5)].slice(-20).join('|')); copyPill.remove(); }
+  if (copyPill && !event.target.closest('.anatomyGo')) {
+    const key = copyPill.dataset.pill.slice(5);
+    let aside = {};
+    try { aside = JSON.parse(kept('exodia.copyAside') || '{}'); } catch {}
+    aside = { [key]: (aside[key] || 0) + 1 }; /* only the pill on screen is counted */
+    keep('exodia.copyAside', JSON.stringify(aside));
+    if (aside[key] >= 2) pillGone(copyPill.dataset.pill); else view.copySnoozed = key; /* the second time beside it, it's a no */
+    copyPill.classList.add('pillAway');
+    setTimeout(() => copyPill.remove(), 220);
+  }
   const insideDock = Boolean(event.target.closest('.dock'));
   if (view.composer && !insideDock && !event.target.closest('[data-action]')) {
     closeTray();

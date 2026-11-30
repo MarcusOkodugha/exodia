@@ -2689,3 +2689,7 @@ html.growFull .body3dName { opacity: 0; }
 /* Train together, Logged: a lift you don't have yet is one tap to copy just it (30 Nov). */
 .tgCopyLift { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .tgCopyPlus { margin-left: auto; padding-left: 8px; color: var(--clayText); font-weight: 600; }
+
+/* A pill swiped or stepped aside (30 Nov): it slides down and fades instead of blinking out. */
+.anatomyGo { touch-action: pan-y; }
+.anatomyGo.pillAway { transition: opacity 0.2s ease, translate 0.2s ease; opacity: 0; translate: 0 10px; }

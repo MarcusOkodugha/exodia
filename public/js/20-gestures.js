@@ -408,3 +408,43 @@ addEventListener('beforeunload', (event) => {
 });
 window.__exodiaBooted = true;
 try { sessionStorage.removeItem('exodia.rescued'); } catch { /* private mode */ }
+
+// Swipe a pill above the box away, left or right (Marcus, 30 Nov): it follows the finger, and past 70 px (or a flick)
+// it slides off and is done for good; less and it springs back. A tap is still a tap.
+let pillSwipe = null;
+document.addEventListener('pointerdown', (event) => {
+  const pill = event.target.closest?.('.anatomyGo[data-pill]');
+  if (!pill || event.button > 0) return;
+  pillSwipe = { pill, x: event.clientX, y: event.clientY, t: event.timeStamp, dx: 0, moved: false };
+}, { passive: true });
+document.addEventListener('pointermove', (event) => {
+  if (!pillSwipe) return;
+  const dx = event.clientX - pillSwipe.x, dy = event.clientY - pillSwipe.y;
+  if (!pillSwipe.moved && Math.abs(dx) < 8) return;
+  if (!pillSwipe.moved && Math.abs(dy) > Math.abs(dx)) { pillSwipe = null; return; }
+  pillSwipe.moved = true;
+  pillSwipe.dx = dx;
+  pillSwipe.pill.style.transition = 'none';
+  pillSwipe.pill.style.translate = `${dx}px 0`;
+  pillSwipe.pill.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 220));
+}, { passive: true });
+const pillSwipeEnd = (event) => {
+  const swipe = pillSwipe;
+  pillSwipe = null;
+  if (!swipe?.moved) return;
+  const { pill, dx } = swipe;
+  const fast = Math.abs(dx) / Math.max(1, event.timeStamp - swipe.t) > 0.5;
+  pill.addEventListener('click', (click) => { click.stopPropagation(); click.preventDefault(); }, { capture: true, once: true });
+  pill.style.transition = 'translate 0.22s ease-out, opacity 0.22s ease-out';
+  if (Math.abs(dx) > 70 || fast) {
+    pill.style.translate = `${Math.sign(dx) * innerWidth}px 0`;
+    pill.style.opacity = '0';
+    pillGone(pill.dataset.pill);
+    setTimeout(() => { pill.remove(); render(); }, 230);
+  } else {
+    pill.style.translate = '0 0';
+    pill.style.opacity = '';
+  }
+};
+document.addEventListener('pointerup', pillSwipeEnd);
+document.addEventListener('pointercancel', pillSwipeEnd);
