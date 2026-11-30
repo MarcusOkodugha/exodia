@@ -306,7 +306,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
     ${contextChip()}
     <label for="draft" class="sr">Type or say what you did</label>
     <div class="promptMirror" aria-hidden="true">${slashHtml()}</div>
-    <textarea id="draft" class="promptInput" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false">${esc(view.draft)}</textarea>
+    <textarea id="draft" class="promptInput" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false" placeholder=" ">${esc(view.draft)}</textarea>
     ${view.listening
       ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(liveLine())}</span></span>`
       : view.voiceBlob && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Voice note ready · tap ↑ to log it</span></span>'

@@ -466,7 +466,8 @@ const showResult = (did, touched, before = null) => {
   const edit = named.length ? { date: named[0].date, names: [...new Set(named.filter((item) => item.date === named[0].date).map((item) => item.name))] } : null;
   // No banner (Marcus, 28 Nov): Undo sits next to what was added, on its day, and takes back the whole note (every
   // set, or the whole day if the day was new). A new best still gets its banner.
-  if (view.toast?.name && ['max', 'rep'].includes(view.toast.kind)) Object.assign(view.toast, { detail, edit });
+  if (view.toast?.pr) { /* a PR banner only says tap to see it; Undo is in the day's top bar */ }
+  else if (view.toast?.name && ['max', 'rep'].includes(view.toast.kind)) Object.assign(view.toast, { detail, edit });
   else { view.toast = null; clearTimeout(view.toastTimer); }
   if (before && edit) {
     view.justAdded = { date: edit.date, name: edit.names[0], dates: [...new Set(touched.map((item) => item.date))], at: Date.now() };

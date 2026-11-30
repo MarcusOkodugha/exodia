@@ -600,6 +600,12 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (action === 'pr-show') {
+    const name = view.toast?.name || '';
+    clearToast();
+    prShow(name);
+    return;
+  }
   if (action === 'news-close') {
     keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
     view.newsOpen = false;

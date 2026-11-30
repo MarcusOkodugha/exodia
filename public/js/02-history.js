@@ -648,10 +648,11 @@ const checkPr = (name, date = todayIso()) => {
   if (!top || announced.has(key)) return;
   announced.add(key);
   view.toast = top.kind === 'max'
-    ? { kind: 'max', name, title: `New 1RM PR · ${name}`, text: `${top.kg} kg, +${round(top.kg - singleBefore(name, date))} kg on your best single` }
-    : { kind: 'rep', name, title: `New PR · ${name}`, text: `${top.kg} × ${top.reps}, your heaviest for ${top.reps} reps` };
+    ? { kind: 'max', name, pr: true, title: `New 1RM PR · ${name}`, text: `${top.kg} kg, +${round(top.kg - singleBefore(name, date))} kg · tap to see it` }
+    : { kind: 'rep', name, pr: true, title: `New PR · ${name}`, text: `${top.kg} × ${top.reps}, your heaviest for ${top.reps} · tap to see it` }; /* no Undo or Edit on a PR (Marcus, 30 Nov) */
   const shown = view.toast;
   buzz([12, 60, 12]);
+  setTimeout(() => { if (!prBusy()) prShow(name); }, 1500); /* straight to the anatomy to see it (Marcus, 30 Nov) */
   setTimeout(() => {
     if (view.toast === shown) clearToast();
   }, top.kind === 'max' ? 6000 : 3500);

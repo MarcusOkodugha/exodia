@@ -231,6 +231,42 @@ const levelUpNotify = () => {
   const names = fresh.map((up) => `${MUSCLES.find(([one]) => one === up.key)?.[1]} ${up.tier}`);
   navigator.serviceWorker.getRegistration().then((registration) => registration?.showNotification(`Level up: ${names.join(', ')}`, { body: 'Tap to see it grow on your anatomy', tag: `exodia-levelup-${fresh.map((up) => up.key).join('-')}`, icon: '/icon-192.png', badge: '/favicon-64.png', data: { url: '/#/trends' } })).catch(() => {});
 };
+// A PR or a new level takes you to your anatomy at once and plays it (Marcus, 30 Nov: "don't ask, just do it"): a new
+// level grows as its level-up; a PR builds up the muscles that lift trains, one after another, the same animation.
+// Not while you're typing a set or editing a day: then the banner (tap it) or the pill does it.
+const prMuscles = (name) => {
+  const plain = liftName(name);
+  const lift = [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS].find((one) => (one.names || []).map(liftName).includes(plain) || one.match?.test(plain));
+  if (!lift) return [];
+  return Object.entries(MUSCLE_LIFTS).map(([key, lifts]) => [key, lifts[lift.key] || 0]).filter(([, share]) => share >= 0.3).sort((one, two) => two[1] - one[1]).map(([key]) => key);
+};
+let prShowing = false;
+const prShow = async (name) => {
+  if (prShowing || !featureOn('body3d') || !state.body?.kg || !state.body?.sex) return;
+  prShowing = true;
+  if (view.toast?.pr) clearToast(); /* showing it: the banner goes */
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  view.muscleMode = 'strength';
+  view.musclePick = null;
+  view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
+  if (view.route !== 'trends') location.hash = '#/trends'; else render();
+  try {
+    if (levelUps().length) return; /* a new level plays by itself on Trends */
+    const start = Date.now();
+    while ((!body3d || body3dState !== 'ready' || !document.querySelector('.trendsPage .body3dSlot.one')) && Date.now() - start < 8000) await wait(200);
+    await wait(900);
+    if (!body3d || view.route !== 'trends') return;
+    const levels = muscleLevels() || {};
+    for (const key of prMuscles(name)) {
+      const tier = tierOf(levels[key] || 0);
+      if (!tier || view.route !== 'trends') continue;
+      await Promise.race([body3d.levelUp(0, key, TIER_COLOURS[tier[2]], levels[key]), wait(4500)]);
+    }
+  } finally {
+    prShowing = false;
+  }
+};
+const prBusy = () => Boolean(view.editDay || view.listening || view.menu || (document.activeElement?.matches?.('input, textarea') && !(document.activeElement.id === 'draft' && !view.draft.trim())));
 const levelUpNotice = () => {
   const key = levelUpPlaying?.key;
   const tier = key && tierOf(muscleLevels()?.[key] || 0);

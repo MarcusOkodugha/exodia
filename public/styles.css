@@ -2675,3 +2675,13 @@ html.growFull .body3dName { opacity: 0; }
 /* Pills above the box: white arrows (they looked grey on the clay), and the What's new pill's × (30 Nov). */
 .anatomyGo .exChev, .newsCard .exChev { color: inherit; opacity: 1; }
 .anatomyGo .pillX { order: 9; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -4px -10px -4px 8px; border-radius: 50%; font-size: 18px; line-height: 1; font-weight: 500; background: rgb(255 255 255 / 0.18); }
+
+/* Undo and Redo are the message card's button (30 Nov: "the same as Log it"): a clay pill on the last text line,
+   bottom aligned with it, right edge under the ×; Redo the same pill in soft clay. A PR keeps its line under the title. */
+.toastActs .toastAct + .toastAct { margin-left: -4px; }
+.toastAct.soft { background: var(--claySoft); color: var(--clayText); }
+.toast.max .toastActs { margin-top: -6px; padding-left: 68px; } /* a PR's line starts under its title, past the trophy */
+
+/* The grey example hides by what is in the box itself, not only by what the app thinks is there (30 Nov: on Android the
+   box had "Decline Sit Up" and the example was drawn over it). The box's placeholder is one space, never seen. */
+.promptInput:not(:placeholder-shown) ~ .hint { display: none; }
