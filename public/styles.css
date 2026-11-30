@@ -2062,7 +2062,7 @@ body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { opacity: 0 !imp
 .tgMus button svg { width: 11px; height: 11px; }
 
 /* Aurora avatars: a fine grain and a slow light that drifts across, from the page, no motion permission needed. */
-.favFx { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E"); background-size: 64px 64px; mix-blend-mode: overlay; opacity: 0.55; }
+.favFx { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E"); background-size: 64px 64px; mix-blend-mode: overlay; opacity: 0.55; }
 .favFx::after { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.5) 50%, transparent 60%); transform: translateX(-60%); animation: favLight 7s ease-in-out infinite; }
 .fav b { position: relative; z-index: 1; }
 @keyframes favLight { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
@@ -2725,7 +2725,7 @@ html.growFull .body3dName { opacity: 0; }
 /* Calm (20-gestures.js): nobody's using the app, so looping glows hold still instead of drawing every frame. */
 html.calm *, html.calm *::before, html.calm *::after { animation-play-state: paused !important; }
 /* Pictures: more grain, no shine sitting still; it shines once when someone joins Train together (Marcus, 30 Nov). */
-.favFx { opacity: 0.95; }
+.favFx { opacity: 1; }
 .favFx::after { animation: none; opacity: 0; }
 .fav.shine .favFx::after { opacity: 1; animation: favOnce 1.2s ease-in-out var(--shineSince, 0ms) both; } /* a redraw never plays it twice */
 @keyframes favOnce { 0% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
@@ -2733,3 +2733,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .fxFailNote { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--field); color: var(--text); font: inherit; font-size: 15px; line-height: 20px; }
 .fxFailNote:focus { outline: 2px solid rgb(var(--clayRgb) / 0.4); outline-offset: 0; }
 .fxFailActs { display: flex; gap: 8px; margin-top: 8px; }
+/* See how you grew: PR blue and Exodia as in Every session, and a small light dot on days your anatomy changed. */
+.growGrid .calDay, .growKey .calDay { position: relative; }
+.calDay.grew::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 0.5px rgb(20 20 19 / 0.25); }
+.growKey { margin: 10px 2px 0; }

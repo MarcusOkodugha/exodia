@@ -26,15 +26,13 @@
 
   /* Page */
   --bg: #FAF9F5;
-  /* Friends' pictures: each name picks one of these (13-friends.js auroraOf), with a lighter cloud of it and grain. */
+  /* Friends' pictures: each name picks one of these as its base and two others as soft clouds (13-friends.js auroraOf). */
   --avatar1: #C96442; /* clay */
-  --avatar2: #E2AF9C; /* peach */
+  --avatar2: #E4B2A0; /* peach */
   --avatar3: #D6A06E; /* sand */
-  --avatar4: #BDB7AA; /* stone */
-  --avatar5: #A9C4A6; /* sage */
-  --avatar6: #8FAE8B; /* green */
-  --avatar7: #7CA3DD; /* Exodia blue */
-  --avatar8: #B4A3C2; /* lilac */
+  --avatar4: #6F9B6A; /* green */
+  --avatar5: #7CA3DD; /* Exodia blue */
+  --avatar6: #B98AA0; /* mauve */
   --bgRgb: 250 249 245; /* the same page colour as numbers, for a fade to it */
   --card: #FFFFFF;
   --line: #E6E3D8;

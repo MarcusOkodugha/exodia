@@ -445,6 +445,13 @@ document.addEventListener('scroll', (event) => {
   if (mirror) mirror.scrollTop = event.target.scrollTop;
 }, true);
 document.addEventListener('keydown', (event) => {
+  // See how you grew open: ← and → step one training day back or on.
+  if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !event.metaKey && !event.altKey && growOn() && !event.target.closest?.('input, textarea, [contenteditable]')) {
+    const scroll = document.querySelector('.growScroll'), days = growDays(), at = days.indexOf(growDate());
+    const day = days[Math.max(0, Math.min(days.length - 1, at + (event.key === 'ArrowLeft' ? -1 : 1)))];
+    if (scroll && day) { event.preventDefault(); growScrollTo(scroll, day, true); }
+    return;
+  }
   // Enter in the context box of a message that didn't go through: Yes, build it.
   if (event.key === 'Enter' && event.target.classList?.contains('fxFailNote')) { event.preventDefault(); event.target.closest('.fxFail')?.querySelector('[data-action="fail-build"]')?.click(); return; }
   if (event.key === 'Escape' && view.squadFull) { view.squadFull = false; viewBack(); render(); return; }

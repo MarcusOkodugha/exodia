@@ -117,20 +117,20 @@ const initials = (name, names) => {
   const words = name.trim().split(/\s+/);
   return (words.length > 1 ? `${first}${words.at(-1)[0]}` : `${first}${name.trim().at(-1)}`).toUpperCase();
 };
-// Aurora (Marcus picked D, 15 Nov): a soft cloud of colour with grain, placed from the name. The colour is one of
-// Exodia's own (theme.css --avatar1…8: clay, peach, sand, stone, sage, green, blue, lilac), picked by a hash of the
-// name, with a lighter cloud of itself and a faint touch of a neighbour, so each person reads as one clean colour
-// (Marcus, 30 Nov: the old mix made most people purple; full-wheel hues were too strong). The same person is the same
-// colour everywhere: lists, Train together, its icon.
-const AVATAR_TONES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => themeColour(`--avatar${n}`, '#BDB7AA'));
+// Aurora (Marcus picked D, 15 Nov): three soft clouds in Exodia's own colours (theme.css --avatar1…6: clay, peach,
+// sand, green, blue, mauve; no light green or light purple, Marcus 30 Nov), always three different ones, placed from a
+// hash of the name, with heavy grain. The same person is the same colour everywhere: lists, Train together, its icon.
+const AVATAR_TONES = [1, 2, 3, 4, 5, 6].map((n) => themeColour(`--avatar${n}`, '#BDB7AA'));
 const nameSeed = (name) => { let seed = nameHash(String(name)); seed ^= seed >>> 16; seed = Math.imul(seed, 0x85ebca6b) >>> 0; seed ^= seed >>> 13; seed = Math.imul(seed, 0xc2b2ae35) >>> 0; return (seed ^ (seed >>> 16)) >>> 0; }; // similar names land far apart
 const nameTone = (name) => nameSeed(name) % AVATAR_TONES.length;
-const auroraOf = (name, tone = nameTone(name)) => {
+const auroraOf = (name, base = nameTone(name)) => {
   let seed = nameSeed(name);
   const next = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-  const base = AVATAR_TONES[tone], touch = AVATAR_TONES[(tone + (next() < 0.5 ? 1 : AVATAR_TONES.length - 1)) % AVATAR_TONES.length];
+  const n = AVATAR_TONES.length, top = (base + 1 + Math.floor(next() * (n - 1))) % n;
+  let bottom = (base + 1 + Math.floor(next() * (n - 1))) % n;
+  if (bottom === top) bottom = (bottom + 1) % n === base ? (bottom + 2) % n : (bottom + 1) % n;
   const x1 = Math.round(next() * 100), x2 = Math.round(next() * 100);
-  return `radial-gradient(120% 90% at ${x1}% 0%, color-mix(in srgb, ${base} 55%, white) 0, transparent 62%), radial-gradient(110% 90% at ${x2}% 100%, color-mix(in srgb, ${touch} 45%, transparent) 0, transparent 66%), ${base}`;
+  return `radial-gradient(120% 90% at ${x1}% 0%, ${AVATAR_TONES[top]} 0, transparent 62%), radial-gradient(110% 90% at ${x2}% 100%, ${AVATAR_TONES[bottom]} 0, transparent 64%), ${AVATAR_TONES[base]}`;
 };
 const avatarLook = () => {
   // Everyone who can be on screen (you, friends, requests, People on Exodia, search) gets a colour from their name,
@@ -140,8 +140,8 @@ const avatarLook = () => {
   const sig = names.join('|');
   if (view.avatarLook?.sig === sig) return view.avatarLook.map;
   const map = new Map();
-  // Two people on the same colour: the later one (by hash, so it's the same on every screen) moves to the next colour
-  // nobody has yet, until all eight are used; then colours repeat, each with its own cloud.
+  // Two people on the same base colour: the later one (by hash, so it's the same on every screen) moves to the next one
+  // nobody has yet, until all are used; then they repeat, each with its own two clouds.
   const used = new Map();
   for (const name of [...names].sort((one, two) => nameSeed(one) - nameSeed(two))) {
     let tone = nameTone(name);

@@ -1312,6 +1312,7 @@ document.addEventListener('click', (event) => {
     view.growOpen = !view.growOpen;
     view.growEnter = view.growOpen;
     view.growDate = null;
+    growPrevMuscles = null; /* the first day it opens on just shows; only moving to another day wipes */
     view.body3dGlide = true;
   }
   else if (action === 'grow-day') {

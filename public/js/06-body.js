@@ -506,7 +506,7 @@ const strengthRows = (levels) => MUSCLES.map(([key, label]) => {
 const growCache = { sig: '', days: null, all: null, base: null, people: new Map(), lifts: new Map() };
 const growFresh = () => {
   const sig = `${lastSaved}|${state.sessions.length}|${state.body?.kg}|${state.body?.sex}|${state.body?.cm}|${JSON.stringify(look.finish || {})}`;
-  if (growCache.sig !== sig) Object.assign(growCache, { sig, days: null, all: null, base: null, people: new Map(), lifts: new Map() });
+  if (growCache.sig !== sig) Object.assign(growCache, { sig, days: null, all: null, base: null, people: new Map(), lifts: new Map(), changes: null });
 };
 const growDays = () => {
   growFresh();
@@ -555,6 +555,22 @@ const growAll = () => {
   growCache.all = all;
   return all;
 };
+// Days your anatomy changed: a muscle moved to another level (another colour) since the training day before.
+const growChanges = () => {
+  growFresh();
+  if (!growCache.changes) {
+    const changes = new Set();
+    let before = null;
+    for (const day of growDays()) {
+      const levels = growLevels(day);
+      const tiers = MUSCLES.map(([key]) => tierOf(levels[key] || 0)?.[2] || '');
+      if (before && tiers.some((tier, index) => tier !== before[index])) changes.add(day);
+      before = tiers;
+    }
+    growCache.changes = changes;
+  }
+  return growCache.changes;
+};
 const growLevels = (date) => growAll().get(date) || growAll().get(growDays().at(-1));
 const growPerson = (date) => {
   growFresh();
@@ -597,6 +613,7 @@ const growPanel = () => {
   const days = growDays();
   const date = growDate();
   const { days: volumes, steps } = calendarDays();
+  const exodiaDays = new Set(exodiaHistory().days || []), changes = growChanges();
   const weeks = [];
   for (let week = growMonday(days[0]); week <= days.at(-1); week = addDays(week, 7)) weeks.push(week);
   const columns = weeks.map((week, index) => {
@@ -608,12 +625,15 @@ const growPanel = () => {
       const logged = volumes.get(day);
       if (!logged || day < days[0] || day > days.at(-1)) return '<i class="calDay"></i>';
       const shade = logged.volume > steps[2] ? 4 : logged.volume > steps[1] ? 3 : logged.volume > steps[0] ? 2 : 1;
-      return `<button class="calDay shade${shade}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}"></button>`;
+      // As Every session draws them (PR blue, Exodia outlined), and a dot on the days your anatomy changed.
+      const hit = exodiaDays.has(day), grew = changes.has(day);
+      return `<button class="calDay ${hit ? 'exodia' : `shade${shade}${logged.pr ? ' pr' : ''}`}${grew ? ' grew' : ''}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}${logged.pr ? ', PR' : ''}${grew ? ', your anatomy changed' : ''}"></button>`;
     }).join('')}`;
   }).join('');
   return `${button}<div class="grow${view.growEnter ? ' enter' : ''}${view.body3dOpen ? ' overFull' : ''}">
     <div class="growStats">${growNowHtml(date)}</div>
     <div class="growStrip"><div class="growScroll"><div class="calGrid growGrid" role="group" aria-label="Training days, first on the left; scroll to see your anatomy on each day">${columns}<i class="growPick" aria-hidden="true"></i></div></div><i class="growHead" aria-hidden="true"></i></div>
+    <p class="calKey growKey"><i class="calDay pr calKeyPr"></i><span>PR</span><i class="calDay exodia calKeyPr"></i><span>Exodia</span><i class="calDay shade2 grew calKeyPr"></i><span>Anatomy changed</span></p>
   </div>`;
 };
 // The day under the clay line: the last training day up to the end of the week the line sits on. The strip has half
@@ -636,6 +656,7 @@ const growPickMove = (panel, date) => {
   ring.style.transform = `translate(${(parseFloat(grid.style.paddingLeft) || 0) + Math.floor(offset / 7) * GROW_COL}px, ${17 + (offset % 7) * GROW_COL}px)`;
 };
 // A new day: the figure glides there, the list and the numbers follow; nothing else on the page redraws.
+let growPrevMuscles = null, growShownAt = 0;
 const growShow = (date) => {
   if (date === growDate() && view.growShown === date) return;
   view.growDate = date;
@@ -658,7 +679,16 @@ const growShow = (date) => {
   const sig = JSON.stringify([person]);
   if (body3d && sig !== body3dSig) {
     body3dSig = sig;
-    body3d.setPeople([person], { fade: 420 });
+    // A day that changes how you look (Marcus, 30 Nov: "so you can really see it happening"): the figure morphs to its
+    // new size, and the muscles whose colour changed wipe in from the head down over the old ones. Scrubbing fast, each
+    // new day starts its own quicker wipe, so it ripples as you swipe around.
+    const first = !growPrevMuscles, before = growPrevMuscles || {};
+    const changed = Object.keys(person.muscles || {}).filter((key) => before[key]?.color !== person.muscles[key]?.color);
+    const now = performance.now(), fast = now - growShownAt < 220;
+    growShownAt = now;
+    growPrevMuscles = person.muscles;
+    body3d.setPeople([person], { fade: fast ? 380 : 700 });
+    if (changed.length && !first && !reducedMotion.matches) body3d.sweep?.(['head'], fast ? 420 : 750, Object.keys(person.muscles).filter((key) => !changed.includes(key)));
   }
 };
 // The list catches up where you stop (150 ms after the last change): the figure, the numbers and the calendar follow
@@ -721,6 +751,16 @@ const placeGrow = () => {
       growShow(growAt(scroll));
     });
   }, { passive: true });
+  // On a Mac (Marcus, 30 Nov: "quite hard to scroll"): a trackpad swipe is never quite level, so over the strip any
+  // swipe moves the days, up/down as much as sideways, and a mouse wheel does too. At either end it lets the page scroll on.
+  scroll.closest('.growStrip')?.addEventListener('wheel', (event) => {
+    if (event.ctrlKey) return; /* pinch to zoom */
+    const delta = (Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 16 : 1);
+    const end = scroll.scrollWidth - scroll.clientWidth;
+    if (!delta || (delta < 0 && scroll.scrollLeft <= 0) || (delta > 0 && scroll.scrollLeft >= end - 1)) return;
+    event.preventDefault();
+    scroll.scrollLeft += delta;
+  }, { passive: false });
   // A mouse drags the strip like a finger (a phone and a trackpad scroll it themselves).
   scroll.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false };
