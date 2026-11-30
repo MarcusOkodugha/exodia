@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Plus centring measured (ink bbox vs box at 3x): copyPlus text "+" → plusThin svg (1.2 px low → 0), tgAdd half-pixel (41 px row text → 42), rowPlus 17 px icon in 18 box → 18, Copy all text up; prompt +, Add circle, Quick add already exact (v663)
 - ✓ Bodyweight in notes: BW_SAID/bodyweightIn (clause start or after a date; 35–250; "dips bw 12" ignored) → body.log[date] (server cleanBodyLog), today also body.kg; bodyweightOn(date) for growAll scoring + "BW n" in growNow (v662)
 - ✓ condenseSets gets the lift name in loggedTogether and copyCard (BW); cardio copy on Train together: no toast, view.copyUndo → inline tgUndo (undo-change) for 60 s (v661)
 - ✓ Muscle audit: LIFT_MUSCLES for all 69 library lifts; MUSCLE_RULES only for unknown names, specific movements first, brand words stripped (muscleName); musclesFor used by recovery; tools/muscle-check.cjs (library, aliases, 56 traps, 1300 variants) in tools/check.sh. 24 of 117 logged names corrected (v660)

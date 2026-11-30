@@ -2762,3 +2762,12 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .tgHave { flex: none; display: grid; place-items: center; width: 34px; height: 34px; color: var(--text2); opacity: 0.7; }
 .tgHave svg { width: 16px; height: 16px; display: block; }
 .tgUndo { flex: none; height: 34px; padding: 0 4px 0 12px; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+/* Pluses dead centre in their circles (Marcus, 30 Nov: "they feel off-center"): an icon, never a typed "+" (its glyph
+   sits low), sizes that split evenly (an odd icon in an even box lands half a pixel off), and boxes that are true circles. */
+.copyPlus svg { width: 16px; height: 16px; display: block; }
+.tgAdd { box-sizing: border-box; height: 34px; min-height: 34px; max-height: 34px; align-self: center; line-height: 0; }
+.rowPlus svg { width: 18px; height: 18px; display: block; }
+.plusDot svg { display: block; }
+/* Text in a pill: the letters' own middle (between the top of a capital and the baseline) on the pill's middle. */
+.tgCopyAll { display: inline-flex; align-items: center; box-sizing: border-box; padding-bottom: 2px; line-height: 1; }
+.tgLiftText { gap: 2px; } /* 20 + 2 + 20: an even height, so the 34 px + sits on whole pixels */
