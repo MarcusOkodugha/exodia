@@ -124,16 +124,16 @@ document.addEventListener('click', (event) => {
     }
   }
   if (view.modelOpen && !event.target.closest('[data-action="model-info"], .modelInfo')) { view.modelOpen = false; render(); return; }
-  // The Copy pill (a friend logged something): a tap beside it steps it aside until you're next on Home; the second time
-  // it's gone for good (Marcus, 30 Nov: one quick tap beside it lost it). The tap still does what it was for.
+  // The Copy pill (a friend logged something). A tap beside it is a no for that friend for the rest of the day, even
+  // when they log more (Marcus, 30 Nov: it asked too many times). Only a tap within 1.5 s of it showing, before it
+  // could be read, puts it aside until you're next on Home, once. The tap still does what it was for.
   const copyPill = document.querySelector('.anatomyGo[data-pill^="copy-"]');
   if (copyPill && !event.target.closest('.anatomyGo')) {
-    const key = copyPill.dataset.pill.slice(5);
+    const handle = copyPill.dataset.pill.slice(5).split(':')[0], day = `${handle}:${todayIso()}`;
     let aside = {};
     try { aside = JSON.parse(kept('exodia.copyAside') || '{}'); } catch {}
-    aside = { [key]: (aside[key] || 0) + 1 }; /* only the pill on screen is counted */
-    keep('exodia.copyAside', JSON.stringify(aside));
-    if (aside[key] >= 2) pillGone(copyPill.dataset.pill); else view.copySnoozed = key; /* the second time beside it, it's a no */
+    const quick = Date.now() - (view.pillAt || 0) < 1500 && !aside[day];
+    if (quick) { keep('exodia.copyAside', JSON.stringify({ [day]: 1 })); view.copySnoozed = handle; } else pillGone(copyPill.dataset.pill);
     view.copyOpen = null;
     copyPill.classList.add('pillAway');
     setTimeout(() => copyPill.remove(), 220);

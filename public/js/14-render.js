@@ -75,7 +75,7 @@ const pillGone = (key) => {
   else if (key === 'anatomy') keep(ANATOMY_KEY, 'done');
   else if (key === 'body') keep('exodia.bodyPill', 'done');
   else if (key === 'visits') keep('exodia.visitsPill', '');
-  else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), key.slice(5)].slice(-20).join('|'));
+  else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), `${key.slice(5).split(':')[0]}:${todayIso()}`].slice(-20).join('|')); /* that friend, for the day */
   else if (key.startsWith('up-')) { const muscle = key.slice(3), level = muscleLevels()?.[muscle] || 0; state.levelsSeen = { ...(state.levelsSeen || {}), [muscle]: Math.max(Number(state.levelsSeen?.[muscle]) || 0, TIER_RANK[tierOf(level)?.[2]] || 0) }; save(); }
 };
 // Training together today and a friend in it logged something you don't have (Marcus, 30 Nov): the pill opens into
@@ -89,7 +89,7 @@ const copyPillNow = () => {
       const friend = friendByHandle(member.handle);
       const lifts = copyable(friendDay(friend, todayIso()), todayIso());
       const key = `${member.handle}:${lifts.map((exercise) => exercise.name).join(',')}`;
-      if (friend && lifts.length && !shown.includes(key) && view.copySnoozed !== key) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'copy-open', handle: member.handle, date: todayIso(), dir: 'up', friend, lifts };
+      if (friend && lifts.length && !shown.includes(key) && !shown.includes(`${member.handle}:${todayIso()}`) && view.copySnoozed !== member.handle) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'copy-open', handle: member.handle, date: todayIso(), dir: 'up', friend, lifts };
     }
   }
   return null;
