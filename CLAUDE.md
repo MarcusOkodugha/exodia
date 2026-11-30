@@ -36,6 +36,8 @@ Logging must be fast and never fail: a note should land in a second or two, and 
 - Notifications only for something a friend did that matters to you; never confirmations, reminders or the same one twice in 10 minutes.
 - Phone app: every pixel counts. Controls sit in rows that already exist (a corner arrow, not a pill with its own band). If something wastes space, even when it follows Marcus's spec, say so.
 - Holds (plank, L-sit…) are logged in seconds; bodyweight work shows BW, "+10" when weighted.
+- Exercise names in one list are always one size and weight; never a mix of big and small names (Marcus, 30 Nov: "That is banned. Never do that"). Rows that belong together get the same lines between them as a day's sets.
+- Warm-ups are sparing: only the big lifts, only sets under 80% of your e1RM at the start (markWarmups); W in the @ box marks one by hand.
 
 ## Working on a change
 
