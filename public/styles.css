@@ -208,7 +208,7 @@ button.modelTag { font-family: inherit; border: 0; cursor: pointer; }
 .modelRow { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: 15px; color: var(--text); }
 .modelRow b { font-weight: 600; }
 .modelRow svg { color: var(--clay); }
-.modelWhat { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--text2); }
+.modelWhat { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--text2); }
 .promptButtons { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .roundBtn { width: 36px; height: 36px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .roundBtn svg { width: 20px; height: 20px; }

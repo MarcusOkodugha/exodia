@@ -68,8 +68,11 @@ const friendByHandle = (handle) => friendsList().find((friend) => friend.handle 
 const myName = () => state.name || view.social?.me?.name || 'You';
 
 // Seeing a friend through the same code as yourself: their sessions are swapped in for a moment.
+// Your own remembered results (the calendar's PRs, bests…) are kept aside and put back after, untouched (Marcus, 30 Nov:
+// they were thrown away on every look at a friend, so Train together worked out two years of PRs again on every
+// redraw and every Aura look: 1.4 s on a fast Mac with a long log, the lag on Aura's first person).
 const asPerson = (person, compute) => {
-  const [keepState, keepHits] = [state, hitsCache];
+  const [keepState, keepHits, keepMemo, keepSaved, keepBests, keepCount] = [state, hitsCache, memo, memoSaved, memoBests, memoCount];
   state = person;
   memoSaved = Symbol('friend');
   hitsCache = null;
@@ -77,8 +80,8 @@ const asPerson = (person, compute) => {
     return compute();
   } finally {
     state = keepState;
-    memoSaved = null;
     hitsCache = keepHits;
+    [memo, memoSaved, memoBests, memoCount] = [keepMemo, keepSaved, keepBests, keepCount];
   }
 };
 // A friend as Exodia sees them: their last 3 weeks of sessions, plus their heaviest set of each lift (for levels).

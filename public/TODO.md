@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ asPerson keeps the main memo (calendar PRs were recomputed on every Train together redraw: 5.7 s → 0.08 s at 4x CPU with 732 sessions; Aura tap 4.3 s → 0.43 s); muscleLevels remembered; Exodia 2.0 box without title/tick (v633)
 - ✓ Version inside the Exodia 2.0 box (tap = update), gone from beside the pill; opening the box checks for an update (v632)
 - ✓ Entrance follows the person through setPeople (old.next), fixes Aura's frozen half-formed first person; rest after a throwless drag, flick restarts; x-ray pass back for 1-3 people / opened; full screen headline behind the squad, Next on top (v631)
 - ✓ Colours: drag picker per row (saturation/brightness square + hue bar), hex and swatch follow, live (v630)

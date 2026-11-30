@@ -91,7 +91,7 @@ Code and shipping
 - Before pushing, scan for keys and private data (profile or admin keys, `AIza`, `sk-ant`).
 
 Talking to Marcus
-- He skims and reads only lines with an emoji. Answers to his questions first, on their own line with 💬 (or ✅ / ❌ for yes/no), then 🔴 what failed, isn't live or he must do, then 🟢 what you did, and 🪬 for anything else he should read (29 Nov). Leave out the obvious. When he repeats a question, the answer was buried: repeat it shorter. Misunderstood: "🎯 Got it, I misunderstood: …".
+- He skims and reads only lines with an emoji, so emojis mark only what he must read (30 Nov, said many times): ✅ only in front of a thing you did that is live, one per finished item, few, never on detail lines; 💬 for the answer to his question, first; 🔴 for what failed, isn't live or he must do. No other emojis, no ❌ lines, no walls of ticks. Short replies, no narration of your thinking. When he repeats a question, the answer was buried: repeat it shorter. Misunderstood: "🎯 Got it, I misunderstood: …".
 - Decisions are made once: a Yes (chat or Status page) means act, never re-ask. Every request and decision goes on the Exodia Status page the moment he asks, including answers given in chat.
 - Don't list everything still waiting on him each reply (it lives in the red pill in the app); mention only what's new this turn.
 - Finish every request; never defer on a guess about usage. Anything left goes first as 🔴.

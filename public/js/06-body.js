@@ -45,7 +45,10 @@ const levelKey = (where) => {
       <p class="levelInfoNote">Myology after Anatomy of Strength Training by Pat Manocchia. 3D atlas: Z-Anatomy and BodyParts3D, CC BY-SA 4.0.</p>` : ''}</div>`}`;
 };
 const STRENGTH_TIERS = [[5, 'Elite', 'tierElite', 'Elite'], [4, 'Advanced', 'tierAdv', 'Adv.'], [3, 'Intermediate', 'tierInt', 'Int.'], [2, 'Novice', 'tierNov', 'Nov.'], [0.01, 'Beginner', 'tierBeg', 'Beg.']];
-const muscleLevels = () => {
+// Worked out once per change of the log or the body, then remembered: a redraw asked for it five times (figure, list,
+// level-ups, head mark), about 100 ms each with a long log on a phone.
+const muscleLevels = () => remember(`muscleLevels|${state.body?.kg}|${state.body?.sex}|${state.body?.age}`, muscleLevelsFresh);
+const muscleLevelsFresh = () => {
   const body = state.body;
   if (!body?.kg || !body?.sex) return null;
   const scores = Object.fromEntries([...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS.filter((lift) => Object.values(MUSCLE_LIFTS).some((lifts) => lift.key in lifts))].map((lift) => {
@@ -491,7 +494,7 @@ const growAll = () => {
         continue;
       }
       state = { ...keep, sessions: [{ date: day, exercises: [...tops].map(([name, top]) => ({ name, sets: [...new Set([top.est, top.reps, top.kg])] })) }] };
-      const levels = muscleLevels() || {};
+      const levels = muscleLevelsFresh() || {};
       state = keep;
       all.set(day, floor(levels));
     }
