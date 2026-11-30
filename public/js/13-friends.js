@@ -528,7 +528,10 @@ const auraName = (text, ms) => {
   const pad = 70, w = Math.ceil(box.width + pad * 2), h = Math.ceil(box.height + pad * 2);
   const canvas = document.createElement('canvas');
   canvas.className = 'auraDust'; canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
-  document.body.appendChild(canvas);
+  // Behind the figures like the headline (Marcus, 30 Nov): inside the full screen view when it's open (it was under it,
+  // unseen), and under the squad's layer on the page.
+  const home = () => document.querySelector('.tgStage.full') || document.body;
+  home().appendChild(canvas);
   const g = canvas.getContext('2d'); g.scale(dpr, dpr);
   // Where the letters are: the word drawn once off screen in the name's own font, read back as dots.
   const off = document.createElement('canvas'); off.width = w; off.height = h;
@@ -544,6 +547,7 @@ const auraName = (text, ms) => {
   const frame = (now) => {
     const t = now - t0, here = document.querySelector('.auraName'), outAt = (aura?.nameOutAt || 0) - t0;
     if (!aura || aura.name !== text || !here || t > outAt + outMs) { canvas.remove(); return; }
+    if (canvas.parentNode !== home()) home().appendChild(canvas); /* full screen opened or closed, or the page redrawn */
     const at = here.getBoundingClientRect();
     canvas.style.transform = `translate(${at.left - pad}px, ${at.top + at.height / 2 - h / 2}px)`;
     g.clearRect(0, 0, w, h); g.fillStyle = colour;

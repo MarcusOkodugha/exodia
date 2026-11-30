@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Aura letter dust behind the figures (z 1 vs squad z 2), inside the full screen stage when open (v636)
 - ✓ Hey Exodia: interim words in the box, wake wave by the pill driven by mic level (not on iOS), wider wake word, error line; mic wave follows loudness; micStream kept 2 min; tilt permission cached per visit (v635). Check on a real iPhone.
 - ✓ loadSocial ignores admin.online (last seen) for its change check: no full redraw every 20 s; aura.nameOn keeps the orange name through redraws; Strength anatomy / Squad recovery titles removed (v634)
 - ✓ asPerson keeps the main memo (calendar PRs were recomputed on every Train together redraw: 5.7 s → 0.08 s at 4x CPU with 732 sessions; Aura tap 4.3 s → 0.43 s); muscleLevels remembered; Exodia 2.0 box without title/tick (v633)

@@ -2419,7 +2419,8 @@ body:has(.desk) .verCorner { display: none; }
 .auraName { margin-left: 0.3em; color: var(--clayText); opacity: 0; transition: opacity 0.5s ease; }
 .auraName.on { opacity: 1; }
 /* Aura's particles that assemble a muscle's name and blow away again (13-friends auraName). */
-.auraDust { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; }
+.auraDust { position: fixed; z-index: 1; left: 0; top: 0; pointer-events: none; } /* behind the figures (.tgSquad 2), like the headline */
+.tgSquad { z-index: 2; }
 /* Aura's drop: the whole squad glows softly at once, then it fades away over a couple of seconds (Marcus, 28 Nov). */
 .tgSquad { isolation: isolate; }
 .auraGlow { will-change: opacity; position: absolute; inset: -4% -6%; z-index: -1; pointer-events: none; border-radius: 40%; background: radial-gradient(ellipse 58% 52% at 50% 52%, rgb(var(--clayRgb) / 0.28), rgb(var(--clayRgb) / 0.1) 55%, transparent 78%); opacity: 0; transition: opacity 2.2s ease; }
