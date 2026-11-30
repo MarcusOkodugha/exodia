@@ -870,6 +870,12 @@ document.addEventListener('click', (event) => {
     if (!friend || (!lifts.length && !cardio.length)) return;
     if (!lifts.length) { /* only their walk (or run, or football): it joins your day's cardio */
       changeWithUndo(`Copied ${friend.name}'s ${cardio.length === 1 ? cardio[0].name.toLowerCase() : 'cardio'} to ${dayLabel(date)}`, () => { const session = ensureSession(date); setCardioParts(session, [...cardioParts(session), ...cardio.map(({ name, minutes, meters }) => ({ name, minutes, ...(meters ? { meters } : {}) }))]); }, `Copy ${friend.name}`);
+      // Undo sits on the row itself for a minute, where the + was (Marcus, 30 Nov: the banner over the list was ugly).
+      if (view.route === 'together') {
+        clearToast();
+        view.copyUndo = { handle: friend.handle, names: cardio.map((part) => part.name), at: Date.now() };
+        setTimeout(() => { if (view.copyUndo && Date.now() - view.copyUndo.at >= 60000) { view.copyUndo = null; render(); } }, 60050);
+      }
       render();
       return;
     }
@@ -1055,6 +1061,7 @@ document.addEventListener('click', (event) => {
     view.sheetH = SHEET_PEEK;
   } else if (action === 'undo-change') {
     view.menu = false;
+    view.copyUndo = null;
     undoStep();
   } else if (action === 'redo-change') {
     view.menu = false;

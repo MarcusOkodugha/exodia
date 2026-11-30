@@ -2761,3 +2761,4 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .tgAdd svg { width: 16px; height: 16px; display: block; }
 .tgHave { flex: none; display: grid; place-items: center; width: 34px; height: 34px; color: var(--text2); opacity: 0.7; }
 .tgHave svg { width: 16px; height: 16px; display: block; }
+.tgUndo { flex: none; height: 34px; padding: 0 4px 0 12px; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }

@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ condenseSets gets the lift name in loggedTogether and copyCard (BW); cardio copy on Train together: no toast, view.copyUndo → inline tgUndo (undo-change) for 60 s (v661)
 - ✓ Muscle audit: LIFT_MUSCLES for all 69 library lifts; MUSCLE_RULES only for unknown names, specific movements first, brand words stripped (muscleName); musclesFor used by recovery; tools/muscle-check.cjs (library, aliases, 56 traps, 1300 variants) in tools/check.sh. 24 of 117 logged names corrected (v660)
 - ✓ loggedTogether rebuilt: tgLoggedCard (avatar+name+Copy all on top), tgLiftRow rows with sep lines, one 15px name size, tgAdd round + / tgHave tick; friendDay accepts cardio-only days; copyableCardio + together-copy data-cardio → setCardioParts; Copy all includes cardio (v659)
 - ✓ SHORTCUTS L → Lat Pulldown, LR Lateral Raise (D1: 86 vs 12 days since Aug); liftGuess (line start, ≥3 letters, word-prefix on names/aliases, ranked by own use) → ghost in mirror + liftPick chip + Tab → takeGuess (clay mark) (v658)
