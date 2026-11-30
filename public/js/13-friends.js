@@ -117,22 +117,20 @@ const initials = (name, names) => {
   const words = name.trim().split(/\s+/);
   return (words.length > 1 ? `${first}${words.at(-1)[0]}` : `${first}${name.trim().at(-1)}`).toUpperCase();
 };
-// Aurora (Marcus picked D, 15 Nov): three soft clouds of colour placed from the name, so everyone has a fade, grain and
-// light of their own. The hue comes from a hash of the name round the whole colour wheel (Marcus, 30 Nov: with eight
-// mostly warm colours, Romi, H and A all came out purple), so the same person is the same colour everywhere: in
-// lists, in Train together, in its icon. Softness and depth are theme.css's --avatarSat and --avatarLight.
-const AVATAR_SAT = parseFloat(themeColour('--avatarSat', '38')) || 38;
-const AVATAR_LIGHT = parseFloat(themeColour('--avatarLight', '62')) || 62;
+// Aurora (Marcus picked D, 15 Nov): a soft cloud of colour with grain, placed from the name. The colour is one of
+// Exodia's own (theme.css --avatar1…8: clay, peach, sand, stone, sage, green, blue, lilac), picked by a hash of the
+// name, with a lighter cloud of itself and a faint touch of a neighbour, so each person reads as one clean colour
+// (Marcus, 30 Nov: the old mix made most people purple; full-wheel hues were too strong). The same person is the same
+// colour everywhere: lists, Train together, its icon.
+const AVATAR_TONES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => themeColour(`--avatar${n}`, '#BDB7AA'));
 const nameSeed = (name) => { let seed = nameHash(String(name)); seed ^= seed >>> 16; seed = Math.imul(seed, 0x85ebca6b) >>> 0; seed ^= seed >>> 13; seed = Math.imul(seed, 0xc2b2ae35) >>> 0; return (seed ^ (seed >>> 16)) >>> 0; }; // similar names land far apart
-const nameHue = (name) => nameSeed(name) % 360;
-const auroraOf = (name, hue = nameHue(name)) => {
+const nameTone = (name) => nameSeed(name) % AVATAR_TONES.length;
+const auroraOf = (name, tone = nameTone(name)) => {
   let seed = nameSeed(name);
   const next = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-  const up = 18 + Math.round(next() * 22), down = 16 + Math.round(next() * 20); // the two clouds lean a little either way
-  const deep = next() < 0.5 ? -5 : 3;
-  const tone = (shift, sat, light) => `hsl(${Math.round(hue + shift + 360) % 360} ${Math.round(AVATAR_SAT + sat)}% ${Math.round(AVATAR_LIGHT + deep + light)}%)`;
+  const base = AVATAR_TONES[tone], touch = AVATAR_TONES[(tone + (next() < 0.5 ? 1 : AVATAR_TONES.length - 1)) % AVATAR_TONES.length];
   const x1 = Math.round(next() * 100), x2 = Math.round(next() * 100);
-  return `radial-gradient(120% 90% at ${x1}% 0%, ${tone(up, 2, 9)} 0, transparent 62%), radial-gradient(110% 90% at ${x2}% 100%, ${tone(-down, -4, -9)} 0, transparent 64%), ${tone(0, 0, 0)}`;
+  return `radial-gradient(120% 90% at ${x1}% 0%, color-mix(in srgb, ${base} 55%, white) 0, transparent 62%), radial-gradient(110% 90% at ${x2}% 100%, color-mix(in srgb, ${touch} 45%, transparent) 0, transparent 66%), ${base}`;
 };
 const avatarLook = () => {
   // Everyone who can be on screen (you, friends, requests, People on Exodia, search) gets a colour from their name,
@@ -142,14 +140,15 @@ const avatarLook = () => {
   const sig = names.join('|');
   if (view.avatarLook?.sig === sig) return view.avatarLook.map;
   const map = new Map();
-  // Two people whose names hash to nearly the same hue: the later one (by hash, so it's the same on every screen)
-  // steps a golden angle on until it's clear of everyone already placed.
-  const placed = [], apart = Math.min(30, 300 / Math.max(1, names.length));
+  // Two people on the same colour: the later one (by hash, so it's the same on every screen) moves to the next colour
+  // nobody has yet, until all eight are used; then colours repeat, each with its own cloud.
+  const used = new Map();
   for (const name of [...names].sort((one, two) => nameSeed(one) - nameSeed(two))) {
-    let hue = nameHue(name);
-    for (let tries = 0; tries < 12 && placed.some((other) => Math.abs(((hue - other + 540) % 360) - 180) < apart); tries += 1) hue = (hue + 137.5) % 360;
-    placed.push(hue);
-    map.set(name, { background: auroraOf(name, hue), letters: initials(name, names) });
+    let tone = nameTone(name);
+    const fewest = Math.min(...AVATAR_TONES.map((_, index) => used.get(index) || 0));
+    for (let tries = 0; tries < AVATAR_TONES.length && (used.get(tone) || 0) > fewest; tries += 1) tone = (tone + 3) % AVATAR_TONES.length;
+    used.set(tone, (used.get(tone) || 0) + 1);
+    map.set(name, { background: auroraOf(name, tone), letters: initials(name, names) });
   }
   view.avatarLook = { sig, map };
   return map;
@@ -1174,7 +1173,7 @@ const renderTogether = () => {
   const coming = (handle) => together.people.has(handle);
   const row = `<div class="tgWho" role="group" aria-label="Who's coming">
     <span class="tgP on me">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
-    ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" data-action="together-person" data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend))}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
+    ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" data-action="together-person" data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend)).replace('class="fav" style="', view.together?.shine === friend.handle ? `class="fav shine" style="--shineSince:-${Math.min(5000, Date.now() - view.together.shineAt)}ms;` : 'class="fav" style="')}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
     <a class="tgP add" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="tgName">Add</span></a></div>`;
   // The figures turn to fit what you train: Pull shows the back, Push, Legs and Move the front, Full body both.
   const sides = picked === 'Pull' ? ['back'] : picked === 'Full body' ? ['front', 'back'] : ['front'];

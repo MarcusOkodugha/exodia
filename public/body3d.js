@@ -529,6 +529,11 @@ const breastGeo = (THREE) => { const g = new THREE.SphereGeometry(1, 40, 28), p 
 
 // ---------- the view ----------
 
+// Calm (Marcus, 30 Nov: the Mac app used 18% CPU sitting in the background): the page says when nobody is using it
+// (window in the background, or no touch for a while) and every body stops its idle spin, so nothing is drawn until
+// something changes. Animations you started (a build, Aura) still play to the end.
+const calm = { on: false };
+if (typeof document !== 'undefined') document.addEventListener('exodiacalm', (event) => { calm.on = Boolean(event.detail); });
 export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info } = {}) {
   const strong = sizing === 'strong';
   const avgOf = (p, keys) => { const ls = keys.map((g) => (p.muscles || {})[g]?.level).filter((l) => l > 0); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : 0; };
@@ -746,6 +751,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // A build or level-up that ends clears itself from whoever wears it now: a redraw mid-build hands the same effect to
   // a new person object, and clearing only the old one left the new one drawing in the build mode for good.
   const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
+  document.addEventListener('exodiacalm', () => kick()); // calm (below): the spin eases to a stop; back: it eases in again
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
@@ -896,7 +902,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // Turned by hand and let go without a throw (Marcus, 30 Nov): everyone rests where you left them. A flick sets them
   // spinning again, in its direction; a new page or view starts spinning as always.
   let rest = false;
-  const idleSpeed = () => (reduced.matches || hold || rest || (selGroup && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
+  const idleSpeed = () => (reduced.matches || calm.on || hold || rest || (selGroup && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
   const settle = () => { // back in the row after closing
     inOver = false; fit(); pr = DPR; renderer.setPixelRatio(pr); W = H = 0; over.classList.remove('on', 'in'); document.removeEventListener('keydown', onKey);
     if (hostEl) hostEl.appendChild(canvas);

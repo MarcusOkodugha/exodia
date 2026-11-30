@@ -448,3 +448,22 @@ const pillSwipeEnd = (event) => {
 };
 document.addEventListener('pointerup', pillSwipeEnd);
 document.addEventListener('pointercancel', pillSwipeEnd);
+
+// Calm (Marcus, 30 Nov: the Mac app took 18% CPU sitting in the background). With the window in the background, or a
+// minute without a touch, the 3D bodies stop their idle spin and the looping glows pause, so nothing is drawn until
+// something changes. The first touch, key or scroll brings it all back at once. Never while Aura plays, the camera
+// hands are on or the mic is listening.
+const CALM_MS = 60000;
+let lastUse = Date.now(), calmNow = false;
+const calmCheck = () => {
+  const busy = Boolean(aura || hands?.on || view.listening || recording);
+  const on = !busy && (document.hidden || !document.hasFocus() || Date.now() - lastUse > CALM_MS);
+  if (on === calmNow) return;
+  calmNow = on;
+  document.documentElement.classList.toggle('calm', on);
+  document.dispatchEvent(new CustomEvent('exodiacalm', { detail: on }));
+};
+for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll']) addEventListener(type, () => { lastUse = Date.now(); if (calmNow) calmCheck(); }, { passive: true, capture: true });
+for (const type of ['focus', 'blur']) addEventListener(type, calmCheck);
+document.addEventListener('visibilitychange', calmCheck);
+setInterval(calmCheck, 5000);

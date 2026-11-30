@@ -557,6 +557,7 @@ document.addEventListener('click', (event) => {
     const adding = !together.people.has(handle);
     if (adding) together.people.add(handle);
     else together.people.delete(handle);
+    together.shine = adding ? handle : null; together.shineAt = Date.now(); /* their picture shines once as they join (Marcus, 30 Nov: not all the time) */
     together.conflict = null;
     render();
     togetherSend({ action: adding ? 'add' : 'remove', handle });
