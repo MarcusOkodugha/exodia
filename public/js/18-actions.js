@@ -606,6 +606,11 @@ document.addEventListener('click', (event) => {
     prShow(name);
     return;
   }
+  if (action === 'copy-hide') {
+    keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), target.dataset.key].slice(-20).join('|'));
+    render();
+    return;
+  }
   if (action === 'news-close') {
     keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
     view.newsOpen = false;
@@ -805,8 +810,9 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'together-copy') {
     const friend = friendByHandle(target.dataset.handle);
-    const date = view.together.date;
-    const lifts = copyable(friendDay(friend, date), date);
+    const date = target.dataset.date || view.together?.date || todayIso();
+    /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill) */
+    const lifts = copyable(friendDay(friend, date), date).filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
     if (!friend || !lifts.length) return;
     changeWithUndo(`Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup ? { warmup: true } : {}) })) })) }, date), `Copy ${friend.name}`);
     // Your day opens in Edit with the copied lifts glowing, ready for your own weights and reps.

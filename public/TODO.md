@@ -26,7 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **Train together: copy a friend's sets (Marcus, 30 Nov).** On Train together, a friend's logged lift (Romi's Hammer Curl) copies to your day with one tap, lands glowing orange, quick to edit. On Home, for people training together who haven't logged: a pill each time someone logs (\"Marcus logged Hammer Curl · copy his sets\").
+- [x] **Train together: copy a friend's sets (Marcus, 30 Nov), done v646.** On Train together, a friend's logged lift (Romi's Hammer Curl) copies to your day with one tap, lands glowing orange, quick to edit. On Home, for people training together who haven't logged: a pill each time someone logs (\"Marcus logged Hammer Curl · copy his sets\").
 - [ ] **See-through head (asked 4 times, 30 Nov):** a head that hides what's behind it in Train together; not reproduced in tests (stripes show through the head on Trends and full screen). Needs Marcus's screenshot of the case.
 -  Ask Marcus if the Train together drag still lags after v527, and in which browser (not tested in Safari).
 - [ ] **Easier logging, rest of 6A (Marcus decided 16 Nov):** + lays out last time's sets as grey placeholders (warm-ups marked W) that only count once ticked; one steady "+ Add set" row under every lift (copies the next set from last time); Undo bar by the…
@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Copy a friend's single lift (Logged list rows), Copy all, Home pill for a plan today with × (hidden per friend+lifts), friends refresh on Home on plan days (v646)
 - ✓ PR: auto to Trends after 1.5 s (not while typing a set / editing a day / mic), banner cleared, muscles of the lift build up with the level-up animation; PR banner without Undo/Edit, \"tap to see it\"; Undo/Redo as toastAct pills on the last line; hint hides via :placeholder-shown (v645)
 - ✓ Level-up pill (to Trends, plays once) + local notification once per muscle/level; calf raise scores merged (max of both tables' name lists); news pill: white chevrons, ×, 10 s then seen (v644). Friend's purple calves after removing the set: not reproduced (removal clears list and figure in tests); needs his log.
 - ✓ Name search in the sheet rests at scrollTop 0 (was the bottom, first result hidden) (v643)

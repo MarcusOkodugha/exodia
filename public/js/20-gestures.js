@@ -394,7 +394,7 @@ loadFeatures();
 if (featureOn('friends')) loadSocial();
 // Friends' changes (a new request, a plan someone changed) show up while Exodia is open, without a reload.
 setInterval(() => {
-  if (!document.hidden && featureOn('friends') && ['friends', 'together', 'friend'].includes(view.route)) loadSocial();
+  if (!document.hidden && featureOn('friends') && (['friends', 'together', 'friend'].includes(view.route) || (view.route === 'home' && togetherPlan(todayIso())))) loadSocial(); /* Home too on a day you train together: a friend's log shows as Copy */
 }, 20000);
 for (const type of ['focus', 'visibilitychange']) window.addEventListener(type, () => {
   if (document.hidden) return;

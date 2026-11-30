@@ -2685,3 +2685,7 @@ html.growFull .body3dName { opacity: 0; }
 /* The grey example hides by what is in the box itself, not only by what the app thinks is there (30 Nov: on Android the
    box had "Decline Sit Up" and the example was drawn over it). The box's placeholder is one space, never seen. */
 .promptInput:not(:placeholder-shown) ~ .hint { display: none; }
+
+/* Train together, Logged: a lift you don't have yet is one tap to copy just it (30 Nov). */
+.tgCopyLift { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.tgCopyPlus { margin-left: auto; padding-left: 8px; color: var(--clayText); font-weight: 600; }
