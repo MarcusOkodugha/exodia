@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **See-through head (asked 4 times, 30 Nov):** a head that hides what's behind it in Train together; not reproduced in tests (stripes show through the head on Trends and full screen). Needs Marcus's screenshot of the case.
 -  Ask Marcus if the Train together drag still lags after v527, and in which browser (not tested in Safari).
 - [ ] **Easier logging, rest of 6A (Marcus decided 16 Nov):** + lays out last time's sets as grey placeholders (warm-ups marked W) that only count once ticked; one steady "+ Add set" row under every lift (copies the next set from last time); Undo bar by the…
 - [ ] **Check on Marcus's phone (16 Nov):** level-up now plays by itself on Trends once (v502); Aura switch (v501) with the song once uploaded; window resizing on the Mac app (v499).
@@ -54,6 +55,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ WCO rules last in styles.css (v625 sidebar padding had undone them): sidebar below the strip, total left of Chrome's buttons, full screen padding + headline below the strip; friends list grows with screen height (v639). Waiting for Marcus to confirm on the Mac.
 - ✓ Exodia 2.0 pill without chevron; box shows Exodia 1.0 greyed with a Legacy tag, not selectable (v638)
 - ✓ Undo after logging: one clay Undo in the newest touched day's head row, undoes the whole note, 60 s; day kind hidden meanwhile; core flow updated (v637)
 - ✓ Aura letter dust behind the figures (z 1 vs squad z 2), inside the full screen stage when open (v636)

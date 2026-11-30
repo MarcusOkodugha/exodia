@@ -2649,3 +2649,18 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .modelOld { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--text2); opacity: 0.55; cursor: default; user-select: none; }
 .modelOld .modelVersion { margin-left: -4px; }
 .modelLegacy { padding: 1px 7px; border-radius: 999px; background: var(--field); font-size: 11.5px; font-weight: 600; }
+
+/* Installed app with the title strip hidden, last in the file so nothing later undoes it (30 Nov: the sidebar's own
+   top padding, added after the first version of these rules, put the logo under the window buttons). Nothing of the
+   page sits in the strip: the sidebar starts below it, the total sits left in the right panel (Chrome's buttons are
+   top right), and full screen starts below it, headline and heads included. */
+@media (display-mode: window-controls-overlay) {
+  .side { padding-top: calc(env(titlebar-area-height, 32px) + 8px); }
+  .rightTotal { top: calc(env(titlebar-area-height, 32px) + 10px); left: 24px; right: auto; }
+  .rightTotal .sbdTotal { justify-items: start; }
+  .right { padding-top: calc(env(titlebar-area-height, 32px) + 54px); }
+  .tgStage.full { padding-top: calc(env(titlebar-area-height, 32px) + 44px); }
+  .tgStage.full > .tgHead { top: calc(env(titlebar-area-height, 32px) + 10px); }
+}
+/* Friends take the room a tall screen has (30 Nov): from 4.5 rows on a MacBook window up to every friend. */
+@media (min-width: 1024px) { .side .fxScroll { max-height: max(88px, calc(100vh - 700px)); } }
