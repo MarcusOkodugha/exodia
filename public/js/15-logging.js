@@ -277,12 +277,14 @@ const wavBase64 = async (blob) => {
 const SAYS_BODY = /\b(1[4-9]\d|2[0-2]\d)\s*cm\b|\b[1-9]\d\s*(years?\s*old|yrs?\s*old|yo|y\/o|år)\b|\b(male|female)\b|\b(i'?m|i am|jag är)\s+(a\s+|en\s+)?(man|woman|guy|girl|kille|tjej)\b/i;
 // Bodyweight said in a note (Marcus, 30 Nov: "PR 240 kg and bw 93"): "bw 93", "bodyweight 92.5 kg", "vikt 90" at the
 // start of a clause. "Dips bw 12" (BW as the load) is never it: bw sits mid-clause there and 12 is no bodyweight.
-const BW_SAID = /(^|[,;.\n]\s*|\b(?:and|och)\s+|\d\s+|\b(?:\d{1,2}(?:st|nd|rd|th)?\.?\s*(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(?:\s*\d{4})?|(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?|today|idag|yesterday|igår|\d{1,2}\/\d{1,2})[,:]?\s+)(?:bw|body ?weight|bodyweight|weighed|weigh|kroppsvikt|vikt|vägde)\s*[:=]?\s*(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)?(?=$|[\s,;.])/i;
+const BW_SAID = /(^|[,;.\n]\s*|\b(?:and|och|my|min)\s+|\d\s+|\b(?:\d{1,2}(?:st|nd|rd|th)?\.?\s*(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(?:\s*\d{4})?|(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?|today|idag|yesterday|igår|\d{1,2}\/\d{1,2})[,:]?\s+)(?:bw|body ?weight|bodyweight|weighed|weigh|kroppsvikt|vikt|vägde)\s*[:=]?\s*(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)?(?=$|[\s,;.])/i;
+// The other way round too: "log 99 kg body weight", "93 kg bw", "vikt 90" (Marcus, 30 Nov).
+const BW_SAID_AFTER = /(^|[,;.\n]\s*|\b(?:and|och|log|logga|my|min)\s+|\b(?:today|idag|yesterday|igår)[,:]?\s+)(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)?\s*(?:bw|body ?weight|bodyweight|kroppsvikt)\b/i;
 const bodyweightIn = (text) => {
-  const found = BW_SAID.exec(String(text || ''));
+  const found = BW_SAID.exec(String(text || '')) || BW_SAID_AFTER.exec(String(text || ''));
   const kg = found ? Number(found[2].replace(',', '.')) : 0;
   if (!(kg >= 35 && kg <= 250)) return null;
-  const rest = `${text.slice(0, found.index)} ${/^[,;.\n]|^(and|och)\b/i.test(found[1].trim()) || !found[1].trim() ? '' : found[1]} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, ' ').replace(/^[\s,;.]+|[\s,;.]+$/g, '').trim();
+  const rest = `${text.slice(0, found.index)} ${/^[,;.\n]|^(and|och|log|logga|my|min)\b/i.test(found[1].trim()) || !found[1].trim() ? '' : found[1]} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, ' ').replace(/^[\s,;.]+|[\s,;.]+$/g, '').trim();
   return { kg, rest };
 };
 // Saved per day in body.log (synced with the body); a weight said for today is also the one you have now. Settings stay

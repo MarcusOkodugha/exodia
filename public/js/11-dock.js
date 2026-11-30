@@ -423,7 +423,7 @@ const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', shortDemo('b', ' 120
 const hintHtml = (text) => esc(text).replace(/(^|\s)(\/[a-z]*)/i, '$1<span class="slashCmd">$2</span>');
 // After a few logged days people know what the box does, so the typing examples step aside for one quiet line.
 const QUIET_HINT = 'Log training, paste notes, give feedback';
-const KNOWN_EXAMPLES = [QUIET_HINT, shortDemo('b', ' 120 5'), 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', QUIET_HINT, shortDemo('s', ' 140 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', '/help for tips and exports', QUIET_HINT, shortDemo('ohp', ' 60 8'), 'Deadlift 200 x 3 yesterday', 'Type / to see every command'];
+const KNOWN_EXAMPLES = [QUIET_HINT, shortDemo('b', ' 120 5'), 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', QUIET_HINT, shortDemo('s', ' 140 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', '/help for tips and exports', QUIET_HINT, shortDemo('ohp', ' 60 8'), 'Deadlift 200 x 3 yesterday', 'Type / to see every command', 'Yesterday bw 99' /* new things show now and then, after the main ones (Marcus, 30 Nov) */];
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
 const typewriter = { text: '', html: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
 // A one-time tip takes the box's grey hint for a few seconds each line, then the examples carry on.

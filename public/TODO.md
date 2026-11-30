@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ BW_SAID_AFTER ("99 kg body weight", log/my prefixes); "Yesterday bw 99" in KNOWN_EXAMPLES; CLAUDE.md: propose hints for new features on the Status page (v667)
 - ✓ Grow scrub: no sweep, setPeople fade 260/520 only, buzz per day; buzz: vibrate or iOS 18 hidden switch tick, 35 ms apart, on every tap and showResult; BW_SAID after a number; bodyLogWith keeps the old Settings kg as a baseline for earlier days (notes, keepBody, body-save; body-save kept age/log) (v666)
 - ✓ Copy pill: copyHidden by handle:date (pillGone), tap beside = no for the day unless within 1.5 s of showing (one snooze per friend per day), copySnoozed by handle (v665)
 - ✓ gather/scatter steady run, gather prepares dust + warmDust, eased appear and solid (flash on return); slash ghost + chips (slashPicks); Help: helpMore details (shortcut grid, SLASHES, HELP_TRICKS) (v664). Status page moved to artifact 8H98fivfYpVgPNu2pfxnjD
