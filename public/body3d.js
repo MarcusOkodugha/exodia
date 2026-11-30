@@ -856,7 +856,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
       // The plain see-through view (no build, nothing tapped) needs neither the build's ghost lines nor the x-ray copy:
       // two passes fewer per person, so turning stays as quick as before the see-through view (Marcus, 29 Nov: lagged).
-      const lean = !p.fx && sel.y < 0.01 && sel.w < 0.01 && pickTo > 0 && pickSpin;
+      // Only for a row of more than three: one to three people (Trends, Home, a friend, a small squad) and an opened figure
+      // keep the x-ray copy, so you see into the hands and feet and the leg through the hand (Marcus, 30 Nov: they turned
+      // into white gloves when this skipped them for everyone).
+      const lean = people.length > 3 && r.e < 0.01 && !p.fx && sel.y < 0.01 && sel.w < 0.01 && pickTo > 0 && pickSpin;
       for (const g of ghosts) g.visible = !lean; xrayMesh.visible = !lean;
       renderer.render(dScene, cam); }
     renderer.render(scene, cam);
@@ -889,7 +892,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const live = () => !dead && !document.hidden && (onScreen || inOver);
   // A picked muscle holds the figure still to look at it, until you spin it yourself: then it keeps turning your way.
   let spunSincePick = false;
-  const idleSpeed = () => (reduced.matches || hold || (selGroup && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
+  // Turned by hand and let go without a throw (Marcus, 30 Nov): everyone rests where you left them. A flick sets them
+  // spinning again, in its direction; a new page or view starts spinning as always.
+  let rest = false;
+  const idleSpeed = () => (reduced.matches || hold || rest || (selGroup && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
   const settle = () => { // back in the row after closing
     inOver = false; fit(); pr = DPR; renderer.setPixelRatio(pr); W = H = 0; over.classList.remove('on', 'in'); document.removeEventListener('keydown', onKey);
     if (hostEl) hostEl.appendChild(canvas);
@@ -1014,7 +1020,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (drag.far < 6) return; face = null; spunSincePick = true; const k = 0.012; /* the same turn per pixel everywhere: on a wide window the mouse turned it less than half as far and felt behind (Marcus, 29 Nov) */
     angle = drag.a + (e.clientX - drag.x) * k; speed = Math.max(-0.3, Math.min(0.3, (e.clientX - drag.last) * k / Math.max(1, e.timeStamp - drag.lt) * 16.7)); drag.last = e.clientX; drag.lt = e.timeStamp; kick(); };
   const up = (e) => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; dragging(false);
-    if (d.far < 6) { speed = 0.0001 * Math.sign(d.a - angle || 1); tap(e); } else if (e.timeStamp - d.lt > 80 || reduced.matches) speed = 0; kick(); };
+    if (d.far < 6) { speed = 0.0001 * Math.sign(d.a - angle || 1); tap(e); } else if (e.timeStamp - d.lt > 80 || reduced.matches || Math.abs(speed) < 0.004) { speed = 0; rest = true; } else rest = false; kick(); };
   const cancel = () => { if (drag) dragging(false); drag = null; kick(); };
   const listen = (el, on) => { for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', cancel]]) el[on ? 'addEventListener' : 'removeEventListener'](n, f); };
   listen(canvas, true); // the opened figure; in its slot the slot itself listens (see attach)
@@ -1046,7 +1052,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     attach(host) {
       if (dead || !host) return;
       measured = false;
-      if (host !== hostEl) { if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } listen(host, true); if (ro) { ro.disconnect(); ro.observe(host); } hostEl = host; host.classList.add('body3dHost'); hostW = hostH = 0; }
+      if (host !== hostEl) { rest = false; if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } listen(host, true); if (ro) { ro.disconnect(); ro.observe(host); } hostEl = host; host.classList.add('body3dHost'); hostW = hostH = 0; }
       if (!inOver && canvas.parentNode !== host) host.appendChild(canvas); fit();
       // Draw before the browser paints, so a moved or resized canvas never shows empty.
       size(); render(); kick();
@@ -1076,6 +1082,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       for (const p of people) want(p.shape, p.fem).then(() => { if (!dead) { dirty = true; kick(); warmSoon(); } });
       warmSoon();
       // Someone still fading in (Aura, before the drop) keeps fading in across a redraw.
+      // An entrance still running follows the person to their new copy (old.next): Aura recolours everyone while the
+      // first one forms, and the animation kept moving the old copy, so the one on screen froze half formed (Marcus, 30 Nov).
+      for (const p of people) { const old = prev.find((o) => o.id === p.id); if (old) old.next = p; }
       for (const p of people) { const old = prev.find((o) => o.id === p.id); if (old && old.appear !== undefined) Object.assign(p, { appear: old.appear, dust: old.dust, dustStream: old.dustStream, dustSrc: old.dustSrc, formedAt: old.formedAt }); }
       // fade: someone who was already there glides from the old colours and sizes to the new; a build in progress carries on.
       if (fade) for (const p of people) { const old = prev.find((o) => o.id === p.id); if (!old) continue;
@@ -1094,7 +1103,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // { pick: true, face: 0 | Math.PI }: picking muscles; everyone stands still facing that side. { pick: false }: back to normal.
     // { pick: true, spin: true }: the same see-through view, still turning (Focus in Train together).
     setMode({ pick = false, face: to = null, spin = false } = {}) {
-      const next = pick ? 1 : 0, turning = Boolean(pick && spin); if (next === pickTo && to === face && turning === pickSpin) return;
+      const next = pick ? 1 : 0, turning = Boolean(pick && spin); if (next === pickTo && to === face && turning === pickSpin) return; rest = false;
       pickTo = next; pickSpin = turning; face = pick && !turning ? to : null; hold = Boolean(pick) && !turning; if (!pick || turning) speed = reduced.matches ? 0 : 0.0001;
       dirty = true; kick();
     },
@@ -1180,8 +1189,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       order.forEach((i, k) => { const p = people[i]; p.enterFrom = dust ? 0 : given ? (i < mid ? -1 : i > mid ? 1 : k % 2 ? 1 : -1) : k % 2 ? 1 : -1; // from their own side (dust forms in place)
         // From dust: only once this person's own body shape and its dust are ready (a stand-in shape's dust swapped
         // for the real one mid-way and flickered), and steady, so it always plays from the first grain to the last.
-        const start = () => run(ms, (u) => { p.appear = dust ? u : 1 - Math.pow(1 - u, 2); }, () => { p.appear = 1; p.formedAt = performance.now(); }, dust);
-        const go = () => { if (!dust || dead) return start(); const g = geoFor(p.shape, p.fem); if (g) { dustFor(g.muscleGeo, g.ctxGeo); warmDust(); return start(); } want(p.shape, p.fem).then(() => { if (dead) return; const ready = geoFor(p.shape, p.fem); if (ready) { dustFor(ready.muscleGeo, ready.ctxGeo); warmDust(); } start(); }); };
+        const now = () => { let q = p; while (q.next) q = q.next; return q; }; /* the person as they are now, after any recolour */
+        const start = () => run(ms, (u) => { now().appear = dust ? u : 1 - Math.pow(1 - u, 2); }, () => { now().appear = 1; now().formedAt = performance.now(); }, dust);
+        const go = () => { if (!dust || dead) return start(); const g = geoFor(now().shape, now().fem); if (g) { dustFor(g.muscleGeo, g.ctxGeo); warmDust(); return start(); } want(now().shape, now().fem).then(() => { if (dead) return; const ready = geoFor(now().shape, now().fem); if (ready) { dustFor(ready.muscleGeo, ready.ctxGeo); warmDust(); } start(); }); };
         const wait = k * stagger + delay + (k ? 0 : firstLead); if (wait > 0) run(wait, () => {}, go); else go(); });
       dirty = true; kick(); },
     // Everyone glows: one bright light runs up every muscle of every body at the same moment (Aura's drop).

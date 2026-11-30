@@ -2622,3 +2622,10 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .lookHue { position: relative; height: 14px; border-radius: 7px; touch-action: none; cursor: ew-resize; background: linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%)); }
 .lookKnob { position: absolute; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2.5px white, 0 1px 4px rgb(0 0 0 / 0.35); pointer-events: none; }
 .lookHue .lookKnob { top: 50%; background: hsl(var(--hue, 0) 100% 50%); }
+
+/* Full screen Train together: the headline ("Pull day tomorrow") stands behind the figures, so a head passes in front
+   of it (heads are see-through, the words show through them); the Next button stays on top to tap (Marcus, 30 Nov). */
+.tgStage.full > .tgHead { z-index: auto; }
+.tgStage.full > .tgHead > .tgDay { position: relative; z-index: 1; }
+.tgStage.full > .tgHead > :is(.tgNext, .tgStatus) { position: relative; z-index: 5; }
+.tgStage.full .tgSquad { position: relative; z-index: 2; }
