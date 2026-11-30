@@ -209,13 +209,16 @@ const usualStart = (name, day) => {
   if (!last) return null;
   const top = Math.max(...last.map((set) => Number(set.kg) || 0));
   if (isBodyweightLift(name) || !(top > 0)) return last;
+  // A set under 40% of the top is no step on the way up (Marcus, 30 Nov: Hammer Curl started with a 1 kg set copied from a
+  // misread note): it's left out, and with no way up the lift starts at its first working set.
+  const real = last.filter((set) => (Number(set.kg) || 0) >= top * 0.4);
   const ladder = [];
-  for (const set of last) {
+  for (const set of real) {
     const kg = Number(set.kg) || 0;
     if (kg >= top * 0.9) break;
     if (!ladder.length || Number(ladder.at(-1).kg) !== kg) ladder.push(set);
   }
-  return ladder.length ? ladder : last.slice(0, 1);
+  return ladder.length ? ladder : [real.find((set) => Number(set.kg) >= top * 0.9) || real[0] || last[0]];
 };
 
 // Which Exodia pieces each day hit, worked out once in one pass through your history (a heavy press or deadlift is

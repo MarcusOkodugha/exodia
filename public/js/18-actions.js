@@ -1315,8 +1315,8 @@ document.addEventListener('click', (event) => {
     const last = usualStart(name, day);
     // The way up (below the top weight) is warm-up, so it never counts for e1RM, volume or Exodia by itself.
     // usualStart stops below 90% of last time's top set, so when it returned a shorter ladder every set in it is a warm-up.
-    const full = lastSetsFor(name, day), ladder = Boolean(last && full && last.length < full.length);
-    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? last.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup || ladder ? { warmup: true } : {}) })) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
+    const full = lastSetsFor(name, day), ladder = Boolean(last && full && last.length < full.length), top = Math.max(0, ...(full || []).map((set) => Number(set.kg) || 0));
+    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? last.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup || (ladder && Number(set.kg) < top * 0.9) ? { warmup: true } : {}) /* a working weight is never a warm-up */ })) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
     // You see it land (Marcus, 28 Nov): the panel steps aside, the lift sits in view on its day with the first weight
     // box ready to type in, and Undo waits next to its name instead of a banner over what you're doing.
     buzz(8);
