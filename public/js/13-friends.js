@@ -38,6 +38,7 @@ const loadSocial = () => {
   // On the Mac without the server: the test friends (20-gestures devFriends).
   if (LOCAL_DEV && !navigator.webdriver && !view.social?.friends?.length) apiReachable().then((up) => { if (!up && !view.social?.friends?.length) { keepSocial(devFriends()); prepareBodies(); render(); } });
   if (!featureOn('friends') || !syncState?.profile || socialLoading) return socialLoading;
+  view.socialAt = Date.now(); /* the 20 s refresh waits a minute from any load */
   socialLoading = socialPost('/api/friends', { action: 'list' })
     .then(({ ok, data }) => {
       // On the Mac the local Worker doesn't know this profile ("Not found") or has no friends: the test three, local
@@ -274,18 +275,20 @@ const togetherSend = (body) => {
     .then(({ ok, status, data }) => {
       if (data?.plans) view.social = { ...(view.social || {}), plans: data.plans };
       if (status === 409 && data?.conflict && data.plan) together.conflict = { plan: data.plan, wanted: body.kind };
-      else if (!ok && status !== 409) together.note = data?.error || 'Exodia could not save that. Try again.';
-      else together.note = '';
+      else if (!ok && status !== 409) { together.note = data?.error || 'Exodia could not save that. Try again.'; together.failed = true; }
+      else { together.note = ''; together.failed = false; }
       together.saved = Boolean(data?.plan);
     })
     .catch(() => {
       together.note = "You're offline. Nothing changed, try again when you're back.";
+      together.failed = true;
     })
     .finally(() => {
       together.pending -= 1;
       if (!together.pending) {
         if (view.social) keepSocial(view.social);
-        syncTogether();
+        /* a save that failed keeps what you picked on screen, with the note; it never flips back under your finger (Marcus, 30 Nov: Hamada) */
+        if (!together.failed) syncTogether();
       }
       render();
     }));

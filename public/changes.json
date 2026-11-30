@@ -1,4 +1,8 @@
 {
+  "668": [
+    "Exodia reads far less from its database: friends refresh once a minute, a friend's history is read again only when they log, and activity lookups read only recent days (it used up the free daily limit on 30 Nov, so friends, search and Train together failed)",
+    "If the server can't answer, Friends stays in the menu and a Train together pick stays on screen with a message instead of flipping back"
+  ],
   "667": [
     "Bodyweight said any way round: \"Yesterday, log 99 kg body weight\", \"93 kg bw\", \"my bodyweight 97\"",
     "The box now and then shows \"Yesterday bw 99\", after the main examples"

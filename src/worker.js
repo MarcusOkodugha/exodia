@@ -1357,10 +1357,13 @@ const demo = async (env) => {
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
 const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }];
-let launchedCache = { at: 0, names: new Set() };
+let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;
-  const { results } = await env.DB.prepare('SELECT name FROM features WHERE launched_at IS NOT NULL').all().catch(() => ({ results: [] }));
+  // A failed read never means "nothing is launched" (30 Nov: the database hit its daily limit and friends lost the
+  // Friends menu): the last list stands, and with none the app is told to keep its own.
+  const { results } = await env.DB.prepare('SELECT name FROM features WHERE launched_at IS NOT NULL').all().catch(() => ({ results: null }));
+  if (!results) { if (launchedCache.names) return launchedCache.names; throw new Error('Features unavailable'); }
   launchedCache = { at: Date.now(), names: new Set(results.map((row) => row.name)) };
   return launchedCache.names;
 };
@@ -1374,7 +1377,8 @@ const features = async (request, env) => {
     await env.DB.prepare('INSERT INTO features (name, launched_at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET launched_at = ?2').bind(body.name, body.launch ? Date.now() : null).run();
     await launchedFeatures(env, true);
   }
-  const launched = await launchedFeatures(env, request.method === 'POST');
+  const launched = await launchedFeatures(env, request.method === 'POST').catch(() => null);
+  if (!launched) return json({ error: 'Try again soon.' }, 503);
   return json({ launched: [...launched], ...(isAdmin ? { beta: BETA.map((feature) => ({ ...feature, launched: launched.has(feature.name) })) } : {}) });
 };
 
@@ -1395,9 +1399,12 @@ const metaName = (meta) => {
 const tester = (name) => /^test\s/i.test(name);
 const hexId = (bytes) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 // Names Marcus asked to start private (not findable until they choose), kept in the database, not in this public code.
+let privateKept = null;
 const privateNames = async (env) => {
+  if (privateKept && Date.now() - privateKept.at < 60000) return privateKept.names;
   const row = await env.DB.prepare("SELECT said FROM commands WHERE name = 'Friends: private names' ORDER BY at DESC LIMIT 1").first().catch(() => null);
-  return new Set(String(row?.said || '').toLowerCase().split(',').map((name) => name.trim()).filter(Boolean));
+  privateKept = { at: Date.now(), names: new Set(String(row?.said || '').toLowerCase().split(',').map((name) => name.trim()).filter(Boolean)) };
+  return privateKept.names;
 };
 const sharingFor = async (env, profile, name, privates) => {
   const known = await env.DB.prepare('SELECT * FROM sharing WHERE profile = ?').bind(profile).first();
@@ -1422,8 +1429,11 @@ const shareSession = (date, data) => ({
   exercises: (data.exercises || []).map((exercise) => ({ name: String(exercise.name || '').slice(0, 60), sets: (exercise.sets || []).map(shareSet) })).filter((exercise) => exercise.name),
 });
 // What one friend sees of another.
+// A friend's whole history is read once and kept while this Worker instance lives, until their log changes
+// (profiles.seq): every friends refresh used to read every friend's every day (30 Nov: the free daily read limit ran out).
+const friendHistory = new Map();
 const friendView = async (env, profile, share, isAdmin, today) => {
-  const row = await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(profile).first();
+  const row = await env.DB.prepare('SELECT meta, seq FROM profiles WHERE id = ?').bind(profile).first();
   let meta = {};
   try {
     meta = JSON.parse(row?.meta || '{}');
@@ -1432,7 +1442,9 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   }
   const out = { handle: share.handle, name: metaName(row?.meta), shares: Object.fromEntries(SHARE_KEYS.filter((key) => key !== 'findable').map((key) => [key, Boolean(share[key])])) };
   const since = dayPlus(today, -21);
-  const { results } = await env.DB.prepare('SELECT date, data FROM sessions WHERE profile = ? AND data IS NOT NULL').bind(profile).all();
+  const kept = friendHistory.get(profile);
+  const results = kept && kept.seq === row?.seq ? kept.rows : (await env.DB.prepare('SELECT date, data FROM sessions WHERE profile = ? AND data IS NOT NULL').bind(profile).all()).results;
+  if (!(kept && kept.seq === row?.seq)) { friendHistory.set(profile, { seq: row?.seq, rows: results }); if (friendHistory.size > 200) friendHistory.delete(friendHistory.keys().next().value); }
   const recent = [];
   const tops = new Map();
   for (const { date, data } of results) {
@@ -1464,7 +1476,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   // only when shared, otherwise rounded to 5 kg.
   if (body && (share.strength || share.bodyweight)) out.body = { sex: body.sex === 'female' ? 'female' : 'male', kg: share.bodyweight ? Number(body.kg) : Math.round(Number(body.kg) / 5) * 5, exact: Boolean(share.bodyweight), ...(Number(body.cm) > 0 ? { cm: Number(body.cm) } : {}), ...(share.strength && Number(body.age) > 0 ? { age: Number(body.age) } : {}) }; // age: their levels adjust like yours
   if (isAdmin) {
-    const open = await env.DB.prepare("SELECT at, detail FROM events WHERE profile = ? AND kind = 'open' ORDER BY at DESC LIMIT 1").bind(profile).first();
+    const open = await env.DB.prepare("SELECT at, detail FROM events WHERE profile = ? AND at > ? AND kind = 'open' ORDER BY at DESC LIMIT 1").bind(profile, Date.now() - 30 * 86400000).first();
     const last = await env.DB.prepare('SELECT max(at) AS at FROM events WHERE profile = ?').bind(profile).first();
     const { results: stuckRows } = await env.DB.prepare("SELECT at, detail FROM events WHERE profile = ? AND kind = 'stuck' AND at > ? ORDER BY at DESC LIMIT 5").bind(profile, Date.now() - 7 * 86400000).all();
     // What didn't go through lately, from their own chat: what they sent, what Exodia heard and what it said back, so
@@ -1489,7 +1501,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
     // Fixed: a done card went to them after it failed. It stays in the list (marked fixed, and seen once their phone
     // showed it) but no longer counts as an error; everything drops off after 7 days.
     const { results: cards } = await env.DB.prepare("SELECT id, created, title FROM notices WHERE profile = ? AND url LIKE '/#/done%' AND created > ? ORDER BY created").bind(profile, Date.now() - 14 * 86400000).all();
-    const { results: seenRows } = await env.DB.prepare("SELECT detail, at FROM events WHERE profile = ? AND kind = 'seen'").bind(profile).all();
+    const { results: seenRows } = await env.DB.prepare("SELECT detail, at FROM events WHERE profile = ? AND at > ? AND kind = 'seen'").bind(profile, Date.now() - 15 * 86400000).all(); /* cards from the last 14 days only */
     const seenAt = new Map(seenRows.map((row) => [String(row.detail), row.at]));
     for (const entry of failed) {
       const card = cards.find((one) => one.created > entry.at);
