@@ -584,6 +584,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         #ifdef XRAY
           float built = vGrow.x > 0.5 && vGrow.x < 1.5 && floor(vGrow.y * uGrowN) / uGrowN < uGrowT ? 1.0 : 0.0; /* the inner parts seen through the body fill in with the build, not at its end */
           diffuseColor.a = 0.82 * uXr * max(step(0.5, vShade.z), max(built, keep ? 1.0 : 0.0)); if (diffuseColor.a < 0.01) discard;
+          if (uAlpha < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uAlpha) discard; /* the inner parts go to dust and form with the body, grain by grain (Marcus, 30 Nov: the traps stood out in the dust) */
         #else
           bool ahead = vGrow.x > 0.5 && vGrow.x < 1.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT; /* above the edge of a build that leaves the rest plain */
           diffuseColor.a = keep || (vGrow.x > 0.5 && vGrow.x < 1.5 && !(ahead && uGrowPlain > 0.5)) ? 1.0 : 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard; /* solid only where built: the rest stays see-through like the body, never a white muscle under the orange */

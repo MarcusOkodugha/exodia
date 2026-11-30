@@ -479,6 +479,13 @@ const auraOrder = () => {
   const plan = togetherPlan(), names = ['me', ...[...(view.together?.people || [])].map((handle) => friendByHandle(handle)?.name)];
   return { names, first: Math.max(0, plan?.by ? names.indexOf(plan.by) : 0) };
 };
+// A new look after the drop the smooth way: everyone see-through in the new colours, then one steady sweep from the
+// feet up makes them solid (the drop's own paint), then they stand in it (Marcus, 30 Nov).
+const auraSweep = (show, ms) => {
+  const mine = aura;
+  auraShow({ show, picks: 'none', pick: true });
+  body3d?.sweep(AURA_DIRS, ms).then(() => { if (aura === mine && aura.scene.show === show) auraShow({ show, picks: 'has', pick: true }); });
+};
 const auraBuild = (show, ms = AURA_BEAT * 10 * 1000, { picks = 'all' } = {}) => {
   const keys = picks === 'day' ? aura.day : null;
   if (picks === 'day' && !keys.length) return auraShow({ show, picks: 'has', pick: true });
@@ -584,14 +591,9 @@ const auraBeforeDrop = (now, dropAt) => {
   if (!muscles.length) return;
   later(Math.max(now, focusAt - 1200), () => auraPrepare([{ show: 'focus', picks: 'none', pick: true }, { show: 'strength', picks: 'none', pick: true }, { show: 'strength', picks: 'has', pick: true }, { show: 'recovery', picks: 'has', pick: true }]));
   later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
-  // Each moment gets at least 1.6 s: a full body day goes in small groups (still smallest first), each named.
-  const per = Math.max(1, Math.ceil(muscles.length / Math.max(1, Math.floor((drainAt - focusAt) / 1600))));
-  const groups = []; for (let index = 0; index < muscles.length; index += per) groups.push(muscles.slice(index, index + per));
-  const each = (drainAt - focusAt) / groups.length;
-  // One build for the whole day, a step per group: muscles waiting their turn stay plain (they showed faint orange
-  // before, so the build looked like a pop), then the orange climbs each one in turn (Marcus, 29 Nov).
-  later(focusAt, () => body3d?.buildSeq([groups], each * groups.length, { shine: 0, ghost: true, plainWait: true }));
-  groups.forEach((keys, index) => later(focusAt + index * each, () => auraName(keys.map((key) => MUSCLES.find(([one]) => one === key)[1]).join(' · '), each)));
+  // The day's muscles paint on in clay the way the strength paints on at the drop: one steady sweep from the feet up,
+  // never muscle by muscle (Marcus, 30 Nov: the group by group build was choppy; the drop's sweep is the smooth one).
+  later(focusAt, () => { body3d?.sweep(AURA_DIRS, Math.min(6000, Math.max(1500, drainAt - focusAt - 300))); if (auraDayTitle()) auraName(auraDayTitle(), drainAt - focusAt); });
 };
 // The orange glow round everyone at the drop: it lives in the page (aura.glow), and switching it fades it in or out.
 const auraGlow = (on) => {
@@ -661,8 +663,8 @@ const AURA_SCENES = [
   () => { auraNameClear(); auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); auraField(); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
   // After the drop: everyone breaks into dust and streams back in wearing their recovery (Marcus, 29 Nov).
   () => auraNameClear() || body3d?.reform(1100, 250, 1800, () => { auraShow({ show: 'recovery', picks: 'has', pick: true }); }),
-  () => { auraNameClear(); auraBuild('strength'); },
-  () => { auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' }); if (auraDayTitle()) auraName(auraDayTitle(), AURA_SCENE_MS); }
+  () => { auraNameClear(); auraSweep('strength', AURA_BEAT * 10 * 1000); },
+  () => { auraSweep('focus', AURA_BEAT * 8 * 1000); if (auraDayTitle()) auraName(auraDayTitle(), AURA_SCENE_MS); }
 ];
 const auraTick = () => {
   if (!aura) return;

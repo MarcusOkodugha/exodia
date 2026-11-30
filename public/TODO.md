@@ -55,6 +55,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Aura focus/strength builds use sweep (feet up, steady) instead of buildSeq groups; x-ray pass uses the uAlpha grain so inner muscles dissolve with the body (v640). Marcus to confirm smoothness and the end-of-forming flash.
 - ✓ WCO rules last in styles.css (v625 sidebar padding had undone them): sidebar below the strip, total left of Chrome's buttons, full screen padding + headline below the strip; friends list grows with screen height (v639). Waiting for Marcus to confirm on the Mac.
 - ✓ Exodia 2.0 pill without chevron; box shows Exodia 1.0 greyed with a Legacy tag, not selectable (v638)
 - ✓ Undo after logging: one clay Undo in the newest touched day's head row, undoes the whole note, 60 s; day kind hidden meanwhile; core flow updated (v637)
