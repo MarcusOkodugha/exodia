@@ -2656,10 +2656,10 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
    top right), and full screen starts below it, headline and heads included. */
 @media (display-mode: window-controls-overlay) {
   .side { padding-top: calc(env(titlebar-area-height, 32px) + 8px); }
-  .rightTotal { top: calc(env(titlebar-area-height, 32px) + 10px); left: 24px; right: auto; }
-  .rightTotal .sbdTotal { justify-items: start; }
-  .right { padding-top: calc(env(titlebar-area-height, 32px) + 54px); }
-  .tgStage.full { padding-top: calc(env(titlebar-area-height, 32px) + 44px); }
+  .rightTotal { top: calc(env(titlebar-area-height, 32px) + 16px); left: auto; right: 24px; } /* right, just under Chrome's buttons (30 Nov) */
+  .rightTotal .sbdTotal { justify-items: end; }
+  .right { padding-top: calc(env(titlebar-area-height, 32px) + 60px); }
+  .tgStage.full { padding-top: calc(env(titlebar-area-height, 32px) + 2px); } /* the figures use the height you hid the title bar for; the headline sits in its corner behind them */
   .tgStage.full > .tgHead { top: calc(env(titlebar-area-height, 32px) + 10px); }
 }
 /* Friends take the room a tall screen has (30 Nov): from 4.5 rows on a MacBook window up to every friend. */
@@ -2700,3 +2700,8 @@ html.growFull .body3dName { opacity: 0; }
 
 /* Train together's bubbles: the friend you train with next as a letter in the warm one (30 Nov). */
 .fxStack i + i { display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; line-height: 1; font-weight: 700; color: var(--card); }
+
+/* Full screen Train together (30 Nov: the feet were cut off above the choices row): Recovery / Workout / Strength / Aura
+   float over the bottom of the figures instead of taking a row of their own, so the figures get the whole height. */
+.tgStage.full .tgRadios { position: absolute; z-index: 3; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; }
+.tgStage.full { padding-bottom: 6px; }
