@@ -225,8 +225,9 @@ const SLASHES = [['/admin', 'Send this to Exodia', true], ['/note', 'Add a note 
 const slashCommand = () => SLASHES.find(([cmd, , admin]) => (!admin || view.isAdmin) && new RegExp(`^\\${cmd}(\\s|$)`, 'i').test(view.draft))?.[0] || '';
 const slashOn = () => Boolean(slashCommand());
 // One or two letters for the most logged lifts (Marcus, 29 Nov). "B120" sends as Bench Press 120; "L " at the start of
-// a line completes in place to "Lateral Raise " in clay, and one Backspace right after takes it back to "L".
-const SHORTCUTS = { B: 'Bench Press', S: 'Squat', D: 'Deadlift', DB: 'Incline Dumbbell Press', H: 'Hammer Curl', L: 'Lateral Raise', IB: 'Incline Bench Press', OHP: 'Overhead Press', C: 'Barbell Curl', P: 'Pull-Up', CU: 'Chin-Up', R: 'Barbell Row', LP: 'Lat Pulldown', LE: 'Leg Extension', LC: 'Leg Curl', LG: 'Leg Press', F: 'Cable Fly', T: 'Triceps Pushdown', HT: 'Hip Thrust', RDL: 'Romanian Deadlift' };
+// a line completes in place to "Lat Pulldown " in clay, and one Backspace right after takes it back to "L".
+// L is Lat Pulldown (Marcus, 30 Nov: logged on 86 days by 9 people since August; Lateral Raise on 12), LR Lateral Raise.
+const SHORTCUTS = { B: 'Bench Press', S: 'Squat', D: 'Deadlift', DB: 'Incline Dumbbell Press', H: 'Hammer Curl', L: 'Lat Pulldown', LR: 'Lateral Raise', IB: 'Incline Bench Press', OHP: 'Overhead Press', C: 'Barbell Curl', P: 'Pull-Up', CU: 'Chin-Up', R: 'Barbell Row', LP: 'Lat Pulldown', LE: 'Leg Extension', LC: 'Leg Curl', LG: 'Leg Press', F: 'Cable Fly', T: 'Triceps Pushdown', HT: 'Hip Thrust', RDL: 'Romanian Deadlift' };
 const SHORTCUT_GLUED = new RegExp(`(^|[\\s;,])(${Object.keys(SHORTCUTS).sort((one, two) => two.length - one.length).join('|')})(\\d+(?:[.,]\\d+)?)(?=$|[\\s;,x])`, 'gim');
 // "B120" alone is a single (like a pasted weight with no reps); "B120 5" or "B120x5" keeps its reps.
 const expandShortcuts = (text) => /^\//.test(text) ? text : text.replace(SHORTCUT_GLUED, (whole, lead, short, number, offset, all) => {
@@ -237,7 +238,40 @@ const expandShortcuts = (text) => /^\//.test(text) ? text : text.replace(SHORTCU
 });
 // Completed names stay clay while the text around them is what the completion left (view.autoDraft).
 const autoMarks = () => (view.autoDraft === view.draft ? view.autoNames || [] : []).filter(({ at, name }) => view.draft.slice(at, at + name.length) === name && (at === 0 || view.draft[at - 1] === '\n') && /^($|[\s])/.test(view.draft.slice(at + name.length, at + name.length + 1)));
-const mirrorOn = () => slashOn() || autoMarks().length > 0;
+// Typing a lift's name in full (Marcus, 30 Nov: "if somebody doesn't know and starts typing lat pull down anyway"):
+// from three letters at the start of a line, the most logged lift whose words start that way shows faded after what you
+// typed, and as a chip over the box. A tap on it, or Tab, puts the name in (clay, like a shortcut) and you go on with
+// the weight; it never sends or logs anything by itself. Your own most logged lift wins, then the library's order.
+const liftUse = () => remember('liftUse', () => { const use = new Map(); for (const session of state.sessions) for (const exercise of session.exercises) use.set(exercise.name, (use.get(exercise.name) || 0) + 1); return use; });
+const liftGuess = () => {
+  if (/^\//.test(view.draft) || view.route === 'admin' || view.route === 'feedback' || view.listening) return null;
+  const box = document.getElementById('draft');
+  if (box && document.activeElement === box && box.selectionEnd !== view.draft.length) return null; /* only at the end of what you're writing */
+  const at = view.draft.lastIndexOf('\n') + 1, typed = view.draft.slice(at);
+  if (!/^[a-z][a-z -]{2,}$/i.test(typed) || / {2}$/.test(typed)) return null;
+  const words = typed.toLowerCase().trim().split(/[\s-]+/);
+  const fits = (text) => { const parts = text.toLowerCase().split(/[\s-]+/); return words.every((word, index) => parts[index]?.startsWith(word)); };
+  if (autoMarks().some((mark) => mark.at === at)) return null;
+  const use = liftUse();
+  const names = [...new Set([...LIBRARY.map((entry) => entry.name), ...use.keys()])];
+  const hits = names.filter((name) => name.toLowerCase() !== typed.trim().toLowerCase() && (fits(name) || (libraryEntry(name)?.aliases || []).some(fits)));
+  hits.sort((one, two) => (use.get(two) || 0) - (use.get(one) || 0));
+  return hits[0] ? { at, typed, name: hits[0] } : null;
+};
+const liftGhost = () => { const guess = liftGuess(); if (!guess) return ''; const rest = guess.name.toLowerCase().startsWith(guess.typed.toLowerCase()) ? guess.name.slice(guess.typed.length) : ` → ${guess.name}`; return rest; };
+const takeGuess = () => {
+  const guess = liftGuess();
+  if (!guess) return false;
+  const box = document.getElementById('draft');
+  const marks = autoMarks();
+  view.draft = `${view.draft.slice(0, guess.at)}${guess.name} `;
+  view.autoNames = [...marks, { at: guess.at, name: guess.name }];
+  view.autoDraft = view.draft;
+  if (box) { box.value = view.draft; fitDraft(box); box.focus(); box.setSelectionRange(view.draft.length, view.draft.length); }
+  paintSlash();
+  return true;
+};
+const mirrorOn = () => slashOn() || autoMarks().length > 0 || Boolean(liftGhost());
 // "/" lists every command; "/h" narrows it; the bare word ("help", "feedback") offers its command too, Tab takes it.
 const slashOffer = () => {
   const typed = view.draft.trim().toLowerCase();
@@ -257,20 +291,21 @@ const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt |
 // logs normal sit-ups, so the fast way stays fast.
 const SIT_UP_WORDS = /\bsit[ -]?ups?\b|\bsitups?\b/i;
 const sitUpOffer = () => (!/^\//.test(view.draft) && SIT_UP_WORDS.test(view.draft) && !/\b45\b|45°|vertical|\b90\b|decline|hanging|ghd|inverted|roman chair|weighted/i.test(view.draft) && view.route !== 'admin' && view.route !== 'feedback');
-const slashSuggest = () => slashOffer().length > 0 || sitUpOffer();
-const slashListHtml = () => (sitUpOffer() ? '<div class="sitUpPicks"><span>Sit-ups</span><button class="chip" data-action="sit-up-angle" data-angle="45°"><span class="chipFace">45°</span></button><button class="chip" data-action="sit-up-angle" data-angle="vertical (90°)"><span class="chipFace">Vertical (90°)</span></button></div>' : '') + slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
+const slashSuggest = () => slashOffer().length > 0 || sitUpOffer() || Boolean(liftGuess());
+const slashListHtml = () => (liftGuess() ? `<div class="sitUpPicks liftPick"><button class="chip" data-action="lift-guess"><span class="chipFace">${esc(liftGuess().name)}</span></button><span>tap to fill in, then the weight</span></div>` : '') + (sitUpOffer() ? '<div class="sitUpPicks"><span>Sit-ups</span><button class="chip" data-action="sit-up-angle" data-angle="45°"><span class="chipFace">45°</span></button><button class="chip" data-action="sit-up-angle" data-angle="vertical (90°)"><span class="chipFace">Vertical (90°)</span></button></div>' : '') + slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
 const slashHtml = () => {
   const cmd = slashCommand();
   if (cmd) return `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b`;
   const marks = autoMarks().sort((one, two) => one.at - two.at);
-  if (!marks.length) return '';
+  const ghost = liftGhost() ? `<span class="liftGhost">${esc(liftGhost())}</span>` : '';
+  if (!marks.length) return ghost ? `${esc(view.draft)}${ghost}\u200b` : '';
   let html = '';
   let from = 0;
   for (const { at, name } of marks) {
     html += `${esc(view.draft.slice(from, at))}<span class="slashCmd">${esc(name)}</span>`;
     from = at + name.length;
   }
-  return `${html}${esc(view.draft.slice(from))}\u200b`;
+  return `${html}${esc(view.draft.slice(from))}${ghost}\u200b`;
 };
 const paintSlash = () => {
   const prompt = document.querySelector('.prompt');

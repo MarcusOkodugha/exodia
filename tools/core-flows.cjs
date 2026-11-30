@@ -170,7 +170,7 @@ const checks = [
     if (options.adminPosts[0]?.claude !== 'test') throw new Fail(`POST body should be {"claude":"test"}, was ${JSON.stringify(options.adminPosts[0])}`);
     await until(page, 'the request "test" does not show in the chat', () => page.locator('.bubbleIn', { hasText: /^\s*(\/admin\s+)?test\s*$/ }).first().isVisible());
   }],
-  ['Shortcuts: "L " completes to Lateral Raise in clay, one Backspace gives back L, every shortcut completes', {}, async (page, setup) => {
+  ['Shortcuts: "L " completes to Lat Pulldown in clay, one Backspace gives back L, every shortcut completes', {}, async (page, setup) => {
     await typeInBox(page, setup, 'L ');
     const box = () => page.evaluate(() => {
       const draft = document.getElementById('draft');
@@ -178,8 +178,8 @@ const checks = [
       return { value: draft.value, caret: draft.selectionStart, clay: [...(mirror?.querySelectorAll('.slashCmd') || [])].map((span) => span.textContent), shown: mirror ? getComputedStyle(mirror).display : '', mirrorText: (mirror?.textContent || '').replace(/\u200b/g, ''), see: getComputedStyle(draft).color };
     });
     let seen = await box();
-    if (seen.value !== 'Lateral Raise ' || seen.caret !== 14) throw new Fail(`"L " should become "Lateral Raise " with the caret at 14, was "${seen.value}" at ${seen.caret}`);
-    if (seen.clay.join() !== 'Lateral Raise' || seen.shown !== 'block' || seen.mirrorText !== seen.value) throw new Fail(`completed name should show in clay over the box: ${JSON.stringify(seen)}`);
+    if (seen.value !== 'Lat Pulldown ' || seen.caret !== 13) throw new Fail(`"L " should become "Lat Pulldown " with the caret at 13, was "${seen.value}" at ${seen.caret}`);
+    if (seen.clay.join() !== 'Lat Pulldown' || seen.shown !== 'block' || seen.mirrorText !== seen.value) throw new Fail(`completed name should show in clay over the box: ${JSON.stringify(seen)}`);
     await page.keyboard.press('Backspace');
     seen = await box();
     if (seen.value !== 'L' || seen.caret !== 1 || seen.clay.length) throw new Fail(`one Backspace should give back "L" (caret 1, no clay), was ${JSON.stringify(seen)}`);

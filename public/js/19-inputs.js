@@ -2,7 +2,7 @@
 // Typing and other input events, drop and paste, invites, start-up calls.
 
 let friendSearchTimer = null;
-// "L " at the start of a line becomes "Lateral Raise " in place, before the frame is drawn, so nothing flickers; the
+// "L " at the start of a line becomes "Lat Pulldown " in place, before the frame is drawn, so nothing flickers; the
 // caret lands after the space. One Backspace right after puts "L" back and that "L " is left alone from then on.
 const completeShortcut = (box, event) => {
   const before = view.autoDraft === view.draft ? view.draft : null;
@@ -462,6 +462,7 @@ document.addEventListener('keydown', (event) => {
     runAiSearch();
     return;
   }
+  if (event.target.id === 'draft' && event.key === 'Tab' && !event.shiftKey && liftGuess()) { event.preventDefault(); takeGuess(); return; }
   if (event.target.id === 'draft' && event.key === 'Tab' && slashOffer().length) {
     event.preventDefault();
     document.querySelector('.slashList .slashSuggest')?.click();
