@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Avatars: hue = murmur-mixed name hash over 360° (AURORA palette was 5/8 warm-purple: R, H, A, O all purple/mauve), clouds ±16–40°, --avatarSat/--avatarLight in theme.css; avatarLook pushes colliding hues a golden angle on (by hash order); togetherIcon bubble uses the friend's aurora instead of the fixed brown gradient (v653)
 - ✓ MUSCLE_RULES: abs rule before overhead/press, so "Decline Sit Up" (matched /decline/) is abs not chest; checked all 117 logged names, only that one changes. Copied lifts: exercise.from + set.copied (no edited, so kg carries down), fromFriend/fromRow/copiedSet, cleared per set on typing; Copy pill → copyCard with per-lift + (view.copyOpen, stays over editDay), scrolls to the copied lift (v652)
 - ✓ Full screen: tgRadios absolute over the bottom, WCO padding-top only the strip (headline band gone); WCO total right under Chrome's buttons (v651). Marcus to confirm on the Mac.
 - ✓ sitUpFactor: 45°/decline 1.7, vertical/hanging/90 3 (reps path; vertical keeps the loaded path, better wins); sit-up angle picks over the box; together icon back to two bubbles + friend initial (v650)

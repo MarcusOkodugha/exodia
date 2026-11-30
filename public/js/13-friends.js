@@ -103,22 +103,11 @@ const friendState = (friend) => {
 };
 const friendHasExodia = (friend) => asPerson(friendState(friend), () => exodiaActive());
 
-// Avatars: a soft two-hue gradient from the name, warm reds and sands, greens, purples and pinks, never blue (blue is
-// Exodia). Friends next to each other never get the same hue; two who start with the same letter show two letters.
+// Avatars: a soft gradient from a hash of the name (auroraOf below); two who start with the same letter show two letters.
 const nameHash = (name) => {
   let hash = 2166136261;
   for (const character of String(name).toLowerCase()) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
   return hash;
-};
-const WARM_HUES = [[0, 50], [85, 150], [275, 345]];
-const warmHue = (step) => {
-  const total = WARM_HUES.reduce((sum, [from, to]) => sum + to - from, 0);
-  let left = ((step % total) + total) % total;
-  for (const [from, to] of WARM_HUES) {
-    if (left < to - from) return from + left;
-    left -= to - from;
-  }
-  return 0;
 };
 // One letter, or two when someone else starts with the same one: the first letters of the first and last name
 // (Test Ava → TA), or for one name its first and last letter (Isabella → IA, Isak → IK).
@@ -128,19 +117,22 @@ const initials = (name, names) => {
   const words = name.trim().split(/\s+/);
   return (words.length > 1 ? `${first}${words.at(-1)[0]}` : `${first}${name.trim().at(-1)}`).toUpperCase();
 };
-// Aurora (Marcus picked D, 15 Nov): three soft clouds in Exodia's own colours (clay, sand, sage, purple, Exodia
-// blue), always three different ones, placed from the name, so everyone has a fade, grain and light of their own.
-const AURORA = [themeColour('--clay', '#C96442'), '#E4B2A0', '#D6A06E', themeColour('--levelNovice', '#A9C4A6'), themeColour('--recoveryRecovered', '#6F9B6A'), themeColour('--levelIntermediate', '#A88FB5'), themeColour('--exodiaBlue', '#7CA3DD'), '#B98AA0'];
-const auroraOf = (name, spread = 0) => {
-  let seed = (nameHash(String(name)) + spread * 2654435761) >>> 0;
+// Aurora (Marcus picked D, 15 Nov): three soft clouds of colour placed from the name, so everyone has a fade, grain and
+// light of their own. The hue comes from a hash of the name round the whole colour wheel (Marcus, 30 Nov: with eight
+// mostly warm colours, Romi, H and A all came out purple), so the same person is the same colour everywhere: in
+// lists, in Train together, in its icon. Softness and depth are theme.css's --avatarSat and --avatarLight.
+const AVATAR_SAT = parseFloat(themeColour('--avatarSat', '38')) || 38;
+const AVATAR_LIGHT = parseFloat(themeColour('--avatarLight', '62')) || 62;
+const nameSeed = (name) => { let seed = nameHash(String(name)); seed ^= seed >>> 16; seed = Math.imul(seed, 0x85ebca6b) >>> 0; seed ^= seed >>> 13; seed = Math.imul(seed, 0xc2b2ae35) >>> 0; return (seed ^ (seed >>> 16)) >>> 0; }; // similar names land far apart
+const nameHue = (name) => nameSeed(name) % 360;
+const auroraOf = (name, hue = nameHue(name)) => {
+  let seed = nameSeed(name);
   const next = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-  const first = Math.floor(next() * AURORA.length);
-  const second = (first + 2 + Math.floor(next() * 3)) % AURORA.length;
-  let third = (second + 2 + Math.floor(next() * 3)) % AURORA.length;
-  if (third === first) third = (third + 1) % AURORA.length;
-  const x1 = Math.round(next() * 100);
-  const x2 = Math.round(next() * 100);
-  return `radial-gradient(120% 90% at ${x1}% 0%, ${AURORA[first]} 0, transparent 62%), radial-gradient(110% 90% at ${x2}% 100%, ${AURORA[second]} 0, transparent 64%), ${AURORA[third]}`;
+  const up = 18 + Math.round(next() * 22), down = 16 + Math.round(next() * 20); // the two clouds lean a little either way
+  const deep = next() < 0.5 ? -5 : 3;
+  const tone = (shift, sat, light) => `hsl(${Math.round(hue + shift + 360) % 360} ${Math.round(AVATAR_SAT + sat)}% ${Math.round(AVATAR_LIGHT + deep + light)}%)`;
+  const x1 = Math.round(next() * 100), x2 = Math.round(next() * 100);
+  return `radial-gradient(120% 90% at ${x1}% 0%, ${tone(up, 2, 9)} 0, transparent 62%), radial-gradient(110% 90% at ${x2}% 100%, ${tone(-down, -4, -9)} 0, transparent 64%), ${tone(0, 0, 0)}`;
 };
 const avatarLook = () => {
   // Everyone who can be on screen (you, friends, requests, People on Exodia, search) gets a colour from their name,
@@ -150,20 +142,21 @@ const avatarLook = () => {
   const sig = names.join('|');
   if (view.avatarLook?.sig === sig) return view.avatarLook.map;
   const map = new Map();
-  // The whole colour wheel, blue included: each next person is a golden angle (137.5°) on from the last, so neighbours
-  // never look alike, and every other one a little deeper.
-  const ordered = [...names].sort((one, two) => nameHash(one) - nameHash(two));
-  const start = (nameHash(ordered[0] || '') >>> 4) % 360;
-  ordered.forEach((name, index) => {
-    map.set(name, { background: auroraOf(name), letters: initials(name, names) });
-  });
+  // Two people whose names hash to nearly the same hue: the later one (by hash, so it's the same on every screen)
+  // steps a golden angle on until it's clear of everyone already placed.
+  const placed = [], apart = Math.min(30, 300 / Math.max(1, names.length));
+  for (const name of [...names].sort((one, two) => nameSeed(one) - nameSeed(two))) {
+    let hue = nameHue(name);
+    for (let tries = 0; tries < 12 && placed.some((other) => Math.abs(((hue - other + 540) % 360) - 180) < apart); tries += 1) hue = (hue + 137.5) % 360;
+    placed.push(hue);
+    map.set(name, { background: auroraOf(name, hue), letters: initials(name, names) });
+  }
   view.avatarLook = { sig, map };
   return map;
 };
 const avatar = (name, exodia = false) => {
   if (exodia) return '<span class="fav exo" aria-hidden="true"><img src="/hamsa-512-blue.png" alt="" draggable="false"></span>';
-  const step = (nameHash(String(name)) >>> 4) % 205;
-  const look = avatarLook().get(name) || { background: auroraOf(name, step), letters: String(name).trim().slice(0, 1).toUpperCase() };
+  const look = avatarLook().get(name) || { background: auroraOf(name), letters: String(name).trim().slice(0, 1).toUpperCase() };
   return `<span class="fav" style="background:${look.background}" aria-hidden="true"><i class="favFx"></i><b>${esc(look.letters)}</b></span>`;
 };
 
@@ -1042,7 +1035,7 @@ const unseenPlanKeys = () => {
 const togetherIcon = () => {
   const people = [...new Map(comingUp().flatMap((plan) => plan.members.filter((member) => !member.me)).map((member) => [member.handle || member.name, member])).values()].slice(0, 2);
   /* the two bubbles always (Marcus, 30 Nov: they looked best); a workout lined up puts its friend's first letter in one */
-  return `<span class="fxStack" aria-hidden="true"><i></i><i>${people.length ? esc((people[0].name || '?').trim()[0].toUpperCase()) : ''}</i>${unseenPlanKeys().length ? '<b class="fxDot"></b>' : ''}</span>`;
+  return `<span class="fxStack" aria-hidden="true"><i></i><i${people.length ? ` class="who" style="background:${(avatarLook().get(people[0].name) || { background: auroraOf(people[0].name) }).background}"` : ''}>${people.length ? esc((people[0].name || '?').trim()[0].toUpperCase()) : ''}</i>${unseenPlanKeys().length ? '<b class="fxDot"></b>' : ''}</span>`;
 };
 const markPlansSeen = () => {
   try { localStorage.setItem('exodia.invitesSeen', JSON.stringify([...new Set([...invitesSeen(), ...unseenPlanKeys()])].slice(-120))); } catch { /* private mode */ }

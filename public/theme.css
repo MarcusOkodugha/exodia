@@ -26,6 +26,8 @@
 
   /* Page */
   --bg: #FAF9F5;
+  --avatarSat: 38%; /* friends' colours: a hue from each name, at this softness */
+  --avatarLight: 62%; /* and this lightness */
   --bgRgb: 250 249 245; /* the same page colour as numbers, for a fade to it */
   --card: #FFFFFF;
   --line: #E6E3D8;
