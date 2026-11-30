@@ -253,8 +253,12 @@ const slashOffer = () => {
 // a computer; the AI took a median 9.4 s on six live notes (1.3 to 10.9 s). The box opens with its animation only on
 // the tap that opens it: a redraw while it's open (a sync, friends updating) used to replay it, so it kept reopening.
 const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt || 0) < 400 ? ' enter' : ''}"><div><p class="modelWhat">Faster and smarter than 1.0. 50.9% of notes now log on your phone in under a millisecond, down from 9.4 s with the AI. The AI reads the rest.</p><p class="modelOld" aria-disabled="true">Exodia <span class="modelVersion">1.0</span><span class="modelLegacy">Legacy</span></p>${view.appVersion ? `<button class="appVer num" data-action="update-now" aria-label="Update now">${versionText()} · Update</button>` : ''}</div></div>`;
-const slashSuggest = () => slashOffer().length > 0;
-const slashListHtml = () => slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
+// Sit-ups typed without an angle (Marcus, 30 Nov): 45° and Vertical (90°) as one-tap picks over the box. Nothing picked
+// logs normal sit-ups, so the fast way stays fast.
+const SIT_UP_WORDS = /\bsit[ -]?ups?\b|\bsitups?\b/i;
+const sitUpOffer = () => (!/^\//.test(view.draft) && SIT_UP_WORDS.test(view.draft) && !/\b45\b|45°|vertical|\b90\b|decline|hanging|ghd|inverted|roman chair|weighted/i.test(view.draft) && view.route !== 'admin' && view.route !== 'feedback');
+const slashSuggest = () => slashOffer().length > 0 || sitUpOffer();
+const slashListHtml = () => (sitUpOffer() ? '<div class="sitUpPicks"><span>Sit-ups</span><button class="chip" data-action="sit-up-angle" data-angle="45°"><span class="chipFace">45°</span></button><button class="chip" data-action="sit-up-angle" data-angle="vertical (90°)"><span class="chipFace">Vertical (90°)</span></button></div>' : '') + slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
 const slashHtml = () => {
   const cmd = slashCommand();
   if (cmd) return `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b`;

@@ -1041,7 +1041,8 @@ const unseenPlanKeys = () => {
 };
 const togetherIcon = () => {
   const people = [...new Map(comingUp().flatMap((plan) => plan.members.filter((member) => !member.me)).map((member) => [member.handle || member.name, member])).values()].slice(0, 2);
-  return `<span class="fxStack${people.length ? ' faces' : ''}${people.length === 1 ? ' one' : ''}" aria-hidden="true">${people.length ? people.map((member) => avatar(member.name)).join('') : '<i></i><i></i>'}${unseenPlanKeys().length ? '<b class="fxDot"></b>' : ''}</span>`;
+  /* the two bubbles always (Marcus, 30 Nov: they looked best); a workout lined up puts its friend's first letter in one */
+  return `<span class="fxStack" aria-hidden="true"><i></i><i>${people.length ? esc((people[0].name || '?').trim()[0].toUpperCase()) : ''}</i>${unseenPlanKeys().length ? '<b class="fxDot"></b>' : ''}</span>`;
 };
 const markPlansSeen = () => {
   try { localStorage.setItem('exodia.invitesSeen', JSON.stringify([...new Set([...invitesSeen(), ...unseenPlanKeys()])].slice(-120))); } catch { /* private mode */ }

@@ -458,7 +458,12 @@ const WEB_LIFTS = [
   { label: 'Row', key: 'bent-over-row', names: ['barbell row', 'bent over row', 'barbell bent over row', 'bent over barbell row', 'pendlay row'] },
   { label: 'Deadlift', key: 'deadlift', names: ['deadlift', 'deadlifts', 'conventional deadlift', 'barbell deadlift'] }
 ];
-const HARD_SIT_UP = /vertical|inverted|inversion|upside|hanging|\bghd\b|glute ham|roman chair|gravity boot/;
+const HARD_SIT_UP = /vertical|inverted|inversion|upside|hanging|\bghd\b|glute ham|roman chair|gravity boot|\b90\b/;
+// How much harder a sit-up is by its angle (Marcus, 30 Nov), as normal sit-ups: on a 45° bench gravity works over about
+// 1.7 times the range of a flat one (from 45° below level to upright), hanging vertical twice the range plus holding
+// yourself with the hip flexors, so 3. "45° sit-up × 10" counts as 17 sit-ups on the sit-up table.
+const DECLINE_SIT_UP = /\b45\b|45°|decline|incline bench sit|slant/;
+const sitUpFactor = (name) => (HARD_SIT_UP.test(name) ? 3 : DECLINE_SIT_UP.test(name) ? 1.7 : 1);
 const liftName = (name) => String(name || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
 // 0 … 5 where 1 is Beginner and 5 Elite; past Elite it keeps going by the Advanced→Elite step.
 const levelScore = (value, marks) => {

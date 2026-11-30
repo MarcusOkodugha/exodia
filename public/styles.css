@@ -2693,3 +2693,10 @@ html.growFull .body3dName { opacity: 0; }
 /* A pill swiped or stepped aside (30 Nov): it slides down and fades instead of blinking out. */
 .anatomyGo { touch-action: pan-y; }
 .anatomyGo.pillAway { transition: opacity 0.2s ease, translate 0.2s ease; opacity: 0; translate: 0 10px; }
+
+/* Sit-up angle picks over the box (30 Nov). */
+.sitUpPicks { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 14px; color: var(--text2); }
+.sitUpPicks span:first-child { margin-right: 2px; }
+
+/* Train together's bubbles: the friend you train with next as a letter in the warm one (30 Nov). */
+.fxStack i + i { display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; line-height: 1; font-weight: 700; color: var(--card); }

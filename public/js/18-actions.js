@@ -289,6 +289,13 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'start-fresh') return startFresh();
   if (action === 'split-pick' && view.splitAsk) return pickSplit(target.dataset.name);
+  if (action === 'sit-up-angle') {
+    const box = document.getElementById('draft');
+    view.draft = view.draft.replace(SIT_UP_WORDS, (words) => `${target.dataset.angle} ${words}`);
+    if (box) { box.value = view.draft; fitDraft(box); box.focus(); box.setSelectionRange(view.draft.length, view.draft.length); }
+    paintSlash();
+    return;
+  }
   if (action === 'slash-admin') {
     const box = document.getElementById('draft');
     view.draft = `${target.dataset.cmd || '/admin'} `;

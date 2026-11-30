@@ -30,9 +30,11 @@ const liftStrength = (lift, body) => {
         const [kg, reps] = [Number(set.kg) || 0, Number(set.reps)];
         const recent = session.date >= since;
         if (lift.reps) {
-          if (reps > 0 && !bodyLoad) {
-            top.reps = better(top.reps, reps, kg, set, session.date, exercise.name);
-            if (recent) top.recentReps = better(top.recentReps, reps, kg, set, session.date, exercise.name);
+          /* sit-ups by angle: a 45° or vertical set counts as that many normal sit-ups (vertical also keeps its loaded score below; the better counts) */
+          const counted = lift.key === 'sit-ups' ? Math.round(reps * sitUpFactor(liftName(named)) * 10) / 10 : reps;
+          if (reps > 0 && (!bodyLoad || lift.key === 'sit-ups')) {
+            top.reps = better(top.reps, counted, kg, set, session.date, exercise.name);
+            if (recent) top.recentReps = better(top.recentReps, counted, kg, set, session.date, exercise.name);
           }
           if (lift.key === 'sit-ups' && (kg > 0 || (bodyLoad && reps > 0))) {
             // Abs with a load are scored like Strength Level's Cable Crunch table: an estimated one-rep max, so
