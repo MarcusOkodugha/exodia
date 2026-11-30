@@ -1,4 +1,9 @@
 {
+  "660": [
+    "Every lift in the library has its muscles written out, so a word that only says how (decline, seated, close-grip) or a brand (Hammer Strength) never decides which muscle it trained",
+    "Fixed: Hammer Strength machines counted as biceps, Seated Dumbbell Press as chest, reverse flyes as chest, wrist curls as biceps; pullovers and cable kickbacks now count",
+    "Raises no longer count toward triceps, and flyes not toward triceps"
+  ],
   "659": [
     "Train together's Logged today is cleaner: your friend and their picture on top with Copy all, then one row per lift with its sets under it, lines between rows, every name the same size, and a round + on each; what you already have shows a tick",
     "Their walk, run or other cardio can be copied too, with + or Copy all"

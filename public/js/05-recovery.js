@@ -18,7 +18,7 @@ const muscleLoad = (today = todayIso()) => {
     if (session.date < since || session.date > today) continue;
     const ago = Math.max(0, daysBetween(session.date, today) - 0.5);
     for (const exercise of session.exercises) {
-      const rule = MUSCLE_RULES.find(([pattern]) => pattern.test(exercise.name.toLowerCase()));
+      const rule = musclesFor(exercise.name);
       if (!rule) continue;
       const working = validSets(exercise).filter((set) => !set.warmup);
       const count = working.length;
@@ -72,7 +72,7 @@ const lastTrained = () => remember('lastTrained', () => {
   for (const session of state.sessions) {
     if (session.date > todayIso()) continue;
     for (const exercise of session.exercises) {
-      const rule = MUSCLE_RULES.find(([pattern]) => pattern.test(exercise.name.toLowerCase()));
+      const rule = musclesFor(exercise.name);
       if (!rule) continue;
       const working = validSets(exercise).filter((set) => !set.warmup);
       const count = working.length;

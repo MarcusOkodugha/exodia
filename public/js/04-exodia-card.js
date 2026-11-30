@@ -494,7 +494,41 @@ const MUSCLES = [
   ['traps', 'Traps'], ['shoulders', 'Shoulders'], ['rearDelts', 'Rear delts'], ['chest', 'Chest'], ['upperBack', 'Upper back'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['forearms', 'Forearms'],
   ['abs', 'Abs'], ['lowerBack', 'Lower back'], ['glutes', 'Glutes'], ['quads', 'Quads'], ['adductors', 'Adductors'], ['hamstrings', 'Hamstrings'], ['calves', 'Calves'],
 ];
-// First match wins: [name pattern, muscles worked hard, muscles helping (half a set)].
+// <muscles> Which muscles a lift works: [muscles worked hard, muscles helping (half a set)].
+// Every library lift has its muscles written out (LIFT_MUSCLES). Only a name the library doesn't know falls back to
+// MUSCLE_RULES, read from the name with brand words taken out (Marcus, 30 Nov: "Decline Sit Up" counted as chest
+// because "decline" sat in the bench rule; "Iso-lateral Bench (Hammer Strength)" counted as biceps because of
+// "Hammer"). tools/muscle-check.cjs checks every library name, alias and a few hundred made-up variants on each ship.
+const PRESS_HELP = ['shoulders', 'triceps'], ROW_HELP = ['biceps', 'traps', 'rearDelts'], PULL_HELP = ['biceps'], CURL_HELP = ['forearms'];
+const DEADLIFT = [['hamstrings', 'glutes', 'lowerBack', 'traps'], ['upperBack', 'forearms']], SQUAT = [['quads', 'glutes'], ['adductors']];
+const LIFT_MUSCLES = {
+  'Bench Press': [['chest'], PRESS_HELP], 'Incline Bench Press': [['chest'], PRESS_HELP], 'Incline Dumbbell Press': [['chest'], PRESS_HELP],
+  'Dumbbell Bench Press': [['chest'], PRESS_HELP], 'Pause Bench Press': [['chest'], PRESS_HELP], 'Smith Machine Bench Press': [['chest'], PRESS_HELP],
+  'Decline Bench Press': [['chest'], PRESS_HELP], 'Machine Chest Press': [['chest'], PRESS_HELP],
+  'Close-Grip Bench Press': [['triceps'], ['chest', 'shoulders']], 'Dips': [['triceps'], ['chest']],
+  'Overhead Press': [['shoulders'], ['triceps']], 'Seated Overhead Press': [['shoulders'], ['triceps']], 'Seated Dumbbell Press': [['shoulders'], ['triceps']],
+  'Dumbbell Shoulder Press': [['shoulders'], ['triceps']], 'Machine Shoulder Press': [['shoulders'], ['triceps']],
+  'Lateral Raise': [['shoulders'], []], 'Cable Lateral Raise': [['shoulders'], []], 'Machine Lateral Raise': [['shoulders'], []],
+  'Cable Fly': [['chest'], ['shoulders']], 'Face Pull': [['rearDelts'], ['traps']],
+  'Deadlift': DEADLIFT, 'Sumo Deadlift': DEADLIFT, 'Pause Deadlift': DEADLIFT, 'Deficit Deadlift': DEADLIFT, 'Trap Bar Deadlift': [['quads', 'glutes', 'hamstrings', 'lowerBack', 'traps'], ['upperBack', 'forearms']],
+  'Rack Pull': [['lowerBack', 'glutes', 'traps'], ['hamstrings', 'upperBack', 'forearms']],
+  'Romanian Deadlift': [['hamstrings'], ['glutes', 'lowerBack']], 'Stiff-Legged Deadlift': [['hamstrings'], ['glutes', 'lowerBack']],
+  'Barbell Row': [['upperBack'], ROW_HELP], 'Pendlay Row': [['upperBack'], ROW_HELP], 'Dumbbell Row': [['upperBack'], ROW_HELP],
+  'Seated Cable Row': [['upperBack'], ROW_HELP], 'T-Bar Row': [['upperBack'], ROW_HELP],
+  'Pull-Up': [['upperBack'], PULL_HELP], 'Chin-Up': [['upperBack'], PULL_HELP], 'Lat Pulldown': [['upperBack'], PULL_HELP],
+  'Close-Grip Lat Pulldown': [['upperBack'], PULL_HELP], 'Reverse-Grip Lat Pulldown': [['upperBack'], PULL_HELP],
+  'Lat Pullover': [['upperBack'], ['chest']], 'Dumbbell Pullover': [['upperBack'], ['chest']],
+  'Squat': SQUAT, 'Hack Squat': SQUAT, 'Front Squat': SQUAT, 'Split Squat': SQUAT, 'Leg Press': SQUAT, 'Pause Squat': SQUAT,
+  'Box Squat': SQUAT, 'Safety Bar Squat': SQUAT, 'Smith Machine Squat': SQUAT,
+  'Hip Thrust': [['glutes'], []], 'Hip Abduction Machine': [['glutes'], []], 'Reverse Hyperextension': [['lowerBack'], ['glutes', 'hamstrings']],
+  'Leg Curl': [['hamstrings'], []], 'Seated Leg Curl': [['hamstrings'], []], 'Lying Leg Curl': [['hamstrings'], []], 'Leg Extension': [['quads'], []],
+  'Calf Raise': [['calves'], []], 'Seated Calf Raise': [['calves'], []],
+  'Barbell Curl': [['biceps'], CURL_HELP], 'Dumbbell Curl': [['biceps'], CURL_HELP], 'Incline Dumbbell Curl': [['biceps'], CURL_HELP],
+  'Preacher Curl': [['biceps'], CURL_HELP], 'EZ Curl': [['biceps'], CURL_HELP], 'Cable Curl': [['biceps'], CURL_HELP], 'Hammer Curl': [['biceps', 'forearms'], []],
+  'Triceps Pushdown': [['triceps'], []], 'Rope Pushdown': [['triceps'], []], 'Skull Crusher': [['triceps'], []], 'Overhead Triceps Extension': [['triceps'], []],
+};
+// Names the library doesn't know. First match wins, so the most specific movement comes first and the words that
+// only say how (incline, decline, seated, close-grip) or on what (a brand, a machine) never decide on their own.
 const MUSCLE_RULES = [
   // Holds (Romi, 26 Nov), before the patterns their names would also match.
   [/planche/, ['shoulders', 'chest'], ['triceps', 'abs']],
@@ -503,31 +537,51 @@ const MUSCLE_RULES = [
   [/\bl-?\s?sits?\b|hollow|v-?sit/, ['abs'], ['triceps', 'quads']],
   [/dead ?hang/, ['forearms'], ['upperBack']],
   [/wall ?sit/, ['quads'], ['glutes']],
-  [/leg curl|hamstring curl|nordic/, ['hamstrings']],
+  [/wrist|forearm|farmer|gripper|grip trainer|grip work/, ['forearms']],
+  [/leg curl|hamstring curl|nordic|ham curl/, ['hamstrings']],
   [/leg ext/, ['quads']],
-  [/back ext|hyperext|good morning/, ['lowerBack'], ['glutes', 'hamstrings']],
-  [/romanian|\brdl\b|stiff/, ['hamstrings'], ['glutes', 'lowerBack']],
+  [/back ext|hyperext|reverse hyper|good morning/, ['lowerBack'], ['glutes', 'hamstrings']],
+  [/romanian|\brdl\b|stiff|\bsldl\b|rumänsk|raka? marklyft/, ['hamstrings'], ['glutes', 'lowerBack']],
+  [/rack pull|block pull/, ['lowerBack', 'glutes', 'traps'], ['hamstrings', 'upperBack', 'forearms']],
   // The traps hold a deadlift's whole weight (they're its main lift in the Strength view), so they count fully.
-  [/deadlift/, ['hamstrings', 'glutes', 'lowerBack', 'traps'], ['upperBack', 'forearms']],
+  [/trap.?bar|hex.?bar/, ['quads', 'glutes', 'hamstrings', 'lowerBack', 'traps'], ['upperBack', 'forearms']],
+  [/deadlift|\bdl\b|marklyft/, ['hamstrings', 'glutes', 'lowerBack', 'traps'], ['upperBack', 'forearms']],
   [/shrug/, ['traps'], ['forearms']],
-  [/hack|leg press|squat|lunge|split|step.?up/, ['quads', 'glutes'], ['adductors']],
-  [/hip thrust|glute|bridge|kickback|abduct/, ['glutes']],
+  // Core before anything a sit-up or crunch could also be called (decline, incline, machine, cable).
+  [/crunch|sit.?ups?\b|situp|plank|\babs?\b|ab wheel|rollout|roll.?out|leg raise|knee raise|toes to bar|core|oblique|russian twist|dead ?bug|pallof/, ['abs']],
+  [/calf|calves|tåhäv|vadpress/, ['calves']],
+  [/hack|leg press|benpress|squat|knäböj|\bböj|frontböj|lunge|split|\bbss\b|step.?up|\bssb\b/, ['quads', 'glutes'], ['adductors']],
+  [/glute.*kick|kick.*glute|donkey|hip thrust|höftlyft|glute|bridge|abduct/, ['glutes']],
   [/adduct/, ['adductors']],
-  [/calf|calves/, ['calves']],
-  [/close.?grip|\bdips?\b/, ['triceps'], ['chest']],
-  [/tricep|pushdown|skull|extension|french/, ['triceps']],
+  [/pull.?over/, ['upperBack'], ['chest']],
+  [/face pull|rear delt|reverse.*fl[iy]|reverse pec|rear fl|band pull/, ['rearDelts'], ['traps']],
+  [/kick.?back/, ['triceps']],
+  [/close.?grip.*bench|\bdips?\b/, ['triceps'], ['chest']],
+  [/pulldown|pull.?down|pull.?ups?\b|chin.?ups?\b|\bchins\b|\blats?\b|latsdrag|latdrag|räckhäv/, ['upperBack'], ['biceps']],
+  [/upright/, ['shoulders'], ['traps']],
+  [/\brows?\b|rodd/, ['upperBack'], ['biceps', 'traps', 'rearDelts']],
+  [/tricep|pushdown|push.?down|skull|extension|french/, ['triceps']],
   [/hammer/, ['biceps', 'forearms']],
   [/curl/, ['biceps'], ['forearms']],
-  [/face pull|rear delt|reverse fl|reverse pec|rear fl|band pull/, ['rearDelts'], ['traps']],
-  [/upright/, ['shoulders'], ['traps']],
-  // Before the press rule: "Decline Sit Up" would match "decline" and count as chest (Romi, 30 Nov).
-  [/crunch|sit.?up|plank|\babs?\b|leg raise|core|oblique/, ['abs']],
-  [/overhead|ohp|shoulder|military|arnold|lateral|delt|front raise/, ['shoulders'], ['triceps']],
-  [/bench|chest|push.?up|fly|flye|pec|incline|decline|press/, ['chest'], ['shoulders', 'triceps']],
-  [/row/, ['upperBack'], ['biceps', 'traps', 'rearDelts']],
-  [/pull.?up|chin.?up|pulldown|\blat\b/, ['upperBack'], ['biceps']],
-  [/wrist|forearm|farmer|grip/, ['forearms']],
+  [/lateral|side raise|front raise|\bdelts?\b|y.?raise/, ['shoulders']],
+  [/\bfl(y|ye|ies|yes|ys)\b|crossover|pec deck|\bpec\b/, ['chest'], ['shoulders']],
+  [/overhead|\bohp\b|shoulder|military|militär|arnold|push press|axelpress|stående press|(seated|standing)( dumbbell| db| barbell| smith)? press/, ['shoulders'], ['triceps']],
+  [/bench|bänk|\bbp\b|chest|push.?ups?\b|incline|decline|press/, ['chest'], ['shoulders', 'triceps']],
 ];
+// Brand and machine words say nothing about the muscle (Hammer Strength, Iso-lateral, HS, Nautilus, Technogym).
+const muscleName = (name) => String(name || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/hammer strength|iso.?lateral|\bhs\b|\bmrs\b|nautilus|nutilus|technogym|life ?fitness|cybex|matrix|gym80/g, ' ').replace(/\s+/g, ' ').trim();
+const muscleMemo = new Map();
+const musclesFor = (name) => {
+  if (muscleMemo.has(name)) return muscleMemo.get(name);
+  const known = LIBRARY.find((entry) => entry.name.toLowerCase() === String(name || '').toLowerCase());
+  const own = known && LIFT_MUSCLES[known.name];
+  const clean = muscleName(name);
+  const rule = own ? null : MUSCLE_RULES.find(([pattern]) => pattern.test(clean)) || null;
+  const found = own ? [null, own[0], own[1]] : rule || null;
+  muscleMemo.set(name, found);
+  return found;
+};
+// </muscles>
 // Cardio on the muscles it works, by what it was: [name pattern, muscles worked, muscles helping]. First match wins.
 // Plain "Cardio", walks, yoga and anything unknown touch nothing.
 const CARDIO_RULES = [
