@@ -371,10 +371,8 @@ const STANDARDS = {
     male: [[60, 31, 46, 65, 87, 111], [80, 48, 66, 88, 114, 141], [90, 56, 75, 99, 125, 154], [100, 63, 84, 108, 136, 166], [110, 70, 92, 118, 147, 178], [120, 77, 100, 127, 157, 188], [140, 90, 114, 143, 175, 208]],
     female: [[50, 15, 25, 38, 54, 72], [60, 18, 29, 43, 59, 78], [70, 20, 32, 46, 64, 83], [80, 23, 35, 50, 68, 87], [90, 25, 37, 53, 71, 91], [100, 27, 40, 56, 74, 95], [120, 30, 44, 61, 80, 102]]
   },
-  'incline-bench-press': {
-    male: [[60, 32, 45, 62, 82, 103], [80, 50, 66, 87, 109, 134], [90, 58, 76, 98, 122, 147], [100, 66, 86, 108, 134, 160], [110, 74, 94, 118, 145, 172], [120, 82, 103, 128, 155, 184], [140, 96, 119, 145, 175, 205]],
-    female: [[50, 11, 20, 33, 49, 67], [60, 14, 25, 39, 56, 76], [70, 18, 29, 45, 63, 84], [80, 21, 34, 50, 69, 91], [90, 24, 38, 55, 75, 97], [100, 28, 42, 59, 80, 104], [120, 33, 49, 68, 90, 114]]
-  },
+  // Incline: worked out from the bench table below (INCLINE_RATIO), not Strength Level's own incline table.
+  'incline-bench-press': { male: [], female: [] },
   'pull-ups': {
     male: [[60, 0.5, 7, 14, 23, 33], [80, 1, 7, 13, 21, 29], [90, 1, 7, 12, 19, 27], [100, 0.5, 6, 11, 18, 25], [110, 0.5, 6, 10, 17, 23], [120, 0.5, 5, 10, 16, 22], [140, 0.5, 4, 9, 13, 19]],
     female: [[50, 0.5, 0.5, 6, 13, 22], [60, 0.5, 0.5, 6, 12, 20], [70, 0.5, 0.5, 5, 11, 18], [80, 0.5, 0.5, 5, 10, 16], [90, 0.5, 0.5, 4, 9, 14], [100, 0.5, 0.5, 3, 8, 13], [120, 0.5, 0.5, 1, 6, 10]]
@@ -429,6 +427,12 @@ const MUSCLE_ONLY_LIFTS = () => [
 ];
 const OTHER_LIFTS = Object.entries({ 'Sumo Deadlift': 'sumo-deadlift', 'Front Squat': 'front-squat', 'Romanian Deadlift': 'romanian-deadlift', 'Hip Thrust': 'hip-thrust', 'Hip Abduction Machine': 'hip-abduction', 'Leg Press': 'sled-leg-press', 'Leg Extension': 'leg-extension', 'Leg Curl': 'seated-leg-curl', 'Lat Pulldown': 'lat-pulldown', 'Dumbbell Bench Press': 'dumbbell-bench-press', 'Incline Dumbbell Press': 'incline-dumbbell-bench-press', 'Barbell Curl': 'barbell-curl', 'Dumbbell Curl': 'dumbbell-curl', 'Hammer Curl': 'hammer-curl', 'Triceps Pushdown': 'tricep-pushdown', 'Hack Squat': 'hack-squat', 'Close-Grip Bench Press': 'close-grip-bench-press', 'Lateral Raise': 'dumbbell-lateral-raise', 'Calf Raise': 'machine-calf-raise', 'Skull Crusher': 'lying-tricep-extension', 'Split Squat': 'bulgarian-split-squat', 'Stiff-Legged Deadlift': 'stiff-leg-deadlift', 'Pause Bench Press': 'paused-bench-press', 'Face Pull': 'face-pull', 'Cable Fly': 'cable-fly', 'Overhead Triceps Extension': 'dumbbell-tricep-extension' })
   .map(([label, key]) => ({ label, key, names: [label.toLowerCase(), ...(libraryEntry(label)?.aliases || []), ...Object.keys(RENAMED).filter((old) => RENAMED[old] === label).map((old) => old.toLowerCase())] }));
+// Incline bench (Marcus, 30 Nov): Strength Level's incline table sat at 90% of its bench at every level, but studies put
+// a 25–30° incline at about 78–82% of the flat bench, and the gap grows with strength (a 40 kg bencher inclines about
+// 37; a 300 kg bencher nowhere near 270). So incline's marks are the bench marks times a ratio that slides by level:
+// Beginner 0.90, Novice 0.87, Intermediate 0.84, Advanced 0.81, Elite 0.78. Bench itself is untouched.
+const INCLINE_RATIO = [0.9, 0.87, 0.84, 0.81, 0.78];
+for (const sex of ['male', 'female']) STANDARDS['incline-bench-press'][sex] = STANDARDS['bench-press'][sex].map(([bodyweight, ...marks]) => [bodyweight, ...marks.map((mark, level) => Math.round(mark * INCLINE_RATIO[level] * 10) / 10)]);
 const standardAt = (rows, bodyweight) => {
   if (!rows?.length) return null;
   if (bodyweight <= rows[0][0]) return rows[0].slice(1);
