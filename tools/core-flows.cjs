@@ -117,7 +117,7 @@ const checks = [
   }],
   // Marcus has asked for this many times and it was undone again and again (v352, v539, v540): + opens Quick add with
   // the lifts filling the panel and only a peek of the log above, and it stays open while you tap lift after lift.
-  ['Plus: lifts fill the panel, the log only peeks; tapping a lift shows it ready to edit, Undo beside it', { log: Array.from({ length: 8 }, (_, index) => ({ at: Date.now() - (index + 1) * 3600000, said: `bench 100 for 5 note ${index}`, did: ['Added Bench Press 1 set to Today'] })) }, async (page, setup) => {
+  ['Plus: lifts fill the panel, the log only peeks; tapping a lift shows it ready to edit, Undo in the top bar of its day', { log: Array.from({ length: 8 }, (_, index) => ({ at: Date.now() - (index + 1) * 3600000, said: `bench 100 for 5 note ${index}`, did: ['Added Bench Press 1 set to Today'] })) }, async (page, setup) => {
     await press(setup, page.locator('[data-action="open-quick"]').first());
     await until(page, 'Quick add panel did not open', () => page.locator('.dock .sheet .quickAdd').first().isVisible());
     await page.waitForTimeout(1000);
@@ -143,13 +143,13 @@ const checks = [
       const lift = box?.closest?.('.exercise');
       const dock = document.querySelector('.dock')?.getBoundingClientRect().top || innerHeight;
       const r = lift?.getBoundingClientRect();
-      return { field: box?.dataset?.field || '', name: lift?.querySelector('.exNameText')?.textContent || '', inView: Boolean(r && r.top >= 40 && r.top < dock), undo: Boolean(lift?.querySelector('.addedUndo')), open: Boolean(document.querySelector('.dock .sheet:not(.leaving) .quickAdd')) };
+      return { field: box?.dataset?.field || '', name: lift?.querySelector('.exNameText')?.textContent || '', inView: Boolean(r && r.top >= 40 && r.top < dock), undo: Boolean(lift?.closest('.session')?.querySelector('.headRow .dayUndo')), open: Boolean(document.querySelector('.dock .sheet:not(.leaving) .quickAdd')) };
     });
     if (seen.open) throw new Fail('Quick add stayed open over the lift you just tapped');
     if (seen.field !== 'kg' || seen.name !== 'Squat') throw new Fail(`after tapping Squat the focus is on ${seen.field || 'nothing'} of ${seen.name || 'no lift'}, not Squat's weight`);
     if (!seen.inView) throw new Fail('the added Squat is not in view');
-    if (!seen.undo) throw new Fail('no Undo next to the added Squat');
-    await press(setup, page.locator('.addedUndo').first());
+    if (!seen.undo) throw new Fail('no Undo in the top bar of the day Squat was added to');
+    await press(setup, page.locator('.headRow .dayUndo').first());
     await until(page, 'Undo did not take Squat off', async () => (await todaySets(page, 'Squat')).length === 0);
   }],
   ['Import opens the file picker', {}, async (page, setup) => {

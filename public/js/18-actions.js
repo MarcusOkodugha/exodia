@@ -1325,7 +1325,8 @@ document.addEventListener('click', (event) => {
     closeComposer();
     view.focusDraft = false;
     view.open.add(day);
-    view.justAdded = { date: day, name, at: Date.now() };
+    view.justAdded = { date: day, name, dates: [day], at: Date.now() };
+    undoSoon();
     glowFor([{ date: day, name }]);
     save();
     render();

@@ -469,7 +469,8 @@ const showResult = (did, touched, before = null) => {
   if (view.toast?.name && ['max', 'rep'].includes(view.toast.kind)) Object.assign(view.toast, { detail, edit });
   else { view.toast = null; clearTimeout(view.toastTimer); }
   if (before && edit) {
-    view.justAdded = { date: edit.date, name: edit.names[0], at: Date.now() };
+    view.justAdded = { date: edit.date, name: edit.names[0], dates: [...new Set(touched.map((item) => item.date))], at: Date.now() };
+    undoSoon();
     const step = undoSteps.at(-1);
     if (step && !step.title) step.title = did[0]; // its own step, so a quick edit after it isn't undone with it
   }

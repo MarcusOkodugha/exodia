@@ -2640,3 +2640,7 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .promptBar .wakeWave.speaking { opacity: 1; }
 .hint.wakeLive { color: var(--text); }
 .hint.wakeProblem { color: var(--clayText); white-space: normal; }
+
+/* Undo in the day's top bar (30 Nov): a clean clay word between the day and its pencil, the pencil's height. */
+.dayUndo { flex: none; height: 32px; margin-left: 12px; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--clayText); animation: fadeIn 0.25s ease-out; }
+.headRow:has(> .dayUndo) .dayKind { display: none; } /* for the minute Undo shows: no cut-off day name beside it */

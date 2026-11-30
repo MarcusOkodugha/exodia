@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Undo after logging: one clay Undo in the newest touched day's head row, undoes the whole note, 60 s; day kind hidden meanwhile; core flow updated (v637)
 - ✓ Aura letter dust behind the figures (z 1 vs squad z 2), inside the full screen stage when open (v636)
 - ✓ Hey Exodia: interim words in the box, wake wave by the pill driven by mic level (not on iOS), wider wake word, error line; mic wave follows loudness; micStream kept 2 min; tilt permission cached per visit (v635). Check on a real iPhone.
 - ✓ loadSocial ignores admin.online (last seen) for its change check: no full redraw every 20 s; aura.nameOn keeps the orange name through redraws; Strength anatomy / Squad recovery titles removed (v634)
