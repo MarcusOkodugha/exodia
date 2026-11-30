@@ -1,4 +1,9 @@
 {
+  "656": [
+    "Warm-ups only where they make sense: on the big lifts (bench, squat, deadlift, presses), a set at the start whose e1RM is under 80% of your strength. 100 × 1 with a 130 kg bench is a warm-up, 90 × 15 is not; curls and machines never get one by themselves",
+    "A set with the same weight and reps as a working set is never a warm-up (it was 18 × 10 W, then 18 × 10)",
+    "Type W in a set's @ box in Edit to mark it as a warm-up; a number or nothing makes it a working set again"
+  ],
   "655": [
     "A friend's message that didn't go through has Yes, build it (with a box to add context) and No, seen; either way it leaves the list for good and stops counting as an error",
     "Exodia is on it shows a short line (Fix for Romi: what he sent) instead of the whole instruction"

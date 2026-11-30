@@ -163,9 +163,12 @@ document.addEventListener('input', (event) => {
     const field = target.dataset.field;
     if (field === 'rpe') {
       const rpe = parseFloat(target.value.replace(',', '.'));
+      const warm = /^\s*w/i.test(target.value); // W in the @ box marks a warm-up; a number or nothing makes it a working set
       for (const set of group) {
         if (rpe >= 1 && rpe <= 10) set.rpe = rpe;
         else delete set.rpe;
+        if (warm) set.warmup = true;
+        else delete set.warmup;
       }
       save();
       refreshSetCells(session, Number(target.dataset.exercise));

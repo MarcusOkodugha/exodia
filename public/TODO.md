@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Warm-ups: markWarmups (heavy LIBRARY lifts only, leading sets with e1RM < 80% of max(list, last time)) for quick-add and friend copy; tidyWarmups on sync (last 14 days: a W set equal to a working set loses W); @ box takes W (inputmode text) (v656)
 - ✓ Friend errors: fxFailNote + Yes, build it (fixFor with "Marcus adds") / No, seen; POST friends fail-seen → events kind handled (detail = at), server drops handled from admin.failed and errors; run.label for the build banner (v655)
 - ✓ Calm: html.calm + exodiacalm event when hidden/unfocused/60 s no input (not during Aura, hands, mic); body3d idleSpeed 0 → loop stops; CSS animations paused. Measured whole-Chrome CPU 16.7% → 2.0% (swiftshader). Avatars: --avatar1…8 Exodia tones by name hash, lighter self-cloud + faint neighbour, used-colour spreading, grain 0.8; favFx shine only once on together-person add (v654)
 - ✓ Avatars: hue = murmur-mixed name hash over 360° (AURORA palette was 5/8 warm-purple: R, H, A, O all purple/mauve), clouds ±16–40°, --avatarSat/--avatarLight in theme.css; avatarLook pushes colliding hues a golden angle on (by hash order); togetherIcon bubble uses the friend's aurora instead of the fixed brown gradient (v653)

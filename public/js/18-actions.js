@@ -866,7 +866,7 @@ document.addEventListener('click', (event) => {
     const lifts = copyable(friendDay(friend, date), date).filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
     if (!friend || !lifts.length) return;
     changeWithUndo(`Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => {
-      addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup ? { warmup: true } : {}) })) })) }, date);
+      addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: markWarmups(strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name)), exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps })), date) })) }, date); /* warm-ups by your strength, not theirs */
       // Copied sets stay marked as theirs until you type your own number in them (Marcus, 30 Nov), and aren't "typed
       // by you", so a new weight in the first one carries down the ones still at their weight.
       const copied = new Set(lifts.map((exercise) => strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name))));
@@ -1399,10 +1399,8 @@ document.addEventListener('click', (event) => {
       return;
     }
     const last = usualStart(name, day);
-    // The way up (below the top weight) is warm-up, so it never counts for e1RM, volume or Exodia by itself.
-    // usualStart stops below 90% of last time's top set, so when it returned a shorter ladder every set in it is a warm-up.
-    const full = lastSetsFor(name, day), ladder = Boolean(last && full && last.length < full.length), top = Math.max(0, ...(full || []).map((set) => Number(set.kg) || 0));
-    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? last.map((set) => ({ kg: set.kg, reps: set.reps, ...(set.warmup || (ladder && Number(set.kg) < top * 0.9) ? { warmup: true } : {}) /* a working weight is never a warm-up */ })) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
+    // Warm-ups by markWarmups: a big lift's easy sets at the start (under 80% of your strength), nothing else.
+    changeWithUndo(`Added ${name} to ${dayLabel(day)}`, () => addEntries({ exercises: [{ name, sets: last ? markWarmups(name, last.map((set) => ({ kg: set.kg, reps: set.reps })), day) : [{ kg: '', reps: '' }] }] }, day), `Add ${name}`);
     // You see it land (Marcus, 28 Nov): the panel steps aside, the lift sits in view on its day with the first weight
     // box ready to type in, and Undo waits next to its name instead of a banner over what you're doing.
     buzz(8);

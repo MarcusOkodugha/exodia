@@ -204,6 +204,39 @@ const lastSetsFor = (name, skipDate = todayIso()) => {
 // What + adds for a lift: your usual way up, the warm-up ladder of last time (one set per weight, in order) up to the
 // first heavy set (90% of last time's top), not the heavy sets themselves, so a day you stop at 130 never shows a
 // 140 you didn't lift. Bodyweight lifts and days without a ladder copy last time as before.
+// Warm-up sets (Marcus, 30 Nov): only on the big lifts (heavy in LIBRARY: bench, squat, deadlift, presses), and only a
+// set that isn't hard for you: its e1RM under 80% of your working strength (the best set in the list, or last time's),
+// at the start, before the work begins. 100 × 1 with a 130 kg bench is a warm-up; 90 × 15 is not. Curls, machines and
+// the rest never get one by themselves; you mark one by typing W in its @ box.
+const WARMUP_SHARE = 0.8;
+const heavyLift = (name) => Boolean(LIBRARY.find((entry) => entry.name === name)?.heavy);
+const markWarmups = (name, sets, day) => {
+  const plain = sets.map(({ warmup, ...set }) => set);
+  if (!heavyLift(name) || isBodyweightLift(name)) return plain;
+  const e1 = (set) => estimate(Number(set.kg) || 0, Number(set.reps) || 0);
+  const ref = Math.max(0, ...plain.map(e1), ...(lastSetsFor(name, day) || []).filter((set) => !set.warmup).map(e1));
+  let working = false;
+  return plain.map((set) => {
+    if (!working && ref > 0 && Number(set.kg) > 0 && e1(set) < ref * WARMUP_SHARE) return { ...set, warmup: true };
+    working = true;
+    return set;
+  });
+};
+// One day's sets that are the same weight and reps are the same kind of set: a copy of a working set never sits
+// there as a warm-up (Marcus, 30 Nov: Hammer Curl 18 × 10 W, then 18 × 10). Days in the last two weeks; true if any changed.
+const tidyWarmups = () => {
+  if (view.sandbox) return false;
+  let changed = false;
+  const from = addDays(todayIso(), -14);
+  for (const session of state.sessions) {
+    if (session.date < from) continue;
+    for (const exercise of session.exercises || []) {
+      const working = new Set(exercise.sets.filter((set) => !set.warmup).map((set) => `${set.kg}x${set.reps}`));
+      for (const set of exercise.sets) if (set.warmup && working.has(`${set.kg}x${set.reps}`)) { delete set.warmup; changed = true; }
+    }
+  }
+  return changed;
+};
 const usualStart = (name, day) => {
   const last = lastSetsFor(name, day);
   if (!last) return null;
