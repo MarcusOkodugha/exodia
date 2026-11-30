@@ -2425,7 +2425,7 @@ body:has(.desk) .verCorner { display: none; }
 .auraGlow { will-change: opacity; position: absolute; inset: -4% -6%; z-index: -1; pointer-events: none; border-radius: 40%; background: radial-gradient(ellipse 58% 52% at 50% 52%, rgb(var(--clayRgb) / 0.28), rgb(var(--clayRgb) / 0.1) 55%, transparent 78%); opacity: 0; transition: opacity 2.2s ease; }
 .auraGlow.on { opacity: 1; transition: opacity 0.45s ease-out; }
 /* Phones: the version this phone runs, small and grey after Exodia 1.0, in the row the box already has (Marcus, 28 Nov). */
-.promptBar .appVer { margin-left: 10px; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
+.modelInfo .appVer { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
 /* Without the grey over the page, the open panel's top edge is a soft shadow and round corners, so it reads as a
    sheet over the page (no line). */
 .dock:has(.sheet:not(.peek)) { border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgb(20 20 19 / 0.1); }

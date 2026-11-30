@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Version inside the Exodia 2.0 box (tap = update), gone from beside the pill; opening the box checks for an update (v632)
 - ✓ Entrance follows the person through setPeople (old.next), fixes Aura's frozen half-formed first person; rest after a throwless drag, flick restarts; x-ray pass back for 1-3 people / opened; full screen headline behind the squad, Next on top (v631)
 - ✓ Colours: drag picker per row (saturation/brightness square + hue bar), hex and swatch follow, live (v630)
 - ✓ Dust entrance plays fully: steady timing (frames count, max 34 ms each) instead of wall clock; waits for the person's real shape and its dust (no stand-in swap); dust shader compiled before the first one. Tested with a forced 0.9 s stall (v629)
