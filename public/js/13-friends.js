@@ -45,8 +45,10 @@ const loadSocial = () => {
       if (LOCAL_DEV && !navigator.webdriver && (!ok || !data?.friends?.length)) { ok = true; data = devFriends(); }
       // Nothing changed since the last check (most of the 20-second checks): nothing to redraw. Redrawing the page and
       // rebuilding every body anyway made Aura and a turning figure hitch every 20 s (29 Nov, at 4x slower CPU).
-      const seen = ok ? JSON.stringify(data) : '';
-      if (ok && seen === socialSeen && view.social) return;
+      // A friend's "last seen" (admin.online) changes all the time and alone redrew the page every 20 s, which blinked
+      // Aura's text and any animation (Marcus, 30 Nov): it's kept quietly and shows on the next redraw.
+      const seen = ok ? JSON.stringify({ ...data, friends: (data?.friends || []).map(({ admin, ...friend }) => friend) }) : '';
+      if (ok && seen === socialSeen && view.social) { for (const friend of view.social.friends || []) { const now = (data.friends || []).find((one) => one.handle === friend.handle); if (now) friend.admin = now.admin; } return; }
       if (ok) socialSeen = seen;
       if (ok) {
         keepSocial(data);
@@ -518,6 +520,7 @@ const auraName = (text, ms) => {
   /* the same title already showing just stays longer: no second dust-in */
   if (aura.name === text && performance.now() < (aura.nameOutAt || 0)) { aura.nameOutAt = Math.max(aura.nameOutAt, performance.now() + ms - 800); return; }
   aura.name = text;
+  aura.nameOn = false;
   const span = document.querySelector('.auraName');
   if (span) { span.textContent = text; span.classList.remove('on'); }
   if (!span || matchMedia('(prefers-reduced-motion: reduce)').matches) { span?.classList.add('on'); return; }
@@ -546,7 +549,8 @@ const auraName = (text, ms) => {
     g.clearRect(0, 0, w, h); g.fillStyle = colour;
     const out = t > outAt ? (t - outAt) / outMs : 0;
     // The crisp text and the dust cross over gradually both ways: no frame where one swaps for the other.
-    here.classList.toggle('on', t > inMs * 0.7 && !out);
+    aura.nameOn = t > inMs * 0.7 && !out; /* kept on aura, so a redraw of the page draws the text as it is, no blink */
+    here.classList.toggle('on', aura.nameOn);
     const crisp = out ? Math.max(0, 1 - out * 3) : Math.min(1, Math.max(0, (t - inMs * 0.7) / 500));
     const LEVELS = 6, paths = Array.from({ length: LEVELS }, () => new Path2D()); // batched like the storm: one fill per level
     for (const p of dots) {
@@ -567,7 +571,7 @@ const auraBeforeDrop = (now, dropAt) => {
   const sweepAt = dropAt - 150 - sweepMs;
   // The strength colours paint up over the day's clay muscles (no draining first): each stays clay until the paint
   // reaches it (Marcus, 29 Nov).
-  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs, aura.day || []); auraName('Strength anatomy', sweepMs + AURA_SCENE_MS * 2); });
+  later(sweepAt, () => { auraShow({ show: 'strength', picks: 'none', pick: true }); body3d?.sweep(AURA_DIRS, sweepMs, aura.day || []); auraNameClear(); });
   // Every muscle of the day, smallest first, so the build grows to the big ones (Marcus, 28 Nov).
   const muscles = (aura.day || []).filter((key) => MUSCLES.some(([one]) => one === key)).sort((one, two) => AURA_SMALL_FIRST.indexOf(one) - AURA_SMALL_FIRST.indexOf(two));
   const lastLand = Math.max(now, ...(aura.lands || []));
@@ -642,17 +646,18 @@ const auraField = (ms = 6500) => {
   };
   requestAnimationFrame(frame);
 };
-// What the squad shows, in the orange beside the headline while it shows (Marcus, 29 Nov): Strength anatomy,
-// Squad recovery, or the muscles of the planned day.
+// The orange beside the headline names only the muscles of the planned day (Marcus, 30 Nov: no "Strength anatomy" or
+// "Squad recovery"); it fades out when the squad shows something else.
+const auraNameClear = () => { if (!aura) return; aura.name = ''; aura.nameOn = false; aura.nameOutAt = 0; document.querySelector('.auraName')?.classList.remove('on'); };
 const AURA_SCENE_MS = AURA_BEAT * 4 * AURA.bars * 1000;
 const auraDayTitle = () => { const names = (aura?.day || []).map((key) => MUSCLES.find(([one]) => one === key)?.[1]).filter(Boolean); return names.length > 3 ? `${names.slice(0, 3).join(' · ')} …` : names.join(' · '); };
 const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.
-  () => { auraName('Strength anatomy', AURA_SCENE_MS * 2); auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); auraField(); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
+  () => { auraNameClear(); auraShow({ show: 'strength', picks: 'has', pick: true }); body3d?.shineAll(2.6, 1800); auraGlow(true); auraField(); aura.timers.push(setTimeout(() => auraGlow(false), 4000)); },
   // After the drop: everyone breaks into dust and streams back in wearing their recovery (Marcus, 29 Nov).
-  () => body3d?.reform(1100, 250, 1800, () => { auraShow({ show: 'recovery', picks: 'has', pick: true }); auraName('Squad recovery', AURA_SCENE_MS - 1400); }),
-  () => { auraBuild('strength'); auraName('Strength anatomy', AURA_SCENE_MS); },
+  () => auraNameClear() || body3d?.reform(1100, 250, 1800, () => { auraShow({ show: 'recovery', picks: 'has', pick: true }); }),
+  () => { auraNameClear(); auraBuild('strength'); },
   () => { auraBuild('focus', AURA_BEAT * 8 * 1000, { picks: 'day' }); if (auraDayTitle()) auraName(auraDayTitle(), AURA_SCENE_MS); }
 ];
 const auraTick = () => {
@@ -1220,7 +1225,7 @@ const renderTogether = () => {
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
   // Top right: the way to the next workout when there is one; otherwise "not planned yet" for a day without a plan.
   const status = back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);
-  const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}${aura ? `<span class="auraName" aria-live="polite">${esc(aura.name || '')}</span>` : ''}</p>${status}</div>`; // Aura: the muscle being painted, beside the headline
+  const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}${aura ? `<span class="auraName${aura.nameOn ? ' on' : ''}" aria-live="polite">${esc(aura.name || '')}</span>` : ''}</p>${status}</div>`; // Aura: the muscle being painted, beside the headline
   const conflict = together.conflict;
   const what = `<p class="tgLabel">What to train</p>
     <div class="segment full tgWhat" role="group" aria-label="What to train">${PLAN_KINDS.map((kind) => `<button class="segmentOption" data-action="together-kind" data-kind="${kind}" aria-pressed="${picked === kind}">${kind}</button>`).join('')}</div>
