@@ -312,7 +312,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
     ${view.modelOpen && !view.listening ? modelInfo() : ''}
-    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span>${ICONS.chev}</button>`}${promptButtons()}</div>
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span>${ICONS.chev}</button>${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
 
@@ -401,6 +401,7 @@ const tickTypewriter = () => {
   typewriter.index %= examples.length;
   let delay = 70 + Math.random() * 60;
   const hintNow = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live)');
+  if (Date.now() - (view.wakeLiveAt || 0) < 2500 || hintNow?.classList.contains('wakeProblem')) { typewriter.timer = setTimeout(tickTypewriter, 500); return; } /* Hey Exodia's words are showing */
   if (typewriter.tips.length && hintNow) {
     typewriter.fading = false;
     typewriter.length = 0;

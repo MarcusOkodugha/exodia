@@ -2629,3 +2629,13 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .tgStage.full > .tgHead > .tgDay { position: relative; z-index: 1; }
 .tgStage.full > .tgHead > :is(.tgNext, .tgStatus) { position: relative; z-index: 5; }
 .tgStage.full .tgSquad { position: relative; z-index: 2; }
+
+/* The wave follows the voice (30 Nov): --lv is the loudness, 0 to 1; each bar its own share, so it reads as a voice. */
+.wave.lv i { animation: none; height: calc(4px + var(--lv, 0) * 16px * var(--k, 1)); transition: height 0.07s linear; }
+.wave.lv i:nth-child(1) { --k: 0.45; } .wave.lv i:nth-child(2) { --k: 0.8; } .wave.lv i:nth-child(3) { --k: 1; } .wave.lv i:nth-child(4) { --k: 0.7; }
+.wave.lv i:nth-child(5) { --k: 0.9; } .wave.lv i:nth-child(6) { --k: 0.55; } .wave.lv i:nth-child(7) { --k: 0.35; }
+/* Hey Exodia listening: a small wave beside the Exodia pill, quiet until it hears sound. */
+.promptBar .wakeWave { margin-left: 10px; height: 20px; opacity: 0.45; transition: opacity 0.2s ease; }
+.promptBar .wakeWave.speaking { opacity: 1; }
+.hint.wakeLive { color: var(--text); }
+.hint.wakeProblem { color: var(--clayText); white-space: normal; }

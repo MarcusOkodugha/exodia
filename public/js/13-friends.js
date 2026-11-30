@@ -694,6 +694,7 @@ const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 // without Aura (Marcus, 29 Nov).
 const HAND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7.5a6.5 6.5 0 0 1-6.5 6.5h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>';
 let hands = null;
+let motionAllowed = false;
 const HANDS_IDLE_MS = 5 * 60 * 1000;
 const handsStop = () => {
   if (!hands) return;
@@ -915,7 +916,9 @@ const tiltStart = () => {
   };
   const listen = () => window.addEventListener('deviceorientation', mine.on);
   // iPhone asks first, and only from the tap itself.
-  if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); view.status = 'Tilt needs motion access.'; render(); } }).catch(() => { tiltStop(); render(); });
+  // Asked once per visit: a yes is kept, so turning tilt off and on again never asks twice (Marcus, 30 Nov).
+  if (motionAllowed) listen();
+  else if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted') motionAllowed = true; if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); view.status = 'Tilt needs motion access.'; render(); } }).catch(() => { tiltStop(); render(); });
   else listen();
 };
 // The (i) beside the hand while hand mode is on: shows the guide again. Grey and quiet, the hand's size.

@@ -136,6 +136,30 @@ const stopRecording = async () => {
   return Promise.race([done, new Promise((resolve) => setTimeout(() => resolve(new Blob(chunks, { type: recorder.mimeType })), 3000))]);
 };
 
+// The wave's bars follow the voice (Marcus, 30 Nov): its loudness, smoothed a little, drives their height.
+const voiceLevel = (wave, level) => {
+  if (!wave) return;
+  const next = Math.min(1, level * 9);
+  wave.lvNow = (wave.lvNow || 0) * 0.55 + next * 0.45;
+  wave.style.setProperty('--lv', wave.lvNow.toFixed(3));
+};
+// One microphone for a while (Marcus, 30 Nov: fewer "Allow microphone?"): the stream you allowed is kept and used
+// again for the next set, and let go 2 minutes after its last use. A phone that asks on every new request (iPhone)
+// then asks once per stretch of training instead of once per set.
+let micKeep = null;
+const micStream = async () => {
+  if (micKeep && micKeep.stream.getAudioTracks().some((track) => track.readyState === 'live')) { clearTimeout(micKeep.timer); return micKeep.stream; }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  micKeep = { stream, timer: 0 };
+  return stream;
+};
+const micRelease = (now = false) => {
+  const kept = micKeep;
+  if (!kept) return;
+  clearTimeout(kept.timer);
+  const stop = () => { if (micKeep !== kept) return; kept.stream.getTracks().forEach((track) => track.stop()); micKeep = null; };
+  if (now) stop(); else kept.timer = setTimeout(stop, 120000);
+};
 const watchLevel = (stream, context) => {
   const analyser = context.createAnalyser();
   analyser.fftSize = 512;
@@ -147,6 +171,7 @@ const watchLevel = (stream, context) => {
     analyser.getFloatTimeDomainData(samples);
     const level = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
     if (level > 0.03) lastLoud = performance.now();
+    voiceLevel(document.querySelector('.prompt .wave'), level); /* the bars follow how loud you speak */
     const speaking = performance.now() - lastLoud < 500;
     if (speaking !== view.speaking) {
       view.speaking = speaking;
@@ -180,7 +205,7 @@ const startListening = async () => {
   render();
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await micStream();
   } catch {
     context.close();
     if (view.micAttempt !== attempt) return;
@@ -191,7 +216,7 @@ const startListening = async () => {
     return;
   }
   if (view.micAttempt !== attempt || !view.listening || recording) {
-    stream.getTracks().forEach((track) => track.stop());
+    micRelease();
     context.close().catch(() => null);
     return;
   }
@@ -203,7 +228,7 @@ const startListening = async () => {
   };
   const done = new Promise((resolve) => {
     recorder.onstop = () => {
-      stream.getTracks().forEach((track) => track.stop());
+      micRelease();
       resolve(new Blob(chunks, { type: recorder.mimeType }));
     };
   });

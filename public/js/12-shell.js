@@ -387,9 +387,9 @@ const startOnboardMic = async () => {
   view.onboard.status = '';
   render();
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await micStream();
     if (!view.onboard?.recording || onboardRecorder) {
-      stream.getTracks().forEach((track) => track.stop());
+      micRelease();
       return;
     }
     const recorder = new MediaRecorder(stream);
@@ -419,7 +419,7 @@ const stopOnboardMic = () => {
   const { recorder, chunks, stream } = onboardRecorder;
   onboardRecorder = null;
   recorder.onstop = async () => {
-    stream.getTracks().forEach((track) => track.stop());
+    micRelease();
     view.onboard.recording = false;
     view.onboard.hearing = true;
     render();
@@ -577,7 +577,8 @@ const loadFeatures = () => fetch('/api/features', { headers: syncState?.profile 
 const WAKE_KEY = 'exodia.wake';
 const Recogniser = window.SpeechRecognition || window.webkitSpeechRecognition;
 const wakeOn = () => { try { return localStorage.getItem(WAKE_KEY) === '1'; } catch { return false; } };
-const WAKE_WORD = /^\s*(?:(?:hey|hej|okay|ok)[\s,]+)?(?:exodia|exodya|exodiah|exotia|exodea|ex odia|x odia)\b[\s,.:!]*/i;
+// What speech recognisers make of "Hey Exodia" (Marcus, 30 Nov: "Hexodia" never counted).
+const WAKE_WORD = /^\s*(?:(?:hey|hej|hi|okay|ok|a)[\s,]+)?(?:h?exodia|h?exodya|exodiah|exodia's|exodias|exotia|exodea|exodus|exhodia|eksodia|exo dia|ex odia|x odia)\b[\s,.:!]*/i;
 let wake = null, wakeRefused = 0;
 const wakeHeard = (said) => {
   const found = said.match(WAKE_WORD);
@@ -592,17 +593,21 @@ const wakeHeard = (said) => {
 const wakeStop = () => {
   const was = wake;
   wake = null;
+  wakeMeterStop();
   try { was?.rec.abort(); } catch {}
 };
 const wakeSync = () => {
   const want = Recogniser && wakeOn() && !document.hidden && !view.listening && !recording && !onboarding();
   if (!want) { if (wake) wakeStop(); return; }
   if (wake) return;
+  if (micKeep && /iPhone|iPad|iPod/.test(navigator.userAgent)) micRelease(true); /* iPhone: one listener at a time */
   const rec = new Recogniser();
-  Object.assign(rec, { continuous: true, interimResults: false, lang: 'en-US' });
+  Object.assign(rec, { continuous: true, interimResults: true, lang: 'en-US' });
   const mine = (wake = { rec, armed: 0, started: Date.now() });
-  rec.onresult = (event) => { for (let at = event.resultIndex; at < event.results.length; at++) if (event.results[at].isFinal) wakeHeard(event.results[at][0].transcript); };
-  rec.onerror = (event) => { mine.error = event.error; };
+  rec.onresult = (event) => { for (let at = event.resultIndex; at < event.results.length; at++) { const said = event.results[at][0].transcript; if (event.results[at].isFinal) { wakeHeard(said); wakeSays(''); } else wakeSays(said); } };
+  rec.onerror = (event) => { mine.error = event.error; if (/not-allowed|service-not-allowed|audio-capture|network/.test(event.error)) wakeSays(event.error === 'network' ? 'Hey Exodia needs the internet to hear you' : 'Hey Exodia can\'t use the microphone: allow it for Exodia', true); };
+  rec.onsoundstart = () => wakeWave(true);
+  rec.onsoundend = () => wakeWave(false);
   /* the phone ends it after a silence: it starts again, a little later each time it ends straight away */
   rec.onend = () => {
     if (wake !== mine) return;
@@ -610,7 +615,43 @@ const wakeSync = () => {
     if (/not-allowed|service-not-allowed/.test(mine.error || '')) { if (++wakeRefused < 3) document.addEventListener('pointerdown', wakeSync, { once: true }); return; } /* the phone wants a tap first; after 3 no's it waits for the switch */
     setTimeout(wakeSync, Date.now() - mine.started < 2000 ? 3000 : 300);
   };
-  try { rec.start(); } catch { wake = null; }
+  try { rec.start(); wakeMeter(); } catch { wake = null; }
 };
+// What Hey Exodia hears shows at once (Marcus, 30 Nov: "I need to know it's actually hearing me"): the words in the
+// box as they come, and the wave beside the Exodia pill moving with your voice, like the mic's.
+const wakeSays = (text, problem = false) => {
+  const hint = document.querySelector('.dock .prompt .hint:not(.live)');
+  if (!hint || view.draft.trim()) return;
+  view.wakeLiveAt = text ? Date.now() : 0;
+  hint.classList.toggle('wakeLive', Boolean(text));
+  hint.classList.toggle('wakeProblem', problem);
+  hint.classList.remove('fading');
+  if (text) hint.textContent = problem ? text : `“${text.trim()}”`;
+};
+const wakeWave = (on) => { document.querySelector('.dock .wakeWave')?.classList.toggle('speaking', on); };
+// The loudness for the wave: its own small listen to the microphone (not on iPhone and iPad, where only one thing may
+// listen at a time and it would stop Hey Exodia).
+let wakeLevel = null;
+const wakeMeter = () => {
+  if (wakeLevel || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) || !navigator.mediaDevices?.getUserMedia) return;
+  wakeLevel = { stop: false };
+  const mine = wakeLevel;
+  micStream().then((stream) => {
+    if (mine.stop || wakeLevel !== mine) { micRelease(); return; }
+    const context = new AudioContext(), analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    context.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    Object.assign(mine, { stream, context });
+    const tick = () => {
+      if (mine.stop) return;
+      analyser.getFloatTimeDomainData(samples);
+      voiceLevel(document.querySelector('.dock .wakeWave'), Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length));
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }).catch(() => { if (wakeLevel === mine) wakeLevel = null; });
+};
+const wakeMeterStop = () => { if (!wakeLevel) return; wakeLevel.stop = true; if (wakeLevel.stream) micRelease(); wakeLevel.context?.close().catch(() => {}); wakeLevel = null; };
 document.addEventListener('visibilitychange', wakeSync);
 const wakeRow = () => (Recogniser ? `<p class="section">Voice</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${wakeOn()}" data-action="wake-toggle"><span class="fxSetText"><b>Hey Exodia</b><small>While Exodia is open, say “Exodia bench 100 for 5” and it logs. Only what follows “Exodia” is used.</small></span><i class="fxSwitch" aria-hidden="true"></i></button></div>` : '');
