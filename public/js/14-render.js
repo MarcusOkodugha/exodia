@@ -76,7 +76,7 @@ const pillNow = () => {
     else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
   }
   // Training together today and a friend in it logged something you don't have (Marcus, 30 Nov): one tap copies their
-  // sets to your day, glowing, ready to change. Its × hides that one until they log something new.
+  // sets to your day, glowing, ready to change. A tap anywhere else hides that one until they log something new.
   if (view.route === 'home' && featureOn('friends')) {
     const plan = togetherPlan(todayIso());
     const mineIn = plan?.members?.some((member) => member.me);
@@ -85,7 +85,7 @@ const pillNow = () => {
       const friend = friendByHandle(member.handle);
       const lifts = copyable(friendDay(friend, todayIso()), todayIso());
       const key = `${member.handle}:${lifts.map((exercise) => exercise.name).join(',')}`;
-      if (friend && lifts.length && !shown.includes(key)) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'together-copy', handle: member.handle, date: todayIso(), dir: 'right', close: 'copy-hide' };
+      if (friend && lifts.length && !shown.includes(key)) return { key: `copy-${key}`, hideKey: key, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`} · Copy`, action: 'together-copy', handle: member.handle, date: todayIso(), dir: 'right' };
     }
   }
   // A muscle went up a level and you haven't seen it grow (Marcus, 30 Nov: a friend never went to Trends and missed it):

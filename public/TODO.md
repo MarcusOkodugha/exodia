@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Copy pill without ×, a tap beside it hides it (v647)
 - ✓ Copy a friend's single lift (Logged list rows), Copy all, Home pill for a plan today with × (hidden per friend+lifts), friends refresh on Home on plan days (v646)
 - ✓ PR: auto to Trends after 1.5 s (not while typing a set / editing a day / mic), banner cleared, muscles of the lift build up with the level-up animation; PR banner without Undo/Edit, \"tap to see it\"; Undo/Redo as toastAct pills on the last line; hint hides via :placeholder-shown (v645)
 - ✓ Level-up pill (to Trends, plays once) + local notification once per muscle/level; calf raise scores merged (max of both tables' name lists); news pill: white chevrons, ×, 10 s then seen (v644). Friend's purple calves after removing the set: not reproduced (removal clears list and figure in tests); needs his log.
