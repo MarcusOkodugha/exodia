@@ -2771,3 +2771,16 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 /* Text in a pill: the letters' own middle (between the top of a capital and the baseline) on the pill's middle. */
 .tgCopyAll { display: inline-flex; align-items: center; box-sizing: border-box; padding-bottom: 2px; line-height: 1; }
 .tgLiftText { gap: 2px; } /* 20 + 2 + 20: an even height, so the 34 px + sits on whole pixels */
+/* Help's folding sections: the heading is the button, its arrow turns down when open. */
+.helpMore > summary { list-style: none; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.helpMore > summary::-webkit-details-marker { display: none; }
+.helpMore > summary .exChev { transition: transform 0.2s; }
+.helpMore[open] > summary .exChev { transform: rotate(90deg); }
+/* Commands offered as you type "/": chips like the lift guess. */
+.slashPicks .chip.slashSuggest { margin: 0; width: auto; padding: 0; background: none; }
+.slashPicks { flex-wrap: wrap; }
+.helpShorts { padding: 14px 16px; }
+.helpShorts > p { margin: 0 0 10px; font-size: 14px; line-height: 19px; }
+.helpShortGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.helpShort { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 20px; color: var(--text); min-width: 0; }
+.helpShort .slashCmd { flex: none; min-width: 2.2em; font-weight: 600; }

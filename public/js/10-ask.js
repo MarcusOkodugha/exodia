@@ -226,6 +226,27 @@ const HELP_EXAMPLES = [
   ['bench was 105, not 100', 'fixes the last set'],
   ['last friday deadlift 200 for 2', 'any day, any language'],
 ];
+// Help's extras fold open (Marcus, 30 Nov: "expand to see stuff like shortcuts and quick commands and other cool stuff").
+const HELP_TRICKS = [
+  ['Type a lift\'s name', 'the rest shows faded; tap it or press Tab and type the weight'],
+  ['/he', 'shows /help the same way: tap it or press Tab'],
+  ['bw 93 in any note', 'saves your bodyweight for that day; "12 jun bw 88" for another day'],
+  ['W in a set\'s @ box', 'marks it as a warm-up (in Edit)'],
+  ['Hold a day', 'opens it to change sets, move it or delete it'],
+  ['Swipe a set or a pill', 'deletes the set, or puts the pill away'],
+  ['See how you grew', 'the clock by your body: drag the days to watch it change; ← → on a computer'],
+  ['Hands together', 'in hand mode the body turns to dust; hands apart brings it back'],
+];
+const helpMore = () => `
+    <details class="helpMore"><summary class="section">Shortcuts${ICONS.chevRight}</summary>
+      <section class="card helpShorts"><p class="muted">Type the letters at the start of a line, then a space. B120 5 sends Bench Press 120 × 5 as it is.</p><div class="helpShortGrid">${Object.entries(SHORTCUTS).map(([short, name]) => `<span class="helpShort"><span class="slashCmd num">${esc(short)}</span>${esc(name)}</span>`).join('')}</div></section>
+    </details>
+    <details class="helpMore"><summary class="section">Commands for the box${ICONS.chevRight}</summary>
+      <section class="card helpList">${SLASHES.filter(([, , admin]) => !admin || view.isAdmin).map(([cmd, what]) => `<div class="row"><span class="helpSaid"><span class="slashCmd">${esc(cmd)}</span>${cmd === '/help' ? '' : ' …'}</span><span class="muted">${esc(what)}</span></div>`).join('')}</section>
+    </details>
+    <details class="helpMore"><summary class="section">Handy tricks${ICONS.chevRight}</summary>
+      <section class="card helpList">${HELP_TRICKS.map(([said, means]) => `<div class="row"><span class="helpSaid">${esc(said)}</span><span class="muted">${esc(means)}</span></div>`).join('')}</section>
+    </details>`;
 // How Exodia works, shown under feedback on Help & feedback (one place in the menu for both).
 const helpSections = () => renderHelp().replace(/^<main class="page">\s*<p class="eyebrow">How Exodia works<\/p>\s*<h1 class="title">Help<\/h1>/, '').replace(/<\/main>\s*$/, '');
 const renderHelp = () => `<main class="page">
@@ -241,12 +262,7 @@ const renderHelp = () => `<main class="page">
     <section class="card">
       <div class="row"><span class="muted" style="flex:1;font-size:15px">Copy this, paste it into ChatGPT, Gemini or Claude, and it walks you through adding your training</span><button class="textBtn" data-action="copy-ai">${view.copiedAi ? 'Copied' : 'Copy'}</button></div>
     </section>
-    <p class="section">Commands for the box</p>
-    <section class="card helpList">
-      <div class="row"><span class="helpSaid"><span class="slashCmd">/feedback</span> …</span><span class="muted">an idea or a bug, straight to Marcus</span></div>
-      <div class="row"><span class="helpSaid"><span class="slashCmd">/help</span></span><span class="muted">opens this page</span></div>
-      ${view.isAdmin ? '<div class="row"><span class="helpSaid"><span class="slashCmd">/admin</span> …</span><span class="muted">Exodia builds the change (only you)</span></div>' : ''}
-    </section>
+    ${helpMore()}
   </main>`;
 
 // Always reachable from the menu: bring in history from another app, a file or notes.

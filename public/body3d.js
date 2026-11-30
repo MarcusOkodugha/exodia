@@ -830,7 +830,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const grow = p.appear === undefined || p.dust ? 1 : 0.9 + 0.1 * (1 - Math.pow(1 - p.appear, 3));
     // Forming from dust (Aura's entrance, Marcus 29 Nov): the particles settle onto the body, feet first, and the solid
     // body fades in under them as they arrive.
-    const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42)) : 1;
+    const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? sm(Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42))) : 1; /* eased, so the body never pops in under the grains */
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
     pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
     U.uPal.value = p.pal; U.uFin.value = p.fin; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
@@ -1182,11 +1182,15 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     prepareDust() { dustWanted = true; warmSoon(); },
     scatter(ms = 1400) { if (dead || !people.length) return; const go = ++dustGo, from = people.map((p) => p.appear ?? 1);
       for (const [i, p] of people.entries()) { p.dust = true; aimStream(p, i); const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); }
-      run(ms, (u) => { if (go === dustGo) people.forEach((p, i) => { p.appear = (from[i] ?? 1) * (1 - u); }); }, () => { if (go === dustGo) for (const p of people) p.appear = 0; });
+      run(ms, (u) => { if (go === dustGo) people.forEach((p, i) => { p.appear = (from[i] ?? 1) * (1 - u); }); }, () => { if (go === dustGo) for (const p of people) p.appear = 0; }, true);
       dirty = true; kick(); },
+    // Back from dust (hands apart, Marcus 30 Nov: "it still flashes a little right before it gets built"): the dust is
+    // ready before the first grain moves, the clock is steady (a busy frame from the hand tracking no longer makes it
+    // jump ahead), and it starts and ends softly.
     gather(ms = 1700) { if (dead || !people.length) return; const go = ++dustGo, from = people.map((p) => p.appear ?? 1);
-      for (const [i, p] of people.entries()) { p.dust = true; aimStream(p, i); }
-      run(ms, (u) => { if (go === dustGo) people.forEach((p, i) => { p.appear = Math.max(0.003, (from[i] ?? 0) + (1 - (from[i] ?? 0)) * u); }); }, () => { if (go === dustGo) for (const p of people) { p.appear = 1; p.formedAt = performance.now(); } });
+      for (const [i, p] of people.entries()) { p.dust = true; aimStream(p, i); const g = geoFor(p.shape, p.fem); if (g) dustFor(g.muscleGeo, g.ctxGeo); }
+      warmDust();
+      run(ms, (u) => { if (go === dustGo) people.forEach((p, i) => { p.appear = Math.max(0.003, (from[i] ?? 0) + (1 - (from[i] ?? 0)) * sm(u)); }); }, () => { if (go === dustGo) for (const p of people) { p.appear = 1; p.formedAt = performance.now(); } }, true);
       dirty = true; kick(); },
     appearIn(stagger, ms = 900, first = 0, delay = 0, firstLead = 0, given = null, dust = false) { if (dead) return;
       if (stagger === null) { for (const p of people) delete p.appear; layout(); dirty = true; kick(); return; }

@@ -258,7 +258,7 @@ const liftGuess = () => {
   hits.sort((one, two) => (use.get(two) || 0) - (use.get(one) || 0));
   return hits[0] ? { at, typed, name: hits[0] } : null;
 };
-const liftGhost = () => { const guess = liftGuess(); if (!guess) return ''; const rest = guess.name.toLowerCase().startsWith(guess.typed.toLowerCase()) ? guess.name.slice(guess.typed.length) : ` → ${guess.name}`; return rest; };
+const liftGhost = () => { const slash = /^\/[a-z]+$/i.test(view.draft) ? slashOffer()[0]?.[0] : ''; if (slash && slash !== view.draft.toLowerCase()) return slash.slice(view.draft.length); /* "/he" shows "lp" faded, like a lift */ const guess = liftGuess(); if (!guess) return ''; const rest = guess.name.toLowerCase().startsWith(guess.typed.toLowerCase()) ? guess.name.slice(guess.typed.length) : ` → ${guess.name}`; return rest; };
 const takeGuess = () => {
   const guess = liftGuess();
   if (!guess) return false;
@@ -292,7 +292,7 @@ const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt |
 const SIT_UP_WORDS = /\bsit[ -]?ups?\b|\bsitups?\b/i;
 const sitUpOffer = () => (!/^\//.test(view.draft) && SIT_UP_WORDS.test(view.draft) && !/\b45\b|45°|vertical|\b90\b|decline|hanging|ghd|inverted|roman chair|weighted/i.test(view.draft) && view.route !== 'admin' && view.route !== 'feedback');
 const slashSuggest = () => slashOffer().length > 0 || sitUpOffer() || Boolean(liftGuess());
-const slashListHtml = () => (liftGuess() ? `<div class="sitUpPicks liftPick"><button class="chip" data-action="lift-guess"><span class="chipFace">${esc(liftGuess().name)}</span></button><span>tap to fill in, then the weight</span></div>` : '') + (sitUpOffer() ? '<div class="sitUpPicks"><span>Sit-ups</span><button class="chip" data-action="sit-up-angle" data-angle="45°"><span class="chipFace">45°</span></button><button class="chip" data-action="sit-up-angle" data-angle="vertical (90°)"><span class="chipFace">Vertical (90°)</span></button></div>' : '') + slashOffer().map(([cmd, what]) => `<button class="slashSuggest" data-action="slash-admin" data-cmd="${cmd}"><b>${cmd}</b> ${what}</button>`).join('');
+const slashListHtml = () => (liftGuess() ? `<div class="sitUpPicks liftPick"><button class="chip" data-action="lift-guess"><span class="chipFace">${esc(liftGuess().name)}</span></button><span>tap to fill in, then the weight</span></div>` : '') + (sitUpOffer() ? '<div class="sitUpPicks"><span>Sit-ups</span><button class="chip" data-action="sit-up-angle" data-angle="45°"><span class="chipFace">45°</span></button><button class="chip" data-action="sit-up-angle" data-angle="vertical (90°)"><span class="chipFace">Vertical (90°)</span></button></div>' : '') + (slashOffer().length ? `<div class="sitUpPicks liftPick slashPicks">${slashOffer().map(([cmd, what]) => `<button class="chip slashSuggest" data-action="slash-admin" data-cmd="${cmd}" aria-label="${cmd}: ${what}"><span class="chipFace">${cmd}</span></button>`).join('')}<span>${slashOffer().length === 1 ? esc(slashOffer()[0][1]) : 'tap one'}</span></div>` : '');
 const slashHtml = () => {
   const cmd = slashCommand();
   if (cmd) return `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b`;
