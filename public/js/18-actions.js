@@ -864,8 +864,15 @@ document.addEventListener('click', (event) => {
     const friend = friendByHandle(target.dataset.handle);
     const date = target.dataset.date || view.together?.date || todayIso();
     /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill) */
-    const lifts = copyable(friendDay(friend, date), date).filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
-    if (!friend || !lifts.length) return;
+    const day = friendDay(friend, date);
+    const lifts = target.dataset.cardio ? [] : copyable(day, date).filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
+    const cardio = target.dataset.lift ? [] : copyableCardio(day, date).filter((part) => !target.dataset.cardio || part.name === target.dataset.cardio);
+    if (!friend || (!lifts.length && !cardio.length)) return;
+    if (!lifts.length) { /* only their walk (or run, or football): it joins your day's cardio */
+      changeWithUndo(`Copied ${friend.name}'s ${cardio.length === 1 ? cardio[0].name.toLowerCase() : 'cardio'} to ${dayLabel(date)}`, () => { const session = ensureSession(date); setCardioParts(session, [...cardioParts(session), ...cardio.map(({ name, minutes, meters }) => ({ name, minutes, ...(meters ? { meters } : {}) }))]); }, `Copy ${friend.name}`);
+      render();
+      return;
+    }
     changeWithUndo(`Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => {
       addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: markWarmups(strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name)), exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps })), date) })) }, date); /* warm-ups by your strength, not theirs */
       // Copied sets stay marked as theirs until you type your own number in them (Marcus, 30 Nov), and aren't "typed
@@ -875,6 +882,7 @@ document.addEventListener('click', (event) => {
         exercise.from = friend.name.split(' ')[0];
         for (const set of exercise.sets) { set.copied = true; delete set.edited; }
       }
+      if (cardio.length) { const session = ensureSession(date); setCardioParts(session, [...cardioParts(session), ...cardio.map(({ name, minutes, meters }) => ({ name, minutes, ...(meters ? { meters } : {}) }))]); }
     }, `Copy ${friend.name}`);
     // Your day opens in Edit with the copied lifts glowing, ready for your own weights and reps.
     const session = sessionFor(date);

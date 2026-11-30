@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ loggedTogether rebuilt: tgLoggedCard (avatar+name+Copy all on top), tgLiftRow rows with sep lines, one 15px name size, tgAdd round + / tgHave tick; friendDay accepts cardio-only days; copyableCardio + together-copy data-cardio → setCardioParts; Copy all includes cardio (v659)
 - ✓ SHORTCUTS L → Lat Pulldown, LR Lateral Raise (D1: 86 vs 12 days since Aug); liftGuess (line start, ≥3 letters, word-prefix on names/aliases, ranked by own use) → ghost in mirror + liftPick chip + Tab → takeGuess (clay mark) (v658)
 - ✓ Grow: growShow fade 700/380 + body3d.sweep([head]) on changed muscles (not on open); strip PR/exodia/grew (growChanges: tier change vs previous day) + key; wheel on .growStrip (dominant axis, passes at ends) + ←/→. Avatars: AURORA style again with --avatar1…6 (clay, peach, sand, green, blue, mauve), base spread by used count, grain 1.0 (v657)
 - ✓ Warm-ups: markWarmups (heavy LIBRARY lifts only, leading sets with e1RM < 80% of max(list, last time)) for quick-add and friend copy; tidyWarmups on sync (last 14 days: a W set equal to a working set loses W); @ box takes W (inputmode text) (v656)

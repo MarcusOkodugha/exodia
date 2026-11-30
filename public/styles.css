@@ -2743,3 +2743,21 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .liftPick { margin: 0 8px 6px; padding: 6px 8px; border-radius: 16px; background: var(--card); box-shadow: 0 2px 10px rgb(20 20 19 / 0.08); }
 .liftPick .chip { padding: 0; }
 .liftPick .chip .chipFace { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: rgb(var(--clayRgb) / 0.12); box-shadow: inset 0 0 0 1.5px rgb(var(--clayRgb) / 0.5); }
+/* Logged today in Train together (Marcus, 30 Nov): who on top, then clean rows with lines between, one size of name. */
+.tgLogged { display: grid; gap: 18px; margin: 0 0 24px; }
+.tgLoggedTop { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.tgLoggedTop .fav { width: 32px; height: 32px; font-size: 13px; }
+.tgLoggedName { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; color: var(--text); }
+.tgCopyAll { height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(var(--clayRgb) / 0.12); color: var(--clayText); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.tgCopyAll:active { background: rgb(var(--clayRgb) / 0.22); }
+.tgLiftRows { margin-top: 4px; }
+.tgLiftRow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 0; border-top: 1px solid var(--sep); }
+.tgLiftRow:last-child { border-bottom: 1px solid var(--sep); }
+.tgLiftText { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.tgLiftName { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--text); }
+.tgLiftSets { font-size: 15px; line-height: 20px; color: var(--text2); overflow-wrap: anywhere; }
+.tgAdd { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgb(var(--clayRgb) / 0.12); color: var(--clayText); cursor: pointer; }
+.tgAdd:active { background: rgb(var(--clayRgb) / 0.24); }
+.tgAdd svg { width: 16px; height: 16px; display: block; }
+.tgHave { flex: none; display: grid; place-items: center; width: 34px; height: 34px; color: var(--text2); opacity: 0.7; }
+.tgHave svg { width: 16px; height: 16px; display: block; }
