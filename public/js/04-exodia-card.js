@@ -233,8 +233,32 @@ const devExtras = () => `${view.devMenu ? `<button class="devScrim" data-action=
 // redraws under it while the wheel turns; changes show at once everywhere a level shows and stay on this device.
 const LOOK_FINISHES = ['Matte', 'Titanium', 'Silver Surfer'];
 const lookHex = (name) => (look.colours?.[name] || themeColour(name, '#000000')).toLowerCase();
+// The drag picker (Marcus, 30 Nov: "the best kind of colour picker"): the arrow after the hex opens a square to drag a
+// circle around in (how strong and how light) and a hue bar under it; the hex and the swatch follow as you drag.
+const hexToHsv = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  const h = d ? (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 : 0;
+  return { h: (h + 360) % 360, s: max ? d / max : 0, v: max };
+};
+const hsvToHex = ({ h, s, v }) => {
+  const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return `#${[f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('')}`;
+};
+const lookPickHtml = () => '<div class="lookPick"><div class="lookSV" data-drag="sv"><i class="lookKnob"></i></div><div class="lookHue" data-drag="hue"><i class="lookKnob"></i></div></div>';
+const lookPickShow = (row) => {
+  const pick = row.querySelector('.lookPick');
+  if (!pick) return;
+  const hsv = row.hsv || hexToHsv(row.querySelector('.lookHex').value.toLowerCase());
+  pick.style.setProperty('--hue', hsv.h);
+  const [sv, hue] = pick.querySelectorAll('.lookKnob');
+  sv.style.left = `${hsv.s * 100}%`;
+  sv.style.top = `${(1 - hsv.v) * 100}%`;
+  sv.style.background = hsvToHex(hsv);
+  hue.style.left = `${(hsv.h / 360) * 100}%`;
+};
 const lookPanelHtml = () => `<div class="lookHead"><b>Colours</b><button class="iconBtn lookClose" data-look="close" aria-label="Close">${ICONS.close}</button></div>
-  ${LOOK_PARTS.map(([name, label]) => `<div class="lookRow" data-part="${name}"><span class="lookName">${label}</span><input class="lookWheel" type="color" value="${lookHex(name)}" aria-label="${label} colour"><input class="lookHex num" value="${lookHex(name).toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="${label} hex">
+  ${LOOK_PARTS.map(([name, label]) => `<div class="lookRow" data-part="${name}"><span class="lookName">${label}</span><input class="lookWheel" type="color" value="${lookHex(name)}" aria-label="${label} colour"><input class="lookHex num" value="${lookHex(name).toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="${label} hex"><button class="iconBtn lookOpen" data-look="pick" aria-expanded="false" aria-label="${label}: pick by dragging">${ICONS.chev}</button>
     <div class="segment lookFin" role="group" aria-label="${label} finish">${LOOK_FINISHES.map((finish, index) => `<button class="segmentOption" data-look="finish" data-fin="${index}" aria-pressed="${(look.finish?.[name] || 0) === index}">${finish}</button>`).join('')}</div></div>`).join('')}
   <button class="lookReset" data-look="reset">Reset</button>`;
 let lookFrame = 0;
@@ -264,6 +288,12 @@ const openLookPanel = () => {
       panel.innerHTML = lookPanelHtml();
       return;
     }
+    if (button.dataset.look === 'pick') {
+      const row = button.closest('.lookRow'), open = !row.querySelector('.lookPick');
+      if (open) { row.querySelector('.lookFin').insertAdjacentHTML('beforebegin', lookPickHtml()); row.hsv = hexToHsv(row.querySelector('.lookHex').value.toLowerCase()); lookPickShow(row); } else row.querySelector('.lookPick').remove();
+      button.setAttribute('aria-expanded', String(open));
+      return;
+    }
     const row = button.closest('.lookRow'), fin = Number(button.dataset.fin);
     row.querySelectorAll('[data-fin]').forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
     setLook((next) => { next.finish = { ...next.finish, [row.dataset.part]: fin }; if (!fin) delete next.finish[row.dataset.part]; });
@@ -281,7 +311,36 @@ const openLookPanel = () => {
       row.querySelector('.lookWheel').value = typed.toLowerCase();
       colourOf(row, typed.toLowerCase());
     }
+    row.hsv = null;
+    lookPickShow(row);
   });
+  // Dragging in the square or along the hue bar: the circle follows the finger or mouse, and the colour with it.
+  let drag = null;
+  const dragTo = (event) => {
+    const { area, row } = drag, box = area.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)), y = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
+    row.hsv = area.dataset.drag === 'hue' ? { ...row.hsv, h: x * 359.9 } : { ...row.hsv, s: x, v: 1 - y };
+    const hex = hsvToHex(row.hsv);
+    row.querySelector('.lookHex').value = hex.toUpperCase();
+    row.querySelector('.lookWheel').value = hex;
+    lookPickShow(row);
+    colourOf(row, hex);
+  };
+  panel.addEventListener('pointerdown', (event) => {
+    const area = event.target.closest('[data-drag]');
+    if (!area) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const row = area.closest('.lookRow');
+    row.hsv ||= hexToHsv(row.querySelector('.lookHex').value.toLowerCase());
+    drag = { area, row };
+    area.setPointerCapture(event.pointerId);
+    dragTo(event);
+  });
+  panel.addEventListener('pointermove', (event) => { if (drag) dragTo(event); });
+  const stop = () => { drag = null; };
+  panel.addEventListener('pointerup', stop);
+  panel.addEventListener('pointercancel', stop);
 };
 
 // Bottom right of the opened Exodia card, a thin ring like a usage meter: while you're blue it shows the days until

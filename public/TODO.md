@@ -54,6 +54,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Colours: drag picker per row (saturation/brightness square + hue bar), hex and swatch follow, live (v630)
 - ✓ Dust entrance plays fully: steady timing (frames count, max 34 ms each) instead of wall clock; waits for the person's real shape and its dust (no stand-in swap); dust shader compiled before the first one. Tested with a forced 0.9 s stall (v629)
 - ✓ Sealed versions: the service worker no longer refreshes its cache file by file in the background (a deploy could mix new and old files in one open); install fetches every file with cache: reload; body3d.js in the shell. Tested with a simulated deploy (v628)
 - ✓ Exodia 2.0 box animates only on the opening tap; measured copy: 81/159 notes (50.9%) on the phone at ~0.007 ms, AI median 9.4 s over 6 live dry notes (v627)
