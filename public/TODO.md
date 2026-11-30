@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Grow scrub: no sweep, setPeople fade 260/520 only, buzz per day; buzz: vibrate or iOS 18 hidden switch tick, 35 ms apart, on every tap and showResult; BW_SAID after a number; bodyLogWith keeps the old Settings kg as a baseline for earlier days (notes, keepBody, body-save; body-save kept age/log) (v666)
 - ✓ Copy pill: copyHidden by handle:date (pillGone), tap beside = no for the day unless within 1.5 s of showing (one snooze per friend per day), copySnoozed by handle (v665)
 - ✓ gather/scatter steady run, gather prepares dust + warmDust, eased appear and solid (flash on return); slash ghost + chips (slashPicks); Help: helpMore details (shortcut grid, SLASHES, HELP_TRICKS) (v664). Status page moved to artifact 8H98fivfYpVgPNu2pfxnjD
 - ✓ Plus centring measured (ink bbox vs box at 3x): copyPlus text "+" → plusThin svg (1.2 px low → 0), tgAdd half-pixel (41 px row text → 42), rowPlus 17 px icon in 18 box → 18, Copy all text up; prompt +, Add circle, Quick add already exact (v663)

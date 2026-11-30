@@ -93,6 +93,7 @@ const keepBody = (form) => {
   const kgOk = kg >= 30 && kg <= 250;
   if (!kgOk && !state.body?.kg) return false;
   const next = { kg: kgOk ? Math.round(kg * 10) / 10 : state.body.kg, sex: bodySexNow(), ...(cm >= 120 && cm <= 230 ? { cm } : state.body?.cm && !cmText ? {} : state.body?.cm ? { cm: state.body.cm } : {}), ...(age >= 12 && age <= 100 ? { age } : state.body?.age && ageText ? { age: state.body.age } : {}) };
+  if (state.body?.log || (state.body?.kg && next.kg !== state.body.kg)) next.log = next.kg !== state.body?.kg ? bodyLogWith(state.body, todayIso(), next.kg) : state.body.log; /* a new weight is today's; earlier days keep the old one */
   if (JSON.stringify(next) === JSON.stringify(state.body || {})) return false;
   state.body = next;
   save();

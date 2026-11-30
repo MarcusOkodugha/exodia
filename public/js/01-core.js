@@ -110,8 +110,33 @@ const PIECES = [
 ];
 
 // A short buzz on Android for the moments that matter (iPhone has no web vibration). Never on scrolls or plain taps.
-const buzz = (pattern) => {
-  try { navigator.vibrate?.(pattern); } catch { /* not allowed here */ }
+// A light tick under the finger (Marcus, 30 Nov: "premium iPhone feeling"). Android vibrates; an iPhone has no
+// vibration for web pages, but Safari 18 ticks when a switch toggles, so a hidden switch is toggled instead. Ticks are
+// at least 35 ms apart, so a fast scrub feels like a picker, not a buzz.
+const IOS_TOUCH = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+let tickEl = null, tickAt = 0;
+const buzz = (pattern = 8) => {
+  const now = performance.now();
+  if (now - tickAt < 35) return;
+  tickAt = now;
+  try { if (navigator.vibrate) { navigator.vibrate(pattern); return; } } catch { /* not allowed here */ }
+  if (!IOS_TOUCH || !document.body) return;
+  try {
+    if (!tickEl) {
+      tickEl = document.createElement('label');
+      tickEl.className = 'hapticTick';
+      tickEl.setAttribute('aria-hidden', 'true');
+      tickEl.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', '');
+      input.tabIndex = -1;
+      tickEl.appendChild(input);
+      for (const el of [tickEl, input]) el.addEventListener('click', (event) => event.stopImmediatePropagation());
+      document.body.appendChild(tickEl);
+    }
+    tickEl.click();
+  } catch { /* no tick here */ }
 };
 const ICONS = {
   expand: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5"/></svg>',

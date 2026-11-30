@@ -277,7 +277,7 @@ const wavBase64 = async (blob) => {
 const SAYS_BODY = /\b(1[4-9]\d|2[0-2]\d)\s*cm\b|\b[1-9]\d\s*(years?\s*old|yrs?\s*old|yo|y\/o|år)\b|\b(male|female)\b|\b(i'?m|i am|jag är)\s+(a\s+|en\s+)?(man|woman|guy|girl|kille|tjej)\b/i;
 // Bodyweight said in a note (Marcus, 30 Nov: "PR 240 kg and bw 93"): "bw 93", "bodyweight 92.5 kg", "vikt 90" at the
 // start of a clause. "Dips bw 12" (BW as the load) is never it: bw sits mid-clause there and 12 is no bodyweight.
-const BW_SAID = /(^|[,;.\n]\s*|\b(?:and|och)\s+|\b(?:\d{1,2}(?:st|nd|rd|th)?\.?\s*(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(?:\s*\d{4})?|(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?|today|idag|yesterday|igår|\d{1,2}\/\d{1,2})[,:]?\s+)(?:bw|body ?weight|bodyweight|weighed|weigh|kroppsvikt|vikt|vägde)\s*[:=]?\s*(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)?(?=$|[\s,;.])/i;
+const BW_SAID = /(^|[,;.\n]\s*|\b(?:and|och)\s+|\d\s+|\b(?:\d{1,2}(?:st|nd|rd|th)?\.?\s*(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(?:\s*\d{4})?|(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?|today|idag|yesterday|igår|\d{1,2}\/\d{1,2})[,:]?\s+)(?:bw|body ?weight|bodyweight|weighed|weigh|kroppsvikt|vikt|vägde)\s*[:=]?\s*(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)?(?=$|[\s,;.])/i;
 const bodyweightIn = (text) => {
   const found = BW_SAID.exec(String(text || ''));
   const kg = found ? Number(found[2].replace(',', '.')) : 0;
@@ -287,8 +287,16 @@ const bodyweightIn = (text) => {
 };
 // Saved per day in body.log (synced with the body); a weight said for today is also the one you have now. Settings stay
 // the truth for now: any day from today on uses them; an earlier day uses what you said on it or the last time before.
+// A new weight from today on: the weight you had (Settings) stays on every earlier day (Marcus, 30 Nov: "if I had
+// 100 kg in Settings all that time, I had that bodyweight").
+const bodyLogWith = (body, date, kg) => {
+  const log = { ...(body?.log || {}) }, today = todayIso(), old = Number(body?.kg) || 0;
+  if (old && old !== kg && date >= today && !Object.keys(log).some((day) => day < date)) log[[...state.sessions.map((session) => session.date)].sort()[0] || addDays(today, -365)] = old;
+  log[date] = kg;
+  return log;
+};
 const noteBodyweight = (date, kg) => {
-  state.body = { ...(state.body || {}), log: { ...(state.body?.log || {}), [date]: kg } };
+  state.body = { ...(state.body || {}), log: bodyLogWith(state.body, date, kg) };
   if (date >= todayIso() || !(Number(state.body.kg) > 0)) state.body.kg = kg;
   save();
 };
@@ -482,6 +490,7 @@ const revealDay = (dates) => {
   requestAnimationFrame(() => go());
 };
 const showResult = (did, touched, before = null) => {
+  buzz(10); /* it landed */
   glowFor(touched);
   revealDay(touched.map((item) => item.date));
   const detail = resultDetail(touched);

@@ -110,6 +110,7 @@ const fixFor = (who, said, did, at, extra = '') => {
   save();
 };
 document.addEventListener('click', (event) => {
+  if (event.isTrusted && event.target.closest?.('[data-action], button, a[href], .chip')) buzz(6); /* every tap answers under the finger */
   // Full screen squad: a tap on the space round the figures (not on them or a control) closes it.
   if (view.squadFull && (event.target.matches('[data-stage]') || event.target.matches('.tgStage.full .tgHead, .tgStage.full .tgNames'))) { view.squadFull = false; viewBack(); render(); return; }
   // A tap beside the figures (not on them, not a control) puts the view back to normal size and level (Marcus, 29 Nov).
@@ -1022,7 +1023,8 @@ document.addEventListener('click', (event) => {
       return render();
     }
     // Height is optional; it lines people up by height in Train together.
-    state.body = { kg: Math.round(kg * 10) / 10, sex, ...(cm >= 120 && cm <= 230 ? { cm } : {}) };
+    const weight = Math.round(kg * 10) / 10;
+    state.body = { ...(state.body || {}), kg: weight, sex, ...(cm >= 120 && cm <= 230 ? { cm } : {}), ...(state.body?.kg && state.body.kg !== weight ? { log: bodyLogWith(state.body, todayIso(), weight) } : {}) };
     view.bodyEdit = false;
     view.bodyError = '';
     save();

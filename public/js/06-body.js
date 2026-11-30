@@ -682,16 +682,14 @@ const growShow = (date) => {
   const sig = JSON.stringify([person]);
   if (body3d && sig !== body3dSig) {
     body3dSig = sig;
-    // A day that changes how you look (Marcus, 30 Nov: "so you can really see it happening"): the figure morphs to its
-    // new size, and the muscles whose colour changed wipe in from the head down over the old ones. Scrubbing fast, each
-    // new day starts its own quicker wipe, so it ripples as you swipe around.
-    const first = !growPrevMuscles, before = growPrevMuscles || {};
-    const changed = Object.keys(person.muscles || {}).filter((key) => before[key]?.color !== person.muscles[key]?.color);
-    const now = performance.now(), fast = now - growShownAt < 220;
+    // Scrubbing the days (Marcus, 30 Nov: "it doesn't need to recolor the whole thing"): the muscles only morph to
+    // their new size and colour, no sweep, so a fast swipe from start to end stays smooth. Each new day ticks under
+    // the finger, like a picker.
+    const first = !growPrevMuscles, now = performance.now(), fast = now - growShownAt < 220;
     growShownAt = now;
     growPrevMuscles = person.muscles;
-    body3d.setPeople([person], { fade: fast ? 380 : 700 });
-    if (changed.length && !first && !reducedMotion.matches) body3d.sweep?.(['head'], fast ? 420 : 750, Object.keys(person.muscles).filter((key) => !changed.includes(key)));
+    body3d.setPeople([person], { fade: fast ? 260 : 520 });
+    if (!first) buzz(4);
   }
 };
 // The list catches up where you stop (150 ms after the last change): the figure, the numbers and the calendar follow
