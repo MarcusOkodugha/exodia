@@ -55,6 +55,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Name search in the sheet rests at scrollTop 0 (was the bottom, first result hidden) (v643)
 - ✓ usualStart skips sets under 40% of the top; fallback is the first working set; quick add marks only sets under 90% of the top as warm-ups (v642). Marcus's own Hammer Curl data not seen: confirm on the phone.
 - ✓ See how you grew: clock tool in the figure's column (Trends, Home) and in full screen, where the strip docks at the bottom (v641)
 - ✓ Aura focus/strength builds use sweep (feet up, steady) instead of buildSeq groups; x-ray pass uses the uAlpha grain so inner muscles dissolve with the body (v640). Marcus to confirm smoothness and the end-of-forming flash.

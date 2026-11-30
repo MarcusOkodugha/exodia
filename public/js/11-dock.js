@@ -137,8 +137,9 @@ const quickEnd = (body) => {
   return picks.length ? inBody(body, picks[Math.min(2, picks.length - 1)], 'bottom') + 10 : 0;
 };
 const restingScroll = (body) => {
-  // Renaming opens on the lifts closest to the old name, at the top of the list.
-  if (view.renaming) return 0;
+  // Renaming, and searching for a lift by name, open at the top of the list: the best match first, in view (Marcus,
+  // 30 Nov: on Android the results opened scrolled to the bottom and the top result had to be scrolled up to).
+  if (view.renaming || nameQuery()) return 0;
   const hint = body.querySelector('.logHint');
   // Quick add with no log yet opens at its top, so Import and the first lifts show.
   if (!hint) return body.querySelector('.quickAdd') ? 0 : body.scrollHeight;
