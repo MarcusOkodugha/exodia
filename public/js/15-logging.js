@@ -275,6 +275,29 @@ const wavBase64 = async (blob) => {
 // Someone telling Exodia about themselves: a height in cm, an age, male or female. Such a note goes the import way, so
 // those facts are kept and lifts with no date land as bests.
 const SAYS_BODY = /\b(1[4-9]\d|2[0-2]\d)\s*cm\b|\b[1-9]\d\s*(years?\s*old|yrs?\s*old|yo|y\/o|år)\b|\b(male|female)\b|\b(i'?m|i am|jag är)\s+(a\s+|en\s+)?(man|woman|guy|girl|kille|tjej)\b/i;
+// Bodyweight said in a note (Marcus, 30 Nov: "PR 240 kg and bw 93"): "bw 93", "bodyweight 92.5 kg", "vikt 90" at the
+// start of a clause. "Dips bw 12" (BW as the load) is never it: bw sits mid-clause there and 12 is no bodyweight.
+const BW_SAID = /(^|[,;.\n]\s*|\b(?:and|och)\s+|\b(?:\d{1,2}(?:st|nd|rd|th)?\.?\s*(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(?:\s*\d{4})?|(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?|today|idag|yesterday|igår|\d{1,2}\/\d{1,2})[,:]?\s+)(?:bw|body ?weight|bodyweight|weighed|weigh|kroppsvikt|vikt|vägde)\s*[:=]?\s*(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilo)?(?=$|[\s,;.])/i;
+const bodyweightIn = (text) => {
+  const found = BW_SAID.exec(String(text || ''));
+  const kg = found ? Number(found[2].replace(',', '.')) : 0;
+  if (!(kg >= 35 && kg <= 250)) return null;
+  const rest = `${text.slice(0, found.index)} ${/^[,;.\n]|^(and|och)\b/i.test(found[1].trim()) || !found[1].trim() ? '' : found[1]} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, ' ').replace(/^[\s,;.]+|[\s,;.]+$/g, '').trim();
+  return { kg, rest };
+};
+// Saved per day in body.log (synced with the body); a weight said for today is also the one you have now. Settings stay
+// the truth for now: any day from today on uses them; an earlier day uses what you said on it or the last time before.
+const noteBodyweight = (date, kg) => {
+  state.body = { ...(state.body || {}), log: { ...(state.body?.log || {}), [date]: kg } };
+  if (date >= todayIso() || !(Number(state.body.kg) > 0)) state.body.kg = kg;
+  save();
+};
+const bodyweightOn = (date) => {
+  const log = state.body?.log || {};
+  if (date >= todayIso()) return Number(state.body?.kg) || 0;
+  const at = Object.keys(log).filter((day) => day <= date).sort().at(-1);
+  return at ? Number(log[at]) : Number(state.body?.kg) || 0;
+};
 const DAY_WORDS = /\b(yesterday|today|mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(last|ago|on the)\b|\d{1,2}(st|nd|rd|th)\b|\d{1,2}\/\d{1,2}/i;
 
 // Where the writing skeleton goes until the AI answers: English and Swedish day words ("igår", "i fredags").

@@ -182,6 +182,27 @@ const send = async () => {
     if (view.route === 'admin') location.hash = '#/';
   }
   const date = view.editContext?.date || view.composerDate || todayIso();
+  // "bw 93" anywhere in a typed note: that day's bodyweight is saved and the rest logs as usual. A note that only says
+  // a weight and a date ("12 jun bw 88") is done right here.
+  const bodySaid = !voice && !view.fixing ? bodyweightIn(text) : null;
+  if (bodySaid) {
+    const when = view.editContext?.date || guessDate(text, date);
+    noteBodyweight(when, bodySaid.kg);
+    const said = `Bodyweight ${bodySaid.kg} kg on ${dayLabel(when)}`;
+    text = bodySaid.rest;
+    const leftover = text.replace(/\b(today|idag|yesterday|igår|on|the|den|i)\b/gi, ' ').replace(/\b\d{1,2}(st|nd|rd|th)?\.?\s*(jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(\s*\d{4})?\b/gi, ' ').replace(/\b(jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(st|nd|rd|th)?\b/gi, ' ').replace(/\b(mon|tue|wed|thu|fri|sat|sun|mån|tis|ons|tor|fre|lör|sön)[a-zäö]*\b/gi, ' ').replace(/\d{1,2}\/\d{1,2}/g, ' ').replace(/[\s,;.]+/g, '');
+    if (!leftover) {
+      view.draft = '';
+      view.status = '';
+      addLog(`${bodySaid.kg} kg`, [said], { by: 'phone' });
+      view.toast = { kind: 'rep', title: said, text: 'See how you grew uses it from that day' };
+      clearTimeout(view.toastTimer);
+      view.toastTimer = setTimeout(() => clearToast(), 6000);
+      if (!desktopQuery.matches) document.activeElement?.blur();
+      render();
+      return;
+    }
+  }
   // One set changed in plain words ("change the last set of hammer curls to 15 kg"): done right here, no AI.
   const setEdit = !voice && !view.fixing ? localSetEdit(text, view.editContext?.date || guessDate(text, null)) : null;
   if (setEdit) {

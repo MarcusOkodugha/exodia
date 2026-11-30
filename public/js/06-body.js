@@ -505,7 +505,7 @@ const strengthRows = (levels) => MUSCLES.map(([key, label]) => {
 // trained yet stays Beginner on the way (never see-through), so you watch the body fill out from the first session.
 const growCache = { sig: '', days: null, all: null, base: null, people: new Map(), lifts: new Map() };
 const growFresh = () => {
-  const sig = `${lastSaved}|${state.sessions.length}|${state.body?.kg}|${state.body?.sex}|${state.body?.cm}|${JSON.stringify(look.finish || {})}`;
+  const sig = `${lastSaved}|${state.sessions.length}|${state.body?.kg}|${JSON.stringify(state.body?.log || {})}|${state.body?.sex}|${state.body?.cm}|${JSON.stringify(look.finish || {})}`;
   if (growCache.sig !== sig) Object.assign(growCache, { sig, days: null, all: null, base: null, people: new Map(), lifts: new Map(), changes: null });
 };
 const growDays = () => {
@@ -544,7 +544,9 @@ const growAll = () => {
         all.set(day, floor({}));
         continue;
       }
-      state = { ...keep, sessions: [{ date: day, exercises: [...tops].map(([name, top]) => ({ name, sets: [...new Set([top.est, top.reps, top.kg])] })) }] };
+      /* scored at the bodyweight you had that day (what you said in a note), today at the one in Settings */
+      const weighed = bodyweightOn(day);
+      state = { ...keep, ...(weighed > 0 ? { body: { ...keep.body, kg: weighed } } : {}), sessions: [{ date: day, exercises: [...tops].map(([name, top]) => ({ name, sets: [...new Set([top.est, top.reps, top.kg])] })) }] };
       const levels = muscleLevelsFresh() || {};
       state = keep;
       all.set(day, floor(levels));
@@ -594,7 +596,8 @@ const growNow = (date) => {
   const average = levels.reduce((sum, level) => sum + level, 0) / levels.length;
   const tier = tierOf(average);
   const lifts = growLifts(date);
-  return { date: DAY_FORMAT_YEAR.format(parseIso(date)).replace(',', ''), tier, number: levelNumber(average), count: `Session ${growDays().indexOf(date) + 1} of ${growDays().length}`, lifts: SBD.map((name, index) => `${name === 'Bench Press' ? 'Bench' : name} ${lifts[index] || '–'}`).join(' · ') };
+  const weighed = Object.keys(state.body?.log || {}).length ? bodyweightOn(date) : 0; /* once you've said one, each day shows the bodyweight it was scored at */
+  return { date: DAY_FORMAT_YEAR.format(parseIso(date)).replace(',', ''), tier, number: levelNumber(average), count: `Session ${growDays().indexOf(date) + 1} of ${growDays().length}`, lifts: [...SBD.map((name, index) => `${name === 'Bench Press' ? 'Bench' : name} ${lifts[index] || '–'}`), ...(weighed ? [`BW ${weighed}`] : [])].join(' · ') };
 };
 const growNowHtml = (date) => {
   const now = growNow(date);

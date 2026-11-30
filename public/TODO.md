@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Bodyweight in notes: BW_SAID/bodyweightIn (clause start or after a date; 35–250; "dips bw 12" ignored) → body.log[date] (server cleanBodyLog), today also body.kg; bodyweightOn(date) for growAll scoring + "BW n" in growNow (v662)
 - ✓ condenseSets gets the lift name in loggedTogether and copyCard (BW); cardio copy on Train together: no toast, view.copyUndo → inline tgUndo (undo-change) for 60 s (v661)
 - ✓ Muscle audit: LIFT_MUSCLES for all 69 library lifts; MUSCLE_RULES only for unknown names, specific movements first, brand words stripped (muscleName); musclesFor used by recovery; tools/muscle-check.cjs (library, aliases, 56 traps, 1300 variants) in tools/check.sh. 24 of 117 logged names corrected (v660)
 - ✓ loggedTogether rebuilt: tgLoggedCard (avatar+name+Copy all on top), tgLiftRow rows with sep lines, one 15px name size, tgAdd round + / tgHave tick; friendDay accepts cardio-only days; copyableCardio + together-copy data-cardio → setCardioParts; Copy all includes cardio (v659)
