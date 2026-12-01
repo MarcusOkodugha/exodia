@@ -2784,3 +2784,8 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .helpShortGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
 .helpShort { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 20px; color: var(--text); min-width: 0; }
 .helpShort .slashCmd { flex: none; min-width: 2.2em; font-weight: 600; }
+/* See how you grew, like the iOS alarm wheel (Marcus, 1 Dec): it rests on a week after a flick, and the weeks to come
+   fill the space right of the line, faint. */
+.growScroll { scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.growGrid .calMonth { scroll-snap-align: center; }
+.growGrid .calDay.ahead { background: rgb(20 20 19 / 0.03); }

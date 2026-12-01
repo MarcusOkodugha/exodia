@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ Grow strip: GROW_AHEAD 12 future weeks (faint), scroll-snap proximity on week columns, 3D body throttled to 110 ms while scrolling (text/ring every frame); iOS switch-tick removed (no effect on iOS 27), Android vibrate only (v670)
 - ✓ Phone: .growScroll touch-action pan-x (body is pan-y on coarse pointers), .growScroll/.growStrip in PAGE_SWIPE_SKIP, tested with raw touch events (drag back, flick to end); buzz uses a display:none switch in <head>, made and removed per tick (the fixed one at top:0 tinted Safari's top bar white); touchmove ticks per day (v669)
 - ✓ D1 over the 5M free reads (5.2M on 30 Nov): friendHistory cache by profiles.seq, seen/open events bounded in time, privateNames cached 60 s, social refresh ≥55 s apart, launchedFeatures keeps last list on failure (503, never empty), Train together keeps a failed pick (v668). Migration 0012 (events profile+kind+at, commands name+at) to apply after midnight UTC
 - ✓ BW_SAID_AFTER ("99 kg body weight", log/my prefixes); "Yesterday bw 99" in KNOWN_EXAMPLES; CLAUDE.md: propose hints for new features on the Status page (v667)

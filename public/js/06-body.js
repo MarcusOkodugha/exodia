@@ -589,6 +589,7 @@ const growLifts = (date) => {
   if (!growCache.lifts.has(date)) growCache.lifts.set(date, SBD.map((name) => Math.round(bestBeforeFresh(name, addDays(date, 1), true))));
   return growCache.lifts.get(date);
 };
+const GROW_AHEAD = 12; /* weeks shown after today */
 const GROW_COL = 15; /* one week's column: 12 px square + 3 px gap, as in Every session */
 const growMonday = (iso) => addDays(iso, -((parseIso(iso).getDay() + 6) % 7));
 const growNow = (date) => {
@@ -619,6 +620,8 @@ const growPanel = () => {
   const exodiaDays = new Set(exodiaHistory().days || []), changes = growChanges();
   const weeks = [];
   for (let week = growMonday(days[0]); week <= days.at(-1); week = addDays(week, 7)) weeks.push(week);
+  /* weeks still to come fill the space right of the line, faint (Marcus, 1 Dec: "don't waste space") */
+  for (let more = 0; more < GROW_AHEAD; more += 1) weeks.push(addDays(weeks.at(-1), 7));
   const columns = weeks.map((week, index) => {
     const start = parseIso(week);
     const newMonth = index === 0 || parseIso(weeks[index - 1]).getMonth() !== start.getMonth();
@@ -626,6 +629,7 @@ const growPanel = () => {
     return `<span class="calMonth">${month}</span>${[0, 1, 2, 3, 4, 5, 6].map((offset) => {
       const day = addDays(week, offset);
       const logged = volumes.get(day);
+      if (day > todayIso()) return '<i class="calDay ahead"></i>';
       if (!logged || day < days[0] || day > days.at(-1)) return '<i class="calDay"></i>';
       const shade = logged.volume > steps[2] ? 4 : logged.volume > steps[1] ? 3 : logged.volume > steps[0] ? 2 : 1;
       // As Every session draws them (PR blue, Exodia outlined), and a dot on the days your anatomy changed.
@@ -678,18 +682,26 @@ const growShow = (date) => {
   stats.querySelector('.growSbd').textContent = now.lifts;
   growPickMove(panel, date);
   growRowsSoon();
+  growBodySoon(date);
+};
+// The 3D body follows at most every 110 ms while the days move, and always lands on the day you stop at; the date,
+// numbers and ring follow every frame (Marcus, 1 Dec: still laggy on the phone, should feel like the iOS alarm wheel).
+let growBodyAt = 0, growBodyTimer = 0;
+const growBodySoon = (date) => {
+  clearTimeout(growBodyTimer);
+  const wait = 110 - (performance.now() - growBodyAt);
+  if (wait > 0) { growBodyTimer = setTimeout(() => growBody(view.growDate || date), wait); return; }
+  growBody(date);
+};
+const growBody = (date) => {
+  growBodyAt = performance.now();
   const person = growPerson(date);
   const sig = JSON.stringify([person]);
   if (body3d && sig !== body3dSig) {
     body3dSig = sig;
-    // Scrubbing the days (Marcus, 30 Nov: "it doesn't need to recolor the whole thing"): the muscles only morph to
-    // their new size and colour, no sweep, so a fast swipe from start to end stays smooth. Each new day ticks under
-    // the finger, like a picker.
-    const first = !growPrevMuscles, now = performance.now(), fast = now - growShownAt < 220;
-    growShownAt = now;
+    // Only the muscles morph to their new size and colour (no recolour sweep), so a fast swipe stays smooth.
     growPrevMuscles = person.muscles;
-    body3d.setPeople([person], { fade: fast ? 260 : 520 });
-    if (!first) buzz(4);
+    body3d.setPeople([person], { fade: 300 });
   }
 };
 // The list catches up where you stop (150 ms after the last change): the figure, the numbers and the calendar follow
@@ -741,7 +753,7 @@ const placeGrow = () => {
   const grid = scroll.querySelector('.growGrid');
   grid.style.paddingLeft = `${Math.round(scroll.clientWidth / 2)}px`;
   /* one week more on the right, so even a Sunday at the very end can come under the line */
-  grid.style.paddingRight = `${Math.round(scroll.clientWidth / 2) + GROW_COL}px`;
+  grid.style.paddingRight = `${Math.max(0, Math.round(scroll.clientWidth / 2) + GROW_COL - GROW_AHEAD * GROW_COL)}px`;
   view.growShown = growDate();
   growScrollTo(scroll, growDate());
   growPickMove(scroll.closest('.grow'), growDate());
