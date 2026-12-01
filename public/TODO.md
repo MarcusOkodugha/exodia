@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ html.menuOpen (set in topTint): page overflow hidden under the menu, drawer scrolls itself with overscroll contain, sidebar lists contain; tested with touch swipes (v674 moved the page 400→835, v675 stays) (v675)
 - ✓ growDays = calendarDays keys + visitDates (same as the calendar); growAll reuses the last levels on days that add no best (231 days in 19 ms); visit cells; .calDay.grew shimmer (grewShine) instead of a dot; "Day N of M" (v674)
 - ✓ Mic: pointerdown on the mic button warms getUserMedia (shared micWarming promise), liveLine "Starting the mic…" until recorder.start, then Listening (v673)
 - ✓ BW_SAID lookbehind (?<=\d) ("deadlift 250 bw 99" → "deadlift 25 0"); tools/note-check.cjs in check.sh; .desk .dock.open edge; tools/health.cjs → public/health.json, Admin Health card (v672). Ship order: bump, checks, CORE=n node tools/health.cjs

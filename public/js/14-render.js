@@ -159,6 +159,7 @@ const topTint = () => {
   if (!meta) return;
   if (!meta.dataset.base) meta.dataset.base = meta.getAttribute('content') || '';
   const dim = Boolean(document.querySelector('.overlay .scrim'));
+  document.documentElement.classList.toggle('menuOpen', dim); /* the page holds still under the open menu */
   if (dim === tintShown) return;
   tintShown = dim;
   if (!dim) { meta.setAttribute('content', meta.dataset.base); return; }

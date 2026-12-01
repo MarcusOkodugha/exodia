@@ -2801,3 +2801,11 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .healthOk { color: var(--recoveryRecovered); font-weight: 600; display: inline-flex; align-items: center; }
 .healthOk svg { width: 14px; height: 14px; }
 .growCount { white-space: nowrap; flex: none; }
+/* Scrolling in the menu never moves the page behind it (Marcus, 1 Dec): with the menu open the page holds still,
+   the menu scrolls by itself, and lists inside it stop at their ends instead of passing the scroll on. */
+html.menuOpen, html.menuOpen body { overflow: hidden; }
+html.menuOpen .scrim { touch-action: none; }
+.drawer { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.side, .fxScroll { overscroll-behavior: contain; }
+.drawer *, .side * { overscroll-behavior-y: contain; }
+html.menuOpen #app { overflow: hidden; }
