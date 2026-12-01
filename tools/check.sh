@@ -11,6 +11,7 @@ for f in public/js/*.js public/body3d.js public/sw.js src/worker.js; do node --c
 echo "Syntax OK"
 node tools/dupes.cjs # one shared scope: a name defined in two files breaks the app on load
 node tools/muscle-check.cjs # every lift lands on the right muscles (a word like "decline" or a brand never decides)
+node tools/note-check.cjs # bodyweight in a note is read, and the lift beside it is left whole
 TOOLS=/tmp/exodia-tools
 if [ ! -d "$TOOLS/node_modules/playwright" ]; then
   npm i --no-save --silent --prefix "$TOOLS" playwright@1.49.0

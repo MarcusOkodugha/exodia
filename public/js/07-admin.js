@@ -643,6 +643,20 @@ const renderAdminStats = () => {
     <div class="card dashCard">${data.stuck.length ? data.stuck.map((row) => (view.stuckOpen === row.at ? `<button class="dashRow dashOpen" data-action="stuck-open" data-at="${row.at}" aria-expanded="true"><span>${esc(row.detail)}</span><span class="muted">${esc(row.who)} · ${ago(row.at)}</span></button>${failRow({ at: row.at, said: row.said, did: row.detail }, row.who)}` : `<button class="dashRow dashOpen" data-action="stuck-open" data-at="${row.at}" aria-expanded="false"><span>${esc(row.detail)}</span><span class="muted">${esc(row.who)} · ${ago(row.at)}</span></button>`)).join('') : '<p class="empty">Nothing yet. Notes the AI didn\'t understand are also in Every command below.</p>'}</div>
     <p class="note">Opens, taps, pages and too-many-requests errors are counted from 6 November 2026. Real people leaves out you and links that were opened once and never used.</p>`;
 };
+// Health (Marcus, 1 Dec): the live version and the checks it passed before it shipped (public/health.json, written at
+// ship time), and how the last day's notes went: logged, or didn't go through.
+const adminHealth = () => {
+  if (view.health === undefined) { view.health = null; fetch('/health.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((data) => { view.health = data || false; render(); }).catch(() => { view.health = false; }); }
+  const day = (view.adminRows || []).filter((row) => Date.now() - row.at < 86400000 && row.who !== 'Builder');
+  const failed = day.filter((row) => /^(Not logged|Didn't understand)/.test([].concat(row.did)[0] || '')).length;
+  const checks = view.health?.checks || [];
+  const ok = checks.length && checks.every((check) => check.ok);
+  return `<section class="card helpList adminHealth">
+    <div class="row"><span class="helpSaid">${view.health ? `v${esc(view.health.version)} checked ${esc(dayLabel(view.health.at.slice(0, 10)))}` : 'Checks'}</span><span class="${ok ? 'healthOk' : 'runFailed'}">${view.health === null ? 'Loading…' : !checks.length ? 'No check record' : ok ? `All ${checks.length} checks passed` : `${checks.filter((check) => !check.ok).length} failed`}</span></div>
+    ${checks.map((check) => `<div class="row"><span class="muted">${esc(check.name)}</span><span class="${check.ok ? 'healthOk' : 'runFailed'}">${check.ok ? ICONS.check : '✕'}</span></div>`).join('')}
+    <div class="row"><span class="helpSaid">Notes, last 24 h</span><span class="${failed ? 'runFailed' : 'healthOk'}">${day.length - failed} logged${failed ? ` · ${failed} didn't go through` : ''}</span></div>
+  </section>`;
+};
 const renderAdmin = () => {
   // Your change requests show straight away; only the server lists below wait for loading.
   if (!view.adminRows && !view.adminLoading) {
@@ -665,6 +679,8 @@ const renderAdmin = () => {
     ${(view.adminBuilders || []).length > 1 ? `<div class="builderRow"><span class="builderLabel">Built with</span><div class="segment full builderSwitch" role="group" aria-label="Claude account that builds">${view.adminBuilders.map((builder) => `<button class="segmentOption" data-action="pick-builder" data-slot="${builder.slot}" aria-pressed="${view.adminBuilder === builder.slot}"${builder.ready ? '' : ' disabled'}>Account ${builder.slot}${builder.ready ? '' : ' · not set up'}</button>`).join('')}</div></div><p class="feedbackMeta">If that account can't start, the other one is tried.</p>` : ''}
     ${view.adminError ? `<p class="feedbackMeta"><span class="runFailed">${esc(view.adminError)}</span> <button class="textBtn" data-action="admin-reload">Try again</button></p>` : ''}
     <div class="chat">${adminChat()}</div>` : `
+    <p class="section">Health</p>
+    ${adminHealth()}
     ${(view.beta || []).length ? `<p class="section">Beta</p><div class="betaList">${view.beta.map((feature) => `<div class="betaRow"><span class="betaText"><b>${esc(feature.title)}</b><small>${feature.launched ? 'Everyone has it' : 'Only you (and test profiles) see it'}</small></span><button class="fxBtn${feature.launched ? ' quiet' : ' clay'}" data-action="feature-launch" data-name="${esc(feature.name)}" data-launch="${feature.launched ? '0' : '1'}">${feature.launched ? 'Pull back' : 'Launch for everyone'}</button></div>`).join('')}</div>` : ''}
     <p class="section">Overview</p>
     ${renderAdminStats()}

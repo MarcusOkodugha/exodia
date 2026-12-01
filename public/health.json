@@ -1,0 +1,26 @@
+{
+ "version": 672,
+ "at": "2026-12-01T10:20:12.178Z",
+ "checks": [
+  {
+   "name": "Every lift on the right muscles",
+   "ok": true,
+   "out": "Muscle check passed: 69 library lifts, their aliases, 56 known traps and 1300 variants."
+  },
+  {
+   "name": "Bodyweight in a note",
+   "ok": true,
+   "out": "Note check passed: 18 ways of saying bodyweight."
+  },
+  {
+   "name": "No name defined twice",
+   "ok": true,
+   "out": "No name defined twice"
+  },
+  {
+   "name": "Logging, Quick add, Import, /admin in Chrome",
+   "ok": true,
+   "out": "All 9 core flow checks passed"
+  }
+ ]
+}

@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ BW_SAID lookbehind (?<=\d) ("deadlift 250 bw 99" → "deadlift 25 0"); tools/note-check.cjs in check.sh; .desk .dock.open edge; tools/health.cjs → public/health.json, Admin Health card (v672). Ship order: bump, checks, CORE=n node tools/health.cjs
 - ✓ topTint(): theme-color meta = bg mixed with the scrim while the menu is open, back on close; .overlay::before dims the safe-area strip; growMore text button removed (clock only) (v671)
 - ✓ Grow strip: GROW_AHEAD 12 future weeks (faint), scroll-snap proximity on week columns, 3D body throttled to 110 ms while scrolling (text/ring every frame); iOS switch-tick removed (no effect on iOS 27), Android vibrate only (v670)
 - ✓ Phone: .growScroll touch-action pan-x (body is pan-y on coarse pointers), .growScroll/.growStrip in PAGE_SWIPE_SKIP, tested with raw touch events (drag back, flick to end); buzz uses a display:none switch in <head>, made and removed per tick (the fixed one at top:0 tinted Safari's top bar white); touchmove ticks per day (v669)

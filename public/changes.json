@@ -1,4 +1,9 @@
 {
+  "672": [
+    "Fixed: \"deadlift 250 bw 99\" logged \"deadlift 25 0\"; it logs Deadlift 250 and saves 99 kg. Every way of saying bodyweight is now checked before each update",
+    "The open log panel shows where it starts on the computer: rounded top, soft shadow",
+    "Admin has a Health card: the checks each version passed before it shipped, and how the last day's notes went"
+  ],
   "671": [
     "On iPhone, Safari's top bar dims with the page when the menu opens, instead of staying white",
     "The \"See how you grew\" text button is gone: the clock by the figure opens and closes it"
