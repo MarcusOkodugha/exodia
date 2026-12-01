@@ -1,4 +1,9 @@
 {
+  "669": [
+    "See how you grew: the days strip scrolls with your finger on the phone, slow or with one fast flick, and a swipe on it no longer flips between Home and Trends",
+    "The iPhone tick no longer turns Safari's top bar white when you open the menu",
+    "The strip ticks under your finger for each new day"
+  ],
   "668": [
     "Exodia reads far less from its database: friends refresh once a minute, a friend's history is read again only when they log, and activity lookups read only recent days (it used up the free daily limit on 30 Nov, so friends, search and Train together failed)",
     "If the server can't answer, Friends stays in the menu and a Train together pick stays on screen with a message instead of flipping back"

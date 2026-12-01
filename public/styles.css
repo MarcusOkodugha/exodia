@@ -1116,7 +1116,7 @@ button.calDay:active { transform: scale(0.85); }
   html { overscroll-behavior: none; overflow-x: hidden; }
   body { overscroll-behavior: none; }
   body { touch-action: pan-y; }
-  .calScroll, .days, .dayActions { touch-action: pan-x pan-y; }
+  .calScroll, .days, .dayActions, .growScroll { touch-action: pan-x pan-y; } /* the See how you grew days scroll sideways (1 Dec: they didn't on the phone) */
 }
 .page.enter-right { animation: pageFromRight 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .page.enter-left { animation: pageFromLeft 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }

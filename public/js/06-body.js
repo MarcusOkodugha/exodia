@@ -762,6 +762,10 @@ const placeGrow = () => {
     event.preventDefault();
     scroll.scrollLeft += delta;
   }, { passive: false });
+  // The finger's own move ticks each new day (a scroll alone may not be allowed to tick on an iPhone).
+  let touchDay = null;
+  scroll.addEventListener('touchmove', () => { const day = growAt(scroll); if (day !== touchDay) { if (touchDay) buzz(4); touchDay = day; } }, { passive: true });
+  scroll.addEventListener('touchend', () => { touchDay = null; }, { passive: true });
   // A mouse drags the strip like a finger (a phone and a trackpad scroll it themselves).
   scroll.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false };
