@@ -101,7 +101,7 @@ const voiceStore = (mode, run) => new Promise((resolve, reject) => {
 const keepVoice = (id, blob) => voiceStore('readwrite', (store) => store.put(blob, id)).catch(() => null);
 const loadVoice = (id) => voiceStore('readonly', (store) => store.get(id)).catch(() => null);
 const dropVoice = (id) => voiceStore('readwrite', (store) => store.delete(id)).catch(() => null);
-const liveLine = () => view.live || (view.speaking ? 'Hearing you…' : 'Listening…');
+const liveLine = () => view.live || (view.listening && !recording ? 'Starting the mic…' : view.speaking ? 'Hearing you…' : 'Listening…'); /* "Listening" only once it really records (Marcus, 1 Dec: it missed the first words) */
 
 // The phone's own speech-to-text is not used at all: it garbles gym talk, and it used to land in the box as if it were
 // the user's own correction. Only the recording counts; Whisper and Gemini listen to it on the server.
@@ -147,12 +147,19 @@ const voiceLevel = (wave, level) => {
 // again for the next set, and let go 2 minutes after its last use. A phone that asks on every new request (iPhone)
 // then asks once per stretch of training instead of once per set.
 let micKeep = null;
+let micWarming = null;
 const micStream = async () => {
   if (micKeep && micKeep.stream.getAudioTracks().some((track) => track.readyState === 'live')) { clearTimeout(micKeep.timer); return micKeep.stream; }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  micKeep = { stream, timer: 0 };
-  return stream;
+  if (micWarming) return micWarming;
+  micWarming = navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => { micKeep = { stream, timer: 0 }; return stream; }).finally(() => { micWarming = null; });
+  return micWarming;
 };
+// The mic starts warming the moment a finger touches the mic button, before the tap completes, so it's recording by
+// the time you start talking (Marcus, 1 Dec). A touch that becomes a scroll lets it go again after 2 minutes.
+document.addEventListener('pointerdown', (event) => {
+  if (!event.target.closest?.('[data-action="mic"]') || recording || !navigator.mediaDevices?.getUserMedia) return;
+  micStream().then(() => { if (!recording && !view.listening) micRelease(); }).catch(() => {});
+}, { capture: true, passive: true });
 const micRelease = (now = false) => {
   const kept = micKeep;
   if (!kept) return;
@@ -234,6 +241,7 @@ const startListening = async () => {
   });
   recorder.start();
   recording = { recorder, context, done, chunks, frame: 0, timer: setTimeout(send, 360000) };
+  { const line = document.querySelector('.prompt .liveText'); if (line) line.textContent = liveLine(); } /* now it says Listening */
   watchLevel(stream, context);
   startLiveText();
 };
