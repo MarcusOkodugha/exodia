@@ -335,7 +335,7 @@ const dayKind = (session) => {
   return session.cardio ? cardioLabel(session) : '';
 };
 
-const dayPrKind = (session, name) => remember(`dayPr|${session.date}|${name}`, () => dayPrKindFresh(session, name)); /* the same until your log changes */
+const dayPrKind = (session, name) => remember(`dayPr|${session.date}|${name}`, () => dayPrKindFresh(session, name), session.date); /* the same until your log changes */
 const dayPrKindFresh = (session, name) => {
   const kinds = session.exercises.filter((exercise) => exercise.name === name).flatMap((exercise) => exercise.sets.map((set) => prKind(name, session.date, set)));
   return kinds.includes('max') ? 'max' : kinds.includes('est') ? 'est' : null;

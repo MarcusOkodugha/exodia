@@ -1,4 +1,7 @@
 {
+  "678": [
+    "Logging a set is faster: a change keeps every PR, best and Exodia result from before the changed day, so only that day and later are worked out again (313 to 197 ms on a 3-year log at phone speed)"
+  ],
   "677": [
     "Pages stay put when nothing on them changed (most syncs and friend refreshes): Home redraws went from 160 to 48 ms at phone speed, Trends from 239 to 87 ms",
     "Android and phones with Bold Text look like an iPhone: a bundled look-alike of Apple's font, without the extra boldness",

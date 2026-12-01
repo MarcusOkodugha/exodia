@@ -125,17 +125,35 @@ let memoSaved = null;
 let memoBests = null;
 let memoCount = -1;
 let memo = new Map();
-const remember = (key, compute) => {
+// A change keeps what it can't have touched (Marcus, 1 Dec: logging a set took 0.3 s on a 3-year log): numbers that
+// belong to a day before the earliest changed day (its PRs, the best before it) stay; only that day and later are
+// worked out again. Which days changed is found by comparing each day as written down.
+let memoDays = new Map(); /* day → that day as written, at the last reset */
+let memoDated = new Map(); /* key → the day its number belongs to */
+const earliestChange = () => {
+  const now = new Map();
+  for (const session of state.sessions) now.set(session.date, (now.get(session.date) || '') + JSON.stringify(session));
+  let first = null;
+  for (const [date, text] of now) if (memoDays.get(date) !== text && (!first || date < first)) first = date;
+  for (const date of memoDays.keys()) if (!now.has(date) && (!first || date < first)) first = date;
+  memoDays = now;
+  return first;
+};
+const remember = (key, compute, day = null) => {
   if (memoSaved !== lastSaved || memoBests !== state.bests || memoCount !== state.sessions.length) {
-    memo = new Map();
+    const keepBefore = memoBests === state.bests && memoSaved !== null ? earliestChange() : (earliestChange(), '');
+    const kept = new Map();
+    if (keepBefore !== '') for (const [k, date] of memoDated) if (memo.has(k) && (keepBefore === null || date < keepBefore)) kept.set(k, memo.get(k));
+    for (const k of [...memoDated.keys()]) if (!kept.has(k)) memoDated.delete(k);
+    memo = kept;
     memoSaved = lastSaved;
     memoBests = state.bests;
     memoCount = state.sessions.length;
   }
-  if (!memo.has(key)) memo.set(key, compute());
+  if (!memo.has(key)) { memo.set(key, compute()); if (day) memoDated.set(key, day); }
   return memo.get(key);
 };
-const bestBefore = (name, date, logged = false) => remember(`best|${name}|${date}|${logged}`, () => bestBeforeFresh(name, date, logged));
+const bestBefore = (name, date, logged = false) => remember(`best|${name}|${date}|${logged}`, () => bestBeforeFresh(name, date, logged), date);
 // Sets over 10 reps say little about a one-rep max (100 × 14 "estimates" 147), so once a lift has any set of 1–10
 // reps they never make its all-time best. The day's own point on the chart still uses them when that day has nothing heavier.
 const heavySet = (set) => !set.warmup && Number(set.reps) + repsInTank(set) <= 10;
@@ -258,12 +276,35 @@ const usualStart = (name, day) => {
 // judged against your best before that day). Opening the app used to redo this for every day of your history, which
 // took seconds with a few years of training. Kept until your log changes.
 let hitsCache = null;
+// After a change only the changed day and later are gone through again: each day keeps the bests as they stood
+// before it, so the walk picks up there (Marcus, 1 Dec: logging a set redid all 3 years).
+let hitsDays = new Map();
+const hitsChangedFrom = () => {
+  const now = new Map();
+  for (const session of state.sessions) now.set(session.date, (now.get(session.date) || '') + JSON.stringify(session));
+  let first = null;
+  for (const [date, text] of now) if (hitsDays.get(date) !== text && (!first || date < first)) first = date;
+  for (const date of hitsDays.keys()) if (!now.has(date) && (!first || date < first)) first = date;
+  hitsDays = now;
+  return first;
+};
 const dayHits = () => {
   if (hitsCache && hitsCache.saved === lastSaved && hitsCache.bests === state.bests && hitsCache.sessions === state.sessions.length) return hitsCache.map;
-  const map = new Map();
-  const bestBy = {};
+  const from = hitsCache && hitsCache.bests === state.bests && hitsCache.before ? hitsChangedFrom() : (hitsChangedFrom(), '');
+  const map = new Map(), before = new Map();
+  let bestBy = {};
+  const sorted = [...state.sessions].sort((first, second) => first.date.localeCompare(second.date));
+  let start = 0;
+  if (from !== '' && hitsCache?.map) {
+    if (from === null) { hitsCache = { ...hitsCache, saved: lastSaved, sessions: state.sessions.length }; return hitsCache.map; }
+    while (start < sorted.length && sorted[start].date < from) { const date = sorted[start].date; map.set(date, hitsCache.map.get(date)); before.set(date, hitsCache.before.get(date)); start += 1; }
+    if (start > 0) bestBy = { ...(hitsCache.after?.get(sorted[start - 1].date) || {}) };
+    if (start > 0 && !hitsCache.after?.has(sorted[start - 1].date)) { start = 0; map.clear(); before.clear(); bestBy = {}; }
+  }
+  const after = new Map(hitsCache?.after || []);
   const bestOf = (name) => Math.max(Number(state.bests?.[name]) || 0, ...countsFor(name).map((item) => bestBy[item] || 0));
-  for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
+  for (const session of sorted.slice(start)) {
+    before.set(session.date, true);
     const hit = { push: false, pull: false, legs: false, arms: false, move: (session.cardio || 0) >= 20 };
     for (const exercise of session.exercises) {
       const entry = libraryEntry(exercise.name);
@@ -281,8 +322,9 @@ const dayHits = () => {
     }
     for (const exercise of session.exercises) bestBy[exercise.name] = Math.max(bestBy[exercise.name] || 0, topEstimate(exercise));
     map.set(session.date, hit);
+    after.set(session.date, { ...bestBy }); /* the bests as they stand after this day, for the next walk to start from */
   }
-  hitsCache = { saved: lastSaved, bests: state.bests, sessions: state.sessions.length, map, history: null };
+  hitsCache = { saved: lastSaved, bests: state.bests, sessions: state.sessions.length, map, before, after, history: null };
   return map;
 };
 
@@ -643,7 +685,7 @@ const liftDaysBefore = (name, date) => {
   while (low < high) { const mid = (low + high) >> 1; if (days[mid].date < date) low = mid + 1; else high = mid; }
   return days.slice(0, low);
 };
-const priorSets = (name, date) => remember(`prior|${name}|${date}`, () => liftDaysBefore(name, date).flatMap((day) => day.sets).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps) })));
+const priorSets = (name, date) => remember(`prior|${name}|${date}`, () => liftDaysBefore(name, date).flatMap((day) => day.sets).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps) })), date);
 const singleBefore = (name, date, logged = false) => remember(`single|${name}|${date}|${logged}`, () => Math.max(logged ? 0 : Number(state.bests?.[name]) || 0, ...priorSets(name, date).filter((set) => set.reps === 1).map((set) => set.kg)));
 
 const earlierToday = (name, date, set) => {

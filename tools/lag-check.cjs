@@ -2,7 +2,7 @@
 // (550 training days, 12 lifts) at a phone's speed (4x CPU slowdown), the 3D figure off (its drawing happens on the
 // GPU on a phone). Fails if a tap's work goes over its limit. Run: sh tools/with-server.sh node tools/lag-check.cjs
 const { chromium, devices } = require('playwright');
-const LIMITS = { 'Redraw Home': 100, 'Redraw Trends': 160, 'Open See how you grew': 160, 'Log a set': 350, /* 328 today: PR and Exodia history are redone in full after a change; the next step makes them incremental */ 'Switch Strength / Recovery': 300 };
+const LIMITS = { 'Redraw Home': 100, 'Redraw Trends': 160, 'Open See how you grew': 160, 'Log a set': 250, /* 197 since v678: a change keeps every number from before the changed day */ 'Switch Strength / Recovery': 300 };
 (async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...devices['iPhone 14'] });

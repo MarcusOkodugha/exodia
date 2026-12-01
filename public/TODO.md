@@ -56,6 +56,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- ✓ remember keeps day-scoped numbers (bestBefore, priorSets, dayPrKind) before the earliest changed day; dayHits continues from the changed day (bests after each day kept); asPerson saves/restores the trackers; incremental = full recompute in 4 change cases (incr test); log a set 313→197 ms, lag limit 250 (v678)
 - ✓ render skips identical pages (lastPageHtml; capped --since stamps), prCount/dayPrKind/dayLabel remembered (Home 160→48, Trends 239→87 ms at 4x); ownFont (Inter/Source Serif 4 bundled, font-display optional) for non-Apple and Bold Text; copied bracket ticks on the underline; tools/lag-check.cjs in check.sh + Health (v677). Next: incremental PR/Exodia history after a change (log a set 328 ms)
 - ✓ Lag: growToggleInPlace (clock opens/closes the strip without render(); 2326→261 ms, long tasks 4030→138 ms at 4x CPU on 1,100 days), growLevels per day + growBuildSoon 6 ms slices, liftName and impressiveLifts remembered; copied lifts: .setSwipe.copied left bracket, plain From · Remove (v676)
 - ✓ html.menuOpen (set in topTint): page overflow hidden under the menu, drawer scrolls itself with overscroll contain, sidebar lists contain; tested with touch swipes (v674 moved the page 400→835, v675 stays) (v675)

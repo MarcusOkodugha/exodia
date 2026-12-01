@@ -75,16 +75,19 @@ const myName = () => state.name || view.social?.me?.name || 'You';
 // they were thrown away on every look at a friend, so Train together worked out two years of PRs again on every
 // redraw and every Aura look: 1.4 s on a fast Mac with a long log, the lag on Aura's first person).
 const asPerson = (person, compute) => {
-  const [keepState, keepHits, keepMemo, keepSaved, keepBests, keepCount] = [state, hitsCache, memo, memoSaved, memoBests, memoCount];
+  const [keepState, keepHits, keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays] = [state, hitsCache, memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays];
   state = person;
   memoSaved = Symbol('friend');
   hitsCache = null;
+  memoDays = new Map(); /* a friend's days never count as changes to yours */
+  hitsDays = new Map();
+  memoDated = new Map();
   try {
     return compute();
   } finally {
     state = keepState;
     hitsCache = keepHits;
-    [memo, memoSaved, memoBests, memoCount] = [keepMemo, keepSaved, keepBests, keepCount];
+    [memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays] = [keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays];
   }
 };
 // A friend as Exodia sees them: their last 3 weeks of sessions, plus their heaviest set of each lift (for levels).
