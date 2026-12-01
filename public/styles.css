@@ -2735,7 +2735,10 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .fxFailActs { display: flex; gap: 8px; margin-top: 8px; }
 /* See how you grew: PR blue and Exodia as in Every session, and a small light dot on days your anatomy changed. */
 .growGrid .calDay, .growKey .calDay { position: relative; }
-.calDay.grew::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 0.5px rgb(20 20 19 / 0.25); }
+.calDay.grew { overflow: hidden; } /* days your anatomy changed shimmer (Marcus, 1 Dec: not a hole) */
+.calDay.grew::after { content: ""; position: absolute; inset: -2px; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%); transform: translateX(-110%); animation: grewShine 3.2s ease-in-out infinite; animation-delay: var(--shineDelay, 0s); pointer-events: none; }
+@keyframes grewShine { 0%, 55% { transform: translateX(-110%); } 85%, 100% { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) { .calDay.grew::after { animation: none; transform: none; background: rgb(255 255 255 / 0.35); } }
 .growKey { margin: 10px 2px 0; }
 /* The lift Exodia thinks you're typing: the rest of its name faded after your text, and a chip over the box. */
 .promptMirror .liftGhost { color: var(--text2); opacity: 0.6; }
@@ -2797,3 +2800,4 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .adminHealth .row { justify-content: space-between; align-items: center; }
 .healthOk { color: var(--recoveryRecovered); font-weight: 600; display: inline-flex; align-items: center; }
 .healthOk svg { width: 14px; height: 14px; }
+.growCount { white-space: nowrap; flex: none; }

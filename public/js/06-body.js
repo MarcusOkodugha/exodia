@@ -510,7 +510,8 @@ const growFresh = () => {
 };
 const growDays = () => {
   growFresh();
-  if (!growCache.days) growCache.days = [...new Set(state.sessions.filter((session) => session.date <= todayIso() && session.exercises?.some((exercise) => validSets(exercise).length)).map((session) => session.date))].sort();
+  /* every day the calendar shows: lifting, cardio and gym visits (Marcus, 1 Dec: "same amount as the calendar") */
+  if (!growCache.days) growCache.days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((day) => day <= todayIso()).sort();
   return growCache.days;
 };
 const growOn = () => Boolean(view.growOpen) && growDays().length > 1 && Boolean(state.body?.kg && state.body?.sex);
@@ -528,6 +529,7 @@ const growAll = () => {
   const all = new Map();
   const floor = (levels) => Object.fromEntries(MUSCLES.map(([key]) => [key, Math.max(1, levels[key] || 0)]));
   const keep = state;
+  let lastSig = '', lastLevels = null;
   try {
     for (const day of days) {
       for (const session of byDay.get(day) || []) for (const exercise of session.exercises) for (const set of validSets(exercise)) {
@@ -546,10 +548,15 @@ const growAll = () => {
       }
       /* scored at the bodyweight you had that day (what you said in a note), today at the one in Settings */
       const weighed = bodyweightOn(day);
+      /* a day that added no best (cardio, a gym visit, an easy day) keeps the last day's levels, so 1,000+ days stay fast */
+      const sig = `${tops.size}|${[...tops.values()].reduce((sum, top) => sum + top.one, 0)}|${weighed}`;
+      if (sig === lastSig && lastLevels) { all.set(day, lastLevels); continue; }
       state = { ...keep, ...(weighed > 0 ? { body: { ...keep.body, kg: weighed } } : {}), sessions: [{ date: day, exercises: [...tops].map(([name, top]) => ({ name, sets: [...new Set([top.est, top.reps, top.kg])] })) }] };
       const levels = muscleLevelsFresh() || {};
       state = keep;
-      all.set(day, floor(levels));
+      lastSig = sig;
+      lastLevels = floor(levels);
+      all.set(day, lastLevels);
     }
   } finally {
     state = keep;
@@ -598,7 +605,7 @@ const growNow = (date) => {
   const tier = tierOf(average);
   const lifts = growLifts(date);
   const weighed = Object.keys(state.body?.log || {}).length ? bodyweightOn(date) : 0; /* once you've said one, each day shows the bodyweight it was scored at */
-  return { date: DAY_FORMAT_YEAR.format(parseIso(date)).replace(',', ''), tier, number: levelNumber(average), count: `Session ${growDays().indexOf(date) + 1} of ${growDays().length}`, lifts: [...SBD.map((name, index) => `${name === 'Bench Press' ? 'Bench' : name} ${lifts[index] || '–'}`), ...(weighed ? [`BW ${weighed}`] : [])].join(' · ') };
+  return { date: DAY_FORMAT_YEAR.format(parseIso(date)).replace(',', ''), tier, number: levelNumber(average), count: `Day ${growDays().indexOf(date) + 1} of ${growDays().length}`, lifts: [...SBD.map((name, index) => `${name === 'Bench Press' ? 'Bench' : name} ${lifts[index] || '–'}`), ...(weighed ? [`BW ${weighed}`] : [])].join(' · ') };
 };
 const growNowHtml = (date) => {
   const now = growNow(date);
@@ -631,6 +638,8 @@ const growPanel = () => {
       const day = addDays(week, offset);
       const logged = volumes.get(day);
       if (day > todayIso()) return '<i class="calDay ahead"></i>';
+      const visit = !logged && day >= days[0] ? visitOf(day) : null;
+      if (visit) return `<button class="calDay shade${visitShade(visit)} visit${changes.has(day) ? ' grew' : ''}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}, gym visit"></button>`;
       if (!logged || day < days[0] || day > days.at(-1)) return '<i class="calDay"></i>';
       const shade = logged.volume > steps[2] ? 4 : logged.volume > steps[1] ? 3 : logged.volume > steps[0] ? 2 : 1;
       // As Every session draws them (PR blue, Exodia outlined), and a dot on the days your anatomy changed.
