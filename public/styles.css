@@ -2714,7 +2714,6 @@ html.growFull .body3dName { opacity: 0; }
 .fromHint { flex: 1; min-width: 0; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fromDel { padding: 4px 10px; border-radius: 999px; color: var(--clayText); font-weight: 600; font-size: 13px; }
 .fromDel:active { background: rgb(var(--clayRgb) / 0.14); }
-.copiedSet .pill { box-shadow: inset 0 0 0 1.5px rgb(var(--clayRgb) / 0.55); color: var(--clay); }
 .copyCard { padding-bottom: 8px; }
 .copyLift { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; border-top: 1px solid rgb(255 255 255 / 0.18); text-align: left; color: #fff; font-size: 14px; line-height: 19px; }
 .copyLiftText { flex: 1; min-width: 0; color: rgb(255 255 255 / 0.85); }
@@ -2809,3 +2808,11 @@ html.menuOpen .scrim { touch-action: none; }
 .side, .fxScroll { overscroll-behavior: contain; }
 .drawer *, .side * { overscroll-behavior-y: contain; }
 html.menuOpen #app { overflow: hidden; }
+/* Copied from a friend, cleaner (Marcus, 1 Dec): no tint or bar, the same thin clay bracket as the e1RM column, mirrored
+   on the left of each copied set, and a small "From Romi · Remove" line. Numbers are ordinary until you change them. */
+.exercise.fromFriend { margin-inline: 0; padding-inline: 0; border-radius: 0; background: none; box-shadow: none; }
+.setSwipe.copied::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; bottom: 0; width: 14px; border-top: var(--hair) solid rgb(var(--clayRgb) / 0.36); border-left: var(--hair) solid rgb(var(--clayRgb) / 0.36); pointer-events: none; }
+.fromRow { gap: 4px; margin: 0 0 4px; font-size: 13px; }
+.fromTag { padding: 0; background: none; color: var(--clayText); font-weight: 500; }
+.fromTag::after { content: "·"; margin-left: 4px; color: var(--text2); }
+.fromDel { padding: 4px 6px; font-weight: 500; color: var(--text2); }

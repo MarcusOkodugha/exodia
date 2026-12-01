@@ -674,6 +674,7 @@ document.addEventListener('click', (event) => {
     location.hash = '#/trends';
     return;
   }
+  if (action === 'grow-open' && growToggleInPlace()) return;
   if (action === 'copy-open') {
     const handle = target.closest('[data-handle]')?.dataset.handle || null;
     view.copyOpen = view.copyOpen && (!handle || view.copyOpen === handle) ? null : handle;

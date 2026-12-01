@@ -390,7 +390,8 @@ const rarityOf = (lift, body) => {
   }
   return { meet: false, tiles, rare: score >= 5 ? 'Past Elite' : share <= 0.5 ? `1 in ${Math.round(1 / share)} who train it` : `Stronger than ${Math.max(1, Math.round((1 - share) * 100))}% who train it`, sentence: 'Strength Level, for your bodyweight. Most people who can lift this never compete, so there is no world count at this weight.' };
 };
-const impressiveLifts = () => {
+const impressiveLifts = () => remember(`impressive|${state.body?.kg}|${state.body?.sex}|${state.body?.age}`, impressiveLiftsFresh); /* the same until your log or body changes */
+const impressiveLiftsFresh = () => {
   const body = state.body;
   if (!body?.kg || !body?.sex) return [];
   const ranked = [...WEB_LIFTS, ...OTHER_LIFTS].map((lift) => liftStrength(lift, body)).filter((lift) => lift.marks && lift.best?.score > 0).sort((first, second) => second.best.score - first.best.score);

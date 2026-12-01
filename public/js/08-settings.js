@@ -464,7 +464,8 @@ const HARD_SIT_UP = /vertical|inverted|inversion|upside|hanging|\bghd\b|glute ha
 // yourself with the hip flexors, so 3. "45° sit-up × 10" counts as 17 sit-ups on the sit-up table.
 const DECLINE_SIT_UP = /\b45\b|45°|decline|incline bench sit|slant/;
 const sitUpFactor = (name) => (HARD_SIT_UP.test(name) ? 3 : DECLINE_SIT_UP.test(name) ? 1.7 : 1);
-const liftName = (name) => String(name || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+const liftNames = new Map(); /* asked for every set of every lift: remembered (1 Dec: 160 ms of a Trends redraw) */
+const liftName = (name) => { let key = liftNames.get(name); if (key === undefined) { key = String(name || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim(); if (liftNames.size > 5000) liftNames.clear(); liftNames.set(name, key); } return key; };
 // 0 … 5 where 1 is Beginner and 5 Elite; past Elite it keeps going by the Advanced→Elite step.
 const levelScore = (value, marks) => {
   if (!(value > 0) || !marks) return 0;

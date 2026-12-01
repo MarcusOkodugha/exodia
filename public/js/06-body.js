@@ -506,7 +506,7 @@ const strengthRows = (levels) => MUSCLES.map(([key, label]) => {
 const growCache = { sig: '', days: null, all: null, base: null, people: new Map(), lifts: new Map() };
 const growFresh = () => {
   const sig = `${lastSaved}|${state.sessions.length}|${state.body?.kg}|${JSON.stringify(state.body?.log || {})}|${state.body?.sex}|${state.body?.cm}|${JSON.stringify(look.finish || {})}`;
-  if (growCache.sig !== sig) Object.assign(growCache, { sig, days: null, all: null, base: null, people: new Map(), lifts: new Map(), changes: null });
+  if (growCache.sig !== sig) Object.assign(growCache, { sig, days: null, all: null, one: null, building: false, base: null, people: new Map(), lifts: new Map(), changes: null });
 };
 const growDays = () => {
   growFresh();
@@ -519,54 +519,85 @@ const growDate = () => (growDays().includes(view.growDate) ? view.growDate : gro
 // The levels as they stood at the end of each day, in one pass from the first day: a level only ever counts your
 // best sets (the heaviest estimate, the most reps, the most weight of each lift), so only those are carried forward and
 // each day is read with the same muscleLevels as now, over a handful of sets instead of every session before it.
-const growAll = () => {
-  growFresh();
-  if (growCache.all) return growCache.all;
-  const days = growDays();
-  const byDay = new Map();
-  for (const session of state.sessions) if (session.date <= todayIso()) byDay.set(session.date, [...(byDay.get(session.date) || []), session]);
-  const tops = new Map();
-  const all = new Map();
-  const floor = (levels) => Object.fromEntries(MUSCLES.map(([key]) => [key, Math.max(1, levels[key] || 0)]));
-  const keep = state;
-  let lastSig = '', lastLevels = null;
+// How strong each muscle was on a day. Never all days at once on the main thread (Marcus, 1 Dec: on a 3-year log the
+// clock took 2.3 s and froze the phone for 4 s): the day on screen is worked out on its own straight away, and every day
+// is filled in the background in slices of a few milliseconds, so taps and swipes always get through.
+const growFloor = (levels) => Object.fromEntries(MUSCLES.map(([key]) => [key, Math.max(1, levels[key] || 0)]));
+const growAddTops = (tops, session) => {
+  for (const exercise of session.exercises || []) for (const set of validSets(exercise)) {
+    if (set.warmup) continue;
+    const [kg, reps] = [Number(set.kg) || 0, Number(set.reps)];
+    const top = tops.get(exercise.name) || {};
+    const one = estimate(kg, reps > 0 ? reps : 1);
+    if (!top.est || one > top.one || (one === top.one && kg > Number(top.est.kg))) Object.assign(top, { est: set, one });
+    if (!top.reps || reps > Number(top.reps.reps) || (reps === Number(top.reps.reps) && kg > (Number(top.reps.kg) || 0))) top.reps = set;
+    if (!top.kg || kg > (Number(top.kg.kg) || 0) || (kg === (Number(top.kg.kg) || 0) && reps > Number(top.kg.reps))) top.kg = set;
+    tops.set(exercise.name, top);
+  }
+};
+/* scored at the bodyweight you had that day (what you said in a note), today at the one in Settings */
+const growScore = (day, tops) => {
+  if (day === growDays()[0]) return growFloor({});
+  const keep = state, weighed = bodyweightOn(day);
   try {
-    for (const day of days) {
-      for (const session of byDay.get(day) || []) for (const exercise of session.exercises) for (const set of validSets(exercise)) {
-        if (set.warmup) continue;
-        const [kg, reps] = [Number(set.kg) || 0, Number(set.reps)];
-        const top = tops.get(exercise.name) || {};
-        const one = estimate(kg, reps > 0 ? reps : 1);
-        if (!top.est || one > top.one || (one === top.one && kg > Number(top.est.kg))) Object.assign(top, { est: set, one });
-        if (!top.reps || reps > Number(top.reps.reps) || (reps === Number(top.reps.reps) && kg > (Number(top.reps.kg) || 0))) top.reps = set;
-        if (!top.kg || kg > (Number(top.kg.kg) || 0) || (kg === (Number(top.kg.kg) || 0) && reps > Number(top.kg.reps))) top.kg = set;
-        tops.set(exercise.name, top);
-      }
-      if (day === days[0]) {
-        all.set(day, floor({}));
-        continue;
-      }
-      /* scored at the bodyweight you had that day (what you said in a note), today at the one in Settings */
-      const weighed = bodyweightOn(day);
-      /* a day that added no best (cardio, a gym visit, an easy day) keeps the last day's levels, so 1,000+ days stay fast */
-      const sig = `${tops.size}|${[...tops.values()].reduce((sum, top) => sum + top.one, 0)}|${weighed}`;
-      if (sig === lastSig && lastLevels) { all.set(day, lastLevels); continue; }
-      state = { ...keep, ...(weighed > 0 ? { body: { ...keep.body, kg: weighed } } : {}), sessions: [{ date: day, exercises: [...tops].map(([name, top]) => ({ name, sets: [...new Set([top.est, top.reps, top.kg])] })) }] };
-      const levels = muscleLevelsFresh() || {};
-      state = keep;
-      lastSig = sig;
-      lastLevels = floor(levels);
-      all.set(day, lastLevels);
-    }
+    state = { ...keep, ...(weighed > 0 ? { body: { ...keep.body, kg: weighed } } : {}), sessions: [{ date: day, exercises: [...tops].map(([name, top]) => ({ name, sets: [...new Set([top.est, top.reps, top.kg])] })) }] };
+    return growFloor(muscleLevelsFresh() || {});
   } finally {
     state = keep;
   }
-  growCache.all = all;
-  return all;
+};
+const growSig = (tops, day) => `${tops.size}|${[...tops.values()].reduce((sum, top) => sum + top.one, 0)}|${bodyweightOn(day)}`;
+const growLevels = (date) => {
+  growFresh();
+  const day = growDays().includes(date) ? date : growDays().at(-1);
+  if (growCache.all?.has(day)) return growCache.all.get(day);
+  growCache.one ||= new Map();
+  if (!growCache.one.has(day)) {
+    const tops = new Map();
+    for (const session of state.sessions) if (session.date <= day) growAddTops(tops, session);
+    growCache.one.set(day, growScore(day, tops));
+  }
+  growBuildSoon();
+  return growCache.one.get(day);
+};
+// Every day, a few milliseconds at a time; a day that added no best keeps the last day's levels.
+const growBuildSoon = () => {
+  if (growCache.all || growCache.building) return;
+  const sig = growCache.sig, days = growDays(), byDay = new Map();
+  for (const session of state.sessions) if (session.date <= todayIso()) byDay.set(session.date, [...(byDay.get(session.date) || []), session]);
+  const build = { i: 0, tops: new Map(), all: new Map(), lastSig: '', last: null };
+  growCache.building = true;
+  const step = () => {
+    if (growCache.sig !== sig) return; /* the log changed: a fresh build starts when it's next needed */
+    const end = performance.now() + 6;
+    while (build.i < days.length && performance.now() < end) {
+      const day = days[build.i];
+      for (const session of byDay.get(day) || []) growAddTops(build.tops, session);
+      const now = growSig(build.tops, day);
+      if (build.i && now === build.lastSig && build.last) build.all.set(day, build.last);
+      else { build.last = growScore(day, build.tops); build.lastSig = now; build.all.set(day, build.last); }
+      build.i += 1;
+    }
+    if (build.i < days.length) { setTimeout(step, 16); return; }
+    growCache.all = build.all;
+    growCache.building = false;
+    growCache.changes = null;
+    growBuilt();
+  };
+  setTimeout(step, 60);
+};
+// Once every day is known: the days your anatomy changed start to shimmer, and the shapes the figure passes through
+// are built ahead, all without redrawing the strip under your finger.
+const growBuilt = () => {
+  if (!growOn()) return;
+  for (const day of growChanges()) document.querySelector(`.growGrid [data-date="${day}"]`)?.classList.add('grew');
+  const days = growDays(), count = Math.min(days.length, 16);
+  (window.requestIdleCallback || setTimeout)(() => body3d?.prepare?.(Array.from({ length: count }, (unused, index) => growPerson(days[Math.round((index * (days.length - 1)) / Math.max(1, count - 1))]))));
 };
 // Days your anatomy changed: a muscle moved to another level (another colour) since the training day before.
 const growChanges = () => {
   growFresh();
+  if (!growCache.all) { growBuildSoon(); return new Set(); }
   if (!growCache.changes) {
     const changes = new Set();
     let before = null;
@@ -580,7 +611,6 @@ const growChanges = () => {
   }
   return growCache.changes;
 };
-const growLevels = (date) => growAll().get(date) || growAll().get(growDays().at(-1));
 const growPerson = (date) => {
   growFresh();
   if (!growCache.people.has(date)) {
@@ -792,17 +822,28 @@ const placeGrow = () => {
   scroll.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false };
   });
-  // Every day's figure and numbers are worked out ahead, and the shapes the figure passes through are built in the
-  // background, so the first sweep is as smooth as the next.
-  (window.requestIdleCallback || setTimeout)(() => {
-    const days = growDays();
-    for (const day of days) {
-      growPerson(day);
-      growNow(day);
-    }
-    const count = Math.min(days.length, 16);
-    body3d?.prepare?.(Array.from({ length: count }, (unused, index) => growPerson(days[Math.round((index * (days.length - 1)) / Math.max(1, count - 1))])));
-  });
+  growBuildSoon(); /* every day, in the background, a few milliseconds at a time */
+};
+// The clock opens and closes the strip in place: the rows, the strip and the figure change, and nothing else on the
+// page is drawn again (Marcus, 1 Dec: the clock couldn't be tapped for lag; redrawing all of Trends took most of it).
+const growToggleInPlace = () => {
+  const muscles = document.querySelector('.muscles'), list = muscles?.querySelector('.muscleList');
+  if (!muscles || !list || view.muscleMode !== 'strength' || !state.body?.kg) return false;
+  view.growOpen = !view.growOpen;
+  view.growEnter = view.growOpen;
+  view.growDate = null;
+  growPrevMuscles = null;
+  view.body3dGlide = true;
+  const open = growOn();
+  muscles.classList.toggle('growing', open);
+  document.querySelector('.grow')?.remove();
+  if (open) muscles.insertAdjacentHTML('afterend', growPanel());
+  for (const button of document.querySelectorAll('[data-action="grow-open"]')) { button.classList.toggle('on', open); button.setAttribute('aria-pressed', String(open)); }
+  list.innerHTML = strengthRows(open ? growLevels(growDate()) : muscleLevels());
+  const person = open ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel);
+  if (body3d) { body3dSig = JSON.stringify([person]); body3d.setPeople([person], { fade: 500 }); }
+  placeGrow();
+  return true;
 };
 const renderMuscles = () => {
   const load = muscleLoad();
