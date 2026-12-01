@@ -612,7 +612,8 @@ const growTool = () => (['trends', 'home'].includes(view.route) && view.muscleMo
 const growPanel = () => {
   if (growDays().length < 2) return '';
   const open = growOn();
-  const button = `<button class="liftExpand growMore" data-action="grow-open" aria-expanded="${open}">${open ? 'Back to today' : 'See how you grew'}${ICONS.chev}</button>`;
+  /* the clock in the figure's buttons opens and closes it; no text button (Marcus, 1 Dec: "the clock is enough") */
+  const button = '';
   if (!open) return button;
   const days = growDays();
   const date = growDate();

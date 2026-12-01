@@ -2789,3 +2789,5 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .growScroll { scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
 .growGrid .calMonth { scroll-snap-align: center; }
 .growGrid .calDay.ahead { background: rgb(20 20 19 / 0.03); }
+/* The strip under the phone's status bar dims with the page when the menu opens, so Safari's top bar matches it. */
+.overlay::before { content: ""; position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: color-mix(in srgb, var(--bg) 80%, rgb(20 20 19)); pointer-events: none; }

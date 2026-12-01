@@ -151,6 +151,25 @@ let renderHeld = false;
 document.addEventListener('b3ddragend', () => { if (renderHeld) { renderHeld = false; render(); } });
 // Never stuck: any finger lifted anywhere, or leaving the window, ends the hold.
 for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => setTimeout(() => { if (document.documentElement.classList.contains('b3dDrag')) { document.documentElement.classList.remove('b3dDrag'); document.dispatchEvent(new Event('b3ddragend')); } }, 0));
+// Safari colours its top bar from the page's theme colour: with the menu open it takes the dimmed page's colour, as
+// the page under the scrim, instead of staying near-white over it (Marcus, 1 Dec).
+let tintShown = null;
+const topTint = () => {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  if (!meta.dataset.base) meta.dataset.base = meta.getAttribute('content') || '';
+  const dim = Boolean(document.querySelector('.overlay .scrim'));
+  if (dim === tintShown) return;
+  tintShown = dim;
+  if (!dim) { meta.setAttribute('content', meta.dataset.base); return; }
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:fixed;width:0;height:0;color:color-mix(in srgb, var(--bg) 80%, rgb(20 20 19))';
+  document.body.appendChild(probe);
+  const said = getComputedStyle(probe).color, scale = /^color\(/.test(said) ? 255 : 1; /* color(srgb 0.8 …) or rgb(204 …) */
+  const [r, g, b] = (said.replace(/^color\(srgb/, '').match(/[\d.]+/g) || []).map((v) => Number(v) * scale);
+  probe.remove();
+  if (Number.isFinite(b)) meta.setAttribute('content', `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
+};
 const render = () => {
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
   wakeSync();
@@ -250,6 +269,7 @@ const render = () => {
   if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
   visitsPillCheck();
   if (view.toast) view.toast.shown = true;
+  topTint();
   watchDock();
   const draft = document.getElementById('draft');
   if (draft) {
