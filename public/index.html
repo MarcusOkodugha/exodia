@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#FAF9F5">
   <meta name="color-scheme" content="light only">
   <style>html, body { background: #FAF9F5; }</style>
+  <script>/* One clean look everywhere (Marcus, 1 Dec): Apple devices keep Apple's own font, unless the phone's Bold Text is on (it would thicken it); Android, Windows and Bold Text phones get the bundled look-alike. */
+try { var ua = navigator.userAgent, apple = /iPhone|iPad|iPod|Macintosh/.test(ua); var own = !apple; if (apple && document.body !== undefined) { var t = document.createElement('span'); t.textContent = 'Exodia training 1234'; t.style.cssText = 'position:absolute;visibility:hidden;font:400 20px -apple-system,system-ui;white-space:nowrap'; document.documentElement.appendChild(t); var w4 = t.getBoundingClientRect().width; t.style.fontWeight = '700'; var w7 = t.getBoundingClientRect().width; t.remove(); if (w7 - w4 < 0.5) own = true; } if (own) document.documentElement.classList.add('ownFont'); } catch (e) {}</script>
   <script>try { if (sessionStorage.getItem('exodia.resume')) { document.documentElement.classList.add('resuming'); setTimeout(function () { document.documentElement.classList.remove('resuming'); }, 2500); } } catch (e) {}</script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">

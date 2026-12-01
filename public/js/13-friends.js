@@ -1003,7 +1003,7 @@ const planStatus = (plan) => {
   if (inviteWaiting && isDraft(plan)) inviteWokeAt = Date.now();
   inviteWaiting = false;
   const woke = Date.now() - inviteWokeAt < 700;
-  return `<form class="tgSendForm"><label class="sr" for="planInviteNote">Where and when</label><input id="planInviteNote" class="tgNoteField" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Where and when" value="${esc(typed ?? plan.note ?? '')}"><button class="tgCta${changed ? '' : ' sent'}${woke ? ' woke' : ''}" type="submit"${woke ? ` style="--since:-${Date.now() - inviteWokeAt}ms"` : ''}${changed ? '' : ' disabled'}>${label}</button></form>`;
+  return `<form class="tgSendForm"><label class="sr" for="planInviteNote">Where and when</label><input id="planInviteNote" class="tgNoteField" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Where and when" value="${esc(typed ?? plan.note ?? '')}"><button class="tgCta${changed ? '' : ' sent'}${woke ? ' woke' : ''}" type="submit"${woke ? ` style="--since:-${Math.min(20000, Date.now() - inviteWokeAt)}ms"` : ''}${changed ? '' : ' disabled'}>${label}</button></form>`;
 };
 // Before anyone is picked (Marcus, 19 Nov): Where and when is already there to fill in, and Send invite waits greyed,
 // the way Mail's Send waits for a recipient. Tapping it then lights up the people to pick from; picking someone wakes
@@ -1219,7 +1219,7 @@ const renderTogether = () => {
   const showing = aura ? 'aura' : show;
   // Radio buttons, iOS-clean: a ring each, the picked one filled clay with the planned-day glow as it's picked.
   const justPicked = together.showAt && Date.now() - together.showAt < 1800 ? showing : null;
-  const showRow = squad3d && !picking ? `<div class="tgRadios${hands?.live ? ' hasHands' : ''}" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['strength', 'Strength'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Date.now() - together.showAt}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
+  const showRow = squad3d && !picking ? `<div class="tgRadios${hands?.live ? ' hasHands' : ''}" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['strength', 'Strength'], ['aura', 'Aura']].map(([key, label]) => `<button class="tgRadio${justPicked === key ? ' just' : ''}"${justPicked === key ? ` style="--since:-${Math.min(20000, Date.now() - together.showAt)}ms"` : ''} role="radio" data-action="together-show" data-show="${key}" aria-checked="${showing === key}"${key === 'focus' && !dayMuscles.length ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>` : '';
   // Everyone full screen (Marcus, 29 Nov): the corner arrow, the same one a single figure has.
   const fullBtn = squad3d ? `<button class="iconBtn tgFullBtn" data-action="squad-full" aria-label="${view.squadFull ? 'Close full screen' : 'Everyone full screen'}">${view.squadFull ? ICONS.close : ICONS.expand}</button>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';

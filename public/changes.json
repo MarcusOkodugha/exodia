@@ -1,4 +1,10 @@
 {
+  "677": [
+    "Pages stay put when nothing on them changed (most syncs and friend refreshes): Home redraws went from 160 to 48 ms at phone speed, Trends from 239 to 87 ms",
+    "Android and phones with Bold Text look like an iPhone: a bundled look-alike of Apple's font, without the extra boldness",
+    "Copied sets' clay bracket runs on the same line as the grey underline",
+    "Every update is now checked for lag on a 3-year log at phone speed before it ships"
+  ],
   "676": [
     "The clock by the figure opens See how you grew at once: on a 3-year log it took 2.3 s and froze the phone for 4 s; now about a quarter of a second, with no freeze",
     "Days of anatomy are worked out in the background, a few milliseconds at a time, so taps and swipes always get through",

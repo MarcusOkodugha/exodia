@@ -48,7 +48,8 @@ Logging must be fast and never fail: a note should land in a second or two, and 
    - Always: `sh tools/check.sh`. Syntax, the core flows in Chrome and Safari's engine, and 17 screens at phone and computer size against the last commit, pixel by pixel. Only the screens you meant to change may say DIFF; look at those pictures (old/new are written for you).
    - When you changed a layout or something only a picture shows: one screenshot at 393 wide of exactly that, plus 1440 if it shows on the computer. Test data goes in `localStorage['exodia.v1']` before load; mock `/api/**`.
    - Only for big layout work (a new page, a redesign): the full sweep `node tools/screens.cjs <out>` (and `ADMIN=0` for what friends see), reading the contact sheets, not every image.
-   - Then write the Health card's record: `CORE=<core flows passed> node tools/health.cjs` (after the version bump).
+   - Lag: `sh tools/with-server.sh node tools/lag-check.cjs` (3-year log at phone speed). Never raise a limit to make it pass; make the tap faster.
+   - Then write the Health card's record: `CORE=<core flows passed> LAG="$(lag-check output)" node tools/health.cjs` (after the version bump).
 5. Commit to `main` as Marcus, short and plain like `git log`, no AI attribution: `git -c user.name="Marcus Okodugha" -c user.email="marcus.okodugha247@gmail.com" commit -m "…"`. Commit before `git pull --rebase origin main`; never stash. Push.
 6. Deploy: a push to `main` deploys by itself (Cloudflare Workers Builds, working again since 29 Nov; about 30 s). Then fetch `https://exodia.marcusokodugha.workers.dev/sw.js` and confirm the new `CACHE` version. Only if it hasn't changed after 2 minutes: `npx wrangler deploy`, or tell Marcus "pushed, not live yet" with that one command.
 7. Update `public/TODO.md`: move the item to Done with its version.

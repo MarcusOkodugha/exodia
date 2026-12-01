@@ -1,6 +1,6 @@
 {
- "version": 676,
- "at": "2026-12-01T19:10:30.591Z",
+ "version": 677,
+ "at": "2026-12-01T21:00:27.304Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
@@ -21,6 +21,11 @@
    "name": "Logging, Quick add, Import, /admin in Chrome",
    "ok": true,
    "out": "All 9 core flow checks passed"
+  },
+  {
+   "name": "No lag on a 3-year log at phone speed",
+   "ok": true,
+   "out": "Redraw Home 39 ms (limit 100) · Log a set 313 ms (limit 350) · Redraw Trends 70 ms (limit 160) · Open See how you grew 147 ms (limit 160) · Switch Strength / Recovery 191 ms (limit 300)"
   }
  ]
 }

@@ -61,7 +61,7 @@ const renderExercise = (session, exercise, exerciseIndex) => {
     const numbers = count > 1 ? `${count}×` : '';
     const label = `${esc(exercise.name)}, ${count > 1 ? `sets ${start + 1} to ${start + count}` : `set ${start + 1}`}`;
     const where = `data-date="${session.date}" data-exercise="${exerciseIndex}" data-set="${start}" data-count="${count}"`;
-    return `<div class="swipe setSwipe${set.copied ? ' copied' : ''}"><button class="swipeDel" tabindex="-1" data-action="delete-set" ${where} aria-label="Delete ${label}">Delete</button><div class="setRow swipeFace${set.copied ? ' copiedSet' : ''}">
+    return `<div class="swipe setSwipe${set.copied ? ` copied${exercise.sets[start + count]?.copied ? '' : ' copiedEnd'}` : ''}"><button class="swipeDel" tabindex="-1" data-action="delete-set" ${where} aria-label="Delete ${label}">Delete</button><div class="setRow swipeFace${set.copied ? ' copiedSet' : ''}">
       ${editing ? `<button class="minus" data-action="delete-set" ${where} aria-label="Delete ${label}"></button>` : `<span class="setNo num">${numbers}</span>`}
       <input class="pill num${bw ? ' bwField' : ''}" inputmode="decimal" aria-label="${label}, ${bw ? 'weight added to your bodyweight' : 'kilograms'}" value="${bw && set.kg !== '' && !(Number(set.kg) > 0) ? '' : esc(set.kg)}" placeholder="${bw ? 'BW' : 'kg'}" ${where} data-field="kg">
       <span class="unit">${bw ? '+kg' : 'kg'}</span><span class="unit" aria-hidden="true" style="text-align:center">${timed ? '' : '×'}</span>
@@ -335,7 +335,8 @@ const dayKind = (session) => {
   return session.cardio ? cardioLabel(session) : '';
 };
 
-const dayPrKind = (session, name) => {
+const dayPrKind = (session, name) => remember(`dayPr|${session.date}|${name}`, () => dayPrKindFresh(session, name)); /* the same until your log changes */
+const dayPrKindFresh = (session, name) => {
   const kinds = session.exercises.filter((exercise) => exercise.name === name).flatMap((exercise) => exercise.sets.map((set) => prKind(name, session.date, set)));
   return kinds.includes('max') ? 'max' : kinds.includes('est') ? 'est' : null;
 };

@@ -129,7 +129,7 @@ const anatomyPill = () => {
   // The Copy pill opens upwards into the friend's lifts, each with its own + (as in Train together), and Copy all
   // (Marcus, 30 Nov).
   if (pill.lifts && view.copyOpen === pill.handle) return `<div class="newsCard copyCard anatomyGo" data-pill="${pill.key}" style="--since:0ms"><button class="newsHead" data-action="copy-open">${esc(pill.label.replace(/ · Copy$/, ''))}${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.lifts.map((exercise) => `<button class="copyLift" data-action="together-copy" data-handle="${pill.handle}" data-lift="${esc(exercise.name)}" data-date="${pill.date}" aria-label="Copy ${esc(pill.friend.name)}'s ${esc(exercise.name)}"><span class="copyLiftText"><b>${esc(exercise.name)}</b> ${esc(condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) })), exercise.name))}</span><span class="copyPlus" aria-hidden="true">${ICONS.plusThin}</span></button>`).join('')}${pill.lifts.length > 1 ? `<button class="newsAll copyAll" data-action="together-copy" data-handle="${pill.handle}" data-date="${pill.date}">Copy all</button>` : ''}</div>`;
-  return `<button class="backHome anatomyGo" data-action="${pill.action}"${pill.handle ? ` data-handle="${pill.handle}" data-date="${pill.date}"` : ''} data-pill="${pill.key}" style="--since:-${Date.now() - view.pillAt}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.key === 'news' ? '<span class="pillX" data-action="news-close" role="button" aria-label="Close">×</span>' : pill.close ? `<span class="pillX" data-action="${pill.close}" data-key="${esc(pill.hideKey)}" role="button" aria-label="Close">×</span>` : ''}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : pill.dir === 'up' ? ' up' : ''}"`)}</button>`;
+  return `<button class="backHome anatomyGo" data-action="${pill.action}"${pill.handle ? ` data-handle="${pill.handle}" data-date="${pill.date}"` : ''} data-pill="${pill.key}" style="--since:-${Math.min(1500, Date.now() - view.pillAt)}ms">${pill.dir === 'left' ? ICONS.chevRight.replace('class="exChev"', 'class="exChev back"') : ''}${pill.label}${pill.key === 'news' ? '<span class="pillX" data-action="news-close" role="button" aria-label="Close">×</span>' : pill.close ? `<span class="pillX" data-action="${pill.close}" data-key="${esc(pill.hideKey)}" role="button" aria-label="Close">×</span>` : ''}${pill.dir === 'left' ? '' : ICONS.chevRight.replace('class="exChev"', `class="exChev${pill.dir === 'down' ? ' down' : pill.dir === 'up' ? ' up' : ''}"`)}</button>`;
 };
 // The gym visits pill on Trends: gone once Every session is on screen (and done for good), else its arrow says which
 // way to scroll. Checked as the page scrolls, without drawing the page again.
@@ -171,6 +171,7 @@ const topTint = () => {
   probe.remove();
   if (Number.isFinite(b)) meta.setAttribute('content', `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
 };
+let lastPageHtml = ''; /* the page as last put on screen; anything that changes the page by hand clears it */
 const render = () => {
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
   wakeSync();
@@ -198,15 +199,18 @@ const render = () => {
   askBodyOnce();
   document.documentElement.classList.toggle('demo', Boolean(state.demo && !view.preview));
   if (view.splitAsk) {
+    lastPageHtml = '';
     app.innerHTML = renderSplit();
     return;
   }
   if (view.linkOffer) {
+    lastPageHtml = '';
     app.innerHTML = renderLinkOffer();
     return;
   }
   if (onboarding()) {
     const focusedId = document.activeElement?.id;
+    lastPageHtml = '';
     app.innerHTML = renderOnboard() + devExtras();
     if (focusedId) document.getElementById(focusedId)?.focus();
     const onboardData = document.getElementById('onboardData');
@@ -249,13 +253,16 @@ const render = () => {
   const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
   // The session calendar scrolls sideways back through the years; a redraw (tapping a day) keeps it where it was.
   const calLeft = [...document.querySelectorAll('.calScroll')].map((strip) => strip.scrollLeft);
-  app.innerHTML = `
+  const pageHtml = `
     ${layout}
     ${buildBanner()}${view.toast ? `<div class="toast ${view.toast.kind}${view.toast.open ? ' open' : ''}${view.toast.shown ? ' still' : ''}" role="status">
       <div class="toastMain"><button class="toastBody" data-action="${view.toast.pr ? 'pr-show' : view.toast.link ? 'toast-link' : view.toast.go ? 'toast-go' : view.toast.detail ? 'toggle-toast' : 'dismiss-toast'}" ${view.toast.detail ? `aria-expanded="${Boolean(view.toast.open)}"` : 'aria-label="Dismiss"'}>${view.toast.kind === 'max' ? `<span class="trophy">${ICONS.trophy}</span>` : ''}<div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p>${view.toast.act || view.toast.undo || view.toast.redo ? '' : `<p class="toastText num">${esc(view.toast.text)}</p>`}</div>${view.toast.detail ? `<span class="toastChev">${ICONS.chev}</span>` : ''}</button>${view.toast.undo || view.toast.redo ? '' : view.toast.edit ? '<button class="toastEdit" data-action="edit-added">Edit</button>' : ''}</div>${view.toast.act || view.toast.undo || view.toast.redo ? `<div class="toastActs"><p class="toastText num">${esc(view.toast.text || '')}</p>${view.toast.act ? `<button class="toastAct" data-action="${view.toast.act.action}">${esc(view.toast.act.label)}</button>` : ''}${view.toast.redo ? '<button class="toastAct soft" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastAct" data-action="undo-change">Undo</button>' : ''}</div>` : ''}
       <button class="bannerClose" data-action="dismiss-toast" aria-label="Close">×</button>
       ${view.toast.detail ? `<div class="toastMore"><div><div class="toastDetail">${view.toast.detail}${view.toast.edit && view.toast.undo ? '<button class="textBtn toastEditLink" data-action="edit-added">Change something</button>' : ''}</div></div></div>` : ''}
     </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${openSwitch()}`;
+  // A redraw that changes nothing on screen (most syncs and friend refreshes) leaves the page as it is: no rebuild, no
+  // re-layout, so a tap at that moment still lands (Marcus, 1 Dec: "anytime you click anything it happens instantly").
+  if (pageHtml !== lastPageHtml) { app.innerHTML = pageHtml; lastPageHtml = pageHtml; }
   const freshRight = document.querySelector('.right');
   if (freshRight && rightTop) freshRight.scrollTop = rightTop;
   for (const [sel, top] of keepScroll) { const box = top && document.querySelector(sel); if (box) box.scrollTop = top; }

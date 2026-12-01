@@ -827,6 +827,7 @@ const placeGrow = () => {
 // The clock opens and closes the strip in place: the rows, the strip and the figure change, and nothing else on the
 // page is drawn again (Marcus, 1 Dec: the clock couldn't be tapped for lag; redrawing all of Trends took most of it).
 const growToggleInPlace = () => {
+  lastPageHtml = ''; /* the page changes by hand here: the next redraw puts it on screen again */
   const muscles = document.querySelector('.muscles'), list = muscles?.querySelector('.muscleList');
   if (!muscles || !list || view.muscleMode !== 'strength' || !state.body?.kg) return false;
   view.growOpen = !view.growOpen;
@@ -877,7 +878,8 @@ const renderMuscles = () => {
 };
 
 // Days in the range where this lift set a PR (a heavier single or a new estimated max).
-const prCount = (name, since) => state.sessions.filter((session) => session.date >= since && session.exercises.some((exercise) => countsFor(name).includes(exercise.name) && validSets(exercise).some((set) => prKind(name, session.date, set)))).length;
+const prCount = (name, since) => remember(`prCount|${name}|${since}`, () => prCountFresh(name, since)); /* the same until your log changes */
+const prCountFresh = (name, since) => state.sessions.filter((session) => session.date >= since && session.exercises.some((exercise) => countsFor(name).includes(exercise.name) && validSets(exercise).some((set) => prKind(name, session.date, set)))).length;
 
 // A blank start still shows the real charts and lifts, just with nothing in them yet.
 const emptyLift = (name) => `<section class="card"><div class="head"><span class="headName">${esc(name)}</span><span class="meta num">–</span></div><p class="summary">No sessions yet</p></section>`;

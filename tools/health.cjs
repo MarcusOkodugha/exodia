@@ -11,6 +11,7 @@ const checks = [
   { name: 'Bodyweight in a note', ...run('node tools/note-check.cjs') },
   { name: 'No name defined twice', ...run('node tools/dupes.cjs') },
   { name: 'Logging, Quick add, Import, /admin in Chrome', ok: Number(process.env.CORE) > 0, out: process.env.CORE ? `All ${process.env.CORE} core flow checks passed` : 'not run' },
+  { name: 'No lag on a 3-year log at phone speed', ok: /passed/.test(process.env.LAG || ''), out: (process.env.LAG || 'not run').split('\n')[0] },
 ];
 fs.writeFileSync(path.join(root, 'public/health.json'), `${JSON.stringify({ version, at: new Date().toISOString(), checks }, null, 1)}\n`);
 console.log(`health.json: v${version}, ${checks.filter((check) => check.ok).length} of ${checks.length} checks passed`);

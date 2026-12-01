@@ -19,4 +19,5 @@ if [ ! -d "$TOOLS/node_modules/playwright" ]; then
 fi
 export NODE_PATH="$TOOLS/node_modules"
 node tools/core-flows.cjs
+sh tools/with-server.sh node tools/lag-check.cjs # a 3-year log at phone speed: taps stay under their time limits
 node tools/same-screens.cjs HEAD "${1:-/tmp/same-screens}"

@@ -9,6 +9,11 @@
 }
 
 * { box-sizing: border-box; }
+/* The bundled look-alikes (Inter for the sans, Source Serif 4 for the serif, both OFL), for devices without Apple's
+   fonts and for Bold Text phones. "optional": never swapped in under your eyes; the next open has them from the cache. */
+@font-face { font-family: 'Exo Sans'; src: url('/fonts/sans.woff2') format('woff2'); font-weight: 100 900; font-display: optional; }
+@font-face { font-family: 'Exo Serif'; src: url('/fonts/serif.woff2') format('woff2'); font-weight: 200 900; font-display: optional; }
+html.ownFont { --sans: 'Exo Sans', system-ui, sans-serif; --serif: 'Exo Serif', Georgia, serif; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 html { scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, .scroll::-webkit-scrollbar { display: none; }
@@ -2811,7 +2816,8 @@ html.menuOpen #app { overflow: hidden; }
 /* Copied from a friend, cleaner (Marcus, 1 Dec): no tint or bar, the same thin clay bracket as the e1RM column, mirrored
    on the left of each copied set, and a small "From Romi · Remove" line. Numbers are ordinary until you change them. */
 .exercise.fromFriend { margin-inline: 0; padding-inline: 0; border-radius: 0; background: none; box-shadow: none; }
-.setSwipe.copied::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; bottom: 0; width: 14px; border-top: var(--hair) solid rgb(var(--clayRgb) / 0.36); border-left: var(--hair) solid rgb(var(--clayRgb) / 0.36); pointer-events: none; }
+.setSwipe.copied::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; bottom: 0; width: 30px; border-left: 1px solid rgb(var(--clayRgb) / 0.4); background: linear-gradient(rgb(var(--clayRgb) / 0.4), rgb(var(--clayRgb) / 0.4)) 0 calc(100% - 3px) / 100% 1px no-repeat; pointer-events: none; } /* the tick runs on the grey underline's line, into it; the side line is unbroken (1 Dec) */
+.setSwipe.copiedEnd::before { bottom: 3px; background-position: 0 100%; } /* the last copied set: the side line stops at its tick */
 .fromRow { gap: 4px; margin: 0 0 4px; font-size: 13px; }
 .fromTag { padding: 0; background: none; color: var(--clayText); font-weight: 500; }
 .fromTag::after { content: "·"; margin-left: 4px; color: var(--text2); }
