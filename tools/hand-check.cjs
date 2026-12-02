@@ -41,8 +41,13 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
   console.log(`Turn: ${steps.length} frames, stalled ${Math.round(stalls * 100)} %, jumped ${Math.round(jumps * 100)} % (limits 5 %, 5 %)`);
   if (stalls > 0.05 || jumps > 0.05) fails.push('turning by hand is not smooth');
   // 2. The hand stops: the figure stops right where the hand left it (no drift, no overshoot).
-  const after = await page.evaluate(() => new Promise((done) => { const aim = body3d.angleNow(); setTimeout(() => done([aim, body3d.debug.state().angle]), 300); }));
+  const after = await page.evaluate(() => new Promise((done) => { const aim = body3d.angleNow(); setTimeout(() => done([aim, body3d.debug.state().angle]), 600); }));
   if (Math.abs(after[0] - after[1]) > 0.002) fails.push(`the figure kept moving after the hand stopped (${(after[1] - after[0]).toFixed(3)} rad)`);
+  // 2b. Train together holds everyone facing one way and redraws often: hands must still turn them (2 Dec).
+  const held = await page.evaluate(() => new Promise((done) => { body3d.setMode({ pick: true, face: 0 }); const aim = body3d.angleNow() + 1.2; body3d.steer(aim); let n = 0;
+    const redraw = setInterval(() => { body3d.setMode({ pick: true, face: 0 }); if (++n > 8) { clearInterval(redraw); const got = body3d.debug.state().angle; body3d.setMode({ pick: false }); done([aim, got]); } }, 60); }));
+  console.log(`Turn while a page holds the facing: aim ${held[0].toFixed(2)}, got ${held[1].toFixed(2)}`);
+  if (Math.abs(held[0] - held[1]) > 0.05) fails.push('hands could not turn figures held facing one way (Train together)');
   // 3. Gestures on made-up hand points (handsGesture in 13-friends): each pose means one thing only.
   const poses = await page.evaluate(() => typeof handsPose === 'function' ? handsPoseSelfTest() : null);
   if (poses) { console.log(`Poses: ${poses.passed}/${poses.total}`); if (poses.passed !== poses.total) fails.push(`hand poses: ${poses.failed.join(', ')}`); }

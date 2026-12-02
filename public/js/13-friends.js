@@ -719,6 +719,21 @@ const auraTick = () => {
 // frame is read the moment it arrives (requestVideoFrameCallback) and moves the figures that same frame:
 // one hand, left and right, turns everyone; two hands apart or together zoom. Stops with Aura.
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+// The tracker in its own worker (public/hands-worker.js): resolves with the worker once it's ready, or null if this
+// browser can't (then hand mode reads the camera on the page's thread, as before).
+const handsWorker = () => new Promise((done) => {
+  let worker;
+  try { worker = new Worker('/hands-worker.js'); } catch { done(null); return; }
+  const fail = () => { clearTimeout(timer); worker.terminate(); done(null); };
+  const timer = setTimeout(fail, 25000);
+  worker.onerror = fail;
+  worker.onmessage = (event) => {
+    if (event.data?.type === 'ready') { clearTimeout(timer); worker.onerror = null; worker.onmessage = null; done(worker); }
+    else if (event.data?.type === 'failed') fail();
+  };
+  worker.postMessage({ type: 'start', mp: MP, model: HAND_MODEL });
+});
 // The hand in the figures' bottom-right corner (Trends and Train together): your hands steer the figures, with or
 // without Aura (Marcus, 29 Nov).
 const HAND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v7.5a6.5 6.5 0 0 1-6.5 6.5h-.6a6 6 0 0 1-4.6-2.2L3.6 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></svg>';
@@ -731,6 +746,7 @@ const handsStop = () => {
   if (hands.away) body3d?.gather(); /* never left gone when hand mode stops */
   hands.stream?.getTracks().forEach((track) => track.stop());
   hands.landmarker?.close?.();
+  hands.worker?.terminate();
   hands = null;
   handsPanel(false);
   body3d?.letGo();
@@ -940,9 +956,9 @@ const handsApply = (result) => {
     for (const hand of now) {
       const trail = (hands.trail[hand.side] ||= []);
       trail.push({ x: hand.x, t: time });
-      while (trail.length > 1 && time - trail[0].t > 200) trail.shift();
+      while (trail.length > 1 && time - trail[0].t > 260) trail.shift();
       const dx = hand.x - trail[0].x;
-      if (Math.abs(dx) > 0.2 && time - (hands.flickAt || 0) > 1400 && time - (hands.grabEnd || 0) > 500) { hands.flickAt = time; hands.trail = {}; handsShuffle(dx > 0 ? 1 : -1); break; }
+      if (Math.abs(dx) > 0.15 && /* 2 Dec: "switching person doesn't work": a sixth of the view in a quarter second, was a fifth in a fifth */ time - (hands.flickAt || 0) > 1400 && time - (hands.grabEnd || 0) > 500) { hands.flickAt = time; hands.trail = {}; handsShuffle(dx > 0 ? 1 : -1); break; }
     }
   } else hands.trail = {};
   if (grabs.length && hands.scroll) { const at = hands.scroll.index; hands.scroll = null; view.musclePick = null; pickMuscle(MUSCLES[((at % MUSCLES.length) + MUSCLES.length) % MUSCLES.length][0]); } /* a pinch takes over: the scroll stops where it is */
@@ -975,7 +991,9 @@ const handsStart = async () => {
   hands = { on: true, key: '', last: [], pinched: {}, activeAt: performance.now() };
   const mine = hands;
   // The tracker loads while the camera question is still open (it was one after the other: slow on the phone).
-  const loading = import(`${MP}/vision_bundle.mjs`).then(async (vision) => vision.HandLandmarker.createFromOptions(await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`), { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 }));
+  /* The tracker runs in its own worker (2 Dec: reading each frame on the page's thread stopped the figure every frame);
+     only where a worker can't start does it run here as before. */
+  const loading = handsWorker().then((worker) => worker ? { worker } : import(`${MP}/vision_bundle.mjs`).then(async (vision) => ({ landmarker: await vision.HandLandmarker.createFromOptions(await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`), { baseOptions: { modelAssetPath: HAND_MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 2 }) })));
   loading.catch(() => {});
   handsPanel(true);
   try {
@@ -985,12 +1003,20 @@ const handsStart = async () => {
     Object.assign(video, { muted: true, playsInline: true, srcObject: stream });
     video.setAttribute('playsinline', '');
     await video.play();
-    const landmarker = await loading;
+    const { worker, landmarker } = await loading;
     document.querySelector('.handView')?.classList.add('live'); mine.live = true; body3d?.prepareDust?.(); /* the dust is ready before your palms ever meet */
-    if (hands !== mine) { landmarker.close(); stream.getTracks().forEach((track) => track.stop()); return; }
-    Object.assign(hands, { stream, video, landmarker });
+    if (hands !== mine) { landmarker?.close(); worker?.terminate(); stream.getTracks().forEach((track) => track.stop()); return; }
+    Object.assign(hands, { stream, video, landmarker, worker });
     const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
-    const read = () => { if (hands !== mine || !mine.on) return; handsApply(landmarker.detectForVideo(video, performance.now())); next(); };
+    /* One frame at a time to the worker: while it reads one, newer camera frames are skipped, never queued (no lag build-up). */
+    let busy = false;
+    if (worker) worker.onmessage = (event) => { if (event.data?.type !== 'hands') return; busy = false; mine.trackMs = event.data.ms; if (hands === mine && mine.on) handsApply(event.data); };
+    const read = () => {
+      if (hands !== mine || !mine.on) return;
+      if (!worker) handsApply(landmarker.detectForVideo(video, performance.now()));
+      else if (!busy) { busy = true; createImageBitmap(video).then((bitmap) => { if (hands !== mine || !mine.on) { bitmap.close(); return; } worker.postMessage({ type: 'frame', bitmap, time: performance.now() }, [bitmap]); }).catch(() => { busy = false; }); }
+      next();
+    };
     next();
   } catch (error) {
     if (hands === mine) { handsStop(); view.status = 'Hand steering needs the camera.'; render(); }

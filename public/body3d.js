@@ -757,7 +757,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let plainFin = 0; // the finish of a muscle with no colour (dev colours)
-  let pickOn = 0, pickTo = 0, face = null, pickSpin = false; // pickSpin: the see-through view keeps turning (Focus)
+  let pickOn = 0, pickTo = 0, face = null, faceAsked = null, pickSpin = false; // pickSpin: the see-through view keeps turning (Focus)
   let raf = 0, lastT = 0, lastDraw = 0, dirty = true, onScreen = false, dead = false, lastTap = null;
   // Small timed animations (a muscle building up), stepped in tick() with everything else.
   const NO_GROW = new Array(16).fill(0), anims = [], sm = (u) => u * u * (3 - 2 * u);
@@ -916,7 +916,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // steerGlide: towards the hands' aim, a share of the way each frame so it arrives in about one camera frame.
     const gliding = aimA !== null || aimZ !== null;
     if (gliding) { const k = 1 - Math.exp(-ms / Math.max(6, Math.min(90, steerGap * 0.55)));
-      if (aimA !== null) { if (drag || face !== null) aimA = null; else { angle += (aimA - angle) * k; if (Math.abs(aimA - angle) < 1e-4) { angle = aimA; aimA = null; } } }
+      if (aimA !== null) { if (drag) aimA = null; else { face = null; angle += (aimA - angle) * k; if (Math.abs(aimA - angle) < 1e-4) { angle = aimA; aimA = null; } } }
       if (aimZ !== null) { handZoom += (aimZ - handZoom) * k; if (Math.abs(aimZ - handZoom) < 1e-4) { handZoom = aimZ; aimZ = null; } }
       moving = true; }
     if (!drag) { const idle = idleSpeed(); if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
@@ -1117,8 +1117,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // { pick: true, face: 0 | Math.PI }: picking muscles; everyone stands still facing that side. { pick: false }: back to normal.
     // { pick: true, spin: true }: the same see-through view, still turning (Focus in Train together).
     setMode({ pick = false, face: to = null, spin = false } = {}) {
-      const next = pick ? 1 : 0, turning = Boolean(pick && spin); if (next === pickTo && to === face && turning === pickSpin) return; rest = false;
-      pickTo = next; pickSpin = turning; face = pick && !turning ? to : null; hold = Boolean(pick) && !turning; if (!pick || turning) speed = reduced.matches ? 0 : 0.0001;
+      /* compared with what was asked, not with face itself: hands that turned everyone cleared face, and every redraw of
+         Train together then turned them back (2 Dec: "they don't turn in Train together") */
+      const next = pick ? 1 : 0, turning = Boolean(pick && spin), asked = pick && !turning ? to : null; if (next === pickTo && asked === faceAsked && turning === pickSpin) return; rest = false;
+      pickTo = next; pickSpin = turning; face = asked; faceAsked = asked; hold = Boolean(pick) && !turning; if (!pick || turning) speed = reduced.matches ? 0 : 0.0001;
       dirty = true; kick();
     },
     setSelected(key) {

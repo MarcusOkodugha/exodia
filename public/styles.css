@@ -2865,7 +2865,7 @@ html.menuOpen #app { overflow: hidden; }
 /* Total and Symmetry (Recovered and Recovering) as two cells under the muscle list, the body or the week's sets under
    them, right-aligned like the levels (Marcus, 2 Dec). Same height, padding and stripe as a muscle row. */
 .sumCells { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 6px; }
-.sumCell { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 26px; padding: 0 6px; background: rgb(20 20 19 / 0.035); color: var(--text2); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sumCell { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 26px; padding: 0 6px; background: rgb(20 20 19 / 0.022); color: var(--text2); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sumCell b { font-weight: 600; color: var(--text); }
 .sumCell b[data-tier="tierNov"] { color: var(--levelNovice); }
 .sumCell b[data-tier="tierInt"] { color: var(--levelIntermediate); }
@@ -2875,3 +2875,6 @@ html.menuOpen #app { overflow: hidden; }
 .sumLabelShort { display: none; }
 .sumUnder { margin: 3px 6px 0; text-align: right; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; }
 @container (max-width: 174px) { .sumLabelLong, .sumCell .sumTier { display: none; } .sumLabelShort { display: inline; } }
+/* Opened figure on the computer: the cells take the rows' height and rounded corners there too (2 Dec). */
+.b3dList .sumCell { min-height: clamp(24px, calc((100vh - 340px) / 15 - 2px), 40px); padding: 2px 6px; border-radius: 10px; }
+.b3dList .sumCells { gap: 2px; }

@@ -1,4 +1,9 @@
 {
+  "691": [
+    "Hand mode reads the camera on its own thread, so turning stays smooth",
+    "Train together: your hands turn everyone again, and the flick to change who is in the middle is easier",
+    "Total and Symmetry cells match the muscle rows in full screen"
+  ],
   "690": [
     "Hand mode: point one finger and the muscles scroll by; open both hands to catch one, and the view zooms to it",
     "Hand mode: a peace sign switches Strength and Recovery; close both hands to put everything back",

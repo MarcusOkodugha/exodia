@@ -26,6 +26,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Hand turning still choppy after v688 (2 Dec), v691:** camera read moved to a worker (page thread never waits on it); Train together turning fixed; flick easier; cells match rows in full screen.
+- [ ] **Hand controls the Apple Vision Pro way (2 Dec, asked 4 times):** pinch + drag with momentum, pinch again to catch, two-hand pinch zoom; fewer poses. Decision row on Status.
+
 - [x] **Hand mode turning choppy on MacBook (2 Dec), done v688.** Smooth and fast, never lag. Fix in v688: the figure glides to the hand every screen frame (camera 30 fps vs screen 120 Hz); tools/hand-check.cjs guards it.
 - [x] **Phone: tapped muscle info closes by itself (2 Dec), done v688.** Fix in v688: every redraw opened it again; tapping it keeps it.
 - [x] **Total / Symmetry line crooked (2 Dec), v689: variant A built (cells under Calves), B shown.** Two (i)s misaligned; clean it on phone and computer. Show 2-3 variants as pictures (his idea: Advanced 4.6 and Symmetry 85 as two cells under Calves, 99 kg · 194 cm under), build the best.

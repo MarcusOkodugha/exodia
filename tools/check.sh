@@ -7,7 +7,7 @@
 # A refactor must end with "Every screen is the same."; a visual change may only change the screens it meant to.
 set -e
 cd "$(dirname "$0")/.."
-for f in public/js/*.js public/body3d.js public/sw.js src/worker.js; do node --check "$f"; done
+for f in public/js/*.js public/body3d.js public/hands-worker.js public/sw.js src/worker.js; do node --check "$f"; done
 echo "Syntax OK"
 node tools/dupes.cjs # one shared scope: a name defined in two files breaks the app on load
 node tools/muscle-check.cjs # every lift lands on the right muscles (a word like "decline" or a brand never decides)
