@@ -77,26 +77,25 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     const point = () => handsFake(['out', 'down', 'down', 'down']);
     const z0 = body3d.zoomNow(); await feed(point, 2400); await feed(() => [open(-0.15), open(0.15)], 300); send([]); await sleep(1200);
     const settled = view.musclePick, zoomed = body3d.zoomNow() - z0;
-    /* pinch and move up: nothing scrolls, nothing turns */
-    const pickBefore = view.musclePick; await feed(() => pinch(0, -0.2), 200); await feed((u) => pinch(0, -0.2 + u * 0.3), 400); await feed(() => open(0, 0.1), 600); const still = view.musclePick === pickBefore;
     await feed(() => open(-0.2), 200); await feed(() => pinch(-0.2), 200); await feed((u) => pinch(-0.2 + u * 0.25), 180);
     const grab = hands.grab; send([open(0.05)]); await sleep(40); await feed(() => pinch(0.05), 100); const kept = hands.grab === grab; /* the camera loses the pinch for a frame */
     const a0 = body3d.debug.state().angle; await feed(() => open(0.05), 500); const spun = Math.abs(body3d.debug.state().angle - a0);
     await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 120); await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 1000);
     const reset = [view.musclePick, body3d.zoomNow()];
-    const mode = view.muscleMode; await feed(() => handsFake(['out', 'out', 'down', 'down']), 700); await feed(() => open(), 400);
+    const mode = view.muscleMode; await feed(() => handsFake(['out', 'out', 'down', 'down']), 700); await feed(() => open(), 400); const peaced = view.muscleMode;
+    const mode2 = view.muscleMode; await feed(() => pinch(0.05, -0.15), 200); await feed((u) => pinch(0.05, -0.15 + u * 0.25), 400); await feed(() => open(0.05, 0.1), 500); const pulled = [mode2, view.muscleMode];
     clearInterval(watch); handsStop();
-    return { still, kept, order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, view.muscleMode] };
+    return { pulled, kept, order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, peaced] };
   });
   console.log(`Moves: pointed ${flow.seen.join(' > ')}, caught ${flow.settled} (zoom change ${flow.zoomed.toFixed(2)}), throw spun ${flow.spun.toFixed(2)} rad after letting go, double pinch ${flow.reset[0]} zoom ${flow.reset[1].toFixed(2)}, peace ${flow.modes.join(' > ')}`);
   if (flow.seen.slice(0, 3).join() !== 'traps,shoulders,rearDelts') fails.push('pointing did not scroll traps, shoulders, rear delts');
   if (!flow.settled || flow.settled !== flow.seen.at(-1) && flow.settled !== flow.seen.at(-2)) fails.push('two open hands did not stop on the muscle showing');
   if (Math.abs(flow.zoomed) > 0.01) fails.push('picking a muscle zoomed in (Marcus: no auto zoom)');
-  if (!flow.still) fails.push('a pinch moved up or down scrolled the muscles');
   if (!flow.kept) fails.push('a pinch lost for one camera frame let go and caught again (turn, stop, turn)');
   if (flow.spun < 0.2) fails.push('a thrown turn did not keep spinning');
   if (flow.reset[0] !== null || Math.abs(flow.reset[1] - 1) > 0.01) fails.push('pinching twice did not reset');
   if (flow.modes[0] === flow.modes[1]) fails.push('a peace sign did not switch Strength / Recovery');
+  if (flow.pulled[0] === flow.pulled[1]) fails.push('pinch and pull down did not switch Strength / Recovery');
   await page.evaluate(() => { if (view.muscleMode !== 'strength') document.querySelector('.anatomySwitch [data-mode="strength"]')?.click(); });
   await page.waitForTimeout(400);
   // 4. Phone (Marcus, 2 Dec): a tapped muscle's info stays open and in place through redraws (sync, clock) and a tap on it.

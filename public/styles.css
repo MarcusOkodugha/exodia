@@ -2905,3 +2905,7 @@ body:has(.desk) .handGuide { left: 0; }
 .tgStage.full:has(.tgRadios) { padding-bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 52px); } /* the row is 44 px tall: the names end 8 px above it */
 .tgStage.full:has(.tgRadios) .tgNames { margin-bottom: 4px; }
 .tgStage.full .tgRadios { width: min(520px, calc(100% - 32px)); } /* inside the screen's side margins on a phone (Aura was cut off) */
+/* Train together swap: the names fade out while everyone slides to their new place, and back in under them. */
+.tgNames.swap { animation: tgNamesSwap 0.7s ease both; }
+@keyframes tgNamesSwap { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tgNames.swap { animation: none; } }

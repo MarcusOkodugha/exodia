@@ -806,10 +806,12 @@ const handsScrollShow = (index) => {
   for (const item of document.querySelectorAll('[data-action="pick-muscle"]')) item.classList.toggle('picked', item.dataset.muscle === key);
 };
 const HAND_STEP_MS = 850;
+/* Strength and Recovery, the other side: on Trends (data-mode) and Train together (data-show) alike */
+const handsFlip = () => [...document.querySelectorAll('.anatomySwitch [aria-pressed="false"]')].find((one) => one.offsetParent)?.click();
 const handsGestures = (poses, lists, time) => {
   const g = (hands.g ||= { pose: '', since: 0, fired: false });
   const two = poses.length === 2;
-  const pose = two && poses.every((one) => one === 'open') ? 'open2' : poses.filter((one) => one === 'point').length === 1 && !poses.includes('peace') ? 'point' : poses.length === 1 && poses[0] === 'peace' ? 'peace' : '';
+  const pose = two && poses.every((one) => one === 'open') ? 'open2' : poses.filter((one) => one === 'point').length === 1 && !poses.includes('peace') ? 'point' : poses.filter((one) => one === 'peace').length === 1 ? 'peace' : ''; /* peace counts with your other hand in view too */
   if (pose !== g.pose) Object.assign(g, { pose, since: time, fired: false });
   const held = time - g.since, scroll = hands.scroll;
   if (pose === 'point') {
@@ -825,7 +827,7 @@ const handsGestures = (poses, lists, time) => {
     const key = MUSCLES[((caught.index % MUSCLES.length) + MUSCLES.length) % MUSCLES.length][0];
     view.musclePick = null; pickMuscle(key);
   }
-  if (pose === 'peace' && held > 450 && !g.fired) { g.fired = true; hands.scroll = null; [...document.querySelectorAll('.anatomySwitch [aria-pressed="false"]')].find((one) => one.offsetParent)?.click(); /* the other side, on Trends (data-mode) and Train together (data-show) alike */ }
+  if (pose === 'peace' && held > 450 && !g.fired) { g.fired = true; hands.scroll = null; handsFlip(); }
 };
 // An open hand: at least three fingertips well out past their knuckles (a fist or a pinch isn't).
 const openHand = (points) => [[8, 5], [12, 9], [16, 13], [20, 17]].filter(([tip, knuckle]) => Math.hypot(points[tip].x - points[0].x, points[tip].y - points[0].y) > 1.5 * Math.hypot(points[knuckle].x - points[0].x, points[knuckle].y - points[0].y)).length >= 3;
@@ -865,7 +867,7 @@ const HAND_HOW = (swap = true) => [
   [`${HAND_EMOJI('pairL')}${HAND_EMOJI('pairR')}`, HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
   [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', 'Reset', 'Pinch twice, quickly.'],
   [`${HAND_EMOJI('left', '\u261D\uFE0F')}`, HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', 'Hold one finger up: the muscles go by one by one. Open both hands to stop on one.'],
-  [HAND_EMOJI('mid', '\u270C\uFE0F'), '', 'Switch', 'Peace sign: Strength or Recovery.'],
+  [HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Strength or Recovery. A peace sign works too.'],
   ...(swap ? [[HAND_EMOJI('left', '\u270B'), HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3'), 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
   [HAND_EMOJI('mid', '\u{1F64F}'), '', 'Vanish', 'Hold your palms together.'],
 ].map(([emoji, art, name, how]) => `<p><i class="handArt">${emoji}<svg viewBox="0 0 64 40" aria-hidden="true">${art}</svg></i><span><b>${name}</b> ${how}</span></p>`).join('');
@@ -993,7 +995,7 @@ const handsApply = (result) => {
       body3d?.catchSpin();
       hands.grab = { at: time };
     }
-    hands.key = key; hands.last = grabs; hands.axis = ''; hands.travel = { x: 0, y: 0 }; hands.path = [];
+    hands.key = key; hands.last = grabs; hands.axis = ''; hands.flipped = false; hands.travel = { x: 0, y: 0 }; hands.path = [];
     return; // a new grab starts from here: nothing moves this frame
   }
   if (grabs.length === 1) {
@@ -1005,6 +1007,9 @@ const handsApply = (result) => {
     hands.path.push({ x: grabs[0].rawX, y: grabs[0].rawY, t: time }); /* the throw's speed from the camera's own points: the smoothing lags a fast flick */ while (hands.path.length > 3 && time - hands.path[0].t > 160) hands.path.shift(); /* the last ~5 camera frames: the speed at the moment you let go */
     if (!hands.axis && Math.hypot(hands.travel.x, hands.travel.y) > 0.025) hands.axis = Math.abs(hands.travel.x) >= Math.abs(hands.travel.y) ? 'turn' : 'still';
     if (hands.axis === 'turn') body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); /* a third of the camera's width is a full turn */
+    /* Switch (Marcus, 2 Dec, late: the peace sign stopped working): pinch and pull down or up, an eighth of the view,
+       flips Strength and Recovery once per pinch, like pulling a cord. The pinch is the move the tracker reads best. */
+    else if (hands.axis === 'still' && !hands.flipped && Math.abs(hands.travel.y) > 0.12) { hands.flipped = true; handsFlip(); }
   } else if (grabs.length === 2) {
     const gap = (pair) => Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
     const ratio = gap(grabs) / Math.max(0.02, gap(hands.last));
@@ -1017,7 +1022,7 @@ const handsApply = (result) => {
 // Everyone moves one place round: they break into dust, the order turns, they stream back in their new places.
 const handsShuffle = (dir) => {
   if (!view.together || !body3d) return;
-  body3d.reform(380, 40, 560, () => { view.together.shift = (view.together.shift || 0) + dir; render(); });
+  view.together.shift = (view.together.shift || 0) + dir; view.together.swapAt = Date.now(); render(); /* everyone slides to their new place (body3d setPeople), no dust (Marcus, 2 Dec) */
 };
 const handsStart = async () => {
   if (hands) return;
@@ -1390,7 +1395,7 @@ const renderTogether = () => {
   const pickKey = view.squadFull && view.musclePick && MUSCLES.some(([key]) => key === view.musclePick) ? view.musclePick : null;
   const why = (entry) => (entry.me ? muscleWhy(pickKey) : entry.person && friendByHandle(entry.handle)?.shares?.strength ? asPerson(entry.person, () => muscleWhy(pickKey)) : '');
   const infoPanel = pickKey ? `<aside class="tgInfo" style="--since:-${Math.min(2000, Date.now() - (view.pickAt || 0))}ms" aria-label="${esc(MUSCLES.find(([key]) => key === pickKey)[1])}"><p class="tgInfoTitle">${esc(MUSCLES.find(([key]) => key === pickKey)[1])}</p>${people.map((entry) => `<div class="tgInfoWho"><p class="tgInfoName">${esc(entry.me ? 'You' : entry.name)}</p>${why(entry) || '<p class="b3iNext">Strength not shared.</p>'}</div>`).join('')}</aside>` : '';
-  const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${picking ? fullBtn : ''}${tools}${infoPanel}</div><div class="tgNames" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
+  const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${picking ? fullBtn : ''}${tools}${infoPanel}</div><div class="tgNames${together.swapAt && Date.now() - together.swapAt < 700 ? ' swap' : ''}" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';

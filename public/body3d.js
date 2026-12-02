@@ -814,7 +814,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     let ox = 0, oy = 0; if (inOver && hostEl) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; }
     const e = ease(ts[i] || 0);
     const p = people[i], fly = p && p.appear !== undefined && p.enterFrom ? p.enterFrom * Math.pow(1 - p.appear, 3) * hostW * 0.8 : 0;
-    if (e <= 0) return { x: ox + s.x + fly, y: oy + s.y, w: s.w, h: s.h, ppu: s.ppu, cy: s.cy, e };
+    const slide = p && p.slideX ? p.slideX * (p.slideK ?? 1) : 0, dip = p && p.dip ? 1 - 0.28 * p.dip : 1; /* swapping places: see setPeople */
+    if (e <= 0) return { x: ox + s.x + fly + slide, y: oy + s.y, w: s.w, h: s.h, ppu: s.ppu * dip, cy: s.cy, e };
     const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18));
     return { x: (ox + s.x) * (1 - e), y: (oy + s.y) * (1 - e), w: s.w + (W - s.w) * e, h: s.h + (H - s.h) * e, ppu: s.ppu * Math.pow(ppu1 / s.ppu, e), cy: s.cy + (-height * 0.012 - s.cy) * e, e };
   };
@@ -822,8 +823,12 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
      we get too close"): while the whole figure fits it stays as laid out, only nudged so head and feet stay in view; once
      it's bigger than the view the camera sits on the torso (shoulders to hips, where the muscles are), never past the
      head or the feet. Continuous at the moment it stops fitting, so zooming never jumps. */
+  /* Once head and feet can't both stay in, the camera moves to the picked muscle (Marcus, 2 Dec, late), easing over as
+     you zoom; with nothing picked it's the torso. */
+  const pickMid = () => { const ud = muscle?.geometry?.userData; return selGroup && ud?.lo ? ((ud.lo[selGroup] + ud.hi[selGroup]) / 2 - center.y) / (height / 2) : 0.24; };
   const frameY = (r, z) => { const B = height / 2 * z * 1.03, V = r.h / 2 / r.ppu, lo = B - V, hi = V - B;
-    return lo <= hi ? Math.max(lo, Math.min(hi, r.cy)) : Math.max(hi, Math.min(lo, 0.24 * B)); };
+    return lo <= hi ? Math.max(lo, Math.min(hi, r.cy)) : Math.max(hi, Math.min(lo, poi * B)); };
+  let poi = 0.24; /* eased towards pickMid() in tick, so picking another muscle while zoomed glides there */
   const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN);
     cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, frameY(r, handZoom) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   const show = (i) => {
@@ -932,6 +937,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         if (Math.abs(aimA - angle) < 1e-4 && Math.abs(vA) < 1e-6) { angle = aimA; aimA = null; vA = 0; } } }
       if (aimZ !== null) { handZoom += (aimZ - handZoom) * k; if (Math.abs(aimZ - handZoom) < 1e-4) { handZoom = aimZ; aimZ = null; } }
       moving = true; }
+    { const want = pickMid(); if (Math.abs(want - poi) > 1e-3) { poi += (want - poi) * Math.min(1, 0.12 * dt); if (handZoom > 1.001) moving = true; } else poi = want; }
     if (!drag) { const idle = idleSpeed(); if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
     else moving = true;
     let anim = false;
@@ -1118,11 +1124,20 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         const to = { pal: p.pal, bulk: p.bulk }, from = { pal: old.pal.map((c) => c.clone()), bulk: old.bulk.slice() };
         p.pal = from.pal.map((c) => c.clone()); p.bulk = from.bulk.slice(); if (old.fx) p.fx = old.fx;
         run(fade, (u) => { const e = sm(u); for (let g = 0; g < 16; g++) { p.pal[g].copy(from.pal[g]).lerp(to.pal[g], e); p.bulk[g] = from.bulk[g] + (to.bulk[g] - from.bulk[g]) * e; } }, () => { p.pal = to.pal; p.bulk = to.bulk; }); }
+      /* Swapped places (Marcus, 2 Dec: "no particles, just swap round so you can see it"): the same people in a new
+         order slide from their old places to their new ones, easing in and out, like a carousel turning. The one going
+         round the end dips smaller on the way, as if passing behind the others. */
+      const reorder = prev.length > 1 && prev.length === people.length && people.every((p, i) => prev.some((o) => o.id === p.id)) && people.some((p, i) => prev[i].id !== p.id);
+      const oldX = reorder ? prev.map((o, i) => slots[i]?.x ?? 0) : null;
       ts = people.map((_, i) => ts[i] || 0);
       if (open >= people.length) { open = -1; ts = ts.map(() => 0); if (inOver) settle(); }
       if (open >= 0) setWho(people[open]);
       showName();
-      layout(); dirty = true; kick();
+      layout();
+      if (reorder) { const n = people.length;
+        people.forEach((p, i) => { const was = prev.findIndex((o) => o.id === p.id), from = oldX[was] - (slots[i]?.x ?? 0); p.slideX = from; p.round = Math.abs(was - i) === n - 1 && n > 2 ? 1 : 0; });
+        run(650, (u) => { const e = sm(u); for (const p of people) { p.slideK = 1 - e; p.dip = p.round ? Math.sin(Math.PI * u) : 0; } }, () => { for (const p of people) { p.slideX = 0; p.slideK = 0; p.dip = 0; } }, true); } /* steady: the redraw that starts it never eats the first frames */
+      dirty = true; kick();
     },
     // Build these people's bodies in the background ahead of time (friends, once their levels are known), so a page
     // that shows them later draws them at once.
@@ -1302,6 +1317,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     debug: {
       setAngle(a) { aimA = null; vA = 0; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
       state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
+      slides: () => people.map((p) => Math.round((p.slideX || 0) * (p.slideK ?? 1))),
       pick: (i, x, y) => { const g = pick(i, x, y); return g ? GROUPS[g - 1] : g; },
     },
   };
