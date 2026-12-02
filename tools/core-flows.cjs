@@ -81,6 +81,28 @@ const todaySets = (page, name) => page.evaluate((name) => {
 }, name);
 
 const checks = [
+  // Marcus, 2 Dec: Enes's Advanced chest showed in Marcus's Intermediate purple. A friend's figure must take the friend's
+  // own levels, never your level-ups (held colours) or your open clock, however deep remember() has run inside.
+  ['A friend\'s figure shows their own levels, never yours', {}, async (page) => {
+    const seen = await page.evaluate(() => {
+      try { localStorage.setItem('exodia.tiers', JSON.stringify(Object.fromEntries(MUSCLES.map(([key]) => [key, 1])))); } catch {}
+      state.levelsSeen = Object.fromEntries(MUSCLES.map(([key]) => [key, 1]));
+      const friend = { handle: 'ffffffffffffffff', name: 'Friend', shares: { strength: true }, body: { kg: 80, sex: 'male', cm: 180 }, sessions: [], tops: [{ name: 'Bench Press', date: todayIso(), set: { kg: 150, reps: 5 } }] };
+      view.friendStates = new Map();
+      view.growOpen = 'me';
+      const person = friendState(friend);
+      return asPerson(person, () => {
+        const levels = muscleLevels();
+        const figure = body3dPerson('me', 'Friend', 180, strengthColour, strengthLabel);
+        return { friend: asFriend, chest: levels.chest, figure: figure.muscles.chest.level, colour: figure.muscles.chest.color === strengthColour('chest', levels.chest), clock: growOn() };
+      });
+    });
+    if (!seen.friend) throw new Fail('asFriend was off inside asPerson after remember() ran');
+    if (Math.abs(seen.figure - seen.chest) > 1e-9 || !seen.colour) throw new Fail(`friend's chest is ${seen.chest.toFixed(2)} but the figure shows ${seen.figure}`);
+    if (seen.clock) throw new Fail('your open clock showed on a friend\'s page');
+    const after = await page.evaluate(() => asFriend);
+    if (after) throw new Fail('asFriend stayed on after asPerson');
+  }],
   ['Typed workout logs 3 sets of Bench Press 100x5', {}, async (page, setup) => {
     await typeInBox(page, setup, 'bench 100 for 5, 3 sets');
     await page.keyboard.press('Enter');
