@@ -73,9 +73,12 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     hands = { on: true, key: '', last: [], pinched: {}, activeAt: performance.now() };
     view.musclePick = null; const seen = [];
     const watch = setInterval(() => { if (view.musclePick && seen.at(-1) !== view.musclePick) seen.push(view.musclePick); }, 10);
-    await feed(() => open(0, -0.2), 300); await feed(() => pinch(0, -0.2), 200);
-    await feed((u) => pinch(0, -0.2 + u * 0.3), 400); /* a quick flick: about 12 camera frames at 30 a second, fewer on this slow test machine */ await feed(() => open(0, 0.1), 2200);
-    const settled = view.musclePick, zoomed = body3d.zoomNow();
+    /* point one finger and hold: the muscles go by in order; both hands open: it stops on one, no zoom */
+    const point = () => handsFake(['out', 'down', 'down', 'down']);
+    const z0 = body3d.zoomNow(); await feed(point, 2400); await feed(() => [open(-0.15), open(0.15)], 300); send([]); await sleep(1200);
+    const settled = view.musclePick, zoomed = body3d.zoomNow() - z0;
+    /* pinch and move up: nothing scrolls, nothing turns */
+    const pickBefore = view.musclePick; await feed(() => pinch(0, -0.2), 200); await feed((u) => pinch(0, -0.2 + u * 0.3), 400); await feed(() => open(0, 0.1), 600); const still = view.musclePick === pickBefore;
     await feed(() => open(-0.2), 200); await feed(() => pinch(-0.2), 200); await feed((u) => pinch(-0.2 + u * 0.25), 180);
     const grab = hands.grab; send([open(0.05)]); await sleep(40); await feed(() => pinch(0.05), 100); const kept = hands.grab === grab; /* the camera loses the pinch for a frame */
     const a0 = body3d.debug.state().angle; await feed(() => open(0.05), 500); const spun = Math.abs(body3d.debug.state().angle - a0);
@@ -83,11 +86,13 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     const reset = [view.musclePick, body3d.zoomNow()];
     const mode = view.muscleMode; await feed(() => handsFake(['out', 'out', 'down', 'down']), 700); await feed(() => open(), 400);
     clearInterval(watch); handsStop();
-    return { kept, order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, view.muscleMode] };
+    return { still, kept, order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, view.muscleMode] };
   });
-  console.log(`Moves: glided ${flow.seen.join(' > ')}, settled ${flow.settled} (zoom ${flow.zoomed.toFixed(2)}), throw spun ${flow.spun.toFixed(2)} rad after letting go, double pinch ${flow.reset[0]} zoom ${flow.reset[1].toFixed(2)}, peace ${flow.modes.join(' > ')}`);
-  const order = flow.seen.map((key) => flow.order.indexOf(key)); if (flow.seen[0] !== 'traps' || flow.seen.length < 4 || order.some((at, i) => at < 0 || (i && at <= order[i - 1]))) fails.push('a thrown scroll did not glide down the muscles in order (a slow test machine may skip one between frames)');
-  if (!flow.settled || flow.zoomed < 1.05) fails.push('the scroll did not settle on a muscle and zoom to it');
+  console.log(`Moves: pointed ${flow.seen.join(' > ')}, caught ${flow.settled} (zoom change ${flow.zoomed.toFixed(2)}), throw spun ${flow.spun.toFixed(2)} rad after letting go, double pinch ${flow.reset[0]} zoom ${flow.reset[1].toFixed(2)}, peace ${flow.modes.join(' > ')}`);
+  if (flow.seen.slice(0, 3).join() !== 'traps,shoulders,rearDelts') fails.push('pointing did not scroll traps, shoulders, rear delts');
+  if (!flow.settled || flow.settled !== flow.seen.at(-1) && flow.settled !== flow.seen.at(-2)) fails.push('two open hands did not stop on the muscle showing');
+  if (Math.abs(flow.zoomed) > 0.01) fails.push('picking a muscle zoomed in (Marcus: no auto zoom)');
+  if (!flow.still) fails.push('a pinch moved up or down scrolled the muscles');
   if (!flow.kept) fails.push('a pinch lost for one camera frame let go and caught again (turn, stop, turn)');
   if (flow.spun < 0.2) fails.push('a thrown turn did not keep spinning');
   if (flow.reset[0] !== null || Math.abs(flow.reset[1] - 1) > 0.01) fails.push('pinching twice did not reset');

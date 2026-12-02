@@ -1,4 +1,10 @@
 {
+  "694": [
+    "Hand mode: hold one finger up to go through the muscles, open both hands to stop on one; a pinch moved up or down no longer scrolls",
+    "Picking a muscle no longer zooms in; zooming centres on the body, then the torso once it no longer fits",
+    "Hand guide: every move shown as the same white hand emoji",
+    "Train together: Recovery, Workout, Strength and Aura stay centred with hand mode on, and names never lie over them in full screen"
+  ],
   "693": [
     "Hand turning stays smooth on a quick turn, also when the camera runs slow",
     "A pinch the camera loses for a moment no longer stops the turn",

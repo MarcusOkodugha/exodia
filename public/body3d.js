@@ -818,8 +818,14 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18));
     return { x: (ox + s.x) * (1 - e), y: (oy + s.y) * (1 - e), w: s.w + (W - s.w) * e, h: s.h + (H - s.h) * e, ppu: s.ppu * Math.pow(ppu1 / s.ppu, e), cy: s.cy + (-height * 0.012 - s.cy) * e, e };
   };
+  /* Where the camera looks at a zoom (Marcus, 2 Dec: "too much space above the head; zoom into the middle part until
+     we get too close"): while the whole figure fits it stays as laid out, only nudged so head and feet stay in view; once
+     it's bigger than the view the camera sits on the torso (shoulders to hips, where the muscles are), never past the
+     head or the feet. Continuous at the moment it stops fitting, so zooming never jumps. */
+  const frameY = (r, z) => { const B = height / 2 * z * 1.03, V = r.h / 2 / r.ppu, lo = B - V, hi = V - B;
+    return lo <= hi ? Math.max(lo, Math.min(hi, r.cy)) : Math.max(hi, Math.min(lo, 0.24 * B)); };
   const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN);
-    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, r.cy + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, frameY(r, handZoom) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   const show = (i) => {
     const r = place(i); if (!r || r.w < 1 || r.h < 1 || r.x > W || r.y > H || r.x + r.w < 0 || r.y + r.h < 0) return;
     const p = people[i], s = slots[i];
@@ -1273,7 +1279,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     focus(key, zoom = 1.35, ms = 650) { if (dead) return; const g = GROUPS.indexOf(key) + 1, i = open >= 0 ? open : 0, r = place(i); if (!g || !r) return;
       const ud = (people[i] && geoFor(people[i].shape, people[i].fem))?.muscleGeo?.userData || muscle.geometry.userData; aimZ = null;
       const z = Math.max(handZoom, zoom), half = height / 2 * z * 1.03, view = r.h / 2 / r.ppu, mid = ((ud.lo[g] + ud.hi[g]) / 2 - center.y) * z;
-      const to = view >= half ? 0 : Math.max(-half + view, Math.min(half - view, mid)) - r.cy; /* the whole body fits: no move */
+      const to = view >= half ? 0 : Math.max(-half + view, Math.min(half - view, mid)) - frameY(r, z); /* the whole body fits: no move */
       const fromZ = handZoom, fromPan = panY; run(ms, (u) => { const e = sm(u); handZoom = fromZ + (z - fromZ) * e; panY = fromPan + (to - fromPan) * e; dirty = true; }); face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; aimA = null; vA = 0; kick(); },
     // Both fists (Marcus, 2 Dec): everything back as it started, in one glide: facing you, normal size, centred,
     // level, every muscle shown; then the slow turn again.

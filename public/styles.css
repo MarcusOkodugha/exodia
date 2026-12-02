@@ -2518,13 +2518,14 @@ html.b3dZoomed .tgNames, html.b3dZoomed .body3dOver.in .body3dWho { opacity: 0.1
 /* Full screen figure: the dots sit in its bottom-left corner, over the figure's own area (Marcus, 29 Nov). */
 /* Train together: the dots and their (i) at the very bottom left, on the Recovery / Workout / Aura line; the choices
    make room beside them while the camera is on (Marcus, 29 Nov). */
-.tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-left: calc(var(--handW) + 28px); }
+.tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-inline: calc(var(--handW) + 28px); } /* both sides, so the choices stay centred under the figures (Marcus, 2 Dec) */
+@media (max-width: 700px) { .tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-inline: 0; } .tgRadios > .handView { top: auto; bottom: calc(100% + 6px); transform: none; } } /* a phone has no room beside them: the dots sit just above the row's left end */
 .tgRadios > .handView { left: -6px; top: 50%; bottom: auto; transform: translateY(-50%); }
 .tgRadios > .handInfo { left: calc(var(--handW) - 8px); top: 50%; bottom: auto; transform: translateY(-50%); }
 .tgTools .tgFullBtn { position: static; width: 36px; height: 36px; }
 /* Computer, full screen: the choices stay centred and the dots go to the screen's own bottom-left corner, same line. */
 @media (min-width: 1024px) {
-  .tgStage.full .tgRadios.hasHands, .tgStage.full .tgRadios:has(.handView.live) { padding-left: 0; }
+  .tgStage.full .tgRadios.hasHands, .tgStage.full .tgRadios:has(.handView.live) { padding-inline: 0; }
   /* clear of the Mac's rounded full screen corner: a little up and in (Marcus, 29 Nov) */
   .tgStage.full .tgRadios > .handView { left: calc((min(520px, 100vw) - 100vw) / 2 + 52px); transform: translateY(calc(-50% - 18px)); }
   .tgStage.full .tgRadios > .handInfo { left: calc((min(520px, 100vw) - 100vw) / 2 + 58px + var(--handW)); transform: translateY(calc(-50% - 18px)); }
@@ -2899,3 +2900,8 @@ body:has(.desk) .handGuide { left: 0; }
 .handEmoji.pairL, .handEmoji.pairR { font-size: 23px; top: 1px; }
 .handEmoji.pairL { left: -2px; transform: scaleX(-1); }
 .handEmoji.pairR { left: 28px; }
+/* Full screen Train together (Marcus, 2 Dec: a name lay over the Recovery/Workout/Strength/Aura row): the names keep
+   their own line just above that row, never under it. */
+.tgStage.full:has(.tgRadios) { padding-bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 52px); } /* the row is 44 px tall: the names end 8 px above it */
+.tgStage.full:has(.tgRadios) .tgNames { margin-bottom: 4px; }
+.tgStage.full .tgRadios { width: min(520px, calc(100% - 32px)); } /* inside the screen's side margins on a phone (Aura was cut off) */
