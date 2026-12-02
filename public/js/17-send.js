@@ -233,7 +233,8 @@ const send = async () => {
   }
   // "today" changes nothing when the note lands on today anyway.
   const dayless = date === todayIso() ? text.replace(/\b(today|idag)\b/gi, ' ').trim() : text;
-  let local = !view.fixing && !view.editContext && !voice && !DAY_WORDS.test(dayless) && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) ? parseLocally(dayless) || parseLocally(devLines(dayless)) || parseLocally(spokenAsTyped(dayless)) || parseLocally(devLines(spokenAsTyped(dayless))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
+  /* an answer to a question goes to the AI, which fills the waiting sets; read here it added them a second time (2 Dec) */
+  let local = !view.fixing && !view.editContext && !voice && !askedOpen() && !DAY_WORDS.test(dayless) && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) ? parseLocally(dayless) || parseLocally(devLines(dayless)) || parseLocally(spokenAsTyped(dayless)) || parseLocally(devLines(spokenAsTyped(dayless))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
   // On the Mac without the server: simple lines still log on the computer; anything else says so instead of waiting.
   if (!local && LOCAL_DEV && !(await apiReachable())) {
     local = voice ? null : parseLocally(devLines(text));
@@ -309,7 +310,7 @@ const send = async () => {
           // Bodyweight said in it ("bw 93"): saved for that day at once, and the rest goes on as a note without it.
           const earlyBody = !fixing ? bodyweightIn(pending.text) : null;
           if (earlyBody) noteBodyweight(pending.date, earlyBody.kg);
-          if (earlyBody && !/\d/.test(earlyBody.rest)) {
+          if (earlyBody && !/\d/.test(spokenAsTyped(earlyBody.rest))) {
             addLog(early, [`Bodyweight ${earlyBody.kg} kg on ${dayLabel(pending.date)}`], { by: 'phone' });
             if (view.retryVoice) dropVoice(view.retryVoice);
             view.retryVoice = null;

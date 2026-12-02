@@ -79,7 +79,7 @@ const myName = () => state.name || view.social?.me?.name || 'You';
 // Advanced chest was held at your Intermediate purple, since 15 Nov). Never infer it from the memo again.
 let asFriend = false;
 const asPerson = (person, compute) => {
-  const [keepState, keepHits, keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays, keepFriend] = [state, hitsCache, memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays, asFriend];
+  const [keepState, keepHits, keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays, keepFriend, keepBody] = [state, hitsCache, memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays, asFriend, memoBody];
   state = person;
   asFriend = true;
   memoSaved = Symbol('friend');
@@ -92,6 +92,7 @@ const asPerson = (person, compute) => {
   } finally {
     state = keepState;
     asFriend = keepFriend;
+    memoBody = keepBody;
     hitsCache = keepHits;
     [memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays] = [keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays];
   }
@@ -103,7 +104,11 @@ const friendState = (friend) => {
   const recentFrom = addDays(todayIso(), -21);
   const byDate = new Map();
   /* every set that beat a best (climbs), so the clock can show how they grew; older servers send only the tops */
-  for (const top of friend.climbs || friend.tops || []) {
+  const had = new Set();
+  for (const top of [...(friend.climbs || []), ...(friend.tops || [])]) {
+    const sig = `${top.name}|${top.date}|${top.set?.kg}|${top.set?.reps}`;
+    if (had.has(sig)) continue;
+    had.add(sig);
     /* recent days come as full sessions only when recovery or workouts are shared; otherwise the climbs are all there is */
     if (top.date >= recentFrom && (friend.sessions || []).length) continue;
     if (!byDate.has(top.date)) byDate.set(top.date, { date: top.date, exercises: [] });

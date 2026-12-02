@@ -293,6 +293,11 @@ const bodyweightIn = (text) => {
   const found = BW_SAID.exec(String(text || '')) || BW_SAID_AFTER.exec(String(text || ''));
   const kg = found ? Number(found[2].replace(',', '.')) : 0;
   if (!(kg >= 35 && kg <= 250)) return null;
+  /* "bw 40 pushups", "vikt 180 5 reps": a lift or reps right after it means a load, not a bodyweight (2 Dec) */
+  const after = text.slice(found.index + found[0].length);
+  if (/^\s*(\d|(?!(?:kg|kilos?|today|idag|yesterday|igår|and|och|then|sen)\b)\p{L})/iu.test(after)) return null;
+  /* Swedish bare "vikt" is any weight ("knäböj 3x5 vikt 100"): bodyweight only alone or after min/jag; kroppsvikt always */
+  if (/^vikt$/i.test((found[0].match(/\b(vikt|kroppsvikt|bw|body ?weight|bodyweight|weighed|weigh|vägde)\b/i) || [])[1] || '') && !(/^\s*$/.test(text.slice(0, found.index) + found[1].replace(/\b(min|jag)\b/i, '').replace(/[\s,;.]/g, '')) || /\b(min|jag)\s*$/i.test(found[1]))) return null;
   const rest = `${text.slice(0, found.index)} ${/^[,;.\n]|^(and|och|log|logga|my|min|i|jag)\b/i.test(found[1].trim()) || !found[1].trim() ? '' : found[1]} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, ' ').replace(/^[\s,;.]+|[\s,;.]+$/g, '').replace(/\s+(and|och)$/i, '').trim();
   return { kg, rest };
 };

@@ -124,6 +124,7 @@ const countsFor = (name) => [name, ...(HARDER_VARIANTS[name] || [])];
 let memoSaved = null;
 let memoBests = null;
 let memoCount = -1;
+let memoBody; /* the body the numbers were worked out with: a new bodyweight changes Dips and Pull-Up loads on every day */
 let memo = new Map();
 // A change keeps what it can't have touched (Marcus, 1 Dec: logging a set took 0.3 s on a 3-year log): numbers that
 // belong to a day before the earliest changed day (its PRs, the best before it) stay; only that day and later are
@@ -140,8 +141,8 @@ const earliestChange = () => {
   return first;
 };
 const remember = (key, compute, day = null) => {
-  if (memoSaved !== lastSaved || memoBests !== state.bests || memoCount !== state.sessions.length) {
-    const keepBefore = memoBests === state.bests && memoSaved !== null ? earliestChange() : (earliestChange(), '');
+  if (memoSaved !== lastSaved || memoBests !== state.bests || memoCount !== state.sessions.length || memoBody !== state.body) {
+    const keepBefore = memoBests === state.bests && memoBody === state.body && memoSaved !== null ? earliestChange() : (earliestChange(), '');
     const kept = new Map();
     if (keepBefore !== '') for (const [k, date] of memoDated) if (memo.has(k) && (keepBefore === null || date < keepBefore)) kept.set(k, memo.get(k));
     for (const k of [...memoDated.keys()]) if (!kept.has(k)) memoDated.delete(k);
@@ -149,6 +150,7 @@ const remember = (key, compute, day = null) => {
     memoSaved = lastSaved;
     memoBests = state.bests;
     memoCount = state.sessions.length;
+    memoBody = state.body;
   }
   if (!memo.has(key)) { memo.set(key, compute()); if (day) memoDated.set(key, day); }
   return memo.get(key);

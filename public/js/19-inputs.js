@@ -24,7 +24,7 @@ const completeShortcut = (box, event) => {
   } else if (event.inputType === 'insertText' && event.data === ' ' && caret === box.selectionEnd && !/^\//.test(value) && view.route !== 'admin' && view.route !== 'feedback') {
     const at = value.lastIndexOf('\n', caret - 2) + 1;
     const short = value.slice(at, caret - 1);
-    const name = SHORTCUTS[short.toUpperCase()];
+    const name = SHORTCUT_NO_SPACE.has(short.toUpperCase()) ? '' : SHORTCUTS[short.toUpperCase()];
     const declined = view.autoDeclined && view.autoDeclined.at === at && view.autoDeclined.short === short;
     if (name && !declined) {
       value = `${value.slice(0, at)}${name} ${value.slice(caret)}`;

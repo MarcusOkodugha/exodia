@@ -1,4 +1,12 @@
 {
+  "684": [
+    "Editing a day while it saves no longer brings back a deleted set or shows a changed one twice",
+    "Bodyweight said on one device is kept when another device syncs, and saves even before sex is set",
+    "Answering Exodia's question about reps fills the waiting sets instead of adding them again",
+    "Shortcuts never take over normal notes: \"db row 30x10\" stays a dumbbell row; DB, DC, TB, CR, MP and SL work glued to a weight (DB30 10)",
+    "Swedish \"vikt 100\" after a lift is the weight, not your bodyweight; \"min vikt 91\" and \"kroppsvikt 92\" still are",
+    "A new bodyweight updates Dips and Pull-Up numbers on older days at once"
+  ],
   "683": [
     "A friend's page never shows a bodyweight form (it could change your own bodyweight)",
     "A friend who shares only Strength keeps their recent bests",

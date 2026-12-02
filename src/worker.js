@@ -926,7 +926,11 @@ const mergeMeta = (currentJson, incomingJson, incomingNewer) => {
     for (const [name, value] of Object.entries(leaked ? {} : incoming.bests || {})) bests[name] = Math.max(Number(bests[name]) || 0, Number(value) || 0);
     const name = incomingNewer ? incoming.name : current.name || incoming.name;
     // A phone on an older copy may not know a field (age was added later): what it leaves out is kept, not wiped.
-    const bodyNow = incomingNewer ? (incoming.body ? { ...(current.body || {}), ...incoming.body } : current.body) : current.body || incoming.body;
+    const bodyTop = incomingNewer ? (incoming.body ? { ...(current.body || {}), ...incoming.body } : current.body) : current.body || incoming.body;
+    // Bodyweights said on each device are kept, day by day, whichever copy is newer (2 Dec: "bw 93" on one phone was
+    // lost when the other phone, offline at the gym, synced its older body).
+    const bodyLog = { ...(incomingNewer ? current.body?.log : incoming.body?.log), ...(incomingNewer ? incoming.body?.log : current.body?.log) };
+    const bodyNow = bodyTop && Object.keys(bodyLog).length ? { ...bodyTop, log: bodyLog } : bodyTop;
     // Gym visits are only ever added: a device on an older Exodia (no visits) never wipes them.
     // Same day on both: what each copy knows is kept (place, time, how long, what you did and how hard), the incoming
     // copy winning only where it actually says something, so a phone with an older plain copy can't undo any of it.
@@ -967,7 +971,7 @@ const sync = async (request, env) => {
     .map((change) => ({ date: change.date, updated: Math.round(change.updated), base: Number.isFinite(change.base) ? Math.round(change.base) : null, data: change.data && typeof change.data === 'object' ? JSON.stringify(change.data) : null }))
     .filter((change) => change.data === null || change.data.length <= MAX_RECORD);
   const meta = body?.meta && typeof body.meta === 'object' && Number.isFinite(body.meta.updated)
-    ? { json: JSON.stringify({ name: String(body.meta.name ?? '').slice(0, 40), bests: body.meta.bests && typeof body.meta.bests === 'object' ? body.meta.bests : {}, log: Array.isArray(body.meta.log) ? body.meta.log.slice(0, 80) : [], ...(Number(body.meta.body?.kg) >= 30 && Number(body.meta.body?.kg) <= 250 && ['male', 'female'].includes(body.meta.body?.sex) ? { body: { kg: Number(body.meta.body.kg), sex: body.meta.body.sex, ...(Number(body.meta.body.cm) >= 120 && Number(body.meta.body.cm) <= 230 ? { cm: Math.round(Number(body.meta.body.cm)) } : {}), ...(Number(body.meta.body.age) >= 12 && Number(body.meta.body.age) <= 100 ? { age: Math.round(Number(body.meta.body.age)) } : {}), ...cleanBodyLog(body.meta.body.log) } } : {}), ...cleanVisits(body.meta.visits), ...cleanLevels(body.meta.levelsSeen) }), updated: Math.round(body.meta.updated) }
+    ? { json: JSON.stringify({ name: String(body.meta.name ?? '').slice(0, 40), bests: body.meta.bests && typeof body.meta.bests === 'object' ? body.meta.bests : {}, log: Array.isArray(body.meta.log) ? body.meta.log.slice(0, 80) : [], ...(Number(body.meta.body?.kg) >= 30 && Number(body.meta.body?.kg) <= 250 ? { body: { kg: Number(body.meta.body.kg), ...(['male', 'female'].includes(body.meta.body.sex) ? { sex: body.meta.body.sex } : {}), ...(Number(body.meta.body.cm) >= 120 && Number(body.meta.body.cm) <= 230 ? { cm: Math.round(Number(body.meta.body.cm)) } : {}), ...(Number(body.meta.body.age) >= 12 && Number(body.meta.body.age) <= 100 ? { age: Math.round(Number(body.meta.body.age)) } : {}), ...cleanBodyLog(body.meta.body.log) } } : {}), ...cleanVisits(body.meta.visits), ...cleanLevels(body.meta.levelsSeen) }), updated: Math.round(body.meta.updated) }
     : null;
   if (meta && meta.json.length > MAX_RECORD * 4) return json({ error: 'Too big' }, 400);
   const now = Date.now();
@@ -1479,6 +1483,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   out.sessions = share.recovery || share.workouts ? recent.sort((one, two) => two.date.localeCompare(one.date)) : [];
   // Strength levels need the heaviest set of each lift, nothing more.
   out.tops = share.strength ? [...tops].map(([name, top]) => ({ name, date: top.date, set: top.set })) : [];
+  /* the newest climbs; each lift's best set (tops) goes along too, so an old best is never cut off */
   if (share.strength) out.climbs = climbs.slice(-800);
   const body = meta.body && Number(meta.body.kg) > 0 ? meta.body : null;
   // Height always goes along (it isn't private, and it's what sizes your figure next to friends); bodyweight is exact

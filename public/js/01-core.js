@@ -392,8 +392,14 @@ const applyIncoming = (result) => {
     const incoming = row.data ? JSON.stringify(row.data) : null;
     const local = lastSaved[row.date] ?? null;
     const dirty = fingerprint(local) !== (syncState.synced[row.date] ?? null);
-    // Changed here while the server had another version: keep it; the next sync sends it and the server merges.
-    if (dirty) continue;
+    // Changed here while the server had another version: keep it; the next sync sends it and the server merges. If the
+    // server's version is exactly what this device sent (edited again while that save was on its way), it is this
+    // device's base now: without it the next save merged old and new, so a changed set showed twice and a deleted one
+    // came back (2 Dec).
+    if (dirty) {
+      if (fingerprint(incoming) === (syncState.synced[row.date] ?? null)) syncState.bases = { ...(syncState.bases || {}), [row.date]: row.updated };
+      continue;
+    }
     // Which server version this device now has: sent along with its next edit of that day.
     syncState.bases = { ...(syncState.bases || {}), [row.date]: row.updated };
     syncState.synced[row.date] = fingerprint(incoming);

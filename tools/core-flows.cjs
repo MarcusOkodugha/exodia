@@ -208,8 +208,9 @@ const checks = [
     await page.keyboard.type(' 12');
     seen = await box();
     if (seen.value !== 'L 12') throw new Fail(`after taking it back, "L 12" should stay as typed, was "${seen.value}"`);
-    const shortcuts = await page.evaluate(() => SHORTCUTS);
+    const [shortcuts, glued] = await page.evaluate(() => [SHORTCUTS, [...SHORTCUT_NO_SPACE]]);
     for (const [short, name] of Object.entries(shortcuts)) {
+      if (glued.includes(short)) continue; /* DB, SL… complete only glued to a weight ("db row 30x10" stays) */
       await page.evaluate(() => { const draft = document.getElementById('draft'); draft.value = ''; draft.dispatchEvent(new Event('input', { bubbles: true })); });
       await page.keyboard.type(`${short} 100 5`);
       seen = await box();

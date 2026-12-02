@@ -1,6 +1,6 @@
 {
- "version": 683,
- "at": "2026-12-02T18:16:20.129Z",
+ "version": 684,
+ "at": "2026-12-02T18:19:12.324Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
@@ -10,7 +10,7 @@
   {
    "name": "Bodyweight in a note",
    "ok": true,
-   "out": "Note check passed: 21 ways of saying bodyweight."
+   "out": "Note check passed: 28 ways of saying bodyweight."
   },
   {
    "name": "No name defined twice",
@@ -24,8 +24,8 @@
   },
   {
    "name": "No lag on a 3-year log at phone speed",
-   "ok": false,
-   "out": "Redraw Home 24 ms (limit 100) · Log a set 189 ms (limit 250) · Redraw Trends 116 ms (limit 160) · Open See how you grew 162 ms (limit 160) · Switch Strength / Recovery 258 ms (limit 300)"
+   "ok": true,
+   "out": "Redraw Home 23 ms (limit 100) · Log a set 182 ms (limit 250) · Redraw Trends 76 ms (limit 160) · Open See how you grew 141 ms (limit 160) · Switch Strength / Recovery 81 ms (limit 300)"
   }
  ]
 }
