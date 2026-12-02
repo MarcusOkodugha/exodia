@@ -26,9 +26,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **Hand mode turning choppy on MacBook (2 Dec).** Smooth and fast, never lag. Fix in v688: the figure glides to the hand every screen frame (camera 30 fps vs screen 120 Hz); tools/hand-check.cjs guards it.
-- [ ] **Phone: tapped muscle info closes by itself (2 Dec).** Fix in v688: every redraw opened it again; tapping it keeps it.
-- [ ] **Total / Symmetry line crooked (2 Dec).** Two (i)s misaligned; clean it on phone and computer. Show 2-3 variants as pictures (his idea: Advanced 4.6 and Symmetry 85 as two cells under Calves, 99 kg · 194 cm under), build the best.
+- [x] **Hand mode turning choppy on MacBook (2 Dec), done v688.** Smooth and fast, never lag. Fix in v688: the figure glides to the hand every screen frame (camera 30 fps vs screen 120 Hz); tools/hand-check.cjs guards it.
+- [x] **Phone: tapped muscle info closes by itself (2 Dec), done v688.** Fix in v688: every redraw opened it again; tapping it keeps it.
+- [x] **Total / Symmetry line crooked (2 Dec), v689: variant A built (cells under Calves), B shown.** Two (i)s misaligned; clean it on phone and computer. Show 2-3 variants as pictures (his idea: Advanced 4.6 and Symmetry 85 as two cells under Calves, 99 kg · 194 cm under), build the best.
 - [ ] **Hand controls, Vision Pro style (2 Dec).** Scroll through muscles in order (traps, shoulders, rear delts...), open both hands to stop and catch one; switch Strength/Recovery by hand; Train together: choose who's in the centre; both fists: reset with an animation (all selected, zoom centred); smart zoom to the picked muscle (camera moves up for traps, feet shown while there's room). Future epic: look inside the brain (notes).
 - [ ] **Stop regressions (2 Dec).** Every new ask breaks something else: add a check per fixed bug (hand-check.cjs started v688).
 

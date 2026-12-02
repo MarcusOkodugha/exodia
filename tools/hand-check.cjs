@@ -59,6 +59,14 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
   console.log(`Muscle info: open ${before !== null}, after redraws and a tap ${kept.top !== null} (${kept.count}), moved ${kept.top === null || before === null ? '-' : Math.round(kept.top - before)} px`);
   if (before === null) fails.push('a tapped muscle opened no info');
   else if (kept.top === null || kept.count !== 1 || Math.abs(kept.top - before) > 1) fails.push('the muscle info closed or moved by itself');
+  // 5. Total and Symmetry under the list (2 Dec): a tap on a cell opens what they mean; the clock moves their numbers.
+  await page.locator('.sumCell').first().click();
+  await page.waitForTimeout(400);
+  const why = await page.evaluate(() => Boolean(document.querySelector('.sumWhy.on')));
+  const clock = await page.evaluate(async () => { const before = document.querySelector('.sumCell b')?.textContent; view.growOpen = growKey(); render(); await new Promise((r) => setTimeout(r, 600)); const days = growDays(); growShow(days[0]); return [before, document.querySelector('.sumCell b')?.textContent, document.querySelectorAll('.sumCells').length]; });
+  console.log(`Total cells: tap opens info ${why}, clock ${clock[0]} -> ${clock[1]} (${clock[2]} set)`);
+  if (!why) fails.push('a tap on Total opened nothing');
+  if (clock[2] !== 1 || clock[0] === clock[1]) fails.push('the clock did not move Total');
   await browser.close();
   if (fails.length) { console.log(`Hand check failed: ${fails.join('; ')}`); process.exit(1); }
   console.log('Hand check passed.');

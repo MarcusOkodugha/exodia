@@ -698,12 +698,20 @@ const todayNow = () => {
 const fitSum = () => { for (const line of document.querySelectorAll('.sumLine')) { line.classList.remove('tight', 'tighter'); if (line.scrollWidth > line.clientWidth + 1) line.classList.add('tight'); if (line.scrollWidth > line.clientWidth + 1) line.classList.add('tighter'); } };
 /* a narrower phone (375, 360, 320) then drops the last item (cm, or Recovery's sets) */
 window.addEventListener('resize', () => requestAnimationFrame(fitSum));
+/* Total and Symmetry as two cells under the muscle list, the body under them (Marcus, 2 Dec: "split those two, under
+   Calves, 99 kg under that"; the line with its own (i) under the level key looked crooked). A tap on a cell opens what
+   they mean, like a tap on a muscle; the level key keeps the only (i). Recovery has the same two cells. */
+const sumCellsHtml = (cells, under) => `<div class="sumCells">${cells.map(([long, short, value, tier]) => `<p class="sumCell" data-action="sum-why" role="button" tabindex="0" aria-expanded="${Boolean(view.sumWhy)}"><span><span class="sumLabelLong">${long}</span><span class="sumLabelShort">${short}</span></span><b class="num"${tier ? ` data-tier="${tier}"` : ''}>${value}</b></p>`).join('')}</div><p class="sumUnder num">${under || '&nbsp;'}</p>`;
+const strengthCells = (now) => {
+  const cm = Number(state.body?.cm) || 0;
+  const body = [now.kg ? `${Math.round(now.kg * 10) / 10} kg` : '', cm ? `${cm} cm` : ''].filter(Boolean).join(' · ');
+  return sumCellsHtml([['Total', 'Total', `<span class="sumTier">${now.tier?.[3] || 'Beg.'} </span>${now.number}`, now.tier?.[2] || 'tierBeg'], ['Symmetry', 'Sym.', now.sym === null ? '–' : now.sym]], body);
+};
 const growNowHtml = (now, clock = false) => {
   const whose = asFriend ? `${(state.name || 'their').split(' ')[0]}'s` : 'your';
   const [squat, bench, dead] = now.lifts, cm = Number(state.body?.cm) || 0;
   const body = [now.kg ? `${Math.round(now.kg * 10) / 10} kg` : '', cm ? `${cm} cm` : ''].filter(Boolean);
   return `${clock ? `<p class="growNow"><span class="growDate">${now.date}</span></p>` : ''}
-    <p class="sumLine num">Total <b data-tier="${now.tier?.[2] || 'tierBeg'}"><span class="sumLong">${now.tier?.[1] || 'Beginner'}</span><span class="sumShort">${now.tier?.[3] || 'Beg.'}</span> ${now.number}</b>${now.sym === null ? '' : `<span class="sumSep">·</span>Symmetry <b class="sumSym">${now.sym}</b>`}${body.map((one, index) => `<span class="sumSep${index === body.length - 1 ? ' sumDrop' : ''}">·</span><span class="sumBody${index === body.length - 1 ? ' sumDrop' : ''}">${one}</span>`).join('')}<button class="infoBtn" data-action="sum-why" aria-expanded="${Boolean(view.sumWhy)}" aria-label="What Total and Symmetry mean">i</button></p>
     <div class="sumWhy${view.sumWhy ? ' on' : ''}"><div class="sumWhyIn">
       <p class="sumRow"><span>Total</span><b class="num">${now.tier?.[1] || 'Beginner'} ${now.number}</b></p>
       <p class="sumNote">The average level of all 15 muscles. One not logged yet counts as Beginner 1.0${now.untrained ? ` (${now.untrained} here)` : ''}.</p>
@@ -790,8 +798,10 @@ const growShow = (date) => {
   const panel = document.querySelector('.grow');
   if (!panel) return;
   /* in place, text and colours only: rebuilding the rows on every frame of a scroll cost frames on a slow phone */
-  panel.querySelector('.growStats').innerHTML = growNowHtml(growNow(date), true);
-  fitSum();
+  const now = growNow(date);
+  panel.querySelector('.growStats').innerHTML = growNowHtml(now, true);
+  const cells = document.querySelector('.muscles .sumCells');
+  if (cells) { cells.nextElementSibling?.remove(); cells.outerHTML = strengthCells(now); }
   growPickMove(panel, date);
   growRowsSoon();
   growBodySoon(date);
@@ -926,7 +936,7 @@ const recoveryNowHtml = (load) => {
   const steps = MUSCLES.map(([key]) => recoveryStep(load, key)).filter(Boolean);
   const recovered = steps.filter((step) => step === 'recov1').length, recovering = steps.length - recovered;
   const sets = Math.round(Object.values(load.sets || {}).reduce((sum, count) => sum + count, 0));
-  return `<div class="grow growToday"><div class="growStats"><p class="sumLine num">Recovered <b data-tier="tierNov">${recovered}</b><span class="sumSep">·</span>Recovering <b data-tier="tierAdv">${recovering}</b><span class="sumSep sumDrop">·</span><span class="sumBody sumDrop">${sets} sets in 7 days</span></p></div></div>`;
+  return sumCellsHtml([['Recovered', 'Fresh', recovered, 'tierNov'], ['Recovering', 'Recov.', recovering, 'tierAdv']], `${sets} sets in 7 days`);
 };
 const renderMuscles = () => {
   const load = muscleLoad();
@@ -939,7 +949,7 @@ const renderMuscles = () => {
     const me = growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel);
     return `${toggle}
     ${levels ? `<div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}${growing ? ' growing' : ''}">${body3dSlot('one', [me], '') || ''}${growing ? '' : levelUpNotice()}
-      <div class="muscleList">${strengthRows(shown)}</div>
+      <div class="muscleList">${strengthRows(shown)}${strengthCells(growing ? growNow(growDate()) : todayNow())}</div>
     </div>
     <div class="anatomyFoot">${levelKey('body')}</div>
     ${growPanel()}`
@@ -954,10 +964,9 @@ const renderMuscles = () => {
         const last = lastTrained()[key];
         const step = recoveryStep(load, key);
         return `<div class="muscleRow${last ? '' : ' muted'}${view.musclePick === key ? ' picked' : ''}"${RECOVERY_HEX[step] ? ` style="--rowc:${RECOVERY_HEX[step]}"` : ''} data-action="pick-muscle" data-muscle="${key}" role="button" tabindex="0" title="${left ? `About ${left} ${left === 1 ? 'day' : 'days'} until recovered` : last ? 'Recovered' : 'Not trained yet'} · ${Math.round(sets[key])} sets in the last 7 days"><i class="muscleSwatch ${step || 'tierNone'}"></i><span>${label}</span><span class="num">${trainedWhen(last)}</span></div>`;
-      }).join('')}</div>
+      }).join('')}${recoveryNowHtml(load)}</div>
     </div>
-    <div class="anatomyFoot"><div class="levelKeyBox"><p class="levelKey recovKey"><span>Just trained</span><i class="muscleSwatch recov4"></i><i class="muscleSwatch recov3"></i><i class="muscleSwatch recov2"></i><i class="muscleSwatch recov1"></i><span>Recovered</span></p></div></div>
-    ${recoveryNowHtml(load)}`;
+    <div class="anatomyFoot"><div class="levelKeyBox"><p class="levelKey recovKey"><span>Just trained</span><i class="muscleSwatch recov4"></i><i class="muscleSwatch recov3"></i><i class="muscleSwatch recov2"></i><i class="muscleSwatch recov1"></i><span>Recovered</span></p></div></div>`;
 };
 
 // Days in the range where this lift set a PR (a heavier single or a new estimated max).
