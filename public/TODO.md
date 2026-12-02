@@ -58,7 +58,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Total + Symmetry line with (i) that opens in place (SBD total, BW, DOTS, what symmetry means) (2 Dec), done v681.**
 - [x] **Clock showed untrained abs/calves as Beginner 1.0 (Enes, 2 Dec), done v681.** Untrained stays "–" on every day.
 - [x] **Bug hunt (2 Dec), done v683–v685.** TypeScript + ESLint (no real bugs) and three parallel reviewers: 6 friend bugs (v683), 9 logging/sync (v684), 8 redraw/clock (v685).
-- [ ] **Left from the bug hunt:** Undo right after a sync can remove another device's sets that day (replay in 15-logging); offline voice notes skip bodyweight and lose the recording on an error (runLater in 16-import).
+- [x] **Left from the bug hunt, done v686:** Undo after a sync; offline voice bodyweight and recording.
+- [ ] **Second sweep before friends start (2 Dec):** new user's first day, server endpoints.
 - [x] **Shortcuts Marcus said Yes to (30 Nov, never built until now), done v680.** DB, IDB, DC, PBP, ABD, TB, CR, MP, SL (ABD/PBP, not AB/PB: "ab wheel" and "pb 140" start lines).
 - [x] **Bodyweight in a voice note (Yes 30 Nov), done v680.** Read from Whisper's words at once and from the AI's transcript; never logged as a lift.
 - [x] **Status page: Claude's own verdict per row (green/yellow/red) and a date and time (2 Dec).**

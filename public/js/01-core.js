@@ -404,6 +404,9 @@ const applyIncoming = (result) => {
     syncState.bases = { ...(syncState.bases || {}), [row.date]: row.updated };
     syncState.synced[row.date] = fingerprint(incoming);
     if (local === incoming) continue;
+    /* another device changed this day: an older Undo or Redo of it would wipe their sets, so it goes (2 Dec) */
+    undoSteps = undoSteps.filter((step) => !(row.date in step.before));
+    redoSteps = redoSteps.filter((step) => !(row.date in step.before));
     state.sessions = state.sessions.filter((session) => session.date !== row.date);
     if (row.data) state.sessions.push(row.data);
     changed = true;

@@ -980,16 +980,24 @@ const runLater = async (force = false) => {
         state.later = laterJobs().filter((item) => item.id !== job.id);
         state.log = (state.log || []).filter((entry) => entry.laterId !== job.id);
         const said = result.transcript || job.said;
+        /* bodyweight said in a note sent later (offline, busy): saved for that day like one sent at once (2 Dec) */
+        const laterBody = bodyweightIn(said);
+        if (laterBody) {
+          noteBodyweight(job.date, laterBody.kg);
+          result.exercises = (result.exercises || []).filter((one) => !/^(body ?weight|bw)$/i.test(String(one.name || '').trim()));
+        }
         if (result.feedback && !/\b(feedback|feature)\b/i.test(`${job.prompt} ${result.transcript || ''}`)) delete result.feedback;
         const logsSomething = Boolean(result.exercises?.length || result.cardioMinutes || result.remove?.length || result.replace?.length || result.move?.length || result.rename?.length || result.accessoriesMinutes || result.label || result.note);
         try {
           if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
           else if (result.remove?.length && job.voice) view.confirm = { result, date: job.date, said, heard: result.transcript || '', text: describeRemoval(result) };
+          else if (laterBody && !logsSomething) addLog(said, [`Bodyweight ${laterBody.kg} kg on ${dayLabel(job.date)}`], { by: 'phone' });
           else applyResult(result, job.date, said, job.voice ? result.transcript || '' : '');
+          if (job.voice) dropVoice(job.id);
         } catch (error) {
-          addLog(said, [`Not logged: ${error.message}`], error.engine ? { by: error.engine, raw: error.raw } : {});
+          /* the recording stays, so Try again can send it once more */
+          addLog(said, [`Not logged: ${error.message}`], { ...(error.engine ? { by: error.engine, raw: error.raw } : {}), ...(job.voice ? { voiceId: job.id } : {}) });
         }
-        if (job.voice) dropVoice(job.id);
       } catch (error) {
         job.tries += 1;
         const tooOld = Date.now() - job.at > 24 * 3600000;
