@@ -83,6 +83,7 @@ const bodySexNow = () => view.bodySex || state.body?.sex || 'male';
 // Keep the body from the form: returns true when it changed. Height is optional (it lines people up in Train together),
 // and so is age (the strength standards adjust for it, as on Strength Level).
 const keepBody = (form) => {
+  if (view.route === 'friend') return false; /* a form on a friend's page never changes your body */
   const kgText = String(form?.querySelector('.bodyKg')?.value || '').trim();
   const cmText = String(form?.querySelector('.bodyCm')?.value || '').trim();
   const kg = Number(kgText.replace(',', '.'));
@@ -137,7 +138,7 @@ const renderStrength = () => {
   const known = Boolean(state.body?.kg && state.body?.sex);
   const body = known ? state.body : { kg: 80, sex: 'male' };
   // Open straight away while anything is missing (height included); empty fields glow until filled.
-  const askBody = !known || view.bodyEdit || !state.body?.cm;
+  const askBody = !asFriend && (!known || view.bodyEdit || !state.body?.cm); /* a friend's page never asks: the form would write to your body */
   const lifts = known ? WEB_LIFTS.map((lift) => liftStrength(lift, body)).filter((lift) => lift.marks) : WEB_LIFTS.map((lift) => ({ ...lift, value: 0, ever: 0, score: 0, everScore: 0, marks: [1] }));
   if (lifts.length < 3) return '';
   const top = Math.max(5, ...lifts.map((lift) => lift.everScore));
@@ -447,7 +448,7 @@ const renderProgress = () => {
     ${focus ? liftPicker(BIG_THREE.filter((name) => history.has(name)), lifts.filter((name) => !BIG_THREE.includes(name)), history, 'focus-lift', focus) : ''}
     ${renderStrength()}
     ${renderVolume()}
-    ${view.route === 'trends' ? '' : renderMuscles()}`;
+    ${view.route === 'trends' || view.route === 'friend' ? '' : renderMuscles()}`; /* not on a friend's page: one anatomy (theirs), and one clock strip */
 };
 
 const SHORT_NAMES = { 'Bench Press': 'Bench', 'Pause Bench Press': 'P.bench', 'Close-Grip Bench Press': 'CG bench', 'Dumbbell Bench Press': 'DB', 'Incline Bench Press': 'Inc', 'Incline Dumbbell Press': 'Inc DB', 'Overhead Press': 'OHP', 'Deadlift': 'DL', 'Stiff-Legged Deadlift': 'SLDL', 'Romanian Deadlift': 'RDL', 'Squat': 'SQ', 'Hack Squat': 'Hack', 'Leg Press': 'Leg press', 'Leg Extension': 'Leg ext', 'Lat Pulldown': 'Lat pull', 'Hip Thrust': 'Thrust', 'Barbell Curl': 'Curl' };

@@ -104,7 +104,8 @@ const friendState = (friend) => {
   const byDate = new Map();
   /* every set that beat a best (climbs), so the clock can show how they grew; older servers send only the tops */
   for (const top of friend.climbs || friend.tops || []) {
-    if (top.date >= recentFrom) continue;
+    /* recent days come as full sessions only when recovery or workouts are shared; otherwise the climbs are all there is */
+    if (top.date >= recentFrom && (friend.sessions || []).length) continue;
     if (!byDate.has(top.date)) byDate.set(top.date, { date: top.date, exercises: [] });
     byDate.get(top.date).exercises.push({ name: top.name, sets: [top.set] });
   }
@@ -380,6 +381,12 @@ const friendFailed = (friend) => {
   if (!failed.length) return '';
   return `<p class="section" id="fails">Didn’t go through</p><div class="fxFails">${failed.map((entry) => failRow(entry, friend.name, friend.handle)).join('')}</div>`;
 };
+// A friend who doesn't share Strength only ever shows Recovery, and one who doesn't share Recovery only Strength.
+const friendMuscles = (friend) => {
+  const keep = view.muscleMode, mode = !friend.shares?.strength ? 'recovery' : !friend.shares?.recovery ? 'strength' : keep;
+  view.muscleMode = mode;
+  try { return renderMuscles(); } finally { view.muscleMode = keep; }
+};
 const renderFriend = () => {
   const friend = friendByHandle(view.friendHandle);
   if (!featureOn('friends')) return renderHome();
@@ -388,7 +395,7 @@ const renderFriend = () => {
   const days = [...person.sessions].filter((session) => (session.exercises.length || session.cardio) && session.date >= addDays(todayIso(), -21)).sort((one, two) => two.date.localeCompare(one.date)).slice(0, 7);
   const readOnly = (html) => html.replace(/ data-action="(jump-session|body-edit|body-save|body-sex|level-info)"[^>]*?(?=>)/g, '');
   const body = asPerson(person, () => `
-    ${friend.shares?.recovery || friend.shares?.strength ? `<section class="friendAnatomy">${renderMuscles()}</section>` : ''}
+    ${friend.shares?.recovery || friend.shares?.strength ? `<section class="friendAnatomy">${friendMuscles(friend)}</section>` : ''}
     ${friend.shares?.strength && friend.body ? readOnly(renderStrength()).replace('Your best in each', `${esc(friend.name)}&#39;s best in each`).replace(/<button class="textBtn bodyEdit"[^>]*>([^<]*)<\/button>/, friend.body.exact ? '<span class="muted">$1</span>' : '') : ''}
     ${friend.shares?.strength && friend.body ? renderImpressive().replace('Your most impressive lift', `${esc(friend.name)}&#39;s most impressive lift`) : ''}
     ${friend.shares?.workouts ? `<p class="section">Recent days</p><div class="fxDays">${days.map((session) => `<div class="fxDay"><span class="fxDayName">${esc(dayName(session))}</span><span class="muted">${dayLabel(session.date)}</span></div>`).join('') || '<p class="empty">Nothing in the last 3 weeks.</p>'}</div>` : ''}`);
@@ -1217,7 +1224,7 @@ const renderTogether = () => {
   const scene = aura ? (aura.look && view.body3dOpen ? { ...aura.scene, show: aura.look, ...(aura.look === 'focus' ? { picks: 'day' } : {}) } : aura.scene) : null;
   if (aura) Object.assign(aura, { day: dayMuscles, what: picked, date: together.date });
   // Picking and Focus: the planned muscles in clay, the same colour as the chips under an opened figure.
-  const colourOf = (entry) => (scene ? (scene.show === 'strength' ? strengthColour : scene.show === 'focus' && dayMuscles.length ? (key) => (picksOf(entry).includes(key) ? CLAY_HEX : null) : recoveryColour(entry.load)) : focusView || picking ? (key) => (picksOf(entry).includes(key) ? CLAY_HEX : null) : show === 'strength' ? strengthColour : recoveryColour(entry.load));
+  const colourOf = (entry) => (!entry.me && entry.handle && !friendByHandle(entry.handle)?.shares?.strength && (scene ? scene.show === 'strength' : show === 'strength') && !(focusView || picking) ? () => null : scene ? (scene.show === 'strength' ? strengthColour : scene.show === 'focus' && dayMuscles.length ? (key) => (picksOf(entry).includes(key) ? CLAY_HEX : null) : recoveryColour(entry.load)) : focusView || picking ? (key) => (picksOf(entry).includes(key) ? CLAY_HEX : null) : show === 'strength' ? strengthColour : recoveryColour(entry.load));
   const labelOf = show === 'strength' ? strengthLabel : recoveryLabel;
   // A friend's opened figure has their name as a link to their page.
   view.squadMe = people.findIndex((entry) => entry.me);

@@ -268,6 +268,7 @@ const prShow = async (name) => {
 };
 const prBusy = () => Boolean(view.editDay || view.listening || view.menu || (document.activeElement?.matches?.('input, textarea') && !(document.activeElement.id === 'draft' && !view.draft.trim())));
 const levelUpNotice = () => {
+  if (asFriend) return ''; /* your level-up never shows on a friend's page */
   const key = levelUpPlaying?.key;
   const tier = key && tierOf(muscleLevels()?.[key] || 0);
   const title = MUSCLES.find(([one]) => one === key)?.[1];
@@ -348,7 +349,7 @@ const muscleWhy = (key) => {
   if (!done.length) {
     const names = [...new Set(parts.map(nameOf))].slice(0, 3);
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0];
-    return `<p class="b3iHead">Not rated yet</p><p class="b3iNext">${view.route === 'friend' ? `Rated from ${esc(list)}.` : `Log a set of ${esc(list)} to get your rating.`}</p>`;
+    return `<p class="b3iHead">Not rated yet</p><p class="b3iNext">${asFriend ? `Rated from ${esc(list)}.` : `Log a set of ${esc(list)} to get your rating.`}</p>`;
   }
   const rows = done.map((part) => `<div class="b3iLift"><p class="b3iTop"><span class="b3iName">${esc(nameOf(part))}</span>${tierBox(part.result.everScore)}</p><p class="b3iSet num">${setLine(part)} · ${when(part.result.best.date)}</p></div>`).join('');
   // The main lift (the biggest share) alone is enough for the next level: a muscle never sits below its main lift.
@@ -475,7 +476,8 @@ const placeBody3d = () => {
   body3d.setSelected(want.selected);
   // A level-up waiting: it plays by itself on your Strength figure, once.
   const next = view.route === 'trends' && slot.dataset.body3d === 'one' ? levelUps().at(-1) : null;
-  if (next && !levelUpBusy) setTimeout(() => playLevelUp(next.key), 600);
+  /* only if Trends with your figure is still there when it fires (a friend opened meanwhile must not get your level-up) */
+  if (next && !levelUpBusy) setTimeout(() => { if (view.route === 'trends' && document.querySelector('.trendsPage [data-body3d="one"]')) playLevelUp(next.key); }, 600);
   syncB3dList();
   // Picking muscles: the opened figure ends right above the muscle list, so the list never covers it.
   const pickPanel = document.querySelector('.pickPanel');
@@ -931,7 +933,7 @@ const renderMuscles = () => {
     </div>
     <div class="anatomyFoot">${levelKey('body')}</div>
     ${growPanel()}`
-    : `${bodyForm('Add your bodyweight to see your strength across your anatomy')}<div class="muscles emptyLevels">
+    : `${asFriend ? '' : bodyForm('Add your bodyweight to see your strength across your anatomy')}<div class="muscles emptyLevels">
       <div class="muscleList">${MUSCLES.map(([, label]) => `<div class="muscleRow muted"><i class="muscleSwatch tierNone"></i><span>${label}</span><span class="num tierWord">–</span></div>`).join('')}</div>
     </div>`}`;
   }
