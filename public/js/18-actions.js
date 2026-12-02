@@ -674,7 +674,7 @@ document.addEventListener('click', (event) => {
     location.hash = '#/trends';
     return;
   }
-  if (action === 'grow-open' && growToggleInPlace()) return;
+  if (action === 'grow-open' && growHere(growToggleInPlace)) return;
   if (action === 'copy-open') {
     const handle = target.closest('[data-handle]')?.dataset.handle || null;
     view.copyOpen = view.copyOpen && (!handle || view.copyOpen === handle) ? null : handle;
@@ -1328,15 +1328,15 @@ document.addEventListener('click', (event) => {
   else if (action === 'trend-more') view.trendMore = !view.trendMore;
   else if (action === 'home-more') view.homeCount = (view.homeCount || HOME_PAGE) + 60;
   else if (action === 'grow-open') {
-    view.growOpen = !view.growOpen;
-    view.growEnter = view.growOpen;
+    view.growOpen = growHere(growOn) ? null : growHere(growKey);
+    view.growEnter = Boolean(view.growOpen);
     view.growDate = null;
     growPrevMuscles = null; /* the first day it opens on just shows; only moving to another day wipes */
     view.body3dGlide = true;
   }
   else if (action === 'grow-day') {
     const scroll = document.querySelector('.growScroll');
-    if (scroll) growScrollTo(scroll, target.dataset.date, true);
+    if (scroll) growHere(() => growScrollTo(scroll, target.dataset.date, true));
     return;
   }
   else if (action === 'cal-all') {

@@ -74,9 +74,14 @@ const myName = () => state.name || view.social?.me?.name || 'You';
 // Your own remembered results (the calendar's PRs, bests…) are kept aside and put back after, untouched (Marcus, 30 Nov:
 // they were thrown away on every look at a friend, so Train together worked out two years of PRs again on every
 // redraw and every Aura look: 1.4 s on a fast Mac with a long log, the lag on Aura's first person).
+// asFriend says "this is someone else's log" for as long as compute runs. It used to be read from memoSaved being a
+// Symbol, but the first remember() inside replaced it, so a friend's figure took your level-ups (Marcus, 2 Dec: Enes's
+// Advanced chest was held at your Intermediate purple, since 15 Nov). Never infer it from the memo again.
+let asFriend = false;
 const asPerson = (person, compute) => {
-  const [keepState, keepHits, keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays] = [state, hitsCache, memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays];
+  const [keepState, keepHits, keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays, keepFriend] = [state, hitsCache, memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays, asFriend];
   state = person;
+  asFriend = true;
   memoSaved = Symbol('friend');
   hitsCache = null;
   memoDays = new Map(); /* a friend's days never count as changes to yours */
@@ -86,6 +91,7 @@ const asPerson = (person, compute) => {
     return compute();
   } finally {
     state = keepState;
+    asFriend = keepFriend;
     hitsCache = keepHits;
     [memo, memoSaved, memoBests, memoCount, memoDays, memoDated, hitsDays] = [keepMemo, keepSaved, keepBests, keepCount, keepDays, keepDated, keepHitDays];
   }
@@ -96,7 +102,8 @@ const friendState = (friend) => {
   if (view.friendStates.has(friend.handle)) return view.friendStates.get(friend.handle);
   const recentFrom = addDays(todayIso(), -21);
   const byDate = new Map();
-  for (const top of friend.tops || []) {
+  /* every set that beat a best (climbs), so the clock can show how they grew; older servers send only the tops */
+  for (const top of friend.climbs || friend.tops || []) {
     if (top.date >= recentFrom) continue;
     if (!byDate.has(top.date)) byDate.set(top.date, { date: top.date, exercises: [] });
     byDate.get(top.date).exercises.push({ name: top.name, sets: [top.set] });
@@ -378,7 +385,7 @@ const renderFriend = () => {
   if (!featureOn('friends')) return renderHome();
   if (!friend) return `<main class="page"><h1 class="title">Not found</h1><p class="empty">${view.social ? 'This person is not on your friends list.' : 'Loading…'}</p></main>`;
   const person = friendState(friend);
-  const days = [...person.sessions].filter((session) => session.exercises.length || session.cardio).sort((one, two) => two.date.localeCompare(one.date)).slice(0, 7);
+  const days = [...person.sessions].filter((session) => (session.exercises.length || session.cardio) && session.date >= addDays(todayIso(), -21)).sort((one, two) => two.date.localeCompare(one.date)).slice(0, 7);
   const readOnly = (html) => html.replace(/ data-action="(jump-session|body-edit|body-save|body-sex|level-info)"[^>]*?(?=>)/g, '');
   const body = asPerson(person, () => `
     ${friend.shares?.recovery || friend.shares?.strength ? `<section class="friendAnatomy">${renderMuscles()}</section>` : ''}

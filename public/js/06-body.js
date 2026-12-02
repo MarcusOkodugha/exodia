@@ -194,7 +194,7 @@ let levelUpBusy = false;
 let levelUpPlaying = null; // the one on screen while its animation plays
 const levelUps = () => {
   // A friend's figure (asPerson) is never news for you.
-  if (typeof memoSaved === 'symbol' || view.sandbox || state.demo) return [];
+  if (asFriend || view.sandbox || state.demo) return [];
   const levels = state.body?.kg && state.body?.sex ? muscleLevels() : null;
   if (!levels) return [];
   const now = Object.fromEntries(MUSCLES.map(([key]) => [key, TIER_RANK[tierOf(levels[key] || 0)?.[2]] || 0]));
@@ -315,7 +315,7 @@ const TIER_BY_RANK = Object.fromEntries(Object.entries(TIER_RANK).map(([name, ra
 const body3dPerson = (id, name, cm, colours, labels = null, extra = {}) => {
   const levels = state.body?.kg && state.body?.sex ? muscleLevels() : {};
   // Your own Strength figure keeps a muscle in its old colour and size until its level-up has been played.
-  const held = id === 'me' && colours === strengthColour && typeof memoSaved !== 'symbol' ? Object.fromEntries([...levelUps(), ...(levelUpPlaying ? [levelUpPlaying] : [])].map((one) => [one.key, one.from + 0.5])) : {};
+  const held = id === 'me' && colours === strengthColour && !asFriend ? Object.fromEntries([...levelUps(), ...(levelUpPlaying ? [levelUpPlaying] : [])].map((one) => [one.key, one.from + 0.5])) : {};
   // The head mark is about strength, so it shows only on the Strength figure, never on Recovery or Train together.
   return { ...(extra.picks ? {} : { pickHas: true }), ...extra, ...(id === 'me' && colours === strengthColour ? { head: headMark(levels), headMark: 'crest' } : {}), id, name, heightCm: Number(cm) || null, kg: Number(state.body?.kg) || null, sex: state.body?.sex || null, muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: colours(key, held[key] || levels[key]) || null, level: held[key] || levels[key] || null, label: labels ? labels(key, title, levels[key]) : title, ...(colours === strengthColour && levelFinish(held[key] || levels[key]) ? { fin: levelFinish(held[key] || levels[key]) } : {}) }])) };
 };
@@ -503,8 +503,25 @@ const strengthRows = (levels) => MUSCLES.map(([key, label]) => {
 // or drag it under the clay line and the figure glides to how strong you were that day: each muscle's level colour
 // and size, the list, and Squat, Bench and Deadlift then. Your first day is pure Beginner everywhere, and a muscle not
 // trained yet stays Beginner on the way (never see-through), so you watch the body fill out from the first session.
-const growCache = { sig: '', days: null, all: null, base: null, people: new Map(), lifts: new Map() };
+// Whose days: yours, or the friend whose page is open (Marcus, 2 Dec: Enes's page showed your figure's chest, because the
+// clock's cache, timers and open state were yours alone and ran on after you left Trends). Each person has their own cache,
+// the clock is open for one person at a time, and anything that runs later (scroll, timers, the background build) runs
+// as the person whose page it belongs to, or not at all.
+const growCaches = new WeakMap();
+let growCache = { sig: '', days: null, all: null, base: null, people: new Map(), lifts: new Map() };
+const growKey = () => (asFriend ? `friend:${view.friendHandle || ''}` : 'me');
+const growHere = (fn) => {
+  const friend = view.route === 'friend' && featureOn('friends') ? friendByHandle(view.friendHandle) : null;
+  return friend ? asPerson(friendState(friend), fn) : fn();
+};
+const growRunner = () => {
+  if (!asFriend) return (fn) => fn();
+  const who = state;
+  return (fn) => asPerson(who, fn);
+};
 const growFresh = () => {
+  if (!growCaches.has(state)) growCaches.set(state, { sig: '', days: null, all: null, base: null, people: new Map(), lifts: new Map() });
+  growCache = growCaches.get(state);
   const sig = `${lastSaved}|${state.sessions.length}|${state.body?.kg}|${JSON.stringify(state.body?.log || {})}|${state.body?.sex}|${state.body?.cm}|${JSON.stringify(look.finish || {})}`;
   if (growCache.sig !== sig) Object.assign(growCache, { sig, days: null, all: null, one: null, building: false, base: null, people: new Map(), lifts: new Map(), changes: null });
 };
@@ -514,7 +531,7 @@ const growDays = () => {
   if (!growCache.days) growCache.days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((day) => day <= todayIso()).sort();
   return growCache.days;
 };
-const growOn = () => Boolean(view.growOpen) && growDays().length > 1 && Boolean(state.body?.kg && state.body?.sex);
+const growOn = () => view.growOpen === growKey() && growDays().length > 1 && Boolean(state.body?.kg && state.body?.sex);
 const growDate = () => (growDays().includes(view.growDate) ? view.growDate : growDays().at(-1));
 // The levels as they stood at the end of each day, in one pass from the first day: a level only ever counts your
 // best sets (the heaviest estimate, the most reps, the most weight of each lift), so only those are carried forward and
@@ -562,13 +579,15 @@ const growLevels = (date) => {
 };
 // Every day, a few milliseconds at a time; a day that added no best keeps the last day's levels.
 const growBuildSoon = () => {
+  growFresh();
   if (growCache.all || growCache.building) return;
-  const sig = growCache.sig, days = growDays(), byDay = new Map();
+  const cache = growCache, run = growRunner(), sig = cache.sig, days = growDays(), byDay = new Map();
   for (const session of state.sessions) if (session.date <= todayIso()) byDay.set(session.date, [...(byDay.get(session.date) || []), session]);
   const build = { i: 0, tops: new Map(), all: new Map(), lastSig: '', last: null };
-  growCache.building = true;
-  const step = () => {
-    if (growCache.sig !== sig) return; /* the log changed: a fresh build starts when it's next needed */
+  cache.building = true;
+  const step = () => run(() => {
+    growFresh();
+    if (growCache !== cache || cache.sig !== sig) { cache.building = false; return; } /* the log changed: a fresh build starts when it's next needed */
     const end = performance.now() + 6;
     while (build.i < days.length && performance.now() < end) {
       const day = days[build.i];
@@ -579,11 +598,11 @@ const growBuildSoon = () => {
       build.i += 1;
     }
     if (build.i < days.length) { setTimeout(step, 16); return; }
-    growCache.all = build.all;
-    growCache.building = false;
-    growCache.changes = null;
+    cache.all = build.all;
+    cache.building = false;
+    cache.changes = null;
     growBuilt();
-  };
+  });
   setTimeout(step, 60);
 };
 // Once every day is known: the days your anatomy changed start to shimmer, and the shapes the figure passes through
@@ -591,8 +610,8 @@ const growBuildSoon = () => {
 const growBuilt = () => {
   if (!growOn()) return;
   for (const day of growChanges()) document.querySelector(`.growGrid [data-date="${day}"]`)?.classList.add('grew');
-  const days = growDays(), count = Math.min(days.length, 16);
-  (window.requestIdleCallback || setTimeout)(() => body3d?.prepare?.(Array.from({ length: count }, (unused, index) => growPerson(days[Math.round((index * (days.length - 1)) / Math.max(1, count - 1))]))));
+  const days = growDays(), count = Math.min(days.length, 16), run = growRunner();
+  (window.requestIdleCallback || setTimeout)(() => run(() => body3d?.prepare?.(Array.from({ length: count }, (unused, index) => growPerson(days[Math.round((index * (days.length - 1)) / Math.max(1, count - 1))])))));
 };
 // Days your anatomy changed: a muscle moved to another level (another colour) since the training day before.
 const growChanges = () => {
@@ -629,40 +648,57 @@ const growLifts = (date) => {
 const GROW_AHEAD = 12; /* weeks shown after today */
 const GROW_COL = 15; /* one week's column: 12 px square + 3 px gap, as in Every session */
 const growMonday = (iso) => addDays(iso, -((parseIso(iso).getDay() + 6) % 7));
+// Strength and symmetry over your whole anatomy, on any day (Marcus, 2 Dec: "the total like in clock mode, in both
+// Strength views", plus a symmetry score). Strength is the average level of all 15 muscles, an untrained one counting
+// as Beginner 1.0. Symmetry is how even the rated muscles are: 100 when every one sits at the same level, lower the further
+// they spread (the average distance from the mean, as a share of the mean). It needs three rated muscles.
+const symmetryOf = (levels) => {
+  const rated = Object.values(levels).filter((level) => level > 0 && level !== 1); /* exactly 1.0 is an untrained muscle's floor */
+  if (rated.length < 3) return null;
+  const mean = rated.reduce((sum, level) => sum + level, 0) / rated.length;
+  const spread = rated.reduce((sum, level) => sum + Math.abs(level - mean), 0) / rated.length;
+  return Math.max(0, Math.min(100, Math.round(100 * (1 - spread / mean))));
+};
+const strengthNow = (levels, lifts, weighed, date, count) => {
+  const all = Object.values(levels);
+  const average = all.reduce((sum, level) => sum + level, 0) / all.length;
+  return { date, tier: tierOf(average), number: levelNumber(average), sym: symmetryOf(levels), count, lifts: [...SBD.map((name, index) => `${name === 'Bench Press' ? 'Bench' : name} ${lifts[index] || '–'}`), ...(weighed ? [`BW ${weighed}`] : [])].join(' · ') };
+};
 const growNow = (date) => {
-  const levels = Object.values(growLevels(date));
-  const average = levels.reduce((sum, level) => sum + level, 0) / levels.length;
-  const tier = tierOf(average);
-  const lifts = growLifts(date);
   const weighed = Object.keys(state.body?.log || {}).length ? bodyweightOn(date) : 0; /* once you've said one, each day shows the bodyweight it was scored at */
-  return { date: DAY_FORMAT_YEAR.format(parseIso(date)).replace(',', ''), tier, number: levelNumber(average), count: `Day ${growDays().indexOf(date) + 1} of ${growDays().length}`, lifts: [...SBD.map((name, index) => `${name === 'Bench Press' ? 'Bench' : name} ${lifts[index] || '–'}`), ...(weighed ? [`BW ${weighed}`] : [])].join(' · ') };
+  /* a friend's days are only the ones that set a best, so their count would mislead */
+  const count = asFriend ? '' : `Day ${growDays().indexOf(date) + 1}`;
+  return strengthNow(growLevels(date), growLifts(date), weighed, DAY_FORMAT_YEAR.format(parseIso(date)).replace(',', ''), count);
 };
-const growNowHtml = (date) => {
-  const now = growNow(date);
-  return `<p class="growNow"><span class="growDate">${now.date}</span><span class="growLevel num"><b data-tier="${now.tier[2]}">${now.tier[1]}</b> <span class="growNum">${now.number}</span></span></p>
+/* Today, from what the page already worked out (no per-day pass): the same numbers as the clock's last day. */
+const todayNow = () => {
+  const day = todayIso(), weighed = Object.keys(state.body?.log || {}).length ? bodyweightOn(day) : 0;
+  const lifts = SBD.map((name) => Math.round(bestBefore(name, addDays(day, 1), true)));
+  return strengthNow(growFloor(muscleLevels() || {}), lifts, weighed, 'Today', asFriend || !growDays().length ? '' : `Day ${growDays().length}`);
+};
+const growNowHtml = (now) => `<p class="growNow"><span class="growDate">${now.date}</span><span class="growLevel num"><span class="growSym"${now.sym === null ? ' hidden' : ''}>Symmetry <span class="growSymNum">${now.sym ?? ''}</span></span><b data-tier="${now.tier?.[2] || 'tierBeg'}">${now.tier?.[1] || 'Beginner'}</b> <span class="growNum">${now.number}</span></span></p>
     <p class="growLifts num"><span class="growCount">${now.count}</span><span class="growSbd">${now.lifts}</span></p>`;
-};
 // The clock in the figure's own buttons (Marcus, 30 Nov: "closer to the anatomy, and in it"): on Trends and Home it opens
 // the days under the figure, and in full screen it opens them along the bottom, over the big figure.
 const GROW_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg>';
-const growTool = () => (['trends', 'home'].includes(view.route) && view.muscleMode === 'strength' && state.body?.kg && state.body?.sex && growDays().length > 1 ? `<button class="iconBtn b3dTool${growOn() ? ' on' : ''}" data-action="grow-open" aria-pressed="${growOn()}" aria-label="${growOn() ? 'Back to today' : 'See how you grew'}">${GROW_ICON}</button>` : '');
+const growTool = () => (['trends', 'home', 'friend'].includes(view.route) && view.muscleMode === 'strength' && state.body?.kg && state.body?.sex && growDays().length > 1 ? `<button class="iconBtn b3dTool${growOn() ? ' on' : ''}" data-action="grow-open" aria-pressed="${growOn()}" aria-label="${growOn() ? 'Back to today' : 'See how you grew'}">${GROW_ICON}</button>` : '');
 const growPanel = () => {
-  if (growDays().length < 2) return '';
   const open = growOn();
   /* the clock in the figure's buttons opens and closes it; no text button (Marcus, 1 Dec: "the clock is enough") */
   const button = '';
-  if (!open) return button;
+  if (!open) return `<div class="grow growToday"><div class="growStats">${growNowHtml(todayNow())}</div></div>`;
   const days = growDays();
   const date = growDate();
   const { days: volumes, steps } = calendarDays();
-  const exodiaDays = new Set(exodiaHistory().days || []), changes = growChanges();
+  const exodiaDays = new Set(asFriend ? [] : exodiaHistory().days || []) /* a friend's old days hold only their bests */, changes = growChanges();
   const weeks = [];
   for (let week = growMonday(days[0]); week <= days.at(-1); week = addDays(week, 7)) weeks.push(week);
   /* weeks still to come fill the space right of the line, faint (Marcus, 1 Dec: "don't waste space") */
   for (let more = 0; more < GROW_AHEAD; more += 1) weeks.push(addDays(weeks.at(-1), 7));
   const columns = weeks.map((week, index) => {
     const start = parseIso(week);
-    const newMonth = index === 0 || parseIso(weeks[index - 1]).getMonth() !== start.getMonth();
+    /* the first week's label gives way when the next week already starts a month ("Oct 25" ran into "Nov") */
+    const newMonth = index === 0 ? !(weeks[1] && parseIso(weeks[1]).getMonth() !== start.getMonth()) : parseIso(weeks[index - 1]).getMonth() !== start.getMonth();
     const month = newMonth ? (start.getMonth() === 0 || index === 0 ? `${CAL_MONTHS[start.getMonth()]} ${week.slice(2, 4)}` : CAL_MONTHS[start.getMonth()]) : '';
     return `<span class="calMonth">${month}</span>${[0, 1, 2, 3, 4, 5, 6].map((offset) => {
       const day = addDays(week, offset);
@@ -678,7 +714,7 @@ const growPanel = () => {
     }).join('')}`;
   }).join('');
   return `${button}<div class="grow${view.growEnter ? ' enter' : ''}${view.body3dOpen ? ' overFull' : ''}">
-    <div class="growStats">${growNowHtml(date)}</div>
+    <div class="growStats">${growNowHtml(growNow(date))}</div>
     <div class="growStrip"><div class="growScroll"><div class="calGrid growGrid" role="group" aria-label="Training days, first on the left; scroll to see your anatomy on each day">${columns}<i class="growPick" aria-hidden="true"></i></div></div><i class="growHead" aria-hidden="true"></i></div>
     <p class="calKey growKey"><i class="calDay pr calKeyPr"></i><span>PR</span><i class="calDay exodia calKeyPr"></i><span>Exodia</span><i class="calDay shade2 grew calKeyPr"></i><span>Anatomy changed</span></p>
   </div>`;
@@ -705,7 +741,7 @@ const growPickMove = (panel, date) => {
 // A new day: the figure glides there, the list and the numbers follow; nothing else on the page redraws.
 let growPrevMuscles = null, growShownAt = 0;
 const growShow = (date) => {
-  if (date === growDate() && view.growShown === date) return;
+  if (!growOn() || (date === growDate() && view.growShown === date)) return;
   view.growDate = date;
   view.growShown = date;
   const panel = document.querySelector('.grow');
@@ -719,6 +755,8 @@ const growShow = (date) => {
   word.textContent = now.tier[1];
   stats.querySelector('.growNum').textContent = now.number;
   stats.querySelector('.growCount').textContent = now.count;
+  stats.querySelector('.growSym').hidden = now.sym === null;
+  stats.querySelector('.growSymNum').textContent = now.sym ?? '';
   stats.querySelector('.growSbd').textContent = now.lifts;
   growPickMove(panel, date);
   growRowsSoon();
@@ -730,10 +768,11 @@ let growBodyAt = 0, growBodyTimer = 0;
 const growBodySoon = (date) => {
   clearTimeout(growBodyTimer);
   const wait = 110 - (performance.now() - growBodyAt);
-  if (wait > 0) { growBodyTimer = setTimeout(() => growBody(view.growDate || date), wait); return; }
+  if (wait > 0) { growBodyTimer = setTimeout(() => growHere(() => growBody(view.growDate || date)), wait); return; }
   growBody(date);
 };
 const growBody = (date) => {
+  if (!growOn() || !document.querySelector('.grow .growStrip')) return; /* left the page or closed the clock meanwhile */
   growBodyAt = performance.now();
   const person = growPerson(date);
   const sig = JSON.stringify([person]);
@@ -749,7 +788,7 @@ const growBody = (date) => {
 let growRowsTimer = 0;
 const growRowsSoon = () => {
   clearTimeout(growRowsTimer);
-  growRowsTimer = setTimeout(() => growRows(growDate()), 150);
+  growRowsTimer = setTimeout(() => growHere(() => { if (growOn()) growRows(growDate()); }), 150);
 };
 const growRows = (date) => {
   const levels = growLevels(date);
@@ -801,7 +840,7 @@ const placeGrow = () => {
     if (growTick) return;
     growTick = requestAnimationFrame(() => {
       growTick = 0;
-      growShow(growAt(scroll));
+      if (scroll.isConnected) growHere(() => growShow(growAt(scroll)));
     });
   }, { passive: true });
   // On a Mac (Marcus, 30 Nov: "quite hard to scroll"): a trackpad swipe is never quite level, so over the strip any
@@ -816,13 +855,13 @@ const placeGrow = () => {
   }, { passive: false });
   // The finger's own move ticks each new day (a scroll alone may not be allowed to tick on an iPhone).
   let touchDay = null;
-  scroll.addEventListener('touchmove', () => { const day = growAt(scroll); if (day !== touchDay) { if (touchDay) buzz(4); touchDay = day; } }, { passive: true });
+  scroll.addEventListener('touchmove', () => { const day = growHere(() => growAt(scroll)); if (day !== touchDay) { if (touchDay) buzz(4); touchDay = day; } }, { passive: true });
   scroll.addEventListener('touchend', () => { touchDay = null; }, { passive: true });
   // A mouse drags the strip like a finger (a phone and a trackpad scroll it themselves).
   scroll.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false };
   });
-  growBuildSoon(); /* every day, in the background, a few milliseconds at a time */
+  growHere(growBuildSoon); /* every day, in the background, a few milliseconds at a time */
 };
 // The clock opens and closes the strip in place: the rows, the strip and the figure change, and nothing else on the
 // page is drawn again (Marcus, 1 Dec: the clock couldn't be tapped for lag; redrawing all of Trends took most of it).
@@ -830,8 +869,8 @@ const growToggleInPlace = () => {
   lastPageHtml = ''; /* the page changes by hand here: the next redraw puts it on screen again */
   const muscles = document.querySelector('.muscles'), list = muscles?.querySelector('.muscleList');
   if (!muscles || !list || view.muscleMode !== 'strength' || !state.body?.kg) return false;
-  view.growOpen = !view.growOpen;
-  view.growEnter = view.growOpen;
+  view.growOpen = growOn() ? null : growKey();
+  view.growEnter = Boolean(view.growOpen);
   view.growDate = null;
   growPrevMuscles = null;
   view.body3dGlide = true;
@@ -845,6 +884,15 @@ const growToggleInPlace = () => {
   if (body3d) { body3dSig = JSON.stringify([person]); body3d.setPeople([person], { fade: 500 }); }
   placeGrow();
   return true;
+};
+// Recovery's two lines in the same place and size as Strength's, so switching never moves the page: how many muscles are
+// recovered and recovering, and the working sets of the last 7 days.
+const recoveryNowHtml = (load) => {
+  const steps = MUSCLES.map(([key]) => recoveryStep(load, key)).filter(Boolean);
+  const recovered = steps.filter((step) => step === 'recov1').length, recovering = steps.length - recovered;
+  const sets = Math.round(Object.values(load.sets || {}).reduce((sum, count) => sum + count, 0));
+  return `<div class="grow growToday"><div class="growStats"><p class="growNow"><span class="growDate">Today</span><span class="growLevel num">Recovered <b data-tier="tierNov">${recovered}</b> · Recovering <b data-tier="tierAdv">${recovering}</b></span></p>
+    <p class="growLifts num"><span class="growCount"></span><span class="growSbd">${sets} muscle sets in the last 7 days</span></p></div></div>`;
 };
 const renderMuscles = () => {
   const load = muscleLoad();
@@ -874,6 +922,7 @@ const renderMuscles = () => {
         return `<div class="muscleRow${last ? '' : ' muted'}${view.musclePick === key ? ' picked' : ''}"${RECOVERY_HEX[step] ? ` style="--rowc:${RECOVERY_HEX[step]}"` : ''} data-action="pick-muscle" data-muscle="${key}" role="button" tabindex="0" title="${left ? `About ${left} ${left === 1 ? 'day' : 'days'} until recovered` : last ? 'Recovered' : 'Not trained yet'} · ${Math.round(sets[key])} sets in the last 7 days"><i class="muscleSwatch ${step || 'tierNone'}"></i><span>${label}</span><span class="num">${trainedWhen(last)}</span></div>`;
       }).join('')}</div>
     </div>
+    ${recoveryNowHtml(load)}
     <div class="anatomyFoot"><div class="levelKeyBox"><p class="levelKey recovKey"><span>Just trained</span><i class="muscleSwatch recov4"></i><i class="muscleSwatch recov3"></i><i class="muscleSwatch recov2"></i><i class="muscleSwatch recov1"></i><span>Recovered</span></p></div></div>`;
 };
 

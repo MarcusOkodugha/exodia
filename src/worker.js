@@ -1447,7 +1447,10 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   if (!(kept && kept.seq === row?.seq)) { friendHistory.set(profile, { seq: row?.seq, rows: results }); if (friendHistory.size > 200) friendHistory.delete(friendHistory.keys().next().value); }
   const recent = [];
   const tops = new Map();
-  for (const { date, data } of results) {
+  // Every set that beat that lift's best so far (estimate, reps or weight), oldest first: enough to draw a friend's
+  // clock (how their anatomy grew), far less than their whole log (Marcus, 2 Dec: "why no clock on Enes").
+  const climbs = [], climbed = new Map();
+  for (const { date, data } of [...results].sort((one, two) => String(one.date).localeCompare(String(two.date)))) {
     let day;
     try {
       day = JSON.parse(data);
@@ -1464,6 +1467,11 @@ const friendView = async (env, profile, share, isAdmin, today) => {
         // The best set is the one with the highest estimated one-rep max (130 × 10 beats 140 × 1), as the app scores it.
         const known = tops.get(name), one = kg * (reps <= 1 ? 1 : reps <= 10 ? 36 / (37 - reps) : 1 + reps / 30);
         if (!known || one > known.one || (one === known.one && reps > known.set.reps)) tops.set(name, { date, set: shareSet(set), one });
+        const was = climbed.get(name);
+        if (!was || one > was.one || reps > was.reps || kg > was.kg) {
+          climbed.set(name, { one: Math.max(one, was?.one || 0), reps: Math.max(reps, was?.reps || 0), kg: Math.max(kg, was?.kg || 0) });
+          if (date <= dayPlus(today, 1)) climbs.push({ name, date, set: shareSet(set) });
+        }
       }
     }
   }
@@ -1471,6 +1479,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   out.sessions = share.recovery || share.workouts ? recent.sort((one, two) => two.date.localeCompare(one.date)) : [];
   // Strength levels need the heaviest set of each lift, nothing more.
   out.tops = share.strength ? [...tops].map(([name, top]) => ({ name, date: top.date, set: top.set })) : [];
+  if (share.strength) out.climbs = climbs.slice(-800);
   const body = meta.body && Number(meta.body.kg) > 0 ? meta.body : null;
   // Height always goes along (it isn't private, and it's what sizes your figure next to friends); bodyweight is exact
   // only when shared, otherwise rounded to 5 kg.

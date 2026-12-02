@@ -1,4 +1,10 @@
 {
+  "679": [
+    "A friend's anatomy shows their own level colours (a friend's figure could take your level-ups and hold a muscle at your colour)",
+    "A friend's page has the clock too: see how they grew, day by day, from every set that beat a best",
+    "Under the anatomy, both Strength views show the overall level and a symmetry score (100 = every muscle at the same level); Recovery shows recovered and recovering in the same place",
+    "The lifts line under the clock no longer wraps"
+  ],
   "678": [
     "Logging a set is faster: a change keeps every PR, best and Exodia result from before the changed day, so only that day and later are worked out again (313 to 197 ms on a 3-year log at phone speed)"
   ],
