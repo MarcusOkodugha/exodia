@@ -115,7 +115,7 @@ document.addEventListener('click', (event) => {
   if (view.squadFull && (event.target.matches('[data-stage]') || event.target.matches('.tgStage.full .tgHead, .tgStage.full .tgNames'))) { view.squadFull = false; viewBack(); render(); return; }
   // A tap beside the figures (not on them, not a control) puts the view back to normal size and level (Marcus, 29 Nov).
   if ((view.route === 'trends' || view.route === 'together') && !event.target.closest('.body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, button, a, input, textarea, select, label, [data-action]')) viewBack();
-  if (view.musclePick && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, .muscles')) pickMuscle(null);
+  if (view.musclePick && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, .muscles, .b3dWhy')) pickMuscle(null); /* a tap on the open info, while reading it, keeps it open */
   if (view.editDay && !event.target.closest(`#session-${view.editDay}`) && !event.target.closest('.dock')) {
     if (view.editContext?.date === view.editDay) view.editContext = null;
     view.editDay = null;

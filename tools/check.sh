@@ -14,10 +14,13 @@ node tools/muscle-check.cjs # every lift lands on the right muscles (a word like
 node tools/note-check.cjs # bodyweight in a note is read, and the lift beside it is left whole
 TOOLS=/tmp/exodia-tools
 if [ ! -d "$TOOLS/node_modules/playwright" ]; then
-  npm i --no-save --silent --prefix "$TOOLS" playwright@1.49.0
+  npm i --no-save --silent --prefix "$TOOLS" playwright@1.49.0 three@0.170.0
   (cd "$TOOLS" && npx playwright install chromium webkit >/dev/null)
 fi
 export NODE_PATH="$TOOLS/node_modules"
+[ -d "$TOOLS/node_modules/three" ] || npm i --no-save --silent --prefix "$TOOLS" three@0.170.0
+export THREE_DIR="${THREE_DIR:-$TOOLS/node_modules/three}"
 node tools/core-flows.cjs
+sh tools/with-server.sh node tools/hand-check.cjs # hand turning glides on every screen frame; a tapped muscle's info stays open through redraws
 sh tools/with-server.sh node tools/lag-check.cjs # a 3-year log at phone speed: taps stay under their time limits
 node tools/same-screens.cjs HEAD "${1:-/tmp/same-screens}"

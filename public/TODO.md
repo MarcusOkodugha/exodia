@@ -26,6 +26,12 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **Hand mode turning choppy on MacBook (2 Dec).** Smooth and fast, never lag. Fix in v688: the figure glides to the hand every screen frame (camera 30 fps vs screen 120 Hz); tools/hand-check.cjs guards it.
+- [ ] **Phone: tapped muscle info closes by itself (2 Dec).** Fix in v688: every redraw opened it again; tapping it keeps it.
+- [ ] **Total / Symmetry line crooked (2 Dec).** Two (i)s misaligned; clean it on phone and computer. Show 2-3 variants as pictures (his idea: Advanced 4.6 and Symmetry 85 as two cells under Calves, 99 kg · 194 cm under), build the best.
+- [ ] **Hand controls, Vision Pro style (2 Dec).** Scroll through muscles in order (traps, shoulders, rear delts...), open both hands to stop and catch one; switch Strength/Recovery by hand; Train together: choose who's in the centre; both fists: reset with an animation (all selected, zoom centred); smart zoom to the picked muscle (camera moves up for traps, feet shown while there's room). Future epic: look inside the brain (notes).
+- [ ] **Stop regressions (2 Dec).** Every new ask breaks something else: add a check per fixed bug (hand-check.cjs started v688).
+
 - [x] **Train together: copy a friend's sets (Marcus, 30 Nov), done v646.** On Train together, a friend's logged lift (Romi's Hammer Curl) copies to your day with one tap, lands glowing orange, quick to edit. On Home, for people training together who haven't logged: a pill each time someone logs (\"Marcus logged Hammer Curl · copy his sets\").
 - [ ] **See-through head (asked 4 times, 30 Nov):** a head that hides what's behind it in Train together; not reproduced in tests (stripes show through the head on Trends and full screen). Needs Marcus's screenshot of the case.
 -  Ask Marcus if the Train together drag still lags after v527, and in which browser (not tested in Safari).

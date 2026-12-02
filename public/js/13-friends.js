@@ -817,7 +817,8 @@ const handsDraw = (lists, pinched, sides = []) => {
   const g = view.getContext('2d'), W = view.width, H = view.height; g.clearRect(0, 0, W, H);
   lists.forEach((points, index) => {
     const at = (point) => [(1 - point.x) * W, point.y * H];
-    g.fillStyle = sides[index] === 'Right' ? themeColour('--levelElite') : themeColour('--clay');
+    hands.ink ||= { right: themeColour('--levelElite'), left: themeColour('--clay') }; /* read once: a style read on every camera frame costs the page a recalculation */
+    g.fillStyle = sides[index] === 'Right' ? hands.ink.right : hands.ink.left;
     g.globalAlpha = 0.9;
     const r = (pinched[index] ? 2.1 : 1.5) * W / (view.clientWidth || W); // the same dot size on screen at any width
     for (const point of points) { const [x, y] = at(point); g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }

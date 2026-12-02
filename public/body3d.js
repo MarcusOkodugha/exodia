@@ -753,6 +753,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
   document.addEventListener('exodiacalm', () => kick()); // calm (below): the spin eases to a stop; back: it eases in again
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
+  let aimA = null, aimZ = null, steerAt = 0, steerGap = 33; /* steer(): where the hands want the figure, and how often they say so (ms) */
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let plainFin = 0; // the finish of a muscle with no colour (dev colours)
@@ -912,6 +913,12 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     raf = 0; if (!live()) return;
     const ms = Math.min(50, now - (lastT || now)), dt = ms / 16.7; lastT = now;
     let moving = dirty;
+    // steerGlide: towards the hands' aim, a share of the way each frame so it arrives in about one camera frame.
+    const gliding = aimA !== null || aimZ !== null;
+    if (gliding) { const k = 1 - Math.exp(-ms / Math.max(6, Math.min(90, steerGap * 0.55)));
+      if (aimA !== null) { if (drag || face !== null) aimA = null; else { angle += (aimA - angle) * k; if (Math.abs(aimA - angle) < 1e-4) { angle = aimA; aimA = null; } } }
+      if (aimZ !== null) { handZoom += (aimZ - handZoom) * k; if (Math.abs(aimZ - handZoom) < 1e-4) { handZoom = aimZ; aimZ = null; } }
+      moving = true; }
     if (!drag) { const idle = idleSpeed(); if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
     else moving = true;
     let anim = false;
@@ -925,7 +932,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (inOver && open < 0 && !anim && ts.every((t) => !t)) { settle(); moving = false; }
     else if (moving || anim) {
       // Idle spin alone is drawn at about 30 frames a second; anything the finger does gets every frame.
-      const calm = !drag && !anim && !dirty && Math.abs(speed) < 0.008;
+      const calm = !drag && !anim && !dirty && !gliding && Math.abs(speed) < 0.008; /* gliding to the hands' aim gets every frame */
       if (!calm || now - lastDraw >= 30) { size(); render(); lastDraw = now; }
     }
     // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
@@ -1236,14 +1243,19 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Aura: everyone turns to show a muscle while it's painted (an upper back painted from the front was never seen).
     faceMuscle(key) { if (dead) return; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; kick(); },
     // Exodia mode: your hand turns everyone and your two hands zoom, straight away (no easing, no lag on our side).
-    angleNow() { return angle; },
-    steer(a, z) { if (dead) return; if (typeof a === 'number') { angle = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') handZoom = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
+    // The camera gives the tracker 30 frames a second and a MacBook's screen draws 120 (Marcus, 2 Dec: choppy): set
+    // straight away, the figure stood still for three frames and jumped on the fourth. Now each move is the aim, and
+    // every screen frame glides towards it within about one camera frame (steerGlide in tick), so the figure moves
+    // on every frame and still stops where your hand stops. angleNow and zoomNow give the aim, so moves add up exactly.
+    angleNow() { return aimA ?? angle; },
+    steer(a, z) { if (dead) return; const now = performance.now(), gap = now - steerAt; steerAt = now; if (gap < 400) steerGap += (Math.max(4, gap) - steerGap) * 0.3; /* a dim room drops the Mac camera to 15 frames a second: the glide stretches with it */
+      if (typeof a === 'number') { aimA = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') aimZ = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
     letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
-    zoomNow() { return handZoom; },
+    zoomNow() { return aimZ ?? handZoom; },
     // Tilt mode: seen from above (positive) or below, in radians; set straight away like the hands.
     tilt(x) { if (dead) return; tiltX = Math.max(-0.9, Math.min(0.9, x)); dirty = true; kick(); },
     tiltBack(ms = 600) { const from = tiltX; if (Math.abs(from) < 0.001) return; run(ms, (u) => { tiltX = from * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); },
-    zoomBack(ms = 600) { const from = handZoom; if (Math.abs(from - 1) < 0.001) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); dirty = true; }, () => { handZoom = 1; dirty = true; }); kick(); },
+    zoomBack(ms = 600) { aimZ = null; const from = handZoom; if (Math.abs(from - 1) < 0.001) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); dirty = true; }, () => { handZoom = 1; dirty = true; }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
     calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
     expand(index) { doExpand(index); },
@@ -1258,7 +1270,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     },
     // For tests and tuning only.
     debug: {
-      setAngle(a) { angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
+      setAngle(a) { aimA = null; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
       state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
       pick: (i, x, y) => { const g = pick(i, x, y); return g ? GROUPS[g - 1] : g; },
     },

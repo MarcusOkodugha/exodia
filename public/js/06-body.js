@@ -487,7 +487,9 @@ const placeBody3d = () => {
 // to its right (tap a row to pick that muscle, as on the page). Phone: the figure has the screen to itself.
 const syncB3dList = () => {
   document.querySelector('.b3dList')?.remove();
-  if (!desktopQuery.matches || !view.body3dOpen) return;
+  /* Phone (Marcus, 2 Dec: "I stare at it trying to read and then it closes"): the muscle's info under the list went
+     with every redraw (a sync, the clock) and nothing put it back. Every redraw now opens it again, at once, unmoved. */
+  if (!desktopQuery.matches || !view.body3dOpen) { syncB3dWhy(); return; }
   const list = document.querySelector('.body3dHost')?.closest('.muscles')?.querySelector('.muscleList');
   if (!list) return;
   const side = document.createElement('div');
