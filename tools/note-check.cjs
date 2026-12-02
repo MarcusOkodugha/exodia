@@ -11,6 +11,7 @@ const CASES = [
   ['bench 100x5 bw 98.5', 98.5, 'bench 100x5'], ['PR 240 kg and bw 93', 93, 'PR 240 kg'], ['bw 93', 93, ''], ['vikt 91', 91, ''],
   ['yesterday bw 99', 99, 'yesterday'], ['Yesterday, log 99 kg body weight', 99, 'Yesterday'], ['12 jun bw 88', 88, '12 jun'],
   ['93 kg bw', 93, ''], ['my bodyweight 97', 97, ''], ['deadlift 240 1, bodyweight 92.5 kg', 92.5, 'deadlift 240 1'],
+  ['incline dumbbell press 34 for 8 and my body weight is 94', 94, 'incline dumbbell press 34 for 8'], ['I weigh 95', 95, ''], ['squat 180 5, bodyweight was 96', 96, 'squat 180 5'],
   ['dips bw 12', null, ''], ['squat bw 40', null, ''], ['sit ups bw 50', null, ''], ['pull ups bw 10', null, ''], ['bench 100 5', null, ''],
 ];
 const problems = [];

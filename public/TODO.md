@@ -55,6 +55,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Shortcuts Marcus said Yes to (30 Nov, never built until now), done v680.** DB, IDB, DC, PBP, ABD, TB, CR, MP, SL (ABD/PBP, not AB/PB: "ab wheel" and "pb 140" start lines).
+- [x] **Bodyweight in a voice note (Yes 30 Nov), done v680.** Read from Whisper's words at once and from the AI's transcript; never logged as a lift.
+- [x] **Status page: Claude's own verdict per row (green/yellow/red) and a date and time (2 Dec).**
 - [x] **Friend's chest in the wrong colour (Marcus, 2 Dec: Enes Advanced 4.4 showed purple; a second friend too), done v679.** Friend detection read memoSaved as a Symbol, which the first remember() replaced, so your level-ups held a friend's muscle at your seen tier (since 15 Nov). Now a real asFriend flag set by asPerson.
 - [x] **Clock on a friend's page (2 Dec), done v679.** Server sends climbs (every set that beat a best); the clock's cache, open state, timers and background build are per person.
 - [x] **Overall level + symmetry score in both Strength views, no wasted space (2 Dec), done v679.** Recovery has the same two lines (recovered/recovering, sets in 7 days) so switching never moves the page; the lifts line never wraps.

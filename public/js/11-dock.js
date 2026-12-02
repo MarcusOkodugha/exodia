@@ -227,7 +227,8 @@ const slashOn = () => Boolean(slashCommand());
 // One or two letters for the most logged lifts (Marcus, 29 Nov). "B120" sends as Bench Press 120; "L " at the start of
 // a line completes in place to "Lat Pulldown " in clay, and one Backspace right after takes it back to "L".
 // L is Lat Pulldown (Marcus, 30 Nov: logged on 86 days by 9 people since August; Lateral Raise on 12), LR Lateral Raise.
-const SHORTCUTS = { B: 'Bench Press', S: 'Squat', D: 'Deadlift', DB: 'Incline Dumbbell Press', H: 'Hammer Curl', L: 'Lat Pulldown', LR: 'Lateral Raise', IB: 'Incline Bench Press', OHP: 'Overhead Press', C: 'Barbell Curl', P: 'Pull-Up', CU: 'Chin-Up', R: 'Barbell Row', LP: 'Lat Pulldown', LE: 'Leg Extension', LC: 'Leg Curl', LG: 'Leg Press', F: 'Cable Fly', T: 'Triceps Pushdown', HT: 'Hip Thrust', RDL: 'Romanian Deadlift' };
+// Not AB or PB: a line starting "ab wheel" or "pb 140" would turn into a lift name (2 Dec).
+const SHORTCUTS = { B: 'Bench Press', S: 'Squat', D: 'Deadlift', DB: 'Dumbbell Bench Press', IDB: 'Incline Dumbbell Press', DC: 'Dumbbell Curl', PBP: 'Pause Bench Press', ABD: 'Hip Abduction Machine', TB: 'T-Bar Row', CR: 'Calf Raise', MP: 'Machine Shoulder Press', SL: 'Seated Leg Curl', H: 'Hammer Curl', L: 'Lat Pulldown', LR: 'Lateral Raise', IB: 'Incline Bench Press', OHP: 'Overhead Press', C: 'Barbell Curl', P: 'Pull-Up', CU: 'Chin-Up', R: 'Barbell Row', LP: 'Lat Pulldown', LE: 'Leg Extension', LC: 'Leg Curl', LG: 'Leg Press', F: 'Cable Fly', T: 'Triceps Pushdown', HT: 'Hip Thrust', RDL: 'Romanian Deadlift' };
 const SHORTCUT_GLUED = new RegExp(`(^|[\\s;,])(${Object.keys(SHORTCUTS).sort((one, two) => two.length - one.length).join('|')})(\\d+(?:[.,]\\d+)?)(?=$|[\\s;,x])`, 'gim');
 // "B120" alone is a single (like a pasted weight with no reps); "B120 5" or "B120x5" keeps its reps.
 const expandShortcuts = (text) => /^\//.test(text) ? text : text.replace(SHORTCUT_GLUED, (whole, lead, short, number, offset, all) => {

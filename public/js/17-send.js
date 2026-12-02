@@ -306,8 +306,18 @@ const send = async () => {
           pending.text = [text, early].filter(Boolean).join(' ');
           const when = guessDate(early, null);
           if (when && !pending.known) Object.assign(pending, { date: when, known: true });
+          // Bodyweight said in it ("bw 93"): saved for that day at once, and the rest goes on as a note without it.
+          const earlyBody = !fixing ? bodyweightIn(pending.text) : null;
+          if (earlyBody) noteBodyweight(pending.date, earlyBody.kg);
+          if (earlyBody && !/\d/.test(earlyBody.rest)) {
+            addLog(early, [`Bodyweight ${earlyBody.kg} kg on ${dayLabel(pending.date)}`], { by: 'phone' });
+            if (view.retryVoice) dropVoice(view.retryVoice);
+            view.retryVoice = null;
+            done = view.pending.length === 1;
+            return;
+          }
           // Said like a typed note ("squat 120 for 5"): it lands now, as fast as typing, without waiting for the AI.
-          const plain = spokenAsTyped(pending.text);
+          const plain = spokenAsTyped(earlyBody ? earlyBody.rest : pending.text);
           const quick = !fixing && !DAY_WORDS.test(plain) && !EDIT_WORDS.test(plain) && !/rpe|@/i.test(plain) ? parseLocally(plain) || parseLocally(devLines(plain)) : null;
           if (quick) {
             const before = JSON.stringify(state.sessions);
@@ -328,6 +338,14 @@ const send = async () => {
     }
     const result = await parseWithAi(fixing ? `Correct an earlier note. Earlier note: "${fixing.said}". It was logged as: ${fixing.did}. Corrected note: ${text ? `"${text}"` : 'in the audio'}. Change what was logged so it matches the corrected note: use replace for changed sets, remove for things that should not be there, move for a wrong day, and exercises only for things that were not logged at all before.` : text, audio, voice ? live : '', early ? { heard: early } : null);
     heard = result.transcript || '';
+    // Bodyweight said in a voice note ("bw 93", "body weight 99 kilos"): saved for that day like a typed one, never
+    // logged as a lift (Marcus said Yes, 30 Nov; it had been typed notes only).
+    const voiceBody = voice && !fixing ? bodyweightIn(heard || early) : null;
+    const voiceBodyDay = voiceBody ? guessDate(heard || early, result.date || date) : '';
+    if (voiceBody) {
+      noteBodyweight(voiceBodyDay, voiceBody.kg);
+      result.exercises = (result.exercises || []).filter((one) => !/^(body ?weight|bw)$/i.test(String(one.name || '').trim()));
+    }
     const said = fixing ? `Fix: ${text}` : heard || text;
     // Feedback only when they say "feedback" or "feature"; everything else in this box is training.
     if (result.feedback && !/\b(feedback|feature)\b/i.test(`${text} ${result.transcript || ''}`)) delete result.feedback;
@@ -335,7 +353,8 @@ const send = async () => {
     // A request, not a workout (Romi, 26 Nov: "Bro, kan du ändra så att…"): no numbers, a full sentence asking for
     // something. It goes to Marcus as feedback by itself instead of "Nothing to log".
     const asksForSomething = !logsSomething && !voice && !fixing && !/\d/.test(said) && said.trim().split(/\s+/).length >= 5 && /\?|\b(kan du|kan ni|can you|could you|please|snälla|lägg till|add|make|gör|fixa?|want|vill|should|borde|bro|wish|önskar|feature|idea|idé)\b/i.test(said);
-    if (asksForSomething) await routeFeedback(said, said);
+    if (voiceBody && !logsSomething) { addLog(said, [`Bodyweight ${voiceBody.kg} kg on ${dayLabel(voiceBodyDay)}`], { by: 'phone' }); view.asked = null; }
+    else if (asksForSomething) await routeFeedback(said, said);
     else if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
     else if (view.confirm && (YES.test(said) || NO.test(said))) answerConfirm(YES.test(said));
     else if (result.remove?.length && voice) {
