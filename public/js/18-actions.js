@@ -1005,7 +1005,11 @@ document.addEventListener('click', (event) => {
       // not remembered: fine
     }
     const anchor = anchorOf(target);
+    /* the other side never makes the page shorter, even with a panel open on this side (2 Dec): the page keeps the taller */
+    const box = segment?.parentElement;
+    view.anatomyMin = Math.max(view.anatomyMin || 0, box ? box.getBoundingClientRect().height : 0);
     return setTimeout(() => {
+      lastPageHtml = '';
       render();
       keepAnchor(anchor);
     }, 230);

@@ -2861,3 +2861,4 @@ html.menuOpen #app { overflow: hidden; }
 .sumLine { gap: 3px; }
 .sumLine .sumSep { margin: 0; }
 .sumLine .infoBtn { margin-left: 3px; }
+.sumLine.tighter .sumDrop { display: none; }

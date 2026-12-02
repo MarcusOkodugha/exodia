@@ -526,6 +526,8 @@ const route = () => {
   const wasRoute = view.route;
   view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications'].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
+  /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
+  if (wasRoute !== view.route || friendPage) { view.musclePick = null; view.sumWhy = false; view.levelInfo = null; view.anatomyMin = 0; }
   if (view.route !== 'you') view.setupNote = false;
   if (view.toast?.undo && wasRoute && wasRoute !== view.route) view.toast = null;
   if (['friends', 'together', 'friend', 'notifications'].includes(view.route)) loadSocial();

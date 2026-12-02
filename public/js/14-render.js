@@ -272,6 +272,8 @@ const render = () => {
   placeWhen();
   placeBody3d();
   growHere(placeGrow);
+  /* Strength and Recovery keep the taller of the two once switched on this page (set in muscle-mode), through every redraw */
+  if (view.anatomyMin) { const box = document.querySelector('.anatomySwitch')?.parentElement; if (box) box.style.minHeight = `${Math.round(view.anatomyMin)}px`; }
   levelUpNotify();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
   if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
