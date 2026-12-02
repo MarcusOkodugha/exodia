@@ -1,4 +1,11 @@
 {
+  "687": [
+    "Friends logging on the same Wi-Fi no longer share one note limit",
+    "Walking lunges, farmers walks and sled pushes with metres no longer add a walk or row",
+    "A day edited on two devices keeps everything, cardio names included",
+    "Notes keep working when the AI is slow or the network drops mid-request",
+    "A busy name check is asked again instead of making a second account"
+  ],
   "686": [
     "Undo never removes sets another device added to that day",
     "A note sent later (offline or busy) saves a bodyweight said in it, and a voice note that fails keeps its recording for Try again"

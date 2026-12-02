@@ -352,9 +352,10 @@ const renameOld = () => {
   }
   for (const old of Object.keys(state.bests || {})) {
     const name = strengthLogName(old);
-    if (name !== old) {
-      state.bests[name] = Math.max(Number(state.bests[name]) || 0, Number(state.bests[old]) || 0);
-      delete state.bests[old];
+    /* the old name stays: the server keeps every best it has seen, so deleting it here re-sent the profile on every
+       sync, for ever (2 Dec) */
+    if (name !== old && (Number(state.bests[name]) || 0) < (Number(state.bests[old]) || 0)) {
+      state.bests[name] = Number(state.bests[old]) || 0;
       renamed = true;
     }
   }

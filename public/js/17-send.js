@@ -53,8 +53,10 @@ const welcomeBack = async (key, name) => {
 };
 // Who has a name: { key } for someone's log, { taken } for one that can't be handed out, { free } otherwise.
 // No connection counts as free, so starting never gets stuck.
-const nameOwner = (name) => timedFetch('/api/name', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }, 10000)
-  .then((response) => (response.ok ? response.json() : { free: true }))
+// Busy (many people joining on one Wi-Fi) is asked again, never read as a free name: that made a second, empty
+// profile with a returning person's name (2 Dec).
+const nameOwner = (name, tries = 0) => timedFetch('/api/name', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }, 10000)
+  .then((response) => (response.ok ? response.json() : response.status === 429 && tries < 3 ? new Promise((done) => setTimeout(done, 2500)).then(() => nameOwner(name, tries + 1)) : { free: true }))
   .catch(() => ({ free: true }));
 let sentContext = null;
 const send = async () => {

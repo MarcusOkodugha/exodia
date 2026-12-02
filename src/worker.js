@@ -143,7 +143,7 @@ const transcribe = async (env, audio, known = []) => {
 const SILENCE_WORDS = /^(?:(?:thank you(?: very much| so much| for watching)?|thanks(?: for watching)?|you|bye|tack(?: för att du tittade)?|undertexter[^.]*)[.!?,\s]*)+$/i;
 
 const askClaude = async (env, context, words) => {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2 });
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20000 });
   const response = await client.messages.create({
     model: env.CLAUDE_MODEL || 'claude-sonnet-5-5',
     max_tokens: 8000,
@@ -203,7 +203,7 @@ let refusals = [];
 const askAi = async (env, system, user, schema, strong = false) => {
   if (env.ANTHROPIC_API_KEY) {
     try {
-      const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2 });
+      const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20000 });
       const response = await client.messages.create({
         model: env.CLAUDE_MODEL || 'claude-sonnet-5-5',
         max_tokens: 32000,
@@ -233,11 +233,19 @@ const askAi = async (env, system, user, schema, strong = false) => {
       await new Promise((resolve) => setTimeout(resolve, strong ? 4000 : 1500));
       continue;
     }
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    /* a network error or a hung model tries the next one instead of failing the whole note (2 Dec) */
+    let response;
+    try {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      signal: AbortSignal.timeout(strong ? 25000 : 9000),
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0, maxOutputTokens: strong ? 65536 : 8192, responseMimeType: 'application/json', responseSchema: schema } })
     });
+    } catch {
+      busy = true;
+      continue;
+    }
     if (!response.ok) {
       const reason = strong || response.status === 404 ? await response.text().catch(() => '') : '';
       // A model that doesn't exist or has no free quota won't answer on the next round either.
@@ -246,7 +254,7 @@ const askAi = async (env, system, user, schema, strong = false) => {
       if (strong) refusals.push(`${model} ${response.status} ${reason.replace(/\s+/g, ' ').slice(0, 160)}`);
       continue;
     }
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
     try {
       const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '');
       if (parsed && typeof parsed === 'object' && strong) Object.defineProperty(parsed, 'model', { value: model });
@@ -567,7 +575,9 @@ const clean = (raw, today, said = '') => {
   // The AI sometimes drops a distance ("swimming 500 meters" came back empty), so the words themselves are read too:
   // an activity and a distance in the note is cardio with that distance, timed at an easy pace when no time was said.
   let cardioGuess = Boolean(cardioMeters && raw?.cardioGuess === true);
-  const far = !cardioMeters && ![raw?.remove, raw?.replace, raw?.move].some((list) => Array.isArray(list) && list.length) ? saidDistance(transcript || said) : null;
+  let far = !cardioMeters && ![raw?.remove, raw?.replace, raw?.move].some((list) => Array.isArray(list) && list.length) ? saidDistance(transcript || said) : null;
+  /* "walking lunges 3x20m", "farmers walk 2x40m", "sled push 4x20 m": the distance belongs to a lift, not cardio (2 Dec) */
+  if (far && exercises.length && (far.meters < 100 || exercises.some((exercise) => FAR_KINDS.find(([, name]) => name === far.name)?.[0].test(exercise.name)))) far = null;
   if (far) {
     const timed = /\d\s*(min|minut|h\b|hours?|hrs?|tim)/i.test(transcript || said);
     cardioMeters = far.meters;
@@ -694,7 +704,9 @@ const parse = async (request, env, ctx) => {
   if (!text && !audio) return json({ error: 'Say or type what you did.' }, 400);
   const deviceId = typeof body?.deviceId === 'string' ? body.deviceId.slice(0, 64) : 'unknown';
   const ip = request.headers.get('cf-connecting-ip') ?? 'local';
-  for (const key of [`device:${deviceId}`, `ip:${ip}`]) {
+  /* a known profile is limited on its own, never with everyone on the same gym Wi-Fi (2 Dec); unknown callers by IP */
+  const profileKey = PROFILE_KEY.test(request.headers.get('x-exodia-key') || '') ? request.headers.get('x-exodia-key') : '';
+  for (const key of profileKey ? [`device:${deviceId}`] : [`device:${deviceId}`, `ip:${ip}`]) {
     if (env.PARSE_LIMITER) {
       const { success } = await env.PARSE_LIMITER.limit({ key });
       if (!success) return limited(env, request, 'parse', 'Slow down a little. Try again in a minute.');
@@ -889,6 +901,8 @@ const mergeDay = (newestJson, otherJson) => {
     newest.cardio = Math.max(Number(newest.cardio) || 0, Number(other.cardio) || 0);
     if (!newest.label && other.label) newest.label = other.label;
     if (newest.accessories == null && other.accessories != null) newest.accessories = other.accessories;
+    /* everything else the newest copy lacks (cardio's name, parts and metres, notes) is kept too (2 Dec: a football name was lost) */
+    for (const [key, value] of Object.entries(other)) if ((newest[key] == null || newest[key] === '') && value != null && value !== '') newest[key] = value;
     return JSON.stringify(newest);
   } catch {
     return newestJson;
@@ -971,7 +985,7 @@ const sync = async (request, env) => {
     .map((change) => ({ date: change.date, updated: Math.round(change.updated), base: Number.isFinite(change.base) ? Math.round(change.base) : null, data: change.data && typeof change.data === 'object' ? JSON.stringify(change.data) : null }))
     .filter((change) => change.data === null || change.data.length <= MAX_RECORD);
   const meta = body?.meta && typeof body.meta === 'object' && Number.isFinite(body.meta.updated)
-    ? { json: JSON.stringify({ name: String(body.meta.name ?? '').slice(0, 40), bests: body.meta.bests && typeof body.meta.bests === 'object' ? body.meta.bests : {}, log: Array.isArray(body.meta.log) ? body.meta.log.slice(0, 80) : [], ...(Number(body.meta.body?.kg) >= 30 && Number(body.meta.body?.kg) <= 250 ? { body: { kg: Number(body.meta.body.kg), ...(['male', 'female'].includes(body.meta.body.sex) ? { sex: body.meta.body.sex } : {}), ...(Number(body.meta.body.cm) >= 120 && Number(body.meta.body.cm) <= 230 ? { cm: Math.round(Number(body.meta.body.cm)) } : {}), ...(Number(body.meta.body.age) >= 12 && Number(body.meta.body.age) <= 100 ? { age: Math.round(Number(body.meta.body.age)) } : {}), ...cleanBodyLog(body.meta.body.log) } } : {}), ...cleanVisits(body.meta.visits), ...cleanLevels(body.meta.levelsSeen) }), updated: Math.round(body.meta.updated) }
+    ? { json: JSON.stringify({ name: String(body.meta.name ?? '').slice(0, 40), bests: body.meta.bests && typeof body.meta.bests === 'object' ? body.meta.bests : {}, log: Array.isArray(body.meta.log) ? body.meta.log.slice(0, 80) : [], ...(body.meta.body && typeof body.meta.body === 'object' && ((Number(body.meta.body.kg) >= 30 && Number(body.meta.body.kg) <= 250) || ['male', 'female'].includes(body.meta.body.sex) || Number(body.meta.body.cm) >= 120) ? { body: { ...(Number(body.meta.body.kg) >= 30 && Number(body.meta.body.kg) <= 250 ? { kg: Number(body.meta.body.kg) } : {}), ...(['male', 'female'].includes(body.meta.body.sex) ? { sex: body.meta.body.sex } : {}), ...(Number(body.meta.body.cm) >= 120 && Number(body.meta.body.cm) <= 230 ? { cm: Math.round(Number(body.meta.body.cm)) } : {}), ...(Number(body.meta.body.age) >= 12 && Number(body.meta.body.age) <= 100 ? { age: Math.round(Number(body.meta.body.age)) } : {}), ...cleanBodyLog(body.meta.body.log) } } : {}), ...cleanVisits(body.meta.visits), ...cleanLevels(body.meta.levelsSeen) }), updated: Math.round(body.meta.updated) }
     : null;
   if (meta && meta.json.length > MAX_RECORD * 4) return json({ error: 'Too big' }, 400);
   const now = Date.now();
@@ -1160,7 +1174,7 @@ const stats = async (env) => {
       return results.map((row) => ({ at: row.created, who: names.get(row.profile.slice(0, 6)) || row.profile.slice(0, 6), asked: row.title, done: row.body, seen: row.seen || null }));
     })(),
     stuck: await Promise.all(stuck.results.map(async (row) => {
-      const sent = await env.DB.prepare('SELECT said FROM commands WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 1').bind(row.profile, row.at - 120000, row.at + 5000).first().catch(() => null);
+      const sent = await env.DB.prepare('SELECT said FROM commands WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 1').bind(String(row.profile).slice(0, 6), row.at - 120000, row.at + 5000).first().catch(() => null);
       return { at: row.at, who: names.get(row.profile.slice(0, 6)) || row.profile.slice(0, 6), detail: row.detail, said: String(sent?.said || '').slice(0, 300) };
     }))
   };
@@ -1436,6 +1450,7 @@ const shareSession = (date, data) => ({
 // A friend's whole history is read once and kept while this Worker instance lives, until their log changes
 // (profiles.seq): every friends refresh used to read every friend's every day (30 Nov: the free daily read limit ran out).
 const friendHistory = new Map();
+const friendBuilt = new Map();
 const friendView = async (env, profile, share, isAdmin, today) => {
   const row = await env.DB.prepare('SELECT meta, seq FROM profiles WHERE id = ?').bind(profile).first();
   let meta = {};
@@ -1449,38 +1464,48 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   const kept = friendHistory.get(profile);
   const results = kept && kept.seq === row?.seq ? kept.rows : (await env.DB.prepare('SELECT date, data FROM sessions WHERE profile = ? AND data IS NOT NULL').bind(profile).all()).results;
   if (!(kept && kept.seq === row?.seq)) { friendHistory.set(profile, { seq: row?.seq, rows: results }); if (friendHistory.size > 200) friendHistory.delete(friendHistory.keys().next().value); }
-  const recent = [];
-  const tops = new Map();
-  // Every set that beat that lift's best so far (estimate, reps or weight), oldest first: enough to draw a friend's
-  // clock (how their anatomy grew), far less than their whole log (Marcus, 2 Dec: "why no clock on Enes").
-  const climbs = [], climbed = new Map();
-  for (const { date, data } of [...results].sort((one, two) => String(one.date).localeCompare(String(two.date)))) {
-    let day;
-    try {
-      day = JSON.parse(data);
-    } catch {
-      continue;
-    }
-    if (date >= since && date <= dayPlus(today, 1)) recent.push(shareSession(date, day));
-    for (const exercise of day.exercises || []) {
-      for (const set of exercise.sets || []) {
-        const kg = Number(set.kg) || 0;
-        const reps = Number(set.reps) || 0;
-        if (set.warmup || !(reps > 0)) continue;
-        const name = String(exercise.name || '').slice(0, 60);
-        // The best set is the one with the highest estimated one-rep max (130 × 10 beats 140 × 1), as the app scores it.
-        const known = tops.get(name), one = kg * (reps <= 1 ? 1 : reps <= 10 ? 36 / (37 - reps) : 1 + reps / 30);
-        if (!known || one > known.one || (one === known.one && reps > known.set.reps)) tops.set(name, { date, set: shareSet(set), one });
-        const was = climbed.get(name);
-        if (!was || one > was.one || reps > was.reps || kg > was.kg) {
-          climbed.set(name, { one: Math.max(one, was?.one || 0), reps: Math.max(reps, was?.reps || 0), kg: Math.max(kg, was?.kg || 0) });
-          if (date <= dayPlus(today, 1)) climbs.push({ name, date, set: shareSet(set) });
+  // Worked out once per change of their log and per day, not on every friends refresh (2 Dec: ~8 ms of the 10 ms CPU
+  // a request may use, per friend with a long log).
+  const builtKey = `${profile}|${row?.seq}|${today}`;
+  let built = friendBuilt.get(builtKey);
+  if (!built) {
+    const recent = [];
+    const tops = new Map();
+    // Every set that beat that lift's best so far (estimate, reps or weight), oldest first: enough to draw a friend's
+    // clock (how their anatomy grew), far less than their whole log (Marcus, 2 Dec: "why no clock on Enes").
+    const climbs = [], climbed = new Map();
+    for (const { date, data } of [...results].sort((one, two) => String(one.date).localeCompare(String(two.date)))) {
+      let day;
+      try {
+        day = JSON.parse(data);
+      } catch {
+        continue;
+      }
+      if (date >= since && date <= dayPlus(today, 1)) recent.push(shareSession(date, day));
+      for (const exercise of day.exercises || []) {
+        for (const set of exercise.sets || []) {
+          const kg = Number(set.kg) || 0;
+          const reps = Number(set.reps) || 0;
+          if (set.warmup || !(reps > 0)) continue;
+          const name = String(exercise.name || '').slice(0, 60);
+          // The best set is the one with the highest estimated one-rep max (130 × 10 beats 140 × 1), as the app scores it.
+          const known = tops.get(name), one = kg * (reps <= 1 ? 1 : reps <= 10 ? 36 / (37 - reps) : 1 + reps / 30);
+          if (!known || one > known.one || (one === known.one && reps > known.set.reps)) tops.set(name, { date, set: shareSet(set), one });
+          const was = climbed.get(name);
+          if (!was || one > was.one || reps > was.reps || kg > was.kg) {
+            climbed.set(name, { one: Math.max(one, was?.one || 0), reps: Math.max(reps, was?.reps || 0), kg: Math.max(kg, was?.kg || 0) });
+            if (date <= dayPlus(today, 1)) climbs.push({ name, date, set: shareSet(set) });
+          }
         }
       }
     }
+    built = { recent, tops, climbs };
+    friendBuilt.set(builtKey, built);
+    if (friendBuilt.size > 200) friendBuilt.delete(friendBuilt.keys().next().value);
   }
+  const { recent, tops, climbs } = built;
   // Recovery and Exodia need the last 3 weeks; the day list shows them only when workouts are shared.
-  out.sessions = share.recovery || share.workouts ? recent.sort((one, two) => two.date.localeCompare(one.date)) : [];
+  out.sessions = share.recovery || share.workouts ? [...recent].sort((one, two) => two.date.localeCompare(one.date)) : [];
   // Strength levels need the heaviest set of each lift, nothing more.
   out.tops = share.strength ? [...tops].map(([name, top]) => ({ name, date: top.date, set: top.set })) : [];
   /* the newest climbs; each lift's best set (tops) goes along too, so an old best is never cut off */
@@ -1502,7 +1527,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
     // line from the server's own record of what they sent, so the error you tap always has something behind it.
     for (const row of stuckRows) {
       if (failed.some((entry) => Math.abs(entry.at - row.at) < 120000)) continue;
-      const sent = await env.DB.prepare('SELECT said, result FROM commands WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 1').bind(profile, row.at - 120000, row.at + 5000).first();
+      const sent = await env.DB.prepare('SELECT said, result FROM commands WHERE profile = ? AND at BETWEEN ? AND ? ORDER BY at DESC LIMIT 1').bind(String(profile).slice(0, 6), row.at - 120000, row.at + 5000).first();
       let by = '';
       try { by = String(JSON.parse(sent?.result || '{}').engine || ''); } catch { /* none */ }
       failed.push({ at: row.at, said: String(sent?.said || '').slice(0, 300), heard: '', did: String(row.detail || '').slice(0, 300), by });
