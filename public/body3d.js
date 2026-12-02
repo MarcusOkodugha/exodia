@@ -753,7 +753,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
   document.addEventListener('exodiacalm', () => kick()); // calm (below): the spin eases to a stop; back: it eases in again
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
-  let aimA = null, aimZ = null, steerAt = 0, steerGap = 33; /* steer(): where the hands want the figure, and how often they say so (ms) */
+  let aimA = null, aimZ = null, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let plainFin = 0; // the finish of a muscle with no colour (dev colours)
@@ -819,7 +819,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     return { x: (ox + s.x) * (1 - e), y: (oy + s.y) * (1 - e), w: s.w + (W - s.w) * e, h: s.h + (H - s.h) * e, ppu: s.ppu * Math.pow(ppu1 / s.ppu, e), cy: s.cy + (-height * 0.012 - s.cy) * e, e };
   };
   const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN);
-    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height); cam.far = d + height; cam.position.set(0, r.cy, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, r.cy + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   const show = (i) => {
     const r = place(i); if (!r || r.w < 1 || r.h < 1 || r.x > W || r.y > H || r.x + r.w < 0 || r.y + r.h < 0) return;
     const p = people[i], s = slots[i];
@@ -1255,7 +1255,19 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Tilt mode: seen from above (positive) or below, in radians; set straight away like the hands.
     tilt(x) { if (dead) return; tiltX = Math.max(-0.9, Math.min(0.9, x)); dirty = true; kick(); },
     tiltBack(ms = 600) { const from = tiltX; if (Math.abs(from) < 0.001) return; run(ms, (u) => { tiltX = from * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); },
-    zoomBack(ms = 600) { aimZ = null; const from = handZoom; if (Math.abs(from - 1) < 0.001) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); dirty = true; }, () => { handZoom = 1; dirty = true; }); kick(); },
+    zoomBack(ms = 600) { aimZ = null; const from = handZoom, fromPan = panY; if (Math.abs(from - 1) < 0.001 && Math.abs(fromPan) < 1e-4) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); panY = fromPan * (1 - sm(u)); dirty = true; }, () => { handZoom = 1; panY = 0; dirty = true; }); kick(); },
+    // A muscle picked by hand (Marcus, 2 Dec): zoom in a little and move the camera to it (up for the traps, down for
+    // the calves), the head never past the top and the feet kept while there's room; zoom in further and they go.
+    focus(key, zoom = 1.35, ms = 650) { if (dead) return; const g = GROUPS.indexOf(key) + 1, i = open >= 0 ? open : 0, r = place(i); if (!g || !r) return;
+      const ud = (people[i] && geoFor(people[i].shape, people[i].fem))?.muscleGeo?.userData || muscle.geometry.userData; aimZ = null;
+      const z = Math.max(handZoom, zoom), half = height / 2 * z * 1.03, view = r.h / 2 / r.ppu, mid = ((ud.lo[g] + ud.hi[g]) / 2 - center.y) * z;
+      const to = view >= half ? 0 : Math.max(-half + view, Math.min(half - view, mid)) - r.cy; /* the whole body fits: no move */
+      const fromZ = handZoom, fromPan = panY; run(ms, (u) => { const e = sm(u); handZoom = fromZ + (z - fromZ) * e; panY = fromPan + (to - fromPan) * e; dirty = true; }); face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; aimA = null; kick(); },
+    // Both fists (Marcus, 2 Dec): everything back as it started, in one glide: facing you, normal size, centred,
+    // level, every muscle shown; then the slow turn again.
+    reset(ms = 700) { if (dead) return; aimA = null; aimZ = null; const fromZ = handZoom, fromPan = panY, fromT = tiltX, fromA = angle, toA = Math.round((angle - 0.5) / (2 * Math.PI)) * 2 * Math.PI + 0.5;
+      face = null; hold = true; speed = 0; handle.setSelected(null);
+      run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
     calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
     expand(index) { doExpand(index); },

@@ -743,7 +743,76 @@ const handsStop = () => {
 const pinchOf = (points, was) => {
   const size = Math.hypot(points[0].x - points[9].x, points[0].y - points[9].y) || 0.1;
   const gap = Math.hypot(points[4].x - points[8].x, points[4].y - points[8].y) / size;
+  if (fingerReach(points, 8, 5) < 1.2) return false; /* the index folded into the palm is a fist, not a pinch (2 Dec: fists reset) */
   return was ? gap < 0.55 : gap < 0.35; // a little give, so a pinch doesn't flicker on and off
+};
+// How far a fingertip reaches from the wrist, against its knuckle: about 1.8 straight out, about 1 folded into the palm.
+const fingerReach = (points, tip, knuckle) => Math.hypot(points[tip].x - points[0].x, points[tip].y - points[0].y) / (Math.hypot(points[knuckle].x - points[0].x, points[knuckle].y - points[0].y) || 0.01);
+// The hand's pose (Marcus, 2 Dec: more hand controls, reliable): open, fist, point (index only), peace (index and
+// middle). Each needs clear margins (out past 1.5, folded under 1.2), so a pose in between is nothing.
+const handsPose = (points) => {
+  const reach = [[8, 5], [12, 9], [16, 13], [20, 17]].map(([tip, knuckle]) => fingerReach(points, tip, knuckle));
+  const out = reach.map((r) => r > 1.5), folded = reach.map((r) => r < 1.2);
+  if (out.filter(Boolean).length >= 3) return 'open';
+  if (folded.every(Boolean)) return 'fist';
+  if (out[0] && out[1] && folded[2] && folded[3]) return 'peace';
+  if (out[0] && folded[1] && folded[2] && folded[3]) return 'point';
+  return '';
+};
+// Made-up hands for tools/hand-check.cjs: each pose must read as itself and as nothing else.
+const handsFake = (fingers, pinch = false, shift = 0) => {
+  const points = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.8, z: 0 }));
+  [[1, 0.44], [5, 0.47], [9, 0.5], [13, 0.53], [17, 0.56]].forEach(([base, x], finger) => {
+    const knuckle = { x, y: finger ? 0.62 : 0.7 }, state = finger ? fingers[finger - 1] : 'side';
+    for (let joint = 0; joint < 4; joint++) {
+      const t = (joint + 1) / 4;
+      points[base + joint] = joint === 0 ? { ...knuckle, z: 0 } : state === 'out' ? { x, y: knuckle.y - 0.06 * joint, z: 0 } : state === 'half' ? { x: x - 0.01 * joint, y: knuckle.y - 0.035 * joint, z: 0 } : state === 'side' ? { x: x - 0.03 * joint, y: knuckle.y - 0.02 * joint, z: 0 } : { x, y: knuckle.y + 0.012 * joint * (t > 0.5 ? 1 : 0.4), z: 0 };
+    }
+  });
+  if (pinch) points[4] = { ...points[8] };
+  for (const point of points) point.x += shift;
+  return points;
+};
+const handsPoseSelfTest = () => {
+  const make = handsFake;
+  const cases = [['open', make(['out', 'out', 'out', 'out']), 'open', false], ['fist', make(['down', 'down', 'down', 'down']), 'fist', false], ['point', make(['out', 'down', 'down', 'down']), 'point', false], ['peace', make(['out', 'out', 'down', 'down']), 'peace', false], ['pinch', make(['half', 'out', 'out', 'out'], true), 'pinch', true], ['pinch, fingers folded', make(['half', 'down', 'down', 'down'], true), 'pinch', true]];
+  const read = (points) => (pinchOf(points, false) ? 'pinch' : handsPose(points)) || 'nothing';
+  const failed = cases.filter(([, points, pose]) => read(points) !== pose).map(([name, points]) => `${name} read as ${read(points)}`);
+  return { total: cases.length, passed: cases.length - failed.length, failed };
+};
+// The muscles one after another (Marcus, 2 Dec, like scrolling on a Vision Pro): point one finger and hold, and the
+// pick moves down the list, traps, shoulders, rear delts..., one every 0.85 s; move the pointing finger up or down to
+// step yourself. Open both hands and it stops on the one showing (if it changed a moment ago, the one you saw), then
+// zooms to it with its info. A peace sign switches Strength and Recovery; both fists put everything back.
+const HAND_STEP_MS = 850;
+const handsScrollShow = (index) => {
+  const key = MUSCLES[(index + MUSCLES.length) % MUSCLES.length][0];
+  view.musclePick = key;
+  body3d?.setSelected(key);
+  for (const box of document.querySelectorAll('.muscles')) box.classList.add('picking');
+  for (const item of document.querySelectorAll('[data-action="pick-muscle"]')) item.classList.toggle('picked', item.dataset.muscle === key);
+};
+const handsGestures = (poses, lists, time) => {
+  const g = (hands.g ||= { pose: '', since: 0, fired: false });
+  const two = poses.length === 2;
+  const pose = two && poses.every((one) => one === 'open') ? 'open2' : two && poses.every((one) => one === 'fist') ? 'fist2' : poses.filter((one) => one === 'point').length === 1 && !poses.includes('peace') ? 'point' : poses.length === 1 && poses[0] === 'peace' ? 'peace' : '';
+  if (pose !== g.pose) Object.assign(g, { pose, since: time, fired: false });
+  const held = time - g.since, scroll = hands.scroll;
+  if (pose === 'point') {
+    const tip = lists[poses.indexOf('point')][8];
+    if (!scroll && held > 300) { const at = Math.max(0, MUSCLES.findIndex(([key]) => key === view.musclePick)); hands.scroll = { index: view.musclePick ? at : 0, at: time, auto: true, y: tip.y }; handsScrollShow(hands.scroll.index); }
+    else if (scroll) { const dy = tip.y - scroll.y; if (Math.abs(dy) > 0.07) { scroll.index += dy > 0 ? 1 : -1; scroll.y = tip.y; scroll.at = time; scroll.auto = false; handsScrollShow(scroll.index); } }
+  }
+  /* on by itself until you catch it; stepping with the finger takes over and it waits for you */
+  if (hands.scroll?.auto && time - hands.scroll.at > HAND_STEP_MS) { hands.scroll.index++; hands.scroll.at = time; handsScrollShow(hands.scroll.index); }
+  if (hands.scroll && pose === 'open2' && held > 80) { /* caught */
+    const caught = hands.scroll; hands.scroll = null;
+    if (caught.auto && time - caught.at < 220) caught.index--; /* it moved on just as you opened your hands: the one you saw */
+    const key = MUSCLES[((caught.index % MUSCLES.length) + MUSCLES.length) % MUSCLES.length][0];
+    view.musclePick = null; pickMuscle(key); body3d?.focus(key);
+  }
+  if (pose === 'fist2' && held > 350 && !g.fired) { g.fired = true; hands.scroll = null; pickMuscle(null); body3d?.reset(); if (tilt?.base && tilt.raw) Object.assign(tilt.base, { g: tilt.raw.g, b: tilt.raw.b }); }
+  if (pose === 'peace' && held > 450 && !g.fired) { g.fired = true; hands.scroll = null; document.querySelector(`.anatomySwitch [data-mode="${view.muscleMode === 'recovery' ? 'strength' : 'recovery'}"]`)?.click(); }
 };
 // An open hand: at least three fingertips well out past their knuckles (a fist or a pinch isn't).
 const openHand = (points) => [[8, 5], [12, 9], [16, 13], [20, 17]].filter(([tip, knuckle]) => Math.hypot(points[tip].x - points[0].x, points[tip].y - points[0].y) > 1.5 * Math.hypot(points[knuckle].x - points[0].x, points[knuckle].y - points[0].y)).length >= 3;
@@ -771,10 +840,13 @@ const handsClap = (lists, time) => {
 // What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
 // while a hand pinches, and for the first seconds pictures of the moves.
 const PINCH = (x) => `<g transform="translate(${x} 0)"><path d="M10 34c-3-4-4-9-2-13l5-9c1-2 4-2 5 0l2 5 2-9c1-2 4-2 5 0l1 8 2-4c1-2 4-1 4 1l-1 12c0 5-3 9-8 10h-6c-3 0-6-1-9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3.2" fill="var(--clay)"/></g>`;
-const HAND_GUIDE_KEY = 'exodia.handGuideShown'; /* how many times it has shown by itself (up to 3) */
+const HAND_GUIDE_KEY = 'exodia.handGuide2'; /* new moves (2 Dec): shown again up to 3 times */ /* how many times it has shown by itself (up to 3) */
 // Three small pictures, each with its words (Marcus, 29 Nov): a pinched hand sliding sideways (turn), a pinched hand
 // moving up or down (zoom), an open hand (stop). Once ever, in the bottom corner, gone by itself after 9 s (× too).
 const HAND_FIST = (x) => `<g transform="translate(${x} 0)"><path d="M9 30c-2-3-2-7 0-10l3-5c1-2 3-2 4 0v-3c0-2 3-2 4 0v2c1-2 4-2 4 0v2c1-1 4-1 4 1v8c0 5-3 9-8 9h-5c-2 0-4-1-6-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15c2 0 5 1 6 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="17" r="2.6" fill="var(--clay)"/></g>`;
+// One finger up (scroll) and two (switch): the fist with its finger lines standing up from it.
+const HAND_POINT = (x) => `${HAND_FIST(x)}<path d="M${x + 17} 13V3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`;
+const HAND_PEACE = (x) => `${HAND_FIST(x)}<path d="M${x + 15} 13l-2-10M${x + 20} 13l2-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`;
 const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-5-6-6-9-1-2 1-4 3-3l3 3V7c0-2 3-2 3 0v9-12c0-2 3-2 3 0v12-10c0-2 3-2 3 0v11-8c0-2 3-2 3 0v13c0 6-4 10-9 10h-1c-2 0-4-1-5-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></g>`;
 // The guide shows by itself the first 3 times hand mode starts on this device (Marcus, 29 Nov), and again whenever
 // the small (i) beside the hand is tapped. 9 s, or ×.
@@ -782,8 +854,12 @@ const HAND_OPEN = (x) => `<g transform="translate(${x} 0)"><path d="M10 31c-3-3-
 const HAND_HOW = (swap = true) => `<p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M4 33h56M4 33l4-3M4 33l4 3M60 33l-4-3M60 33l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Turn</b> Pinch one hand, move sideways</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(18)}<path d="M58 4v28M58 4l-3 4M58 4l3 4M58 32l-3-4M58 32l3-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Zoom</b> Pinch one hand, move up or down</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(18)}</svg><span><b>Stop</b> Open your hand</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_POINT(18)}</svg><span><b>Scroll</b> Point one finger: the muscles go by</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(8)}<g transform="translate(64 0) scale(-1 1)">${HAND_OPEN(8)}</g></svg><span><b>Catch</b> Open both hands: it stops and zooms in</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_PEACE(18)}</svg><span><b>Switch</b> Peace sign: Strength or Recovery</span></p>
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_FIST(8)}<g transform="translate(64 0) scale(-1 1)">${HAND_FIST(8)}</g></svg><span><b>Reset</b> Close both hands</span></p>
     <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(8)}<g transform="translate(64 0) scale(-1 1)">${HAND_OPEN(8)}</g></svg><span><b>Vanish</b> Hold your palms together</span></p>${swap ? `
-    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(14)}<path d="M40 18h20M60 18l-4-3M60 18l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Swap</b> Flick an open hand sideways (Train together)</span></p>` : ''}`;
+    <p><svg viewBox="0 0 64 36" aria-hidden="true">${HAND_OPEN(14)}<path d="M40 18h20M60 18l-4-3M60 18l-4 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><b>Swap</b> Flick an open hand sideways: someone else in the middle (Train together)</span></p>` : ''}`;
 const handGuide = () => {
   document.querySelector('.handGuide')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">${HAND_HOW(view.route === 'together')}
@@ -791,7 +867,7 @@ const handGuide = () => {
   const guide = document.querySelector('.handGuide');
   const dots = document.querySelector('.handView.live')?.getBoundingClientRect();
   if (dots?.width) { guide.style.left = `${Math.max(8, Math.min(dots.left, innerWidth - guide.offsetWidth - 8))}px`; guide.style.bottom = `${innerHeight - dots.top + 8}px`; guide.style.zIndex = 90; } /* opens right above the hands */
-  setTimeout(() => { if (guide.isConnected) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 9000);
+  setTimeout(() => { if (guide.isConnected) { guide.classList.add('out'); setTimeout(() => guide.remove(), 600); } }, 15000);
 };
 // The hand dots and their (i) right beside them (Marcus, 29 Nov): made again whenever a redraw took them away.
 const handViewHtml = () => `<canvas class="handView${hands?.live ? ' live' : ''}" width="320" height="240" aria-hidden="true"></canvas><button class="iconBtn handInfo" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>`;
@@ -852,6 +928,7 @@ const handsApply = (result) => {
   hands.pinched = Object.fromEntries(now.map((hand) => [hand.side, hand.pinch]));
   handsDraw(lists, now.map((hand) => hand.pinch), sides);
   if (handsClap(lists, time)) { hands.key = ''; hands.last = []; hands.trail = {}; return; } /* gone as dust: nothing turns or zooms until they're back */
+  handsGestures(lists.map((points, index) => (now[index].pinch ? 'pinch' : handsPose(points))), lists, time); /* a pinch is a grab, never a pose */
   const grabs = now.filter((hand) => hand.pinch);
   const key = grabs.map((hand) => hand.side).sort().join('+');
   if (hands.key && !key) hands.grabEnd = time;
@@ -868,6 +945,7 @@ const handsApply = (result) => {
       if (Math.abs(dx) > 0.2 && time - (hands.flickAt || 0) > 1400 && time - (hands.grabEnd || 0) > 500) { hands.flickAt = time; hands.trail = {}; handsShuffle(dx > 0 ? 1 : -1); break; }
     }
   } else hands.trail = {};
+  if (grabs.length && hands.scroll) { const at = hands.scroll.index; hands.scroll = null; view.musclePick = null; pickMuscle(MUSCLES[((at % MUSCLES.length) + MUSCLES.length) % MUSCLES.length][0]); } /* a pinch takes over: the scroll stops where it is */
   if (key !== hands.key) { hands.key = key; hands.last = grabs; hands.axis = ''; hands.travel = { x: 0, y: 0 }; return; } // a new grab starts from here: nothing moves this frame
   if (grabs.length === 1) {
     // One hand (Marcus, 29 Nov): pinched and moved sideways turns, up or down zooms (up is closer). Each grab picks

@@ -12,7 +12,7 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true });
   const sessions = Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.now() - (i + 1) * 86400000 * 2).toISOString().slice(0, 10), exercises: [['Bench Press', 100], ['Squat', 140], ['Deadlift', 180], ['Overhead Press', 60], ['Barbell Row', 90]].map(([name, kg]) => ({ name, sets: [{ kg: String(kg), reps: '5' }] })) }));
-  await page.addInitScript((data) => { localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.handGuideShown', '3'); }, JSON.stringify({ version: 1, deviceId: 'hand-check', name: 'Hand test', started: true, sessions, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 } }));
+  await page.addInitScript((data) => { localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.handGuide2', '3'); }, JSON.stringify({ version: 1, deviceId: 'hand-check', name: 'Hand test', started: true, sessions, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 } }));
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true, cursor: 1, sessions: [], meta: null }) }));
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
   await page.goto(`${process.env.BASE}/#/trends`);
@@ -46,6 +46,31 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
   // 3. Gestures on made-up hand points (handsGesture in 13-friends): each pose means one thing only.
   const poses = await page.evaluate(() => typeof handsPose === 'function' ? handsPoseSelfTest() : null);
   if (poses) { console.log(`Poses: ${poses.passed}/${poses.total}`); if (poses.passed !== poses.total) fails.push(`hand poses: ${poses.failed.join(', ')}`); }
+  // 3b. The moves end to end, on made-up camera frames (2 Dec): point and hold scrolls the muscles in order, both hands
+  // open catch one and zoom to it, both fists put everything back, a peace sign switches Strength and Recovery.
+  const flow = await page.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const feed = async (hands2, ms) => { const end = performance.now() + ms; while (performance.now() < end) { handsApply({ landmarks: hands2, handedness: hands2.map((_, i) => [{ categoryName: i ? 'Right' : 'Left' }]) }); await sleep(33); } };
+    hands = { on: true, key: '', last: [], pinched: {}, activeAt: performance.now() };
+    view.musclePick = null; const seen = [];
+    const watch = setInterval(() => { if (view.musclePick && seen.at(-1) !== view.musclePick) seen.push(view.musclePick); }, 20);
+    await feed([handsFake(['out', 'down', 'down', 'down'])], 2300);
+    await feed([handsFake(['out', 'out', 'out', 'out'], false, -0.25), handsFake(['out', 'out', 'out', 'out'], false, 0.25)], 300);
+    const caught = view.musclePick, scrolling = Boolean(hands.scroll);
+    await feed([], 900); const zoomed = body3d.zoomNow();
+    await feed([handsFake(['down', 'down', 'down', 'down'], false, -0.25), handsFake(['down', 'down', 'down', 'down'], false, 0.25)], 600);
+    await feed([], 900); const reset = [view.musclePick, body3d.zoomNow()];
+    const mode = view.muscleMode; await feed([handsFake(['out', 'out', 'down', 'down'])], 700); await feed([], 400);
+    clearInterval(watch); handsStop();
+    return { seen, caught, scrolling, zoomed, reset, modes: [mode, view.muscleMode] };
+  });
+  console.log(`Moves: scrolled ${flow.seen.join(' > ')}, caught ${flow.caught} (zoom ${flow.zoomed.toFixed(2)}), fists ${flow.reset[0]} zoom ${flow.reset[1].toFixed(2)}, peace ${flow.modes.join(' > ')}`);
+  if (flow.seen.slice(0, 3).join() !== 'traps,shoulders,rearDelts') fails.push('pointing did not scroll traps, shoulders, rear delts');
+  if (flow.scrolling || !flow.caught || flow.zoomed < 1.2) fails.push('opening both hands did not catch and zoom');
+  if (flow.reset[0] !== null || Math.abs(flow.reset[1] - 1) > 0.01) fails.push('both fists did not reset');
+  if (flow.modes[0] === flow.modes[1]) fails.push('a peace sign did not switch Strength / Recovery');
+  await page.evaluate(() => { if (view.muscleMode !== 'strength') document.querySelector('.anatomySwitch [data-mode="strength"]')?.click(); });
+  await page.waitForTimeout(400);
   // 4. Phone (Marcus, 2 Dec): a tapped muscle's info stays open and in place through redraws (sync, clock) and a tap on it.
   await page.evaluate(() => { const slot = document.querySelector('.body3dSlot'); slot.style.width = ''; slot.style.height = ''; });
   await page.locator('.muscleRow[data-muscle="shoulders"]').first().click();
