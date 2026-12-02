@@ -2849,3 +2849,15 @@ html.menuOpen #app { overflow: hidden; }
 .sumRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-size: 14px; line-height: 19px; color: var(--text); }
 .sumRow b { font-weight: 600; white-space: nowrap; }
 .sumNote { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
+/* One line under the level key (2 Dec): every part the same size, one line on a phone. */
+.sumLine { margin: 0; font-size: 14px; line-height: 20px; white-space: nowrap; gap: 4px; }
+.growNow + .sumLine { margin-top: 2px; }
+.sumLine .sumBody { color: var(--text2); }
+.sumLine .sumSep { margin: 0 1px; }
+.growToday { margin-top: 4px; }
+.sumLine .sumShort { display: none; }
+.sumLine.tight .sumShort { display: inline; }
+.sumLine.tight .sumLong { display: none; }
+.sumLine { gap: 3px; }
+.sumLine .sumSep { margin: 0; }
+.sumLine .infoBtn { margin-left: 3px; }
