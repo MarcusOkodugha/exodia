@@ -2829,3 +2829,23 @@ html.menuOpen #app { overflow: hidden; }
 .growLifts .growSbd { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .growLifts .growCount:empty { display: none; }
 .growLifts:has(.growCount:empty) { justify-content: flex-start; }
+/* Total and Symmetry (2 Dec): the day and its numbers on top, "Total Advanced 4.6 · Symmetry 85 (i)" below; the (i)
+   opens what they mean in place, the way a muscle row opens. */
+.growSide { font-size: 13px; font-weight: 500; color: var(--text2); white-space: nowrap; }
+.sumLine { display: flex; align-items: center; gap: 5px; margin: 3px 0 0; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--text2); }
+.sumLine b { font-weight: 600; color: var(--text); }
+.sumLine b[data-tier="tierNov"] { color: var(--levelNovice); }
+.sumLine b[data-tier="tierInt"] { color: var(--levelIntermediate); }
+.sumLine b[data-tier="tierAdv"] { color: var(--clayText, var(--clay)); }
+.sumLine b[data-tier="tierElite"] { color: var(--levelEliteText); }
+.sumLine .sumSep { margin: 0 2px; }
+.sumLine .infoBtn { margin-left: 4px; position: relative; }
+.sumLine .infoBtn::after { content: ""; position: absolute; inset: -12px; }
+.sumWhy { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.26s ease; }
+.sumWhy.on { grid-template-rows: 1fr; }
+.sumWhyIn { min-height: 0; overflow: hidden; }
+.sumWhyIn > :first-child { margin-top: 10px; }
+.sumWhyIn > :last-child { margin-bottom: 4px; }
+.sumRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-size: 14px; line-height: 19px; color: var(--text); }
+.sumRow b { font-weight: 600; white-space: nowrap; }
+.sumNote { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }

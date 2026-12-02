@@ -675,6 +675,14 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'grow-open' && growHere(growToggleInPlace)) return;
+  /* Total and Symmetry's (i): opens in place under them, like a muscle row; nothing else redraws */
+  if (action === 'sum-why') {
+    view.sumWhy = !view.sumWhy;
+    for (const box of document.querySelectorAll('.sumWhy')) box.classList.toggle('on', view.sumWhy);
+    for (const button of document.querySelectorAll('[data-action="sum-why"]')) button.setAttribute('aria-expanded', String(view.sumWhy));
+    lastPageHtml = '';
+    return;
+  }
   if (action === 'copy-open') {
     const handle = target.closest('[data-handle]')?.dataset.handle || null;
     view.copyOpen = view.copyOpen && (!handle || view.copyOpen === handle) ? null : handle;

@@ -55,6 +55,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Total + Symmetry line with (i) that opens in place (SBD total, BW, DOTS, what symmetry means) (2 Dec), done v681.**
+- [x] **Clock showed untrained abs/calves as Beginner 1.0 (Enes, 2 Dec), done v681.** Untrained stays "–" on every day.
+- [ ] **Full bug hunt (2 Dec):** TypeScript checker + ESLint over public/js as one scope, audit of state swaps and timers, number checks for levels/symmetry/PRs/Exodia; fix all. Waiting for Marcus's go.
 - [x] **Shortcuts Marcus said Yes to (30 Nov, never built until now), done v680.** DB, IDB, DC, PBP, ABD, TB, CR, MP, SL (ABD/PBP, not AB/PB: "ab wheel" and "pb 140" start lines).
 - [x] **Bodyweight in a voice note (Yes 30 Nov), done v680.** Read from Whisper's words at once and from the AI's transcript; never logged as a lift.
 - [x] **Status page: Claude's own verdict per row (green/yellow/red) and a date and time (2 Dec).**

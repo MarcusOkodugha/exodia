@@ -539,7 +539,6 @@ const growDate = () => (growDays().includes(view.growDate) ? view.growDate : gro
 // How strong each muscle was on a day. Never all days at once on the main thread (Marcus, 1 Dec: on a 3-year log the
 // clock took 2.3 s and froze the phone for 4 s): the day on screen is worked out on its own straight away, and every day
 // is filled in the background in slices of a few milliseconds, so taps and swipes always get through.
-const growFloor = (levels) => Object.fromEntries(MUSCLES.map(([key]) => [key, Math.max(1, levels[key] || 0)]));
 const growAddTops = (tops, session) => {
   for (const exercise of session.exercises || []) for (const set of validSets(exercise)) {
     if (set.warmup) continue;
@@ -554,11 +553,12 @@ const growAddTops = (tops, session) => {
 };
 /* scored at the bodyweight you had that day (what you said in a note), today at the one in Settings */
 const growScore = (day, tops) => {
-  if (day === growDays()[0]) return growFloor({});
+  if (day === growDays()[0]) return {}; /* before your first session: nothing rated yet */
   const keep = state, weighed = bodyweightOn(day);
   try {
     state = { ...keep, ...(weighed > 0 ? { body: { ...keep.body, kg: weighed } } : {}), sessions: [{ date: day, exercises: [...tops].map(([name, top]) => ({ name, sets: [...new Set([top.est, top.reps, top.kg])] })) }] };
-    return growFloor(muscleLevelsFresh() || {});
+    /* a muscle not logged yet stays "–" on every day, as it does today (Marcus, 2 Dec: Enes's abs and calves turned Beginner 1.0 with the clock open) */
+    return { ...(muscleLevelsFresh() || {}) };
   } finally {
     state = keep;
   }
@@ -653,16 +653,27 @@ const growMonday = (iso) => addDays(iso, -((parseIso(iso).getDay() + 6) % 7));
 // as Beginner 1.0. Symmetry is how even the rated muscles are: 100 when every one sits at the same level, lower the further
 // they spread (the average distance from the mean, as a share of the mean). It needs three rated muscles.
 const symmetryOf = (levels) => {
-  const rated = Object.values(levels).filter((level) => level > 0 && level !== 1); /* exactly 1.0 is an untrained muscle's floor */
+  const rated = Object.values(levels).filter((level) => level > 0);
   if (rated.length < 3) return null;
   const mean = rated.reduce((sum, level) => sum + level, 0) / rated.length;
   const spread = rated.reduce((sum, level) => sum + Math.abs(level - mean), 0) / rated.length;
   return Math.max(0, Math.min(100, Math.round(100 * (1 - spread / mean))));
 };
+// DOTS (the score powerlifting meets use to compare totals across bodyweights), 2019 coefficients.
+const DOTS = { male: [-0.000001093, 0.0007391293, -0.1918759221, 24.0900756, -307.75076], female: [-0.0000010706, 0.0005158568, -0.1126655495, 13.6175032, -57.96288] };
+const dotsOf = (total, kg, sex) => {
+  const [a, b, c, d, e] = DOTS[sex === 'female' ? 'female' : 'male'], w = Math.min(Math.max(kg, 40), 210);
+  const below = a * w ** 4 + b * w ** 3 + c * w ** 2 + d * w + e;
+  return total > 0 && below > 0 ? Math.round((total * 500) / below) : 0;
+};
 const strengthNow = (levels, lifts, weighed, date, count) => {
-  const all = Object.values(levels);
+  const all = MUSCLES.map(([key]) => Math.max(1, levels[key] || 0)); /* a muscle not logged yet counts as Beginner 1.0 in the total */
   const average = all.reduce((sum, level) => sum + level, 0) / all.length;
-  return { date, tier: tierOf(average), number: levelNumber(average), sym: symmetryOf(levels), count, lifts: [...SBD.map((name, index) => `${name === 'Bench Press' ? 'Bench' : name} ${lifts[index] || '–'}`), ...(weighed ? [`BW ${weighed}`] : [])].join(' · ') };
+  const rated = Object.entries(levels).filter(([, level]) => level > 0);
+  const mean = rated.length ? rated.reduce((sum, [, level]) => sum + level, 0) / rated.length : 0;
+  const low = rated.filter(([, level]) => level < mean - 0.3).sort((one, two) => one[1] - two[1]).slice(0, 3).map(([key, level]) => `${MUSCLES.find(([one]) => one === key)?.[1]} ${levelNumber(level)}`);
+  const kg = weighed || Number(state.body?.kg) || 0, total = lifts.every((one) => one > 0) ? lifts.reduce((sum, one) => sum + one, 0) : 0;
+  return { date, count, tier: tierOf(average), number: levelNumber(average), sym: symmetryOf(levels), rated: rated.length, untrained: all.length - rated.length, low, lifts, total, kg, shownKg: weighed, times: total && kg ? (total / kg).toFixed(1) : '', dots: total && kg ? dotsOf(total, kg, state.body?.sex) : 0 };
 };
 const growNow = (date) => {
   const weighed = Object.keys(state.body?.log || {}).length ? bodyweightOn(date) : 0; /* once you've said one, each day shows the bodyweight it was scored at */
@@ -674,10 +685,28 @@ const growNow = (date) => {
 const todayNow = () => {
   const day = todayIso(), weighed = Object.keys(state.body?.log || {}).length ? bodyweightOn(day) : 0;
   const lifts = SBD.map((name) => Math.round(bestBefore(name, addDays(day, 1), true)));
-  return strengthNow(growFloor(muscleLevels() || {}), lifts, weighed, 'Today', asFriend || !growDays().length ? '' : `Day ${growDays().length}`);
+  return strengthNow({ ...(muscleLevels() || {}) }, lifts, weighed, 'Today', asFriend || !growDays().length ? '' : `Day ${growDays().length}`);
 };
-const growNowHtml = (now) => `<p class="growNow"><span class="growDate">${now.date}</span><span class="growLevel num"><span class="growSym"${now.sym === null ? ' hidden' : ''}>Symmetry <span class="growSymNum">${now.sym ?? ''}</span></span><b data-tier="${now.tier?.[2] || 'tierBeg'}">${now.tier?.[1] || 'Beginner'}</b> <span class="growNum">${now.number}</span></span></p>
-    <p class="growLifts num"><span class="growCount">${now.count}</span><span class="growSbd">${now.lifts}</span></p>`;
+// Two lines under the anatomy (Marcus, 2 Dec): the day with its count, the big three's total and bodyweight; then
+// "Total Advanced 4.6 · Symmetry 85" with an (i) that opens what they mean in place, like a muscle row does.
+const growNowHtml = (now) => {
+  const who = asFriend ? (state.name || 'their').split(' ')[0] : 'your';
+  const whose = asFriend ? `${who}'s` : 'your';
+  const side = [now.count, now.total ? `SBD ${now.total}` : '', now.shownKg ? `BW ${now.shownKg}` : ''].filter(Boolean).join(' · ');
+  const [squat, bench, dead] = now.lifts;
+  return `<p class="growNow"><span class="growDate">${now.date}</span><span class="growSide num">${side}</span></p>
+    <p class="sumLine num">Total <b data-tier="${now.tier?.[2] || 'tierBeg'}">${now.tier?.[1] || 'Beginner'} ${now.number}</b>${now.sym === null ? '' : `<span class="sumSep">·</span>Symmetry <b class="sumSym">${now.sym}</b>`}<button class="infoBtn" data-action="sum-why" aria-expanded="${Boolean(view.sumWhy)}" aria-label="What Total and Symmetry mean">i</button></p>
+    <div class="sumWhy${view.sumWhy ? ' on' : ''}"><div class="sumWhyIn">
+      <p class="sumRow"><span>Total</span><b class="num">${now.tier?.[1] || 'Beginner'} ${now.number}</b></p>
+      <p class="sumNote">The average level of all 15 muscles. One not logged yet counts as Beginner 1.0${now.untrained ? ` (${now.untrained} here)` : ''}.</p>
+      ${now.sym === null ? '' : `<p class="sumRow"><span>Symmetry</span><b class="num">${now.sym} of 100</b></p>
+      <p class="sumNote">How even ${whose} logged muscles are. 100 means every one at the same level; each muscle's distance from the average takes points off, as a share of that average. Muscles not logged yet (–) are left out, so they never lower it.${now.low.length ? ` Furthest below: ${now.low.join(', ')}.` : ''}</p>`}
+      <p class="sumRow"><span>Squat · Bench · Deadlift</span><b class="num">${squat || '–'} · ${bench || '–'} · ${dead || '–'}${now.total ? ` = ${now.total} kg` : ''}</b></p>
+      <p class="sumNote">The best estimated one-rep max of each, up to this day.</p>
+      ${now.kg ? `<p class="sumRow"><span>Bodyweight</span><b class="num">${Math.round(now.kg * 10) / 10} kg${now.times ? ` · ${now.times}× · DOTS ${now.dots}` : ''}</b></p>
+      ${now.times ? '<p class="sumNote">The total over bodyweight, and DOTS: the score powerlifting meets use to compare totals across bodyweights.</p>' : ''}` : ''}
+    </div></div>`;
+};
 // The clock in the figure's own buttons (Marcus, 30 Nov: "closer to the anatomy, and in it"): on Trends and Home it opens
 // the days under the figure, and in full screen it opens them along the bottom, over the big figure.
 const GROW_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg>';
@@ -747,17 +776,7 @@ const growShow = (date) => {
   const panel = document.querySelector('.grow');
   if (!panel) return;
   /* in place, text and colours only: rebuilding the rows on every frame of a scroll cost frames on a slow phone */
-  const now = growNow(date);
-  const stats = panel.querySelector('.growStats');
-  stats.querySelector('.growDate').textContent = now.date;
-  const word = stats.querySelector('.growLevel b');
-  word.dataset.tier = now.tier[2];
-  word.textContent = now.tier[1];
-  stats.querySelector('.growNum').textContent = now.number;
-  stats.querySelector('.growCount').textContent = now.count;
-  stats.querySelector('.growSym').hidden = now.sym === null;
-  stats.querySelector('.growSymNum').textContent = now.sym ?? '';
-  stats.querySelector('.growSbd').textContent = now.lifts;
+  panel.querySelector('.growStats').innerHTML = growNowHtml(growNow(date));
   growPickMove(panel, date);
   growRowsSoon();
   growBodySoon(date);
@@ -793,15 +812,15 @@ const growRowsSoon = () => {
 const growRows = (date) => {
   const levels = growLevels(date);
   document.querySelectorAll('.muscles.growing .muscleRow').forEach((row) => {
-    const level = levels[row.dataset.muscle];
+    const level = levels[row.dataset.muscle] || 0;
     const tier = tierOf(level);
+    const tierWord = row.querySelector('.tierWord');
+    /* not logged yet on that day: muted with a dash, as today shows it */
+    row.classList.toggle('muted', !tier);
+    if (!tier) { row.style.removeProperty('--rowc'); row.querySelector('.muscleSwatch').className = 'muscleSwatch tierNone'; tierWord.title = ''; tierWord.textContent = '–'; return; }
     row.style.setProperty('--rowc', TIER_COLOURS[tier[2]]);
     row.querySelector('.muscleSwatch').className = `muscleSwatch ${tier[2]}`;
-    const tierWord = row.querySelector('.tierWord');
-    if (!tierWord.querySelector('.tierNum')) {
-      row.classList.remove('muted');
-      tierWord.innerHTML = '<span class="tierLong"></span><span class="tierShort"></span> <span class="tierNum"></span>';
-    }
+    if (!tierWord.querySelector('.tierNum')) tierWord.innerHTML = '<span class="tierLong"></span><span class="tierShort"></span> <span class="tierNum"></span>';
     tierWord.title = tier[1];
     tierWord.querySelector('.tierLong').textContent = tier[1];
     tierWord.querySelector('.tierShort').textContent = tier[3];
@@ -891,8 +910,8 @@ const recoveryNowHtml = (load) => {
   const steps = MUSCLES.map(([key]) => recoveryStep(load, key)).filter(Boolean);
   const recovered = steps.filter((step) => step === 'recov1').length, recovering = steps.length - recovered;
   const sets = Math.round(Object.values(load.sets || {}).reduce((sum, count) => sum + count, 0));
-  return `<div class="grow growToday"><div class="growStats"><p class="growNow"><span class="growDate">Today</span><span class="growLevel num">Recovered <b data-tier="tierNov">${recovered}</b> · Recovering <b data-tier="tierAdv">${recovering}</b></span></p>
-    <p class="growLifts num"><span class="growCount"></span><span class="growSbd">${sets} muscle sets in the last 7 days</span></p></div></div>`;
+  return `<div class="grow growToday"><div class="growStats"><p class="growNow"><span class="growDate">Today</span><span class="growSide num">${sets} sets in 7 days</span></p>
+    <p class="sumLine num">Recovered <b data-tier="tierNov">${recovered}</b><span class="sumSep">·</span>Recovering <b data-tier="tierAdv">${recovering}</b></p></div></div>`;
 };
 const renderMuscles = () => {
   const load = muscleLoad();
