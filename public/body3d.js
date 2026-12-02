@@ -753,7 +753,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
   document.addEventListener('exodiacalm', () => kick()); // calm (below): the spin eases to a stop; back: it eases in again
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
-  let aimA = null, aimZ = null, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
+  let aimA = null, aimZ = null, vA = 0, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let plainFin = 0; // the finish of a muscle with no colour (dev colours)
@@ -916,7 +916,14 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // steerGlide: towards the hands' aim, a share of the way each frame so it arrives in about one camera frame.
     const gliding = aimA !== null || aimZ !== null;
     if (gliding) { const k = 1 - Math.exp(-ms / Math.max(6, Math.min(90, steerGap * 0.55)));
-      if (aimA !== null) { if (drag) aimA = null; else { face = null; angle += (aimA - angle) * k; if (Math.abs(aimA - angle) < 1e-4) { angle = aimA; aimA = null; } } }
+      /* The turn follows the hand like a spring with no bounce (critically damped), not a glide that stops on arrival
+         (Marcus, 2 Dec: "turns 15 degrees and stops, 15 and stops"): the old glide reached each camera point early and
+         stood still until the next, so a quick turn pulsed whenever the camera ran slower than the glide (dim room, busy
+         Mac). The spring keeps its speed between camera frames, so the figure turns on every screen frame at the
+         hand's own speed, and still comes to rest exactly where the hand stops. Exact solution: stable at any frame gap. */
+      if (aimA !== null) { if (drag) { aimA = null; vA = 0; } else { face = null; const w = 2 / Math.max(16, Math.min(160, steerGap)), x0 = angle - aimA, e = Math.exp(-w * ms), c = vA + w * x0;
+        angle = aimA + (x0 + c * ms) * e; vA = (vA - w * c * ms) * e;
+        if (Math.abs(aimA - angle) < 1e-4 && Math.abs(vA) < 1e-6) { angle = aimA; aimA = null; vA = 0; } } }
       if (aimZ !== null) { handZoom += (aimZ - handZoom) * k; if (Math.abs(aimZ - handZoom) < 1e-4) { handZoom = aimZ; aimZ = null; } }
       moving = true; }
     if (!drag) { const idle = idleSpeed(); if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
@@ -1253,8 +1260,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     steer(a, z) { if (dead) return; const now = performance.now(), gap = now - steerAt; steerAt = now; if (gap < 400) steerGap += (Math.max(4, gap) - steerGap) * 0.3; /* a dim room drops the Mac camera to 15 frames a second: the glide stretches with it */
       if (typeof a === 'number') { aimA = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') aimZ = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
     // Vision Pro style (2 Dec): let go of a pinch mid-turn and everyone keeps spinning that way, slowing down; pinch again to catch them.
-    throwSpin(v) { if (dead) return; aimA = null; face = null; hold = false; rest = false; speed = Math.max(-0.3, Math.min(0.3, v)); kick(); },
-    catchSpin() { if (dead) return; speed = 0; hold = true; face = null; dirty = true; kick(); },
+    throwSpin(v) { if (dead) return; aimA = null; vA = 0; face = null; hold = false; rest = false; speed = Math.max(-0.3, Math.min(0.3, v)); kick(); },
+    catchSpin() { if (dead) return; if (aimA !== null) aimA = angle; vA = 0; speed = 0; hold = true; face = null; dirty = true; kick(); },
     letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
     zoomNow() { return aimZ ?? handZoom; },
     // Tilt mode: seen from above (positive) or below, in radians; set straight away like the hands.
@@ -1267,10 +1274,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       const ud = (people[i] && geoFor(people[i].shape, people[i].fem))?.muscleGeo?.userData || muscle.geometry.userData; aimZ = null;
       const z = Math.max(handZoom, zoom), half = height / 2 * z * 1.03, view = r.h / 2 / r.ppu, mid = ((ud.lo[g] + ud.hi[g]) / 2 - center.y) * z;
       const to = view >= half ? 0 : Math.max(-half + view, Math.min(half - view, mid)) - r.cy; /* the whole body fits: no move */
-      const fromZ = handZoom, fromPan = panY; run(ms, (u) => { const e = sm(u); handZoom = fromZ + (z - fromZ) * e; panY = fromPan + (to - fromPan) * e; dirty = true; }); face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; aimA = null; kick(); },
+      const fromZ = handZoom, fromPan = panY; run(ms, (u) => { const e = sm(u); handZoom = fromZ + (z - fromZ) * e; panY = fromPan + (to - fromPan) * e; dirty = true; }); face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; aimA = null; vA = 0; kick(); },
     // Both fists (Marcus, 2 Dec): everything back as it started, in one glide: facing you, normal size, centred,
     // level, every muscle shown; then the slow turn again.
-    reset(ms = 700) { if (dead) return; aimA = null; aimZ = null; const fromZ = handZoom, fromPan = panY, fromT = tiltX, fromA = angle, toA = Math.round((angle - 0.5) / (2 * Math.PI)) * 2 * Math.PI + 0.5;
+    reset(ms = 700) { if (dead) return; aimA = null; vA = 0; aimZ = null; const fromZ = handZoom, fromPan = panY, fromT = tiltX, fromA = angle, toA = Math.round((angle - 0.5) / (2 * Math.PI)) * 2 * Math.PI + 0.5;
       face = null; hold = true; speed = 0; handle.setSelected(null);
       run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
@@ -1287,7 +1294,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     },
     // For tests and tuning only.
     debug: {
-      setAngle(a) { aimA = null; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
+      setAngle(a) { aimA = null; vA = 0; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
       state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
       pick: (i, x, y) => { const g = pick(i, x, y); return g ? GROUPS[g - 1] : g; },
     },

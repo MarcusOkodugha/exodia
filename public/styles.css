@@ -2890,3 +2890,12 @@ body:has(.desk) .handGuide { left: 0; }
 /* the (i) sits just left of the hand button, in a fixed place: it never pushes a button and never moves (Marcus, 2 Dec) */
 .b3dHandPair { position: relative; display: flex; }
 .b3dHandPair [data-action="hand-guide"] { position: absolute; right: 100%; top: 0; }
+/* Hand guide pictures (Marcus, 2 Dec): the pinch is the pinching-hand emoji made white, the size of the drawn hands; arrows sit over it. */
+.handGuide .handArt { position: relative; flex: none; width: 52px; height: 33px; }
+.handGuide .handArt svg { position: absolute; inset: 0; width: 52px; height: 33px; }
+.handEmoji { position: absolute; top: -1px; font-size: 27px; line-height: 29px; font-style: normal; filter: grayscale(1) brightness(1.2) contrast(1.15) drop-shadow(0 0 0.7px rgb(20 20 19 / 0.8)); }
+.handEmoji.mid { left: 12px; }
+.handEmoji.left { left: 2px; top: 3px; }
+.handEmoji.pairL, .handEmoji.pairR { font-size: 23px; top: 1px; }
+.handEmoji.pairL { left: -2px; transform: scaleX(-1); }
+.handEmoji.pairR { left: 28px; }

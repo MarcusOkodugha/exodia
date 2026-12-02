@@ -759,7 +759,7 @@ const handsStop = () => {
 const pinchOf = (points, was) => {
   const size = Math.hypot(points[0].x - points[9].x, points[0].y - points[9].y) || 0.1;
   const gap = Math.hypot(points[4].x - points[8].x, points[4].y - points[8].y) / size;
-  if (fingerReach(points, 8, 5) < 1.2) return false; /* the index folded into the palm is a fist, not a pinch (2 Dec: fists reset) */
+  if (!was && fingerReach(points, 8, 5) < 0.95) return false; /* a fist (index tucked right into the palm) never starts a pinch; a pinch already held is never dropped by this (a real pinch curls the index to about 1.1-1.4) */
   return was ? gap < 0.55 : gap < 0.35; // a little give, so a pinch doesn't flicker on and off
 };
 // How far a fingertip reaches from the wrist, against its knuckle: about 1.8 straight out, about 1 folded into the palm.
@@ -809,7 +809,7 @@ const handsGestures = (poses, lists, time) => {
   const g = (hands.g ||= { pose: '', since: 0, fired: false });
   const pose = poses.length === 1 && poses[0] === 'peace' ? 'peace' : '';
   if (pose !== g.pose) Object.assign(g, { pose, since: time, fired: false });
-  if (pose === 'peace' && time - g.since > 450 && !g.fired) { g.fired = true; document.querySelector(`.anatomySwitch [data-mode="${view.muscleMode === 'recovery' ? 'strength' : 'recovery'}"]`)?.click(); }
+  if (pose === 'peace' && time - g.since > 450 && !g.fired) { g.fired = true; [...document.querySelectorAll('.anatomySwitch [aria-pressed="false"]')].find((one) => one.offsetParent)?.click(); /* the other side, on Trends (data-mode) and Train together (data-show) alike */ }
 };
 // An open hand: at least three fingertips well out past their knuckles (a fist or a pinch isn't).
 const openHand = (points) => [[8, 5], [12, 9], [16, 13], [20, 17]].filter(([tip, knuckle]) => Math.hypot(points[tip].x - points[0].x, points[tip].y - points[0].y) > 1.5 * Math.hypot(points[knuckle].x - points[0].x, points[knuckle].y - points[0].y)).length >= 3;
@@ -839,21 +839,23 @@ const handsClap = (lists, time) => {
 // The moves as pictures (Marcus, 2 Dec: "they look bad, you don't see a pinch"): a hand facing you with thumb and index
 // meeting in a ring, the touch in clay, as Apple shows its pinch; open hands; the peace sign. Same line weight, a soft fill.
 const HAND_LINE = 'fill="var(--handFill)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
-const HAND_PINCH = (x, flip = false) => `<g transform="translate(${flip ? x + 26 : x} 1)${flip ? ' scale(-1 1)' : ''}"><path ${HAND_LINE} d="M9 37c-2.5-2-4-5-4.8-8.5L3.6 23c-.2-2.6 1.4-4.5 4-4.5H11V4.5a2 2 0 0 1 4 0V18V6a2 2 0 0 1 4 0v12.5V10a2 2 0 0 1 4 0v15c0 7-4 12-10 12z"/><path ${HAND_LINE} fill-rule="evenodd" d="M5.2 8.2a6.6 6.6 0 1 1 0 13.2a6.6 6.6 0 1 1 0-13.2zM5.2 12.4a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8z"/><circle cx="0.6" cy="12" r="2.2" fill="var(--clay)"/></g>`;
 const HAND_OPEN = (x, flip = false) => `<g transform="translate(${flip ? x + 30 : x} 1)${flip ? ' scale(-1 1)' : ''}"><path ${HAND_LINE} d="M9 37c-2.5-2-4.5-5-6-8.5L.8 23.6c-.6-1.5.2-3 1.6-3.2 1-.1 1.9.4 2.4 1.3L7 25.5V8.5a2 2 0 0 1 4 0V18V4.5a2 2 0 0 1 4 0V18V6a2 2 0 0 1 4 0v12.5V10a2 2 0 0 1 4 0v15c0 7-4 12-10 12z"/></g>`;
 const HAND_PEACE = (x) => `<g transform="translate(${x} 1)"><path ${HAND_LINE} d="M8 37c-2.5-2-4-5-4.5-8.5l-.3-5c0-1.6 1.4-2.6 2.8-2.2l3 1-3.4-15.8a2 2 0 0 1 3.9-.9l3.5 14.4 2-16.7a2 2 0 0 1 4 .5L17 20.5c1.4-.9 3.6-.9 4.8.4.9 1 1.2 2.4 1.2 3.8V27c0 6-4 10-9.5 10z"/><path d="M8.5 25.5c1.6-.6 3.6-.6 5 .4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/></g>`;
 const HAND_ARROW = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>`;
 const HAND_GUIDE_KEY = 'exodia.handGuide3'; /* the Apple Vision Pro moves (2 Dec): shown again, up to 3 times */
 // The moves, the Apple Vision Pro way (2 Dec): pinch and drag for everything, let go to throw, pinch to catch.
+/* The pinch is the pinching-hand emoji made white (Marcus, 2 Dec: "use the pinching emoji, make it white, same size"):
+   everyone knows it, at any size. Arrows are drawn over it; the other moves keep their line drawings. */
+const HAND_EMOJI = (spot) => `<span class="handEmoji ${spot}" aria-hidden="true">\u{1F90F}</span>`;
 const HAND_HOW = (swap = true) => [
-  [`${HAND_PINCH(17)}${HAND_ARROW('M6 38h52M6 38l3.5-3M6 38l3.5 3M58 38l-3.5-3M58 38l-3.5 3')}`, 'Turn', 'Pinch and move sideways. Let go to spin, pinch to stop.'],
-  [`${HAND_PINCH(12)}${HAND_ARROW('M52 4v32M52 4l-3 3.5M52 4l3 3.5M52 36l-3-3.5M52 36l3-3.5')}`, 'Scroll', 'Pinch and move up or down through the muscles. Let go to glide, pinch to catch one.'],
-  [`${HAND_PINCH(4)}${HAND_PINCH(34, true)}${HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5')}`, 'Zoom', 'Pinch with both hands and pull apart.'],
-  [`${HAND_PINCH(12)}<text x="47" y="24" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>`, 'Reset', 'Pinch twice, quickly.'],
-  [HAND_PEACE(20), 'Switch', 'Peace sign: Strength or Recovery.'],
-  ...(swap ? [[`${HAND_OPEN(8)}${HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3')}`, 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
-  [`${HAND_OPEN(4)}${HAND_OPEN(30, true)}`, 'Vanish', 'Hold your palms together.'],
-].map(([art, name, how]) => `<p><svg viewBox="0 0 64 40" aria-hidden="true">${art}</svg><span><b>${name}</b> ${how}</span></p>`).join('');
+  [HAND_EMOJI('mid'), HAND_ARROW('M6 38h52M6 38l3.5-3M6 38l3.5 3M58 38l-3.5-3M58 38l-3.5 3'), 'Turn', 'Pinch and move sideways. Let go to spin, pinch to stop.'],
+  [HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 4l-3 3.5M52 4l3 3.5M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', 'Pinch and move up or down through the muscles. Let go to glide, pinch to catch one.'],
+  [`${HAND_EMOJI('pairL')}${HAND_EMOJI('pairR')}`, HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
+  [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', 'Reset', 'Pinch twice, quickly.'],
+  ['', HAND_PEACE(20), 'Switch', 'Peace sign: Strength or Recovery.'],
+  ...(swap ? [['', `${HAND_OPEN(8)}${HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3')}`, 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
+  ['', `${HAND_OPEN(4)}${HAND_OPEN(30, true)}`, 'Vanish', 'Hold your palms together.'],
+].map(([emoji, art, name, how]) => `<p><i class="handArt">${emoji}<svg viewBox="0 0 64 40" aria-hidden="true">${art}</svg></i><span><b>${name}</b> ${how}</span></p>`).join('');
 // The guide (Marcus, 2 Dec): Apple glass, always opening to the left of the hand button, bottoms level (above it on
 // a phone, where the left has no room); it stays until × or the (i), and follows the button if the page scrolls.
 const handGuidePlace = () => {
@@ -967,7 +969,7 @@ const handsApply = (result) => {
   if (time - (hands.activeAt || time) > HANDS_IDLE_MS) { handsStop(); render(); return; }
   const now = lists.map((points, index) => { const side = sides[index] || String(index), was = hands.pinched?.[side];
     const f = (hands.filters[side] ||= { x: oneEuro(), y: oneEuro() });
-    const rawX = 1 - (points[4].x + points[8].x) / 2, rawY = (points[4].y + points[8].y) / 2;
+    const palm = [0, 5, 9, 13, 17], rawX = 1 - palm.reduce((sum, i) => sum + points[i].x, 0) / 5, rawY = palm.reduce((sum, i) => sum + points[i].y, 0) / 5; /* the palm, not the fingertips: opening the fingers to let go no longer moves the figure or the scroll a step back */
     return { side, pinch: pinchOf(points, was), x: f.x(rawX, time), y: f.y(rawY, time), rawX, rawY }; });
   hands.pinched = Object.fromEntries(now.map((hand) => [hand.side, hand.pinch]));
   handsDraw(lists, now.map((hand) => hand.pinch), sides);
@@ -979,7 +981,7 @@ const handsApply = (result) => {
   // A flick (Marcus, 29 Nov): an open hand swept fast sideways, at least a fifth of the camera's view within a fifth of
   // a second, moves everyone one place round in Train together. Open hands never turn or zoom, a slow open hand does
   // nothing, and it waits after a pinch is let go and after each flick, so it can't fire by accident.
-  if (!grabs.length && now.length === 1 && view.route === 'together' && (view.squadHandles?.length || 0) > 1 && !aura) {
+  if (!grabs.length && now.length && view.route === 'together' && (view.squadHandles?.length || 0) > 1 && !aura) {
     hands.trail ||= {};
     for (const hand of now) {
       const trail = (hands.trail[hand.side] ||= []);
@@ -989,6 +991,10 @@ const handsApply = (result) => {
       if (Math.abs(dx) > 0.15 && /* 2 Dec: "switching person doesn't work": a sixth of the view in a quarter second, was a fifth in a fifth */ time - (hands.flickAt || 0) > 1400 && time - (hands.grabEnd || 0) > 500) { hands.flickAt = time; hands.trail = {}; handsShuffle(dx > 0 ? 1 : -1); break; }
     }
   } else hands.trail = {};
+  /* A pinch the tracker loses for a frame or two (a fast move blurs the fingers) is still the same pinch: without
+     this every dropout let go, caught and waited for a new start, so a quick turn went 15 degrees, stopped, 15 more. */
+  if (key === hands.key && key) hands.drops = 0;
+  else if (hands.key && key.length < hands.key.length && (hands.drops = (hands.drops || 0) + 1) <= 2) return; /* up to two camera frames */
   if (key !== hands.key) {
     if (hands.key.split('+').length === 1 && hands.key && !key) handsRelease(time); /* one hand let go: throw, glide, tap */
     if (key && !hands.key) { /* a new pinch catches whatever still moves */

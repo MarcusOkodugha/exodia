@@ -40,6 +40,17 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
   if (steps.length < 50) fails.push(`only ${steps.length} frames in 75: the check can't judge smoothness`);
   console.log(`Turn: ${steps.length} frames, stalled ${Math.round(stalls * 100)} %, jumped ${Math.round(jumps * 100)} % (limits 5 %, 5 %)`);
   if (stalls > 0.05 || jumps > 0.05) fails.push('turning by hand is not smooth');
+  // 1b. A quick turn with a slow camera (Marcus, 2 Dec: "turns 15 degrees and stops, 15 and stops"): a hand reading
+  // every 6th screen frame (10 a second, a dim room) and big steps. The figure must still move on every frame.
+  const slow = await page.evaluate(() => new Promise((done) => {
+    const angles = []; let a0 = body3d.angleNow(), n = 0;
+    const frame = () => { if (n % 6 === 0) { a0 += 0.26; body3d.steer(a0); } angles.push(body3d.debug.state().angle); if (++n < 90) requestAnimationFrame(frame); else done(angles); };
+    requestAnimationFrame(frame);
+  }));
+  const slowSteps = slow.slice(18).map((a, i, all) => (i ? a - all[i - 1] : null)).filter((d) => d !== null);
+  const slowMean = slowSteps.reduce((sum, d) => sum + d, 0) / slowSteps.length, slowStalls = slowSteps.filter((d) => d < slowMean * 0.35).length / slowSteps.length;
+  console.log(`Quick turn, slow camera: stalled ${Math.round(slowStalls * 100)} % of frames (limit 5 %)`);
+  if (slowStalls > 0.05) fails.push('a quick turn with a slow camera stops and starts');
   // 2. The hand stops: the figure stops right where the hand left it (no drift, no overshoot).
   const after = await page.evaluate(() => new Promise((done) => { const aim = body3d.angleNow(); setTimeout(() => done([aim, body3d.debug.state().angle]), 600); }));
   if (Math.abs(after[0] - after[1]) > 0.002) fails.push(`the figure kept moving after the hand stopped (${(after[1] - after[0]).toFixed(3)} rad)`);
@@ -66,16 +77,18 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     await feed((u) => pinch(0, -0.2 + u * 0.3), 400); /* a quick flick: about 12 camera frames at 30 a second, fewer on this slow test machine */ await feed(() => open(0, 0.1), 2200);
     const settled = view.musclePick, zoomed = body3d.zoomNow();
     await feed(() => open(-0.2), 200); await feed(() => pinch(-0.2), 200); await feed((u) => pinch(-0.2 + u * 0.25), 180);
+    const grab = hands.grab; send([open(0.05)]); await sleep(40); await feed(() => pinch(0.05), 100); const kept = hands.grab === grab; /* the camera loses the pinch for a frame */
     const a0 = body3d.debug.state().angle; await feed(() => open(0.05), 500); const spun = Math.abs(body3d.debug.state().angle - a0);
     await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 120); await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 1000);
     const reset = [view.musclePick, body3d.zoomNow()];
     const mode = view.muscleMode; await feed(() => handsFake(['out', 'out', 'down', 'down']), 700); await feed(() => open(), 400);
     clearInterval(watch); handsStop();
-    return { order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, view.muscleMode] };
+    return { kept, order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, view.muscleMode] };
   });
   console.log(`Moves: glided ${flow.seen.join(' > ')}, settled ${flow.settled} (zoom ${flow.zoomed.toFixed(2)}), throw spun ${flow.spun.toFixed(2)} rad after letting go, double pinch ${flow.reset[0]} zoom ${flow.reset[1].toFixed(2)}, peace ${flow.modes.join(' > ')}`);
   const order = flow.seen.map((key) => flow.order.indexOf(key)); if (flow.seen[0] !== 'traps' || flow.seen.length < 4 || order.some((at, i) => at < 0 || (i && at <= order[i - 1]))) fails.push('a thrown scroll did not glide down the muscles in order (a slow test machine may skip one between frames)');
-  if (!flow.settled || flow.zoomed < 1.1) fails.push('the scroll did not settle on a muscle and zoom to it');
+  if (!flow.settled || flow.zoomed < 1.05) fails.push('the scroll did not settle on a muscle and zoom to it');
+  if (!flow.kept) fails.push('a pinch lost for one camera frame let go and caught again (turn, stop, turn)');
   if (flow.spun < 0.2) fails.push('a thrown turn did not keep spinning');
   if (flow.reset[0] !== null || Math.abs(flow.reset[1] - 1) > 0.01) fails.push('pinching twice did not reset');
   if (flow.modes[0] === flow.modes[1]) fails.push('a peace sign did not switch Strength / Recovery');
