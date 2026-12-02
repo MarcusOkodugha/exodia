@@ -1,4 +1,9 @@
 {
+  "692": [
+    "Hand mode works like Apple Vision Pro: pinch and move to turn or scroll, let go and it keeps spinning or gliding, pinch to catch, pinch twice to reset",
+    "The hand guide is glass, opens to the left of the hand button, stays open until you close it, and its (i) never moves",
+    "Clearer hand pictures: the pinch shows thumb and finger touching"
+  ],
   "691": [
     "Hand mode reads the camera on its own thread, so turning stays smooth",
     "Train together: your hands turn everyone again, and the flick to change who is in the middle is easier",

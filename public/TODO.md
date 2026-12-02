@@ -27,7 +27,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## To do (Claude)
 
 - [x] **Hand turning still choppy after v688 (2 Dec), v691:** camera read moved to a worker (page thread never waits on it); Train together turning fixed; flick easier; cells match rows in full screen.
-- [ ] **Hand controls the Apple Vision Pro way (2 Dec, asked 4 times):** pinch + drag with momentum, pinch again to catch, two-hand pinch zoom; fewer poses. Decision row on Status.
+- [x] **Hand controls the Apple Vision Pro way (2 Dec, asked 4 times), done v692.** Pinch-drag locks to turn or scroll; let go throws it (spin / glide), pinch catches; two-hand pinch zoom; pinch twice resets (Apple: double tap); peace sign kept. Point, fist and open-hand poses removed.
+- [x] **Hand guide (2 Dec), done v692.** Glass (Apple Vision Pro glass), opens left of the hand button (above it on a phone), stays open until ×, (i) fixed left of the hand button; pinch pictures show thumb and finger touching.
 
 - [x] **Hand mode turning choppy on MacBook (2 Dec), done v688.** Smooth and fast, never lag. Fix in v688: the figure glides to the hand every screen frame (camera 30 fps vs screen 120 Hz); tools/hand-check.cjs guards it.
 - [x] **Phone: tapped muscle info closes by itself (2 Dec), done v688.** Fix in v688: every redraw opened it again; tapping it keeps it.

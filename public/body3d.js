@@ -1252,6 +1252,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     angleNow() { return aimA ?? angle; },
     steer(a, z) { if (dead) return; const now = performance.now(), gap = now - steerAt; steerAt = now; if (gap < 400) steerGap += (Math.max(4, gap) - steerGap) * 0.3; /* a dim room drops the Mac camera to 15 frames a second: the glide stretches with it */
       if (typeof a === 'number') { aimA = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') aimZ = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
+    // Vision Pro style (2 Dec): let go of a pinch mid-turn and everyone keeps spinning that way, slowing down; pinch again to catch them.
+    throwSpin(v) { if (dead) return; aimA = null; face = null; hold = false; rest = false; speed = Math.max(-0.3, Math.min(0.3, v)); kick(); },
+    catchSpin() { if (dead) return; speed = 0; hold = true; face = null; dirty = true; kick(); },
     letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
     zoomNow() { return aimZ ?? handZoom; },
     // Tilt mode: seen from above (positive) or below, in radians; set straight away like the hands.

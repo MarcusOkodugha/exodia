@@ -2,6 +2,7 @@
    the muscle lists and the 3D body (app code and body3d.js read these same names). Search for a name, change the hex,
    save. Everything else in styles.css uses these names. */
 :root {
+  --handFill: rgb(255 255 255 / 0.72); /* the hands in the hand guide: a soft white under the line */
   /* Strength levels: list swatches, the strength web, the level key, the figure. */
   --levelBeginner: #BDB7AA;
   --levelNovice: #A9C4A6;
