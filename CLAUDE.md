@@ -102,7 +102,7 @@ Talking to Marcus
 - Nothing he asks gets lost (30 Nov: the see-through head was asked 4 times and the title strip cutting things off 4 times in one session). Every ask goes into public/TODO.md at once as its own line. It is ✅ only after a test of exactly what he described, in the mode he uses (his screen size, the installed app with the title strip hidden, full screen, real data shapes). A test that can't reproduce his case proves nothing: say so and ask for a screenshot. Every reply ends with 🔴 lines for each open or unverified ask, until he confirms.
 - Tests must match the real page: never add the rules under test with a late style tag (it beat the rule that broke the logo); serve a copy where the mode's media query is switched on in place.
 - Decisions are made once: a Yes (chat or Status page) means act, never re-ask. Every request and decision goes on the Exodia Status page the moment he asks, including answers given in chat.
-- Standing reminder (2 Dec, his ask): end every reply with one 🔴 line "Rust idea (TikTok): still to look at" until it is answered on the Status page row "TikTok idea: make it ultra fast". TikTok is blocked from cloud sessions; it was about rewriting parts in Rust for speed.
+- The Rust idea (TikTok, "make it ultra fast") lives on the Status page row "TikTok idea: make it ultra fast" and in public/TODO.md. Never remind him of it in replies (Marcus, 3 Dec: "you can be done with reminding me").
 - Don't list everything still waiting on him each reply (it lives in the red pill in the app); mention only what's new this turn.
 - Finish every request; never defer on a guess about usage. Anything left goes first as 🔴.
 - Pictures go large (SendUserFile, render, ~540 px frames with captions), never a tiny inline image.
