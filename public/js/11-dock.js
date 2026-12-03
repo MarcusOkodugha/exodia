@@ -521,9 +521,15 @@ const turnUi = () => {
   const root = document.documentElement;
   root.classList.toggle('turned', Boolean(turn));
   root.dataset.turn = turn;
-  setVar('--vw', `${window.innerWidth}px`);
+  /* Opened while sideways, iOS can hand over the window size mid-turn (3 Dec: the page filled a third of the
+     screen). Sideways the window is always wider than tall, so a short width is stale: use the screen's long side. */
+  const long = Math.max(screen.width, screen.height);
+  const width = turn && window.innerWidth < window.innerHeight * 1.3 ? long : window.innerWidth;
+  setVar('--vw', `${width}px`);
   setVar('--vh', `${window.innerHeight}px`);
 };
+/* The size settles a moment after a turn or a launch; measure again then. */
+const turnSettle = () => { turnUi(); requestAnimationFrame(turnUi); setTimeout(turnUi, 300); setTimeout(turnUi, 900); };
 const scroller = () => (turn ? document.getElementById('app') : document.scrollingElement);
 const scrollPage = (top) => scroller().scrollTo(0, top);
 const uiPoint = (event) => turn === -90 ? { x: -event.clientY, y: event.clientX } : turn === 90 ? { x: event.clientY, y: -event.clientX } : { x: event.clientX, y: event.clientY };
@@ -533,10 +539,12 @@ const uiBox = (el) => {
   if (turn === 90) return { top: window.innerWidth - box.right, bottom: window.innerWidth - box.left, height: box.width };
   return box;
 };
-turnUi();
-turnQuery.addEventListener('change', turnUi);
-screen.orientation?.addEventListener('change', turnUi);
-window.addEventListener('orientationchange', turnUi);
+turnSettle();
+turnQuery.addEventListener('change', turnSettle);
+screen.orientation?.addEventListener('change', turnSettle);
+window.addEventListener('orientationchange', turnSettle);
+window.addEventListener('pageshow', turnSettle);
+window.visualViewport?.addEventListener('resize', turnUi);
 window.addEventListener('resize', () => { turnUi(); fitNames(); placeTopRight(); });
 
 const SHORTER = [[/\bExtensions?\b/, 'Ext.'], [/\b(Single|One)[ -]Arm\b/i, '1-Arm'], [/\bDumbbell\b/, 'DB'], [/\bBarbell\b/, 'BB'], [/\bOverhead\b/, 'OH'], [/\bMachine\b/, 'Mach.'], [/\bIncline\b/, 'Inc.'], [/\bDecline\b/, 'Dec.'], [/\bAbduction\b/, 'Abd.'], [/\bAdduction\b/, 'Add.'], [/\bRomanian Deadlift\b/, 'RDL']];
