@@ -433,6 +433,9 @@ const OTHER_LIFTS = Object.entries({ 'Sumo Deadlift': 'sumo-deadlift', 'Front Sq
 // Beginner 0.90, Novice 0.87, Intermediate 0.84, Advanced 0.81, Elite 0.78. Bench itself is untouched.
 const INCLINE_RATIO = [0.9, 0.87, 0.84, 0.81, 0.78];
 for (const sex of ['male', 'female']) STANDARDS['incline-bench-press'][sex] = STANDARDS['bench-press'][sex].map(([bodyweight, ...marks]) => [bodyweight, ...marks.map((mark, level) => Math.round(mark * INCLINE_RATIO[level] * 10) / 10)]);
+/* Abs one whole level harder than Strength Level's tables, for everyone (Marcus, 3 Dec: 20 vertical sit-ups read as Elite
+   5.6; Advanced 4.6 is more realistic). Each level's mark is the next one's old mark; Elite starts one old step past it. */
+for (const key of ['sit-ups', 'cable-crunch']) for (const sex of ['male', 'female']) STANDARDS[key][sex] = STANDARDS[key][sex].map(([bodyweight, ...marks]) => [bodyweight, ...marks.slice(1), Math.round(marks[4] + (marks[4] - marks[3]))]);
 const standardAt = (rows, bodyweight) => {
   if (!rows?.length) return null;
   if (bodyweight <= rows[0][0]) return rows[0].slice(1);
