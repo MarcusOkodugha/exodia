@@ -753,7 +753,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
   document.addEventListener('exodiacalm', () => kick()); // calm (below): the spin eases to a stop; back: it eases in again
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
-  let aimA = null, aimZ = null, vA = 0, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
+  let aimA = null, aimZ = null, vA = 0, vAim = 0, lastAim = 0, aimAt = 0, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let plainFin = 0; // the finish of a muscle with no colour (dev colours)
@@ -829,8 +829,13 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const frameY = (r, z) => { const B = height / 2 * z * 1.03, V = r.h / 2 / r.ppu, lo = B - V, hi = V - B;
     return lo <= hi ? Math.max(lo, Math.min(hi, r.cy)) : Math.max(hi, Math.min(lo, poi * B)); };
   let poi = 0.24; /* eased towards pickMid() in tick, so picking another muscle while zoomed glides there */
+  /* Several people (3 Dec: "somebody starts flying higher than others when you zoom"): the zoom's framing is worked
+     out once, on the tallest, and moves everyone by the same amount on screen, so feet stay on one floor line. */
+  const camY = (r) => { if (open >= 0 || people.length < 2) return frameY(r, handZoom);
+    let t = 0; people.forEach((p, i) => { if (p.cm > people[t].cm) t = i; }); const rt = place(t); if (!rt) return frameY(r, handZoom);
+    return r.cy + (frameY(rt, handZoom) - rt.cy) * rt.ppu / r.ppu; };
   const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN);
-    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, frameY(r, handZoom) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, camY(r) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   const show = (i) => {
     const r = place(i); if (!r || r.w < 1 || r.h < 1 || r.x > W || r.y > H || r.x + r.w < 0 || r.y + r.h < 0) return;
     const p = people[i], s = slots[i];
@@ -932,9 +937,15 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
          stood still until the next, so a quick turn pulsed whenever the camera ran slower than the glide (dim room, busy
          Mac). The spring keeps its speed between camera frames, so the figure turns on every screen frame at the
          hand's own speed, and still comes to rest exactly where the hand stops. Exact solution: stable at any frame gap. */
-      if (aimA !== null) { if (drag) { aimA = null; vA = 0; } else { face = null; const w = 2 / Math.max(16, Math.min(160, steerGap)), x0 = angle - aimA, e = Math.exp(-w * ms), c = vA + w * x0;
-        angle = aimA + (x0 + c * ms) * e; vA = (vA - w * c * ms) * e;
-        if (Math.abs(aimA - angle) < 1e-4 && Math.abs(vA) < 1e-6) { angle = aimA; aimA = null; vA = 0; } } }
+      /* 3 Dec ("not as snappy as it used to be"): between camera frames the aim carries on at the hand's last speed (at
+         most one camera frame ahead), so the spring can be stiff, about a third of a camera frame behind, and still
+         never stand still between frames. */
+      if (aimA !== null) { if (drag) { aimA = null; vA = 0; } else { face = null; const gapMs = Math.max(16, Math.min(160, steerGap)), w = 5 / gapMs;
+        const since = performance.now() - aimAt, lead = Math.max(16, steerGap) * 1.25;
+        if (vAim && since > Math.max(16, steerGap) * 1.6) vAim = 0; /* the hand stopped sending: settle exactly where it last was */
+        const target = aimA + vAim * Math.min(lead, since), x0 = angle - target, e = Math.exp(-w * ms), c = vA + w * x0;
+        angle = target + (x0 + c * ms) * e; vA = (vA - w * c * ms) * e;
+        if (Math.abs(vAim) < 1e-7 && Math.abs(aimA - angle) < 1e-4 && Math.abs(vA) < 1e-6) { angle = aimA; aimA = null; vA = 0; } } }
       if (aimZ !== null) { handZoom += (aimZ - handZoom) * k; if (Math.abs(aimZ - handZoom) < 1e-4) { handZoom = aimZ; aimZ = null; } }
       moving = true; }
     { const want = pickMid(); if (Math.abs(want - poi) > 1e-3) { poi += (want - poi) * Math.min(1, 0.12 * dt); if (handZoom > 1.001) moving = true; } else poi = want; }
@@ -1279,7 +1290,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // on every frame and still stops where your hand stops. angleNow and zoomNow give the aim, so moves add up exactly.
     angleNow() { return aimA ?? angle; },
     steer(a, z) { if (dead) return; const now = performance.now(), gap = now - steerAt; steerAt = now; if (gap < 400) steerGap += (Math.max(4, gap) - steerGap) * 0.3; /* a dim room drops the Mac camera to 15 frames a second: the glide stretches with it */
-      if (typeof a === 'number') { aimA = a; speed = 0; hold = true; face = null; } if (typeof z === 'number') aimZ = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
+      if (typeof a === 'number') { vAim = gap < 500 ? (a - lastAim) / Math.max(8, gap) : 0; lastAim = a; aimA = a; aimAt = now; speed = 0; hold = true; face = null; } if (typeof z === 'number') aimZ = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
     // Vision Pro style (2 Dec): let go of a pinch mid-turn and everyone keeps spinning that way, slowing down; pinch again to catch them.
     throwSpin(v) { if (dead) return; aimA = null; vA = 0; face = null; hold = false; rest = false; speed = Math.max(-0.3, Math.min(0.3, v)); kick(); },
     catchSpin() { if (dead) return; if (aimA !== null) aimA = angle; vA = 0; speed = 0; hold = true; face = null; dirty = true; kick(); },

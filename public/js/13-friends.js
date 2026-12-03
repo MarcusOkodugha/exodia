@@ -807,7 +807,14 @@ const handsScrollShow = (index) => {
 };
 const HAND_STEP_MS = 850;
 /* Strength and Recovery, the other side: on Trends (data-mode) and Train together (data-show) alike */
-const handsFlip = () => [...document.querySelectorAll('.anatomySwitch [aria-pressed="false"]')].find((one) => one.offsetParent)?.click();
+/* Train together has its own row (Recovery / Workout / Strength / Aura, 3 Dec: "switching to Strength does not work"):
+   there it goes Strength from anything else, and back to Recovery from Strength. */
+const handsFlip = () => {
+  const visible = (list) => [...list].find((one) => one.offsetParent);
+  const row = visible(document.querySelectorAll('.tgRadios'));
+  if (row) { const now = row.querySelector('[aria-checked="true"]')?.dataset.show; row.querySelector(`[data-show="${now === 'strength' ? 'recovery' : 'strength'}"]`)?.click(); return; }
+  visible(document.querySelectorAll('.anatomySwitch [aria-pressed="false"]'))?.click();
+};
 const handsGestures = (poses, lists, time) => {
   const g = (hands.g ||= { pose: '', since: 0, fired: false });
   const two = poses.length === 2;

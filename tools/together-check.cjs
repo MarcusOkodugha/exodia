@@ -13,7 +13,7 @@ const state = JSON.stringify({ version: 1, deviceId: 'together-check', name: 'Te
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const fails = [];
-  for (const [w, h] of [[1440, 900], [393, 852]]) {
+  for (const [w, h] of [[1440, 900], [1046, 1005], [393, 852]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     await page.addInitScript(([saved, soc]) => { window.SOCIAL = soc; localStorage.setItem('exodia.v1', saved); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.handGuide3', '3'); }, [state, social]);
     await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true, cursor: 1, sessions: [], meta: null }) }));
@@ -29,11 +29,13 @@ const state = JSON.stringify({ version: 1, deviceId: 'together-check', name: 'Te
         const slot = box([...document.querySelectorAll('.body3dSlot.squad')].find((el) => el.offsetParent));
         const names = [...document.querySelectorAll('.tgNames button, .tgNames span')].filter((el) => el.offsetParent && el.textContent.trim()).map(box);
         const left = radios[0].left, right = radios.at(-1).right, top = Math.min(...radios.map((r) => r.top));
-        return { off: Math.round((left + right) / 2 - (slot.left + slot.right) / 2), overlap: names.some((n) => n.bottom > top - 1 && n.top < top + 24), outside: left < 0 || right > innerWidth };
+        const gaps = radios.slice(1).map((r, k) => r.left - radios[k].right);
+        return { tight: Math.round(Math.min(...gaps)), off: Math.round((left + right) / 2 - (slot.left + slot.right) / 2), overlap: names.some((n) => n.bottom > top - 1 && n.top < top + 24), outside: left < 0 || right > innerWidth };
       });
-      console.log(`${w} ${mode}: row off centre ${m.off} px, name over the row ${m.overlap}, off screen ${m.outside}`);
+      console.log(`${w} ${mode}: row off centre ${m.off} px, ${m.tight} px between choices, name over the row ${m.overlap}, off screen ${m.outside}`);
       if (Math.abs(m.off) > 12) fails.push(`${w} ${mode}: Recovery/Workout/Strength/Aura not centred (${m.off} px)`);
       if (m.overlap) fails.push(`${w} ${mode}: a name lies over the Recovery/Workout/Strength/Aura row`);
+      if (m.tight < 12) fails.push(`${w} ${mode}: the choices are squeezed together (${m.tight} px apart)`);
       if (m.outside) fails.push(`${w} ${mode}: the row runs off the screen`);
     }
     await page.close();

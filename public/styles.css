@@ -2518,8 +2518,10 @@ html.b3dZoomed .tgNames, html.b3dZoomed .body3dOver.in .body3dWho { opacity: 0.1
 /* Full screen figure: the dots sit in its bottom-left corner, over the figure's own area (Marcus, 29 Nov). */
 /* Train together: the dots and their (i) at the very bottom left, on the Recovery / Workout / Aura line; the choices
    make room beside them while the camera is on (Marcus, 29 Nov). */
-.tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-inline: calc(var(--handW) + 28px); } /* both sides, so the choices stay centred under the figures (Marcus, 2 Dec) */
-@media (max-width: 700px) { .tgRadios.hasHands, .tgRadios:has(.handView.live) { padding-inline: 0; } .tgRadios > .handView { top: auto; bottom: calc(100% + 6px); transform: none; } } /* a phone has no room beside them: the dots sit just above the row's left end */
+/* The row keeps its own spacing and stays centred with hand mode on (3 Dec: squeezed together when it made room for
+   the dots): the dots sit outside it, in the page margin to its left; on a phone, just above its left end. */
+.tgRadios > .handView { left: auto; right: calc(100% + 16px); width: min(var(--handW), 72px); }
+@media (max-width: 700px) { .tgRadios > .handView { right: auto; left: 0; top: auto; bottom: calc(100% + 6px); transform: none; } }
 .tgRadios > .handView { left: -6px; top: 50%; bottom: auto; transform: translateY(-50%); }
 .tgRadios > .handInfo { left: calc(var(--handW) - 8px); top: 50%; bottom: auto; transform: translateY(-50%); }
 .tgTools .tgFullBtn { position: static; width: 36px; height: 36px; }
