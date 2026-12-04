@@ -1963,6 +1963,9 @@ button.wnDay { cursor: pointer; }
 @keyframes b3dIn { from { opacity: 0; } }
 .body3dSlot .bodyFig { height: 100%; width: auto; }
 .right .muscles.has3d { grid-template-columns: 1fr; }
+/* ...and its list one column under the figure: the two-column list (made for the flat body) squeezed the first half of
+   the muscles into a sliver beside the rest (Marcus, 4 Dec, Home on the computer). */
+.right .muscles.has3d .muscleList { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
 /* Computer: the three-column list layout below ('.desk .muscles:not(.right .muscles)') outranks the rule above and
    squeezed the 3D body and the list to nothing; with the 3D body it's two columns again. */
 .desk .muscles.has3d:not(.right .muscles) { grid-template-columns: minmax(0, 1.35fr) minmax(200px, 1fr); }
