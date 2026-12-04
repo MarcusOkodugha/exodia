@@ -157,7 +157,7 @@ const loadBody3d = () => {
   body3dState = 'loading';
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; render(); }, onMiss: () => viewBack(), onCollapse: () => { view.body3dOpen = false; viewBack(); if (aura) aura.look = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; render(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; render(); }, onMiss: () => viewBack(), onCollapse: () => { view.body3dOpen = false; viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; render(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready';

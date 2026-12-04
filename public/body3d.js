@@ -1259,7 +1259,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Aura's drop: everyone's colours paint over their see-through bodies in one smooth sweep across the whole body,
     // from the feet up, the head down or out from the hands (dirs, one per person in squad order), slices as fine as a
     // level-up's (240 over the body), so no steps or lines. Muscles without a colour stay see-through.
-    sweep(dirs, ms = 6000, keep = []) { if (dead) return Promise.resolve(); const keepOn = new Array(16).fill(0); for (const k of keep) { const g = GROUPS.indexOf(k) + 1; if (g) keepOn[g] = 1; }
+    sweep(dirs, ms = 6000, keep = [], { ease = false } = {}) { if (dead) return Promise.resolve(); const keepOn = new Array(16).fill(0); for (const k of keep) { const g = GROUPS.indexOf(k) + 1; if (g) keepOn[g] = 1; }
       return Promise.all(people.map((p, i) => new Promise((res) => {
         const dir = { feet: 0, head: 1, hands: 2 }[dirs[i % dirs.length]] || 0;
         const fx = { on: p.has.map((v, g) => (g && v ? 1 : 0)), t: 0, s: -1, k: 0, body: true, dir, keep: keepOn }; p.fx = fx;
@@ -1270,7 +1270,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         const ud = muscle.geometry.userData, lo = BODY_LO[0], span = BODY_HI[0] - lo, gs = fx.on.map((v, g) => (v ? g : 0)).filter(Boolean);
         const bot = Math.min(...gs.map((g) => ud.lo[g])), top = Math.max(...gs.filter((g) => GROUPS[g - 1] !== 'traps').map((g) => ud.hi[g]));
         const from = gs.length ? (dir === 1 ? 1 - (top - lo) / span : (bot - lo) / span) : 0, to = gs.length ? (dir === 1 ? 1 - (bot - lo) / span : (top - lo) / span) : 1.001;
-        run(ms, (u) => { fx.t = dir === 2 ? 1.001 * u : from + (to - from) * u; }, () => { p.pick = p.has.slice(); clearFx(fx); dirty = true; kick(); res(); });
+        /* ease: starts and lands softly, still mostly one steady speed (the day's muscles in Aura, Marcus 4 Dec: smoother) */
+        run(ms, (v) => { const u = ease ? 0.45 * v + 0.55 * v * v * (3 - 2 * v) : v; fx.t = dir === 2 ? 1.001 * u : from + (to - from) * u; }, () => { p.pick = p.has.slice(); clearFx(fx); dirty = true; kick(); res(); });
       }))).then(() => {}); },
     // Smoothly back to see-through: every solid muscle drains from the top down (as a level-up starts), then is
     // see-through again.

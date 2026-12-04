@@ -504,10 +504,14 @@ const auraOrder = () => {
 };
 // A new look after the drop the smooth way: everyone see-through in the new colours, then one steady sweep from the
 // feet up makes them solid (the drop's own paint), then they stand in it (Marcus, 30 Nov).
+/* What you'll train (Marcus, 4 Dec: "make it smoother"): one thing at a time. Everyone first glides see-through (the
+   600 ms colour glide), then the day's muscles build up from the feet in clay, starting and landing softly. Before,
+   the glide and the build ran on top of each other. */
 const auraSweep = (show, ms) => {
-  const mine = aura;
+  const mine = aura, focus = show === 'focus';
   auraShow({ show, picks: 'none', pick: true });
-  body3d?.sweep(AURA_DIRS, ms).then(() => { if (aura === mine && aura.scene.show === show) auraShow({ show, picks: 'has', pick: true }); });
+  const go = () => { if (aura !== mine || aura.scene.show !== show) return; body3d?.sweep(AURA_DIRS, ms, [], { ease: focus }).then(() => { if (aura === mine && aura.scene.show === show) auraShow({ show, picks: 'has', pick: true }); }); };
+  if (focus) aura.timers.push(setTimeout(go, 650)); else go();
 };
 const auraBuild = (show, ms = AURA_BEAT * 10 * 1000, { picks = 'all' } = {}) => {
   const keys = picks === 'day' ? aura.day : null;
@@ -613,10 +617,9 @@ const auraBeforeDrop = (now, dropAt) => {
   const focusAt = lastLand + 400;
   if (!muscles.length) return;
   later(Math.max(now, focusAt - 1200), () => auraPrepare([{ show: 'focus', picks: 'none', pick: true }, { show: 'strength', picks: 'none', pick: true }, { show: 'strength', picks: 'has', pick: true }, { show: 'recovery', picks: 'has', pick: true }]));
-  later(focusAt, () => auraShow({ show: 'focus', picks: 'none', pick: true }));
   // The day's muscles paint on in clay the way the strength paints on at the drop: one steady sweep from the feet up,
   // never muscle by muscle (Marcus, 30 Nov: the group by group build was choppy; the drop's sweep is the smooth one).
-  later(focusAt, () => { body3d?.sweep(AURA_DIRS, Math.min(6000, Math.max(1500, drainAt - focusAt - 300))); if (auraDayTitle()) auraName(auraDayTitle(), drainAt - focusAt); });
+  later(focusAt, () => { auraSweep('focus', Math.min(6000, Math.max(2500, drainAt - focusAt - 950))); if (auraDayTitle()) auraName(auraDayTitle(), drainAt - focusAt); });
 };
 // The orange glow round everyone at the drop: it lives in the page (aura.glow), and switching it fades it in or out.
 const auraGlow = (on) => {
@@ -809,11 +812,15 @@ const HAND_STEP_MS = 850;
 /* Strength and Recovery, the other side: on Trends (data-mode) and Train together (data-show) alike */
 /* Train together has its own row (Recovery / Workout / Strength / Aura, 3 Dec: "switching to Strength does not work"):
    there it goes Strength from anything else, and back to Recovery from Strength. */
-const handsFlip = () => {
+/* Pinch and pull (Marcus, 4 Dec: "is it up or down to switch back? make them clear"): down is always Recovery, up is
+   always Strength, so each way has one meaning; pulling the way that's already on does nothing. */
+const handsFlip = (dir) => {
+  const mode = dir === 'down' ? 'recovery' : dir === 'up' ? 'strength' : '';
   const visible = (list) => [...list].find((one) => one.offsetParent);
   const row = visible(document.querySelectorAll('.tgRadios'));
-  if (row) { const now = row.querySelector('[aria-checked="true"]')?.dataset.show; row.querySelector(`[data-show="${now === 'strength' ? 'recovery' : 'strength'}"]`)?.click(); return; }
-  visible(document.querySelectorAll('.anatomySwitch [aria-pressed="false"]'))?.click();
+  if (row) { const now = row.querySelector('[aria-checked="true"]')?.dataset.show; const want = mode || (now === 'strength' ? 'recovery' : 'strength'); if (now !== want) row.querySelector(`[data-show="${want}"]`)?.click(); return; }
+  const button = mode ? visible(document.querySelectorAll(`.anatomySwitch [data-mode="${mode}"]`)) : visible(document.querySelectorAll('.anatomySwitch [aria-pressed="false"]'));
+  if (button && button.getAttribute('aria-pressed') !== 'true') button.click();
 };
 const handsGestures = (poses, lists, time) => {
   const g = (hands.g ||= { pose: '', since: 0, fired: false });
@@ -874,7 +881,7 @@ const HAND_HOW = (swap = true) => [
   [`${HAND_EMOJI('pairL')}${HAND_EMOJI('pairR')}`, HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
   [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', 'Reset', 'Pinch twice, quickly.'],
   [`${HAND_EMOJI('left', '\u261D\uFE0F')}`, HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', 'Hold one finger up: the muscles go by one by one. Open both hands to stop on one.'],
-  [HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Strength or Recovery. A peace sign works too.'],
+  [HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.'],
   ...(swap ? [[HAND_EMOJI('left', '\u270B'), HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3'), 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
   [HAND_EMOJI('mid', '\u{1F64F}'), '', 'Vanish', 'Hold your palms together.'],
 ].map(([emoji, art, name, how]) => `<p><i class="handArt">${emoji}<svg viewBox="0 0 64 40" aria-hidden="true">${art}</svg></i><span><b>${name}</b> ${how}</span></p>`).join('');
@@ -1033,7 +1040,7 @@ const handsApply = (result) => {
     if (hands.axis === 'turn') { body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); hands.step = dx; } /* a third of the camera's width is a full turn */
     /* Switch (Marcus, 2 Dec, late: the peace sign stopped working): pinch and pull down or up, an eighth of the view,
        flips Strength and Recovery once per pinch, like pulling a cord. The pinch is the move the tracker reads best. */
-    else if (hands.axis === 'still' && !hands.flipped && Math.abs(hands.travel.y) > 0.12) { hands.flipped = true; handsFlip(); }
+    else if (hands.axis === 'still' && !hands.flipped && Math.abs(hands.travel.y) > 0.12) { hands.flipped = true; handsFlip(hands.travel.y > 0 ? 'down' : 'up'); }
   } else if (grabs.length === 2) {
     const gap = (pair) => Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
     const ratio = gap(grabs) / Math.max(0.02, gap(hands.last));
@@ -1388,7 +1395,9 @@ const renderTogether = () => {
   // levels) or Aura (the song runs the figures).
   // Strength isn't one of the choices here (Marcus, 19 Nov); a phone that still has it saved shows recovery.
   // An opened figure has its own switch, Strength or Recovery like Trends (Marcus, 29 Nov); the row under the squad keeps Recovery / Workout.
-  if (view.body3dOpen && !together.openShow && !aura) together.openShow = 'strength';
+  /* Opening a figure keeps what the squad showed (Marcus, 4 Dec: "don't reset what was selected"): Recovery stays
+     Recovery; only Workout, which an opened figure doesn't have, opens on Strength. */
+  if (view.body3dOpen && !together.openShow && !aura) together.openShow = (together.show || 'recovery') === 'recovery' ? 'recovery' : 'strength';
   const show = view.body3dOpen && together.openShow && !aura ? together.openShow : together.show === 'focus' && !dayMuscles.length ? 'recovery' : together.show || 'recovery';
   const focusView = show === 'focus' && !picking;
   // Aura runs the figures while it is on: its scene says which colours they wear and which muscles stand solid.
