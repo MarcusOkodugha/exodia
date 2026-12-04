@@ -1001,32 +1001,15 @@ const handsApply = (result) => {
   } else hands.trail = {};
   /* A pinch the tracker loses for a frame or two (a fast move blurs the fingers) is still the same pinch: without
      this every dropout let go, caught and waited for a new start, so a quick turn went 15 degrees, stopped, 15 more. */
-  /* 4 Dec (Marcus: "they freeze up sometimes when I turn quickly"): the tracker can swap left and right on a fast move,
-     which let go and caught again: one pinch that jumps sides but not places is the same hand. */
-  if (key && hands.key && key !== hands.key && grabs.length === 1 && hands.last.length === 1 && !hands.key.includes('+')
-    && Math.hypot(grabs[0].x - hands.last[0].x, grabs[0].y - hands.last[0].y) < 0.15) hands.key = key;
   if (key === hands.key && key) hands.drops = 0;
-  else if (hands.key && key.length < hands.key.length && (hands.drops = (hands.drops || 0) + 1) <= 2) { /* up to two camera frames */
-    /* ...and the turn keeps going at the hand's last step meanwhile, so it never stands still; the step is added to where
-       the hand was last seen, so when it's back only the difference turns (nothing twice). */
-    if (hands.axis === 'turn' && hands.last.length === 1 && hands.step) { hands.last = [{ ...hands.last[0], x: hands.last[0].x + hands.step }]; body3d?.steer((body3d?.angleNow() ?? 0) + hands.step * Math.PI * 6); }
-    return;
-  }
+  else if (hands.key && key.length < hands.key.length && (hands.drops = (hands.drops || 0) + 1) <= 2) return; /* up to two camera frames */
   if (key !== hands.key) {
-    /* A pinch lost for longer (a blur on a fast turn) lets go as a throw, so the figures keep turning at your hand's
-       speed, and when it's back within 400 ms it carries on as the same grab: no catch, no stop, no new start. */
-    if (hands.key && !hands.key.includes('+') && !key) { const tapAt = hands.tapAt; handsRelease(time); hands.lost = { at: time, tapAt, grab: hands.grab, axis: hands.axis, travel: hands.travel, path: hands.path, flipped: hands.flipped }; }
-    const lost = key && !hands.key ? hands.lost : null;
-    if (key && !hands.key) hands.lost = null;
-    if (lost && grabs.length === 1 && time - lost.at < 400) {
-      Object.assign(hands, { key, last: grabs, grab: lost.grab, axis: lost.axis, travel: lost.travel, path: lost.path, tapAt: lost.tapAt, flipped: lost.flipped, drops: 0 });
-      return;
-    }
+    if (hands.key.split('+').length === 1 && hands.key && !key) handsRelease(time); /* one hand let go: throw, glide, tap */
     if (key && !hands.key) { /* a new pinch catches whatever still moves */
       body3d?.catchSpin();
       hands.grab = { at: time };
     }
-    hands.key = key; hands.last = grabs; hands.axis = ''; hands.step = 0; hands.flipped = false; hands.travel = { x: 0, y: 0 }; hands.path = [];
+    hands.key = key; hands.last = grabs; hands.axis = ''; hands.flipped = false; hands.travel = { x: 0, y: 0 }; hands.path = [];
     return; // a new grab starts from here: nothing moves this frame
   }
   if (grabs.length === 1) {
@@ -1037,7 +1020,7 @@ const handsApply = (result) => {
     hands.travel.x += dx; hands.travel.y += dy;
     hands.path.push({ x: grabs[0].rawX, y: grabs[0].rawY, t: time }); /* the throw's speed from the camera's own points: the smoothing lags a fast flick */ while (hands.path.length > 3 && time - hands.path[0].t > 160) hands.path.shift(); /* the last ~5 camera frames: the speed at the moment you let go */
     if (!hands.axis && Math.hypot(hands.travel.x, hands.travel.y) > 0.025) hands.axis = Math.abs(hands.travel.x) >= Math.abs(hands.travel.y) ? 'turn' : 'still';
-    if (hands.axis === 'turn') { body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); hands.step = dx; } /* a third of the camera's width is a full turn */
+    if (hands.axis === 'turn') body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); /* a third of the camera's width is a full turn */
     /* Switch (Marcus, 2 Dec, late: the peace sign stopped working): pinch and pull down or up, an eighth of the view,
        flips Strength and Recovery once per pinch, like pulling a cord. The pinch is the move the tracker reads best. */
     else if (hands.axis === 'still' && !hands.flipped && Math.abs(hands.travel.y) > 0.12) { hands.flipped = true; handsFlip(hands.travel.y > 0 ? 'down' : 'up'); }
@@ -1078,13 +1061,12 @@ const handsStart = async () => {
     Object.assign(hands, { stream, video, landmarker, worker });
     const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
     /* One frame at a time to the worker: while it reads one, newer camera frames are skipped, never queued (no lag build-up). */
-    /* A frame the worker never answers (it can drop one) left busy on for good: no more frames, the figures froze. */
-    let busy = 0;
-    if (worker) worker.onmessage = (event) => { if (event.data?.type !== 'hands') return; busy = 0; mine.trackMs = event.data.ms; if (hands === mine && mine.on) handsApply(event.data); };
+    let busy = false;
+    if (worker) worker.onmessage = (event) => { if (event.data?.type !== 'hands') return; busy = false; mine.trackMs = event.data.ms; if (hands === mine && mine.on) handsApply(event.data); };
     const read = () => {
       if (hands !== mine || !mine.on) return;
       if (!worker) handsApply(landmarker.detectForVideo(video, performance.now()));
-      else if (!busy || performance.now() - busy > 500) { busy = performance.now(); createImageBitmap(video).then((bitmap) => { if (hands !== mine || !mine.on) { bitmap.close(); return; } worker.postMessage({ type: 'frame', bitmap, time: performance.now() }, [bitmap]); }).catch(() => { busy = 0; }); }
+      else if (!busy) { busy = true; createImageBitmap(video).then((bitmap) => { if (hands !== mine || !mine.on) { bitmap.close(); return; } worker.postMessage({ type: 'frame', bitmap, time: performance.now() }, [bitmap]); }).catch(() => { busy = false; }); }
       next();
     };
     next();
