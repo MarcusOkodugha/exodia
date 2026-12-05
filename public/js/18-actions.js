@@ -1367,7 +1367,8 @@ document.addEventListener('click', (event) => {
     const follows = prev && n < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
     const last = (follows ? prev[n] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
     changeWithUndo(`Added a ${exercise.name} set ${onDay(date)}`, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
-    if (last.kg === '') view.focusSet = { date, name: exercise.name };
+    /* The new set's weight gets the caret, number pad up, so a heavier set is one edit away (Marcus, 5 Dec). */
+    view.focusSet = { date, name: exercise.name, set: exercise.sets.length - 1 };
   } else if (action === 'quick-all') {
     view.quickAll = !view.quickAll;
     const body = document.querySelector('.sheetBody');

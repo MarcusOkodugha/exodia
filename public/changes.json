@@ -1,4 +1,7 @@
 {
+  "709": [
+    "+ on a set puts the caret in the new set's weight with the number pad up, so changing it is one edit"
+  ],
   "708": [
     "While editing a day, simple lines like \"hammer curl 15x12 20x12\" land at once on the phone again instead of waiting for the AI",
     "Taps (Add set, Edit numbers, Quick add, notes) no longer show in the chat as if you had said them"

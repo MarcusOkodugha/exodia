@@ -319,10 +319,11 @@ const render = () => {
   // sits above where the keyboard will open (about 360 px with its bar), so the page never moves.
   if (view.focusSet) {
     const index = (sessionFor(view.focusSet.date)?.exercises || []).findIndex((exercise) => exercise.name === view.focusSet.name);
-    const box = [...document.querySelectorAll(`input[data-field="kg"][data-date="${view.focusSet.date}"][data-exercise="${index}"]`)].find((input) => !input.value);
+    const boxes = [...document.querySelectorAll(`input[data-field="kg"][data-date="${view.focusSet.date}"][data-exercise="${index}"]`)];
+    const box = view.focusSet.set != null ? boxes.find((input) => Number(input.dataset.set) === view.focusSet.set) : boxes.find((input) => !input.value);
     const spot = box?.getBoundingClientRect();
     const screenH = window.visualViewport?.height || window.innerHeight;
-    if (box && (desktopQuery.matches || (spot.top > 60 && spot.bottom < screenH - 360))) box.focus({ preventScroll: true });
+    if (box && (desktopQuery.matches || (spot.top > 60 && spot.bottom < screenH - 360))) { box.focus({ preventScroll: true }); box.setSelectionRange?.(box.value.length, box.value.length); }
     view.focusSet = null;
   }
   if (setFocus) {

@@ -39,6 +39,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Pinch-and-pull switch made clear (4 Dec), v700:** down = Recovery, up = Strength, every time (was a toggle either way).
 - [x] **Full screen keeps what was picked (4 Dec), v700:** an opened figure in Train together shows what the squad showed (Recovery stayed Recovery); only Workout opens on Strength.
 - [ ] **Aura: what we'll train, smoother (4 Dec), v700, You: check it.** The colour glide and the build no longer run on top of each other: see-through first (650 ms), then the day's muscles build from the feet with a soft start and landing. Not checked on screen (no Aura test in the cloud).
+- [x] **+ on a set: caret in the new weight, number pad up (5 Dec), v709.** Only when the row sits above where the keyboard opens, so the page never moves.
 - [x] **Simple lines slow while editing a day (5 Dec), v708:** with the Editing chip on, every note went to the AI; now simple lines land on that day on the phone (test: 37 ms, 0 AI calls; was an AI call).
 - [x] **Taps in the chat (5 Dec, "who added that, I never said it"), v708:** Add set, Edit numbers, Quick add, notes, accessories no longer write chat lines; still saved and undoable. Old lines stay until they scroll out.
 - [x] **"on Today" reads weird (5 Dec), v707:** sentences say today / yesterday / on Tue 1 Dec (onDay in 01-core, 23 places).
