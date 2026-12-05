@@ -836,11 +836,10 @@ const setCells = (session, exercise) => {
   const ofMaxBefore = (set) => (set.kg === '' || !(Number(set.reps) > 0) || !ref ? 0 : (actualMax ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps)) : setValue(exercise.name, set)) / ref);
   /* A set that beats your best (the PR) raises the bar for the rest of the day (Marcus, 4 Dec: the PR set's twin showed
      119% of a best it had just passed). Later sets are a share of the higher of the two, so they never read over 100%. */
-  const ofMax = (set) => {
-    const share = ofMaxBefore(set); const at = (exercise.sets || []).indexOf(set);
-    const top = Math.max(1, ...(exercise.sets || []).slice(0, Math.max(0, at)).filter((one) => !isHold(one)).map(ofMaxBefore));
-    return share / top;
-  };
+  /* Worked out once per exercise, not once per set: each set's share and the running best before it. */
+  const shares = new Map(); let top = 1;
+  for (const one of exercise.sets || []) { if (isHold(one)) continue; const share = ofMaxBefore(one); shares.set(one, share / top); top = Math.max(top, share); }
+  const ofMax = (set) => (shares.has(set) ? shares.get(set) : ofMaxBefore(set));
   return (set) => {
     if (isHold(set)) return `<span class="setPct holdTime">${holdTime(set.sec)}</span>`;
     const value = set.kg !== '' && set.reps !== '' && Number(set.reps) > 0 ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps) + repsInTank(set)) : 0;

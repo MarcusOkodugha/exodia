@@ -1,6 +1,6 @@
 {
- "version": 704,
- "at": "2026-12-05T16:59:47.781Z",
+ "version": 705,
+ "at": "2026-12-05T17:03:11.375Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
@@ -25,7 +25,7 @@
   {
    "name": "No lag on a 3-year log at phone speed",
    "ok": false,
-   "out": "Lag check: too slow: Log a set, Redraw Trends, Open See how you grew"
+   "out": "Lag check: too slow: Log a set, Switch Strength / Recovery"
   }
  ]
 }
