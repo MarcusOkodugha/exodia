@@ -172,6 +172,10 @@ const topTint = () => {
   if (Number.isFinite(b)) meta.setAttribute('content', `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
 };
 let lastPageHtml = ''; /* the page as last put on screen; anything that changes the page by hand clears it */
+/* Undo and Redo banners are one line, the way iOS and Android do it (Marcus, 5 Dec: "remove the x and the bottom text so
+   it looks cleaner, inline"): what happened on the left, the action on the right. Swipe or wait to dismiss; tapping the
+   words dismisses too. Banners with more to read or a detail to open keep their two lines. */
+const toastInline = (toast) => Boolean((toast.undo || toast.redo) && !toast.detail && !toast.act && !toast.pr);
 const render = () => {
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
   wakeSync();
@@ -255,7 +259,9 @@ const render = () => {
   const calLeft = [...document.querySelectorAll('.calScroll')].map((strip) => strip.scrollLeft);
   const pageHtml = `
     ${layout}
-    ${buildBanner()}${view.toast ? `<div class="toast ${view.toast.kind}${view.toast.open ? ' open' : ''}${view.toast.shown ? ' still' : ''}" role="status">
+    ${buildBanner()}${view.toast && toastInline(view.toast) ? `<div class="toast ${view.toast.kind} inline${view.toast.shown ? ' still' : ''}" role="status">
+      <div class="toastMain"><button class="toastBody" data-action="dismiss-toast" aria-label="Dismiss"><div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p></div></button><div class="toastInline">${view.toast.redo ? '<button class="toastAct soft" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastAct" data-action="undo-change">Undo</button>' : ''}</div></div>
+    </div>` : view.toast ? `<div class="toast ${view.toast.kind}${view.toast.open ? ' open' : ''}${view.toast.shown ? ' still' : ''}" role="status">
       <div class="toastMain"><button class="toastBody" data-action="${view.toast.pr ? 'pr-show' : view.toast.link ? 'toast-link' : view.toast.go ? 'toast-go' : view.toast.detail ? 'toggle-toast' : 'dismiss-toast'}" ${view.toast.detail ? `aria-expanded="${Boolean(view.toast.open)}"` : 'aria-label="Dismiss"'}>${view.toast.kind === 'max' ? `<span class="trophy">${ICONS.trophy}</span>` : ''}<div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p>${view.toast.act || view.toast.undo || view.toast.redo ? '' : `<p class="toastText num">${esc(view.toast.text)}</p>`}</div>${view.toast.detail ? `<span class="toastChev">${ICONS.chev}</span>` : ''}</button>${view.toast.undo || view.toast.redo ? '' : view.toast.edit ? '<button class="toastEdit" data-action="edit-added">Edit</button>' : ''}</div>${view.toast.act || view.toast.undo || view.toast.redo ? `<div class="toastActs"><p class="toastText num">${esc(view.toast.text || '')}</p>${view.toast.act ? `<button class="toastAct" data-action="${view.toast.act.action}">${esc(view.toast.act.label)}</button>` : ''}${view.toast.redo ? '<button class="toastAct soft" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastAct" data-action="undo-change">Undo</button>' : ''}</div>` : ''}
       <button class="bannerClose" data-action="dismiss-toast" aria-label="Close">×</button>
       ${view.toast.detail ? `<div class="toastMore"><div><div class="toastDetail">${view.toast.detail}${view.toast.edit && view.toast.undo ? '<button class="textBtn toastEditLink" data-action="edit-added">Change something</button>' : ''}</div></div></div>` : ''}
