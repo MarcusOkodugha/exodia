@@ -521,7 +521,7 @@ const LIFT_MUSCLES = {
   'Squat': SQUAT, 'Hack Squat': SQUAT, 'Front Squat': SQUAT, 'Split Squat': SQUAT, 'Leg Press': SQUAT, 'Pause Squat': SQUAT,
   'Box Squat': SQUAT, 'Safety Bar Squat': SQUAT, 'Smith Machine Squat': SQUAT,
   'Hip Thrust': [['glutes'], []], 'Hip Abduction Machine': [['glutes'], []], 'Reverse Hyperextension': [['lowerBack'], ['glutes', 'hamstrings']],
-  'Leg Curl': [['hamstrings'], []], 'Seated Leg Curl': [['hamstrings'], []], 'Lying Leg Curl': [['hamstrings'], []], 'Leg Extension': [['quads'], []],
+  'Seated Leg Curl': [['hamstrings'], []], 'Lying Leg Curl': [['hamstrings'], []], 'Leg Extension': [['quads'], []],
   'Calf Raise': [['calves'], []], 'Seated Calf Raise': [['calves'], []],
   'Barbell Curl': [['biceps'], CURL_HELP], 'Dumbbell Curl': [['biceps'], CURL_HELP], 'Incline Dumbbell Curl': [['biceps'], CURL_HELP],
   'Preacher Curl': [['biceps'], CURL_HELP], 'EZ Curl': [['biceps'], CURL_HELP], 'Cable Curl': [['biceps'], CURL_HELP], 'Hammer Curl': [['biceps', 'forearms'], []],

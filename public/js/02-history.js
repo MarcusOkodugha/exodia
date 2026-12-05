@@ -314,9 +314,11 @@ const dayHits = () => {
       // Legs and arms need real work, not a warm-up: at least 2 working sets, and when you have a best on that lift,
       // a top set of at least half of it (an empty-bar 20 × 10 squat with a 190 best doesn't count as legs).
       if (entry.piece === 'arms' || entry.piece === 'legs') {
+        if (entry.piece === 'legs' && !EXODIA_LEGS.has(entry.name)) continue;
         const working = validSets(exercise).filter((set) => !set.warmup);
         const best = bestOf(exercise.name);
-        if (working.length >= 2 && (!best || isBodyweightLift(exercise.name) || topEstimate(exercise) >= best * WORK_SHARE)) hit[entry.piece] = true;
+        const share = entry.piece === 'legs' ? HEAVY_SHARE : WORK_SHARE;
+        if (working.length >= 2 && (!best || isBodyweightLift(exercise.name) || topEstimate(exercise) >= best * share)) hit[entry.piece] = true;
         continue;
       }
       if (!entry.heavy || (entry.piece !== 'pull' && entry.piece !== 'push')) continue;

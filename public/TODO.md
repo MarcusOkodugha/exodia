@@ -39,6 +39,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Pinch-and-pull switch made clear (4 Dec), v700:** down = Recovery, up = Strength, every time (was a toggle either way).
 - [x] **Full screen keeps what was picked (4 Dec), v700:** an opened figure in Train together shows what the squad showed (Recovery stayed Recovery); only Workout opens on Strength.
 - [ ] **Aura: what we'll train, smoother (4 Dec), v700, You: check it.** The colour glide and the build no longer run on top of each other: see-through first (650 ms), then the day's muscles build from the feet with a soft start and landing. Not checked on screen (no Aura test in the cloud).
+- [x] **Exodia legs = squat / hack squat / leg press at 80% (5 Dec), v711.** Squat family (incl. front, pause, box, SSB, Smith), Hack Squat, Leg Press; 2 working sets, top set >= 80% of that lift's best. His current Exodia recomputes without the leg curls.
 - [x] **Leg Curl -> Seated Leg Curl (5 Dec), v710:** plain leg curl / hamstring curl logs as Seated Leg Curl; old Leg Curl sets renamed on each device's next sync (RENAMED, everyone); Lying/Standing kept. Worker prompt no longer offers plain Leg Curl.
 - [x] **+ on a set: caret in the new weight, number pad up (5 Dec), v709.** Only when the row sits above where the keyboard opens, so the page never moves.
 - [x] **Simple lines slow while editing a day (5 Dec), v708:** with the Editing chip on, every note went to the AI; now simple lines land on that day on the phone (test: 37 ms, 0 AI calls; was an AI call).

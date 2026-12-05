@@ -1,11 +1,11 @@
 {
- "version": 710,
- "at": "2026-12-05T17:54:57.359Z",
+ "version": 711,
+ "at": "2026-12-05T17:59:35.228Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
-   "ok": false,
-   "out": "Muscle check: 1 problem(s)"
+   "ok": true,
+   "out": "Muscle check passed: 68 library lifts, their aliases, 56 known traps and 1300 variants."
   },
   {
    "name": "Bodyweight in a note",
