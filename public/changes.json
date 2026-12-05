@@ -1,4 +1,7 @@
 {
+  "707": [
+    "Banners and the log say \"today\" and \"yesterday\" instead of \"on Today\""
+  ],
   "706": [
     "Undo and Redo banners are one line: what happened on the left, Undo on the right; no x and no second line"
   ],

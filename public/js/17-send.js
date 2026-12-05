@@ -172,7 +172,7 @@ const send = async () => {
       view.noteOpen = day;
       view.draft = '';
       save();
-      const did = [`Note on ${dayLabel(day)}: ${note.length > 60 ? `${note.slice(0, 60)}…` : note}`];
+      const did = [`Note ${onDay(day)}: ${note.length > 60 ? `${note.slice(0, 60)}…` : note}`];
       view.scrollTarget = day;
       view.focusLanded = '.dayNote';
       addLog(text, did, { by: 'phone' });
@@ -190,7 +190,7 @@ const send = async () => {
   if (bodySaid) {
     const when = view.editContext?.date || guessDate(text, date);
     noteBodyweight(when, bodySaid.kg);
-    const said = `Bodyweight ${bodySaid.kg} kg on ${dayLabel(when)}`;
+    const said = `Bodyweight ${bodySaid.kg} kg ${onDay(when)}`;
     text = bodySaid.rest;
     const leftover = text.replace(/\b(today|idag|yesterday|igår|on|the|den|i)\b/gi, ' ').replace(/\b\d{1,2}(st|nd|rd|th)?\.?\s*(jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?(\s*\d{4})?\b/gi, ' ').replace(/\b(jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(st|nd|rd|th)?\b/gi, ' ').replace(/\b(mon|tue|wed|thu|fri|sat|sun|mån|tis|ons|tor|fre|lör|sön)[a-zäö]*\b/gi, ' ').replace(/\d{1,2}\/\d{1,2}/g, ' ').replace(/[\s,;.]+/g, '');
     if (!leftover) {
@@ -313,7 +313,7 @@ const send = async () => {
           const earlyBody = !fixing ? bodyweightIn(pending.text) : null;
           if (earlyBody) noteBodyweight(pending.date, earlyBody.kg);
           if (earlyBody && !/\d/.test(spokenAsTyped(earlyBody.rest))) {
-            addLog(early, [`Bodyweight ${earlyBody.kg} kg on ${dayLabel(pending.date)}`], { by: 'phone' });
+            addLog(early, [`Bodyweight ${earlyBody.kg} kg ${onDay(pending.date)}`], { by: 'phone' });
             if (view.retryVoice) dropVoice(view.retryVoice);
             view.retryVoice = null;
             done = view.pending.length === 1;
@@ -356,7 +356,7 @@ const send = async () => {
     // A request, not a workout (Romi, 26 Nov: "Bro, kan du ändra så att…"): no numbers, a full sentence asking for
     // something. It goes to Marcus as feedback by itself instead of "Nothing to log".
     const asksForSomething = !logsSomething && !voice && !fixing && !/\d/.test(said) && said.trim().split(/\s+/).length >= 5 && /\?|\b(kan du|kan ni|can you|could you|please|snälla|lägg till|add|make|gör|fixa?|want|vill|should|borde|bro|wish|önskar|feature|idea|idé)\b/i.test(said);
-    if (voiceBody && !logsSomething) { addLog(said, [`Bodyweight ${voiceBody.kg} kg on ${dayLabel(voiceBodyDay)}`], { by: 'phone' }); view.asked = null; }
+    if (voiceBody && !logsSomething) { addLog(said, [`Bodyweight ${voiceBody.kg} kg ${onDay(voiceBodyDay)}`], { by: 'phone' }); view.asked = null; }
     else if (asksForSomething) await routeFeedback(said, said);
     else if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
     else if (view.confirm && (YES.test(said) || NO.test(said))) answerConfirm(YES.test(said));

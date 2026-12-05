@@ -1,6 +1,6 @@
 {
- "version": 706,
- "at": "2026-12-05T17:32:25.830Z",
+ "version": 707,
+ "at": "2026-12-05T17:39:49.954Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
@@ -24,8 +24,8 @@
   },
   {
    "name": "No lag on a 3-year log at phone speed",
-   "ok": false,
-   "out": "Lag check: too slow: Log a set"
+   "ok": true,
+   "out": "Lag check passed."
   }
  ]
 }

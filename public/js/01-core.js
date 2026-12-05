@@ -181,6 +181,8 @@ const DAY_FORMAT = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'nu
 const DAY_FORMAT_YEAR = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const dayLabels = new Map(); /* every calendar day asks for its label on each redraw: remembered per day */
 const dayLabel = (iso) => { const key = `${todayIso()}|${iso}`; let label = dayLabels.get(key); if (label === undefined) { label = dayLabelFresh(iso); if (dayLabels.size > 4000) dayLabels.clear(); dayLabels.set(key, label); } return label; };
+/* A day inside a sentence (Marcus, 5 Dec: "on Today is weird"): today, yesterday, on Tue 1 Dec. */
+const onDay = (iso) => { const label = dayLabel(iso); return label === 'Today' || label === 'Yesterday' ? label.toLowerCase() : `on ${label}`; };
 const dayLabelFresh = (iso) => {
   const today = todayIso();
   if (iso === today) return 'Today';

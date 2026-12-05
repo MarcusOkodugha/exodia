@@ -589,12 +589,12 @@ const applyEdits = (result) => {
     if (exercise) exercise.sets = sets;
     else session.exercises.push({ name, sets });
     view.open.add(item.date);
-    done.push(`Updated ${name} on ${dayLabel(item.date)}`);
+    done.push(`Updated ${name} ${onDay(item.date)}`);
   }
   for (const target of result.rename || []) {
     const from = findExerciseName(target.from) || titleCase(target.from);
     const date = loggedDay(target.date, from);
-    if (renameExercise(date, from, target.to)) done.push(`Renamed ${from} to ${exerciseNameFor(target.to)} on ${dayLabel(date)}`);
+    if (renameExercise(date, from, target.to)) done.push(`Renamed ${from} to ${exerciseNameFor(target.to)} ${onDay(date)}`);
   }
   const moving = (result.move || []).map((target) => {
     const name = target.exercise ? findExerciseName(target.exercise) || titleCase(target.exercise) : null;
@@ -658,7 +658,7 @@ const addLog = (said, did, extra = {}) => {
   if (step && !replaying && Date.now() - step.at < 1500 && !OFF_LINE.test(did?.[0] || '')) step.title = String(did?.[0] || said || '').slice(0, 80);
 };
 
-const describeAdd = (result, day) => result.cardioTotal && !result.exercises?.length ? `${result.cardioName || 'Movement'} is now ${humanMinutes(result.cardioMinutes)} on ${dayLabel(day)}` : `Added ${[...(result.exercises || []).map((exercise) => `${findExerciseName(exercise.name) || titleCase(exercise.name)} ${setCount(exercise.sets.length)}`), ...(result.cardioMinutes ? [`${result.cardioName || 'movement'} ${cardioAmount({ minutes: result.cardioMinutes, meters: result.cardioMeters, guess: result.cardioGuess })}`] : [])].join(', ')} to ${dayLabel(day)}`;
+const describeAdd = (result, day) => result.cardioTotal && !result.exercises?.length ? `${result.cardioName || 'Movement'} is now ${humanMinutes(result.cardioMinutes)} ${onDay(day)}` : `Added ${[...(result.exercises || []).map((exercise) => `${findExerciseName(exercise.name) || titleCase(exercise.name)} ${setCount(exercise.sets.length)}`), ...(result.cardioMinutes ? [`${result.cardioName || 'movement'} ${cardioAmount({ minutes: result.cardioMinutes, meters: result.cardioMeters, guess: result.cardioGuess })}`] : [])].join(', ')} to ${dayLabel(day)}`;
 
 // Your words win over the AI's guess: when the note spells out a more specific lift ("incline dumbbell press") than the
 // one the AI returned ("Incline Bench Press", whose only word in the note is "incline"), use the one you spelled out.
@@ -735,7 +735,7 @@ const applyResult = (result, date, said, heard = '') => {
       target.note = target.note ? `${target.note}\n${note}` : note;
       view.open.add(target.date);
       save();
-      did.push(`Note on ${dayLabel(target.date)}: ${note.length > 60 ? `${note.slice(0, 60)}…` : note}`);
+      did.push(`Note ${onDay(target.date)}: ${note.length > 60 ? `${note.slice(0, 60)}…` : note}`);
     } else did.push('Not logged: no session to put the note on yet. Log the training first, then add the note.');
   }
   if (result.accessoriesMinutes) {
@@ -743,7 +743,7 @@ const applyResult = (result, date, said, heard = '') => {
     const session = sessionFor(day) || ensureSession(day);
     session.accessories = result.accessoriesMinutes;
     save();
-    did.push(`Accessories ${humanMinutes(result.accessoriesMinutes)} on ${dayLabel(day)}`);
+    did.push(`Accessories ${humanMinutes(result.accessoriesMinutes)} ${onDay(day)}`);
   }
   // When the AI only echoes the whole note back, say it plainly instead of repeating it: the words are already in the bubble.
   // Nothing to log plus a question: it is a question back to them, never feedback (feedback comes as result.feedback).

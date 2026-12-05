@@ -72,19 +72,19 @@ const deleteRow = (action, target) => {
     if (!set) return;
     // A row can stand for several identical sets ("3× 30 × 10"); deleting the row deletes all of them.
     const count = Number(target.dataset.count) || 1;
-    changeWithUndo(`Deleted ${exercise.name} ${count > 1 ? `${count}× ` : ''}${setWords(exercise.name, set)} on ${dayLabel(date)}`, () => {
+    changeWithUndo(`Deleted ${exercise.name} ${count > 1 ? `${count}× ` : ''}${setWords(exercise.name, set)} ${onDay(date)}`, () => {
       exercise.sets.splice(Number(target.dataset.set), count);
       if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
     }, 'Delete set');
   } else if (action === 'delete-exercise') {
     const exercise = session.exercises[Number(target.dataset.exercise)];
     if (!exercise) return;
-    changeWithUndo(`Deleted ${exercise.name} on ${dayLabel(date)}`, () => session.exercises.splice(Number(target.dataset.exercise), 1), 'Delete exercise');
+    changeWithUndo(`Deleted ${exercise.name} ${onDay(date)}`, () => session.exercises.splice(Number(target.dataset.exercise), 1), 'Delete exercise');
   } else if (action === 'remove-cardio') {
     const parts = cardioParts(session);
     const index = target.dataset.index === undefined ? -1 : Number(target.dataset.index);
     const gone = parts[index]?.name || 'cardio';
-    changeWithUndo(`Removed ${gone === 'Movement' ? 'movement' : gone} on ${dayLabel(date)}`, () => setCardioParts(session, index >= 0 ? parts.filter((part, at) => at !== index) : []), 'Remove cardio');
+    changeWithUndo(`Removed ${gone === 'Movement' ? 'movement' : gone} ${onDay(date)}`, () => setCardioParts(session, index >= 0 ? parts.filter((part, at) => at !== index) : []), 'Remove cardio');
   }
 };
 
@@ -1358,7 +1358,7 @@ document.addEventListener('click', (event) => {
   else if (action === 'range') view.range = Number(target.dataset.days);
   else if (action === 'accessories' && session) {
     session.accessories = accessoriesOf(session) === Number(target.dataset.minutes) ? 0 : Number(target.dataset.minutes);
-    addLog(`Accessories ${target.textContent.trim()}`, [session.accessories ? `Accessories ${session.accessories} min on ${dayLabel(date)}` : `No accessories on ${dayLabel(date)}`], { manual: true, merge: `acc:${date}` });
+    addLog(`Accessories ${target.textContent.trim()}`, [session.accessories ? `Accessories ${session.accessories} min ${onDay(date)}` : `No accessories ${onDay(date)}`], { manual: true, merge: `acc:${date}` });
   } else if (action === 'add-set' && session) {
     buzz(8);
     const exercise = session.exercises[Number(target.dataset.exercise)];
@@ -1366,7 +1366,7 @@ document.addEventListener('click', (event) => {
     const prev = lastSetsFor(exercise.name, date), n = exercise.sets.length;
     const follows = prev && n < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
     const last = (follows ? prev[n] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
-    changeWithUndo(`Added a ${exercise.name} set on ${dayLabel(date)}`, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
+    changeWithUndo(`Added a ${exercise.name} set ${onDay(date)}`, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
     if (last.kg === '') view.focusSet = { date, name: exercise.name };
   } else if (action === 'quick-all') {
     view.quickAll = !view.quickAll;

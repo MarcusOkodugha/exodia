@@ -895,7 +895,7 @@ const answerImport = (yes) => {
 const outlierText = () => {
   const held = view.outlierAsk;
   const one = held[0];
-  const line = `${one.name} ${Number(one.set.kg)} × ${one.set.reps} on ${dayLabel(one.date)}`;
+  const line = `${one.name} ${Number(one.set.kg)} × ${one.set.reps} ${onDay(one.date)}`;
   return held.length === 1 ? `${line} looks far heavier than your other ${one.name} sets (around ${one.best} kg), so it was left out. Add it anyway?` : `${held.length} sets look far heavier than the rest, like ${line}, so they were left out. Add them anyway?`;
 };
 const answerOutliers = (yes) => {
@@ -991,7 +991,7 @@ const runLater = async (force = false) => {
         try {
           if (result.feedback && !logsSomething) await routeFeedback(result.feedback, said);
           else if (result.remove?.length && job.voice) view.confirm = { result, date: job.date, said, heard: result.transcript || '', text: describeRemoval(result) };
-          else if (laterBody && !logsSomething) addLog(said, [`Bodyweight ${laterBody.kg} kg on ${dayLabel(job.date)}`], { by: 'phone' });
+          else if (laterBody && !logsSomething) addLog(said, [`Bodyweight ${laterBody.kg} kg ${onDay(job.date)}`], { by: 'phone' });
           else applyResult(result, job.date, said, job.voice ? result.transcript || '' : '');
           if (job.voice) dropVoice(job.id);
         } catch (error) {

@@ -225,7 +225,7 @@ document.addEventListener('change', (event) => {
       if (note) session.note = note;
       else delete session.note;
       view.noteEdit = null;
-      addLog('Note', [note ? `Note on ${dayLabel(session.date)}` : `Removed the note on ${dayLabel(session.date)}`], { manual: true });
+      addLog('Note', [note ? `Note ${onDay(session.date)}` : `Removed the note ${onDay(session.date)}`], { manual: true });
       save();
       render();
     }
@@ -244,7 +244,7 @@ document.addEventListener('change', (event) => {
       const key = distance ? 'meters' : 'effort';
       if (fine && (Number(part[key]) || 0) !== next) {
         const words = distance ? (next ? humanMeters(next) : 'no distance') : next ? `${next}% effort` : 'no effort';
-        changeWithUndo(`${part.name} ${words} on ${dayLabel(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, [key]: next, ...(distance ? { guess: false } : {}) } : item))), distance ? 'Change distance' : 'Change effort');
+        changeWithUndo(`${part.name} ${words} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, [key]: next, ...(distance ? { guess: false } : {}) } : item))), distance ? 'Change distance' : 'Change effort');
         save();
       }
     }
@@ -258,7 +258,7 @@ document.addEventListener('change', (event) => {
       const parts = cardioParts(session);
       const part = parts[Number(target.dataset.index)];
       if (part && part.minutes !== minutes) {
-        changeWithUndo(`${part.name} ${humanMinutes(minutes)} on ${dayLabel(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, minutes, guess: false } : item))), 'Change cardio time');
+        changeWithUndo(`${part.name} ${humanMinutes(minutes)} ${onDay(session.date)}`, () => setCardioParts(session, parts.map((item) => (item === part ? { ...item, minutes, guess: false } : item))), 'Change cardio time');
         save();
       }
     }
@@ -325,7 +325,7 @@ document.addEventListener('change', (event) => {
     if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
     if (session.exercises.length === 0 && !session.cardio) state.sessions = state.sessions.filter((item) => item !== session);
     const changed = exercise.sets[Number(target.dataset.set)];
-    if (changed && changed.kg !== '' && changed.reps !== '') addLog('Edit numbers', [`${exercise.name} set ${Number(target.dataset.set) + 1} is now ${setWords(exercise.name, changed)}${changed.rpe ? ` @${changed.rpe}` : ''} on ${dayLabel(session.date)}`], { manual: true, merge: `set:${session.date}:${exercise.name}:${target.dataset.set}` });
+    if (changed && changed.kg !== '' && changed.reps !== '') addLog('Edit numbers', [`${exercise.name} set ${Number(target.dataset.set) + 1} is now ${setWords(exercise.name, changed)}${changed.rpe ? ` @${changed.rpe}` : ''} ${onDay(session.date)}`], { manual: true, merge: `set:${session.date}:${exercise.name}:${target.dataset.set}` });
     checkPr(exercise.name, session.date);
     save();
     // Going from kg to reps (a tap or Tab) fires this first. Redrawing then would swap the box being typed in and drop

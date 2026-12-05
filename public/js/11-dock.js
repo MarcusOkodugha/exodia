@@ -19,7 +19,7 @@ const holdQuickPlace = () => {
 const pickButton = (name, date) => {
   const last = lastSetsFor(name, date);
   const on = Boolean(sessionFor(date)?.exercises.some((exercise) => exercise.name === name));
-  return `<button class="pick${on ? ' on' : ''}" data-action="pick" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${on ? `${esc(name)} is on ${dayLabel(date)}` : `Add ${esc(name)} to ${dayLabel(date)}`}"><span style="flex:1;min-width:0"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></span><span class="plusDot" aria-hidden="true">${on ? ICONS.check : ICONS.plus}</span></button>`;
+  return `<button class="pick${on ? ' on' : ''}" data-action="pick" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${on ? `${esc(name)} is ${onDay(date)}` : `Add ${esc(name)} to ${dayLabel(date)}`}"><span style="flex:1;min-width:0"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></span><span class="plusDot" aria-hidden="true">${on ? ICONS.check : ICONS.plus}</span></button>`;
 };
 const nameQuery = () => {
   const text = view.draft.trim();
