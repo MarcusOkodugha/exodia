@@ -830,7 +830,10 @@ const setCells = (session, exercise) => {
   // 290 × 3 counts as 307 (Brzycki), so 102%. Lifts never done for a single fall back to your best estimate.
   const single = singleBefore(exercise.name, session.date) || singleBefore(exercise.name, '9999-12-31');
   const actualMax = single > 0 ? bodyLoad(exercise.name, single) : 0;
-  const ofMaxBefore = (set) => (set.kg === '' || !(Number(set.reps) > 0) ? 0 : actualMax ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps)) / actualMax : best ? setValue(exercise.name, set) / best : 0);
+  /* ...but never of less than your best estimate (Marcus, 5 Dec: Machine Chest Press 120 x 8 read 248% with no PR, because
+     an old light single sat far under sets you'd done for reps). So over 100% only ever means above every best: a PR. */
+  const ref = Math.max(actualMax, best || 0);
+  const ofMaxBefore = (set) => (set.kg === '' || !(Number(set.reps) > 0) || !ref ? 0 : (actualMax ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps)) : setValue(exercise.name, set)) / ref);
   /* A set that beats your best (the PR) raises the bar for the rest of the day (Marcus, 4 Dec: the PR set's twin showed
      119% of a best it had just passed). Later sets are a share of the higher of the two, so they never read over 100%. */
   const ofMax = (set) => {
