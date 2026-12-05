@@ -27,7 +27,7 @@ const demoSessions = (weeks = 8) => {
     days.push({ date: at(2), label: 'Leg day', exercises: [
       { name: 'Squat', sets: [...sets(round(105 + step * 3), 5, 3), ...sets(round(112.5 + step * 3), 3, 1, 8)] },
       { name: 'Leg Press', sets: sets(round(160 + step * 5), 10, 3) },
-      { name: 'Leg Curl', sets: sets(round(45 + step), 12, 3) },
+      { name: 'Seated Leg Curl', sets: sets(round(45 + step), 12, 3) },
     ] });
     days.push({ date: at(1), label: 'Arm day', exercises: [
       { name: 'Dumbbell Curl', sets: sets(round(12 + step * 0.5), 10, 3) },

@@ -1,11 +1,11 @@
 {
- "version": 709,
- "at": "2026-12-05T17:48:06.367Z",
+ "version": 710,
+ "at": "2026-12-05T17:54:57.359Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
-   "ok": true,
-   "out": "Muscle check passed: 69 library lifts, their aliases, 56 known traps and 1300 variants."
+   "ok": false,
+   "out": "Muscle check: 1 problem(s)"
   },
   {
    "name": "Bodyweight in a note",
@@ -24,8 +24,8 @@
   },
   {
    "name": "No lag on a 3-year log at phone speed",
-   "ok": true,
-   "out": "Lag check passed."
+   "ok": false,
+   "out": "Lag check: too slow: Log a set"
   }
  ]
 }

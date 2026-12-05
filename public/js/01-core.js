@@ -54,7 +54,6 @@ const LIBRARY = [
   { name: 'Hip Abduction Machine', piece: 'legs', heavy: false, aliases: ['hip abduction', 'abduction'] },
   { name: 'Reverse Hyperextension', piece: 'legs', heavy: false, aliases: ['reverse hyper', 'reverse hyperextension'] },
   { name: 'Leg Press', piece: 'legs', heavy: false, aliases: ['leg press', 'benpress'] },
-  { name: 'Leg Curl', piece: 'legs', heavy: false, aliases: ['leg curl', 'leg curls', 'hamstring curl', 'hamstring curls'] },
   { name: 'Leg Extension', piece: 'legs', heavy: false, aliases: ['leg extension', 'leg extensions'] },
   { name: 'Calf Raise', piece: 'legs', heavy: false, aliases: ['calf raise', 'calf raises', 'calves', 'vadpress', 'tåhävningar'] },
   { name: 'Barbell Curl', piece: 'arms', heavy: false, aliases: ['curl', 'curls', 'barbell curl', 'bicep curl', 'biceps curl'] },
@@ -88,7 +87,8 @@ const LIBRARY = [
   { name: 'T-Bar Row', piece: 'pull', heavy: false, aliases: ['t-bar row', 't bar row', 'tbar row', 't-bar', 't bar'] },
   { name: 'Close-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['close grip lat pulldown', 'close-grip lat pulldown', 'close grip pulldown'] },
   { name: 'Reverse-Grip Lat Pulldown', piece: 'pull', heavy: false, aliases: ['reverse grip lat pulldown', 'reverse-grip lat pulldown', 'underhand pulldown', 'reverse grip pulldown'] },
-  { name: 'Seated Leg Curl', piece: 'legs', heavy: false, aliases: ['seated leg curl', 'seated leg curls', 'seated hamstring curl'] },
+  /* Plain "leg curl" is the seated one (Marcus, 5 Dec): it logs here, and old Leg Curl sets moved here (RENAMED). */
+  { name: 'Seated Leg Curl', piece: 'legs', heavy: false, aliases: ['seated leg curl', 'seated leg curls', 'seated hamstring curl', 'leg curl', 'leg curls', 'hamstring curl', 'hamstring curls'] },
   { name: 'Lying Leg Curl', piece: 'legs', heavy: false, aliases: ['lying leg curl', 'lying leg curls', 'lying hamstring curl'] },
   { name: 'Seated Calf Raise', piece: 'legs', heavy: false, aliases: ['seated calf raise', 'seated calf raises', 'seated calves'] },
   { name: 'Incline Dumbbell Curl', piece: 'arms', heavy: false, aliases: ['incline dumbbell curl', 'incline curl', 'incline db curl', 'incline curls'] },
@@ -320,7 +320,7 @@ const RENAMED = {
   'Cable Curls': 'Cable Curl', 'Cable Curl (Behind Back)': 'Bayesian Curl', 'EZ-Bar Curl': 'EZ Curl', 'Dumbbell Hammer Curl': 'Hammer Curl',
   'Seated Machine Curl': 'Machine Bicep Curl',
   'Machine Lat Pull-down': 'Machine Lat Pulldown', 'Seated Machine Row': 'Machine Row', 'One Arm Cable Row': 'One-Handed Cable Row',
-  'Leg Extension Machine': 'Leg Extension', 'Lying Leg Curl Machine': 'Lying Leg Curl', 'Leg Curls': 'Leg Curl',
+  'Leg Extension Machine': 'Leg Extension', 'Lying Leg Curl Machine': 'Lying Leg Curl', 'Leg Curls': 'Seated Leg Curl', 'Leg Curl': 'Seated Leg Curl', 'Hamstring Curl': 'Seated Leg Curl',
   'Abduction': 'Hip Abduction Machine', 'Adduction': 'Hip Adduction Machine', 'Crunch Machine': 'Machine Crunch',
   // Long names v523 gave for a day, back to the short ones.
   'Tricep Pushdown With Bar': 'Triceps Pushdown', 'Tricep Pushdown With Rope': 'Rope Pushdown', 'Barbell Lying Triceps Extension': 'Skull Crusher',
