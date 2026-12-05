@@ -2751,7 +2751,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 @media (prefers-reduced-motion: reduce) { .calDay.grew::after { animation: none; transform: none; background: rgb(255 255 255 / 0.35); } }
 .growKey { margin: 10px 2px 0; }
 /* The lift Exodia thinks you're typing: the rest of its name faded after your text, and a chip over the box. */
-.promptMirror .liftGhost { color: var(--text2); opacity: 0.6; }
+.promptMirror .liftGhost { color: var(--clayText); text-shadow: 0 0 10px rgb(var(--clayRgb) / 0.45); }
 .liftPick .chip .chipFace { color: var(--clayText); font-weight: 600; }
 .liftPick { margin: 0 8px 6px; padding: 6px 8px; border-radius: 16px; background: var(--card); box-shadow: 0 2px 10px rgb(20 20 19 / 0.08); }
 .liftPick .chip { padding: 0; }

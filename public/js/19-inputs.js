@@ -465,6 +465,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.target.id === 'draft' && event.key === 'Tab' && !event.shiftKey && liftGuess()) { event.preventDefault(); takeGuess(); return; }
+
   if (event.target.id === 'draft' && event.key === 'Tab' && slashOffer().length) {
     event.preventDefault();
     document.querySelector('.slashList .slashSuggest')?.click();
@@ -690,3 +691,13 @@ document.addEventListener('wheel', (event) => {
   const most = Math.max(SHEET_PEEK, (dockBox ? dockBox.top : window.innerHeight) - 72);
   setSheet(Math.round(Math.max(SHEET_PEEK, Math.min(most, sheet.offsetHeight - event.deltaY))));
 }, { passive: false });
+/* Tapping the clay rest of a lift's name in the box takes it (Marcus, 5 Dec): the box lies over the text it mirrors, so
+   the tap is matched against where the glowing part is drawn. */
+document.addEventListener('click', (event) => {
+  if (event.target.id !== 'draft' || !liftGuess()) return;
+  const ghost = document.querySelector('.promptMirror .liftGhost');
+  const spot = ghost?.getBoundingClientRect();
+  if (!spot || !spot.width) return;
+  const x = event.clientX, y = event.clientY;
+  if (x >= spot.left - 6 && x <= spot.right + 16 && y >= spot.top - 8 && y <= spot.bottom + 8) takeGuess();
+});
