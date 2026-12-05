@@ -30,7 +30,7 @@ const secondTry = ({ text, audio, live, heard, date, asked }) => {
     view.status = '';
     if (view.draft === asked.fill) view.draft = '';
     applyResult(result, result.date || date, result.transcript || heard || text, heard || '');
-    view.toast = { kind: 'rep', title: 'Worked it out', text: describeAdd(result, result.date || date) };
+    /* no "Worked it out" banner: what landed is already in the chat and on the day (Marcus, 5 Dec) */
     save();
     render();
   }).catch(() => {});
@@ -44,7 +44,7 @@ const welcomeBack = async (key, name) => {
     view.onboard = null;
     state.started = true;
     save();
-    view.toast = { kind: 'rep', title: `Welcome back, ${state.name || name}`, text: 'Your log is here, the same as on your other phone.' };
+    view.toast = { kind: 'rep', title: `Welcome back, ${state.name || name}`, text: 'Your log is here, the same as on your other device.' };
     location.hash = '#/';
     return render();
   }
@@ -189,6 +189,7 @@ const send = async () => {
   const bodySaid = !voice && !view.fixing ? bodyweightIn(text) : null;
   if (bodySaid) {
     const when = view.editContext?.date || guessDate(text, date);
+    const bodyBefore = JSON.stringify(state.body || null);
     noteBodyweight(when, bodySaid.kg);
     const said = `Bodyweight ${bodySaid.kg} kg ${onDay(when)}`;
     text = bodySaid.rest;
@@ -197,7 +198,8 @@ const send = async () => {
       view.draft = '';
       view.status = '';
       addLog(`${bodySaid.kg} kg`, [said], { by: 'phone' });
-      view.toast = { kind: 'rep', title: said, text: 'See how you grew uses it from that day' };
+      /* One line with Undo, like every other change (Marcus, 5 Dec) */
+      view.toast = { kind: 'rep', title: said, undo: true, bodyUndo: { before: bodyBefore } };
       clearTimeout(view.toastTimer);
       view.toastTimer = setTimeout(() => clearToast(), 6000);
       if (!desktopQuery.matches) document.activeElement?.blur();

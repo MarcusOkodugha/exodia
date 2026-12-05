@@ -2924,3 +2924,6 @@ body:has(.desk) .handGuide { left: 0; }
 .toastInline { flex: none; display: flex; align-items: center; padding-right: 6px; }
 .toastInline .toastAct { height: 44px; padding: 0 12px; border-radius: 0; background: none; color: var(--clayText); font-size: 15px; font-weight: 600; }
 .toastInline .toastAct.soft { background: none; color: var(--text2); font-weight: 500; }
+
+/* No x on a banner (5 Dec): no room kept for it */
+.toast:not(:has(.bannerClose)) { padding-right: 0; }

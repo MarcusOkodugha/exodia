@@ -25,7 +25,7 @@ const STORE_KEY = 'exodia.v1';
 const HEAVY_SHARE = 0.8;
 // Legs and arms count from half of your best on that lift (a warm-up with the empty bar doesn't).
 const WORK_SHARE = 0.5;
-/* Legs for Exodia (Marcus, 5 Dec): only the big leg lifts count, heavy like the presses and the deadlift; leg curls,
+/* Legs for Exodia (Marcus, 5 Dec): only the big leg lifts count, one working set at 80% like the presses and the deadlift; leg curls,
    extensions, calves and hip thrusts are training but not the legs piece. */
 const EXODIA_LEGS = new Set(['Squat', 'Front Squat', 'Pause Squat', 'Box Squat', 'Safety Bar Squat', 'Smith Machine Squat', 'Hack Squat', 'Leg Press']);
 const EXODIA_DAYS = 10;
@@ -107,7 +107,7 @@ const LIBRARY = [
 const PIECES = [
   { id: 'push', name: 'Push', target: 2, rule: 'heavy press, 2 times' },
   { id: 'pull', name: 'Pull', target: 1, rule: 'heavy deadlift' },
-  { id: 'legs', name: 'Legs', target: 1, rule: 'squat, hack squat or leg press: 2 working sets, top set 80% of your best' },
+  { id: 'legs', name: 'Legs', target: 1, rule: 'squat, hack squat or leg press at 80% of your best' },
   { id: 'arms', name: 'Arms', target: 1, rule: 'arm work, 2 working sets' },
   { id: 'move', name: 'Move', target: 2, rule: 'movement or a walk, 20 min or more, 2 times' }
 ];

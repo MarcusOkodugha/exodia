@@ -377,13 +377,13 @@ const stepToast = (title, text) => {
 };
 const undoStep = () => {
   const step = undoSteps.pop();
-  if (!step) return stepToast('Nothing to undo', 'Changes from this visit can be undone');
+  if (!step) return clearToast(); /* nothing to undo: no banner at all (Marcus, 5 Dec: "why would we ever show this") */
   redoSteps.push(replay(step));
   stepToast(`Undid${step.title ? `: ${step.title}` : ' the last change'}`, undoSteps.length ? 'Undo again to go further back' : 'That was the oldest change');
 };
 const redoStep = () => {
   const step = redoSteps.pop();
-  if (!step) return stepToast('Nothing to redo', '');
+  if (!step) return clearToast();
   undoSteps.push(replay(step));
   stepToast(`Redid${step.title ? `: ${step.title}` : ' the change'}`, redoSteps.length ? 'Redo again for the next one' : 'Back to the latest');
 };

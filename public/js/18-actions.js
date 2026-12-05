@@ -1077,7 +1077,9 @@ document.addEventListener('click', (event) => {
   } else if (action === 'undo-change') {
     view.menu = false;
     view.copyUndo = null;
-    undoStep();
+    /* A bodyweight note is undone by putting the body back as it was */
+    if (view.toast?.bodyUndo) { state.body = JSON.parse(view.toast.bodyUndo.before) || undefined; if (!state.body) delete state.body; save(); clearToast(); }
+    else undoStep();
   } else if (action === 'redo-change') {
     view.menu = false;
     redoStep();

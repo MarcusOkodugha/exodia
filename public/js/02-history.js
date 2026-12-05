@@ -318,7 +318,8 @@ const dayHits = () => {
         const working = validSets(exercise).filter((set) => !set.warmup);
         const best = bestOf(exercise.name);
         const share = entry.piece === 'legs' ? HEAVY_SHARE : WORK_SHARE;
-        if (working.length >= 2 && (!best || isBodyweightLift(exercise.name) || topEstimate(exercise) >= best * share)) hit[entry.piece] = true;
+        /* legs: one working set at 80% is enough, like a heavy press (Marcus, 5 Dec); arms keep 2 working sets */
+        if (working.length >= (entry.piece === 'legs' ? 1 : 2) && (!best || isBodyweightLift(exercise.name) || topEstimate(exercise) >= best * share)) hit[entry.piece] = true;
         continue;
       }
       if (!entry.heavy || (entry.piece !== 'pull' && entry.piece !== 'push')) continue;
