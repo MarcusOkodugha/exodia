@@ -435,7 +435,7 @@ const changeWithUndo = (title, change, tapped = title) => {
   const before = JSON.stringify(state.sessions);
   change();
   state.sessions = state.sessions.filter((session) => session.exercises.length || session.cardio);
-  addLog(tapped, [title], { manual: true });
+  addLog(tapped, [title], { manual: true, tap: true });
   view.toast = { kind: 'rep', title, text: 'Undo puts it back', undo: before };
   clearTimeout(view.toastTimer);
   view.toastTimer = setTimeout(() => {
@@ -639,6 +639,14 @@ const addLog = (said, did, extra = {}) => {
   const previous = (state.log || [])[0];
   const merged = extra.merge && previous?.merge === extra.merge && Date.now() - previous.at < 120000 ? previous.at : null;
   const words = String(said || '').slice(0, 2000);
+  /* A tap (Add set, Edit numbers, Quick add, a note) is no message: it never shows in the chat as something you said
+     (Marcus, 5 Dec: "who added that, I never said it"). It's still saved and undoable; only the log line is gone. */
+  if (extra.tap) {
+    save();
+    const step = undoSteps.at(-1);
+    if (step && !replaying && Date.now() - step.at < 1500) step.title = String(did?.[0] || said || '').slice(0, 80);
+    return;
+  }
   // Something didn't go through: open the panel on the chat (not Quick add) so the reason is right there.
   if (OFF_LINE.test(did?.[0] || '')) {
     noteUse('stuck', did[0]);

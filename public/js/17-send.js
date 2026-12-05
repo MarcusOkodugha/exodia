@@ -236,7 +236,9 @@ const send = async () => {
   // "today" changes nothing when the note lands on today anyway.
   const dayless = date === todayIso() ? text.replace(/\b(today|idag)\b/gi, ' ').trim() : text;
   /* an answer to a question goes to the AI, which fills the waiting sets; read here it added them a second time (2 Dec) */
-  let local = !view.fixing && !view.editContext && !voice && !askedOpen() && !DAY_WORDS.test(dayless) && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) ? parseLocally(dayless) || parseLocally(devLines(dayless)) || parseLocally(spokenAsTyped(dayless)) || parseLocally(devLines(spokenAsTyped(dayless))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
+  /* Editing a day (the chip in the box) no longer sends simple lines to the AI: they land on that day at once, like any
+     other day (Marcus, 5 Dec: "simple lifts don't land as fast": "Hammer curl 15x12 20x12" waited for the AI). */
+  let local = !view.fixing && !voice && !askedOpen() && !DAY_WORDS.test(dayless) && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) ? parseLocally(dayless) || parseLocally(devLines(dayless)) || parseLocally(spokenAsTyped(dayless)) || parseLocally(devLines(spokenAsTyped(dayless))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
   // On the Mac without the server: simple lines still log on the computer; anything else says so instead of waiting.
   if (!local && LOCAL_DEV && !(await apiReachable())) {
     local = voice ? null : parseLocally(devLines(text));

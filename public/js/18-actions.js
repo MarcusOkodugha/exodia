@@ -1358,7 +1358,7 @@ document.addEventListener('click', (event) => {
   else if (action === 'range') view.range = Number(target.dataset.days);
   else if (action === 'accessories' && session) {
     session.accessories = accessoriesOf(session) === Number(target.dataset.minutes) ? 0 : Number(target.dataset.minutes);
-    addLog(`Accessories ${target.textContent.trim()}`, [session.accessories ? `Accessories ${session.accessories} min ${onDay(date)}` : `No accessories ${onDay(date)}`], { manual: true, merge: `acc:${date}` });
+    addLog(`Accessories ${target.textContent.trim()}`, [session.accessories ? `Accessories ${session.accessories} min ${onDay(date)}` : `No accessories ${onDay(date)}`], { manual: true, tap: true, merge: `acc:${date}` });
   } else if (action === 'add-set' && session) {
     buzz(8);
     const exercise = session.exercises[Number(target.dataset.exercise)];

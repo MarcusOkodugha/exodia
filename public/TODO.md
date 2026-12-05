@@ -39,6 +39,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Pinch-and-pull switch made clear (4 Dec), v700:** down = Recovery, up = Strength, every time (was a toggle either way).
 - [x] **Full screen keeps what was picked (4 Dec), v700:** an opened figure in Train together shows what the squad showed (Recovery stayed Recovery); only Workout opens on Strength.
 - [ ] **Aura: what we'll train, smoother (4 Dec), v700, You: check it.** The colour glide and the build no longer run on top of each other: see-through first (650 ms), then the day's muscles build from the feet with a soft start and landing. Not checked on screen (no Aura test in the cloud).
+- [x] **Simple lines slow while editing a day (5 Dec), v708:** with the Editing chip on, every note went to the AI; now simple lines land on that day on the phone (test: 37 ms, 0 AI calls; was an AI call).
+- [x] **Taps in the chat (5 Dec, "who added that, I never said it"), v708:** Add set, Edit numbers, Quick add, notes, accessories no longer write chat lines; still saved and undoable. Old lines stay until they scroll out.
 - [x] **"on Today" reads weird (5 Dec), v707:** sentences say today / yesterday / on Tue 1 Dec (onDay in 01-core, 23 places).
 - [x] **Undo banner cleaner (5 Dec, his screenshot), v706:** one line, no x, no "Undo puts it back"; Undo as clay text on the same line; long titles wrap to 2 lines. Other banners keep their two lines for now (candidates listed in chat).
 - [x] **248% with no PR (5 Dec, his screenshot: Machine Chest Press 120 x 8), fixed v704.** An old light single was the yardstick while sets for reps had gone far higher; now the yardstick is the higher of the two, so over 100% only means a PR. Test: 248% -> 97%.

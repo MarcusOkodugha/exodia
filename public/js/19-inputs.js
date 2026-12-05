@@ -225,7 +225,7 @@ document.addEventListener('change', (event) => {
       if (note) session.note = note;
       else delete session.note;
       view.noteEdit = null;
-      addLog('Note', [note ? `Note ${onDay(session.date)}` : `Removed the note ${onDay(session.date)}`], { manual: true });
+      addLog('Note', [note ? `Note ${onDay(session.date)}` : `Removed the note ${onDay(session.date)}`], { manual: true, tap: true });
       save();
       render();
     }
@@ -270,7 +270,7 @@ document.addEventListener('change', (event) => {
     if (session) {
       if (target.value.trim()) session.label = target.value.trim().slice(0, 40);
       else delete session.label;
-      addLog('Name day', [session.label ? `Named ${dayLabel(session.date)} “${session.label}”` : `Removed the name of ${dayLabel(session.date)}`], { manual: true });
+      addLog('Name day', [session.label ? `Named ${dayLabel(session.date)} “${session.label}”` : `Removed the name of ${dayLabel(session.date)}`], { manual: true, tap: true });
       save();
       render();
     }
@@ -325,7 +325,7 @@ document.addEventListener('change', (event) => {
     if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
     if (session.exercises.length === 0 && !session.cardio) state.sessions = state.sessions.filter((item) => item !== session);
     const changed = exercise.sets[Number(target.dataset.set)];
-    if (changed && changed.kg !== '' && changed.reps !== '') addLog('Edit numbers', [`${exercise.name} set ${Number(target.dataset.set) + 1} is now ${setWords(exercise.name, changed)}${changed.rpe ? ` @${changed.rpe}` : ''} ${onDay(session.date)}`], { manual: true, merge: `set:${session.date}:${exercise.name}:${target.dataset.set}` });
+    if (changed && changed.kg !== '' && changed.reps !== '') addLog('Edit numbers', [`${exercise.name} set ${Number(target.dataset.set) + 1} is now ${setWords(exercise.name, changed)}${changed.rpe ? ` @${changed.rpe}` : ''} ${onDay(session.date)}`], { manual: true, tap: true, merge: `set:${session.date}:${exercise.name}:${target.dataset.set}` });
     checkPr(exercise.name, session.date);
     save();
     // Going from kg to reps (a tap or Tab) fires this first. Redrawing then would swap the box being typed in and drop
