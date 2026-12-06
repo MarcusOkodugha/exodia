@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **Next level per lift (6 Dec, Marcus, build with him at the computer).** For each lift, show the next strength level and what it takes (kg × reps to reach it), in the spots where lifts and levels show.
 - [x] **Hand turning still choppy after v688 (2 Dec), v691:** camera read moved to a worker (page thread never waits on it); Train together turning fixed; flick easier; cells match rows in full screen.
 - [x] **Hand controls the Apple Vision Pro way (2 Dec, asked 4 times), done v692.** Pinch-drag locks to turn or scroll; let go throws it (spin / glide), pinch catches; two-hand pinch zoom; pinch twice resets (Apple: double tap); peace sign kept. Point, fist and open-hand poses removed.
 - [x] **Hand mode broke again (2 Dec, late), fixed v693.** Quick turns went 15 degrees, stopped, 15 more: the glide stood still between slow camera frames (32 % of frames in the new test), now a spring that keeps moving (0 %). A pinch lost for 1-2 camera frames no longer lets go. Peace sign works in Train together (it clicked a button that only exists on Trends). Flick works with the other hand in view. Palm tracked instead of fingertips. Pinch picture = the pinching-hand emoji, white.
