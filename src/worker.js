@@ -1397,7 +1397,71 @@ const features = async (request, env) => {
   }
   const launched = await launchedFeatures(env, request.method === 'POST').catch(() => null);
   if (!launched) return json({ error: 'Try again soon.' }, 503);
-  return json({ launched: [...launched], ...(isAdmin ? { beta: BETA.map((feature) => ({ ...feature, launched: launched.has(feature.name) })) } : {}) });
+  const calendar = Boolean(await env.AURA.get('google-refresh').catch(() => null));
+  return json({ launched: [...launched], calendar, ...(isAdmin ? { beta: BETA.map((feature) => ({ ...feature, launched: launched.has(feature.name) })) } : {}) });
+};
+
+// Google Calendar for Train together (Marcus, 6 Dec). One Google account (the one Marcus connects once from
+// /api/google/connect, admin only) organises every event: guests are added by email, Google itself sends the invite,
+// and for most Gmail users the event lands in their calendar by itself. Its own copy is Tangerine (orange). The
+// refresh token lives in Workers KV (AURA, "google-refresh"); the OAuth client is two secrets: GOOGLE_CLIENT_ID and
+// GOOGLE_CLIENT_SECRET. Without them the app opens Google Calendar's own prefilled page instead (one tap: Save).
+const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+const googleRedirect = (url) => `${url.origin}/api/google/callback`;
+const googleConnect = async (request, env) => {
+  const url = new URL(request.url);
+  const key = url.searchParams.get('key') || '';
+  if (!env.ADMIN_PROFILE || key !== env.ADMIN_PROFILE) return json({ error: 'Not found' }, 404);
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return new Response('Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET first (npx wrangler secret put).', { status: 400 });
+  const state = hexId(16);
+  await env.AURA.put(`google-state-${state}`, '1', { expirationTtl: 600 });
+  const auth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  auth.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: googleRedirect(url), response_type: 'code', scope: GOOGLE_SCOPE, access_type: 'offline', prompt: 'consent', state }).toString();
+  return Response.redirect(auth.toString(), 302);
+};
+const googleCallback = async (request, env) => {
+  const url = new URL(request.url);
+  const state = url.searchParams.get('state') || '';
+  const code = url.searchParams.get('code') || '';
+  if (!code || !state || !(await env.AURA.get(`google-state-${state}`))) return new Response('That link expired. Open Connect again.', { status: 400 });
+  await env.AURA.delete(`google-state-${state}`);
+  const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: googleRedirect(url), grant_type: 'authorization_code' }) });
+  const data = await response.json().catch(() => ({}));
+  if (!data.refresh_token) return new Response('Google did not give Exodia calendar access. Try Connect again.', { status: 400 });
+  await env.AURA.put('google-refresh', data.refresh_token);
+  return Response.redirect(`${url.origin}/#/together`, 302);
+};
+const googleAccess = async (env) => {
+  const refresh = await env.AURA.get('google-refresh');
+  if (!refresh || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null;
+  const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ refresh_token: refresh, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, grant_type: 'refresh_token' }) });
+  const data = await response.json().catch(() => ({}));
+  return data.access_token || null;
+};
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// POST {date, time ("" = all day), title, note, emails}: one event, the guests invited by Google.
+const calendarInvite = async (request, env) => {
+  if (request.method !== 'POST') return json({ error: 'Not found' }, 404);
+  const key = request.headers.get('x-exodia-key') || '';
+  if (!key || !(await env.DB.prepare('SELECT 1 FROM profiles WHERE id = ?').bind(key).first())) return json({ error: 'Not found' }, 404);
+  const body = (await request.json().catch(() => null)) || {};
+  const date = String(body.date || '');
+  const time = String(body.time || '');
+  const emails = [...new Set((Array.isArray(body.emails) ? body.emails : []).map((email) => String(email).trim().toLowerCase()).filter((email) => EMAIL.test(email)))].slice(0, 20);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (time && !/^\d{2}:\d{2}$/.test(time)) || !emails.length) return json({ error: 'Pick a day and add an email.' }, 400);
+  const token = await googleAccess(env);
+  if (!token) return json({ ok: false, connected: false }, 503);
+  const title = String(body.title || 'Train together').slice(0, 120);
+  const note = String(body.note || '').slice(0, 300);
+  const next = (iso) => { const day = new Date(`${iso}T12:00:00Z`); day.setUTCDate(day.getUTCDate() + 1); return day.toISOString().slice(0, 10); };
+  const end = (() => { const [hour, minute] = time.split(':').map(Number); const total = hour * 60 + minute + 90; return total >= 1440 ? null : `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; })();
+  const when = time
+    ? { start: { dateTime: `${date}T${time}:00`, timeZone: 'Europe/Stockholm' }, end: end ? { dateTime: `${date}T${end}:00`, timeZone: 'Europe/Stockholm' } : { dateTime: `${date}T23:59:00`, timeZone: 'Europe/Stockholm' } }
+    : { start: { date }, end: { date: next(date) } };
+  const event = { summary: title, ...(note ? { location: note, description: note } : {}), ...when, attendees: emails.map((email) => ({ email })), colorId: '6', guestsCanModify: false, reminders: { useDefault: true } };
+  const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(event) });
+  if (!response.ok) return json({ ok: false, connected: true, error: 'Google said no.' }, 502);
+  return json({ ok: true });
 };
 
 // Friends and Train together (beta "friends": see above).
@@ -2019,6 +2083,9 @@ export default {
       return new Response(song, { headers: { 'content-type': type, 'cache-control': 'public, max-age=300' } });
     }
     if (url.pathname === '/api/features') return features(request, env);
+    if (url.pathname === '/api/calendar') return calendarInvite(request, env);
+    if (url.pathname === '/api/google/connect') return googleConnect(request, env);
+    if (url.pathname === '/api/google/callback') return googleCallback(request, env);
     if (url.pathname === '/api/friends') return social(request, env, 'friends', ctx);
     if (url.pathname === '/api/together') return social(request, env, 'together', ctx);
     if (url.pathname === '/api/push') return pushRoute(request, env);

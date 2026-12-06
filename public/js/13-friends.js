@@ -1182,7 +1182,69 @@ const planStatus = (plan) => {
   if (inviteWaiting && isDraft(plan)) inviteWokeAt = Date.now();
   inviteWaiting = false;
   const woke = Date.now() - inviteWokeAt < 700;
-  return `<form class="tgSendForm"><label class="sr" for="planInviteNote">Where and when</label><input id="planInviteNote" class="tgNoteField" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Where and when" value="${esc(typed ?? plan.note ?? '')}"><button class="tgCta${changed ? '' : ' sent'}${woke ? ' woke' : ''}" type="submit"${woke ? ` style="--since:-${Math.min(20000, Date.now() - inviteWokeAt)}ms"` : ''}${changed ? '' : ' disabled'}>${label}</button></form>`;
+  return `<form class="tgSendForm"><label class="sr" for="planInviteNote">Where and when</label><input id="planInviteNote" class="tgNoteField" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Where and when" value="${esc(typed ?? plan.note ?? '')}"><button class="tgCta${changed ? '' : ' sent'}${woke ? ' woke' : ''}" type="submit"${woke ? ` style="--since:-${Math.min(20000, Date.now() - inviteWokeAt)}ms"` : ''}${changed ? '' : ' disabled'}>${label}</button></form>${calendarFields(plan)}`;
+};
+// Google Calendar (Marcus, 6 Dec): under your plan's row, the time (empty = all day, the day is the one picked in
+// When) and each friend's email, already filled when Exodia knows it (kept on this device per friend). An unknown
+// one starts with the friend's first name and the phone offers name@gmail.com style guesses. Send invite also puts
+// the workout in their Google Calendar: Exodia's Google account invites them (most Gmail calendars add it by
+// themselves) or, before that account is connected, Google Calendar opens prefilled and one tap on Save sends it.
+const emailBook = () => { try { return JSON.parse(localStorage.getItem('exodia.emails') || '{}'); } catch { return {}; } };
+const calSent = () => { try { return JSON.parse(localStorage.getItem('exodia.calSent') || '{}'); } catch { return {}; } };
+const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const firstName = (name) => String(name || '').trim().split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9.]/g, '');
+const calendarFields = (plan) => {
+  const others = plan.members.filter((member) => !member.me && member.handle);
+  if (!others.length) return '';
+  const book = emailBook();
+  const typed = view.together?.calEmails || {};
+  const time = view.together?.calTime ?? '';
+  const known = [...new Set(Object.values(book))];
+  const fields = others.map((member) => {
+    const first = firstName(member.name);
+    const last = firstName(String(member.name || '').trim().split(/\s+/).slice(1).join(''));
+    const value = typed[member.handle] ?? book[member.handle] ?? first;
+    const guesses = [...new Set([...known.filter((email) => first && email.startsWith(first)), ...(first ? [`${first}@gmail.com`, last ? `${first}.${last}@gmail.com` : '', `${first}@hotmail.com`, `${first}@outlook.com`] : [])].filter(Boolean))];
+    return `<label class="sr" for="calEmail-${member.handle}">${esc(member.name)}'s email</label><input id="calEmail-${member.handle}" class="tgNoteField tgEmail" data-handle="${member.handle}" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" list="calList-${member.handle}" placeholder="${esc(member.name)}'s email" value="${esc(value)}"><datalist id="calList-${member.handle}">${guesses.map((email) => `<option value="${esc(email)}"></option>`).join('')}</datalist>`;
+  }).join('');
+  return `<div class="tgCal"><span class="tgTimeWrap${time ? '' : ' empty'}"><label class="sr" for="planTime">Time, empty is all day</label><input id="planTime" class="tgNoteField tgTime" type="time" step="300" value="${esc(time)}"><span class="tgAllDay" aria-hidden="true">All day</span></span>${fields}</div>`;
+};
+// On Send invite / Notify again: emails not sent for this plan yet get the calendar invite, once per person.
+const calendarSend = (plan, note) => {
+  const book = emailBook();
+  const sent = calSent();
+  const done = new Set(sent[plan.id] || []);
+  const emails = [];
+  document.querySelectorAll('.tgEmail').forEach((field) => {
+    const email = field.value.trim().toLowerCase();
+    if (!VALID_EMAIL.test(email)) return;
+    book[field.dataset.handle] = email;
+    if (!done.has(email)) emails.push(email);
+  });
+  try { localStorage.setItem('exodia.emails', JSON.stringify(book)); } catch { /* private mode */ }
+  if (!emails.length) return;
+  const time = document.getElementById('planTime')?.value || '';
+  const names = plan.members.filter((member) => !member.me).map((member) => member.name);
+  const title = `${plan.kind} with ${state.name ? `${state.name.split(/\s+/)[0]}, ` : ''}${names.join(', ')}`.replace(/, ([^,]*)$/, ' and $1');
+  const mark = () => { sent[plan.id] = [...done, ...emails]; try { localStorage.setItem('exodia.calSent', JSON.stringify(sent)); } catch { /* private mode */ } };
+  if (!view.calendarAuto) {
+    const day = plan.date.replace(/-/g, '');
+    const next = (() => { const date = parseIso(plan.date); date.setDate(date.getDate() + 1); return isoDate(date).replace(/-/g, ''); })();
+    const [hour, minute] = time ? time.split(':').map(Number) : [0, 0];
+    const endMin = Math.min(hour * 60 + minute + 90, 23 * 60 + 59);
+    const hhmm = (total) => `${String(Math.floor(total / 60)).padStart(2, '0')}${String(total % 60).padStart(2, '0')}00`;
+    const dates = time ? `${day}T${hhmm(hour * 60 + minute)}/${day}T${hhmm(endMin)}` : `${day}/${next}`;
+    const link = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, dates, ctz: 'Europe/Stockholm', add: emails.join(','), ...(note ? { location: note, details: note } : {}) })}`;
+    window.open(link, '_blank', 'noopener');
+    mark();
+    return;
+  }
+  timedFetch('/api/calendar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ date: plan.date, time, title, note, emails }) }, 15000)
+    .then((response) => {
+      if (response.ok) { mark(); return; }
+      if (view.together) { view.together.note = 'Google Calendar did not take it. Send invite again to retry.'; render(); }
+    })
+    .catch(() => { if (view.together) { view.together.note = "You're offline, so it isn't in their calendar yet."; render(); } });
 };
 // Before anyone is picked (Marcus, 19 Nov): Where and when is already there to fill in, and Send invite waits greyed,
 // the way Mail's Send waits for a recipient. Tapping it then lights up the people to pick from; picking someone wakes

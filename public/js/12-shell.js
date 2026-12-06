@@ -556,6 +556,7 @@ const loadFeatures = () => fetch('/api/features', { headers: syncState?.profile 
     if (!data) return;
     const before = JSON.stringify([view.launched, view.beta]);
     view.launched = data.launched || [];
+    view.calendarAuto = Boolean(data.calendar);
     if (data.beta) view.beta = data.beta;
     try {
       localStorage.setItem('exodia.launched', JSON.stringify(view.launched));

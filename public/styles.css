@@ -2927,3 +2927,14 @@ body:has(.desk) .handGuide { left: 0; }
 
 /* No x on a banner (5 Dec): no room kept for it */
 .toast:not(:has(.bannerClose)) { padding-right: 0; }
+/* Train together: time and guests' emails for Google Calendar, the same fields as Where and when, one row each. */
+.tgCal { display: flex; flex-wrap: wrap; gap: 10px; margin: -12px 0 22px; }
+.tgCal .tgNoteField { height: 42px; border-radius: 10px; flex: 1 1 100%; }
+.tgTimeWrap { position: relative; display: flex; flex: 1 1 100%; }
+.tgTimeWrap .tgTime { flex: 1; -webkit-appearance: none; appearance: none; text-align: left; }
+.tgAllDay { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text2); pointer-events: none; display: none; }
+.tgTimeWrap.empty .tgAllDay { display: block; }
+.tgTimeWrap.empty .tgTime { color: transparent; }
+.tgTimeWrap.empty .tgTime:focus { color: var(--text); }
+.tgTimeWrap.empty .tgTime:focus + .tgAllDay { display: none; }
+.tgCal datalist { display: none; }

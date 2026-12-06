@@ -228,6 +228,7 @@ const render = () => {
   const searchFocused = focused && focused.id === 'search';
   const friendSearchFocused = focused && focused.id === 'friendSearch';
   const inviteFocused = focused && focused.id === 'planInviteNote';
+  const calFocused = focused && (focused.id === 'planTime' || focused.id?.startsWith('calEmail-')) ? focused.id : null; /* Train together's time and guests' emails */
   const failNoteFocused = focused?.id?.startsWith('failNote-') ? [focused.id, focused.selectionStart, focused.selectionEnd] : null; /* context for a fix, typed while friends refresh */
   // A set's kg / reps / @ box has no id, so it is found again by what it edits, and keeps its caret.
   const setFocus = focused && focused.dataset?.field && focused.matches('input') ? { ...focused.dataset, caret: [focused.selectionStart, focused.selectionEnd] } : null;
@@ -304,6 +305,11 @@ const render = () => {
     const box = document.getElementById('planInviteNote');
     box?.focus();
     box?.setSelectionRange(box.value.length, box.value.length);
+  }
+  if (calFocused) {
+    const box = document.getElementById(calFocused);
+    box?.focus({ preventScroll: true });
+    try { if (box?.type === 'text') box.setSelectionRange(box.value.length, box.value.length); } catch { /* time field */ }
   }
   if (friendSearchFocused) {
     const box = document.getElementById('friendSearch');

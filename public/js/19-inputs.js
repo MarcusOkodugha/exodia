@@ -41,6 +41,8 @@ const completeShortcut = (box, event) => {
 document.addEventListener('input', (event) => {
   const target = event.target;
   if (target.classList?.contains('fxFailNote')) { (view.failNotes ||= {})[target.dataset.at] = target.value; return; }
+  if (target.id === 'planTime' && view.together) { view.together.calTime = target.value; target.parentElement?.classList.toggle('empty', !target.value); return; }
+  if (target.id?.startsWith('calEmail-') && view.together) { (view.together.calEmails ||= {})[target.dataset.handle] = target.value; return; }
   if (target.id === 'planInviteNote' && view.together) {
     view.together.inviteNote = target.value;
     // After sending, typing a different note turns the button into Notify again, without a redraw.
@@ -578,6 +580,7 @@ document.addEventListener('submit', (event) => {
   if (me && draft) me.going = 'yes';
   render();
   togetherSend({ action: draft ? 'send' : 'notify', note });
+  calendarSend(plan, note);
 });
 window.addEventListener('hashchange', route);
 desktopQuery.addEventListener('change', render);
