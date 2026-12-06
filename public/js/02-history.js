@@ -835,7 +835,10 @@ const setCells = (session, exercise) => {
   const actualMax = single > 0 ? bodyLoad(exercise.name, single) : 0;
   /* ...but never of less than your best estimate (Marcus, 5 Dec: Machine Chest Press 120 x 8 read 248% with no PR, because
      an old light single sat far under sets you'd done for reps). So over 100% only ever means above every best: a PR. */
-  const ref = Math.max(actualMax, best || 0);
+  /* ...and never of less than a high-rep set you've done before (Marcus, 6 Dec: a friend's Chin-Up 11 reps read 102% though
+     he'd done 11 before: sets over 10 reps never make the best, so the 10-rep set was the bar). Same reps again is 100%. */
+  const highRep = remember(`anyBest|${exercise.name}|${session.date}`, () => Math.max(0, ...state.sessions.filter((day) => day.date < session.date).flatMap((day) => day.exercises.filter((one) => countsFor(exercise.name).includes(one.name)).flatMap((one) => validSets(one).filter((set) => !set.warmup).map((set) => setValue(one.name, set))))), session.date);
+  const ref = Math.max(actualMax, best || 0, highRep);
   const ofMaxBefore = (set) => (set.kg === '' || !(Number(set.reps) > 0) || !ref ? 0 : (actualMax ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps)) : setValue(exercise.name, set)) / ref);
   /* A set that beats your best (the PR) raises the bar for the rest of the day (Marcus, 4 Dec: the PR set's twin showed
      119% of a best it had just passed). Later sets are a share of the higher of the two, so they never read over 100%. */
