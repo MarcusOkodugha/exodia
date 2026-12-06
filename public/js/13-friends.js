@@ -1177,8 +1177,10 @@ const planStatus = (plan) => {
     return `<div class="tgSendForm tgInvited">${plan.note ? `<p class="tgNoteShown">${esc(plan.note)}</p>` : '<span></span>'}${goingPill(plan.date, me?.going === 'yes')}</div>`;
   }
   const typed = view.together?.inviteNote;
-  const changed = isDraft(plan) || plan.edited || (typed !== undefined && typed.replace(/\s+/g, ' ').trim() !== (plan.note || ''));
-  const label = isDraft(plan) ? 'Send invite' : changed ? 'Notify again' : 'Invite sent';
+  const noteChanged = isDraft(plan) || plan.edited || (typed !== undefined && typed.replace(/\s+/g, ' ').trim() !== (plan.note || ''));
+  const calOnly = !noteChanged && calendarPending(plan);
+  const changed = noteChanged || calOnly;
+  const label = isDraft(plan) ? 'Send invite' : calOnly ? 'Add to calendar' : changed ? 'Notify again' : 'Invite sent';
   if (inviteWaiting && isDraft(plan)) inviteWokeAt = Date.now();
   inviteWaiting = false;
   const woke = Date.now() - inviteWokeAt < 700;
@@ -1205,9 +1207,17 @@ const calendarFields = (plan) => {
     const last = firstName(String(member.name || '').trim().split(/\s+/).slice(1).join(''));
     const value = typed[member.handle] ?? book[member.handle] ?? first;
     const guesses = [...new Set([...known.filter((email) => first && email.startsWith(first)), ...(first ? [`${first}@gmail.com`, last ? `${first}.${last}@gmail.com` : '', `${first}@hotmail.com`, `${first}@outlook.com`] : [])].filter(Boolean))];
-    return `<label class="sr" for="calEmail-${member.handle}">${esc(member.name)}'s email</label><input id="calEmail-${member.handle}" class="tgNoteField tgEmail" data-handle="${member.handle}" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" list="calList-${member.handle}" placeholder="${esc(member.name)}'s email" value="${esc(value)}"><datalist id="calList-${member.handle}">${guesses.map((email) => `<option value="${esc(email)}"></option>`).join('')}</datalist>`;
+    const done = (calSent()[plan.id] || []).includes(String(value).trim().toLowerCase());
+    return `<span class="tgEmailWrap"><label class="sr" for="calEmail-${member.handle}">${esc(member.name)}'s email</label><input id="calEmail-${member.handle}" class="tgNoteField tgEmail" data-handle="${member.handle}" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" list="calList-${member.handle}" placeholder="${esc(member.name)}'s email" value="${esc(value)}"><span class="tgEmailHint" aria-hidden="true">${done ? 'In calendar' : `${esc(String(member.name || '').split(/\s+/)[0])}'s email`}</span></span><datalist id="calList-${member.handle}">${guesses.map((email) => `<option value="${esc(email)}"></option>`).join('')}</datalist>`;
   }).join('');
-  return `<div class="tgCal"><span class="tgTimeWrap${time ? '' : ' empty'}"><label class="sr" for="planTime">Time, empty is all day</label><input id="planTime" class="tgNoteField tgTime" type="time" step="300" value="${esc(time)}"><span class="tgAllDay" aria-hidden="true">All day</span></span>${fields}</div>`;
+  return `<div class="tgCal"><span class="tgTimeWrap${time ? '' : ' blank'}"><label class="sr" for="planTime">Time, empty is all day</label><input id="planTime" class="tgNoteField tgTime" type="time" step="300" value="${esc(time)}"><span class="tgAllDay" aria-hidden="true">All day</span></span>${fields}</div>`;
+};
+// Valid emails in the fields that this plan hasn't sent to Google Calendar yet (Add to calendar after Invite sent).
+const calendarPending = (plan) => {
+  const done = new Set(calSent()[plan.id] || []);
+  const book = emailBook();
+  const typed = view.together?.calEmails || {};
+  return plan.members.some((member) => { if (member.me || !member.handle) return false; const email = String(typed[member.handle] ?? book[member.handle] ?? '').trim().toLowerCase(); return VALID_EMAIL.test(email) && !done.has(email); });
 };
 // On Send invite / Notify again: emails not sent for this plan yet get the calendar invite, once per person.
 const calendarSend = (plan, note) => {
@@ -1226,7 +1236,7 @@ const calendarSend = (plan, note) => {
   const time = document.getElementById('planTime')?.value || '';
   const names = plan.members.filter((member) => !member.me).map((member) => member.name);
   const title = `${plan.kind} with ${state.name ? `${state.name.split(/\s+/)[0]}, ` : ''}${names.join(', ')}`.replace(/, ([^,]*)$/, ' and $1');
-  const mark = () => { sent[plan.id] = [...done, ...emails]; try { localStorage.setItem('exodia.calSent', JSON.stringify(sent)); } catch { /* private mode */ } };
+  const mark = () => { sent[plan.id] = [...done, ...emails]; try { localStorage.setItem('exodia.calSent', JSON.stringify(sent)); } catch { /* private mode */ } if (view.route === 'together') render(); };
   if (!view.calendarAuto) {
     const day = plan.date.replace(/-/g, '');
     const next = (() => { const date = parseIso(plan.date); date.setDate(date.getDate() + 1); return isoDate(date).replace(/-/g, ''); })();

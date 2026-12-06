@@ -2933,8 +2933,11 @@ body:has(.desk) .handGuide { left: 0; }
 .tgTimeWrap { position: relative; display: flex; flex: 1 1 100%; }
 .tgTimeWrap .tgTime { flex: 1; -webkit-appearance: none; appearance: none; text-align: left; }
 .tgAllDay { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text2); pointer-events: none; display: none; }
-.tgTimeWrap.empty .tgAllDay { display: block; }
-.tgTimeWrap.empty .tgTime { color: transparent; }
-.tgTimeWrap.empty .tgTime:focus { color: var(--text); }
-.tgTimeWrap.empty .tgTime:focus + .tgAllDay { display: none; }
+.tgTimeWrap.blank .tgAllDay { display: block; }
+.tgTimeWrap.blank .tgTime { color: transparent; }
+.tgTimeWrap.blank .tgTime:focus { color: var(--text); }
+.tgTimeWrap.blank .tgTime:focus + .tgAllDay { display: none; }
 .tgCal datalist { display: none; }
+.tgEmailWrap { position: relative; display: flex; flex: 1 1 100%; }
+.tgEmailWrap .tgEmail { flex: 1; padding-right: 120px; }
+.tgEmailHint { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text2); pointer-events: none; }

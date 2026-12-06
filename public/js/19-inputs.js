@@ -41,8 +41,22 @@ const completeShortcut = (box, event) => {
 document.addEventListener('input', (event) => {
   const target = event.target;
   if (target.classList?.contains('fxFailNote')) { (view.failNotes ||= {})[target.dataset.at] = target.value; return; }
-  if (target.id === 'planTime' && view.together) { view.together.calTime = target.value; target.parentElement?.classList.toggle('empty', !target.value); return; }
-  if (target.id?.startsWith('calEmail-') && view.together) { (view.together.calEmails ||= {})[target.dataset.handle] = target.value; return; }
+  if (target.id === 'planTime' && view.together) { view.together.calTime = target.value; target.parentElement?.classList.toggle('blank', !target.value); return; }
+  if (target.id?.startsWith('calEmail-') && view.together) {
+    (view.together.calEmails ||= {})[target.dataset.handle] = target.value;
+    /* After Invite sent, a new email wakes the button as Add to calendar, without a redraw */
+    const plan = togetherPlan();
+    const button = document.querySelector('.tgSendForm .tgCta');
+    if (button && plan && !isDraft(plan)) {
+      const typed = view.together.inviteNote;
+      const noteChanged = plan.edited || (typed !== undefined && typed.replace(/\s+/g, ' ').trim() !== (plan.note || ''));
+      const calOnly = !noteChanged && calendarPending(plan);
+      button.disabled = !(noteChanged || calOnly);
+      button.classList.toggle('sent', button.disabled);
+      button.textContent = calOnly ? 'Add to calendar' : noteChanged ? 'Notify again' : 'Invite sent';
+    }
+    return;
+  }
   if (target.id === 'planInviteNote' && view.together) {
     view.together.inviteNote = target.value;
     // After sending, typing a different note turns the button into Notify again, without a redraw.
@@ -574,6 +588,8 @@ document.addEventListener('submit', (event) => {
   }
   document.activeElement?.blur?.();
   const draft = isDraft(plan);
+  /* Only a new email after Invite sent: put it in the calendar, tell nobody in Exodia again */
+  if (!draft && !plan.edited && note === (plan.note || '') && calendarPending(plan)) { calendarSend(plan, note); view.together.calEmails = undefined; render(); return; }
   Object.assign(plan, { sent: true, edited: false, note, noteBy: note ? 'me' : '' });
   view.together.inviteNote = undefined;
   const me = plan.members.find((member) => member.me);

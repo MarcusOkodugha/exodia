@@ -1,4 +1,7 @@
 {
+  "715": [
+    "Train together: each email field says whose it is (and In calendar once sent); after Invite sent, a new email wakes the button as Add to calendar"
+  ],
   "714": [
     "Train together: add a time (empty is all day) and your friends' emails under the plan; Send invite also puts it in their Google Calendar. Emails are remembered per friend"
   ],
