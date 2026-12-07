@@ -321,15 +321,15 @@ const render = () => {
     search?.focus({ preventScroll: true });
     search?.setSelectionRange(search.value.length, search.value.length);
   }
-  // A lift just added with an empty set: its first empty kg box gets the caret. On a phone only when the box already
-  // sits above where the keyboard will open (about 360 px with its bar), so the page never moves.
+  // A lift or set just added: its kg box gets the caret, and keepEditInView (19-inputs) scrolls it above the box and the
+  // keyboard (Marcus, 7 Dec: you asked for it with the tap, so seeing it beats keeping the page still).
   if (view.focusSet) {
     const index = (sessionFor(view.focusSet.date)?.exercises || []).findIndex((exercise) => exercise.name === view.focusSet.name);
     const boxes = [...document.querySelectorAll(`input[data-field="kg"][data-date="${view.focusSet.date}"][data-exercise="${index}"]`)];
     const box = view.focusSet.set != null ? boxes.find((input) => Number(input.dataset.set) === view.focusSet.set) : boxes.find((input) => !input.value);
     const spot = box?.getBoundingClientRect();
     const screenH = window.visualViewport?.height || window.innerHeight;
-    if (box && (desktopQuery.matches || (spot.top > 60 && spot.bottom < screenH - 360))) { box.focus({ preventScroll: true }); box.setSelectionRange?.(box.value.length, box.value.length); }
+    if (box && spot.top > 60 && spot.bottom < screenH + 400) { box.focus({ preventScroll: true }); box.setSelectionRange?.(box.value.length, box.value.length); }
     view.focusSet = null;
   }
   if (setFocus) {

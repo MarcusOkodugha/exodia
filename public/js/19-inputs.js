@@ -692,12 +692,26 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) syncNow();
 });
 window.addEventListener('online', () => syncNow());
+/* A set box you're typing in stays in sight (Marcus, 7 Dec: + put the new set under the box and the number pad). Once
+   the keyboard is up (and the box lifted with it), the page scrolls just enough to show the row above the box; checked
+   again while the keyboard slides in. Never past the top bar. */
+const keepEditInView = (input) => {
+  if (document.activeElement !== input || desktopQuery.matches) return;
+  const vv = window.visualViewport;
+  const dockTop = document.querySelector('.dock')?.getBoundingClientRect().top || Infinity;
+  /* Clear of the box's 64 px fade too, not just the box. */
+  const floor = Math.min(dockTop - 64, vv ? vv.offsetTop + vv.height : window.innerHeight) - 8;
+  const row = (input.closest('.setRow') || input).getBoundingClientRect();
+  const shift = row.bottom > floor ? Math.min(row.bottom - floor, row.top - 110) : 0;
+  if (shift > 4) (scrollerOf(input) || window).scrollBy({ top: shift, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+};
 document.addEventListener('focusin', (event) => {
   const input = event.target.closest?.('input.pill');
   if (!input) return;
   setTimeout(() => {
     if (document.activeElement === input) input.setSelectionRange(input.value.length, input.value.length);
   }, 60);
+  for (const wait of [80, 380, 700]) setTimeout(() => keepEditInView(input), wait);
 });
 
 // On a computer the bar also answers the trackpad or scroll wheel: scroll up over it to make the panel taller.
