@@ -53,6 +53,9 @@ const muscleLoad = (today = todayIso()) => {
           const needs = RECOVERY_DAYS[key] * cardioLoad(part) * share;
           const left = Math.max(0, 1 - ago / needs);
           fatigue[key] += left;
+          /* Only the main muscles colour, like the days column (Marcus, 7 Dec: 10 min cycling turned a friend's calves
+             full red while the row said 6 days). The helping ones only add fatigue. */
+          if (share < 1) continue;
           fresh[key] = Math.max(fresh[key], left);
           remaining[key] = Math.max(remaining[key], left * needs);
         }

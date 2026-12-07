@@ -92,6 +92,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Calves red but row said 6 days (friend, 7 Dec), done v717.** 10 min cycling coloured its helping muscles (calves, hamstrings) full red, but the days column only counts main muscles. Helping muscles now only add fatigue.
 - [x] **Chin-Up BW x 11 read 102% though 11 was done before (6 Dec), done v716.** Data was fine; sets over 10 reps never made the best, so the bar was the 10-rep set. The % now also counts earlier high-rep sets.
 - [x] **Total + Symmetry line with (i) that opens in place (SBD total, BW, DOTS, what symmetry means) (2 Dec), done v681.**
 - [x] **Clock showed untrained abs/calves as Beginner 1.0 (Enes, 2 Dec), done v681.** Untrained stays "–" on every day.
