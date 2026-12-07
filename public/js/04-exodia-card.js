@@ -503,7 +503,7 @@ const PRESS_HELP = ['shoulders', 'triceps'], ROW_HELP = ['biceps', 'traps', 'rea
 const DEADLIFT = [['hamstrings', 'glutes', 'lowerBack', 'traps'], ['upperBack', 'forearms']], SQUAT = [['quads', 'glutes'], ['adductors']];
 const LIFT_MUSCLES = {
   'Bench Press': [['chest'], PRESS_HELP], 'Incline Bench Press': [['chest'], PRESS_HELP], 'Incline Dumbbell Press': [['chest'], PRESS_HELP],
-  'Dumbbell Bench Press': [['chest'], PRESS_HELP], 'Pause Bench Press': [['chest'], PRESS_HELP], 'Smith Machine Bench Press': [['chest'], PRESS_HELP],
+  'Dumbbell Bench Press': [['chest'], PRESS_HELP], 'Pause Bench Press': [['chest'], PRESS_HELP], 'Smith Machine Bench Press': [['chest'], PRESS_HELP], 'Incline Smith Bench': [['chest'], PRESS_HELP],
   'Decline Bench Press': [['chest'], PRESS_HELP], 'Machine Chest Press': [['chest'], PRESS_HELP],
   'Close-Grip Bench Press': [['triceps'], ['chest', 'shoulders']], 'Dips': [['triceps'], ['chest']],
   'Overhead Press': [['shoulders'], ['triceps']], 'Seated Overhead Press': [['shoulders'], ['triceps']], 'Seated Dumbbell Press': [['shoulders'], ['triceps']],

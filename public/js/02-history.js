@@ -412,7 +412,25 @@ const pieceProgress = () => {
   return PIECES.map((piece) => ({ ...piece, done: counts[piece.id], complete: counts[piece.id] >= piece.target }));
 };
 
-const findExerciseName = (rawName) => {
+// One typo per word is fine ("smith mahine", "benhc"): a word of 4+ letters the library doesn't know is swapped for the one
+// library word a letter away (added, missing, changed or two swapped), then the name is looked up again (Marcus, 7 Dec).
+const nameWords = () => remember('nameWords', () => new Set([...LIBRARY.flatMap((entry) => [entry.name, ...entry.aliases]), ...state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name))].flatMap((name) => name.toLowerCase().split(/[\s-]+/)).filter((word) => word.length >= 3)));
+const oneTypo = (word, other) => {
+  if (Math.abs(word.length - other.length) > 1 || word[0] !== other[0]) return false;
+  let from = 0;
+  while (from < word.length && word[from] === other[from]) from++;
+  const a = word.slice(from), b = other.slice(from);
+  return a.slice(1) === b.slice(1) || a === b.slice(1) || a.slice(1) === b || (a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2));
+};
+const fixTypos = (clean) => {
+  const words = nameWords();
+  return clean.split(/\s+/).map((word) => {
+    if (word.length < 4 || words.has(word)) return word;
+    const near = [...words].filter((other) => oneTypo(word, other));
+    return near.length === 1 ? near[0] : word;
+  }).join(' ');
+};
+const findExerciseName = (rawName, fixed = false) => {
   const clean = rawName.toLowerCase().replace(/[^\p{L}\s-]/gu, '').trim();
   if (!clean) return null;
   for (const entry of LIBRARY) {
@@ -432,7 +450,8 @@ const findExerciseName = (rawName) => {
   if (/^deadhang/.test(squashed)) return 'Dead Hang';
   if (/^wallsit/.test(squashed)) return 'Wall Sit';
   if (/^hollow(body)?(hold)?$/.test(squashed)) return 'Hollow Hold';
-  return null;
+  const typed = fixed ? clean : fixTypos(clean);
+  return typed !== clean ? findExerciseName(typed, true) : null;
 };
 // A hold's time: "45s", "45 sec", "1 min", "1:30", "1.5 min".
 const HOLD_TIME = /^(\d+(?:[.,]\d+)?|\d+:\d{2})\s*(s|sec|secs|seconds?|min|mins|minutes?|m)?$/;
@@ -555,6 +574,13 @@ const parseChunk = (chunk) => {
   if (kgSets && Number(kgSets[2]) <= 12 && Number(kgSets[1].replace(',', '.')) > Number(kgSets[3])) return copies(kgSets[2], kgSets[1], kgSets[3]);
   // A bodyweight lift with one number per set: "chins 10 8 6".
   if (shownBodyweight(name) && /^\d{1,2}(\s+\d{1,2}){1,9}$/.test(numbers)) return sane(numbers.split(' ').map((reps) => ({ kg: '0', reps })));
+  // Weight and reps in turns, no x: "60 6 80 6" is 60 × 6 then 80 × 6 (Marcus, 7 Dec). Each weight must be above its reps.
+  if (/^\d+(?:[.,]\d+)?\s+\d{1,2}(\s+\d+(?:[.,]\d+)?\s+\d{1,2})+$/.test(numbers)) {
+    const values = numbers.split(' ');
+    const sets = [];
+    for (let at = 0; at < values.length; at += 2) sets.push({ kg: values[at].replace(',', '.'), reps: values[at + 1] });
+    if (sets.every((set) => Number(set.kg) > Number(set.reps) && Number(set.reps) <= 30)) return sane(sets);
+  }
   // Any other way of saying sets is left to the AI rather than guessed.
   if (/\bsets?\b/.test(numbers)) return null;
   const straight = numbers.match(/^(\d+(?:[.,]\d+)?)\s*x\s*(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*$/);

@@ -74,6 +74,7 @@ const LIBRARY = [
   { name: 'Dumbbell Shoulder Press', piece: 'push', heavy: true, aliases: ['dumbbell shoulder press', 'db shoulder press', 'dumbbell overhead press', 'db overhead press', 'standing dumbbell press'] },
   { name: 'Machine Shoulder Press', piece: 'push', heavy: false, aliases: ['machine shoulder press', 'shoulder press machine', 'machine overhead press'] },
   { name: 'Smith Machine Bench Press', piece: 'push', heavy: true, aliases: ['smith bench', 'smith machine bench', 'smith machine bench press', 'smith bench press'] },
+  { name: 'Incline Smith Bench', piece: 'push', heavy: true, aliases: ['incline smith', 'incline smith bench', 'incline smith press', 'incline smith bench press', 'incline smith machine', 'incline smith machine press', 'incline smith machine bench', 'incline smith machine bench press', 'smith incline', 'smith incline bench', 'smith incline press', 'smith machine incline', 'smith machine incline press', 'smith machine incline bench', 'smith machine incline bench press'] },
   { name: 'Decline Bench Press', piece: 'push', heavy: true, aliases: ['decline bench', 'decline bench press', 'decline press'] },
   { name: 'Machine Chest Press', piece: 'push', heavy: false, aliases: ['machine chest press', 'chest press machine', 'chest press', 'seated chest press'] },
   { name: 'Pause Squat', piece: 'legs', heavy: true, aliases: ['pause squat', 'paused squat', 'pause squats', 'paused squats'] },

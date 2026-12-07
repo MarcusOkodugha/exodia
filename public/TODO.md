@@ -92,6 +92,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **"Incline smith mahine press 60 6 80 6" went to the AI (7 Dec), done v719.** Gemini was down (all 503), the retry dropped Incline. The phone now reads it: one typo per word, weight/reps in turns, Incline Smith Bench in the library.
 - [x] **Only intense cardio counts on recovery (7 Dec), done v718.** Defaults per activity in CARDIO_RULES (football/plyo/spin always, run 15 min+, bike 60+, row/stairs 20+, swim/box 30+, ellipse/climb/xc 45+, padel 60+, alpine 90+, hike 120+); effort 70%+ always, "intense"/"hard"/"hårt" = 85%, "easy"/"lugnt" = 50%; the box offers a faded "intense" after short cardio.
 - [x] **Calves red but row said 6 days (friend, 7 Dec), done v717.** 10 min cycling coloured its helping muscles (calves, hamstrings) full red, but the days column only counts main muscles. Helping muscles now only add fatigue.
 - [x] **Chin-Up BW x 11 read 102% though 11 was done before (6 Dec), done v716.** Data was fine; sets over 10 reps never made the best, so the bar was the 10-rep set. The % now also counts earlier high-rep sets.
