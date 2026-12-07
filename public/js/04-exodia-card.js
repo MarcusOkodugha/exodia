@@ -582,20 +582,24 @@ const musclesFor = (name) => {
   return found;
 };
 // </muscles>
-// Cardio on the muscles it works, by what it was: [name pattern, muscles worked, muscles helping]. First match wins.
-// Plain "Cardio", walks, yoga and anything unknown touch nothing.
+// Cardio on the muscles it works, by what it was: [name pattern, muscles worked, muscles helping, minutes from which it's
+// intense by default]. First match wins. Plain "Cardio", walks, yoga and anything unknown touch nothing.
+// Intense by default (Marcus, 7 Dec): a match, a run, a spin class or plyos always; 10–15 min on a bike is a warm-up,
+// an hour or more isn't. See cardioIntense in 05-recovery: only intense cardio counts on the recovery body.
 const CARDIO_RULES = [
-  [/cross.?country|längd|langd|nordic|xc|skate ski|ski erg|skierg/, ['upperBack', 'triceps', 'quads', 'glutes'], ['shoulders', 'abs']],
-  [/ski|snowboard|slalom|alpin|utför/, ['quads', 'glutes'], ['adductors', 'abs']],
-  [/swim|simn/, ['upperBack', 'shoulders'], ['triceps', 'chest']],
-  [/run|jog|sprint|löp|trail|interval/, ['quads', 'hamstrings', 'calves'], ['glutes']],
-  [/football|soccer|fotboll|futsal|rugby|basket|handball|handboll|floorball|innebandy|hockey/, ['quads', 'hamstrings', 'calves', 'adductors'], ['glutes']],
-  [/cycl|bike|biking|spin|cykel|peloton/, ['quads', 'glutes'], ['calves', 'hamstrings']],
-  [/row|rodd|erg/, ['upperBack', 'quads'], ['biceps', 'glutes', 'lowerBack']],
-  [/padel|tennis|squash|badminton|pickleball|table tennis|pingis/, ['shoulders', 'forearms'], ['quads', 'calves']],
-  [/box|kick|muay|mma/, ['shoulders'], ['triceps', 'abs']],
-  [/climb|boulder|klättr/, ['forearms', 'upperBack'], ['biceps']],
-  [/hik|vandr|stair|trapp|step/, ['quads', 'glutes', 'calves']],
-  [/ellip|cross.?trainer|crosstrainer/, ['quads'], ['glutes', 'calves']],
-  [/plyo|jump|hopp/, ['calves', 'quads'], ['glutes']],
+  [/cross.?country|längd|langd|nordic|xc|skate ski|ski erg|skierg/, ['upperBack', 'triceps', 'quads', 'glutes'], ['shoulders', 'abs'], 45],
+  [/ski|snowboard|slalom|alpin|utför/, ['quads', 'glutes'], ['adductors', 'abs'], 90],
+  [/swim|simn/, ['upperBack', 'shoulders'], ['triceps', 'chest'], 30],
+  [/run|jog|sprint|löp|trail|interval/, ['quads', 'hamstrings', 'calves'], ['glutes'], 15],
+  [/football|soccer|fotboll|futsal|rugby|basket|handball|handboll|floorball|innebandy|hockey/, ['quads', 'hamstrings', 'calves', 'adductors'], ['glutes'], 0],
+  [/spin|peloton/, ['quads', 'glutes'], ['calves', 'hamstrings'], 0],
+  [/cycl|bike|biking|cykel/, ['quads', 'glutes'], ['calves', 'hamstrings'], 60],
+  [/row|rodd|erg/, ['upperBack', 'quads'], ['biceps', 'glutes', 'lowerBack'], 20],
+  [/padel|tennis|squash|badminton|pickleball|table tennis|pingis/, ['shoulders', 'forearms'], ['quads', 'calves'], 60],
+  [/box|kick|muay|mma/, ['shoulders'], ['triceps', 'abs'], 30],
+  [/climb|boulder|klättr/, ['forearms', 'upperBack'], ['biceps'], 45],
+  [/stair|trapp|step/, ['quads', 'glutes', 'calves'], [], 20],
+  [/hik|vandr/, ['quads', 'glutes', 'calves'], [], 120],
+  [/ellip|cross.?trainer|crosstrainer/, ['quads'], ['glutes', 'calves'], 45],
+  [/plyo|jump|hopp/, ['calves', 'quads'], ['glutes'], 0],
 ];

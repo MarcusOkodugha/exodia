@@ -264,11 +264,30 @@ const liftGuess = () => {
   hits.sort((one, two) => (use.get(two) || 0) - (use.get(one) || 0));
   return hits[0] ? { at, typed, name: hits[0] } : null;
 };
-const liftGhost = () => { const slash = /^\/[a-z]+$/i.test(view.draft) ? slashOffer()[0]?.[0] : ''; if (slash && slash !== view.draft.toLowerCase()) return slash.slice(view.draft.length); /* "/he" shows "lp" faded, like a lift */ const guess = liftGuess(); if (!guess) return ''; const rest = guess.name.toLowerCase().startsWith(guess.typed.toLowerCase()) ? guess.name.slice(guess.typed.length) : ` → ${guess.name}`; return rest; };
+/* Short cardio that won't count on the recovery body offers "intense" faded after it (Marcus, 7 Dec: "bike 10 min" → Tab
+   or tap → "bike 10 min intense", which turns the legs red). Long or always-hard cardio (a run, football) needs no offer. */
+const cardioGuess = () => {
+  if (/^\//.test(view.draft) || view.route === 'admin' || view.route === 'feedback' || view.listening) return null;
+  const box = document.getElementById('draft');
+  if (box && document.activeElement === box && box.selectionEnd !== view.draft.length) return null;
+  const at = view.draft.lastIndexOf('\n') + 1, typed = view.draft.slice(at);
+  if (!/\d\s*[a-zåäö]+ ?$|[a-zåäö] ?$/i.test(typed) || / {2}$/.test(typed) || CARDIO_HARD.test(typed.toLowerCase()) || CARDIO_EASY.test(typed.toLowerCase())) return null;
+  const said = parseCardio(typed.toLowerCase().trim());
+  if (!said?.cardioName || !CARDIO_RULES.some(([pattern]) => pattern.test(said.cardioName.toLowerCase())) || cardioIntense({ name: said.cardioName, minutes: said.cardio })) return null;
+  return { add: / $/.test(typed) ? 'intense' : ' intense' };
+};
+const liftGhost = () => { const slash = /^\/[a-z]+$/i.test(view.draft) ? slashOffer()[0]?.[0] : ''; if (slash && slash !== view.draft.toLowerCase()) return slash.slice(view.draft.length); /* "/he" shows "lp" faded, like a lift */ const hard = cardioGuess(); if (hard) return hard.add; const guess = liftGuess(); if (!guess) return ''; const rest = guess.name.toLowerCase().startsWith(guess.typed.toLowerCase()) ? guess.name.slice(guess.typed.length) : ` → ${guess.name}`; return rest; };
 const takeGuess = () => {
+  const box = document.getElementById('draft');
+  const hard = cardioGuess();
+  if (hard) {
+    view.draft = `${view.draft}${hard.add} `;
+    if (box) { box.value = view.draft; fitDraft(box); box.focus(); box.setSelectionRange(view.draft.length, view.draft.length); }
+    paintSlash();
+    return true;
+  }
   const guess = liftGuess();
   if (!guess) return false;
-  const box = document.getElementById('draft');
   const marks = autoMarks();
   view.draft = `${view.draft.slice(0, guess.at)}${guess.name} `;
   view.autoNames = [...marks, { at: guess.at, name: guess.name }];

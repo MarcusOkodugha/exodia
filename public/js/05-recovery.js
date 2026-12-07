@@ -2,9 +2,13 @@
 // Recovery: how long each muscle takes, cardio on the muscles.
 
 // How much a cardio session takes out of a muscle, as a share of its full recovery time: an hour at your usual effort
-// (60% when you didn't say) is a quarter, 90 minutes of football at 80% about half (3 days on the quads), a long hard race all of it.
-const cardioLoad = (part) => Math.min(1, Math.max(0.2, (Math.min(180, part.minutes) / 60) * ((part.effort || 60) / 100) * 0.4));
+// (80% when you didn't say: only intense cardio counts) is about a third, 90 minutes of football at 80% about half (3 days on the quads), a long hard race all of it.
+const cardioLoad = (part) => Math.min(1, Math.max(0.2, (Math.min(180, part.minutes) / 60) * ((part.effort || 80) / 100) * 0.4));
 const cardioRule = (part) => (featureOn('cardio') ? CARDIO_RULES.find(([pattern]) => pattern.test(part.name.toLowerCase())) : null);
+// Intense cardio counts on the recovery body (red, "trained today"); the rest is a warm-up and touches nothing. An effort
+// you gave decides (70%+ is intense, "intense" in a note is 85%); without one, the activity and its length do.
+const cardioIntense = (part) => { const rule = CARDIO_RULES.find(([pattern]) => pattern.test(String(part.name || '').toLowerCase())); return Boolean(rule) && (Number(part.effort) > 0 ? Number(part.effort) >= 70 : Number(part.minutes) >= rule[3]); };
+const intenseRule = (part) => (cardioIntense(part) ? cardioRule(part) : null);
 // Days until a muscle is recovered. After that it keeps a light tint until it drops out of the 7 days.
 const RECOVERY_DAYS = { quads: 6, hamstrings: 6, glutes: 6, adductors: 5, lowerBack: 5, upperBack: 4, traps: 4, chest: 3, shoulders: 3, rearDelts: 3, biceps: 3, triceps: 3, calves: 3, forearms: 4, abs: 4 };
 const daysBetween = (from, to) => Math.round((new Date(`${to}T12:00`) - new Date(`${from}T12:00`)) / 86400000);
@@ -46,7 +50,7 @@ const muscleLoad = (today = todayIso()) => {
       }
     }
     for (const part of cardioParts(session)) {
-      const rule = cardioRule(part);
+      const rule = intenseRule(part);
       if (!rule) continue;
       for (const [keys, share] of [[rule[1], 1], [rule[2] ?? [], 0.6]]) {
         for (const key of keys) {
@@ -83,7 +87,7 @@ const lastTrained = () => remember('lastTrained', () => {
       const heavy = best > 0 && Math.max(...working.map((set) => setValue(exercise.name, set))) >= best * 0.85;
       for (const [keys, share] of [[rule[1], 1], [rule[2] ?? [], 0.5]]) for (const key of keys) if ((count * share >= 1 || (heavy && count >= 1)) && !(last[key] > session.date)) last[key] = session.date;
     }
-    for (const part of cardioParts(session)) for (const key of cardioRule(part)?.[1] || []) if (!(last[key] > session.date)) last[key] = session.date;
+    for (const part of cardioParts(session)) for (const key of intenseRule(part)?.[1] || []) if (!(last[key] > session.date)) last[key] = session.date;
   }
   return last;
 });

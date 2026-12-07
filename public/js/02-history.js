@@ -458,8 +458,13 @@ const CARDIO_WORD = '(cardio|run|ran|running|jog|jogged|jogging|bike|biked|bikin
 const CARDIO_TIME = '(\\d+(?:[.,]\\d+)?)\\s*(min|mins|minutes?|minuter|h|hours?|hrs?|timmar?|tim)';
 const CARDIO_DIST = '(\\d+(?:[.,]\\d+)?)\\s*(km|k|kilometers?|kilometres?|mil|mi|miles?|m|meters?|metres?|meter)';
 // "ran 5k in 27 minutes", "walked for 40 minutes", "30min walking", "20 minute walk", "swimming 500 meters", "sprang en mil".
+// "Intense", "hard", "hårt" anywhere in it is 85% effort; "easy", "light", "lugnt" is 50% (Marcus, 7 Dec: "bike intense 10 min").
+const CARDIO_HARD = /\b(intense|intensive|intensivt|hard|hårt|tough|tufft)\b/;
+const CARDIO_EASY = /\b(easy|light|lätt|lugnt)\b/;
+const cardioEffortSaid = (text) => (CARDIO_HARD.test(text) ? { cardioEffort: 85 } : CARDIO_EASY.test(text) ? { cardioEffort: 50 } : {});
 const parseCardio = (text) => {
-  const plain = text.replace(/^(i|we|jag|vi)\s+/, '').replace(/\ben mil\b/g, '1 mil').replace(/\b(for|in|på|i|of|about|ungefär|normal pace|easy|lugnt|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const effort = cardioEffortSaid(text);
+  const plain = text.replace(new RegExp(`${CARDIO_HARD.source}|${CARDIO_EASY.source}`, 'g'), ' ').replace(/^(i|we|jag|vi)\s+/, '').replace(/\ben mil\b/g, '1 mil').replace(/\b(for|in|på|i|of|about|ungefär|normal pace|easy|lugnt|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
   const found = plain.match(new RegExp(`^${CARDIO_WORD} ${CARDIO_DIST}(?: ${CARDIO_TIME})?$`)) || plain.match(new RegExp(`^${CARDIO_WORD} ${CARDIO_TIME}$`))
     || plain.match(new RegExp(`^${CARDIO_TIME} ${CARDIO_WORD}$`)) || plain.match(new RegExp(`^${CARDIO_DIST}(?: ${CARDIO_TIME})? ${CARDIO_WORD}$`));
   if (!found) return null;
@@ -480,7 +485,7 @@ const parseCardio = (text) => {
   // A distance with no time: the usual pace for it (5 km running is about 30 minutes).
   if (!minutes && km && pace) minutes = km * pace;
   minutes = Math.round(minutes);
-  return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}) } : null;
+  return minutes > 0 && minutes <= 600 ? { cardio: minutes, ...(name ? { cardioName: name } : {}), ...effort } : null;
 };
 
 const parseChunk = (chunk) => {
@@ -621,6 +626,7 @@ const parseLocally = (text) => {
     if (parsed.cardio) {
       result.cardioMinutes += parsed.cardio;
       if (parsed.cardioName) result.cardioName = parsed.cardioName;
+      if (parsed.cardioEffort) result.cardioEffort = parsed.cardioEffort;
     }
     else result.exercises.push(parsed);
   }
