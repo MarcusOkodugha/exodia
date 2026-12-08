@@ -195,6 +195,7 @@ html.keyboard .dock { padding-bottom: 8px; }
 .hint.fading { opacity: 0; }
 .hint .shortGlow { color: var(--clay); font-weight: 600; animation: shortGlow 1.3s ease-in-out both; }
 @keyframes shortGlow { 0% { text-shadow: 0 0 0 rgb(var(--clayRgb) / 0); } 40%, 100% { text-shadow: 0 0 6px rgb(var(--clayRgb) / 0.9), 0 0 14px rgb(var(--clayRgb) / 0.55); } }
+.hint .shortKey { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; line-height: 16px; vertical-align: 1px; color: var(--text2); animation: shortFill 0.2s ease-out both; }
 .hint .shortFill { display: inline-block; vertical-align: top; animation: shortFill 0.28s ease-out both; }
 @keyframes shortFill { from { clip-path: inset(0 100% 0 0); opacity: 0.4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 .prompt.hasText .hint { display: none; }

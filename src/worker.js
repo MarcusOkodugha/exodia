@@ -1844,16 +1844,25 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
   const friends = [];
   const requests = [];
   const asked = [];
+  const active = new Map();
   for (const link of links) {
     const otherKey = link.a === key ? link.b : link.a;
     const row = await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(otherKey).first();
     if (!row) continue;
     const name = metaName(row.meta);
     const share = await sharingFor(env, otherKey, name, privates);
-    if (link.status === 'friends') friends.push(await friendView(env, otherKey, share, isAdmin, today));
+    if (link.status === 'friends') {
+      const friend = await friendView(env, otherKey, share, isAdmin, today);
+      const seen = await env.DB.prepare('SELECT max(at) AS at FROM events WHERE profile = ?').bind(otherKey).first();
+      active.set(friend, Math.floor((Number(seen?.at) || Number(link.at) || 0) / 3600000));
+      friends.push(friend);
+    }
     else if (link.a === key) asked.push({ handle: share.handle, name });
     else requests.push({ handle: share.handle, name });
   }
+  // Most recently active first, by the hour so the list doesn't reshuffle every refresh (Marcus, 8 Dec: Romi is on
+  // the most but showed last, ordered by when you became friends). The time itself never leaves the server.
+  friends.sort((one, two) => (active.get(two) || 0) - (active.get(one) || 0));
   const fresh = await env.DB.prepare('SELECT * FROM sharing WHERE profile = ?').bind(key).first();
   return json({ me: { handle: fresh.handle, name: myName, shares: Object.fromEntries(SHARE_KEYS.map((name) => [name, Boolean(fresh[name])])) }, friends, requests, asked, plans: await plansFor(env, key, today), notices: await noticesFor(env, key) });
 };
