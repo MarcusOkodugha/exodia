@@ -66,13 +66,15 @@ const muscleLoad = (today = todayIso()) => {
       }
     }
   }
-  return { sets, fatigue, fresh, remaining };
+  /* PRANK (Marcus, 8 Dec), delete after 12 Dec 2026: Romi's glutes show stone in Recovery, he hip thrusts so much. state is whoever is shown here. */
+  const stone = todayIso() < '2026-12-13' && /^romi\b/i.test(String(state.name || '').trim());
+  return { sets, fatigue, fresh, remaining, stone };
 };
 // Two states you can tell apart at a glance: clay while a muscle is still recovering (deeper the more is left), and
 // the plain body grey once it's ready, the same as a muscle you haven't trained.
 // Four clear steps: full red the day you train it, lighter red, lighter green, then our green once it's recovered.
 // A muscle you've never trained stays the plain body grey.
-const recoveryStep = ({ fresh }, key) => (fresh[key] > 2 / 3 ? 'recov4' : fresh[key] > 1 / 3 ? 'recov3' : fresh[key] > 0 ? 'recov2' : lastTrained()[key] ? 'recov1' : '');
+const recoveryStep = ({ fresh, stone }, key) => (stone && key === 'glutes' ? 'recovStone' : fresh[key] > 2 / 3 ? 'recov4' : fresh[key] > 1 / 3 ? 'recov3' : fresh[key] > 0 ? 'recov2' : lastTrained()[key] ? 'recov1' : '');
 // The last day each muscle got a real working set (a main lift for it, or two sets that hit it on the side).
 const lastTrained = () => remember('lastTrained', () => {
   const last = {};

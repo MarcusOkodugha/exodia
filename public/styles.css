@@ -1607,8 +1607,9 @@ button.pickInfo { display: block; width: calc(100% - 40px); text-align: left; ba
 .recov3 { --recov: var(--recoveryRecovering); }
 .recov2 { --recov: var(--recoveryNearlyThere); }
 .recov1 { --recov: var(--recoveryRecovered); }
+.recovStone { --recov: var(--recoveryStone); } /* PRANK, delete after 12 Dec 2026 */
 .bodyRecov { fill: var(--recov); transition: fill 0.35s ease; }
-.muscleSwatch.recov1, .muscleSwatch.recov2, .muscleSwatch.recov3, .muscleSwatch.recov4 { background: var(--recov); opacity: 1; }
+.muscleSwatch.recov1, .muscleSwatch.recov2, .muscleSwatch.recov3, .muscleSwatch.recov4, .muscleSwatch.recovStone { background: var(--recov); opacity: 1; }
 .recovKey { align-items: center; gap: 0 5px; }
 .recovKey .muscleSwatch { display: inline-block; width: 10px; height: 10px; border-radius: 2.5px; }
 .recovKey span:first-child { margin-right: 3px; }

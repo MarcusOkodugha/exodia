@@ -82,7 +82,7 @@ let body3dLookSig = '';
 // The muscles on the back of the figure (as body3d.js has them), to turn it round for one picked from the list.
 const BACK_MUSCLES = new Set(['rearDelts', 'traps', 'upperBack', 'lowerBack', 'triceps', 'glutes', 'hamstrings', 'calves']);
 let body3dWaited = false;
-const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', CLAY_HEX), recov3: themeColour('--recoveryRecovering', '#E2AF9C'), recov2: themeColour('--recoveryNearlyThere', '#D2DFCE'), recov1: themeColour('--recoveryRecovered', '#6F9B6A') };
+const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', CLAY_HEX), recov3: themeColour('--recoveryRecovering', '#E2AF9C'), recov2: themeColour('--recoveryNearlyThere', '#D2DFCE'), recov1: themeColour('--recoveryRecovered', '#6F9B6A'), recovStone: themeColour('--recoveryStone', '#8E8B84') /* PRANK, delete after 12 Dec 2026 */ };
 // Low Data Mode no longer swaps the 3D body for the old flat one (Marcus, 15 Nov: never show the flat figure); the model
 // downloads once and is kept on the phone.
 const body3dOn = () => featureOn('body3d') && body3dState !== 'failed';
