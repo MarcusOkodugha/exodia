@@ -244,10 +244,28 @@ const renderLeft = () => {
         <button data-action="dev-hit" data-hit="arcs">Play Exodia: five arcs (new)</button>
         <button data-action="dev-3d">Playground</button>
         <button data-action="dev-colours">Colours (muscles, levels, skin)</button>
+        <button data-action="dev-push-list" aria-expanded="${Boolean(view.devPush)}">Test notification</button>
+        ${view.devPush ? `<div class="leftDevTo">${[{ handle: '', name: 'You' }, ...(view.social?.friends || [])].map((person) => `<button data-action="dev-push" data-handle="${esc(person.handle || '')}">${esc(person.name)}</button>`).join('')}</div>` : ''}
         ${view.devHit ? '<button data-action="dev-normal">Back to normal colors</button>' : ''}
         ${view.sandbox ? '<button data-action="dev-exit">Leave test mode</button>' : '<button data-action="dev-newuser">Simulate new user</button>'}
       </div>
     </section>` : ''}`;
+};
+
+// Developer list: a test notification to you or a friend. The toast says how many of their devices it went to.
+const sendTestPush = (handle) => {
+  const name = handle ? (view.social?.friends || []).find((friend) => friend.handle === handle)?.name || 'them' : '';
+  Object.assign(view, { leftOpen: false, devPush: false, toast: { kind: 'rep', title: `Sending a test notification${name ? ` to ${name}` : ''}` } });
+  render();
+  socialPost('/api/friends', { action: 'test-push', ...(handle ? { handle } : {}) })
+    .then(({ ok, data }) => {
+      const devices = Number(data?.devices) || 0;
+      view.toast = !ok ? { kind: 'rep', title: 'Test notification not sent', text: data?.error || 'Try again' }
+        : devices ? { kind: 'rep', title: `Test notification sent${name ? ` to ${name}` : ''}`, text: `${devices} device${devices === 1 ? '' : 's'}` }
+        : { kind: 'rep', title: `Notifications are off${name ? ` for ${name}` : ' on your devices'}`, text: name ? 'It waits in their Notifications in the app' : 'Turn them on in Settings, then send again' };
+      render();
+    })
+    .catch(() => { view.toast = { kind: 'rep', title: 'Test notification not sent', text: 'Try again' }; render(); });
 };
 
 // Every change request shows at once (here, on the Admin page and in the Log) and keeps its state:

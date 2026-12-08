@@ -1801,6 +1801,15 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
     const target = await other(body.handle);
     if (!target) return json({ error: 'Not found' }, 404);
     await env.DB.prepare('INSERT INTO events (at, profile, kind, detail) VALUES (?, ?, ?, ?)').bind(now, target.profile, 'handled', String(Math.round(body.at))).run();
+  } else if (action === 'test-push' && isAdmin) {
+    // Marcus only (Developer list): a test notification to himself or a friend, to see one arrive on a phone. It shows in
+    // their Notifications too, like a real one.
+    const target = body.handle ? await other(body.handle) : { profile: key };
+    if (!target) return json({ error: 'Not found' }, 404);
+    const { results } = await env.DB.prepare('SELECT endpoint FROM push_subs WHERE profile = ?').bind(target.profile).all();
+    const at = new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' });
+    await notify(env, [target.profile], { who: myName, title: 'Test notification', body: `Sent from Exodia at ${at}.`, url: '/#/notifications' }, { window: 0 });
+    return json({ ok: true, devices: results.length });
   } else if (action === 'hide' && isAdmin) {
     // Marcus only: off People on Exodia and search. Their log and friends stay.
     const target = await other(body.handle);

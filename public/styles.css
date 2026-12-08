@@ -1510,6 +1510,8 @@ html body .chip[aria-pressed="true"] .chipFace::after { transform: none; }
 .leftDev { display: grid; margin: 2px -8px 4px; }
 .leftDev button { text-align: left; padding: 10px 8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--text); }
 .leftDev button:active { background: var(--field); }
+.leftDev .leftDevTo { display: grid; padding-left: 16px; }
+.leftDev .leftDevTo button { color: var(--clay); }
 
 /* Computer: the total top right of the right panel, two short lines. */
 .rightTotal { top: 10px; left: auto; right: 24px; }

@@ -1119,6 +1119,8 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'dev-menu') view.devMenu = !view.devMenu;
   else if (action === 'close-dev') view.devMenu = false;
+  else if (action === 'dev-push-list') view.devPush = !view.devPush;
+  else if (action === 'dev-push') return sendTestPush(target.dataset.handle);
   else if (action === 'dev-exodia') {
     view.leftOpen = false;
     view.exodiaStyle = target.dataset.style;
