@@ -92,6 +92,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Test notification in Developer (8 Dec), done v721.** Developer list → Test notification → You or a friend; `test-push` in friendsAction (admin only) sends a real one and the toast says to how many devices.
 - [x] **+ put the new set under the box and number pad (7 Dec), done v720.** keepEditInView (19-inputs) scrolls any set box you type in clear of the box, its fade and the keyboard.
 - [x] **"Incline smith mahine press 60 6 80 6" went to the AI (7 Dec), done v719.** Gemini was down (all 503), the retry dropped Incline. The phone now reads it: one typo per word, weight/reps in turns, Incline Smith Bench in the library.
 - [x] **Only intense cardio counts on recovery (7 Dec), done v718.** Defaults per activity in CARDIO_RULES (football/plyo/spin always, run 15 min+, bike 60+, row/stairs 20+, swim/box 30+, ellipse/climb/xc 45+, padel 60+, alpine 90+, hike 120+); effort 70%+ always, "intense"/"hard"/"hårt" = 85%, "easy"/"lugnt" = 50%; the box offers a faded "intense" after short cardio.
