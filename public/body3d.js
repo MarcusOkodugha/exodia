@@ -603,17 +603,21 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         #endif
         float tend = smoothstep(0.45, 0.95, vShade.y) * vDef.y; float fAmt = (1.0 - 0.85 * tend) * uQ.x * vDef.x * (1.0 - 0.6 * vFade); float fG = fibre(normalize(vON));
         diffuseColor.rgb = mix(diffuseColor.rgb, uPlain * 1.04, tend * uQ.z);
-        diffuseColor.rgb *= 1.0 - uP.x * fG * fAmt;
+        diffuseColor.rgb *= 1.0 - uP.x * fG * fAmt * step(vFin, 2.5);
+        if (vFin > 2.5) { /* PRANK, delete after 12 Dec 2026: stone (granite grain, speckles, thin cracks) */
+          float g1 = n3(vP * 90.0), g2 = n3(vP * 260.0), g3 = n3(vP * 22.0); float crack = smoothstep(0.035, 0.0, abs(n3(vP * 34.0 + 3.1) - 0.5)) * 0.7;
+          diffuseColor.rgb *= (0.78 + 0.3 * g3) * (0.88 + 0.22 * g1) * (1.0 - 0.28 * step(0.82, g2)) * (1.0 - crack);
+          diffuseColor.rgb += 0.1 * step(0.93, g2); }
         diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.16 * growSeam), mix(vec3(1.0, 0.98, 0.94), uClay, 0.65), 0.5 * growGlow);`) // the building edge glows Exodia orange (Marcus, 28 Nov)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { float hgt = -fG * fAmt * uP.y * 0.0007; vec2 dH = vec2(dFdx(hgt), dFdy(hgt));
+        { float hgt = vFin > 2.5 ? (n3(vP * 90.0) * 0.6 + n3(vP * 240.0) * 0.4 - 0.5) * 0.0012 : -fG * fAmt * uP.y * 0.0007; /* stone: rough grain (PRANK, delete after 12 Dec 2026) */ vec2 dH = vec2(dFdx(hgt), dFdy(hgt));
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
       .replace('#include <opaque_fragment>', `
-        if (vFin > 0.5) outgoingLight = metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), normal, normalize(vViewPosition), vFin);
+        if (vFin > 0.5 && vFin < 2.5) outgoingLight = metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), normal, normalize(vViewPosition), vFin);
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
         vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + normalize(vViewPosition));
-        outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + 0.6 * step(0.5, vFin) + 0.6 * step(1.5, vFin));
+        outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + 0.6 * step(0.5, vFin) + 0.6 * step(1.5, vFin) - 1.6 * step(2.5, vFin)); /* stone: no shine */
         outgoingLight += mix(vec3(1.0, 0.97, 0.93), uClay, 0.7) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
         #include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'body3dMuscle' + Boolean(xray); return m; };
@@ -1114,7 +1118,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       people = (list || []).map((p) => {
         const pal = [plainC], fin = [0], finOwn = [-1], bulk = [0], has = [0], labels = {}, fem = p.sex === 'female';
         const avg = strong ? avgOf(p, GROUPS) : 0;
-        for (const g of GROUPS) { const m = (p.muscles || {})[g] || {}; pal.push(m.color ? new THREE.Color(m.color) : plainC); fin.push(m.color ? m.fin | 0 : plainFin); finOwn.push(m.color ? m.fin | 0 : -1); has.push(m.color ? 1 : 0); if (m.label) labels[g] = String(m.label); bulk.push(strong ? bulkStrong(g, m.level, fem, avg) : bulkOf(g, m.level, fem)); }
+        /* PRANK, delete after 12 Dec 2026: the stone recovery colour is drawn as stone (finish 3) */
+        const stoneHex = getComputedStyle(document.documentElement).getPropertyValue('--recoveryStone').trim().toLowerCase();
+        for (const g of GROUPS) { const m = (p.muscles || {})[g] || {}; const mf = m.color && stoneHex && String(m.color).toLowerCase() === stoneHex ? 3 : m.fin | 0; pal.push(m.color ? new THREE.Color(m.color) : plainC); fin.push(m.color ? mf : plainFin); finOwn.push(m.color ? mf : -1); has.push(m.color ? 1 : 0); if (m.label) labels[g] = String(m.label); bulk.push(strong ? bulkStrong(g, m.level, fem, avg) : bulkOf(g, m.level, fem)); }
         // Build: wider for more weight at the same height (BMI), within a calm range.
         const cm = p.heightCm > 0 ? p.heightCm : DEFAULT_CM, bmi = p.kg > 0 ? p.kg / (cm / 100) ** 2 : 23;
         // pickHas: every muscle that has a colour stands solid, the rest stays see-through (Aura: never plain white).
