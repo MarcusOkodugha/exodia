@@ -829,7 +829,7 @@ document.addEventListener('click', (event) => {
   if (action === 'model-info') {
     view.modelOpen = !view.modelOpen;
     view.modelOpenAt = view.modelOpen ? Date.now() : 0;
-    if (view.modelOpen) navigator.serviceWorker?.getRegistration?.().then((registration) => registration?.update()).catch(() => {});
+    if (view.modelOpen) updateFromPill();
     render();
     return;
   }

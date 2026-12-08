@@ -669,7 +669,7 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}) });
 route();
 // The page and the menu (its own scroll, the friends list) come back exactly where they were, in the first frame.
 const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#drawerList', '.fxScroll'].forEach((sel, index) => { const box = document.querySelector(sel); if (box && resume.menuTops?.[index]) box.scrollTop = resume.menuTops[index]; }); };

@@ -98,13 +98,14 @@ const pillNow = () => {
   if (view.route !== 'home') view.copySnoozed = null; /* back on Home, the Copy pill has its second chance */
   if (view.copyOpen && !showSheet()) { const open = copyPillNow(); if (open) return open; view.copyOpen = null; }
   if (showSheet() || view.menu || view.editDay || view.composer || (view.justAdded && Date.now() - view.justAdded.at < 15000) || state.demo || view.sandbox) return null; /* never over a day you're logging into */
+  /* A friend's lift to copy goes first: it only matters during the workout (8 Dec: a waiting pill could hide it) */
+  const copy = copyPillNow();
+  if (copy) return copy;
   if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
     else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
   }
-  const copy = copyPillNow();
-  if (copy) return copy;
   // A muscle went up a level and you haven't seen it grow (Marcus, 30 Nov: a friend never went to Trends and missed it):
   // the pill says which and takes you to Trends, where it plays once.
   const up = view.route !== 'trends' ? levelUps()[0] : null;

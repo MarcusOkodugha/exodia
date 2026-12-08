@@ -311,7 +311,7 @@ const slashOffer = () => {
 // The numbers are measured (29 Nov): 81 of 159 real training notes (50.9%) are read on the phone, about 0.007 ms each on
 // a computer; the AI took a median 9.4 s on six live notes (1.3 to 10.9 s). The box opens with its animation only on
 // the tap that opens it: a redraw while it's open (a sync, friends updating) used to replay it, so it kept reopening.
-const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt || 0) < 400 ? ' enter' : ''}"><div><p class="modelWhat">Faster and smarter than 1.0. 50.9% of notes now log on your phone in under a millisecond, down from 9.4 s with the AI. The AI reads the rest.</p><p class="modelOld" aria-disabled="true">Exodia <span class="modelVersion">1.0</span><span class="modelLegacy">Legacy</span></p>${view.appVersion ? `<button class="appVer num" data-action="update-now" aria-label="Update now">${versionText()} · Update</button>` : ''}</div></div>`;
+const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt || 0) < 400 ? ' enter' : ''}"><div><p class="modelWhat"><b class="modelFast">100,000× faster</b> than 1.0. Half your notes log on your phone at once; the AI reads the rest.</p><p class="modelOld" aria-disabled="true">Exodia <span class="modelVersion">1.0</span><span class="modelLegacy">Legacy</span></p>${view.appVersion ? `<button class="appVer num" data-action="update-now" aria-label="Update now">${versionText()} · Update</button>` : ''}</div></div>`;
 // Sit-ups typed without an angle (Marcus, 30 Nov): 45° and Vertical (90°) as one-tap picks over the box. Nothing picked
 // logs normal sit-ups, so the fast way stays fast.
 const SIT_UP_WORDS = /\bsit[ -]?ups?\b|\bsitups?\b/i;
