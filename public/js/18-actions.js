@@ -873,8 +873,9 @@ document.addEventListener('click', (event) => {
   if (action === 'together-copy') {
     const friend = friendByHandle(target.dataset.handle);
     const date = target.dataset.date || view.together?.date || todayIso();
-    /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill) */
-    const day = friendDay(friend, date);
+    /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill); from a friend's page, a day of
+       theirs (data-from) copies to your today */
+    const day = friendDay(friend, target.dataset.from || date);
     const lifts = target.dataset.cardio ? [] : copyable(day, date).filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
     const cardio = target.dataset.lift ? [] : copyableCardio(day, date).filter((part) => !target.dataset.cardio || part.name === target.dataset.cardio);
     if (!friend || (!lifts.length && !cardio.length)) return;

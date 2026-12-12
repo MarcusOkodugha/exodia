@@ -92,6 +92,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **A friend's recent days as full days you can copy from (12 Dec), done v726.** friendDays in 13-friends: lifts and sets read only, + per lift and Copy all copy to your today (together-copy with data-from).
 - [x] **Box shows the space key in shortcut examples, more examples; friends most recently active first (8 Dec), done v723.** demoFrames `.shortKey`; friends list sorted by last event, by the hour, server side.
 - [x] **Tap Exodia 2.0 to update, 100,000× faster text; a friend's lift to copy within 20 s and first among pills (8 Dec), done v722.** updateFromPill (12-shell); copy pill first in pillNow; Home/Together refresh 15 s.
 - [x] **Test notification in Developer (8 Dec), done v721.** Developer list → Test notification → You or a friend; `test-push` in friendsAction (admin only) sends a real one and the toast says to how many devices.

@@ -403,7 +403,7 @@ const renderFriend = () => {
     ${friend.shares?.recovery || friend.shares?.strength ? `<section class="friendAnatomy">${friendMuscles(friend)}</section>` : ''}
     ${friend.shares?.strength && friend.body ? readOnly(renderStrength()).replace('Your best in each', `${esc(friend.name)}&#39;s best in each`).replace(/<button class="textBtn bodyEdit"[^>]*>([^<]*)<\/button>/, friend.body.exact ? '<span class="muted">$1</span>' : '') : ''}
     ${friend.shares?.strength && friend.body ? renderImpressive().replace('Your most impressive lift', `${esc(friend.name)}&#39;s most impressive lift`) : ''}
-    ${friend.shares?.workouts ? `<p class="section">Recent days</p><div class="fxDays">${days.map((session) => `<div class="fxDay"><span class="fxDayName">${esc(dayName(session))}</span><span class="muted">${dayLabel(session.date)}</span></div>`).join('') || '<p class="empty">Nothing in the last 3 weeks.</p>'}</div>` : ''}`);
+    `) + (friend.shares?.workouts ? friendDays(friend, days) : '');
   return `<main class="page friendPage">
     <p class="eyebrow">${friendHasExodia(friend) ? 'Has Exodia' : 'Friend'}</p>
     <div class="titleRow"><h1 class="title">${esc(friend.name)}</h1></div>
@@ -1512,6 +1512,25 @@ const renderTogether = () => {
     ${view.visitOpen && view.visitOpen < today ? visitCard() : ''}
     ${together.date > today ? leadUp(together.date, picked) : ''}
   </main>`;
+};
+// A friend's recent days (Marcus, 12 Dec): each day with every lift and its sets, like your own days on Home but read
+// only, and like Train together a + per lift (Copy all for the day) that copies it to your today. Lifts you already
+// have today show a tick. Their sets are copied as theirs; your today opens in Edit to make them yours.
+const friendDays = (friend, days) => {
+  if (!days.length) return '<p class="section">Recent days</p><p class="empty">Nothing in the last 3 weeks.</p>';
+  const today = todayIso();
+  const sets = (exercise) => condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) })), exercise.name);
+  const row = (name, detail, add) => `<div class="tgLiftRow"><span class="tgLiftText"><span class="tgLiftName">${esc(name)}</span><span class="tgLiftSets num">${esc(detail)}</span></span>${add || `<span class="tgHave" aria-label="You have it today">${ICONS.check}</span>`}</div>`;
+  const cards = days.map((day) => {
+    const can = new Set(copyable(day, today).map((exercise) => exercise.name));
+    const canCardio = new Set(copyableCardio(day, today).map((part) => part.name));
+    const plus = (data, what) => `<button class="tgAdd" data-action="together-copy" data-handle="${friend.handle}" data-from="${day.date}" data-date="${today}" ${data} aria-label="Copy ${esc(friend.name)}'s ${esc(what)} to today">${ICONS.plusThin || '+'}</button>`;
+    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, exercise.name) : ''));
+    const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, cardioAmount(part), canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '')) : [];
+    const left = can.size + canCardio.size;
+    return `<div class="tgLoggedCard fxDayCard"><div class="tgLoggedTop"><span class="tgLoggedName">${esc(dayLabel(day.date))}<span class="fxDayKind">${esc(dayKind(day))}</span></span>${left > 1 ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-from="${day.date}" data-date="${today}">Copy all</button>` : ''}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
+  });
+  return `<p class="section">Recent days</p><div class="fxDayCards">${cards.join('')}</div>`;
 };
 // Logged: what the friends you train with that day have logged (only friends who share workouts). One person logs,
 // the others tap Copy: the lifts you don't have that day yet are added (with Undo), and your day opens in Edit to

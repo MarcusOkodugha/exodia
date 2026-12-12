@@ -2946,3 +2946,7 @@ body:has(.desk) .handGuide { left: 0; }
 .tgEmailWrap { position: relative; display: flex; flex: 1 1 100%; }
 .tgEmailWrap .tgEmail { flex: 1; padding-right: 120px; }
 .tgEmailHint { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text2); pointer-events: none; }
+/* A friend's recent days as cards like Train together's (Marcus, 12 Dec): the day, its kind muted beside it. */
+.fxDayCards { margin: 2px 0 18px; }
+.fxDayCard + .fxDayCard { margin-top: 18px; }
+.fxDayKind { margin-left: 10px; font-weight: 400; color: var(--text2); }
