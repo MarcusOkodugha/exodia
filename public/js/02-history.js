@@ -553,8 +553,8 @@ const parseChunk = (chunk) => {
   if (single) {
     const value = Number(single[1].replace(',', '.'));
     if (shownBodyweight(name)) return Number.isInteger(value) && value >= 1 && value <= 100 ? { name, sets: [{ kg: '0', reps: String(value) }] } : null;
-    // Only the big lifts people quote as a max; "leg extension 125" more likely misses its reps, so the AI asks.
-    return BIG_LIFTS.includes(name) && value >= 20 && value <= 500 ? { name, sets: [{ kg: String(value), reps: '1' }] } : null;
+    // A weight with no reps is one rep, for every lift (Marcus, 13 Dec: "if no reps then just put 1").
+    return value > 0 && value <= 500 ? { name, sets: [{ kg: String(value), reps: '1' }] } : null;
   }
   // Anything that looks off (dozens of sets, reps over 50, a 2 kg squat) goes to the AI instead of being guessed.
   const sane = (sets) => sets.length > 0 && sets.length <= 15 && sets.every((set) => Number(set.reps) > 0 && Number(set.reps) <= 50 && Number(set.kg) >= 0 && Number(set.kg) <= 500) ? { name, sets } : null;

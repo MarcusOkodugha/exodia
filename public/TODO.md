@@ -92,6 +92,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **No reps means 1 rep, every lift (13 Dec), done v728.** Phone parser and the AI prompt (was only squat/bench/deadlift).
 - [x] **"Banded Bench press 25kg" took 49-61 s (13 Dec), done v727.** Flash-Lite answered in 1 s (unclear: no reps); the second look then tried ten busy models at 7 s each. The second look now stops 12 s after the note came in.
 - [x] **A friend's recent days as full days you can copy from (12 Dec), done v726.** friendDays in 13-friends: lifts and sets read only, + per lift and Copy all copy to your today (together-copy with data-from).
 - [x] **Box shows the space key in shortcut examples, more examples; friends most recently active first (8 Dec), done v723.** demoFrames `.shortKey`; friends list sorted by last event, by the hour, server side.

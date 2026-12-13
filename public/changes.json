@@ -1,4 +1,7 @@
 {
+  "728": [
+    "A weight with no reps logs as 1 rep for every lift (leg extension 60 is 60 x 1), on the phone and by the AI"
+  ],
   "727": [
     "A note the AI only half understood answers within about 12 s instead of waiting up to a minute on busy models"
   ],
