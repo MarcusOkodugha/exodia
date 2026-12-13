@@ -817,22 +817,26 @@ const parse = async (request, env, ctx) => {
     askOne(strong, 7000).then((found) => { if (!found) startLite(); settle(found); }, () => { startLite(); settle(null); });
     setTimeout(startLite, 2500);
   });
-  const ask = async (all, rounds) => {
+  const ask = async (all, rounds, until = Infinity) => {
     // Models that just failed sit out a minute (unless nothing else is left), so the next note doesn't wait on them.
     const fresh = all.filter((model) => !cooling(model));
     const list = fresh.length ? fresh : all;
     for (let round = 0; round < rounds; round += 1) {
       if (round && !busy) break;
       if (round) await new Promise((resolve) => setTimeout(resolve, 1500 * round));
+      if (until - Date.now() < 1500) return null;
       for (const model of list) {
         const started = Date.now();
+        /* A deadline (the second look) is never passed: 13 Dec, Flash-Lite answered in 1 s but the second look then waited
+           7 s on each of ten busy models, 49 to 61 s in all. */
+        if (until - started < 1500) return null;
         // Busy Google: the strong models get 10 s of the note's time in all, then a Lite model answers (1–3 s).
         const lite = /lite/.test(model);
         asking = asking || started;
         const spare = asking + 10000 - started;
         if (!lite && spare < 2500 && list.some((other) => /lite/.test(other))) continue;
         // Google sometimes hangs for minutes when busy: give up on a model after 7 s (18 s with audio).
-        const found = await askOne(model, Math.min(audio ? 18000 : 7000, lite || !list.some((other) => /lite/.test(other)) ? Infinity : spare));
+        const found = await askOne(model, Math.min(audio ? 18000 : 7000, until - started, lite || !list.some((other) => /lite/.test(other)) ? Infinity : spare));
         if (found) return found;
       }
     }
@@ -857,7 +861,7 @@ const parse = async (request, env, ctx) => {
   // The second look only gets a note that's still young: after 12 s you'd rather hear "which lift?" than wait 40 s.
   if ((!found || (!logs(found.result) && !found.result.feedback)) && Date.now() - begun < 12000) {
     const strong = (env.GEMINI_IMPORT_MODELS || IMPORT_MODELS).split(',').map((model) => model.trim()).filter((model) => model && !/pro/.test(model));
-    const second = await ask(strong, 2);
+    const second = await ask(strong, 2, begun + 12000);
     if (second && (!found || logs(second.result) || second.result.feedback)) found = second;
   }
   if (found && invented(found.result)) {
