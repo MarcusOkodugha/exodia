@@ -1,6 +1,6 @@
 {
  "version": 729,
- "at": "2026-12-14T20:47:52.259Z",
+ "at": "2026-12-14T20:48:58.795Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
@@ -24,8 +24,8 @@
   },
   {
    "name": "No lag on a 3-year log at phone speed",
-   "ok": false,
-   "out": "Redraw Home 18 ms (limit 100) · Log a set 168 ms (limit 250) · Redraw Trends 68 ms (limit 160) · Open See how you grew 99 ms (limit 160) · Switch Strength / Recovery 144 ms (limit 300)"
+   "ok": true,
+   "out": "Redraw Home 18 ms (limit 100) · Log a set 168 ms (limit 250) · Redraw Trends 68 ms (limit 160) · Open See how you grew 99 ms (limit 160) · Switch Strength / Recovery 144 ms (limit 300) · Lag check passed."
   }
  ]
 }
