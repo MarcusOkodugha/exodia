@@ -1336,7 +1336,8 @@ main.page { overflow-x: clip; }
 /* While Exodia opens: the hand, breathing softly in the middle, drawn by the page itself before any script runs (the
    app's first draw replaces it). Pure CSS on opacity and transform, so it costs the opening nothing; it fades in only
    after a fifth of a second, so a quick open never flashes it. */
-.boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); animation: bootIn 0.3s ease 0.2s both; }
+/* 14 Dec: shown from the very first frame (it faded in late, so a slow open looked blank). */
+.boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); }
 .boot img { width: 56px; height: 56px; object-fit: contain; animation: bootBreathe 1.8s ease-in-out infinite; }
 @keyframes bootIn { from { opacity: 0; } }
 @keyframes bootBreathe { 50% { transform: scale(1.07); filter: drop-shadow(0 0 10px rgb(var(--clayRgb) / 0.35)); } }
@@ -2902,6 +2903,7 @@ body:has(.desk) .handGuide { left: 0; }
 .b3dHandPair { position: relative; display: flex; }
 .b3dHandPair [data-action="hand-guide"] { position: absolute; right: 100%; top: 0; }
 /* Hand guide pictures (Marcus, 2 Dec): the pinch is the pinching-hand emoji made white, the size of the drawn hands; arrows sit over it. */
+.handArt { position: relative; }
 .handGuide .handArt { position: relative; flex: none; width: 52px; height: 33px; }
 .handGuide .handArt svg { position: absolute; inset: 0; width: 52px; height: 33px; }
 .handEmoji { position: absolute; top: -1px; font-size: 27px; line-height: 29px; font-style: normal; filter: grayscale(1) brightness(1.2) contrast(1.15) drop-shadow(0 0 0.7px rgb(20 20 19 / 0.8)); }
@@ -2950,3 +2952,9 @@ body:has(.desk) .handGuide { left: 0; }
 .fxDayCards { margin: 2px 0 18px; }
 .fxDayCard + .fxDayCard { margin-top: 18px; }
 .fxDayKind { margin-left: 10px; font-weight: 400; color: var(--text2); }
+
+/* Editing a day: the lift's name is typed right on the lift; it looks like the name, with the editing underline. */
+.exHead input.exNameInput { flex: 1 1 auto; min-width: 0; width: 100%; margin-right: 8px; padding: 0 2px 0 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; line-height: 22px; -webkit-user-select: text; user-select: text; outline: none; }
+.exHead input.exNameInput:focus { box-shadow: inset 0 -1.5px 0 var(--clay); }
+/* Open in Log and Move to another day share one quiet row at the end of an edited day. */
+.dayMore { display: flex; gap: 20px; }

@@ -290,7 +290,7 @@ const drawerHtml = () => `<div class="overlay${view.menuShown ? ' shown' : ''}">
   </div>`;
 
 const renderPicks = () => {
-  const date = view.composerDate || todayIso();
+  const date = view.editContext?.date || view.composerDate || todayIso();
   const picks = pickList();
   const query = !/\d/.test(view.draft) && view.draft.trim();
   const cardio = !query || 'movement'.includes(query.toLowerCase()) || 'cardio'.includes(query.toLowerCase()) ? `<button class="pick" data-action="pick-cardio"><span style="flex:1"><span class="pickName">Movement</span><span class="pickLast">A run, a game or a walk, 30 min · counts for Move</span></span><span class="plusDot" aria-hidden="true">${ICONS.plus}</span></button>` : '';
@@ -302,7 +302,7 @@ const renderPicks = () => {
 // Below the main picks: a clear line, then every other lift, quieter, so nobody lands there by accident.
 const quickExtras = () => {
   const extras = morePicks();
-  const date = view.composerDate || todayIso();
+  const date = view.editContext?.date || view.composerDate || todayIso();
   return extras.length ? `<p class="quickDivider"><span>More exercises · ${extras.length}</span></p><div class="picks quickExtra">${extras.map((name) => pickButton(name, date)).join('')}</div>` : '';
 };
 const fillButton = (name, date) => {

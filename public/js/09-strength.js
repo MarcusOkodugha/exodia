@@ -205,7 +205,7 @@ const renderStrength = () => {
   return `<p class="section">Strength level ${known ? `<button class="textBtn bodyEdit" data-action="body-edit">${Math.round(body.kg)} kg${body.cm ? ` · ${body.cm} cm` : ''} · ${body.sex === 'male' ? 'Male' : 'Female'}</button>` : ''}</p>
     <section class="card webCard${known ? '' : ' empty'}">
       ${askBody ? bodyForm(known ? 'Change your bodyweight, height or sex' : 'Add your bodyweight to see your strength level') : ''}
-      ${!known ? '' : `<div class="webTop"><p class="webIntro">Your best in each as a one-rep max (reps count: 130 × 10 is about 173), against Strength Level's standards for your bodyweight</p><p class="webLegend">${[[false, 'All time', 'solid'], [true, 'Last 3 months', 'dotted']].map(([value, label, look]) => `<button class="webPick" data-action="web-now" data-now="${value ? 1 : 0}" aria-pressed="${recent === value}"><i class="${look}"></i>${label}</button>`).join('')}</p></div>`}
+      ${!known ? '' : `<div class="webTop"><p class="webIntro">${asFriend ? 'Their' : 'Your'} best in each as a one-rep max (reps count: 130 × 10 is about 173), against Strength Level's standards for ${asFriend ? 'their' : 'your'} bodyweight</p><p class="webLegend">${[[false, 'All time', 'solid'], [true, 'Last 3 months', 'dotted']].map(([value, label, look]) => `<button class="webPick" data-action="web-now" data-now="${value ? 1 : 0}" aria-pressed="${recent === value}"><i class="${look}"></i>${label}</button>`).join('')}</p></div>`}
       <svg class="web" viewBox="${(middle - half).toFixed(0)} -40 ${(half * 2).toFixed(0)} 394" style="max-width:${Math.round(((half * 2) / 448) * 380)}px" role="img" aria-label="Strength level per lift, ${recent ? 'last 3 months' : 'all time'}: ${lifts.map((lift) => `${lift.label} ${shown(lift) ? levelWord(shownScore(lift)) : 'not logged'}`).join('; ')}">
         ${lifts.map((lift, index) => `<line x1="${middle}" y1="${middle}" x2="${point(index, outer)[0].toFixed(1)}" y2="${point(index, outer)[1].toFixed(1)}" class="webSpoke"/>`).join('')}
         ${rings}
@@ -379,14 +379,14 @@ const rarityOf = (lift, body) => {
   const tiles = [];
   if (big && score >= 5) {
     const inClass = meetShare(lift.key, body.sex, body.kg, value);
-    if (inClass) tiles.push({ label: 'Your weight class', value: `Top ${shareText(inClass.share)}`, sub: inClass.limit === 999 ? `over ${IPF_CLASSES[body.sex].at(-1)} kg, raw` : `up to ${inClass.limit} kg, raw` });
+    if (inClass) tiles.push({ label: view.route === 'friend' ? 'Weight class' : 'Your weight class', value: `Top ${shareText(inClass.share)}`, sub: inClass.limit === 999 ? `over ${IPF_CLASSES[body.sex].at(-1)} kg, raw` : `up to ${inClass.limit} kg, raw` });
   }
   const unit = (mark) => (lift.reps ? `${Math.ceil(mark)} reps` : lift.weighted ? `+${Math.round(mark)} kg` : `${Math.round(mark)} kg`);
   if (level < 5) tiles.push({ label: 'Next level', value: unit(lift.marks[level]), sub: LEVELS[level] });
   else if (!big) tiles.push({ label: 'Over Elite', value: `+${Math.round((value / lift.marks[4] - 1) * 100)}%`, sub: `Elite is ${unit(lift.marks[4])}` });
   if (count === 0) return { meet: true, tiles, rare: `No ${body.sex === 'male' ? 'man' : 'woman'} has lifted more`, sentence: `Heavier than every raw meet result on record (OpenPowerlifting). ${trained}` };
   if (count) {
-    const sentence = big ? `${count.toLocaleString('en-GB')} ${people} in the world have ${LIFT_VERB[lift.key]} ${value} kg or more in a raw meet. ${trained}` : `Matched by level: as rare as a ${matched} kg deadlift at your bodyweight, which ${count.toLocaleString('en-GB')} ${people} in the world have done in a raw meet. ${trained}`;
+    const sentence = big ? `${count.toLocaleString('en-GB')} ${people} in the world have ${LIFT_VERB[lift.key]} ${value} kg or more in a raw meet. ${trained}` : `Matched by level: as rare as a ${matched} kg deadlift at ${view.route === 'friend' ? 'their' : 'your'} bodyweight, which ${count.toLocaleString('en-GB')} ${people} in the world have done in a raw meet. ${trained}`;
     return { meet: true, tiles, rare: `1 in ${plain(ON_EARTH[body.sex] / count)} ${people} on Earth`, sentence };
   }
   return { meet: false, tiles, rare: score >= 5 ? 'Past Elite' : share <= 0.5 ? `1 in ${Math.round(1 / share)} who train it` : `Stronger than ${Math.max(1, Math.round((1 - share) * 100))}% who train it`, sentence: 'Strength Level, for your bodyweight. Most people who can lift this never compete, so there is no world count at this weight.' };

@@ -173,6 +173,7 @@ const topTint = () => {
   if (Number.isFinite(b)) meta.setAttribute('content', `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
 };
 let lastPageHtml = ''; /* the page as last put on screen; anything that changes the page by hand clears it */
+let redrawing = false;
 /* Undo and Redo banners are one line, the way iOS and Android do it (Marcus, 5 Dec: "remove the x and the bottom text so
    it looks cleaner, inline"): what happened on the left, the action on the right. Swipe or wait to dismiss; tapping the
    words dismisses too. Banners with more to read or a detail to open keep their two lines. */
@@ -233,6 +234,8 @@ const render = () => {
   const failNoteFocused = focused?.id?.startsWith('failNote-') ? [focused.id, focused.selectionStart, focused.selectionEnd] : null; /* context for a fix, typed while friends refresh */
   // A set's kg / reps / @ box has no id, so it is found again by what it edits, and keeps its caret.
   const setFocus = focused && focused.dataset?.field && focused.matches('input') ? { ...focused.dataset, caret: [focused.selectionStart, focused.selectionEnd] } : null;
+  /* A lift's name being typed on the lift (editing a day) keeps what's typed and the caret through a redraw (a sync). */
+  const nameFocus = focused?.matches?.('input[data-rename]') ? { from: focused.dataset.rename, date: focused.dataset.renameDate, value: focused.value, caret: [focused.selectionStart, focused.selectionEnd] } : null;
   const oldBody = document.querySelector('.sheetBody');
   const chatScroll = oldBody && (view.showQuick || oldBody.scrollHeight - oldBody.scrollTop - oldBody.clientHeight > 40) ? oldBody.scrollTop : null;
   const page = view.route === 'feedback' ? renderFeedback() : view.route === 'trends' ? renderTrends() : view.route === 'you' ? renderYou() : view.route === 'log' ? renderLog() : view.route === 'admin' && view.isAdmin ? renderAdmin() : view.route === 'import' ? renderImport() : view.route === 'help' ? renderHelp() : view.route === 'friends' ? renderFriends() : view.route === 'notifications' ? renderNotifications() : view.route === 'together' ? renderTogether() : view.route === 'friend' ? renderFriend() : renderHome();
@@ -270,7 +273,7 @@ const render = () => {
     </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${openSwitch()}`;
   // A redraw that changes nothing on screen (most syncs and friend refreshes) leaves the page as it is: no rebuild, no
   // re-layout, so a tap at that moment still lands (Marcus, 1 Dec: "anytime you click anything it happens instantly").
-  if (pageHtml !== lastPageHtml) { app.innerHTML = pageHtml; lastPageHtml = pageHtml; }
+  if (pageHtml !== lastPageHtml) { redrawing = true; app.innerHTML = pageHtml; lastPageHtml = pageHtml; redrawing = false; }
   const freshRight = document.querySelector('.right');
   if (freshRight && rightTop) freshRight.scrollTop = rightTop;
   for (const [sel, top] of keepScroll) { const box = top && document.querySelector(sel); if (box) box.scrollTop = top; }
@@ -333,6 +336,14 @@ const render = () => {
     if (box && spot.top > 60 && spot.bottom < screenH + 400) { box.focus({ preventScroll: true }); box.setSelectionRange?.(box.value.length, box.value.length); }
     view.focusSet = null;
   }
+  if (nameFocus) {
+    const box = [...document.querySelectorAll('input[data-rename]')].find((input) => input.dataset.rename === nameFocus.from && input.dataset.renameDate === nameFocus.date);
+    if (box) {
+      box.value = nameFocus.value;
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(...nameFocus.caret);
+    }
+  }
   if (setFocus) {
     const box = document.querySelector(`input[data-field="${setFocus.field}"][data-date="${setFocus.date}"][data-exercise="${setFocus.exercise}"][data-set="${setFocus.set}"]`);
     if (box) {
@@ -355,7 +366,6 @@ const render = () => {
   if (body) body.scrollTop = chatScroll ?? restingScroll(body);
   if (view.trayEnter) animateChat(true);
   view.trayEnter = false;
-  document.querySelectorAll('.moveDays').forEach((row) => { row.scrollLeft = row.scrollWidth; });
   if (view.trendScroll && view.route === 'trends') {
     const card = [...document.querySelectorAll('[data-trend]')].find((item) => item.dataset.trend === view.trendScroll);
     view.trendScroll = null;

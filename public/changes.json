@@ -1,4 +1,15 @@
 {
+  "730": [
+    "Editing a day: the lift's name is typed right on the lift (tap it, type, done), with Undo",
+    "Move to another day sits at the end of an edited day and opens only when tapped; it used to sit where the sets were, so a tap could move the whole day to today",
+    "Picking a date on iPhone moves the day only once the wheel is closed",
+    "While editing a day, Quick add and the AI's answer land on that day, not today",
+    "Closing a day or going to the Log ends editing; closing the box ends a fix or an old question, so the next note is read at once",
+    "The Undo by a day only shows while it would undo that note",
+    "Exodia's hand shows from the very first frame when it opens; start-up images for iPhone Air, mini and Plus",
+    "A friend's page says their bodyweight, not yours; Remove a friend asks once; Train together shows you as waiting until you say Going",
+    "Settings: the hand pictures sit in their rows again"
+  ],
   "729": [
     "Trends: a lift done without added weight (sit-ups, dips) charts its reps, and days of more than 20 reps show (only 1 of 3 sit-up days showed)",
     "Many more simple lines land at once on the phone instead of waiting for the AI: Banded Bench Press 25kg, Decline Sit Up 30xbw, 25 decline sit ups, 8 pullups, Lat raises 10kgx5, 45x4,4,4, Deadlift 220 250, walk 30 min yesterday, swimmin 100m",

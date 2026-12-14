@@ -42,7 +42,7 @@ document.addEventListener('pointerdown', (event) => {
   held = false;
   renameHeld = false;
   // Holding a lift's name: the box opens with that name selected, so you just type the right one (or pick it below).
-  const nameButton = event.target.closest('.homePage .exName');
+  const nameButton = event.target.closest('.homePage .exName:not(input)');
   if (nameButton) {
     const section = nameButton.closest('.session');
     const date = section?.id.replace('session-', '');
@@ -67,6 +67,7 @@ document.addEventListener('pointerdown', (event) => {
     if (!view.open.has(date)) view.opening = date;
     view.open.add(date);
     view.editDay = date;
+    view.moveDay = null;
     buzz(15);
     view.menuEnter = true;
     view.fixing = null;
@@ -167,6 +168,9 @@ const closeTray = () => {
   if (!view.composer) return;
   stopRename();
   view.composer = false;
+  /* Closed without answering: the next note is a new one, read on the phone, not a fix or an answer (14 Dec review). */
+  view.fixing = null;
+  if (!view.draft.trim()) view.asked = null;
   // Nothing typed: the next log goes to today again, not to the old day the box was pointed at.
   if (!view.draft.trim() && !view.editDay) view.composerDate = null;
   view.showQuick = false;
@@ -389,7 +393,9 @@ document.addEventListener('click', (event) => {
   }
 }, true);
 const phoneKind = /iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Windows/.test(navigator.userAgent) ? 'Windows' : '';
-noteUse('open', `${window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'app' : 'browser'}${phoneKind ? ` · ${phoneKind}` : ''}`);
+/* A quiet update reloads the page in place: that's no new visit, so it's noted as a reload, not an open (opens were
+   counted about twice, 14 Dec). */
+noteUse(resume ? 'reload' : 'open', `${window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'app' : 'browser'}${phoneKind ? ` · ${phoneKind}` : ''}`);
 loadFeatures();
 if (featureOn('friends')) loadSocial();
 // Friends' changes (a new request, a plan someone changed) show up while Exodia is open, without a reload.

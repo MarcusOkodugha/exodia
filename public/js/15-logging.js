@@ -76,6 +76,8 @@ const renamePicks = () => {
 };
 const closeComposer = () => {
   stopRename();
+  view.fixing = null;
+  if (!view.draft.trim()) view.asked = null;
   view.composer = false;
   view.composerDate = null;
   view.dayPicked = false;

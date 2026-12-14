@@ -92,6 +92,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Editing yesterday moved it to today (Marcus, 14 Dec), done v730.** The Move to row appeared where the sets were, Today under the finger; now behind "Move to another day" at the end. Lift name typed in place. Review fixes: Quick add/AI date while editing, stuck Editing chip, stale fix/question, day Undo, friend copy, unfriend confirm, Going check, hand pictures in Settings.
+- [x] **Black launch / "Online X h ago" (Marcus, 14 Dec), done v730.** App paints cream from frame 1 (boot hand no longer delayed); missing iPhone splash sizes added. Online is real app use; now only their own actions count, update reloads no longer count as opens, text says "Opened X ago".
 - [x] **Sit-up chart showed 1 of 3 days (Romi, 14 Dec), done v729.** Sets over 20 reps were dropped from the chart; lifts without added weight now chart reps.
 - [x] **"Banded Bench press 25kg" thinking / never landing, "Note: …" lost (Marcus, 13-14 Dec), done v729.** Modifier names (banded, paused, deficit…), reps-first bodyweight lines, 30xbw, 10kgx5, 45x4,4,4, weights-only singles, day words, cardio typos and Note: all land on the phone; 68 of 222 past notes now never reach the AI (was ~30). Worker: second Lite model after 3 s, 6 s per Lite, 20 s cap for typed notes.
 - [x] **Bare lift name ("Decline Sit Up") filed as an idea (Romi, 6x), done v729.** Stays in the box and asks for reps.

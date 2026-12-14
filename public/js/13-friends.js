@@ -315,7 +315,7 @@ const friendStatus = (friend) => {
   if (view.isAdmin && friend.admin) {
     const at = friend.admin.online;
     const ago = at ? Math.round((Date.now() - at) / 60000) : null;
-    const when = ago === null ? 'Not online yet' : ago < 5 ? 'Online now' : ago < 60 ? `Online ${ago} min ago` : ago < 60 * 24 ? `Online ${Math.round(ago / 60)} h ago` : `Online ${Math.round(ago / 1440)} days ago`;
+    const when = ago === null ? 'Not online yet' : ago < 5 ? 'In the app now' : ago < 60 ? `Opened ${ago} min ago` : ago < 60 * 24 ? `Opened ${Math.round(ago / 60)} h ago` : `Opened ${Math.round(ago / 1440)} days ago`;
     return `${when}${friend.admin.phone ? ` · ${esc(friend.admin.phone)}` : ''}`;
   }
   if (friendHasExodia(friend)) return 'Exodia';
@@ -356,7 +356,7 @@ const renderFriends = () => {
     ${search.q.trim().length >= 2 ? `<div class="fxList">${search.people.length ? search.people.map((row) => person(row, statusButton(row))).join('') : `<p class="fxEmpty">${search.loading ? 'Looking…' : 'Nobody with that name yet.'}</p>`}</div>` : ''}
     ${social?.requests?.length ? `<p class="section">Wants to be your friend</p><div class="fxList">${social.requests.map((row) => person(row, `<button class="fxBtn quiet" data-action="friend-decline" data-handle="${row.handle}">No</button><button class="fxBtn clay" data-action="friend-accept" data-handle="${row.handle}">Accept</button>`)).join('')}</div>` : ''}
     ${social?.friends?.length && featureOn('notifications') && pushSupported() && pushState() === 'off' && !view.pushOfferGone ? `<p class="tgWhy tgPush">Get a notice when a friend adds you to a workout. Only plans and friend requests, never reminders. <button class="textBtn clay" data-action="push-toggle">Turn on notifications</button></p>` : ''}
-    ${social?.friends?.length ? `<p class="section">Your friends</p><div class="fxList">${social.friends.map((friend) => `<div class="fxLine"><a class="fxLink" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span></span></a><button class="fxBtn quiet" data-action="friend-remove" data-handle="${friend.handle}">Remove</button></div>`).join('')}</div>` : ''}
+    ${social?.friends?.length ? `<p class="section">Your friends</p><div class="fxList">${social.friends.map((friend) => `<div class="fxLine"><a class="fxLink" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span></span></a><button class="fxBtn quiet" data-action="friend-remove" data-handle="${friend.handle}">${view.removeSure?.handle === friend.handle ? 'Remove?' : 'Remove'}</button></div>`).join('')}</div>` : ''}
     ${social?.asked?.length ? `<p class="section">Waiting for them</p><div class="fxList">${social.asked.map((row) => person(row, `<button class="fxBtn quiet" data-action="friend-cancel" data-handle="${row.handle}">Cancel</button>`)).join('')}</div>` : ''}
     ${!social ? `<p class="fxEmpty">${navigator.onLine ? 'Loading…' : "You're offline. Friends show up when you're back."}</p>` : ''}
     ${social?.me ? `<p class="section">What friends see</p><div class="fxSettings">${SHARE_ROWS.map(([key, title, note]) => `<button class="fxSet" role="switch" aria-checked="${Boolean(social.me.shares?.[key])}" data-action="friend-share" data-key="${key}"><span class="fxSetText"><b>${title}</b><small>${note}</small></span><i class="fxSwitch" aria-hidden="true"></i></button>`).join('')}<div class="fxSet still"><span class="fxSetText"><b>What you said</b><small>Voice notes, messages and feedback</small></span><span class="fxNever">Never shared</span></div></div>` : ''}
@@ -1432,7 +1432,7 @@ const renderTogether = () => {
   const short = (iso) => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const coming = (handle) => together.people.has(handle);
   const row = `<div class="tgWho" role="group" aria-label="Who's coming">
-    <span class="tgP on me">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
+    <span class="tgP on me${plan && !isDraft(plan) && !isMine(plan) && plan.members.find((member) => member.me)?.going !== 'yes' ? ' waiting' : ''}">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
     ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" data-action="together-person" data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend)).replace('class="fav" style="', view.together?.shine === friend.handle ? `class="fav shine" style="--shineSince:-${Math.min(5000, Date.now() - view.together.shineAt)}ms;` : 'class="fav" style="')}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
     <a class="tgP add" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="tgName">Add</span></a></div>`;
   // The figures turn to fit what you train: Pull shows the back, Push, Legs and Move the front, Full body both.

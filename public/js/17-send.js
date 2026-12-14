@@ -189,6 +189,7 @@ const send = async () => {
     if (view.route === 'admin') location.hash = '#/';
   }
   const date = view.editContext?.date || view.composerDate || todayIso();
+  const pinned = view.editContext?.date || null;
   // "bw 93" anywhere in a typed note: that day's bodyweight is saved and the rest logs as usual. A note that only says
   // a weight and a date ("12 jun bw 88") is done right here.
   const bodySaid = !voice && !view.fixing ? bodyweightIn(text) : null;
@@ -372,6 +373,8 @@ const send = async () => {
     }
     const result = await parseWithAi(fixing ? `Correct an earlier note. Earlier note: "${fixing.said}". It was logged as: ${fixing.did}. Corrected note: ${text ? `"${text}"` : 'in the audio'}. Change what was logged so it matches the corrected note: use replace for changed sets, remove for things that should not be there, move for a wrong day, and exercises only for things that were not logged at all before.` : text, audio, voice ? live : '', early ? { heard: early } : null);
     heard = result.transcript || '';
+    /* Editing a day and the note names no other day: it lands on that day, whatever date the AI guessed (14 Dec review). */
+    if (pinned && !fixing && result.date && result.date !== pinned && !result.move?.length && !guessDate(`${text} ${heard}`, null)) result.date = pinned;
     // Bodyweight said in a voice note ("bw 93", "body weight 99 kilos"): saved for that day like a typed one, never
     // logged as a lift (Marcus said Yes, 30 Nov; it had been typed notes only).
     const voiceBody = voice && !fixing ? bodyweightIn(heard || early) : null;

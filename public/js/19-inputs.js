@@ -394,19 +394,59 @@ const takeFile = (picked) => {
   attachFile(picked);
 };
 // Move to a date from the picker (any past day, not just the last three weeks).
+// A lift's name typed right on the lift while editing a day: Enter or leaving the field renames it, with Undo.
+const renameInPlace = (input) => {
+  const from = input.dataset.rename;
+  const date = input.dataset.renameDate;
+  const typed = input.value.trim();
+  const to = typed ? exerciseNameFor(typed) : '';
+  if (!to || to === from || !sessionFor(date)?.exercises.some((exercise) => exercise.name === from)) {
+    input.value = from;
+    return;
+  }
+  input.dataset.rename = to;
+  changeWithUndo(`${from} is now ${to}`, () => renameExercise(date, from, to), `Rename ${from} to ${to}`);
+  save();
+  if (view.editContext?.date === date) view.editContext.names = (sessionFor(date)?.exercises || []).map((exercise) => exercise.name);
+  glowFor([{ date, name: to }]);
+  render();
+};
+document.addEventListener('keydown', (event) => {
+  const input = event.target.closest?.('input[data-rename]');
+  if (!input) return;
+  if (event.key === 'Enter') { event.preventDefault(); input.blur(); }
+  if (event.key === 'Escape') { input.value = input.dataset.rename; input.blur(); }
+});
+document.addEventListener('focusout', (event) => {
+  const input = event.target.closest?.('input[data-rename]');
+  if (input && !redrawing) renameInPlace(input);
+});
+// Pick a date: the iPhone's date wheel sends a change on every turn, so the day only moves once the wheel is closed
+// (14 Dec: a day moved while still choosing).
+document.addEventListener('focusout', (event) => {
+  const input = event.target.closest?.('input[data-move-from]');
+  if (input && input.dataset.picked) moveByPicker(input);
+});
 document.addEventListener('change', (event) => {
   const input = event.target.closest?.('input[data-move-from]');
-  if (!input || !input.value || input.value === input.dataset.moveFrom || input.value > todayIso()) return;
+  if (!input) return;
+  input.dataset.picked = '1';
+  if (document.activeElement !== input) moveByPicker(input);
+});
+const moveByPicker = (input) => {
+  delete input.dataset.picked;
+  if (!input.value || input.value === input.dataset.moveFrom || input.value > todayIso()) return;
   const session = sessionFor(input.dataset.moveFrom);
   if (!session) return;
   const to = input.value;
   view.editDay = null;
+  view.moveDay = null;
   changeWithUndo(`Moved ${dayLabel(session.date)} to ${dayLabel(to)}`, () => moveSession(session, to), `Move to ${dayLabel(to)}`);
   glowFor([{ date: to, name: null }]);
   view.open.add(to);
   view.scrollTarget = to;
   render();
-});
+};
 const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes('Files');
 let dragDepth = 0;
 document.addEventListener('dragenter', (event) => {

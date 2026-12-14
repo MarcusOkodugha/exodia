@@ -541,6 +541,15 @@ document.addEventListener('click', (event) => {
     if (rowKey && view.friendTap?.row === rowKey && Date.now() - view.friendTap.at < 1000 && view.friendTap.key !== tapKey) return;
     view.friendTap = { row: rowKey, key: tapKey, at: Date.now() };
     if (target.disabled) return;
+    /* Remove asks once: the first tap turns it into "Remove?" for 3 s, the second removes (one tap unfriended at once). */
+    if (action === 'friend-remove' && view.removeSure?.handle !== target.dataset.handle) {
+      view.removeSure = { handle: target.dataset.handle };
+      target.textContent = 'Remove?';
+      clearTimeout(view.removeTimer);
+      view.removeTimer = setTimeout(() => { view.removeSure = null; document.querySelectorAll('[data-action="friend-remove"]').forEach((button) => { button.textContent = 'Remove'; }); }, 3000);
+      return;
+    }
+    if (action === 'friend-remove') view.removeSure = null;
     const step = { 'friend-ask': 'ask', 'friend-accept': 'accept', 'friend-decline': 'decline', 'friend-cancel': 'decline', 'friend-remove': 'remove', 'friend-share': 'sharing', 'friend-hide': 'hide' }[action];
     if (step === 'hide') {
       if (view.everyone) view.everyone = view.everyone.filter((row) => row.handle !== target.dataset.handle);
@@ -1092,6 +1101,7 @@ document.addEventListener('click', (event) => {
     }, 'Delete day');
   } else if (action === 'edit-day') {
     view.editDay = view.editDay === date ? null : date;
+    view.moveDay = null;
     view.menuEnter = Boolean(view.editDay);
     view.fixing = null;
     if (view.editDay && session) view.editContext = { date, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
@@ -1099,7 +1109,8 @@ document.addEventListener('click', (event) => {
   } else if (action === 'log-day') {
     view.logDate = date;
     view.editDay = null;
-    if (session) view.editContext = { date, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
+    /* Leaving the edited day for the Log ends editing: the box no longer says Editing (14 Dec review: it stayed) */
+    view.editContext = null;
     location.hash = '#/log';
     return;
   } else if (action === 'log-lift') {
@@ -1110,7 +1121,10 @@ document.addEventListener('click', (event) => {
   } else if (action === 'log-all') {
     view.logDate = null;
     view.logLift = null;
+  } else if (action === 'move-open') {
+    view.moveDay = view.moveDay === date ? null : date;
   } else if (action === 'move-day' && session) {
+    view.moveDay = null;
     const to = target.dataset.to;
     view.editDay = null;
     changeWithUndo(`Moved ${dayLabel(date)} to ${dayLabel(to)}`, () => moveSession(session, to), `Move to ${dayLabel(to)}`);
@@ -1292,8 +1306,11 @@ document.addEventListener('click', (event) => {
   else if (action === 'pick-point') view.chartPick = view.chartPick === date ? null : date;
   else if (action === 'toggle-line') view.lines = { lift: view.lines?.lift !== false, est: view.lines?.est !== false, [target.dataset.line]: view.lines?.[target.dataset.line] === false };
   else if (action === 'toggle-session') {
-    if (view.open.has(date)) view.open.delete(date);
-    else {
+    if (view.open.has(date)) {
+      view.open.delete(date);
+      /* Closing the day you're editing ends editing, chip and all (it stayed, and the next note went to that day) */
+      if (view.editDay === date) { view.editDay = null; view.moveDay = null; if (view.editContext?.date === date) view.editContext = null; }
+    } else {
       view.open.add(date);
       view.opening = date;
     }
@@ -1414,7 +1431,7 @@ document.addEventListener('click', (event) => {
     return;
   } else if (action === 'pick' || action === 'create') {
     const name = action === 'create' ? titleCase(target.dataset.name) : target.dataset.name;
-    const day = view.composerDate || todayIso();
+    const day = view.editContext?.date || view.composerDate || todayIso();
     lastSwipe = Date.now(); // a double tap must not fall through to the day underneath once the panel closes
     // Added a moment ago in this same panel: a second tap takes it off again (Undo is on the toast either way).
     const key = `${day}|${name}`;
@@ -1461,7 +1478,7 @@ document.addEventListener('click', (event) => {
     view.toast = null;
     clearTimeout(view.toastTimer);
   } else if (action === 'pick-cardio') {
-    const day = view.composerDate || todayIso();
+    const day = view.editContext?.date || view.composerDate || todayIso();
     changeWithUndo(`Added movement 30 min to ${dayLabel(day)}`, () => addEntries({ exercises: [], cardioMinutes: 30 }, day), 'Add cardio');
     buzz(8);
     holdQuickPlace();

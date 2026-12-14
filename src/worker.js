@@ -1135,7 +1135,7 @@ const startClaudeTaskNow = async (text, env) => {
 
 // What people do in the app (opens, pages, taps, things that went wrong), sent in small batches, for the admin
 // dashboard. Only the kind and a short name of what was tapped; never training data or what was typed.
-const EVENT_KINDS = ['open', 'view', 'tap', 'stuck', 'seen']; // seen: done:<notice id>, a done card shown on their phone
+const EVENT_KINDS = ['reload', 'open', 'view', 'tap', 'stuck', 'seen']; // seen: done:<notice id>, a done card shown on their phone
 const events = async (request, env) => {
   if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
   const key = request.headers.get('x-exodia-key') ?? '';
@@ -1596,7 +1596,8 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   if (body && (share.strength || share.bodyweight)) out.body = { sex: body.sex === 'female' ? 'female' : 'male', kg: share.bodyweight ? Number(body.kg) : Math.round(Number(body.kg) / 5) * 5, exact: Boolean(share.bodyweight), ...(Number(body.cm) > 0 ? { cm: Number(body.cm) } : {}), ...(share.strength && Number(body.age) > 0 ? { age: Number(body.age) } : {}) }; // age: their levels adjust like yours
   if (isAdmin) {
     const open = await env.DB.prepare("SELECT at, detail FROM events WHERE profile = ? AND at > ? AND kind = 'open' ORDER BY at DESC LIMIT 1").bind(profile, Date.now() - 30 * 86400000).first();
-    const last = await env.DB.prepare('SELECT max(at) AS at FROM events WHERE profile = ?').bind(profile).first();
+    /* Only what they did themselves on their device (14 Dec: your own "handled" tap and server errors showed them online). */
+    const last = await env.DB.prepare("SELECT max(at) AS at FROM events WHERE profile = ? AND kind IN ('open','view','tap','seen','stuck','back')").bind(profile).first();
     const { results: stuckRows } = await env.DB.prepare("SELECT at, detail FROM events WHERE profile = ? AND kind = 'stuck' AND at > ? ORDER BY at DESC LIMIT 5").bind(profile, Date.now() - 7 * 86400000).all();
     // What didn't go through lately, from their own chat: what they sent, what Exodia heard and what it said back, so
     // Marcus can see why (Marcus, 19 Nov: "when it says error on Benjamin, how do I see what the problem was?").
