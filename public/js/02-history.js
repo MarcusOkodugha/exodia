@@ -430,6 +430,7 @@ const fixTypos = (clean) => {
     return near.length === 1 ? near[0] : word;
   }).join(' ');
 };
+const singular = (word) => word.replace(/ups$/, 'up').replace(/([^s])s$/, '$1');
 const findExerciseName = (rawName, fixed = false) => {
   const clean = rawName.toLowerCase().replace(/[^\p{L}\s-]/gu, '').trim();
   if (!clean) return null;
@@ -442,6 +443,10 @@ const findExerciseName = (rawName, fixed = false) => {
   const squashed = clean.replace(/[\s-]/g, '');
   for (const entry of LIBRARY) if ([entry.name, ...entry.aliases].some((one) => one.toLowerCase().replace(/[\s-]/g, '') === squashed)) return entry.name;
   for (const name of known) if (name.toLowerCase().replace(/[\s-]/g, '') === squashed) return name;
+  // One or many ("decline sit ups" is your Decline Sit Up, "lat pulldowns" is Lat Pulldown).
+  const one = singular(squashed);
+  for (const entry of LIBRARY) if ([entry.name, ...entry.aliases].some((name) => singular(name.toLowerCase().replace(/[\s-]/g, '')) === one)) return entry.name;
+  for (const name of known) if (singular(name.toLowerCase().replace(/[\s-]/g, '')) === one) return name;
   // Holds by their usual names ("planky", "planka" in Swedish, "l sit").
   if (/^plank[a-z]*$/.test(squashed)) return 'Plank';
   if (/^sideplank/.test(squashed)) return 'Side Plank';
@@ -452,6 +457,29 @@ const findExerciseName = (rawName, fixed = false) => {
   if (/^hollow(body)?(hold)?$/.test(squashed)) return 'Hollow Hold';
   const typed = fixed ? clean : fixTypos(clean);
   return typed !== clean ? findExerciseName(typed, true) : null;
+};
+// A lift's own version ("Banded Bench Press", "Paused Squat", "Deficit Deadlift"): the word stays in the name and the line
+// lands on the phone. 13-14 Dec: "Banded Bench press 25kg" went to the AI (49-61 s), which then dropped "Banded".
+const LIFT_MODIFIER = /^(banded|band|bands|paused|pause|tempo|deficit|chains?|pin|spoto|larsen|slow|explosive|beltless|strict|partial|half|deep|wide|close|narrow)$/;
+const typedLift = (raw) => {
+  const found = findExerciseName(raw);
+  if (found) return found;
+  const words = String(raw || '').toLowerCase().replace(/[^\p{L}\s-]/gu, ' ').replace(/\bsit-?ups?\b/g, 'sit up').trim().split(/\s+/).filter(Boolean);
+  for (let cut = 1; cut <= 2 && cut < words.length; cut += 1) {
+    if (!words.slice(0, cut).every((word) => LIFT_MODIFIER.test(word))) break;
+    const base = findExerciseName(words.slice(cut).join(' '));
+    if (base) return `${titleCase(words.slice(0, cut).join(' '))} ${base}`;
+  }
+  // A lift the library doesn't have but whose muscles are clear from its name ("Decline Sit Up", "Machine Crunch"):
+  // logged by that name, one of it ("sit ups" is Sit Up), never sent to the AI just for a name.
+  /* Every word must be a lift word (from the library, your log, or a few ab words): "after that lateral raises" or
+     "bench warmup to" go to the AI instead of becoming a lift with a made-up name. */
+  const liftWord = (word) => !LIFT_MODIFIER.test(word) && (nameWords().has(word) || /^(sit|up|crunch|decline|incline|hanging|ab|abs|knee|toes|weighted|machine|cable|reverse|oblique|russian|twist)$/.test(word));
+  if (words.length && words.length <= 4 && words.every(liftWord) && MUSCLE_RULES.some(([pattern]) => pattern.test(muscleName(words.join(' '))))) {
+    words[words.length - 1] = words.at(-1).replace(/ups$/, 'up').replace(/([^s])s$/, '$1');
+    return strengthLogName(titleCase(words.join(' ')));
+  }
+  return null;
 };
 // A hold's time: "45s", "45 sec", "1 min", "1:30", "1.5 min".
 const HOLD_TIME = /^(\d+(?:[.,]\d+)?|\d+:\d{2})\s*(s|sec|secs|seconds?|min|mins|minutes?|m)?$/;
@@ -474,6 +502,7 @@ const CARDIO_WORDS = [
   [/^(cardio|elliptical|crosstrainer|stairs|kondition)$/, '', 0]
 ];
 const CARDIO_WORD = '(cardio|run|ran|running|jog|jogged|jogging|bike|biked|biking|cycling|cycled|walk|walked|walking|hike|hiked|hiking|swim|swam|swimming|row|rowed|rowing|elliptical|crosstrainer|stairs|kondition|löpning|sprang|sprungit|joggade|cykel|cyklade|cyklat|cykling|promenad|promenerade|gick|vandring|vandrade|simning|simmade|rodde|rodd)';
+const CARDIO_NAMES = CARDIO_WORD.slice(1, -1).split('|');
 const CARDIO_TIME = '(\\d+(?:[.,]\\d+)?)\\s*(min|mins|minutes?|minuter|h|hours?|hrs?|timmar?|tim)';
 const CARDIO_DIST = '(\\d+(?:[.,]\\d+)?)\\s*(km|k|kilometers?|kilometres?|mil|mi|miles?|m|meters?|metres?|meter)';
 // "ran 5k in 27 minutes", "walked for 40 minutes", "30min walking", "20 minute walk", "swimming 500 meters", "sprang en mil".
@@ -483,7 +512,9 @@ const CARDIO_EASY = /\b(easy|light|lätt|lugnt)\b/;
 const cardioEffortSaid = (text) => (CARDIO_HARD.test(text) ? { cardioEffort: 85 } : CARDIO_EASY.test(text) ? { cardioEffort: 50 } : {});
 const parseCardio = (text) => {
   const effort = cardioEffortSaid(text);
-  const plain = text.replace(new RegExp(`${CARDIO_HARD.source}|${CARDIO_EASY.source}`, 'g'), ' ').replace(/^(i|we|jag|vi)\s+/, '').replace(/\ben mil\b/g, '1 mil').replace(/\b(for|in|på|i|of|about|ungefär|normal pace|easy|lugnt|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  /* One typo in the activity ("swimmin 100m", "swiming 300m") is still that activity. */
+  const plain = text.replace(new RegExp(`${CARDIO_HARD.source}|${CARDIO_EASY.source}`, 'g'), ' ').replace(/^(i|we|jag|vi)\s+/, '').replace(/\ben mil\b/g, '1 mil').replace(/\b(for|in|på|i|of|about|ungefär|normal pace|easy|lugnt|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim()
+    .split(' ').map((word) => (word.length >= 5 && !CARDIO_NAMES.includes(word) ? CARDIO_NAMES.find((name) => name.length >= 5 && oneTypo(word, name)) || word : word)).join(' ');
   const found = plain.match(new RegExp(`^${CARDIO_WORD} ${CARDIO_DIST}(?: ${CARDIO_TIME})?$`)) || plain.match(new RegExp(`^${CARDIO_WORD} ${CARDIO_TIME}$`))
     || plain.match(new RegExp(`^${CARDIO_TIME} ${CARDIO_WORD}$`)) || plain.match(new RegExp(`^${CARDIO_DIST}(?: ${CARDIO_TIME})? ${CARDIO_WORD}$`));
   if (!found) return null;
@@ -537,7 +568,7 @@ const parseChunk = (chunk) => {
   const bodyweight = /\b(bw|bodyweight)\b/.test(text);
   const match = text.replace(/\b(bw|bodyweight)\b/g, ' ').replace(/\s+/g, ' ').trim().match(/^([\p{L}][\p{L}\s-]*?)\s+\+?(\d.*)$/u); // "+20 8": 20 kg added
   if (!match) return null;
-  const name = findExerciseName(match[1]);
+  const name = typedLift(match[1]);
   if (!name) return null;
   if (bodyweight && !shownBodyweight(name)) return null;
   const raw = match[2].replace(/\s+/g, ' ').trim();
@@ -580,6 +611,11 @@ const parseChunk = (chunk) => {
     const sets = [];
     for (let at = 0; at < values.length; at += 2) sets.push({ kg: values[at].replace(',', '.'), reps: values[at + 1] });
     if (sets.every((set) => Number(set.kg) > Number(set.reps) && Number(set.reps) <= 30)) return sane(sets);
+  }
+  // Only weights, each over 30 kg: one rep each ("deadlift 220 250"; no reps is 1 rep, Marcus 13 Dec).
+  if (!shownBodyweight(name) && /^\d+(?:[.,]\d+)?(\s+\d+(?:[.,]\d+)?){1,5}$/.test(numbers)) {
+    const values = numbers.split(' ').map((value) => value.replace(',', '.'));
+    if (values.every((value) => Number(value) > 30)) return sane(values.map((kg) => ({ kg, reps: '1' })));
   }
   // Any other way of saying sets is left to the AI rather than guessed.
   if (/\bsets?\b/.test(numbers)) return null;
@@ -629,7 +665,7 @@ const parseTagged = (chunk) => {
   const loose = words.filter((word) => /^\d+(?:\.\d+)?$/.test(word));
   const nameWords = words.filter((word) => !/^\d+(?:\.\d+)?$/.test(word) && !TAG_FILLER.test(word));
   if (nameWords.some((word) => /\d/.test(word)) || loose.length > 1) return null;
-  const name = findExerciseName(nameWords.join(' '));
+  const name = typedLift(nameWords.join(' '));
   if (!name) return null;
   const bodyLift = shownBodyweight(name);
   if (loose.length) { if (kg === null && !bw && !bodyLift) kg = loose[0]; else if (reps === null) reps = loose[0]; else return null; }
@@ -641,12 +677,29 @@ const parseTagged = (chunk) => {
 };
 let apiCheck = null;
 const apiReachable = () => (apiCheck ||= fetch('/api/features').then((response) => response.ok && /json/.test(response.headers.get('content-type') || '')).catch(() => false));
+// Typed shorthands made plain before reading: "30xbw" (30 at bodyweight), "10kgx5", "45x4,4,4" and "130 3,3" (one
+// weight, reps per set). All of these went to the AI before (14 Dec: "Decline Sit Up 30xbw" took 17 s).
+const tidyLine = (chunk) => chunk
+  .replace(/×/g, 'x')
+  .replace(/(\d)\s*(?:kgs?|kilos?)\s*x\s*(?=\d)/gi, '$1x')
+  .replace(/(\d+)\s*x\s*(?:bw|bodyweight)\b/gi, '$1 bw')
+  .replace(/\b(?:bw|bodyweight)\s*x\s*(\d+)/gi, 'bw $1')
+  .replace(/(\d+(?:\.\d+)?)(\s*x\s*|\s+)(\d{1,2}(?:\s*,\s*\d{1,2})+)(?![\d.,])/g, (all, kg, between, list) => list.split(',').map((reps) => `${kg}x${reps.trim()}`).join(' '));
+// "8 pullups", "25 decline sit ups", "15 bodyweight situps", "10 bw dips": reps first, a lift done at bodyweight.
+const repsFirstBodyweight = (chunk) => {
+  const found = chunk.toLowerCase().replace(/[.!]+$/, '').trim().match(/^(\d{1,3})\s+(?:(?:bw|bodyweight|body weight)\s+)?([\p{L}][\p{L}\s-]*?)(?:,?\s+(?:bw|bodyweight|body weight))?$/u);
+  if (!found) return null;
+  const name = typedLift(found[2]);
+  const reps = Number(found[1]);
+  return name && shownBodyweight(name) && reps >= 1 && reps <= 100 ? { name, sets: [{ kg: '0', reps: String(reps) }] } : null;
+};
 const parseLocally = (text) => {
   // "and" / "och" before a word starts the next thing ("bench 100 kg 3x5 and 20 min cardio"); "8, 8 and 6" stays one.
   const chunks = text.split(/\n|;|\.\s|\bthen\b|\bsen\b|\b(?:and|och)\b(?=\s+(?:[a-zåäö]|\d+\s*(?:min|minutes?|h|hours?|km|k)\b))/i).map((chunk) => (chunk || '').trim()).filter(Boolean);
   const result = { exercises: [], cardioMinutes: 0 };
   for (const chunk of chunks) {
-    const parsed = parseChunk(chunk) || parseTagged(chunk);
+    const tidy = tidyLine(chunk);
+    const parsed = parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
     if (!parsed) return null;
     if (parsed.empty) continue;
     if (parsed.cardio) {

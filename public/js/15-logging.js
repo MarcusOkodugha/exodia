@@ -354,6 +354,11 @@ const guessDate = (text, fallback) => {
   return addDays(todayIso(), -back);
 };
 
+// The words that name a day taken out ("walk 30 min yesterday" → "walk 30 min"), so the rest can be read on the phone.
+const withoutDay = (text) => String(text || '')
+  .replace(/\b(the\s+)?day before yesterday\b|\bförrgår\b|\byesterday\b|\bi\s?går(?![a-zåäö])|\b(today|idag)\b/gi, ' ')
+  .replace(/\b(?:on\s+|last\s+|i\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thur?s?|fri|sat|sun|måndags?|tisdags?|onsdags?|torsdags?|fredags?|lördags?|söndags?)\b/gi, ' ')
+  .replace(/^[\s,.;]+|[\s,.;]+$/g, '').replace(/\s+/g, ' ').trim();
 const EDIT_WORDS = /\b(remove|delete|undo|change|edit|fix|wrong|instead|ta bort|radera|ändra|byt)\b/i;
 
 // Put the days of one step back the way it stored them, and return how they look now (for the opposite step).

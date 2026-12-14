@@ -65,7 +65,7 @@ const LIBRARY = [
   { name: 'Triceps Pushdown', piece: 'arms', heavy: false, aliases: ['pushdown', 'pushdowns', 'triceps pushdown', 'tricep pushdown'] },
   { name: 'Skull Crusher', piece: 'arms', heavy: false, aliases: ['skull crusher', 'skull crushers', 'skullcrusher', 'skullcrushers', 'lying triceps extension'] },
   { name: 'Overhead Triceps Extension', piece: 'arms', heavy: false, aliases: ['triceps extension', 'overhead extension'] },
-  { name: 'Lateral Raise', piece: null, heavy: false, aliases: ['lateral', 'laterals', 'lateral raise', 'lateral raises', 'side raise', 'dumbbell lateral raise'] },
+  { name: 'Lateral Raise', piece: null, heavy: false, aliases: ['lateral', 'laterals', 'lateral raise', 'lateral raises', 'side raise', 'dumbbell lateral raise', 'lat raise', 'lat raises', 'side raises'] },
   { name: 'Cable Fly', piece: null, heavy: false, aliases: ['fly', 'flys', 'flies', 'cable fly', 'cable flys', 'cable flies', 'cable crossover'] },
   { name: 'Face Pull', piece: null, heavy: false, aliases: ['face pull', 'face pulls'] },
   // Variants are their own lifts, never folded into the plain one (seated is not standing, Marcus 22 Nov). Their

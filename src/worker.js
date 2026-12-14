@@ -795,7 +795,8 @@ const parse = async (request, env, ctx) => {
   const hedged = () => new Promise((resolve) => {
     const fresh = models.filter((model) => !cooling(model));
     const strong = fresh.find((model) => !/lite/.test(model));
-    const lite = fresh.find((model) => /lite/.test(model)) || models.find((model) => /lite/.test(model));
+    const lites = [...new Set([...fresh.filter((model) => /lite/.test(model)), ...models.filter((model) => /lite/.test(model))])];
+    const lite = lites[0];
     if (!strong || !lite) return resolve(null);
     asking = Date.now();
     let done = false;
@@ -807,11 +808,21 @@ const parse = async (request, env, ctx) => {
       pending -= 1;
       if (pending === 0) { done = true; resolve(null); }
     };
+    /* A Lite model answers in 1-3 s when it's well; 14 Dec one hung 12 s, so the note took 16-17 s. Now a second Lite
+       model starts beside it after 3 s, and none is waited on past 6 s. */
+    let backupOn = false;
+    const startBackup = () => {
+      if (backupOn || done || !lites[1]) return;
+      backupOn = true;
+      pending += 1;
+      askOne(lites[1], 6000).then(settle, () => settle(null));
+    };
     const startLite = () => {
       if (liteOn || done) return;
       liteOn = true;
       pending += 1;
-      askOne(lite, 12000).then(settle, () => settle(null));
+      askOne(lite, 6000).then((found) => { if (!found) startBackup(); settle(found); }, () => { startBackup(); settle(null); });
+      setTimeout(startBackup, 3000);
     };
     pending += 1;
     askOne(strong, 7000).then((found) => { if (!found) startLite(); settle(found); }, () => { startLite(); settle(null); });
@@ -856,7 +867,8 @@ const parse = async (request, env, ctx) => {
   // The app's background second try: straight to the stronger models, no hurry (the note already got its quick answer).
   const strongModels = (env.GEMINI_IMPORT_MODELS || IMPORT_MODELS).split(',').map((model) => model.trim()).filter((model) => model && !/pro/.test(model));
   // A voice note Whisper already wrote out races like a typed one (it waited 10 s on a slow model before, 28 Nov).
-  let found = body?.strong === true ? await ask(strongModels, 1) : ((!audio || heard) && (await hedged())) || await ask(tries, 2);
+  /* A typed note is never kept waiting past 20 s in all (a recording 40 s): after that the app says so and keeps it. */
+  let found = body?.strong === true ? await ask(strongModels, 1) : ((!audio || heard) && (await hedged())) || await ask(tries, 2, begun + (audio && !heard ? 40000 : 20000));
   // Not understood (and not feedback): a stronger model that thinks first gets one more look before giving up.
   // The second look only gets a note that's still young: after 12 s you'd rather hear "which lift?" than wait 40 s.
   if ((!found || (!logs(found.result) && !found.result.feedback)) && Date.now() - begun < 12000) {

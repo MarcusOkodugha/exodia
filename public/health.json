@@ -1,11 +1,11 @@
 {
- "version": 713,
- "at": "2026-12-05T18:16:39.804Z",
+ "version": 729,
+ "at": "2026-12-14T20:47:52.259Z",
  "checks": [
   {
    "name": "Every lift on the right muscles",
    "ok": true,
-   "out": "Muscle check passed: 68 library lifts, their aliases, 56 known traps and 1300 variants."
+   "out": "Muscle check passed: 69 library lifts, their aliases, 56 known traps and 1300 variants."
   },
   {
    "name": "Bodyweight in a note",
@@ -24,8 +24,8 @@
   },
   {
    "name": "No lag on a 3-year log at phone speed",
-   "ok": true,
-   "out": "Lag check passed."
+   "ok": false,
+   "out": "Redraw Home 18 ms (limit 100) · Log a set 168 ms (limit 250) · Redraw Trends 68 ms (limit 160) · Open See how you grew 99 ms (limit 160) · Switch Strength / Recovery 144 ms (limit 300)"
   }
  ]
 }

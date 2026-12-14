@@ -92,6 +92,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Sit-up chart showed 1 of 3 days (Romi, 14 Dec), done v729.** Sets over 20 reps were dropped from the chart; lifts without added weight now chart reps.
+- [x] **"Banded Bench press 25kg" thinking / never landing, "Note: …" lost (Marcus, 13-14 Dec), done v729.** Modifier names (banded, paused, deficit…), reps-first bodyweight lines, 30xbw, 10kgx5, 45x4,4,4, weights-only singles, day words, cardio typos and Note: all land on the phone; 68 of 222 past notes now never reach the AI (was ~30). Worker: second Lite model after 3 s, 6 s per Lite, 20 s cap for typed notes.
+- [x] **Bare lift name ("Decline Sit Up") filed as an idea (Romi, 6x), done v729.** Stays in the box and asks for reps.
 - [x] **No reps means 1 rep, every lift (13 Dec), done v728.** Phone parser and the AI prompt (was only squat/bench/deadlift).
 - [x] **"Banded Bench press 25kg" took 49-61 s (13 Dec), done v727.** Flash-Lite answered in 1 s (unclear: no reps); the second look then tried ten busy models at 7 s each. The second look now stops 12 s after the note came in.
 - [x] **A friend's recent days as full days you can copy from (12 Dec), done v726.** friendDays in 13-friends: lifts and sets read only, + per lift and Copy all copy to your today (together-copy with data-from).

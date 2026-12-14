@@ -401,8 +401,10 @@ const smoothPath = (points) => {
 const niceStep = (span) => [5, 10, 20, 25, 50, 100].find((step) => span / step <= 4) || 200;
 
 const monthlyBest = (points) => {
+  /* Sets over 20 reps say little about strength, but a day made only of them (30 sit-ups) still gets its dot: they
+     were dropped, so Decline Sit Up showed 1 of its 3 sessions (Romi, 14 Dec). */
   const usable = points
-    .map((point) => ({ ...point, sets: point.sets.filter((set) => Number(set.reps) <= 20) }))
+    .map((point) => ({ ...point, sets: point.sets.some((set) => Number(set.reps) <= 20) ? point.sets.filter((set) => Number(set.reps) <= 20) : point.sets }))
     .filter((point) => point.sets.length);
   // Every session gets its own dot (the count in the lift list matches what you see); only a long history, too many
   // dots to tap, keeps the best of each month.
@@ -446,9 +448,45 @@ const emptyChart = (name, all) => {
   </div>
   <div class="axis num"><span>${dayLabel(addDays(todayIso(), -view.range))}</span><span>Today</span></div>`;
 };
+// Reps (or seconds) per day for lifts done without added weight: one line, a dot per session, same frame as chartFor.
+const countChart = (points) => {
+  const timed = points.some((point) => point.sets.some(isHold));
+  const amount = (set) => Number(timed ? set.sec || 0 : set.reps) || 0;
+  const rows = points.map((point) => {
+    const top = point.sets.reduce((winner, set) => (!winner || amount(set) > amount(winner) ? set : winner), null);
+    return { date: point.date, value: amount(top), top };
+  });
+  const picked = rows.find((row) => row.date === view.chartPick);
+  const all = rows.map((row) => row.value);
+  const step = [1, 2, 5, 10, 20, 25, 50, 100].find((size) => (Math.max(...all) - Math.min(...all) || 10) / size <= 4) || 200;
+  const low = Math.max(0, Math.floor(Math.min(...all) / step) * step);
+  const high = Math.max(low + step, Math.ceil(Math.max(...all) / step) * step);
+  const first = parseIso(rows[0].date).getTime();
+  const span = Math.max(1, parseIso(rows.at(-1).date).getTime() - first);
+  const order = new Map(rows.map((row, index) => [row.date, index]));
+  const x = (date) => (rows.length === 1 ? 500 : 0.8 * (order.get(date) / (rows.length - 1)) * 1000 + 0.2 * ((parseIso(date).getTime() - first) / span) * 1000);
+  const y = (value) => ((high - value) / (high - low)) * 1000;
+  const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (unused, index) => high - index * step);
+  const unit = timed ? 'Seconds' : 'Reps';
+  const said = (set) => (timed ? `${set.sec} s` : `${Number(set.kg) > 0 ? set.kg : 'BW'} × ${set.reps}`);
+  return `<div class="chips lineChips"><button class="lineChip lift" aria-pressed="true" tabindex="-1"><i></i>${unit}</button></div>
+  <div class="trend" role="img" aria-label="${unit} over time">
+    ${ticks.map((tick) => `<span class="tick" style="top:${(y(tick) / 10).toFixed(2)}%"><b class="num">${tick}</b></span>`).join('')}
+    <div class="plot">
+      <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="${smoothPath(rows.map((row) => [x(row.date), y(row.value)]))}" class="lineLift" vector-effect="non-scaling-stroke"/></svg>
+      ${rows.map((row) => `<button class="dot${row === picked ? ' on' : ''}" data-action="pick-point" data-date="${row.date}" style="left:${x(row.date) / 10}%;top:${y(row.value) / 10}%" aria-label="${dayLabel(row.date)}, ${said(row.top)}"></button>`).join('')}
+    </div>
+  </div>
+  <div class="axis num"><span>${dayLabel(rows[0].date)}</span><span>${dayLabel(rows.at(-1).date)}</span></div>
+  ${picked ? `<button class="pickInfo num" data-action="jump-session" data-date="${picked.date}" aria-label="Open ${dayLabel(picked.date)} on Home"><b>${dayLabel(picked.date)}</b> · <span class="nw">${said(picked.top)}</span> <span class="pickOpen">Open day${ICONS.chevRight}</span></button>` : ''}`;
+};
 const chartFor = (allPoints) => {
-  const points = monthlyBest(allPoints);
+  /* No added weight on any day (sit-ups, dips at bodyweight, planks): the chart shows reps (seconds for holds), since a
+     line along 0 kg shows nothing. */
+  const unweighted = allPoints.every((point) => point.sets.every((set) => !(Number(set.kg) > 0)));
+  const points = unweighted ? allPoints.filter((point) => point.sets.length) : monthlyBest(allPoints);
   if (points.length === 0) return '';
+  if (unweighted) return countChart(points);
   const lines = { lift: view.lines?.lift !== false, est: view.lines?.est !== false };
   let bestSingle = 0;
   let bestSoFar = 0;
@@ -557,13 +595,13 @@ const MUSCLE_RULES = [
   [/face pull|rear delt|reverse.*fl[iy]|reverse pec|rear fl|band pull/, ['rearDelts'], ['traps']],
   [/kick.?back/, ['triceps']],
   [/close.?grip.*bench|\bdips?\b/, ['triceps'], ['chest']],
-  [/pulldown|pull.?down|pull.?ups?\b|chin.?ups?\b|\bchins\b|\blats?\b|latsdrag|latdrag|räckhäv/, ['upperBack'], ['biceps']],
+  [/pulldown|pull.?down|pull.?ups?\b|chin.?ups?\b|\bchins\b|\blats?\b(?! ?raises?)|latsdrag|latdrag|räckhäv/, ['upperBack'], ['biceps']],
   [/upright/, ['shoulders'], ['traps']],
   [/\brows?\b|rodd/, ['upperBack'], ['biceps', 'traps', 'rearDelts']],
   [/tricep|pushdown|push.?down|skull|extension|french/, ['triceps']],
   [/hammer/, ['biceps', 'forearms']],
   [/curl/, ['biceps'], ['forearms']],
-  [/lateral|side raise|front raise|\bdelts?\b|y.?raise/, ['shoulders']],
+  [/lateral|\blat raises?\b|side raises?|front raise|\bdelts?\b|y.?raise/, ['shoulders']],
   [/\bfl(y|ye|ies|yes|ys)\b|crossover|pec deck|\bpec\b/, ['chest'], ['shoulders']],
   [/overhead|\bohp\b|shoulder|military|militär|arnold|push press|axelpress|stående press|(seated|standing)( dumbbell| db| barbell| smith)? press/, ['shoulders'], ['triceps']],
   [/bench|bänk|\bbp\b|chest|push.?ups?\b|incline|decline|press/, ['chest'], ['shoulders', 'triceps']],

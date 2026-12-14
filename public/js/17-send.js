@@ -154,15 +154,20 @@ const send = async () => {
     return sendFeedback(rest, voice);
   }
   if (view.route === 'feedback') return sendFeedback(text, voice);
-  // /note: the rest is a note for a session (the AI finds which), never sets.
-  if (/^\/note(\s|$)/i.test(text)) {
-    const rest = text.replace(/^\/note\s*/i, '');
+  // /note (or a typed "Note: …"): the rest is a note for a session, never sets. It lands on the phone at once: on the day
+  // being edited or picked, else today's, else the latest one (14 Dec: "Note: banded aprox + 20kg" went to the AI for
+  // 16 s and was lost).
+  if (/^\/note(\s|$)/i.test(text) || (!voice && /^note\s*:/i.test(text))) {
+    const rest = text.replace(/^\/note\s*|^note\s*:\s*/i, '');
     if (!rest && !voice) {
       view.draft = '';
       render();
       return;
     }
-    const day = view.editContext?.date || (view.dayPicked ? view.composerDate : null);
+    const picked = view.editContext?.date || (view.dayPicked ? view.composerDate : null);
+    const latest = sortedSessions().find((session) => session.date <= todayIso() && (session.exercises.length || session.cardio));
+    const named = guessDate(rest, null);
+    const day = [picked, named, todayIso()].find((one) => one && sessionFor(one)) || latest?.date;
     const target = day && sessionFor(day);
     if (target && rest && !voice) {
       const note = rest.trim().slice(0, 600);
@@ -240,7 +245,19 @@ const send = async () => {
   /* an answer to a question goes to the AI, which fills the waiting sets; read here it added them a second time (2 Dec) */
   /* Editing a day (the chip in the box) no longer sends simple lines to the AI: they land on that day at once, like any
      other day (Marcus, 5 Dec: "simple lifts don't land as fast": "Hammer curl 15x12 20x12" waited for the AI). */
-  let local = !view.fixing && !voice && !askedOpen() && !DAY_WORDS.test(dayless) && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) ? parseLocally(dayless) || parseLocally(devLines(dayless)) || parseLocally(spokenAsTyped(dayless)) || parseLocally(devLines(spokenAsTyped(dayless))) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
+  const readHere = (line) => parseLocally(line) || parseLocally(devLines(line)) || parseLocally(spokenAsTyped(line)) || parseLocally(devLines(spokenAsTyped(line)));
+  let local = !view.fixing && !voice && !askedOpen() && !DAY_WORDS.test(dayless) && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) ? readHere(dayless) : null; // typed with commas ("bench 100x5, 105x3") reads like spoken
+  // A day named in a simple line ("walk 30 min yesterday", "bench 100x5 friday"): the day words out, the rest read here,
+  // and it lands on that day (they all waited on the AI before).
+  let landOn = date;
+  if (!local && !view.fixing && !voice && !askedOpen() && !EDIT_WORDS.test(dayless) && !/rpe|@/i.test(dayless) && !view.editContext) {
+    const named = guessDate(dayless, null);
+    const bare = named && named <= todayIso() ? withoutDay(dayless) : '';
+    if (bare && !DAY_WORDS.test(bare)) {
+      local = readHere(bare);
+      if (local) landOn = named;
+    }
+  }
   // On the Mac without the server: simple lines still log on the computer; anything else says so instead of waiting.
   if (!local && LOCAL_DEV && !(await apiReachable())) {
     local = voice ? null : parseLocally(devLines(text));
@@ -256,13 +273,23 @@ const send = async () => {
     view.status = '';
     if (!desktopQuery.matches) document.activeElement?.blur();
     view.sentAt = Date.now();
-    land(local, date);
-    showResult([describeAdd(local, date)], local.exercises.map(({ name }) => ({ date, name })), before);
-    addLog(text, [describeAdd(local, date)], { raw: JSON.stringify(local).slice(0, 1500), by: 'phone' });
+    land(local, landOn);
+    showResult([describeAdd(local, landOn)], local.exercises.map(({ name }) => ({ date: landOn, name })), before);
+    addLog(text, [describeAdd(local, landOn)], { raw: JSON.stringify(local).slice(0, 1500), by: 'phone' });
     showChat();
     if (view.route === 'home') view.sheetH = SHEET_PEEK;
     render();
     scrollChat();
+    return;
+  }
+  // Just a lift's name, no numbers ("Decline Sit Up", "Pull-Up"): it stays in the box with the question, so the numbers
+  // go after it. It went to the AI, which filed it as an idea (Romi, 30 Nov-7 Dec, six times).
+  const bareLift = !voice && !view.fixing && !askedOpen() && !/\d/.test(text) && text.split(/\s+/).length <= 4 ? typedLift(text) : null;
+  if (bareLift) {
+    view.draft = `${bareLift} `;
+    view.status = shownBodyweight(bareLift) ? `${bareLift}: how many reps?` : `${bareLift}: weight and reps, like 60x8`;
+    view.focusDraft = true;
+    render();
     return;
   }
   if (!navigator.onLine && !view.fixing) {
