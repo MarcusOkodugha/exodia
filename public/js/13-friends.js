@@ -1254,7 +1254,10 @@ const isDraft = (plan) => plan?.sent === false;
 // Yours: the server says so (mine); a plan saved by an older version only knows who picked it last.
 const isMine = (plan) => plan?.mine ?? plan?.by === 'me';
 const listNames = (list) => esc(list.map((member) => (member.me ? 'You' : member.name)).join(', ').replace(/, ([^,]*)$/, ' and $1'));
-const goingPill = (date, going) => `<button class="goingPill" data-action="invite-going" data-date="${date}" aria-pressed="${going}">${going ? `${ICONS.check}Going` : 'Going'}</button>`;
+// Going calls out (Marcus, 19 Dec: "super hard to find"): until you have tapped Going once on this phone, an open
+// invite's Going is a soft clay pill that glows a few times, like the app's other first-time things.
+const goingFound = () => { try { return localStorage.getItem('exodia.goingFound') === '1'; } catch { return true; } };
+const goingPill = (date, going) => `<button class="goingPill${going || goingFound() ? '' : ' fresh'}" data-action="invite-going" data-date="${date}" aria-pressed="${going}">${going ? `${ICONS.check}Going` : 'Going'}</button>`;
 const planStatus = (plan) => {
   const others = plan.members.filter((member) => !member.me);
   if (!others.length) return '';
@@ -1432,7 +1435,9 @@ const answerInvite = (date, going, pill) => {
   const was = me.going;
   me.going = going;
   // The tapped pill changes where it is (colour eases over), and the page redraws once that has played.
+  if (going === 'yes') try { localStorage.setItem('exodia.goingFound', '1'); } catch {}
   if (pill) {
+    pill.classList.remove('fresh');
     pill.setAttribute('aria-pressed', String(going === 'yes'));
     pill.innerHTML = going === 'yes' ? `${ICONS.check}Going` : 'Going';
     setTimeout(render, 300);

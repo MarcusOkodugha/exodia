@@ -2214,6 +2214,9 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .goingPill:active { opacity: 0.5; }
 .goingPill[aria-pressed="true"] { color: var(--text2); font-weight: 500; }
 .goingPill svg { width: 14px; height: 14px; }
+.goingPill.fresh { height: 34px; margin: 5px 0; padding: 0 16px; justify-content: center; border-radius: 17px; background: rgb(var(--clayRgb) / 0.14); color: var(--clayText); animation: goingCall 2.4s cubic-bezier(0.37, 0, 0.63, 1) 0.4s 4 both; }
+@keyframes goingCall { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 35% { box-shadow: 0 0 18px 3px rgb(var(--clayRgb) / 0.45), 0 0 0 1.5px rgb(var(--clayRgb) / 0.6); } }
+@media (prefers-reduced-motion: reduce) { .goingPill.fresh { animation: none; box-shadow: 0 0 0 1.5px rgb(var(--clayRgb) / 0.5); } }
 
 /* Notifications bell, left of Trends. It sits on top of the bar (absolute), so the logo stays centred and nothing
    moves when the count arrives. The count is a small clay badge; when something new waits, the bell glows warm once
@@ -2246,6 +2249,7 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .tgLoggedRow .fxSub { white-space: normal; margin-top: 2px; }
 .tgLoggedRow .fxSub b { font-weight: 500; color: var(--text); }
 .tgLoggedRow .fxBtn, .tgLoggedRow .goingPill { margin-top: -11px; }
+.tgLoggedRow .goingPill.fresh { margin-top: -6px; }
 .tgLogged { margin-bottom: 22px; }
 
 /* Train together, one row under What to train: where and when, and the clay button, both as tall as What to train (42 px, same corners)
