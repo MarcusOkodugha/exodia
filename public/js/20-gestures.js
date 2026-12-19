@@ -115,7 +115,10 @@ document.addEventListener('pointerdown', (event) => {
     lastSwipe = 0;
     return;
   }
-  swipe = face && event.pointerType !== 'mouse' ? { face, ...uiPoint(event), dx: 0, active: false } : null;
+  // A finger in the box you're typing in moves the cursor (press and drag on iPhone), never the row (Marcus, 19 Dec:
+  // dragging to fix 890 slid the set away; a long drag even deleted it).
+  const typing = event.target.closest('input, textarea') && event.target.closest('input, textarea') === document.activeElement;
+  swipe = face && !typing && event.pointerType !== 'mouse' ? { face, ...uiPoint(event), dx: 0, active: false } : null;
 });
 document.addEventListener('pointermove', (event) => {
   if (!swipe) return;

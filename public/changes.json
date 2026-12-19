@@ -1,4 +1,8 @@
 {
+  "733": [
+    "Fixing a number: pressing and dragging in the box you're typing in moves the cursor, instead of sliding the set away (a long drag could even delete it)",
+    "A 4-digit estimate (like 1001) shows in full instead of being cut off"
+  ],
   "732": [
     "Train together: until you have tapped Going once, an invite's Going is a clay button that glows, so it is easy to find"
   ],

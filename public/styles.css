@@ -464,7 +464,7 @@ button.bubbleIn:active { filter: brightness(0.95); }
 .setRow .e1rm, .setRow .prPill { min-width: 3ch; text-align: right; }
 .setRow .pct { justify-self: stretch; }
 .setRow .pct .prPill { margin-right: auto; }
-.setRow .e1rm { display: inline-block; width: 32px; text-align: right; }
+.setRow .e1rm { display: inline-block; flex: none; min-width: 32px; white-space: nowrap; text-align: right; }
 .homePage .session .exercise, .homePage .session .ghost, .homePage .session .deleteDay, .homePage .session .dayMenu, .homePage .session .foot, .homePage .session .cardio, .homePage .session .dayActions { border-top: 0; }
 .homePage .session .exercise { padding-top: 14px; }
 .homePage .session .headRow + .exercise { padding-top: 2px; }

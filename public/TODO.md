@@ -92,6 +92,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Couldn't fix 890 in a set (19 Dec), done v733.** Press-and-drag to move the iPhone cursor was taken as a row swipe (slid the set, a long drag deleted it); swipes no longer start in the focused box. 4-digit e1RM no longer clipped (.setRow .e1rm min-width, nowrap).
 - [x] **Going hard to find in Train together (19 Dec), done v732.** Until Going has been tapped once on the phone, it is a soft clay pill that glows four times (goingFound, localStorage exodia.goingFound; reduced motion: a still ring).
 - [x] **3D view by head tracking (19 Dec), done v731.** Cube button above the hand; BlazeFace in hands-worker (task face); off-axis frustum in body3d (eye, offAxis, room); cards and titles float (html.looking, --lookX/--lookY). Not tested with a real camera here (CDN blocked): needs Marcus on Mac and phone.
 - [x] **Editing yesterday moved it to today (Marcus, 14 Dec), done v730.** The Move to row appeared where the sets were, Today under the finger; now behind "Move to another day" at the end. Lift name typed in place. Review fixes: Quick add/AI date while editing, stuck Editing chip, stale fix/question, day Undo, friend copy, unfriend confirm, Going check, hand pictures in Settings.
