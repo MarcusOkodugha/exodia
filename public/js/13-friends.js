@@ -1074,6 +1074,92 @@ const handsStart = async () => {
     if (hands === mine) { handsStop(); view.status = 'Hand steering needs the camera.'; render(); }
   }
 };
+// 3D view (Marcus, 19 Dec, from a video of a screen made 3D by tracking the face): the camera finds your face (Google's
+// BlazeFace, in the same worker as the hands) and the figure is drawn as if the screen were a window: move your head to
+// the side and you see round the side, rise and you look down on it, lean in and it comes closer. The page's cards float
+// at their own depth with it. Where you sit when it starts is straight on. Hands and the 3D view share the camera, so
+// one at a time.
+const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+const LOOK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5"/><path d="M12 12v9"/></svg>';
+let lookMode = null;
+const lookPage = { x: 0, y: 0, tx: 0, ty: 0, raf: 0 };
+/* The page follows the head on screen frames, not camera frames, so the cards glide at 120 Hz. */
+const lookPageTick = () => {
+  lookPage.raf = 0;
+  const k = 0.22;
+  lookPage.x += (lookPage.tx - lookPage.x) * k; lookPage.y += (lookPage.ty - lookPage.y) * k;
+  const root = document.documentElement.style;
+  root.setProperty('--lookX', lookPage.x.toFixed(4)); root.setProperty('--lookY', lookPage.y.toFixed(4));
+  if (Math.abs(lookPage.tx - lookPage.x) > 0.0005 || Math.abs(lookPage.ty - lookPage.y) > 0.0005) lookPage.raf = requestAnimationFrame(lookPageTick);
+  else if (!lookMode) { document.documentElement.classList.remove('looking'); root.removeProperty('--lookX'); root.removeProperty('--lookY'); }
+};
+const lookPageTo = (x, y) => { lookPage.tx = x; lookPage.ty = y; if (!lookPage.raf) lookPage.raf = requestAnimationFrame(lookPageTick); };
+const lookStop = () => {
+  if (!lookMode) return;
+  lookMode.on = false;
+  lookMode.stream?.getTracks().forEach((track) => track.stop());
+  lookMode.detector?.close?.();
+  lookMode.worker?.terminate();
+  clearInterval(lookMode.watch);
+  lookMode = null;
+  body3d?.lookOff();
+  lookPageTo(0, 0);
+};
+/* One face position to the figure and the page. Mirrored (the front camera sees you the other way round); the start
+   position is the average of the first 8 frames; a lost face eases back to straight on. */
+const lookApply = (faces, mine) => {
+  const now = performance.now(), one = faces?.[0];
+  if (!one || !(one.w > 0.02)) { if (++mine.lost > 8) { body3d?.lookAt(0, 0, 1); lookPageTo(0, 0); } return; }
+  mine.lost = 0;
+  if (mine.seen.length < 8) { mine.seen.push(one); if (mine.seen.length < 8) return; const n = mine.seen.length; mine.base = { x: mine.seen.reduce((a, f) => a + f.x, 0) / n, y: mine.seen.reduce((a, f) => a + f.y, 0) / n, w: mine.seen.reduce((a, f) => a + f.w, 0) / n }; }
+  const x = mine.fx(-(one.x - mine.base.x) * 3.2, now), y = mine.fy(-(one.y - mine.base.y) * 3.2, now), z = mine.fz(mine.base.w / one.w, now);
+  body3d?.lookAt(x, y, z);
+  lookPageTo(Math.max(-1.4, Math.min(1.4, x)), Math.max(-1.4, Math.min(1.4, y)));
+};
+const lookStart = async () => {
+  if (lookMode) return;
+  handsStop();
+  const mine = (lookMode = { on: true, seen: [], lost: 0, base: null, fx: oneEuro(0.8, 6), fy: oneEuro(0.8, 6), fz: oneEuro(0.5, 2) });
+  document.documentElement.classList.add('looking');
+  /* The worker loads while the camera question is open, like the hands. */
+  const loading = new Promise((done) => {
+    let worker;
+    try { worker = new Worker('/hands-worker.js'); } catch { done(null); return; }
+    const fail = () => { clearTimeout(timer); worker.terminate(); done(null); };
+    const timer = setTimeout(fail, 25000);
+    worker.onerror = fail;
+    worker.onmessage = (event) => { if (event.data?.type === 'ready') { clearTimeout(timer); worker.onerror = null; worker.onmessage = null; done(worker); } else if (event.data?.type === 'failed') fail(); };
+    worker.postMessage({ type: 'start', mp: MP, model: FACE_MODEL, task: 'face' });
+  }).then((worker) => worker ? { worker } : import(`${MP}/vision_bundle.mjs`).then(async (vision) => ({ detector: await vision.FaceDetector.createFromOptions(await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`), { baseOptions: { modelAssetPath: FACE_MODEL, delegate: 'GPU' }, runningMode: 'VIDEO' }) })));
+  loading.catch(() => {});
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
+    if (lookMode !== mine) { stream.getTracks().forEach((track) => track.stop()); return; }
+    const video = document.createElement('video');
+    Object.assign(video, { muted: true, playsInline: true, srcObject: stream });
+    video.setAttribute('playsinline', '');
+    await video.play();
+    const { worker, detector } = await loading;
+    if (lookMode !== mine) { detector?.close?.(); worker?.terminate(); stream.getTracks().forEach((track) => track.stop()); return; }
+    Object.assign(mine, { stream, video, worker, detector });
+    /* Off when its button is gone for 3 s (another page): the camera never stays on behind your back. */
+    let missing = 0;
+    mine.watch = setInterval(() => { if (document.querySelector('[data-action="look-toggle"]')) missing = 0; else if (++missing >= 3) { lookStop(); render(); } }, 1000);
+    const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
+    let busy = false;
+    if (worker) worker.onmessage = (event) => { if (event.data?.type !== 'face') return; busy = false; if (lookMode === mine && mine.on) lookApply(event.data.faces, mine); };
+    const toFaces = (found) => (found?.detections || []).map((one) => { const k = one.keypoints || [], box = one.boundingBox || {}; return { x: k.length > 1 ? (k[0].x + k[1].x) / 2 : 0.5, y: k.length > 1 ? (k[0].y + k[1].y) / 2 : 0.5, w: (box.width || 0) / (video.videoWidth || 1) }; });
+    const read = () => {
+      if (lookMode !== mine || !mine.on) return;
+      if (!worker) lookApply(toFaces(detector.detectForVideo(video, performance.now())), mine);
+      else if (!busy) { busy = true; createImageBitmap(video).then((bitmap) => { if (lookMode !== mine || !mine.on) { bitmap.close(); return; } worker.postMessage({ type: 'frame', bitmap, time: performance.now() }, [bitmap]); }).catch(() => { busy = false; }); }
+      next();
+    };
+    next();
+  } catch {
+    if (lookMode === mine) { lookStop(); view.status = 'The 3D view needs the camera.'; render(); }
+  }
+};
 // Tilt (Marcus, 29 Nov): the figures, steered by tilting the phone, on its own or with the hands and Aura. Left and right turns everyone, forward and back
 // shows them from above or below, measured from how you hold it when you pick Tilt. The sensor is smoothed with the
 // same One Euro filter as the hands: steady when you hold still, quick when you move. Phones with a motion sensor only.
@@ -1112,7 +1198,7 @@ const INFO_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 // The phone tilting in the hand, for the button beside the hand.
 const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12.5" rx="1.8" transform="rotate(-16 12 9.25)"/><path d="M4.5 16.5a9 9 0 0 0 15 0"/><path d="M19.5 13.6v2.9h-2.9"/></svg>';
 // Tilt (phones only) and hand: small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
-const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><span class="b3dHandPair">${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}<button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button></span>`;
+const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${lookMode ? ' on' : ''}" data-action="look-toggle" aria-pressed="${Boolean(lookMode)}" aria-label="${lookMode ? 'Stop the 3D view' : '3D view: look around with your head'}">${LOOK_ICON}</button><span class="b3dHandPair">${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}<button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button></span>`;
 // The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
 const openTools = () => `<div class="b3dTools openTools">${growTool()}${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
@@ -1158,7 +1244,7 @@ const auraStart = () => {
   auraLand();
   auraTick();
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { auraStop(); handsStop(); tiltStop(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { auraStop(); handsStop(); tiltStop(); lookStop(); } });
 const AURA_SOUND = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 // The plan's one row under What to train: where and when, and one clay button on its right, the size of a What to
 // train option. Yours: Send invite, then Invite sent; change anything after that and it becomes Notify again (nobody

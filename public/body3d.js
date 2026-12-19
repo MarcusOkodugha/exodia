@@ -668,6 +668,19 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const BODY_LO = new Array(16).fill(center.y - height / 2), BODY_HI = new Array(16).fill(center.y + height / 2); // the whole figure, for a build from the feet
   const scene = new THREE.Scene(), pivot = new THREE.Group(), fig = new THREE.Group();
   fig.position.copy(center).negate(); pivot.add(fig); scene.add(pivot);
+  /* The room behind the window (3D view only): faint lines on the floor, the walls and the back wall of a box whose
+     open front is the figure's frame. Lines in a unit box (x, y -1..1, z 0..-1), stretched to each frame as it's drawn. */
+  const room = (() => { const v = [], N = 8, line = (a, b) => v.push(...a, ...b);
+    for (let i = 0; i <= N; i++) { const t = -1 + 2 * i / N, d = -i / N;
+      line([t, -1, -1], [t, 1, -1]); line([-1, t, -1], [1, t, -1]); /* back wall */
+      line([t, -1, 0], [t, -1, -1]); line([t, 1, 0], [t, 1, -1]); line([-1, t, 0], [-1, t, -1]); line([1, t, 0], [1, t, -1]); /* floor, ceiling, sides: lines going back */
+      line([-1, -1, d], [1, -1, d]); line([-1, 1, d], [1, 1, d]); line([-1, -1, d], [-1, 1, d]); line([1, -1, d], [1, 1, d]); } /* and across them */
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    const ink = (getComputedStyle(document.documentElement).getPropertyValue('--text2') || '#6E6D68').trim() || '#6E6D68';
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uC: { value: new THREE.Color(ink) }, uA: { value: 0 } },
+      vertexShader: 'varying float vD; void main(){ vD = -position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uC; uniform float uA; varying float vD; void main(){ gl_FragColor = vec4(uC, uA * (0.55 - 0.35 * vD)); }' });
+    const o = new THREE.LineSegments(g, m); o.visible = false; o.frustumCulled = false; o.renderOrder = -1; scene.add(o); return o; })();
   const muscle = new THREE.Mesh(muscleGeo, muscleMat), ctx = new THREE.Mesh(ctxGeo, ctxMat); fig.add(muscle, ctx);
   // The dust a body forms from: a point on about every fourth corner of its muscles and the rest of it, each starting
   // somewhere in a loose cloud around the body and settling onto its place, from the feet up. One cloud per body shape.
@@ -757,6 +770,10 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const clearFx = (fx) => { for (const one of people) if (one.fx === fx) one.fx = null; };
   document.addEventListener('exodiacalm', () => kick()); // calm (below): the spin eases to a stop; back: it eases in again
   let angle = 0.5, speed = reduced.matches ? 0 : 0.05, hold = false, drag = null, open = -1, handZoom = 1, tiltX = 0;
+  /* 3D view (Marcus, 19 Dec: the screen as a window, steered by your head through the camera): the eye moves with your
+     head and the picture is drawn for that eye through the figure's box, which stays put like a window frame (an
+     off-axis frustum, Johnny Lee's head tracking). x, y: head left/right, up/down, about -1..1; z: nearer below 1. */
+  const eye = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, amt: 0, to: 0 };
   let aimA = null, aimZ = null, vA = 0, vAim = 0, lastAim = 0, aimAt = 0, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
   let selGroup = 0; const sel = U.uSel.value;
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
@@ -840,6 +857,18 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     return r.cy + (frameY(rt, handZoom) - rt.cy) * rt.ppu / r.ppu; };
   const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN);
     cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, camY(r) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  /* The 3D view's eye: after aim() and any view offset, the picture is redrawn for an eye moved with your head, through
+     the same window (the drawn area on the z = 0 plane), so the frame stays put and what's behind it shifts like a real
+     window. With the head centred this is exactly the normal camera. Px edges of the drawn area, from the frame's corner. */
+  const offAxis = (r, x0, y0, x1, y1) => { if (eye.amt < 0.001) return;
+    const S = r.h / 2 / r.ppu, cy = cam.position.y, d = cam.position.z, a = eye.amt;
+    const ex = eye.x * S * 1.15 * a, ey = eye.y * S * 0.9 * a, dz = d * (1 + (Math.max(0.6, Math.min(1.6, eye.z)) - 1) * 0.7 * a);
+    const n = Math.max(0.01, dz - height * handZoom * 1.2), far = dz + S * 2.6 + height, k = n / dz;
+    const L = (x0 - r.w / 2) / r.ppu - ex, R = (x1 - r.w / 2) / r.ppu - ex, T = cy - (y0 - r.h / 2) / r.ppu - (cy + ey), B = cy - (y1 - r.h / 2) / r.ppu - (cy + ey);
+    cam.position.set(ex, cy + ey, dz); cam.near = n; cam.far = far; cam.updateMatrixWorld();
+    cam.projectionMatrix.makePerspective(L * k, R * k, T * k, B * k, n, far); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); };
+  const roomFor = (r, on) => { room.visible = on && eye.amt > 0.01; if (!room.visible) return;
+    const S = r.h / 2 / r.ppu, Wd = r.w / 2 / r.ppu; room.scale.set(Wd, S, S * 2.4); room.position.set(0, cam.position.y, 0); /* aim() just put the camera at the frame's middle */ room.material.uniforms.uA.value = 0.16 * eye.amt; };
   const show = (i) => {
     const r = place(i); if (!r || r.w < 1 || r.h < 1 || r.x > W || r.y > H || r.x + r.w < 0 || r.y + r.h < 0) return;
     const p = people[i], s = slots[i];
@@ -879,6 +908,8 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // Zoomed in with your hands: drawn over the whole canvas, so a bigger figure is never cut off by its own box.
     const wide = handZoom > 1.001 || Math.abs(tiltX) > 0.01, vw = wide ? W : r.w, vh = wide ? H : r.h + bl; // the area it's drawn in, for the outlines' thickness
     if (wide) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); }
+    roomFor(r, people.length <= 3 || r.e > 0.5);
+    if (wide) offAxis(r, -r.x, -r.y, W - r.x, H - r.y); else offAxis(r, 0, 0, r.w, r.h + bl);
     if (f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
       const px = Math.max(0.8, Math.min(1.5, r.h * 0.0021)); HPX.value.set(2 * px / vw, 2 * px / vh); /* outlines one pixel-width whatever area it's drawn in (zoomed or tilted they doubled) */
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
@@ -923,7 +954,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // Turned by hand and let go without a throw (Marcus, 30 Nov): everyone rests where you left them. A flick sets them
   // spinning again, in its direction; a new page or view starts spinning as always.
   let rest = false;
-  const idleSpeed = () => (reduced.matches || calm.on || hold || rest || (selGroup && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
+  const idleSpeed = () => (reduced.matches || calm.on || hold || rest || eye.to > 0 || (selGroup && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
   const settle = () => { // back in the row after closing
     inOver = false; fit(); pr = DPR; renderer.setPixelRatio(pr); W = H = 0; over.classList.remove('on', 'in'); document.removeEventListener('keydown', onKey);
     if (hostEl) hostEl.appendChild(canvas);
@@ -952,6 +983,12 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
         if (Math.abs(vAim) < 1e-7 && Math.abs(aimA - angle) < 1e-4 && Math.abs(vA) < 1e-6) { angle = aimA; aimA = null; vA = 0; } } }
       if (aimZ !== null) { handZoom += (aimZ - handZoom) * k; if (Math.abs(aimZ - handZoom) < 1e-4) { handZoom = aimZ; aimZ = null; } }
       moving = true; }
+    /* 3D view: the eye follows the head a quarter of a camera frame behind (smooth at 120 Hz with a 30 Hz camera), and
+       the whole effect eases in and out over about 400 ms. */
+    { const k = 1 - Math.exp(-ms / 45), ka = 1 - Math.exp(-ms / 140), was = eye.x + eye.y + eye.z + eye.amt;
+      eye.x += (eye.tx - eye.x) * k; eye.y += (eye.ty - eye.y) * k; eye.z += (eye.tz - eye.z) * k; eye.amt += (eye.to - eye.amt) * ka;
+      if (Math.abs(eye.to - eye.amt) < 0.002) eye.amt = eye.to;
+      if (Math.abs(eye.x + eye.y + eye.z + eye.amt - was) > 1e-5) moving = true; }
     { const want = pickMid(); if (Math.abs(want - poi) > 1e-3) { poi += (want - poi) * Math.min(1, 0.12 * dt); if (handZoom > 1.001) moving = true; } else poi = want; }
     if (!drag) { const idle = idleSpeed(); if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
     else moving = true;
@@ -986,6 +1023,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const pick = (i, x, y) => { // null: beside the body; 0: on the body, not a muscle; else the group number
     const r = place(i); if (!r) return null;
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
+    offAxis(r, 0, 0, r.w, r.h + bl);
     pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(people[i]?.wx || 1, 1, people[i]?.wx || 1); if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
     const cast = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bl) * 2 - 1)); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects([muscle, ctx], false)[0];
@@ -1304,6 +1342,9 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
     zoomNow() { return aimZ ?? handZoom; },
     // Tilt mode: seen from above (positive) or below, in radians; set straight away like the hands.
+    /* 3D view: where your head is (see look above); lookOff eases back to the normal camera. */
+    lookAt(x, y, z = 1) { if (dead) return; eye.to = 1; eye.tx = Math.max(-1.6, Math.min(1.6, x)); eye.ty = Math.max(-1.6, Math.min(1.6, y)); eye.tz = z; kick(); },
+    lookOff() { if (dead) return; eye.to = 0; eye.tx = 0; eye.ty = 0; eye.tz = 1; kick(); },
     tilt(x) { if (dead) return; tiltX = Math.max(-0.9, Math.min(0.9, x)); dirty = true; kick(); },
     tiltBack(ms = 600) { const from = tiltX; if (Math.abs(from) < 0.001) return; run(ms, (u) => { tiltX = from * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); },
     zoomBack(ms = 600) { aimZ = null; const from = handZoom, fromPan = panY; if (Math.abs(from - 1) < 0.001 && Math.abs(fromPan) < 1e-4) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); panY = fromPan * (1 - sm(u)); dirty = true; }, () => { handZoom = 1; panY = 0; dirty = true; }); kick(); },

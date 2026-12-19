@@ -92,6 +92,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **3D view by head tracking (19 Dec), done v731.** Cube button above the hand; BlazeFace in hands-worker (task face); off-axis frustum in body3d (eye, offAxis, room); cards and titles float (html.looking, --lookX/--lookY). Not tested with a real camera here (CDN blocked): needs Marcus on Mac and phone.
 - [x] **Editing yesterday moved it to today (Marcus, 14 Dec), done v730.** The Move to row appeared where the sets were, Today under the finger; now behind "Move to another day" at the end. Lift name typed in place. Review fixes: Quick add/AI date while editing, stuck Editing chip, stale fix/question, day Undo, friend copy, unfriend confirm, Going check, hand pictures in Settings.
 - [x] **Black launch / "Online X h ago" (Marcus, 14 Dec), done v730.** App paints cream from frame 1 (boot hand no longer delayed); missing iPhone splash sizes added. Online is real app use; now only their own actions count, update reloads no longer count as opens, text says "Opened X ago".
 - [x] **Sit-up chart showed 1 of 3 days (Romi, 14 Dec), done v729.** Sets over 20 reps were dropped from the chart; lifts without added weight now chart reps.

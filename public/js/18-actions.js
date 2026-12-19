@@ -775,8 +775,13 @@ document.addEventListener('click', (event) => {
     document.querySelector('.handGuide')?.remove();
     return;
   }
+  if (action === 'look-toggle') {
+    if (lookMode) lookStop(); else lookStart().then(() => render());
+    render();
+    return;
+  }
   if (action === 'hands-toggle') {
-    if (hands) handsStop(); else handsStart().then(() => render());
+    if (hands) handsStop(); else { lookStop(); handsStart().then(() => render()); }
     render();
     return;
   }

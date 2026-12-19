@@ -2958,3 +2958,8 @@ body:has(.desk) .handGuide { left: 0; }
 .exHead input.exNameInput:focus { box-shadow: inset 0 -1.5px 0 var(--clay); }
 /* Open in Log and Move to another day share one quiet row at the end of an edited day. */
 .dayMore { display: flex; gap: 20px; }
+/* 3D view (Marcus, 19 Dec): the page as a window too. Cards float nearest, so they slide against the head the most and
+   turn a little to face it; titles float half as near. Only transforms, so the head moves the page without a repaint. */
+html.looking main.page .card, html.looking main.page .title, html.looking main.page .eyebrow, html.looking main.page .section { will-change: transform; }
+html.looking main.page .card { transform: perspective(900px) translate3d(calc(var(--lookX, 0) * -16px), calc(var(--lookY, 0) * 12px), 0) rotateY(calc(var(--lookX, 0) * -7deg)) rotateX(calc(var(--lookY, 0) * 6deg)); }
+html.looking main.page .title, html.looking main.page .eyebrow, html.looking main.page .section { transform: translate3d(calc(var(--lookX, 0) * -7px), calc(var(--lookY, 0) * 5px), 0); }
