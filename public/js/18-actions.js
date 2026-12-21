@@ -26,6 +26,7 @@ const popAddedSet = ({ date, exercise, rows }) => {
 // A deleted set, lift or cardio row slides off to the left and closes up before it goes, so what was under it glides
 // up into its place; the last thing in a lift takes the lift with it, the last thing in a day the whole day.
 let rowLeaving = false;
+let sendTapAt = 0; /* when send was last tapped: the mic in its spot waits a moment */
 const leavingRow = (action, target) => {
   const session = sessionFor(target.dataset.date);
   if (!session) return null;
@@ -1488,6 +1489,8 @@ document.addEventListener('click', (event) => {
     buzz(8);
     holdQuickPlace();
   } else if (action === 'mic') {
+    /* send turns into the mic in the same spot: a double tap on send never starts the mic (21 Dec) */
+    if (!view.listening && Date.now() - sendTapAt < 700) return;
     return view.listening ? send() : startListening();
   } else if (action === 'stop-mic') {
     return stopRecording().then((blob) => {
@@ -1503,7 +1506,7 @@ document.addEventListener('click', (event) => {
       view.voiceBlob = null;
       render();
     });
-  } else if (action === 'send') return send();
+  } else if (action === 'send') { sendTapAt = Date.now(); return send(); }
   else if (action === 'hide-banner') {
     view.bannerHidden = Number(target.dataset.at);
     return render();

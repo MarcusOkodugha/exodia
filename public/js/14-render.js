@@ -178,7 +178,24 @@ let redrawing = false;
    it looks cleaner, inline"): what happened on the left, the action on the right. Swipe or wait to dismiss; tapping the
    words dismisses too. Banners with more to read or a detail to open keep their two lines. */
 const toastInline = (toast) => Boolean((toast.undo || toast.redo) && !toast.detail && !toast.act && !toast.pr);
+/* What's typed in the box is kept on the phone, so it's still there after the app was closed (21 Dec: a long note
+   was lost when the phone closed the app). Cleared once it's sent. */
+const DRAFT_KEY = 'exodia.draft';
+let draftKept = null;
+const keepDraft = () => {
+  if (view.sandbox || view.preview || view.renaming) return;
+  const text = view.draft || '';
+  if (text === draftKept) return;
+  draftKept = text;
+  try {
+    if (text.trim()) localStorage.setItem(DRAFT_KEY, JSON.stringify({ text, at: Date.now() }));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* private mode: nothing kept */
+  }
+};
 const render = () => {
+  keepDraft();
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
   wakeSync();
   keepPrivateUrl();
@@ -233,7 +250,7 @@ const render = () => {
   const calFocused = focused && (focused.id === 'planTime' || focused.id?.startsWith('calEmail-')) ? focused.id : null; /* Train together's time and guests' emails */
   const failNoteFocused = focused?.id?.startsWith('failNote-') ? [focused.id, focused.selectionStart, focused.selectionEnd] : null; /* context for a fix, typed while friends refresh */
   // A set's kg / reps / @ box has no id, so it is found again by what it edits, and keeps its caret.
-  const setFocus = focused && focused.dataset?.field && focused.matches('input') ? { ...focused.dataset, caret: [focused.selectionStart, focused.selectionEnd] } : null;
+  const setFocus = focused && focused.dataset?.field && focused.matches('input') ? { ...focused.dataset, caret: [focused.selectionStart, focused.selectionEnd], top: focused.getBoundingClientRect().top } : null;
   /* A lift's name being typed on the lift (editing a day) keeps what's typed and the caret through a redraw (a sync). */
   const nameFocus = focused?.matches?.('input[data-rename]') ? { from: focused.dataset.rename, date: focused.dataset.renameDate, value: focused.value, caret: [focused.selectionStart, focused.selectionEnd] } : null;
   const oldBody = document.querySelector('.sheetBody');
@@ -349,6 +366,9 @@ const render = () => {
     if (box) {
       box.focus({ preventScroll: true });
       box.setSelectionRange(...setFocus.caret);
+      /* the set box you're typing in stays where it was, whatever landed or left above it (21 Dec: a note landing moved it 296 px mid-number) */
+      const moved = box.getBoundingClientRect().top - setFocus.top;
+      if (Math.abs(moved) >= 1) { const holder = scrollerOf(box); if (holder) holder.scrollTop += moved; else window.scrollBy(0, moved); }
     }
   }
   view.focusDraft = false;

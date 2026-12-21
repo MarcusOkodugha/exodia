@@ -262,7 +262,7 @@ setInterval(() => {
     tick.textContent = Math.round(value);
   }
 }, 55);
-const inFlight = () => [...view.pending, ...laterJobs().map((job) => ({ date: job.date, known: job.known, text: job.heard || job.said, later: true }))];
+const inFlight = () => [...view.pending, ...laterJobs().filter((job) => !ownHeld(job)).map((job) => ({ date: job.date, known: job.known, text: job.heard || job.said, later: true }))];
 
 const accessoriesOf = (session) => session.accessories ?? (session.exercises.length ? 30 : 0);
 
@@ -424,7 +424,7 @@ const renderSession = (session) => {
       <p class="dayMenuLabel">Move to</p>
       <div class="days scroll moveDays">${Array.from({ length: 21 }, (unused, index) => addDays(todayIso(), -index)).filter((iso) => iso !== session.date).map((iso) => `<button class="chip" data-action="move-day" data-date="${session.date}" data-to="${iso}"><span class="chipFace">${dayLabel(iso)}</span></button>`).join('')}<label class="chip pickDate"><span class="chipFace">${ICONS.calendar || ''}Pick a date</span><input type="date" max="${todayIso()}" value="${session.date}" data-move-from="${session.date}" aria-label="Move ${dayLabel(session.date)} to a date"></label></div>
     </div>` : ''}
-      ${editing ? `<button class="deleteDay" data-action="delete-day" data-date="${session.date}">Delete this whole day</button>` : ''}` : `<div class="daySummary num" data-action="toggle-session" data-date="${session.date}">${daySummary(session)}${session.note ? '<span class="dayNoteMark">Note</span>' : ''}</div>`}
+      ${editing ? `<button class="deleteDay" data-action="delete-day" data-date="${session.date}">Delete this whole day</button>` : ''}` : `<div class="daySummary num" data-action="toggle-session" data-date="${session.date}">${daySummary(session)}${session.note ? `<span class="dayNoteMark"><span class="dayNoteLabel">Note</span><span class="dayNoteText">${esc(session.note)}</span></span>` : ''}</div>`}
   </section>`;
 };
 

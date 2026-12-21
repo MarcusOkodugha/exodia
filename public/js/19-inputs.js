@@ -161,6 +161,7 @@ document.addEventListener('input', (event) => {
   if (target.id === 'draft') {
     completeShortcut(target, event);
     view.draft = target.value;
+    keepDraft();
     if (!view.composer) {
       view.composer = true;
       view.sheetH = SHEET_SMALL;
@@ -520,7 +521,7 @@ document.addEventListener('keydown', (event) => {
     runAiSearch();
     return;
   }
-  if (event.target.id === 'draft' && event.key === 'Tab' && !event.shiftKey && (liftGuess() || cardioGuess())) { event.preventDefault(); takeGuess(); return; }
+  if (event.target.id === 'draft' && event.key === 'Tab' && !event.shiftKey && (liftGuess() || cardioGuess() || shortGuess() || numberGuess())) { event.preventDefault(); takeGuess(); return; }
 
   if (event.target.id === 'draft' && event.key === 'Tab' && slashOffer().length) {
     event.preventDefault();
@@ -529,6 +530,8 @@ document.addEventListener('keydown', (event) => {
   }
   if (event.target.id === 'draft' && event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
+    /* a half-typed command ("/no") with one match completes like Tab instead of going to the AI (21 Dec) */
+    if (/^\/[a-z]+$/i.test(view.draft) && slashOffer().length === 1 && slashOffer()[0][0] !== view.draft.toLowerCase()) { document.querySelector('.slashList .slashSuggest')?.click(); return; }
     send();
   }
   // ⌘Z / Ctrl+Z undoes, with Shift it redoes, when you are not typing in a field.
@@ -710,6 +713,14 @@ const resume = (() => {
   }
 })();
 if (resume) Object.assign(view, { open: new Set(resume.open || []), trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}) });
+if (!view.draft) {
+  try {
+    const kept = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (kept?.text && Date.now() - kept.at < 24 * 3600000) view.draft = kept.text;
+  } catch {
+    /* nothing kept */
+  }
+}
 route();
 // The page and the menu (its own scroll, the friends list) come back exactly where they were, in the first frame.
 const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#drawerList', '.fxScroll'].forEach((sel, index) => { const box = document.querySelector(sel); if (box && resume.menuTops?.[index]) box.scrollTop = resume.menuTops[index]; }); };
@@ -767,10 +778,12 @@ document.addEventListener('wheel', (event) => {
 /* Tapping the clay rest of a lift's name in the box takes it (Marcus, 5 Dec): the box lies over the text it mirrors, so
    the tap is matched against where the glowing part is drawn. */
 document.addEventListener('click', (event) => {
-  if (event.target.id !== 'draft' || !(liftGuess() || cardioGuess())) return;
+  if (event.target.id !== 'draft' || !(liftGuess() || cardioGuess() || shortGuess() || numberGuess())) return;
   const ghost = document.querySelector('.promptMirror .liftGhost');
   const spot = ghost?.getBoundingClientRect();
   if (!spot || !spot.width) return;
+  const key = document.querySelector('.promptMirror .shortKey')?.getBoundingClientRect();
+  const right = key?.width ? Math.max(spot.right, key.right) : spot.right;
   const x = event.clientX, y = event.clientY;
-  if (x >= spot.left - 6 && x <= spot.right + 16 && y >= spot.top - 8 && y <= spot.bottom + 8) takeGuess();
+  if (x >= spot.left - 6 && x <= right + 16 && y >= spot.top - 8 && y <= spot.bottom + 8) takeGuess();
 });

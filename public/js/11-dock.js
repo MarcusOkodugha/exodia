@@ -276,9 +276,60 @@ const cardioGuess = () => {
   if (!said?.cardioName || !CARDIO_RULES.some(([pattern]) => pattern.test(said.cardioName.toLowerCase())) || cardioIntense({ name: said.cardioName, minutes: said.cardio })) return null;
   return { add: / $/.test(typed) ? 'intense' : ' intense' };
 };
-const liftGhost = () => { const slash = /^\/[a-z]+$/i.test(view.draft) ? slashOffer()[0]?.[0] : ''; if (slash && slash !== view.draft.toLowerCase()) return slash.slice(view.draft.length); /* "/he" shows "lp" faded, like a lift */ const hard = cardioGuess(); if (hard) return hard.add; const guess = liftGuess(); if (!guess) return ''; const rest = guess.name.toLowerCase().startsWith(guess.typed.toLowerCase()) ? guess.name.slice(guess.typed.length) : ` → ${guess.name}`; return rest; };
+/* Shortcuts show before they're taken (Marcus, 21 Dec: "users don't see that b space is bench"): a line that is just a
+   shortcut ("b", "ohp") shows the lift's name faded with a space key after it, like the box's examples do. */
+const shortGuess = () => {
+  if (/^\//.test(view.draft) || view.route === 'admin' || view.route === 'feedback' || view.listening) return null;
+  const box = document.getElementById('draft');
+  if (box && document.activeElement === box && box.selectionEnd !== view.draft.length) return null;
+  const at = view.draft.lastIndexOf('\n') + 1, typed = view.draft.slice(at);
+  const key = typed.toUpperCase();
+  if (!/^[a-z]{1,3}$/i.test(typed) || !SHORTCUTS[key] || SHORTCUT_NO_SPACE.has(key)) return null;
+  if (view.autoDeclined && view.autoDeclined.at === at && view.autoDeclined.short.toUpperCase() === key) return null;
+  return { at, typed, name: SHORTCUTS[key] };
+};
+/* A lift's name and a space ("Bench Press "): last time's numbers show faded, tap (Tab) and send (Marcus, 21 Dec: "more
+   auto-complete so stuff lands faster"). Today's last set first, else last time's heaviest. */
+const numberGuess = () => {
+  if (/^\//.test(view.draft) || view.route === 'admin' || view.route === 'feedback' || view.listening) return null;
+  const box = document.getElementById('draft');
+  if (box && document.activeElement === box && box.selectionEnd !== view.draft.length) return null;
+  const at = view.draft.lastIndexOf('\n') + 1, typed = view.draft.slice(at);
+  if (!/^\S.*\S $/.test(typed)) return null;
+  const name = findExerciseName(typed.trim());
+  if (!name || name.toLowerCase() !== typed.trim().toLowerCase() && !autoMarks().some((mark) => mark.at === at)) return null;
+  const today = (sessionFor(view.editContext?.date || view.composerDate || todayIso())?.exercises || []).filter((exercise) => exercise.name === name).flatMap(validSets).filter((set) => !isHold(set));
+  const before = (lastSetsFor(name) || []).filter((set) => !isHold(set) && !set.warmup);
+  const set = today.at(-1) || before.reduce((top, one) => (!top || Number(one.kg) > Number(top.kg) ? one : top), null);
+  if (!set || !(Number(set.reps) > 0)) return null;
+  const kg = Number(set.kg) > 0 ? String(set.kg) : isBodyweightLift(name) ? 'bw' : '';
+  if (!kg) return null;
+  return { add: `${kg}x${set.reps}` };
+};
+const keyHint = () => (matchMedia('(hover: none)').matches ? 'tap' : 'tab');
+const liftGhost = () => { const slash = /^\/[a-z]+$/i.test(view.draft) ? slashOffer()[0]?.[0] : ''; if (slash && slash !== view.draft.toLowerCase()) return slash.slice(view.draft.length); /* "/he" shows "lp" faded, like a lift */ const hard = cardioGuess(); if (hard) return hard.add; const short = shortGuess(); if (short) return short.name.toLowerCase().startsWith(short.typed.toLowerCase()) ? short.name.slice(short.typed.length) : ` → ${short.name}`; const numbers = numberGuess(); if (numbers) return numbers.add; const guess = liftGuess(); if (!guess) return ''; const rest = guess.name.toLowerCase().startsWith(guess.typed.toLowerCase()) ? guess.name.slice(guess.typed.length) : ` → ${guess.name}`; return rest; };
 const takeGuess = () => {
   const box = document.getElementById('draft');
+  const shortcut = shortGuess();
+  if (shortcut) {
+    const marks = autoMarks();
+    view.draft = `${view.draft.slice(0, shortcut.at)}${shortcut.name} `;
+    view.autoNames = [...marks, { at: shortcut.at, name: shortcut.name }];
+    view.autoDraft = view.draft;
+    if (box) { box.value = view.draft; fitDraft(box); box.focus(); box.setSelectionRange(view.draft.length, view.draft.length); }
+    paintSlash();
+    return true;
+  }
+  const numbers = numberGuess();
+  if (numbers) {
+    const marks = autoMarks();
+    view.draft = `${view.draft}${numbers.add}`;
+    view.autoNames = marks;
+    view.autoDraft = view.draft;
+    if (box) { box.value = view.draft; fitDraft(box); box.focus(); box.setSelectionRange(view.draft.length, view.draft.length); }
+    paintSlash();
+    return true;
+  }
   const hard = cardioGuess();
   if (hard) {
     view.draft = `${view.draft}${hard.add} `;
@@ -324,7 +375,7 @@ const slashHtml = () => {
   const cmd = slashCommand();
   if (cmd) return `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b`;
   const marks = autoMarks().sort((one, two) => one.at - two.at);
-  const ghost = liftGhost() ? `<span class="liftGhost">${esc(liftGhost())}</span>` : '';
+  const ghost = liftGhost() ? `<span class="liftGhost">${esc(liftGhost())}</span>${shortGuess() ? '<span class="shortKey">space</span>' : numberGuess() || liftGuess() ? `<span class="shortKey">${keyHint()}</span>` : ''}` : '';
   if (!marks.length) return ghost ? `${esc(view.draft)}${ghost}\u200b` : '';
   let html = '';
   let from = 0;
@@ -452,7 +503,9 @@ const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', shortDemo('b', ' 120
 const hintHtml = (text) => esc(text).replace(/(^|\s)(\/[a-z]*)/i, '$1<span class="slashCmd">$2</span>');
 // After a few logged days people know what the box does, so the typing examples step aside for one quiet line.
 const QUIET_HINT = 'Log training, paste notes, give feedback';
-const KNOWN_EXAMPLES = [QUIET_HINT, shortDemo('b', ' 120 5'), 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', QUIET_HINT, shortDemo('s', ' 140 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', '/help for tips and exports', QUIET_HINT, shortDemo('ohp', ' 60 8'), 'Deadlift 200 x 3 yesterday', 'Type / to see every command', 'Yesterday bw 99' /* new things show now and then, after the main ones (Marcus, 30 Nov) */, QUIET_HINT, shortDemo('l', ' 60 10'), 'Plank 1 min 30', 'Ran 5 km in 24 min', QUIET_HINT, shortDemo('d', ' 180 3'), 'Dips bw+20 3x8', 'Bench 110 squat 150 deadlift 210'];
+/* Everyone sees the whole range now and then (Marcus, 21 Dec: "show a big variation of examples"): the quiet line only
+   every few examples, shortcuts typed out with their space key in between. */
+const KNOWN_EXAMPLES = [QUIET_HINT, shortDemo('b', ' 120 5'), 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', 'Squat 140 for 5, 5 and 5 at RPE 8', shortDemo('s', ' 140 5'), QUIET_HINT, 'Deadlift 200 x 3 yesterday', 'Hammer curl 18x10 20x8', shortDemo('ohp', ' 60 8'), 'Type / to see every command', 'Yesterday bw 99', QUIET_HINT, shortDemo('l', ' 60 10'), 'Dips bw 12, 10, 8', 'Plank 1 min 30', 'Bench 110 squat 150 deadlift 210', shortDemo('rdl', ' 140 8'), QUIET_HINT, 'Ran 5 km in 24 min', 'Football 90 min', 'Bike 20 min intense', shortDemo('d', ' 180 3'), 'Leg press 200 4x12', QUIET_HINT, 'Pull-ups 3x8, dips 3x12', shortDemo('h', ' 18 10'), 'Incline dumbbell 32 kg 3x10 last Friday', 'Paste notes from any app, even years of them', '/search my heaviest deadlift', 'Dips bw+20 3x8'];
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
 const typewriter = { text: '', html: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
 // A one-time tip takes the box's grey hint for a few seconds each line, then the examples carry on.

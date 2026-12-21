@@ -1,0 +1,138 @@
+// Clumsy-human logging checks (Marcus, 21 Dec: "click where humans probably won't click"). Each one is a bug found by
+// tapping around like a hurried person at the gym, fixed in v734. Serves public/ itself, fakes /api/**, phone size, touch.
+// Use: node tools/clumsy-check.cjs
+const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '../public');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = http.createServer((request, response) => {
+  let file = path.join(root, decodeURIComponent(request.url.split('?')[0]));
+  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(root, 'index.html');
+  response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+  fs.createReadStream(file).pipe(response);
+});
+const iso = (offset) => { const day = new Date(Date.now() - offset * 86400000); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`; };
+const sets = (kg, reps, count) => Array.from({ length: count }, () => ({ kg: String(kg), reps: String(reps) }));
+const past = Array.from({ length: 12 }, (_, index) => ({ date: iso(2 + index * 2), cardio: 0, exercises: [['Bench Press', 95], ['Squat', 130], ['Deadlift', 170]].map(([name, kg]) => ({ name, sets: sets(kg - index, 5, 3) })) }));
+const stateWith = (today = []) => JSON.stringify({ version: 1, deviceId: 'clumsy', name: 'Test', started: true, bests: {}, body: { kg: 90, sex: 'male', cm: 185 }, sessions: [...(today.length ? [{ date: iso(0), cardio: 0, exercises: today }] : []), ...past], log: [] });
+const KB = { exercises: [{ name: 'Kettlebell Swing', sets: sets(24, 10, 3) }], cardioMinutes: 0, engine: 'gemini' };
+const api = (delay, calls) => async (route) => {
+  const url = new URL(route.request().url());
+  const reply = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
+  if (url.pathname === '/api/sync') return reply({ admin: false, cursor: 1, sessions: [], meta: null });
+  if (url.pathname === '/api/parse') { calls.push(1); if (delay) await new Promise((done) => setTimeout(done, delay)); return reply(KB); }
+  return reply({});
+};
+class Fail extends Error {}
+const typeIn = async (page, text) => { await page.locator('#draft').tap({ force: true }); await page.waitForTimeout(120); await page.keyboard.type(text, { delay: 20 }); };
+const tapTwice = async (page, selector, gap = 50) => { const box = await page.locator(selector).first().boundingBox(); for (let i = 0; i < 2; i += 1) { await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(gap); } };
+const state = (page) => page.evaluate(() => ({ draft: view.draft, status: view.status, listening: view.listening, log: (state.log || []).map((entry) => entry.did.join(' ')), today: (state.sessions.find((session) => session.date === todayIso())?.exercises || []).map((exercise) => `${exercise.name}:${exercise.sets.map((set) => `${set.kg}x${set.reps}`).join(',')}`) }));
+
+const checks = [
+  ['Fixing a set while a note lands: every digit stays in the set box, the box stays put', { delay: 1000, today: [{ name: 'Bench Press', sets: [{ kg: '100', reps: '5' }] }] }, async (page) => {
+    await typeIn(page, 'kb swings 24kg 3 rounds of 10');
+    await page.locator('.dock [data-action="send"]').first().tap({ force: true });
+    await page.waitForTimeout(300);
+    const kg = page.locator('input[data-field="kg"]').first();
+    await kg.tap();
+    await page.keyboard.press('Control+A');
+    const top = await kg.evaluate((box) => box.getBoundingClientRect().top);
+    let most = 0;
+    for (const digit of '1025') { await page.keyboard.type(digit); await page.waitForTimeout(400); most = Math.max(most, Math.abs(await page.evaluate(() => document.querySelector('input[data-field="kg"]').getBoundingClientRect().top) - top)); }
+    const seen = await state(page);
+    if (!seen.today.some((lift) => lift.startsWith('Bench Press:1025x5'))) throw new Fail(`bench reads ${seen.today.join(' ')}, box "${seen.draft}"`);
+    if (seen.draft) throw new Fail(`digits went into the note box: "${seen.draft}"`);
+    if (most > 16) throw new Fail(`the set box moved ${Math.round(most)} px while typing`);
+  }],
+  ['A note on its way survives the app closing and lands on reopen', { delay: 20000, multi: true }, async (page, context, base, calls) => {
+    await typeIn(page, 'kb swings 24kg 3 rounds of 10');
+    await page.locator('.dock [data-action="send"]').first().tap({ force: true });
+    await page.waitForTimeout(600);
+    const again = await context.newPage();
+    await again.route('**/api/**', api(0, calls));
+    await page.close();
+    await again.goto(`${base}/#/`);
+    await again.waitForTimeout(5000);
+    const seen = await state(again);
+    if (!seen.today.some((lift) => lift.startsWith('Kettlebell Swing'))) throw new Fail(`not landed after reopen: ${JSON.stringify(seen)}`);
+  }],
+  ['Half-typed text is still in the box after the app closes', { multi: true }, async (page, context, base, calls) => {
+    await typeIn(page, 'bench 100x5 105x3 felt strong');
+    const again = await context.newPage();
+    await again.route('**/api/**', api(0, calls));
+    await page.close();
+    await again.goto(`${base}/#/`);
+    await again.waitForTimeout(1500);
+    const draft = await again.evaluate(() => document.getElementById('draft').value);
+    if (draft !== 'bench 100x5 105x3 felt strong') throw new Fail(`box reads "${draft}"`);
+  }],
+  ['A double tap on send never starts the mic', {}, async (page) => {
+    await typeIn(page, 'bench 100x5');
+    await tapTwice(page, '.dock [data-action="send"]', 40);
+    await page.waitForTimeout(600);
+    const seen = await state(page);
+    if (seen.listening || /microphone/i.test(seen.status)) throw new Fail(`the mic started: ${seen.status}`);
+  }],
+  ['A double tap on the mic leaves no Not logged line', {}, async (page) => {
+    await page.locator('.dock [data-action="mic"]').first().tap();
+    await page.waitForTimeout(40);
+    await page.locator('.dock .promptButtons button').last().tap({ force: true }).catch(() => {});
+    await page.waitForTimeout(1200);
+    const seen = await state(page);
+    if (seen.log.some((line) => /Not logged/.test(line))) throw new Fail(seen.log.join(' / '));
+  }],
+  ['bench 100*5 logs on the phone, no AI', {}, async (page, context, base, calls) => {
+    await typeIn(page, 'bench 100*5');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    const seen = await state(page);
+    if (calls.length || !seen.today.includes('Bench Press:100x5')) throw new Fail(`${calls.length} AI calls, today ${seen.today.join(' ')}`);
+  }],
+  ['A closed day shows its note\'s words', {}, async (page) => {
+    await typeIn(page, '/note felt strong, slept 8h');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    await page.reload();
+    await page.waitForTimeout(1500);
+    const shown = await page.evaluate(() => [...document.querySelectorAll('.dayNoteMark')].map((mark) => mark.textContent).join(' '));
+    if (!shown.includes('felt strong, slept 8h')) throw new Fail(`closed day shows "${shown}"`);
+  }],
+  ['"b" shows Bench Press with a space key; "Bench Press " offers last time\'s numbers', {}, async (page) => {
+    await typeIn(page, 'b');
+    await page.waitForTimeout(200);
+    const first = await page.evaluate(() => document.querySelector('.promptMirror')?.innerText || '');
+    if (!/ench Press\s*space/.test(first)) throw new Fail(`after b the box shows "${first}"`);
+    await page.keyboard.type(' ');
+    await page.waitForTimeout(200);
+    const second = await page.evaluate(() => document.querySelector('.promptMirror')?.innerText || '');
+    if (!/Bench Press 95x5\s*tap/.test(second)) throw new Fail(`after b space the box shows "${second}"`);
+  }]
+];
+
+(async () => {
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  let failed = 0;
+  for (const [name, options, run] of checks) {
+    const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, serviceWorkers: 'block' });
+    await context.grantPermissions(['microphone']).catch(() => {});
+    await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
+    await context.addInitScript((saved) => { if (!localStorage.getItem('clumsy.init')) { localStorage.setItem('exodia.v1', saved); localStorage.setItem('clumsy.init', '1'); } }, stateWith(options.today));
+    const page = await context.newPage();
+    const calls = [];
+    await page.route('**/api/**', api(options.delay || 0, calls));
+    await page.goto(`${base}/#/`);
+    await page.waitForFunction(() => typeof view !== 'undefined' && document.getElementById('draft'), null, { timeout: 10000 });
+    await page.waitForTimeout(1000);
+    try { await run(page, context, base, calls); console.log(`ok   ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${name}: ${error.message.split('\n')[0]}`); }
+    await context.close().catch(() => {});
+  }
+  await browser.close();
+  server.close();
+  if (failed) { console.log(`\n${failed} clumsy check${failed > 1 ? 's' : ''} failed.`); process.exit(1); }
+  console.log(`\nAll ${checks.length} clumsy checks passed.`);
+})();

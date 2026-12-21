@@ -539,7 +539,7 @@ const parseCardio = (text) => {
 };
 
 const parseChunk = (chunk) => {
-  const text = chunk.toLowerCase().replace(/kilos?|kg/g, ' ').replace(/×/g, 'x').trim();
+  const text = chunk.toLowerCase().replace(/kilos?|kg/g, ' ').replace(/[×*]/g, 'x').trim();
   if (!text) return { empty: true };
   const cardio = parseCardio(chunk.toLowerCase().replace(/[.,!?]+(?=\s|$)/g, ' ').trim());
   if (cardio) return cardio;
@@ -647,7 +647,7 @@ const devLines = (text) => text
 // number needs a unit or a clear place, and one lift name is left over; anything else goes to the AI.
 const TAG_FILLER = /^(i|we|did|just|top|set|sets|rep|reps|of|for|at|with|x|and|a|the|also|add|then|kg|kilos?|on)$/;
 const parseTagged = (chunk) => {
-  let text = spokenAsTyped(chunk.replace(/(\d),(\d)/g, '$1.$2').replace(/×/g, 'x').replace(/_+/g, ' ')).replace(/\b(body ?weight|bw|kroppsvikt)\b/g, ' bw ').replace(/(kg|kilos?)x/g, '$1 x ');
+  let text = spokenAsTyped(chunk.replace(/(\d),(\d)/g, '$1.$2').replace(/[×*]/g, 'x').replace(/_+/g, ' ')).replace(/\b(body ?weight|bw|kroppsvikt)\b/g, ' bw ').replace(/(kg|kilos?)x/g, '$1 x ');
   const bw = /\bbw\b/.test(text);
   text = text.replace(/\bbw\b/g, ' ');
   let kg = null, reps = null, sets = null, clash = false;
@@ -750,11 +750,13 @@ const fetchOrLater = (url, options, ms = 45000) => timedFetch(url, options, ms).
   throw Object.assign(new Error(error.timedOut ? error.message : 'No connection right now.'), { later: true, busy: true });
 });
 const parseWithAi = async (text, audio, hint = '', saved = null) => {
+  /* the server gives up at 20 s, so past 25 s it's the connection: the note moves to the background queue, which keeps
+     trying by itself (21 Dec: a bad signal spun for 45 s) */
   const response = await fetchOrLater('/api/parse', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile },
     body: JSON.stringify({ text, audio, hint, ...(view.sandbox ? { dry: true } : {}), name: state.name || '', ...(state.body?.kg ? { bodyweight: state.body.kg } : {}), ...noteContext(), ...(saved || {}), recent: recentLog(), deviceId: state.deviceId, known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) })
-  });
+  }, audio ? 45000 : 25000);
   const body = await response.json().catch(() => ({}));
   // Busy, rate-limited or down: worth trying again later by itself. A note the AI read but couldn't use is not.
   if (!response.ok) throw Object.assign(new Error(body.error || 'The AI could not read that.'), { heard: body.transcript || '', later: response.status === 429 || response.status === 503 });

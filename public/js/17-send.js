@@ -116,7 +116,8 @@ const send = async () => {
     return runFiles(files, note);
   }
   if (!text && !voice?.size) {
-    if (recorded) {
+    /* a mic tapped twice by accident (under 1.5 s) just ends; no "Not logged" line (21 Dec) */
+    if (recorded && Date.now() - (view.listeningAt || 0) > 1500) {
       openChat();
       addLog('Voice note', [`Not logged: no sound recorded (${Math.round(recorded.size / 1024)} KB)`]);
     }
@@ -310,6 +311,7 @@ const send = async () => {
   const known = Boolean(view.dayPicked || view.editContext || view.editDay || named);
   const pending = { date: named || date, known, label: text || 'your voice note', text: text || 'Voice note' };
   view.pending.push(pending);
+  const held = view.fixing ? null : holdNote({ prompt: text, said: text || live || 'Voice note', date: pending.date, known, live, voice });
   view.sentAt = Date.now();
   view.draft = '';
   view.status = '';
@@ -453,8 +455,10 @@ const send = async () => {
     const kept = voice && !error.unclear ? (words !== 'Voice note' ? ' Your words are saved, tap Try again.' : ' Your recording is saved, tap Try again.') : '';
     addLog(words, [`Not logged: ${error.message}${kept}`], { ...(voiceId ? { voiceId } : {}), ...(voice && !text && words !== 'Voice note' ? { heard: words } : {}), ...(error.engine ? { by: error.engine, raw: error.raw } : {}) });
   } finally {
+    dropHeld(held);
     view.pending = view.pending.filter((item) => item !== pending);
-    if (done && !desktopQuery.matches) document.activeElement?.blur();
+    /* closes the keyboard only if it's the note box's: a set box you're fixing keeps it (21 Dec: 1025 became 10 kg + "25" in the box) */
+    if (done && !desktopQuery.matches && document.activeElement?.id === 'draft') document.activeElement.blur();
     if (view.composer && !view.showQuick) showChat();
     render();
     scrollChat();

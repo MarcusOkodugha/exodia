@@ -952,7 +952,25 @@ const runImport = async (text, said, onFail = () => {}) => {
 
 // Messages that couldn't reach the AI (busy, or no internet) wait here and are sent again by themselves:
 // soon at first, then less often, for up to a day. The log shows them as "on it" until they land.
-const LATER_WAIT = [15, 30, 60, 120, 300, 600, 900];
+const LATER_WAIT = [5, 15, 30, 60, 120, 300, 600, 900];
+/* A note on its way to the AI is kept on the phone from the moment it's sent (21 Dec: closing the app while the AI
+   read it lost the note, though it said "on it in the background"). This page sends it; after a reload or a closed app
+   the background queue sends it again and it lands with its glow. */
+const PAGE_ID = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const holdNote = ({ prompt, said, date, known = true, live = '', voice = null }) => {
+  const id = `later-${Date.now()}-held`;
+  if (voice?.size) keepVoice(id, voice).catch(() => {});
+  const at = Date.now();
+  state.later = [...laterJobs(), { id, prompt, said, date, known, live, heard: '', context: noteContext(), voice: Boolean(voice?.size), at, tries: 0, next: at, page: PAGE_ID }];
+  writeLocal();
+  return id;
+};
+const dropHeld = (id) => {
+  if (!id || !laterJobs().some((job) => job.id === id)) return;
+  state.later = laterJobs().filter((job) => job.id !== id);
+  writeLocal();
+};
+const ownHeld = (job) => job.page === PAGE_ID;
 const queueLater = async ({ prompt, said, date, known = true, live = '', voice = null, heard = '', context = noteContext() }) => {
   const id = `later-${Date.now()}`;
   if (voice?.size) await keepVoice(id, voice);
@@ -969,7 +987,7 @@ const runLater = async (force = false) => {
   laterRunning = true;
   try {
     for (const job of laterJobs().slice()) {
-      if (!force && job.next > Date.now()) continue;
+      if (ownHeld(job) || (!force && job.next > Date.now())) continue;
       let audio;
       if (job.voice) {
         const blob = await loadVoice(job.id);
@@ -1017,7 +1035,7 @@ const runLater = async (force = false) => {
   } finally {
     laterRunning = false;
   }
-  const next = Math.min(...laterJobs().map((job) => job.next));
+  const next = Math.min(...laterJobs().filter((job) => !ownHeld(job)).map((job) => job.next));
   if (Number.isFinite(next)) setTimeout(runLater, Math.max(1000, next - Date.now()));
 };
 window.addEventListener('online', () => runLater(true));

@@ -208,6 +208,7 @@ const startListening = async () => {
   view.micAttempt = attempt;
   view.live = '';
   view.listening = true;
+  view.listeningAt = Date.now();
   view.status = '';
   // The box shows it's listening right where it is; the panel stays as it was (Marcus, 28 Nov: no full-screen panel
   // for the mic).

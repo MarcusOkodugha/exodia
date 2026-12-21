@@ -1401,7 +1401,8 @@ main.page { overflow-x: clip; }
 .dayNoteEdit { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; }
 .dayNoteInput { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 8px; background: rgb(var(--clayRgb) / 0.05); font: inherit; font-size: 14px; line-height: 19px; color: var(--text); padding: 6px 8px; }
 .dayNoteInput:focus { outline: none; background: rgb(var(--clayRgb) / 0.09); }
-.dayNoteMark { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--clayText, var(--clay)); }
+/* a closed day shows its note's words on one line, not just a NOTE tag (21 Dec: "I don't see the notes") */
+.dayNoteMark { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-top: 4px; color: var(--text2); }
 
 /* + : Quick add lights up softly and Import from a file glows twice in clay, then both settle. */
 .quickAdd.callout { animation: quickLift 2.4s ease-out; border-radius: 16px; }
@@ -2762,6 +2763,8 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 .growKey { margin: 10px 2px 0; }
 /* The lift Exodia thinks you're typing: the rest of its name faded after your text, and a chip over the box. */
 .promptMirror .liftGhost { color: var(--clayText); text-shadow: 0 0 10px rgb(var(--clayRgb) / 0.45); }
+/* the key that takes what glows: space for a shortcut, tap / tab for a name or last time's numbers (21 Dec) */
+.promptMirror .shortKey { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; line-height: 16px; vertical-align: 2px; color: var(--text2); animation: shortFill 0.2s ease-out both; }
 .liftPick .chip .chipFace { color: var(--clayText); font-weight: 600; }
 .liftPick { margin: 0 8px 6px; padding: 6px 8px; border-radius: 16px; background: var(--card); box-shadow: 0 2px 10px rgb(20 20 19 / 0.08); }
 .liftPick .chip { padding: 0; }

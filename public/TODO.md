@@ -26,6 +26,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Logging reliability, clumsy-human tests (21 Dec), v734.** Found 7 problems by tapping around like a hurried person (GIFs in the project files); Marcus said Yes to all. A note landing no longer takes the cursor from a set box or moves it; a note sent to the AI is kept on the phone and sent again after the app closes; typed text survives the app closing; bad signal moves to the background after 25 s (retries 5 s, 15 s, 30 s… for a day); double tap on send never starts the mic; double tap on the mic leaves no error; 100*5 reads on the phone. tools/clumsy-check.cjs replays them.
+- [x] **/note didn't seem to work (21 Dec), v734.** It saved, but a closed day showed only a NOTE tag: the words show now. "/no" + Enter completes to /note.
+- [x] **Hints people can see (21 Dec), v734.** "b" shows Bench Press with a space key in the box; a lift's name and a space offers last time's numbers (tap / Tab); many more examples in the box for everyone.
+- [ ] **Safari engine not tested for v734** (webkit isn't installed in cloud sessions): run tools/clumsy-check.cjs on the Mac with webkit once.
 - [ ] **Next level per lift (6 Dec, Marcus, build with him at the computer).** For each lift, show the next strength level and what it takes (kg × reps to reach it), in the spots where lifts and levels show.
 - [x] **Hand turning still choppy after v688 (2 Dec), v691:** camera read moved to a worker (page thread never waits on it); Train together turning fixed; flick easier; cells match rows in full screen.
 - [x] **Hand controls the Apple Vision Pro way (2 Dec, asked 4 times), done v692.** Pinch-drag locks to turn or scroll; let go throws it (spin / glide), pinch catches; two-hand pinch zoom; pinch twice resets (Apple: double tap); peace sign kept. Point, fist and open-hand poses removed.
