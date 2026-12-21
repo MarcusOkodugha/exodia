@@ -23,6 +23,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
 - [ ] **Second Brain.** Inside Exodia (21 Dec): notes go in through the normal box; tap the head and the brain and spinal cord show, notes stored by real brain region. A zoomable universe for thoughts, notes and what you consume; one box files a note in the right place, search finds it faster than Notes. Full spec: `docs/second-brain.md`.
+- [ ] **Song notes as moving sand (21 Dec).** A song note in the Second Brain plays as sand on a plate that moves with the music; later maybe in Aura mode. Demo in `docs/second-brain/sand/`, waiting for Marcus's view; not in the app.
 
 ## To do (Claude)
 

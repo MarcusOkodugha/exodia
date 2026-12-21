@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<!-- Demo: a song note in the Second Brain plays as moving sand. Not part of the app yet. Open the file in a browser.
+     The plate mathematics and the walking sand come from https://github.com/evoluteur/cymatics
+     (c) 2026 Olivier Giulieri, MIT license, full text in LICENSE-cymatics.txt beside this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song note as sand</title>
+<style>
+/* Same names and values as public/theme.css */
+:root { --clay: #C96442; --clayText: #A54A28; --bg: #FAF9F5; --line: #E6E3D8; --text: #141413; --text2: #6B6A64; --bodyPlain: #E9E5DC; --bodySkin: #F1EEE7; --avatar2: #E4B2A0; --levelBeginner: #BDB7AA;
+  --serif: ui-serif, 'New York', 'Iowan Old Style', 'Exo Serif', Georgia, serif; --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Exo Sans', 'Helvetica Neue', system-ui, sans-serif; color-scheme: light only; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/22px var(--sans); -webkit-font-smoothing: antialiased; }
+main { max-width: 520px; margin: 0 auto; padding: 28px 16px 24px; }
+h1 { margin: 0; font: 400 34px/41px var(--serif); letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+p { margin: 4px 0 0; color: var(--text2); }
+button { border: 0; margin: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+#plate { display: block; width: 100%; aspect-ratio: 1; margin: 24px 0 20px; border-radius: 50%; overflow: hidden; background: var(--text); }
+canvas { display: block; width: 100%; height: 100%; }
+#bar { height: 24px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+#bar i { display: block; width: 100%; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+#bar b { display: block; height: 100%; background: var(--clay); transform-origin: left; transform: scaleX(0); }
+#time { height: 18px; display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: var(--text2); font-variant-numeric: tabular-nums; }
+nav { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
+nav button { height: 44px; color: var(--clayText); font-weight: 500; }
+nav button:first-child { text-align: left; } nav button:last-child { text-align: right; }
+#say { min-height: 44px; margin-top: 8px; font-size: 14px; line-height: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="name">Slow tide</h1>
+  <p id="note">Demo tune, made in the browser</p>
+  <button id="plate" aria-label="Play or pause"><canvas id="sand"></canvas></button>
+  <div id="bar"><i><b id="done"></b></i></div>
+  <div id="time"><span id="now">0:00</span><span id="all">0:38</span></div>
+  <nav><button id="play">Play</button><button id="listen">Listen</button><button id="open">Open a song</button></nav>
+  <p id="say" role="status"></p>
+  <input id="file" type="file" accept="audio/*" hidden>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const themeColour = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/* ---- The plate. besselJ is evoluteur/cymatics as is. Changed for music: the rim is free (so the sand doesn't end up
+   stuck around the edge), and several shapes ring at once instead of one. ---- */
+const factorial = (n) => { let f = 1; for (let i = 2; i <= n; i++) f *= i; return f; };
+const besselJ = (n, x) => {
+  const half = x / 2;
+  let term = Math.pow(half, n) / factorial(n);
+  let sum = 0;
+  for (let k = 0; k < 90; k++) {
+    sum += term;
+    term *= -(half * half) / ((k + 1) * (k + 1 + n));
+    if (Math.abs(term) < 1e-18 * (Math.abs(sum) + 1e-12)) break;
+  }
+  return sum;
+};
+const besselSlope = (n, x) => (n === 0 ? -besselJ(1, x) : (besselJ(n - 1, x) - besselJ(n + 1, x)) / 2);
+const slopeZeros = (n, count) => {
+  const zeros = [];
+  let x = n === 0 ? 0.5 : 0.3;
+  let previous = besselSlope(n, x);
+  while (zeros.length < count) {
+    const value = besselSlope(n, x + 0.05);
+    if (previous * value < 0) zeros.push(x + 0.05 * previous / (previous - value));
+    x += 0.05;
+    previous = value;
+  }
+  return zeros;
+};
+
+const GRID = 112;
+const LOW = 80;
+const HIGH = 3600;
+/* Every shape the plate can take, simplest first; even ones only, so a figure is always the same left, right, up and down. Low notes ring the simple ones, high notes the fine ones. */
+const MODES = [];
+for (let n = 0; n <= 12; n += 2) slopeZeros(n, 6).forEach((zero) => { if (zero > 3 && zero < 21) MODES.push({ n, zero }); });
+MODES.sort((a, b) => a.zero - b.zero);
+MODES.forEach((mode, index) => {
+  mode.from = LOW * Math.pow(HIGH / LOW, index / MODES.length);
+  mode.to = LOW * Math.pow(HIGH / LOW, (index + 1) / MODES.length);
+  mode.shape = new Float32Array(GRID * GRID);
+  let peak = 0;
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
+    const x = (i / (GRID - 1)) * 2 - 1;
+    const y = (j / (GRID - 1)) * 2 - 1;
+    const r = Math.min(Math.hypot(x, y), 1.04);
+    const v = besselJ(mode.n, mode.zero * r) * Math.cos(mode.n * Math.atan2(x, y));
+    mode.shape[j * GRID + i] = v;
+    if (r <= 1) peak = Math.max(peak, Math.abs(v));
+  }
+  for (let k = 0; k < mode.shape.length; k++) mode.shape[k] /= peak;
+});
+
+/* ---- What the music does to the plate ---- */
+const heard = new Float32Array(MODES.length);
+const ring = new Float32Array(MODES.length);
+const wave = new Float32Array(GRID * GRID);
+let loudest = 0.001;
+let level = 0;
+const listenTo = (spectrum, rate, frames) => {
+  const perBin = rate / 2 / spectrum.length;
+  let top = 0;
+  MODES.forEach((mode, index) => {
+    const last = Math.max(Math.floor(mode.to / perBin), Math.round(mode.from / perBin));
+    let best = -200;
+    for (let bin = Math.round(mode.from / perBin); bin <= last; bin++) best = Math.max(best, spectrum[bin]);
+    heard[index] = best < -72 ? 0 : Math.pow(10, best / 20) * Math.sqrt(mode.from / LOW); /* high notes are quieter in every song */
+    top = Math.max(top, heard[index]);
+  });
+  loudest = Math.max(top, loudest * Math.pow(0.997, frames), 0.0008);
+  const target = top / loudest;
+  level += (target - level) * (1 - Math.pow(target > level ? 0.55 : 0.9, frames));
+  const cut = [...heard].sort((a, b) => b - a)[3]; /* the three strongest notes shape the plate */
+  heard.forEach((value, index) => {
+    const goal = top && value > cut ? Math.pow(value / top, 1.8) : 0;
+    ring[index] += (goal - ring[index]) * (1 - Math.pow(goal > ring[index] ? 0.8 : 0.93, frames));
+  });
+  wave.fill(0);
+  MODES.forEach(({ shape }, index) => {
+    const a = ring[index];
+    if (a < 0.02) return;
+    for (let k = 0; k < wave.length; k++) wave[k] += a * shape[k];
+  });
+};
+
+/* ---- The sand: each grain is thrown where the plate moves and walks to where it stands still (evoluteur/cymatics) ---- */
+const GRAINS = 26000;
+const crowd = new Uint16Array(GRID * GRID);
+const ROOM = 9; /* grains that fit in one square; more than that and the pile slides outwards, like real sand */
+const gx = new Float32Array(GRAINS);
+const gy = new Float32Array(GRAINS);
+const ox = new Float32Array(GRAINS);
+const oy = new Float32Array(GRAINS);
+const loose = new Float32Array(GRAINS);
+const bell = () => Math.random() + Math.random() + Math.random() - 1.5;
+for (let g = 0; g < GRAINS; g++) {
+  const r = Math.sqrt(Math.random()) * 0.485;
+  const turn = Math.random() * Math.PI * 2;
+  gx[g] = 0.5 + r * Math.cos(turn);
+  gy[g] = 0.5 + r * Math.sin(turn);
+  ox[g] = bell() * 0.01;
+  oy[g] = bell() * 0.01;
+  loose[g] = Math.random() < 0.06 ? 5 : 1; /* a few light grains never quite settle */
+}
+const shake = (frames) => {
+  const power = Math.min(level * 1.15, 1) * frames;
+  if (power < 0.01) return;
+  const cell = GRID - 1;
+  crowd.fill(0);
+  for (let g = 0; g < GRAINS; g++) crowd[((gy[g] * cell) | 0) * GRID + ((gx[g] * cell) | 0)]++;
+  for (let g = 0; g < GRAINS; g++) {
+    const fx = gx[g] * cell;
+    const fy = gy[g] * cell;
+    const i = Math.min(fx | 0, GRID - 2);
+    const j = Math.min(fy | 0, GRID - 2);
+    const tx = fx - i;
+    const ty = fy - j;
+    const k = j * GRID + i;
+    const a = wave[k]; const b = wave[k + 1]; const c = wave[k + GRID]; const d = wave[k + GRID + 1];
+    const v = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    const sx = ((b - a) * (1 - ty) + (d - c) * ty) * cell;
+    const sy = ((c - a) * (1 - tx) + (d - b) * tx) * cell;
+    const slope = Math.sqrt(sx * sx + sy * sy) + 1e-6;
+    const distance = Math.min(Math.abs(v) / slope, 0.25);
+    const drive = Math.min(distance / 0.07, 1) * power;
+    const sign = v < 0 ? -1 : 1;
+    const throwing = (0.0009 + 0.011 * Math.min(Math.abs(v), 1)) * power * loose[g] + Math.min(Math.max(crowd[k] - ROOM, 0) * 0.0011, 0.03) * power;
+    const x = gx[g] - 0.0065 * drive * sign * sx / slope + (Math.random() - 0.5) * throwing;
+    const y = gy[g] - 0.0065 * drive * sign * sy / slope + (Math.random() - 0.5) * throwing;
+    if ((x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5) < 0.235) { gx[g] = x; gy[g] = y; }
+  }
+};
+
+const canvas = $('sand');
+const ctx = canvas.getContext('2d');
+let image; let pixels; let ground;
+const packed = (name) => { const c = parseInt(themeColour(name).slice(1), 16); return ((255 << 24) | ((c & 255) << 16) | (c & 0xff00) | (c >> 16)) >>> 0; };
+const TINTS = ['--bodySkin', '--bodyPlain', '--bodyPlain', '--levelBeginner', '--avatar2', '--bodySkin', '--bodyPlain', '--clay'].map(packed);
+const size = () => {
+  const w = Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2));
+  if (!w || canvas.width === w) return;
+  canvas.width = canvas.height = w;
+  image = ctx.createImageData(w, w);
+  pixels = new Uint32Array(image.data.buffer);
+  ground = packed('--text');
+  draw();
+};
+const draw = () => {
+  const w = canvas.width;
+  pixels.fill(ground);
+  const grain = w > 560 ? 2 : 1;
+  for (let g = 0; g < GRAINS; g++) {
+    const px = ((gx[g] + ox[g]) * w) | 0;
+    const py = ((gy[g] + oy[g]) * w) | 0;
+    if (px < 0 || py < 0 || px >= w - 1 || py >= w - 1) continue;
+    const colour = TINTS[g & 7];
+    const at = py * w + px;
+    pixels[at] = colour;
+    if (grain === 2) { pixels[at + 1] = colour; pixels[at + w] = colour; pixels[at + w + 1] = colour; }
+  }
+  ctx.putImageData(image, 0, 0);
+};
+const frame = (spectrum, rate, seconds) => {
+  const frames = Math.min(seconds, 0.05) * 60;
+  listenTo(spectrum, rate, frames);
+  shake(frames);
+  draw();
+};
+
+/* ---- The demo tune: written here, so nobody's song is copied ---- */
+const LENGTH = 38.4;
+const compose = (ac) => {
+  const out = ac.createDynamicsCompressor();
+  out.connect(ac.destination);
+  const tone = (type, pitch, at, length, volume, attack = 0.01, glide) => {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(pitch, at);
+    if (glide) osc.frequency.exponentialRampToValueAtTime(glide, at + 0.12);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(volume, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    osc.connect(gain).connect(out);
+    osc.start(at);
+    osc.stop(at + length + 0.02);
+  };
+  const pad = (pitch, at, length, volume) => {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = pitch;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(volume, at + 0.3);
+    gain.gain.setValueAtTime(volume, at + length - 0.3);
+    gain.gain.linearRampToValueAtTime(0, at + length + 0.1);
+    osc.connect(gain).connect(out);
+    osc.start(at);
+    osc.stop(at + length + 0.12);
+  };
+  const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  const chords = [[57, 60, 64, 71], [53, 57, 60, 67], [48, 55, 64, 67], [55, 59, 62, 69]];
+  const tune = [76, 0, 79, 83, 0, 81, 79, 0, 72, 0, 76, 79, 0, 74, 76, 0];
+  const beat = 0.6;
+  for (let bar = 0; bar < 16; bar++) {
+    const at = bar * beat * 4;
+    const chord = chords[bar % 4];
+    chord.forEach((n) => pad(midi(n), at, beat * 4, bar < 2 ? 0.09 : 0.06));
+    if (bar >= 2) for (let s = 0; s < 8; s++) { const n = tune[(bar % 2) * 8 + s]; if (n) tone('sine', midi(n), at + s * beat / 2, 0.9, 0.2, 0.012); }
+    if (bar >= 4 && bar !== 11) for (let b = 0; b < 4; b++) {
+      tone('sine', 130, at + b * beat, 0.3, 0.5, 0.004, 46);
+      tone('triangle', midi(chord[0] - 12), at + (b + 0.5) * beat, 0.3, 0.26);
+    }
+    if (bar >= 8) for (let s = 0; s < 16; s++) tone('sine', midi(chord[s % 4] + 24), at + s * beat / 4, 0.22, 0.075, 0.005);
+  }
+  return out;
+};
+const renderTune = (hook) => {
+  const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil(LENGTH * 44100), 44100);
+  const mix = compose(ac);
+  hook?.(ac, mix);
+  return ac.startRendering();
+};
+
+/* ---- Playing: the song, a file of your own, or whatever plays in the room ---- */
+let ac; let analyser; let spectrum;
+let song = null; let source = null; let began = 0; let offset = 0; let mic = null; let asking = false; let last = 0; let ticking = false;
+const ready = renderTune().then((buffer) => { song ||= buffer; });
+const wake = () => {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = ac.createAnalyser();
+    analyser.fftSize = 4096;
+    analyser.smoothingTimeConstant = 0.35;
+    spectrum = new Float32Array(analyser.frequencyBinCount);
+  }
+  return ac.resume();
+};
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const position = () => (source ? Math.min(ac.currentTime - began, song.duration) : offset);
+const show = () => {
+  const total = song ? song.duration : LENGTH;
+  $('done').style.transform = `scaleX(${mic ? 0 : position() / total})`;
+  $('now').textContent = mic ? '' : clock(position());
+  $('all').textContent = mic ? '' : clock(total);
+  $('play').textContent = source ? 'Pause' : 'Play';
+  $('listen').textContent = mic ? 'Stop' : 'Listen';
+};
+const tick = (now) => {
+  if (!source && !mic && level < 0.01) { ticking = false; return; }
+  analyser.getFloatFrequencyData(spectrum);
+  frame(spectrum, ac.sampleRate, (now - last) / 1000);
+  last = now;
+  show();
+  requestAnimationFrame(tick);
+};
+const go = () => { if (!ticking) { ticking = true; last = performance.now(); requestAnimationFrame(tick); } show(); };
+const pause = () => {
+  if (!source) return;
+  offset = position();
+  source.onended = null;
+  source.stop();
+  source.disconnect();
+  source = null;
+  show();
+};
+const deaf = () => { if (!mic) return; mic.node.disconnect(); mic.stream.getTracks().forEach((track) => track.stop()); mic = null; $('say').textContent = ''; show(); };
+const play = async () => {
+  deaf();
+  $('say').textContent = '';
+  wake();
+  await ready;
+  if (source) return;
+  if (offset >= song.duration - 0.05) offset = 0;
+  source = ac.createBufferSource();
+  source.buffer = song;
+  source.connect(analyser);
+  source.connect(ac.destination);
+  source.onended = () => { source = null; offset = 0; show(); };
+  source.start(0, offset);
+  began = ac.currentTime - offset;
+  go();
+};
+const toggle = () => (mic ? deaf() : source ? pause() : play());
+$('plate').onclick = toggle;
+$('play').onclick = () => (source ? pause() : play());
+$('listen').onclick = async () => {
+  if (mic) { deaf(); return; }
+  if (asking) return;
+  asking = true;
+  pause();
+  wake();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const node = ac.createMediaStreamSource(stream);
+    node.connect(analyser);
+    mic = { stream, node };
+    loudest = 0.001;
+    $('say').textContent = 'Listening. Play a song near the microphone. Nothing is saved or sent.';
+    go();
+  } catch { $('say').textContent = 'Allow the microphone in the browser to use Listen. Open a song works without it.'; }
+  asking = false;
+};
+$('open').onclick = () => $('file').click();
+$('file').onchange = async ({ target }) => {
+  const file = target.files[0];
+  target.value = '';
+  if (!file) return;
+  wake();
+  $('say').textContent = `Opening ${file.name}`;
+  try {
+    const buffer = await ac.decodeAudioData(await file.arrayBuffer());
+    pause();
+    song = buffer;
+    offset = 0;
+    loudest = 0.001;
+    $('name').textContent = file.name.replace(/\.[^.]+$/, '');
+    $('note').textContent = 'From your files, stays on this device';
+    play();
+  } catch { $('say').textContent = 'This file has no sound the browser can read. Try an mp3, m4a or wav.'; }
+};
+const seek = (event) => {
+  if (mic || !song) return;
+  const box = $('bar').getBoundingClientRect();
+  const was = !!source;
+  pause();
+  offset = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * song.duration;
+  if (was) play(); else show();
+};
+$('bar').onpointerdown = seek;
+new ResizeObserver(size).observe(canvas);
+</script>
+</body>
+</html>

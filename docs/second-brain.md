@@ -37,6 +37,13 @@ Looking cool and feeling satisfying matters, but only after it is useful.
 - Notes can be anything: text, links, screenshots.
 - Marcus sent a TikTok or screenshot of a brain with the spinal cord as the model for the look. It is not saved in the repo, the project files or the Status page: ask him to send it again and save it under `docs/second-brain/`.
 
+## Song notes as moving sand (asked 21 Dec)
+
+- A note of a song (or something recently Shazammed) plays inside the Second Brain while sand on a round plate moves into shapes from the music. Later maybe in Aura mode too.
+- Marcus's model: Figura by AcusMagic (acusmagic.com/figura), a paid Mac and Windows program. Closed code, so none of it is used.
+- Demo, not in the app: `docs/second-brain/sand/index.html`. The maths and the sand's walk come from github.com/evoluteur/cymatics (MIT, licence beside the file). Ours adds live music, several shapes at once, a free rim and sand that slides when it piles up.
+- Open: where a song note gets its sound (own file, microphone, or a 30 s preview from a music service, whose terms need checking first).
+
 ## Open questions (for planning)
 
 - Which sources can it actually read (podcast history, feeds, browser history) and how?
