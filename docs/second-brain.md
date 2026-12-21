@@ -1,6 +1,6 @@
 # Epic: Second Brain
 
-Status: idea, not started. Plan with Marcus before building anything. A separate product from Exodia; it lives here so every session can find it.
+Status: idea, not started. Plan with Marcus before building anything. Inside Exodia (Marcus, 21 Dec; earlier notes called it a separate product).
 
 ## The idea
 
@@ -23,8 +23,22 @@ Looking cool and feeling satisfying matters, but only after it is useful.
 - **Fast search:** shows the most likely match while you are still typing.
 - **Learns what you consume (if possible):** podcasts you listened to, feeds you scrolled through. When you search, it shows where you found something, with a link to the source or a short summary.
 
+## Earlier asks that belong here
+
+- **Health + brain (7 Nov):** a brain drawn like the anatomy, regions coloured by sleep, energy and training load; later "train the brain".
+- **Look inside the brain (2 Dec):** a hand move (the Vision Pro style hand controls) opens the head to your notes.
+- **Lock-in look (3 Dec):** entering brain mode, the edges go subtly smoky dark and a little blurred (a soft vignette) so the notes in the centre are in focus. Calm, never overwhelming.
+
+## Decided 21 Dec (Marcus)
+
+- **It lives in Exodia**, not a separate app.
+- **Notes go in through the normal box** (the same prompt box as training notes); anything not about training files into the brain.
+- **Tap the head on the 3D figure:** the brain and the spinal cord show, and notes are stored in real brain regions (left and right hemisphere, prefrontal cortex and so on), so you can see where a memory or note lives and find it again by place. Regions are the categories.
+- Notes can be anything: text, links, screenshots.
+- Marcus sent a TikTok or screenshot of a brain with the spinal cord as the model for the look. It is not saved in the repo, the project files or the Status page: ask him to send it again and save it under `docs/second-brain/`.
+
 ## Open questions (for planning)
 
 - Which sources can it actually read (podcast history, feeds, browser history) and how?
 - Phone first, computer first, or both?
-- Its own app or a part of something that exists?
+- Which region holds what (a first map of categories to brain parts).
