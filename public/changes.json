@@ -1,4 +1,7 @@
 {
+  "735": [
+    "Movement on Trends: Walk and Walking (and other spellings of one activity) count as one row"
+  ],
   "734": [
     "Fixing a set while a note is on its way: when the note lands, the cursor stays in your set box and the box stays where it was (digits went into the note box before)",
     "A note sent to the AI is kept on the phone at once: if the app closes before it lands, it's sent again when you open it and lands by itself",
