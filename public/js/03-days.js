@@ -290,7 +290,7 @@ const glowing = (date, name) => {
 
 const KINDS = { legs: 'Leg day', pull: 'Pull day', push: 'Push day', arms: 'Arm day' };
 // What the cardio was (Football, Cycling), or plain Cardio when nobody said.
-const cardioLabel = (session) => session.cardioName || 'Movement';
+const cardioLabel = (session) => movementName(session.cardioName);
 // Each cardio you name keeps its own row (Bike 20 minutes, Football 1 hour) while session.cardio stays the day's
 // total, which is what the Move goal counts. Days from before parts existed, or whose total changed somewhere else,
 // are read back into parts that add up to the total.
@@ -315,7 +315,7 @@ const cardioParts = (session) => {
   const total = Number(session.cardio) || 0;
   if (!total) return [];
   // Rows saved before it was called Movement still say Cardio; they read back as Movement.
-  const parts = (session.cardioParts || []).filter((part) => Number(part.minutes) > 0).map((part) => ({ name: !part.name || /^cardio$/i.test(part.name) ? 'Movement' : String(part.name), minutes: Number(part.minutes), ...cardioFar(part) }));
+  const parts = (session.cardioParts || []).filter((part) => Number(part.minutes) > 0).map((part) => ({ name: movementName(part.name), minutes: Number(part.minutes), ...cardioFar(part) }));
   const sum = parts.reduce((all, part) => all + part.minutes, 0);
   if (!parts.length || sum > total) return [{ name: cardioLabel(session), minutes: total }];
   if (sum < total) parts.push({ name: parts.length ? 'Movement' : cardioLabel(session), minutes: total - sum });
@@ -328,6 +328,16 @@ const setCardioParts = (session, parts) => {
   else delete session.cardioParts;
   if (kept[0] && !/^(cardio|movement)$/i.test(kept[0].name)) session.cardioName = kept[0].name;
   else delete session.cardioName;
+};
+// Another day's cardio joins this day's: the same activity adds up in one row, anything else keeps its own row and name.
+const joinCardio = (session, more) => {
+  const parts = cardioParts(session);
+  for (const part of more) {
+    const same = parts.find((one) => one.name === part.name && Boolean(one.meters) === Boolean(part.meters) && (one.effort || 0) === (part.effort || 0));
+    if (same) { same.minutes += part.minutes; if (part.meters) { same.meters += part.meters; same.guess = Boolean(same.guess && part.guess); } }
+    else parts.push({ ...part });
+  }
+  setCardioParts(session, parts);
 };
 const dayKind = (session) => {
   if (session.label) return session.label[0].toUpperCase() + session.label.slice(1);

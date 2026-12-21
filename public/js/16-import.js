@@ -211,7 +211,7 @@ const importName = (raw) => {
   const base = (plain ? plain[1] : name).toLowerCase().replace(/[^\p{L}\s-]/gu, '').trim();
   const entry = LIBRARY.find((item) => item.name.toLowerCase() === base || item.aliases.some((alias) => alias === base && (alias.includes(' ') || SAFE_ALIASES.has(alias))));
   const known = state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)).find((item) => item.toLowerCase() === name.toLowerCase());
-  const result = entry?.name || (/^bänk(press)?$/.test(base) ? 'Bench Press' : known || (name === name.toLowerCase() ? titleCase(name) : name));
+  const result = strengthLogName(entry?.name || (/^bänk(press)?$/.test(base) ? 'Bench Press' : known || (name === name.toLowerCase() ? titleCase(name) : name)));
   importNames.set(name, result);
   return result;
 };
@@ -354,6 +354,8 @@ const holdOutliers = (days) => {
   return { kept, held };
 };
 const mergeImported = (days) => {
+  /* The names your log uses, so the same file twice adds nothing. */
+  days = days.map((day) => ({ ...day, exercises: day.exercises.map((exercise) => ({ ...exercise, name: strengthLogName(exercise.name) })) }));
   const { kept, held } = holdOutliers(days);
   days = kept;
   if (held.length) view.outlierAsk = [...(view.outlierAsk || []), ...held];
@@ -380,7 +382,7 @@ const mergeImported = (days) => {
       added += exercise.sets.length;
     }
     if (day.cardio && !session.cardio) {
-      session.cardio = day.cardio;
+      joinCardio(session, cardioParts(day)); /* with what it was (Walk, Football): only the minutes came along before */
       added += 1;
     }
     if (!added) continue;
@@ -804,7 +806,7 @@ const aiPreview = async (text, note, progress) => {
       const date = shiftDate(start, offset(day.programDay));
       const session = days.get(date) || { date, exercises: [], cardio: 0 };
       for (const exercise of day.exercises || []) session.exercises.push({ name: exercise.name, sets: exercise.sets.map((set) => ({ kg: String(set.kg), reps: Number(set.reps) > 0 ? String(set.reps) : '', ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.rpe ? { rpe: set.rpe } : {}), ...(set.warmup ? { warmup: true } : {}), edited: true })) });
-      if (day.cardioMinutes && !session.cardio) session.cardio = day.cardioMinutes;
+      if (day.cardioMinutes && !session.cardio) { session.cardio = day.cardioMinutes; if (day.cardioName) session.cardioName = day.cardioName; }
       if (day.label && !session.label) session.label = day.label;
       days.set(date, session);
     }

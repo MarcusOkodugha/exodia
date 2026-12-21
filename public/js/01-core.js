@@ -332,15 +332,45 @@ const RENAMED = {
   'Lat Pulldown With Supinated Grip': 'Reverse-Grip Lat Pulldown', 'Reverse-grip Lat Pulldown': 'Reverse-Grip Lat Pulldown',
   'Smith Machine Incline Bench Press': 'Incline Smith Bench', 'Seated Dumbbell Shoulder Press': 'Seated Dumbbell Press',
   'Dumbbell Standing Triceps Extension': 'Dumbbell Overhead Triceps Extension', 'Lying Bicep Cable Curl On Bench': 'Lying Biceps Cable Curl on Bench',
+  // The same lift by another full name (21 Dec). Only names that can't mean anything else: "Dumbbell Press" or "Row" stay.
+  'Barbell Bench Press': 'Bench Press', 'Flat Bench Press': 'Bench Press', 'Flat Barbell Bench Press': 'Bench Press', 'Barbell Incline Bench Press': 'Incline Bench Press', 'Flat Dumbbell Bench Press': 'Dumbbell Bench Press',
+  'Barbell Squat': 'Squat', 'Back Squat': 'Squat', 'Barbell Back Squat': 'Squat', 'Barbell Front Squat': 'Front Squat', 'Barbell Deadlift': 'Deadlift', 'Conventional Deadlift': 'Deadlift',
+  'Barbell Romanian Deadlift': 'Romanian Deadlift', 'RDL': 'Romanian Deadlift', 'Barbell Hip Thrust': 'Hip Thrust', 'Barbell Overhead Press': 'Overhead Press', 'Military Press': 'Overhead Press', 'OHP': 'Overhead Press',
+  'Weighted Pull Up': 'Pull-Up', 'Weighted Chin Up': 'Chin-Up', 'Weighted Dip': 'Dips', 'Bodyweight Pull Up': 'Pull-Up', 'Bodyweight Dip': 'Dips',
+  'Cable Lat Pulldown': 'Lat Pulldown', 'Cable Face Pull': 'Face Pull', 'Cable Triceps Pushdown': 'Triceps Pushdown', 'Cable Seated Row': 'Seated Cable Row',
+  'Machine Leg Extension': 'Leg Extension', 'Machine Leg Press': 'Leg Press', 'Machine Hack Squat': 'Hack Squat', 'Machine Seated Leg Curl': 'Seated Leg Curl', 'Machine Lying Leg Curl': 'Lying Leg Curl',
+  'Side Raise': 'Lateral Raise', 'Dumbbell Side Raise': 'Lateral Raise',
 };
 const nameKey = (name) => String(name || '').toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
-const RENAMED_BY_KEY = new Map(Object.entries(RENAMED).map(([old, name]) => [nameKey(old), name]));
-const strengthLogName = (name) => RENAMED_BY_KEY.get(nameKey(name)) || name;
+// One key for every spelling of a lift: any case, hyphens or not, one or many ("Lat Pulldowns", "lat pull-down"), db for
+// dumbbell, and an app's "Squat (Barbell)" read as "Barbell Squat".
+const liftKey = (name) => nameKey(name).replace(/^(.*?) ?\((barbell|dumbbell|cable|machine|smith machine|weighted|bodyweight)\)$/, '$2 $1').split(' ')
+  .map((word) => ({ db: 'dumbbell', bb: 'barbell', dumbell: 'dumbbell', flys: 'fly', flyes: 'fly', flies: 'fly' })[word] || word.replace(/(ch|sh|ss|x)es$/, '$1').replace(/([^s])s$/, '$1')).join('');
+/* Library names win over old names, whatever order they are listed in. */
+const LIFT_NAMES = new Map([...Object.values(RENAMED).map((name) => [liftKey(name), name]), ...Object.entries(RENAMED).map(([old, name]) => [liftKey(old), name]), ...LIBRARY.map((entry) => [liftKey(entry.name), entry.name])]);
+const strengthLogName = (name) => LIFT_NAMES.get(liftKey(name)) || name;
+// Lifts of your own, not in the library, spelled two ways ("Sit Up" and "Sit Ups"): the spelling you use most, so every
+// device picks the same one.
+const ownSpellings = () => {
+  const keys = new Map();
+  for (const session of state.sessions) for (const exercise of session.exercises || []) {
+    if (LIFT_NAMES.has(liftKey(exercise.name))) continue;
+    const spellings = keys.get(liftKey(exercise.name)) || new Map();
+    keys.set(liftKey(exercise.name), spellings.set(exercise.name, (spellings.get(exercise.name) || 0) + 1));
+  }
+  const best = new Map();
+  for (const spellings of keys.values()) if (spellings.size > 1) {
+    const [name] = [...spellings].sort((one, two) => two[1] - one[1] || one[0].length - two[0].length || (one[0] < two[0] ? -1 : 1))[0];
+    for (const other of spellings.keys()) best.set(other, name);
+  }
+  return best;
+};
 const renameOld = () => {
   if (view.sandbox) return false;
   let renamed = false;
+  const own = ownSpellings();
   for (const session of state.sessions) for (const exercise of session.exercises || []) {
-    const name = strengthLogName(exercise.name);
+    const name = own.get(exercise.name) || strengthLogName(exercise.name);
     if (name !== exercise.name) {
       exercise.name = name;
       renamed = true;
@@ -357,7 +387,7 @@ const renameOld = () => {
     session.exercises = merged;
   }
   for (const old of Object.keys(state.bests || {})) {
-    const name = strengthLogName(old);
+    const name = own.get(old) || strengthLogName(old);
     /* the old name stays: the server keeps every best it has seen, so deleting it here re-sent the profile on every
        sync, for ever (2 Dec) */
     if (name !== old && (Number(state.bests[name]) || 0) < (Number(state.bests[old]) || 0)) {

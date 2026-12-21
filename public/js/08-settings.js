@@ -311,12 +311,8 @@ const renderCardio = () => {
   const today = todayIso();
   const byName = new Map();
   for (const session of [...state.sessions].filter((one) => one.date <= today).sort((one, two) => one.date.localeCompare(two.date))) {
-    for (const part of cardioParts(session)) {
-      /* One row per activity: "Walking", "walked" and "Promenad" all count as Walk, the parser's name for it. */
-      const word = String(part.name).trim().toLowerCase();
-      const name = CARDIO_WORDS.find(([test, kind]) => kind && test.test(word))?.[1] || part.name;
-      byName.set(name, [...(byName.get(name) || []), { date: session.date, ...part, name }]);
-    }
+    /* One row per activity: cardioParts gives each its one name (movementName) */
+    for (const part of cardioParts(session)) byName.set(part.name, [...(byName.get(part.name) || []), { date: session.date, ...part }]);
   }
   const names = [...byName.keys()].sort((one, two) => byName.get(two).at(-1).date.localeCompare(byName.get(one).at(-1).date));
   const month = addDays(today, -30);

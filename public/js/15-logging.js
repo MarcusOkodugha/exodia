@@ -462,9 +462,9 @@ const moveSession = (source, to) => {
     if (same) same.sets.push(...exercise.sets);
     else target.exercises.push(exercise);
   }
-  target.cardio = (target.cardio || 0) + (source.cardio || 0);
+  joinCardio(target, cardioParts(source)); /* with its name: only the minutes moved before, as plain Movement */
   source.exercises = [];
-  source.cardio = 0;
+  setCardioParts(source, []);
 };
 
 const condenseSets = (sets, name = '') => {
@@ -610,13 +610,13 @@ const applyEdits = (result) => {
     const session = sessionFor(from);
     if (!session) return null;
     const exercises = name ? session.exercises.filter((exercise) => exercise.name === name) : [...session.exercises];
-    const cardio = name ? 0 : session.cardio || 0;
-    if (exercises.length === 0 && !cardio) return null;
+    const cardio = name ? [] : cardioParts(session);
+    if (exercises.length === 0 && !cardio.length) return null;
     return { from, to: target.to, name, session, exercises, cardio };
   }).filter(Boolean);
   for (const item of moving) {
     item.session.exercises = item.session.exercises.filter((exercise) => !item.exercises.includes(exercise));
-    if (!item.name) item.session.cardio = 0;
+    if (!item.name) setCardioParts(item.session, []);
   }
   for (const item of moving) {
     const target = ensureSession(item.to);
@@ -625,7 +625,7 @@ const applyEdits = (result) => {
       if (same) same.sets.push(...exercise.sets);
       else target.exercises.push(exercise);
     }
-    target.cardio = (target.cardio || 0) + item.cardio;
+    if (item.cardio.length) joinCardio(target, item.cardio);
     view.open.add(item.to);
     done.push(`Moved ${item.name || 'workout'} from ${dayLabel(item.from)} to ${dayLabel(item.to)}`);
   }
@@ -674,7 +674,7 @@ const addLog = (said, did, extra = {}) => {
   if (step && !replaying && Date.now() - step.at < 1500 && !OFF_LINE.test(did?.[0] || '')) step.title = String(did?.[0] || said || '').slice(0, 80);
 };
 
-const describeAdd = (result, day) => result.cardioTotal && !result.exercises?.length ? `${result.cardioName || 'Movement'} is now ${humanMinutes(result.cardioMinutes)} ${onDay(day)}` : `Added ${[...(result.exercises || []).map((exercise) => `${findExerciseName(exercise.name) || titleCase(exercise.name)} ${setCount(exercise.sets.length)}`), ...(result.cardioMinutes ? [`${result.cardioName || 'movement'} ${cardioAmount({ minutes: result.cardioMinutes, meters: result.cardioMeters, guess: result.cardioGuess })}`] : [])].join(', ')} to ${dayLabel(day)}`;
+const describeAdd = (result, day) => result.cardioTotal && !result.exercises?.length ? `${movementName(result.cardioName)} is now ${humanMinutes(result.cardioMinutes)} ${onDay(day)}` : `Added ${[...(result.exercises || []).map((exercise) => `${findExerciseName(exercise.name) || titleCase(exercise.name)} ${setCount(exercise.sets.length)}`), ...(result.cardioMinutes ? [`${result.cardioName ? movementName(result.cardioName) : 'movement'} ${cardioAmount({ minutes: result.cardioMinutes, meters: result.cardioMeters, guess: result.cardioGuess })}`] : [])].join(', ')} to ${dayLabel(day)}`;
 
 // Your words win over the AI's guess: when the note spells out a more specific lift ("incline dumbbell press") than the
 // one the AI returned ("Incline Bench Press", whose only word in the note is "incline"), use the one you spelled out.

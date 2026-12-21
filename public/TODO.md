@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Other duplicate names, not only Walk (21 Dec), v736.** Lifts spelled two ways join on each device's next sync (RENAMED + liftKey in 01-core; every set kept), movement has one name everywhere (movementName in 02-history), moved days and imports keep the activity's name, search finds every name. Left apart on purpose: names that can mean two lifts (Dumbbell Press, Row, Curl).
 - [x] **Logging reliability, clumsy-human tests (21 Dec), v734.** Found 7 problems by tapping around like a hurried person (GIFs in the project files); Marcus said Yes to all. A note landing no longer takes the cursor from a set box or moves it; a note sent to the AI is kept on the phone and sent again after the app closes; typed text survives the app closing; bad signal moves to the background after 25 s (retries 5 s, 15 s, 30 s… for a day); double tap on send never starts the mic; double tap on the mic leaves no error; 100*5 reads on the phone. tools/clumsy-check.cjs replays them.
 - [x] **/note didn't seem to work (21 Dec), v734.** It saved, but a closed day showed only a NOTE tag: the words show now. "/no" + Enter completes to /note.
 - [x] **Hints people can see (21 Dec), v734.** "b" shows Bench Press with a space key in the box; a lift's name and a space offers last time's numbers (tap / Tab); many more examples in the box for everyone.

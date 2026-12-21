@@ -107,6 +107,9 @@ const searchLocal = (query) => {
     }
     const dated = year || month !== -1 || dayMonth || weekday !== -1;
     const words = `${session.label || ''} ${dayKind(session)}`.toLowerCase();
+    /* "walk", "walking" and "promenad" find the same days, also when you trained too */
+    const moved = !best && !lifting && text.trim().length >= 3 ? cardioParts(session).filter((part) => part.name.toLowerCase() === movementName(text).toLowerCase()) : [];
+    if (moved.length) best = { score: 1, line: moved.map((part) => `${part.name} ${cardioAmount(part)}`).join(' · ') };
     if (!best && !lifting && (dated || words.includes(text.trim()))) best = { score: 1, line: topSets(session).slice(0, 2).map(({ name, set }) => `${name} ${set.kg} × ${set.reps}`).join(' · ') || dayKind(session) };
     // Notes count too (Marcus, 29 Nov: search anything): every word of the search found in the day's note.
     if (!best && session.note && noteWords.length && noteWords.every((word) => session.note.toLowerCase().includes(word))) best = { score: 1, line: `“${session.note.replace(/\s+/g, ' ').slice(0, 70)}${session.note.length > 70 ? '…' : ''}”` };

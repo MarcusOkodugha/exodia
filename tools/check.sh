@@ -22,6 +22,7 @@ export NODE_PATH="$TOOLS/node_modules"
 export THREE_DIR="${THREE_DIR:-$TOOLS/node_modules/three}"
 node tools/core-flows.cjs
 node tools/clumsy-check.cjs # clumsy taps: a note landing mid-number, the app closing mid-note, double taps on send and mic
+node tools/names-check.cjs # one lift or activity is one row whatever it was called
 sh tools/with-server.sh node tools/hand-check.cjs # hand turning glides on every screen frame; a tapped muscle's info stays open through redraws
 sh tools/with-server.sh node tools/together-check.cjs # Train together: the Recovery/Workout/Strength/Aura row centred, no name over it, normal and full screen
 sh tools/with-server.sh node tools/turn-check.cjs # phone sideways fills the whole screen, also when iOS gives a stale width at launch

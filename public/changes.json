@@ -1,4 +1,11 @@
 {
+  "736": [
+    "One lift is one row, whatever it was called: Pull-Ups and Pull-Up, Lat Pulldowns and Lat Pulldown, Barbell Back Squat and Squat, Squat (Barbell) from other apps join up, every set kept",
+    "Movement has one name everywhere, not only on Trends: day, friends, recovery and search. Evening Walk is Walk, Bike Ride is Cycling, Soccer is Football",
+    "Moving a day keeps what the movement was (a moved Football became plain Movement before); imports keep it too",
+    "Importing a file again adds nothing, also when it names lifts another way",
+    "Searching walk, walking or promenad finds the same days"
+  ],
   "735": [
     "Movement on Trends: Walk and Walking (and other spellings of one activity) count as one row"
   ],

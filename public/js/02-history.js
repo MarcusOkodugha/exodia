@@ -499,8 +499,20 @@ const CARDIO_WORDS = [
   [/^(hike|hiked|hiking|vandring|vandrade)$/, 'Hiking', 15],
   [/^(swim|swam|swimming|simning|simmade)$/, 'Swimming', 25],
   [/^(row|rowed|rowing|rodde|rodd)$/, 'Rowing', 5],
-  [/^(cardio|elliptical|crosstrainer|stairs|kondition)$/, '', 0]
+  [/^(elliptical|crosstrainer)$/, 'Elliptical', 0],
+  [/^stairs$/, 'Stairs', 0],
+  [/^(cardio|kondition)$/, '', 0]
 ];
+// One name per activity, wherever it is read: "Walking", "walks", "Evening Walk" and "Promenad" are all Walk, "Bike Ride"
+// is Cycling, "Soccer" is Football. A name it doesn't know stays as you said it.
+const MOVEMENT_SAME = [[/^(football|soccer|fotboll)$/, 'Football'], [/^(padel|paddle|padle)( tennis)?$/, 'Padel'], [/^(table tennis|ping ?pong|pingis|bordtennis)$/, 'Table Tennis'], [/^(cross trainer|elliptical( trainer| machine)?)$/, 'Elliptical'], [/^(stair ?master|stair ?climber|stair climbing|trappor)$/, 'Stairs'], [/^(row machine|rowing machine|indoor rowing|rower)$/, 'Rowing'], [/^(ski|skis|skiing|skidor|skidåkning)$/, 'Skiing']];
+const movementName = (raw) => {
+  const name = String(raw || '').replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!name || /^(cardio|movement)$/i.test(name)) return 'Movement';
+  const word = name.toLowerCase().replace(/^((morning|evening|afternoon|lunch|night|easy|long|short|quick|slow) )+/, '').replace(/ (ride|tour|session)$/, '');
+  const find = (one) => CARDIO_WORDS.find(([test, kind]) => kind && test.test(one))?.[1] || MOVEMENT_SAME.find(([test]) => test.test(one))?.[1];
+  return find(word) || find(word.replace(/s$/, '')) || String(raw).trim().replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+};
 const CARDIO_WORD = '(cardio|run|ran|running|jog|jogged|jogging|bike|biked|biking|cycling|cycled|walk|walked|walking|hike|hiked|hiking|swim|swam|swimming|row|rowed|rowing|elliptical|crosstrainer|stairs|kondition|löpning|sprang|sprungit|joggade|cykel|cyklade|cyklat|cykling|promenad|promenerade|gick|vandring|vandrade|simning|simmade|rodde|rodd)';
 const CARDIO_NAMES = CARDIO_WORD.slice(1, -1).split('|');
 const CARDIO_TIME = '(\\d+(?:[.,]\\d+)?)\\s*(min|mins|minutes?|minuter|h|hours?|hrs?|timmar?|tim)';
@@ -843,7 +855,7 @@ const addEntries = (result, date = todayIso()) => {
   // "instead of", "change" or "not" also counts as a correction when the AI forgets to flag it.
   if (result.cardioMinutes) {
     const fixing = result.cardioTotal || (session.cardio && /\b(instead|change|changed|correct|should be|not \d+|was \d+)\b/i.test(`${result.transcript || ''} ${view.lastSaid || ''}`));
-    const name = result.cardioName || 'Movement';
+    const name = movementName(result.cardioName);
     const parts = cardioParts(session);
     const far = cardioFar({ meters: result.cardioMeters, guess: result.cardioGuess, effort: result.cardioEffort });
     // A distance adds to a row of the same activity that has a distance; next to a time-only row it gets its own.
@@ -851,7 +863,7 @@ const addEntries = (result, date = todayIso()) => {
     if (fixing && (same || parts.length <= 1)) {
       // A correction changes the activity it names (or the only one there is).
       if (same) { same.minutes = Number(result.cardioMinutes); if (far.meters) { same.meters = far.meters; same.guess = far.guess; } if (far.effort) same.effort = far.effort; }
-      else parts.splice(0, parts.length, { name: result.cardioName || parts[0]?.name || 'Movement', minutes: Number(result.cardioMinutes), ...far });
+      else parts.splice(0, parts.length, { name: result.cardioName ? name : parts[0]?.name || 'Movement', minutes: Number(result.cardioMinutes), ...far });
     } else if (same) { same.minutes += Number(result.cardioMinutes); if (far.meters) { same.meters += far.meters; same.guess = Boolean(same.guess && far.guess); } if (far.effort) same.effort = far.effort; }
     else parts.push({ name, minutes: Number(result.cardioMinutes), ...far });
     setCardioParts(session, parts);
