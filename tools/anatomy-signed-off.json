@@ -1,0 +1,241 @@
+{
+ "393": {
+  "small": [
+   [
+    "grow-open",
+    "See how you grew"
+   ],
+   [
+    "tilt-toggle",
+    "Tilt the phone to turn"
+   ],
+   [
+    "look-toggle",
+    "3D view: look around with your head"
+   ],
+   [
+    "hands-toggle",
+    "Steer with your hands"
+   ]
+  ],
+  "tools": [
+   {
+    "tool": "grow-open",
+    "label": "See how you grew",
+    "at": [
+     347,
+     692,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "tilt-toggle",
+    "label": "Tilt the phone to turn",
+    "at": [
+     347,
+     728,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "look-toggle",
+    "label": "3D view: look around with your head",
+    "at": [
+     347,
+     764,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "hands-toggle",
+    "label": "Steer with your hands",
+    "at": [
+     347,
+     800,
+     36,
+     36
+    ],
+    "onTop": true
+   }
+  ],
+  "cross": [
+   339,
+   6,
+   48,
+   48
+  ],
+  "handsStayOn": true,
+  "dots": true,
+  "instructions": "🤏Turn Pinch and move sideways. Let go to spin, pinch to stop.🤏🤏Zoom Pinch with both hands and pull apart.🤏2×Reset Pinch twice, quickly.☝️Scroll Hold one finger up: the muscles go by one by one. Open both hands to stop on one.🤏Switch Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.🙏Vanish Hold your palms together. ×",
+  "withHands": [
+   "grow-open",
+   "tilt-toggle",
+   "look-toggle",
+   "hand-guide",
+   "hands-toggle"
+  ],
+  "closes": true,
+  "opensAgain": true,
+  "turned": 3.364305109146709,
+  "staysTurned": true,
+  "throws": true,
+  "zoomed": 1.9146013057767015,
+  "staysZoomed": true,
+  "resets": true,
+  "handsOff": true,
+  "lookStaysOn": true,
+  "lookOff": true,
+  "tiltStaysOn": true,
+  "tiltTurned": 1.0471975511965974,
+  "tiltLeaned": 0.2617993877991494,
+  "tiltOff": true,
+  "fingerTurned": 0.9599999999999991,
+  "fingerStays": true,
+  "flickThrows": true,
+  "muscle": "chest",
+  "name": "Chest · Intermediate 3.1i",
+  "nameAt": [
+   377,
+   824
+  ],
+  "info": true,
+  "closed": true
+ },
+ "430": {
+  "small": [
+   [
+    "grow-open",
+    "See how you grew"
+   ],
+   [
+    "tilt-toggle",
+    "Tilt the phone to turn"
+   ],
+   [
+    "look-toggle",
+    "3D view: look around with your head"
+   ],
+   [
+    "hands-toggle",
+    "Steer with your hands"
+   ]
+  ],
+  "tools": [
+   {
+    "tool": "grow-open",
+    "label": "See how you grew",
+    "at": [
+     384,
+     772,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "tilt-toggle",
+    "label": "Tilt the phone to turn",
+    "at": [
+     384,
+     808,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "look-toggle",
+    "label": "3D view: look around with your head",
+    "at": [
+     384,
+     844,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "hands-toggle",
+    "label": "Steer with your hands",
+    "at": [
+     384,
+     880,
+     36,
+     36
+    ],
+    "onTop": true
+   }
+  ],
+  "cross": [
+   376,
+   6,
+   48,
+   48
+  ],
+  "closed": true
+ },
+ "1440": {
+  "small": [
+   [
+    "grow-open",
+    "See how you grew"
+   ],
+   [
+    "look-toggle",
+    "3D view: look around with your head"
+   ],
+   [
+    "hands-toggle",
+    "Steer with your hands"
+   ]
+  ],
+  "tools": [
+   {
+    "tool": "grow-open",
+    "label": "See how you grew",
+    "at": [
+     1394,
+     776,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "look-toggle",
+    "label": "3D view: look around with your head",
+    "at": [
+     1394,
+     812,
+     36,
+     36
+    ],
+    "onTop": true
+   },
+   {
+    "tool": "hands-toggle",
+    "label": "Steer with your hands",
+    "at": [
+     1394,
+     848,
+     36,
+     36
+    ],
+    "onTop": true
+   }
+  ],
+  "cross": [
+   1386,
+   6,
+   48,
+   48
+  ],
+  "closed": true
+ }
+}

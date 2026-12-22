@@ -60,6 +60,15 @@ html.brainBody .b3dList .muscleRow:not(.picked):hover { opacity: 1; }
 .edgeStrip { position: fixed; z-index: 85; top: 0; bottom: 0; left: 0; width: 22px; display: none; touch-action: none; }
 @media (max-width: 1023px) and (pointer: coarse) { html.brainOn:has(.body3dOver.on) .edgeStrip { display: block; } }
 html.brainOn:has(.body3dOver.on) .overlay { z-index: 130; }
+/* How to steer with your hands, on dark glass. */
+html.brainDark .handGuide { z-index: 95; color: var(--inkOnDark); background: color-mix(in srgb, var(--room) 88%, var(--onRoom)); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.brainDark .handGuide .bannerClose { color: var(--softOnDark); }
+/* The clock's strip in the dark: the same strip, its quiet squares light instead of dark. Over the brain itself it waits. */
+html.brainDark .grow.overFull { --bg: var(--room); --text: var(--inkOnDark); --text2: var(--softOnDark); --muted: var(--softOnDark); color: var(--inkOnDark); background: linear-gradient(transparent, var(--room) 34%); }
+html.brainDark .grow .calDay:is(.exodia, :not([class*="shade"], .pr)) { background: color-mix(in srgb, var(--onRoom) 10%, transparent); }
+html.inBrain:not(.brainBody) .grow.overFull { display: none; }
+html.brainBody.growFull .right { z-index: 84; visibility: hidden; }
+html.brainBody.growFull .right :is(.grow, .muscles) { visibility: visible; }
 html.brainDark .overlay::before { background: var(--room); }
 /* On a phone: the brain in the middle, its cord down the whole screen, and one thing at a time under it. */
 .brainOne { --slide: 0px; }
@@ -82,9 +91,10 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   .brainOne .bnNote { margin: 0; padding-left: 0; padding-right: 0; }
   .brainOne .bnText:not(:focus) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .brainOne .bnNote.on .bnText { -webkit-line-clamp: 8; }
-  /* fewer tools, up beside the brain, so the words get the whole width */
-  html.inBrain .b3dTools.openTools { top: calc(env(safe-area-inset-top) + 58px); bottom: auto; }
-  html.inBrain .openTools .b3dTool:is([data-action="tilt-toggle"], [data-action="grow-open"]):not(.on) { display: none; }
+  /* The tools are the anatomy's own, all of them, in its corner: here just above the box, and the words leave them room. */
+  html.inBrain:not(.brainBody) .b3dTools.openTools { bottom: calc(var(--dock-h, 130px) + 6px); z-index: 91; }
+  html.inBrain .brainOne .bnPage { padding-right: 32px; }
+  html.inBrain:not(.brainBody) .body3dOver > .handView { bottom: 47vh; }
   /* The cord goes on behind the words, dimmer, so they read. */
   html.brainDark .body3dOver::after { content: ""; position: absolute; inset: 52vh 0 0; pointer-events: none; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 58%, transparent) 12%); transition: opacity 0.3s ease; }
   html.brainBody .body3dOver::after { opacity: 0; }
@@ -105,12 +115,13 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 @keyframes darkFast { from { opacity: 0; } to { opacity: 1; } }
 @keyframes darkOut { from { opacity: 1; } to { opacity: 0; } }
 /* An installed iPhone app colours the bar on top after a solid strip that stands still at the top of the page, not after
-   the setting for it. This is that strip: the page's colour, and the room's in the dark. */
-.barStrip { display: none; }
+   the setting for it. Two strips, one shown at a time, so the phone looks again when they change places: the page's
+   colour everywhere, and the room's in the dark. */
+.barStrip { display: none; position: fixed; z-index: 6; top: 0; left: 0; right: 0; height: 12px; pointer-events: none; background-color: var(--bg); }
+.barStrip.dark { z-index: 115; background-color: var(--room); }
 @media (max-width: 1023px) {
-  .brainOn .barStrip { display: block; position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: 12px; background-color: var(--bg); }
-  .brainDark .barStrip { z-index: 115; background-color: var(--room); }
-  .brainDark .topbar { visibility: hidden; }
+  html.brainOn:not(.brainDark) .barStrip:not(.dark), html.brainDark .barStrip.dark { display: block; }
+  html.brainDark .topbar { visibility: hidden; }
 }
 
 /* ----- On Home ----- */

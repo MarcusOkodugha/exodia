@@ -97,12 +97,13 @@ const brainShow = () => {
   const { brain } = view, root = document.documentElement;
   root.classList.toggle('inBrain', Boolean(brain));
   barTint(Boolean(brain));
-  if (!brain) { root.classList.remove('brainBody'); body3d.brainSet({ on: false }); return; }
+  if (!brain) { if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d.brainSet({ on: false }); return; }
   brainHint();
   const note = view.brainNotes.find((one) => one.id === brain.note);
   const lit = note?.muscles || [];
   const whole = Boolean(brain.body);
   root.classList.toggle('brainBody', whole);
+  if (!whole && growOn()) view.growOpen = null; /* the clock belongs to the whole body */
   const look = whole ? 'body' : lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : brain.sel === 6 ? 'cord' : 'brain';
   body3d.brainSet({ on: true, sel: brain.sel, lit, bead: note ? body3d.brainBead?.(note.id) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
   if (lit.length) body3d.brainFace?.(lit[0]);
@@ -528,12 +529,6 @@ const brainStart = () => {
   }).catch(() => {}), { timeout: 2000 }); // without it the body works as before
 };
 brainStart();
-
-// The strip an iPhone colours its top bar after (brain.css). It is always there, so the bar follows it both ways.
-const barStrip = document.createElement('div');
-barStrip.className = 'barStrip';
-barStrip.setAttribute('aria-hidden', 'true');
-document.body.appendChild(barStrip);
 
 // A swipe from the left edge over the big figure opens the sidebar, as on Home. The strip takes that finger before the
 // figure does, so it doesn't turn; a tap on it goes to what is under it.

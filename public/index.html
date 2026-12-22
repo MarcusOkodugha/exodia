@@ -38,6 +38,8 @@ try { var ua = navigator.userAgent, apple = /iPhone|iPad|iPod|Macintosh/.test(ua
   <link rel="stylesheet" href="/earth.css">
 </head>
 <body>
+  <div class="barStrip" aria-hidden="true"></div>
+  <div class="barStrip dark" aria-hidden="true"></div>
   <div id="app"><div class="boot" aria-hidden="true"><img src="/logo.png" alt=""><p class="bootTip" id="bootTip"></p></div></div>
   <script>bootTip.textContent=["Hold a day to edit it.","Say 3 sets and Exodia adds three.","Type /help to see what Exodia understands.","Paused and close-grip sets count for your bench too.","Hit push, pull, legs, arms and move in 10 days for Exodia.","No great thing is created suddenly."][Math.random()*6|0]</script>
   <script>

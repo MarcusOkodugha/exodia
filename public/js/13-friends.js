@@ -802,6 +802,7 @@ const handsPoseSelfTest = () => {
 // The muscle passing while you scroll by hand: lit on the figure and in the list, nothing else redrawn (cheap enough for
 // every camera frame); its info opens only once it settles.
 const handsScrollShow = (index) => {
+  if (view.brain && !view.brain.body) brainGo({ sel: null, note: null, body: true, stay: true }); /* the muscles are on the whole body */
   const key = MUSCLES[(index + MUSCLES.length) % MUSCLES.length][0];
   view.musclePick = key;
   body3d?.setSelected(key);
@@ -871,17 +872,17 @@ const handsClap = (lists, time) => {
 // The moves as pictures (Marcus, 2 Dec: "they look bad, you don't see a pinch"): a hand facing you with thumb and index
 // meeting in a ring, the touch in clay, as Apple shows its pinch; open hands; the peace sign. Same line weight, a soft fill.
 const HAND_ARROW = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>`;
-const HAND_GUIDE_KEY = 'exodia.handGuide3'; /* the Apple Vision Pro moves (2 Dec): shown again, up to 3 times */
+const HAND_GUIDE_KEY = 'exodia.handGuide4'; /* shown by itself the first 3 times; again from 22 Dec, when the brain got its hands back */
 // The moves, the Apple Vision Pro way (2 Dec): pinch and drag for everything, let go to throw, pinch to catch.
 /* The pinch is the pinching-hand emoji made white (Marcus, 2 Dec: "use the pinching emoji, make it white, same size"):
    everyone knows it, at any size. Arrows are drawn over it; the other moves keep their line drawings. */
 const HAND_EMOJI = (spot, emoji = '\u{1F90F}') => `<span class="handEmoji ${spot}" aria-hidden="true">${emoji}</span>`;
-const HAND_HOW = (swap = true) => [
+const HAND_HOW = (swap = true, flip = true) => [
   [HAND_EMOJI('mid'), HAND_ARROW('M6 38h52M6 38l3.5-3M6 38l3.5 3M58 38l-3.5-3M58 38l-3.5 3'), 'Turn', 'Pinch and move sideways. Let go to spin, pinch to stop.'],
   [`${HAND_EMOJI('pairL')}${HAND_EMOJI('pairR')}`, HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
   [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', 'Reset', 'Pinch twice, quickly.'],
   [`${HAND_EMOJI('left', '\u261D\uFE0F')}`, HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', 'Hold one finger up: the muscles go by one by one. Open both hands to stop on one.'],
-  [HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.'],
+  ...(flip ? [[HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.']] : []),
   ...(swap ? [[HAND_EMOJI('left', '\u270B'), HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3'), 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
   [HAND_EMOJI('mid', '\u{1F64F}'), '', 'Vanish', 'Hold your palms together.'],
 ].map(([emoji, art, name, how]) => `<p><i class="handArt">${emoji}<svg viewBox="0 0 64 40" aria-hidden="true">${art}</svg></i><span><b>${name}</b> ${how}</span></p>`).join('');
@@ -903,7 +904,7 @@ const handGuidePlace = () => {
 };
 const handGuide = () => {
   if (document.querySelector('.handGuide')) return;
-  document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">${HAND_HOW(view.route === 'together')}
+  document.body.insertAdjacentHTML('beforeend', `<div class="handGuide" role="note">${HAND_HOW(view.route === 'together', !view.brain)}
     <button class="bannerClose" data-action="hand-guide-close" aria-label="Close">×</button></div>`);
   handGuidePlace();
   requestAnimationFrame(() => document.querySelector('.handGuide')?.classList.add('on'));

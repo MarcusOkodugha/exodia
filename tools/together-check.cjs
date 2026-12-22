@@ -15,7 +15,7 @@ const state = JSON.stringify({ version: 1, deviceId: 'together-check', name: 'Te
   const fails = [];
   for (const [w, h] of [[1440, 900], [1046, 1005], [393, 852]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-    await page.addInitScript(([saved, soc]) => { window.SOCIAL = soc; localStorage.setItem('exodia.v1', saved); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.handGuide3', '3'); }, [state, social]);
+    await page.addInitScript(([saved, soc]) => { window.SOCIAL = soc; localStorage.setItem('exodia.v1', saved); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.handGuide4', '3'); }, [state, social]);
     await page.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true, cursor: 1, sessions: [], meta: null }) }));
     await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, r.request().url().split('three@0.170.0/')[1])) }));
     await page.goto(`${process.env.BASE}/#/`); await page.waitForTimeout(1200);

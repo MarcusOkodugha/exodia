@@ -152,10 +152,17 @@ document.addEventListener('scroll', () => { if (!visitsTick) visitsTick = reques
 let renderHeld = false;
 /* Not in the very moment you let go: the figure is still turning from your throw, and a redraw would make it stutter. */
 document.addEventListener('b3ddragend', () => { if (renderHeld) { renderHeld = false; setTimeout(render, 400); } });
+/* Hands, tilt and the 3D view work wherever a figure with their buttons is on screen: also the one opened from Home on a
+   phone. That one was forgotten when it came (22 Dec): they were switched off in the same moment they were switched on. */
+const steerOff = () => {
+  if (!(hands || tilt || lookMode) || ['trends', 'together', 'friend'].includes(view.route) || (view.route === 'home' && (desktopQuery.matches || view.body3dOpen))) return;
+  handsStop(); tiltStop(); lookStop();
+};
 /* Opening or closing the big figure changes only what lies over it (its tools). The page under it stays as it is, so nothing is
    rebuilt in the middle of the movement: that took a tenth of a second on a phone and the opening stuttered (22 Dec). */
 let lastOver = '';
 const drawOver = () => {
+  steerOff();
   const html = openSwitch(), app = document.getElementById('app');
   if (!['trends', 'home', 'friend'].includes(view.route) || view.growOpen || !lastPageHtml || !lastPageHtml.endsWith(lastOver)) { render(); return; }
   if (html !== lastOver) {
@@ -222,7 +229,7 @@ const render = () => {
   if (aura && view.route !== 'together') auraStop(true); // Aura belongs to Train together: leaving stops the music
   // The camera and the sensor stop with the figures' pages: Trends, Train together, a friend's page, and Home on the
   // computer, whose right panel has your figure with the same hand and tilt as Trends (Marcus, 29 Nov).
-  if ((hands || tilt) && !['trends', 'together', 'friend'].includes(view.route) && !(view.route === 'home' && desktopQuery.matches)) { handsStop(); tiltStop(); }
+  steerOff();
   body3dWant = null;
   const app = document.getElementById('app');
   const hit = exodiaHit();

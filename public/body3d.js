@@ -800,11 +800,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
      head and the picture is drawn for that eye through the figure's box, which stays put like a window frame (an
      off-axis frustum, Johnny Lee's head tracking). x, y: head left/right, up/down, about -1..1; z: nearer below 1. */
   const eye = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, amt: 0, to: 0 };
+  let steered = false; /* the hands or the tilt hold the figure right now */
   let aimA = null, aimZ = null, vA = 0, vAim = 0, lastAim = 0, aimAt = 0, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
   let selGroup = 0; const sel = U.uSel.value;
   /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
      closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
-  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0 };
+  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0 };
   /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
      three. A phone that still drops frames on the way in goes one step lower and remembers it. */
   let calmPr = 2; try { calmPr = localStorage.getItem('exodia.brainPr') === '1.5' ? 1.5 : 2; } catch {}
@@ -912,17 +913,20 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     return r.cy + (frameY(rt, handZoom) - rt.cy) * rt.ppu / r.ppu; };
   /* the brain itself stands in the middle, whichever way the head is turned */
   const midX = () => handZoom * Math.sin(angle) * (-0.014 - center.z) * Math.max(0, 1 - brain.line * 5);
-  const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN);
-    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(brain.on > 0 && r.e > 0 ? (0.5 - brain.cfx) * r.w / r.ppu + midX() : 0, camY(r) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  /* Tilted (the phone or the hands), the head would swing out of the picture: the camera follows it, up or down and in depth. */
+  const tipped = () => { if (!(brain.on > 0) || !tiltX) return { y: 0, z: 0 }; const up = (brain.cy - center.y) * handZoom, deep = Math.cos(angle) * (-0.014 - center.z) * handZoom * Math.max(0, 1 - brain.line * 5); return { y: up * (Math.cos(tiltX) - 1) - deep * Math.sin(tiltX), z: up * Math.sin(tiltX) }; };
+  let tipZ = 0;
+  const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN), tip = r.e > 0 ? tipped() : { y: 0, z: 0 }; tipZ = tip.z;
+    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d + tipZ - height * handZoom); cam.far = d + tipZ + height * handZoom; cam.position.set(brain.on > 0 && r.e > 0 ? (0.5 - brain.cfx) * r.w / r.ppu + midX() : 0, camY(r) + panY + tip.y, d + tipZ); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   /* The 3D view's eye: after aim() and any view offset, the picture is redrawn for an eye moved with your head, through
      the same window (the drawn area on the z = 0 plane), so the frame stays put and what's behind it shifts like a real
      window. With the head centred this is exactly the normal camera. Px edges of the drawn area, from the frame's corner. */
   const offAxis = (r, x0, y0, x1, y1) => { if (eye.amt < 0.001) return;
-    const S = r.h / 2 / r.ppu, cy = cam.position.y, d = cam.position.z, a = eye.amt;
+    const S = r.h / 2 / r.ppu, cy = cam.position.y, d = cam.position.z - tipZ, a = eye.amt;
     const ex = eye.x * S * 1.15 * a, ey = eye.y * S * 0.9 * a, dz = d * (1 + (Math.max(0.6, Math.min(1.6, eye.z)) - 1) * 0.7 * a);
     const n = Math.max(0.01, dz - height * handZoom * 1.2), far = dz + S * 2.6 + height, k = n / dz;
     const L = (x0 - r.w / 2) / r.ppu - ex, R = (x1 - r.w / 2) / r.ppu - ex, T = cy - (y0 - r.h / 2) / r.ppu - (cy + ey), B = cy - (y1 - r.h / 2) / r.ppu - (cy + ey);
-    cam.position.set(ex, cy + ey, dz); cam.near = n; cam.far = far; cam.updateMatrixWorld();
+    cam.position.set(cam.position.x + ex, cy + ey, dz + tipZ); cam.near = n; cam.far = far; cam.updateMatrixWorld();
     cam.projectionMatrix.makePerspective(L * k, R * k, T * k, B * k, n, far); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); };
   const roomFor = (r, on) => { room.visible = on && eye.amt > 0.01; if (!room.visible) return;
     const S = r.h / 2 / r.ppu, Wd = r.w / 2 / r.ppu; room.scale.set(Wd, S, S * 2.4); room.position.set(0, cam.position.y, 0); /* aim() just put the camera at the frame's middle */ room.material.uniforms.uA.value = 0.16 * eye.amt; };
@@ -1095,7 +1099,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if (brain.glow !== brain.glowTo) { brain.glow = Math.max(0, Math.min(1, brain.glow + Math.sign(brain.glowTo - brain.glow) * ms / (reduced.matches ? 1 : 420))); anim = true; }
       brain.any = ease2(brain.any, brain.sel !== null ? 1 : 0, 170);
       for (let g = 1; g < 16; g++) { const to = brain.lit.includes(GROUPS[g - 1]) ? 1 : 0; if (brain.litW[g] !== to) anim = true; brain.litW[g] = ease2(brain.litW[g], to, 220); }
-      if (brain.onTo && brain.on > 0) { if (!drag) handZoom = brain.cz = ease2(brain.cz || handZoom, 1 + (brain.zoom - 1) * sm(Math.min(1, brain.on * 1.5)), 300); brain.cy = ease2(brain.cy, brain.y, 210); brain.cfx = ease2(brain.cfx, brain.fx, 330); brain.cfy = ease2(brain.cfy, brain.fy, 330); }
+      if (brain.onTo && brain.on > 0) { if (aimZ !== null) { brain.cz = handZoom; brain.reach = aimZ / brain.zoom; } /* zoomed by hand: it stays as close as your hands left it */ else if (!drag) handZoom = brain.cz = ease2(brain.cz || handZoom, 1 + (brain.zoom * brain.reach - 1) * sm(Math.min(1, brain.on * 1.5)), 300); brain.cy = ease2(brain.cy, brain.y, 210); brain.cfx = ease2(brain.cfx, brain.fx, 330); brain.cfy = ease2(brain.cfy, brain.fy, 330); }
       else if (brain.on > 0) { handZoom = 1 + (brain.cz - 1) * e; }
       else if (brain.cz) { brain.cz = 0; handZoom = 1; }
       if (brain.grow < 1) { brain.grow = Math.min(1, brain.grow + ms / 650); anim = true; }
@@ -1106,7 +1110,8 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     for (let i = 0; i < people.length; i++) { const to = open === i ? 1 : 0, t = ts[i] || 0; if (t !== to) { ts[i] = Math.max(0, Math.min(1, t + Math.sign(to - t) * ms / (reduced.matches ? 1 : 480))); anim = true; } }
     if (Math.abs(pickTo - pickOn) > 0.002) { pickOn += (pickTo - pickOn) * Math.min(1, 0.2 * dt); anim = true; } else pickOn = pickTo;
     /* At rest the brain shows its side, where every part is seen, and turns a little to and fro. Turned by hand, it stays there. */
-    if (brain.onTo && brain.sel === null && !brain.lit.length && brain.on > 0) { if (drag || selGroup) brain.rest = null; else { if (brain.rest === null) { brain.rest = angle; brain.restT = now; }
+    if (brain.onTo && brain.sel === null && !brain.lit.length && brain.on > 0) { if (drag || selGroup || steered || Math.abs(speed) > 0.008) { if (!drag) spunSincePick = true; brain.rest = null; } /* the hands, the tilt and a throw turn it as they turn the body */ else { if (brain.rest === null) { brain.rest = angle; brain.restT = now; }
+        if (rest) brain.restT = now; /* put down by hand: it stays right there */
         const to = brain.rest + (reduced.matches || calm.on ? 0 : 0.24 * Math.sin((now - brain.restT) / 2600)), d = Math.atan2(Math.sin(to - angle), Math.cos(to - angle)); speed = 0; if (Math.abs(d) > 0.03) { angle += d * (1 - Math.exp(-ms / 260)); anim = true; } else { angle += d; moving = true; } } }
     if (face !== null && !drag) { const d = Math.atan2(Math.sin(face - angle), Math.cos(face - angle)); if (Math.abs(d) > 0.002) { angle += d * Math.min(1, 0.15 * dt); speed = 0; anim = true; } }
     if (people.some((p) => p.appear !== undefined && p.appear > 0 && p.appear < 1)) layout();
@@ -1314,6 +1319,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       if (s !== undefined && s !== brain.sel) { brain.sel = s; spunSincePick = false; if (s === null) { hold = true; face = null; speed = 0; brain.rest = SIDE(); brain.restT = performance.now(); } else { const at = [0.55, 1.2, 2.0, 2.5, 1.5, 1.3, 2.6][s]; const near = [at, -at].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = near; hold = true; speed = 0; } }
       /* the whole body: it stands as with the cord picked, and as it is when a muscle brought you here */
       if (brain.fresh) { brain.fresh = false; const near = [2.6, -2.6].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = null; speed = 0; hold = true; brain.rest = turn ? near : angle; brain.restT = performance.now(); }
+      if (first || out || look3 !== brain.view) brain.reach = 1;
       brain.fx = fx; brain.fy = fy; const [y, w, h] = look3 === 'body' ? [center.y, height * WIDE, height * 1.02] : look3 === 'cord' ? [0.46, 0.5, 0.98] : [0.8, 0.2, 0.2];
       brain.y = y; brain.zoom = Math.max(look3 === 'body' ? 0.4 : 1, Math.min(9, Math.min(W * wide / w, H * tall / h) / ppu1)); if (first) { brain.at = performance.now(); brain.on = brain.dark = 1; brain.cz = handZoom = brain.zoom; brain.cy = brain.y; brain.cfx = fx; brain.cfy = fy; brain.line = 0; brain.view = look3; angle = face ?? brain.rest; tiltX = 0; panY = 0; anims.length = 0; if (open >= 0) ts[open] = 1; }
       if (out) { brain.on = brain.dark = brain.cz = 0; handZoom = 1; brain.w.fill(0); brain.any = 0; brain.live = null; brain.grow = 1; setPr(inOver ? DPR_OPEN : DPR); movedAt = performance.now(); }
@@ -1524,12 +1530,12 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     // every screen frame glides towards it within about one camera frame (steerGlide in tick), so the figure moves
     // on every frame and still stops where your hand stops. angleNow and zoomNow give the aim, so moves add up exactly.
     angleNow() { return aimA ?? angle; },
-    steer(a, z) { if (dead) return; const now = performance.now(), gap = now - steerAt; steerAt = now; if (gap < 400) steerGap += (Math.max(4, gap) - steerGap) * 0.3; /* a dim room drops the Mac camera to 15 frames a second: the glide stretches with it */
-      if (typeof a === 'number') { vAim = gap < 500 ? (a - lastAim) / Math.max(8, gap) : 0; lastAim = a; aimA = a; aimAt = now; speed = 0; hold = true; face = null; } if (typeof z === 'number') aimZ = Math.max(0.6, Math.min(2.2, z)); dirty = true; kick(); },
+    steer(a, z) { if (dead) return; if (typeof a === 'number') { steered = true; rest = false; } const now = performance.now(), gap = now - steerAt; steerAt = now; if (gap < 400) steerGap += (Math.max(4, gap) - steerGap) * 0.3; /* a dim room drops the Mac camera to 15 frames a second: the glide stretches with it */
+      if (typeof a === 'number') { vAim = gap < 500 ? (a - lastAim) / Math.max(8, gap) : 0; lastAim = a; aimA = a; aimAt = now; speed = 0; hold = true; face = null; } if (typeof z === 'number') { const own = brain.onTo ? brain.zoom : 1; aimZ = Math.max(0.6 * own, Math.min(2.2 * own, z)); } dirty = true; kick(); },
     // Vision Pro style (2 Dec): let go of a pinch mid-turn and everyone keeps spinning that way, slowing down; pinch again to catch them.
-    throwSpin(v) { if (dead) return; aimA = null; vA = 0; face = null; hold = false; rest = false; speed = Math.max(-0.3, Math.min(0.3, v)); kick(); },
-    catchSpin() { if (dead) return; if (aimA !== null) aimA = angle; vA = 0; speed = 0; hold = true; face = null; dirty = true; kick(); },
-    letGo() { hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
+    throwSpin(v) { if (dead) return; steered = false; aimA = null; vA = 0; face = null; hold = false; rest = false; speed = Math.max(-0.3, Math.min(0.3, v)); kick(); },
+    catchSpin() { if (dead) return; steered = true; if (aimA !== null) aimA = angle; vA = 0; speed = 0; hold = true; face = null; dirty = true; kick(); },
+    letGo() { steered = false; hold = false; speed = reduced.matches ? 0 : 0.0001; kick(); },
     zoomNow() { return aimZ ?? handZoom; },
     // Tilt mode: seen from above (positive) or below, in radians; set straight away like the hands.
     /* 3D view: where your head is (see look above); lookOff eases back to the normal camera. */
@@ -1537,7 +1543,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     lookOff() { if (dead) return; eye.to = 0; eye.tx = 0; eye.ty = 0; eye.tz = 1; kick(); },
     tilt(x) { if (dead) return; tiltX = Math.max(-0.9, Math.min(0.9, x)); dirty = true; kick(); },
     tiltBack(ms = 600) { const from = tiltX; if (Math.abs(from) < 0.001) return; run(ms, (u) => { tiltX = from * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); },
-    zoomBack(ms = 600) { aimZ = null; const from = handZoom, fromPan = panY; if (Math.abs(from - 1) < 0.001 && Math.abs(fromPan) < 1e-4) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); panY = fromPan * (1 - sm(u)); dirty = true; }, () => { handZoom = 1; panY = 0; dirty = true; }); kick(); },
+    zoomBack(ms = 600) { aimZ = null; if (brain.onTo) { brain.reach = 1; kick(); return; } const from = handZoom, fromPan = panY; if (Math.abs(from - 1) < 0.001 && Math.abs(fromPan) < 1e-4) return; run(ms, (u) => { handZoom = from + (1 - from) * sm(u); panY = fromPan * (1 - sm(u)); dirty = true; }, () => { handZoom = 1; panY = 0; dirty = true; }); kick(); },
     // A muscle picked by hand (Marcus, 2 Dec): zoom in a little and move the camera to it (up for the traps, down for
     // the calves), the head never past the top and the feet kept while there's room; zoom in further and they go.
     focus(key, zoom = 1.35, ms = 650) { if (dead) return; const g = GROUPS.indexOf(key) + 1, i = open >= 0 ? open : 0, r = place(i); if (!g || !r) return;
@@ -1547,7 +1553,9 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       const fromZ = handZoom, fromPan = panY; run(ms, (u) => { const e = sm(u); handZoom = fromZ + (z - fromZ) * e; panY = fromPan + (to - fromPan) * e; dirty = true; }); face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; aimA = null; vA = 0; kick(); },
     // Both fists (Marcus, 2 Dec): everything back as it started, in one glide: facing you, normal size, centred,
     // level, every muscle shown; then the slow turn again.
-    reset(ms = 700) { if (dead) return; aimA = null; vA = 0; aimZ = null; const fromZ = handZoom, fromPan = panY, fromT = tiltX, fromA = angle, toA = Math.round((angle - 0.5) / (2 * Math.PI)) * 2 * Math.PI + 0.5;
+    reset(ms = 700) { if (dead) return; aimA = null; vA = 0; aimZ = null; steered = false;
+      if (brain.onTo) { const fromT = tiltX; brain.reach = 1; brain.rest = brain.whole ? 0.5 : SIDE(); brain.restT = performance.now(); rest = false; hold = true; speed = 0; face = null; run(ms, (u) => { tiltX = fromT * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); return; }
+      const fromZ = handZoom, fromPan = panY, fromT = tiltX, fromA = angle, toA = Math.round((angle - 0.5) / (2 * Math.PI)) * 2 * Math.PI + 0.5;
       face = null; hold = true; speed = 0; handle.setSelected(null);
       run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
