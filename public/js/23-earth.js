@@ -2,7 +2,7 @@
 // the right, and the globe leans towards it in summer and away in winter. Turn the Earth to move through the day; drag the
 // year under it to move through the dates. earth3d.js draws it; this file knows the sun, the clock and the taps.
 //
-// Hidden until asked for: Edit on a day, the date over your notes, or /sun in the box ("/sun 1 june").
+// Hidden until asked for: a day on the calendar (24-calendar.js), Edit on a day, or /sun in the box ("/sun 1 june").
 // A beta (docs/OPERATIONS.md): earthOn() is false for everyone but Marcus until it is launched.
 const earthOn = () => featureOn('earth');
 const EARTH_PLACE = { name: 'Stockholm', lat: 59.33, lon: 18.07 };
@@ -43,7 +43,6 @@ const sunDay = (iso, place = EARTH_PLACE) => {
 };
 
 // ----- The page -----
-const SUN_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>';
 const EARTH_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const hoursMinutes = (minutes) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 const earthTime = (minutes) => { const all = Math.floor(minutes + 1e-6) % 1440; return `${pad(Math.floor(all / 60))}:${pad(all % 60)}`; };
@@ -58,45 +57,60 @@ let earthDraws = null; /* earth3d.js, once asked for */
 const earthWords = () => {
   const { at, box } = earth, { iso, minutes } = earthClock(at), sun = sunDay(iso), today = earthClock(Date.now()).iso;
   const say = (name, text) => { const spot = box.querySelector(`[data-earth-say="${name}"]`); if (spot.textContent !== text) spot.textContent = text; };
-  const height = sunHeight(at), apart = sun.minutes - sunDay(iso === today ? addDays(iso, 1) : today).minutes;
-  const year = iso.slice(0, 4), gap = Math.abs(apart), size = gap >= 60 ? hoursMinutes(gap) : `${gap} min`;
-  say('date', `${EARTH_DATE.format(new Date(`${iso}T00:00Z`)).replace(',', '')}${year === today.slice(0, 4) ? '' : ` ${year}`}`);
-  say('time', `${EARTH_PLACE.name} ${earthTime(minutes)} · ${height > -0.833 ? 'sun is up' : height > -6 ? 'twilight' : 'dark'}`);
-  say('long', `${hoursMinutes(sun.minutes)} of sun`);
-  say('span', `${earthTime(Math.round(earthClock(sun.up).minutes))} to ${earthTime(Math.round(earthClock(sun.down).minutes))}`);
-  say('than', iso === today ? (gap ? `${size} ${apart < 0 ? 'more' : 'less'} tomorrow` : 'same tomorrow') : gap ? `${size} ${apart > 0 ? 'more' : 'less'} than today` : 'same as today');
+  const year = iso.slice(0, 4), apart = sun.minutes - sunDay(iso === today ? addDays(iso, 1) : today).minutes, gap = Math.abs(apart), size = gap >= 60 ? hoursMinutes(gap) : `${gap} min`;
+  say('time', `${EARTH_PLACE.name} ${earthTime(minutes)}`);
+  if (earth.day !== iso || earth.dayWas !== today) {
+    earth.day = iso; earth.dayWas = today;
+    say('date', `${EARTH_DATE.format(new Date(`${iso}T00:00Z`)).replace(',', '')}${year === today.slice(0, 4) ? '' : ` ${year}`}`);
+    say('long', `${hoursMinutes(sun.minutes)} of sun`);
+    say('span', `${earthTime(Math.round(earthClock(sun.up).minutes))} to ${earthTime(Math.round(earthClock(sun.down).minutes))}`);
+    say('than', iso === today ? (gap ? `${size} ${apart < 0 ? 'more' : 'less'} tomorrow` : 'Same tomorrow') : gap ? `${size} ${apart > 0 ? 'more' : 'less'} than today` : 'Same as today');
+    const things = dayWords(iso), open = box.querySelector('.earthThings');
+    say('things', things); open.classList.toggle('on', Boolean(things)); open.inert = !things;
+    const chart = box.querySelector('.earthYear');
+    chart.setAttribute('aria-valuenow', dayOfYear(iso) + 1);
+    chart.setAttribute('aria-valuemax', daysIn(Number(year)));
+    chart.setAttribute('aria-valuetext', `${iso}, ${hoursMinutes(sun.minutes)} of daylight`);
+  }
   box.querySelector('.earthNow').classList.toggle('on', !earth.live);
   box.querySelector('.earthNow').inert = earth.live;
   if (year !== earth.year) { earth.year = year; earthYear(); }
-  const chart = box.querySelector('.earthYear'), length = daysIn(Number(year)), day = dayOfYear(iso);
-  chart.style.setProperty('--x', (day + 0.5) / length);
-  chart.style.setProperty('--up', earthClock(sun.up).minutes / 1440);
-  chart.style.setProperty('--down', earthClock(sun.down).minutes / 1440);
-  chart.style.setProperty('--clock', minutes / 1440);
-  chart.setAttribute('aria-valuenow', day + 1);
-  chart.setAttribute('aria-valuemax', length);
-  chart.setAttribute('aria-valuetext', `${iso}, ${hoursMinutes(sun.minutes)} of daylight`);
+  earthMark();
 };
-// The year as dust: a column a day, midnight at the top, light from sunrise to sunset.
+// The line on the year and the dot on it. Moved by the graphics alone, so it glides under the finger. The day's middle is
+// when the sun is highest, which keeps the year one even shape, summer time or not.
+const earthMark = () => {
+  const { box, chart, at, day } = earth;
+  if (!chart) return;
+  const sun = sunDay(day), long = (sun.down - sun.up) / EARTH_DAY, clock = (at - (sun.up + sun.down) / 2) / EARTH_DAY + 0.5;
+  const x = earth.drag === 'year' && earth.fingerX !== undefined ? earth.fingerX : (dayOfYear(day) + 0.5) / daysIn(Number(earth.year)) * chart.wide;
+  box.querySelector('.earthLine').style.transform = `translate3d(${x.toFixed(2)}px,0,0) scaleY(${long.toFixed(4)})`;
+  box.querySelector('.earthDot').style.transform = `translate3d(${x.toFixed(2)}px,${(Math.max(0, Math.min(1, clock)) * chart.tall).toFixed(2)}px,0)`;
+};
+// The year as light: taller is a longer day. Under it, in clay the days you trained and in white the days you wrote.
 const earthYear = () => {
-  const canvas = earth.box.querySelector('.earthYear canvas'), wide = canvas.clientWidth, tall = canvas.clientHeight, sharp = Math.min(3, devicePixelRatio || 1);
-  const drawn = `${earth.year}|${wide}|${tall}`;
-  if (!wide || earth.drawn === drawn) return;
+  const canvas = earth.box.querySelector('.earthYear canvas'), wide = canvas.clientWidth, whole = canvas.clientHeight, tall = whole - 16, sharp = Math.min(3, devicePixelRatio || 1);
+  if (!wide) return;
+  earth.chart = { wide, tall };
+  const drawn = `${earth.year}|${wide}|${whole}`;
+  if (earth.drawn === drawn) return;
   earth.drawn = drawn;
-  canvas.width = Math.round(wide * sharp); canvas.height = Math.round(tall * sharp);
+  canvas.width = Math.round(wide * sharp); canvas.height = Math.round(whole * sharp);
   const ink = canvas.getContext('2d'), year = Number(earth.year), length = daysIn(year), css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const [light, edge, dark] = [css('--onRoom'), css('--clay'), css('--exodiaBlue')];
-  let seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   ink.scale(sharp, sharp);
-  const dot = (x, y, r, colour, alpha) => { ink.globalAlpha = alpha; ink.fillStyle = colour; ink.fillRect(x - r, y - r, 2 * r, 2 * r); };
-  const step = wide / length, many = Math.max(1, Math.round(step));
+  const half = Array.from({ length }, (_, day) => sunDay(isoOfDay(year, day)).minutes / 2880 * tall), at = (day) => (day + 0.5) / length * wide;
+  const edge = (side, first) => half.forEach((_, index) => { const day = side < 0 ? index : length - 1 - index; ink[first && !index ? 'moveTo' : 'lineTo'](day === 0 ? 0 : day === length - 1 ? wide : at(day), tall / 2 + side * half[day]); });
+  const glow = ink.createLinearGradient(0, 0, 0, tall);
+  glow.addColorStop(0, css('--clay')); glow.addColorStop(0.5, css('--onRoom')); glow.addColorStop(1, css('--clay'));
+  ink.beginPath(); edge(-1, true); edge(1); ink.closePath(); ink.globalAlpha = 0.2; ink.fillStyle = glow; ink.fill();
+  ink.globalAlpha = 0.9; ink.strokeStyle = css('--clay'); ink.lineWidth = 1.25; ink.lineJoin = 'round';
+  for (const side of [-1, 1]) { ink.beginPath(); edge(side, true); ink.stroke(); }
+  const wide1 = Math.max(1, wide / length);
+  ink.globalAlpha = 0.95;
   for (let day = 0; day < length; day++) {
-    const sun = sunDay(isoOfDay(year, day)), up = earthClock(sun.up).minutes / 1440 * tall, down = earthClock(sun.down).minutes / 1440 * tall;
-    for (let k = 0; k < many; k++) {
-      for (let count = tall / 3.4; count > 0; count--) { const y = rnd() * tall, inside = y > up && y < down; dot((day + rnd()) * step, y, inside ? 0.55 : 0.4, inside ? light : dark, inside ? 0.2 + rnd() * 0.6 : 0.1 + rnd() * 0.2); }
-      dot((day + (k + 0.5) / many) * step, up, 0.75, edge, 1); dot((day + (k + 0.5) / many) * step, down, 0.75, edge, 1);
-    }
+    const { trained, notes } = dayHas(isoOfDay(year, day));
+    if (trained) { ink.fillStyle = css('--clay'); ink.fillRect(at(day) - wide1 / 2, tall + 6, wide1, 4); }
+    if (notes) { ink.fillStyle = css('--onRoom'); ink.beginPath(); ink.arc(at(day), tall + 14, 1.5, 0, 7); ink.fill(); }
   }
 };
 
@@ -127,7 +141,8 @@ const earthFrame = (now) => {
   if (!earth) return;
   earth.frame = requestAnimationFrame(earthFrame);
   const gone = Math.min(64, now - (earth.was || now)); earth.was = now;
-  if (earth.live && !earth.drag) { const at = Date.now(); if (Math.floor(at / 60000) !== Math.floor(earth.at / 60000)) { earth.at = at; earthWords(); } }
+  if (earth.live && !earth.drag) { const at = Date.now(); if (Math.floor(at / 60000) !== Math.floor(earth.at / 60000)) { earth.at = at; earth.said = false; } }
+  if (!earth.said) { earth.said = true; earthWords(); }
   if (earth.spin && !earth.drag) {
     earthMove(earth.at + earth.spin * gone);
     earth.spin *= Math.exp(-gone / 420);
@@ -153,7 +168,7 @@ const earthFrame = (now) => {
   if (moving) { earth.slow = gone > 24 ? (earth.slow || 0) + 1 : Math.max(0, (earth.slow || 0) - 0.25); if (earth.slow > 6 && earth.sharp > 1) { earth.sharp = Math.max(1, earth.sharp - 0.5); earth.slow = 0; earth.globe?.size(...earth.space, earth.centre, earth.radius, earth.sharp); } }
 };
 const EARTH_FROM = Date.UTC(2000, 0, 2), EARTH_TO = Date.UTC(2099, 11, 30);
-const earthMove = (at) => { earth.at = Math.max(EARTH_FROM, Math.min(EARTH_TO, at)); earth.live = false; earth.intro = null; earthWords(); };
+const earthMove = (at) => { earth.at = Math.max(EARTH_FROM, Math.min(EARTH_TO, at)); earth.live = false; earth.intro = null; earth.said = false; }; /* the words follow once a frame, however fast the finger is */
 // Where the finger is on the page itself: a phone held sideways has the page turned back upright (html.turned).
 const earthPoint = ({ clientX: x, clientY: y }) => ({ '-90': [innerHeight - y, x], 90: [y, innerWidth - x] }[document.documentElement.classList.contains('turned') ? document.documentElement.dataset.turn : ''] || [x, y]);
 // The clock angle of the point under the finger, so the globe follows it exactly.
@@ -166,7 +181,8 @@ const earthUnder = (event) => {
 };
 const earthToDay = (event) => {
   const { offsetLeft: left, offsetWidth: width } = earth.box.querySelector('.earthYear'), year = Number(earth.year), length = daysIn(year);
-  const day = Math.max(0, Math.min(length - 1, Math.floor((earthPoint(event)[0] - left) / width * length)));
+  const x = Math.max(0, Math.min(width, earthPoint(event)[0] - left)), day = Math.min(length - 1, Math.floor(x / width * length));
+  earth.fingerX = x; earth.said = false;
   const iso = isoOfDay(year, day);
   if (iso !== earthClock(earth.at).iso) earthMove(earthMoment(iso, earthClock(earth.at).minutes));
 };
@@ -192,12 +208,12 @@ const earthUp = (event) => {
     const recent = earth.trail.filter(([time]) => event.timeStamp - time < 90);
     if (recent.length > 1) earth.spin = Math.max(-60000, Math.min(60000, recent.reduce((sum, [, turned]) => sum + turned, 0) / Math.max(16, event.timeStamp - recent[0][0])));
   }
-  earth.drag = null;
+  earth.drag = null; earth.said = false;
 };
-const earthNow = () => { Object.assign(earth, { at: Date.now(), live: true, spin: 0, intro: null }); earthWords(); };
+const earthNow = () => { Object.assign(earth, { at: Date.now(), live: true, spin: 0, intro: null, said: false }); };
 const earthKey = (event) => {
   if (!earth) return;
-  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll('.earthClose, .earthYear, .earthNow.on')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
+  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll('.earthClose, .earthYear, .earthThings.on, .earthNow.on')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
   event.stopPropagation();
   if (event.key === 'Escape') { event.preventDefault(); earthClose(); return; }
   const { iso, minutes } = earthClock(earth.at), days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key], turn = { ArrowUp: 15, ArrowDown: -15 }[event.key];
@@ -212,10 +228,10 @@ const earthShow = (at, live, intro) => {
   box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Sunlight');
   box.innerHTML = `<canvas class="earthGlobe" aria-hidden="true"></canvas>
     <button class="earthClose" aria-label="Close">${ICONS.close}</button>
-    <header><h2 class="num" data-earth-say="date"></h2><p class="num" data-earth-say="time"></p></header>
     <div class="earthStage"></div>
-    <div class="earthSays"><p class="earthLong num" data-earth-say="long"></p><p class="num"><span data-earth-say="span"></span><span data-earth-say="than"></span></p></div>
+    <div class="earthSays num"><h2 data-earth-say="date"></h2><span data-earth-say="time"></span><p class="earthLong" data-earth-say="long"></p><span data-earth-say="than"></span><span data-earth-say="span"></span></div>
     <div class="earthYear" role="slider" tabindex="0" aria-label="Day of the year" aria-valuemin="1"><canvas></canvas><i class="earthLine"></i><i class="earthDot"></i><p aria-hidden="true">${[...'JFMAMJJASOND'].map((letter) => `<span>${letter}</span>`).join('')}</p></div>
+    <button class="earthThings" inert><span data-earth-say="things"></span>${ICONS.chevRight}</button>
     <button class="earthNow" inert>Back to now</button>`;
   document.body.appendChild(box);
   earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), back: document.activeElement };
@@ -225,8 +241,9 @@ const earthShow = (at, live, intro) => {
   earthWords(); earthSize(); earthGlobe();
   box.addEventListener('pointerdown', earthDown); box.addEventListener('pointermove', earthDrag);
   box.addEventListener('pointerup', earthUp); box.addEventListener('pointercancel', earthUp);
-  box.querySelector('.earthClose').addEventListener('click', earthClose);
+  box.querySelector('.earthClose').addEventListener('click', () => earthClose());
   box.querySelector('.earthNow').addEventListener('click', earthNow);
+  box.querySelector('.earthThings').addEventListener('click', () => earthClose(earth?.day));
   earth.watch = new ResizeObserver(() => { if (earth && (box.clientWidth !== earth.space[0] || box.clientHeight !== earth.space[1])) earthSize(); });
   earth.watch.observe(box); addEventListener('keydown', earthKey, true);
   box.focus({ preventScroll: true });
@@ -243,13 +260,13 @@ const earthGlobe = () => {
   earth.box.classList.toggle('drawn', Boolean(earth.globe));
 };
 const earthLoad = () => (earthDraws ? Promise.resolve() : import('/earth3d.js').then((made) => { earthDraws = made; earthGlobe(); }).catch(() => {}));
-// iso: a day to open on, at this time of the day; nothing: now.
-const earthOpen = (iso = null) => {
+// iso: a day to open on, at this time of the day; moment: exactly then (when a note was written); nothing: now.
+const earthOpen = (iso = null, moment = 0) => {
   if (!earthOn() || earth || veilBusy) return;
   earthLoad();
   document.activeElement?.blur?.();
   const today = earthClock(Date.now()), other = iso && iso !== today.iso;
-  throughDark('in', () => earthShow(other ? earthMoment(iso, today.minutes) : Date.now(), !other, true));
+  throughDark('in', () => earthShow(moment || (other ? earthMoment(iso, today.minutes) : Date.now()), !moment && !other, true));
 };
 const earthGone = () => {
   cancelAnimationFrame(earth.frame); clearTimeout(earth.soon);
@@ -262,11 +279,11 @@ const earthGone = () => {
   if (back?.isConnected && back.id !== 'draft') back.focus?.({ preventScroll: true });
 };
 // Closed while the smoke is still lifting: it closes as soon as that is done, the tap is never lost.
-const earthClose = () => {
+const earthClose = (day = null) => {
   if (!earth || earth.leaving) return;
-  if (veilBusy) { clearTimeout(earth.soon); earth.soon = setTimeout(earthClose, 40); return; }
+  if (veilBusy) { clearTimeout(earth.soon); earth.soon = setTimeout(() => earthClose(day), 40); return; }
   earth.leaving = true;
-  throughDark('out', earthGone);
+  throughDark('out', () => { earthGone(); if (day) dayGo(day); });
 };
 // An update reloads Exodia out of sight: the Earth comes back on the same moment.
 const earthKept = () => (earth ? { at: earth.at, live: earth.live } : null);
@@ -283,5 +300,5 @@ document.addEventListener('click', (event) => {
   const spot = event.target.closest?.('[data-earth]');
   if (!spot) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  earthOpen(spot.dataset.earth || null);
+  earthOpen(spot.dataset.earth || null, Number(spot.dataset.moment) || 0);
 }, true);

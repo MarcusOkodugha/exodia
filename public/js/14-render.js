@@ -314,6 +314,7 @@ const render = () => {
   for (const [sel, top] of keepScroll) { const box = top && document.querySelector(sel); if (box) box.scrollTop = top; }
   document.querySelectorAll('.calScroll').forEach((strip, index) => {
     if (calLeft[index]) strip.scrollLeft = calLeft[index];
+    calendarPlace(strip, calLeft[index] === undefined);
   });
   placeWhen();
   placeBody3d();

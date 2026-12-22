@@ -11,7 +11,7 @@ const HOME = 'D2KuDt9h/A7BYX4OkWHMDn9hmA9zYU4OaGEFDWFhGg9PYeUPRGGcDjhhUw0yYWgPJm
 const RAD = Math.PI / 180;
 const bytes = (text) => Uint8Array.from(atob(text), (one) => one.charCodeAt(0));
 const pairs = (text) => { const list = new Int16Array(bytes(text).buffer), out = []; for (let i = 0; i < list.length; i += 2) out.push([list[i] / 32767 * 90, list[i + 1] / 32767 * 180]); return out; };
-// Kinds of dots: 0 land, 1 coast, 2 sea, 3 home country, 4 the day's path of your place, 5 your place, 6 stars.
+// Kinds of dots: 0 land, 1 coast, 2 sea, 3 home country, 4 the day's path of your place, 5 your place, 6 stars, 7 the glow around the home country.
 const dots = (place) => {
   const list = [];
   let seed = 7;
@@ -26,7 +26,9 @@ const dots = (place) => {
     add(lat + (rnd() - 0.5) * loose, (i * turn) % 360 + (rnd() - 0.5) * loose / Math.max(0.2, Math.cos(lat * RAD)), on ? 0 : 2);
   }
   for (const [lat, lon] of pairs(COAST)) add(lat, lon, 1);
-  for (const [lat, lon] of pairs(HOME)) add(lat, lon, 3);
+  const home = pairs(HOME);
+  home.forEach(([lat, lon], i) => { if (i % 9 === 0) add(lat, lon, 7); });
+  for (const [lat, lon] of home) add(lat, lon, 3);
   for (let i = 0; i < 1080; i++) add(place.lat, i / 3, 4, 0.5);
   add(place.lat, place.lon, 5, 1);
   for (let i = 0; i < 170; i++) list.push(rnd() * 2 - 1, rnd() * 2 - 1, 0, 6, rnd());
@@ -39,28 +41,29 @@ uniform mat3 uM; uniform vec3 uSun, uDay, uDusk, uNight, uHome; uniform vec2 uSi
 varying vec4 vC;
 void main(){
   float kind = aK.x, r = aK.y;
-  if (kind > 5.5) { gl_Position = vec4(aP.xy, 0.0, 1.0); vec2 away = (aP.xy * 0.5 + 0.5) * uSize - vec2(uAt.x, uSize.y - uAt.y); vC = vec4(uDay, (0.08 + 0.3 * r * r) * step(uR * 1.04, length(away))); gl_PointSize = (0.8 + r) * uDpr; return; }
+  if (kind > 5.5 && kind < 6.5) { gl_Position = vec4(aP.xy, 0.0, 1.0); vec2 away = (aP.xy * 0.5 + 0.5) * uSize - vec2(uAt.x, uSize.y - uAt.y); vC = vec4(uDay, (0.08 + 0.3 * r * r) * step(uR * 1.04, length(away))); gl_PointSize = (0.8 + r) * uDpr; return; }
   vec3 v = uM * aP; float sun = dot(v, uSun);
   float day = smoothstep(-0.02, 0.2, sun), dusk = exp(-pow((sun - 0.02) / 0.075, 2.0));
   float face = smoothstep(0.0, 0.3, v.z), front = step(0.0, v.z);
   float shine = 0.86 + 0.14 * sin(uTime * (0.5 + r) + r * 40.0);
   vec3 c = mix(mix(uNight, uDay, day), uDusk, dusk * 0.85);
   float a, size;
-  if (kind < 0.5) { a = mix(0.26, 0.74, max(day, dusk * 0.8)) * (0.45 + 0.55 * r); size = 0.8 + 1.3 * r * r * r; }
-  else if (kind < 1.5) { a = mix(0.44, 0.92, max(day, dusk)); size = 1.05 + 0.5 * r; }
+  if (kind < 0.5) { a = mix(0.2, 0.46, max(day, dusk * 0.8)) * (0.45 + 0.55 * r); size = 0.8 + 1.3 * r * r * r; }
+  else if (kind < 1.5) { a = mix(0.24, 0.44, max(day, dusk)); size = 0.95 + 0.4 * r; }
   else if (kind < 2.5) { a = mix(0.08, 0.2, day) + dusk * 0.12; size = 0.9; }
-  else if (kind < 3.5) { c = mix(uHome * 1.12, mix(uHome * 1.25, uDay, 0.18 + 0.5 * step(0.8, r)), day); a = 0.6 + 0.4 * r; size = 0.9 + 0.7 * r * r; }
-  else if (kind < 4.5) { float up = smoothstep(-0.0175, -0.0115, sun); c = mix(uNight, mix(uDusk, uDay, smoothstep(0.0, 0.12, sun)), up); a = mix(0.42, 0.95, up); size = mix(1.0, 2.2, up); v *= 1.004; face = 1.0; }
-  else { c = uDay; a = 1.0; size = 26.0; face = 1.0; front = max(front, 0.45); }
+  else if (kind < 3.5) { c = mix(uHome * 1.3, uDay, 0.12 + 0.6 * step(0.86, r)); a = 0.6 + 0.2 * r; size = 1.4 + 0.7 * r * r; }
+  else if (kind < 4.5) { float up = smoothstep(-0.0175, -0.0115, sun); c = mix(uNight, mix(uDusk, uDay, smoothstep(0.0, 0.12, sun)), up); a = mix(0.12, 0.42, up); size = mix(0.9, 1.15, up); v *= 1.004; face = 1.0; }
+  else if (kind > 6.5) { c = uHome * 1.25; a = 0.11; size = 30.0; face = 1.0; }
+  else { c = uDay; a = 1.0; size = 20.0; face = 1.0; front = max(front, 0.45); }
   /* the far side shows through, very faint, as in the brain */
   a *= shine * mix(kind > 3.5 ? 0.3 : 0.05, max(face, 0.12), front);
-  vC = vec4(c, kind > 4.5 ? -a : a);
+  vC = vec4(c, kind > 6.5 ? -10.0 - a : kind > 4.5 ? -a : a);
   gl_Position = vec4((uAt.x + v.x * uR) / uSize.x * 2.0 - 1.0, 1.0 - (uAt.y - v.y * uR) / uSize.y * 2.0, 0.0, 1.0);
   gl_PointSize = size * uDpr * (kind > 4.5 ? 1.0 : clamp(uR / 175.0, 0.85, 1.35));
 }`;
 const DOT_F = `precision mediump float; varying vec4 vC;
 void main(){ float d = length(gl_PointCoord - 0.5) * 2.0, a;
-  if (vC.a < 0.0) a = -vC.a * (smoothstep(0.34, 0.26, d) + 0.42 * pow(max(0.0, 1.0 - d), 2.0)); else a = vC.a * smoothstep(1.0, 0.45, d);
+  if (vC.a < -5.0) a = (-vC.a - 10.0) * pow(max(0.0, 1.0 - d), 1.6); else if (vC.a < 0.0) a = -vC.a * (smoothstep(0.34, 0.26, d) + 0.42 * pow(max(0.0, 1.0 - d), 2.0)); else a = vC.a * smoothstep(1.0, 0.45, d);
   gl_FragColor = vec4(vC.rgb * a, a * 0.6); }`;
 // Behind the dots: the room, the sun's light coming in from its side, the ball and its thin air.
 const ROOM_V = 'attribute vec2 aQ; void main(){ gl_Position = vec4(aQ, 0.0, 1.0); }';

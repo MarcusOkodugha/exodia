@@ -26,6 +26,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **One calendar for everything (22 Dec), v746, betas `notes` and `earth`.** Notes and to-dos sit on the training squares (a dot), also to-dos ahead. A day opens with training, notes, to-dos and the sun, each folded or open as you left it. From a note: See the day, or the date over it. The sun of the six weeks before, and the Earth on the note's own minute.
+- [x] **Earth, second round (22 Dec), v746.** Sweden glows and the rest steps back, a hairline for the day's path, the year glides under the finger, all words under the globe so nothing meets the camera on top of a phone.
 - [x] **Sunlight on a spinning Earth (22 Dec), v744, beta `earth`.** The Earth as glowing dust like the brain, Sweden in clay, the sun where it really is. Turn it to move through the day, drag the year under it to move through the dates: hours of sun, up and down, against today. Hidden: Edit on a day, the date over your notes, or /sun ("/sun 1 june"). Always Stockholm for now.
 - [ ] **Earth: check on a real iPhone (22 Dec).** Smooth turning, heat, sideways. Tested here in Chrome and Safari's engine on Linux only.
 - [x] **The 3D body never lags (22 Dec), v745, everyone.** It turns from the first pixel (it waited for 6 and then jumped). Lines nobody could see are no longer drawn (the opened body takes 40% less work, same picture to the pixel). While it moves it is drawn at sharpness 2, at rest at the screen's full 3, without changing the canvas. Opening and closing no longer rebuild the page under it.

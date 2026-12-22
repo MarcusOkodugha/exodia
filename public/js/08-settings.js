@@ -201,24 +201,28 @@ const yearStrength = (year) => {
 const visitDates = () => Object.keys(state.visits || {}).filter((date) => !state.visits[date]?.removed);
 const CAL_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const renderCalendar = () => {
-  if (!state.sessions.length && !visitDates().length) return '';
+  const shared = sharedOn(), notes = shared ? dayNotes() : null; /* notes and to-dos on the same squares (24-calendar.js) */
+  if (!state.sessions.length && !visitDates().length && !notes?.size) return '';
   const { days, steps } = calendarDays();
   const today = todayIso();
   const monday = (iso) => addDays(iso, -((parseIso(iso).getDay() + 6) % 7));
-  const first = [...days.keys(), ...visitDates()].sort()[0];
+  const until = shared ? calendarEnd(today) : today;
+  const first = [...days.keys(), ...visitDates(), ...(notes ? notes.keys() : [])].sort()[0];
   const exodiaDays = new Set(exodiaHistory().days || []);
   const cell = (date, from = '', to = today) => {
     if (date > to || date < from) return '<i class="calDay future"></i>';
     const day = days.get(date);
     const visit = visitOf(date);
-    if (!day && visit) return `<button class="calDay shade${visitShade(visit)} visit${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)} · ${esc(visitLine(visit))}" aria-label="${dayLabel(date)}, ${esc(visitLine(visit))}, nothing logged"></button>`;
-    if (!day) return `<i class="calDay" title="${dayLabel(date)}"></i>`;
+    const noted = notes?.get(date)?.size || 0, extra = `${noted ? ' noted' : ''}${shared && date === today ? ' now' : ''}`;
+    if (!day && visit) return `<button class="calDay shade${visitShade(visit)} visit${extra}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)} · ${esc(visitLine(visit))}" aria-label="${dayLabel(date)}, ${esc(visitLine(visit))}, nothing logged"></button>`;
+    if (!day && (noted || (shared && view.visitOpen === date))) return `<button class="calDay${extra}${date > today ? ' ahead' : ''}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)}" aria-label="${dayLabel(date)}, ${notesCount(noted)}, open"></button>`;
+    if (!day) return `<i class="calDay${extra}${date > today ? ' ahead' : ''}" title="${dayLabel(date)}"></i>`;
     const shade = day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1;
     const hit = exodiaDays.has(date);
-    const text = `${dayLabel(date)} · ${tonnes(day.volume)}${day.pr ? ' · PR' : ''}${hit ? ' · Exodia' : ''}`;
-    return `<button class="calDay ${hit ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${text}" aria-label="${text}, open"></button>`;
+    const text = `${dayLabel(date)} · ${tonnes(day.volume)}${day.pr ? ' · PR' : ''}${hit ? ' · Exodia' : ''}${noted ? ` · ${notesCount(noted)}` : ''}`;
+    return `<button class="calDay ${hit ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}${extra}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${text}" aria-label="${text}, open"></button>`;
   };
-  const baseKey = '<p class="calKey"><span>Lighter</span><i class="calDay shade1"></i><i class="calDay shade2"></i><i class="calDay shade3"></i><i class="calDay shade4"></i><span>Heavier</span><i class="calDay pr calKeyPr"></i><span>PR</span><i class="calDay exodia calKeyPr"></i><span>Exodia</span></p>';
+  const baseKey = '<p class="calKey"><span>Lighter</span><i class="calDay shade1"></i><i class="calDay shade2"></i><i class="calDay shade3"></i><i class="calDay shade4"></i><span>Heavier</span><i class="calDay pr calKeyPr"></i><span>PR</span><i class="calDay exodia calKeyPr"></i><span>Exodia</span></p>'.replace('</p>', notes?.size ? '<i class="calDay noted calKeyPr"></i><span>Note</span></p>' : '</p>');
   const key = baseKey;
   const all = Boolean(view.calAll);
   const since = addDays(today, -364);
@@ -238,7 +242,7 @@ const renderCalendar = () => {
         // A month is named over the week its first day falls in (the first column always names the half's first month).
         const month = parseIso(index === 0 ? from : addDays(week, 6)).getMonth();
         const newMonth = index === 0 || (index > 1 && addDays(week, 6) <= to && parseIso(addDays(weeks[index - 1], 6)).getMonth() !== month);
-        return `<span class="calMonth">${newMonth ? CAL_MONTHS[month] : ''}</span>${[0, 1, 2, 3, 4, 5, 6].map((offset) => cell(addDays(week, offset), from, to < today ? to : today)).join('')}`;
+        return `<span class="calMonth">${newMonth ? CAL_MONTHS[month] : ''}</span>${[0, 1, 2, 3, 4, 5, 6].map((offset) => cell(addDays(week, offset), from, to < until ? to : until)).join('')}`;
       }).join('');
       return `<div class="calFit" style="--weeks:${fit}"><div class="calGrid" role="group" aria-label="${label}">${columns}</div></div>`;
     }
@@ -248,7 +252,7 @@ const renderCalendar = () => {
       const month = newMonth ? (date.getMonth() === 0 ? week.slice(0, 4) : CAL_MONTHS[date.getMonth()]) : '';
       // A narrow empty column where a new year starts, so you feel the year turn as you scroll back.
       const newYear = index > 0 && parseIso(weeks[index - 1]).getFullYear() !== date.getFullYear();
-      return `${newYear ? '<span class="calYearGap" aria-hidden="true"></span>' : ''}<span class="calMonth">${month}</span>${[0, 1, 2, 3, 4, 5, 6].map((offset) => cell(addDays(week, offset), from, to < today ? to : today)).join('')}`;
+      return `${newYear ? '<span class="calYearGap" aria-hidden="true"></span>' : ''}<span class="calMonth">${month}</span>${[0, 1, 2, 3, 4, 5, 6].map((offset) => cell(addDays(week, offset), from, to < until ? to : until)).join('')}`;
     }).join('');
     return `<div class="calWrap">
         <div class="calWeekdays" aria-hidden="true"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
@@ -259,10 +263,10 @@ const renderCalendar = () => {
   // The 12-month view still scrolls back to your first session; "Show every year" lays the years out one under another.
   // The day you tap opens right under the calendar (under its own year when every year shows), not on another page.
   const picked = view.visitOpen;
-  if (!all) body = `${strip(first < since ? first : since, today, 'Training days, newest on the right; scroll back for earlier years')}${picked ? visitCard() : ''}`;
+  if (!all) body = `${strip(first < since ? first : since, until, 'Training days, newest on the right; scroll back for earlier years')}${picked ? (shared ? dayCard(picked) : visitCard()) : ''}`;
   else {
     const years = [];
-    for (let year = Number(today.slice(0, 4)); year >= Number(first.slice(0, 4)); year -= 1) years.push(year);
+    for (let year = Number(until.slice(0, 4)); year >= Number(first.slice(0, 4)); year -= 1) years.push(year);
     body = `<div class="calYears${view.calEnter ? ' enter' : ''}">${years.map((year) => {
       const [from, to] = [`${year}-01-01`, `${year}-12-31` < today ? `${year}-12-31` : today];
       const sessions = gymDays.filter((date) => date >= from && date <= to).length;
@@ -273,10 +277,10 @@ const renderCalendar = () => {
       // Phone: the year in two rows, newest on top like everything else (July–December, then January–June); computer:
       // one row. Every dot on screen.
       const rows = desktopQuery.matches ? strip(from, `${year}-12-31`, `Training days in ${year}`, 53) : `${strip(`${year}-07-01`, `${year}-12-31`, `Training days in ${year}, July to December`, 27)}${strip(from, `${year}-06-30`, `Training days in ${year}, January to June`, 27)}`;
-      return `<div class="calYearBlock"><p class="calYearHead"><span>${year}</span><span class="calCount num">${sessions} ${sessions === 1 ? 'session' : 'sessions'} · ${tonnes(lifted)} lifted${versus}</span></p>${rows}</div>${picked && picked.startsWith(String(year)) ? visitCard() : ''}`;
+      return `<div class="calYearBlock"><p class="calYearHead"><span>${year}</span><span class="calCount num">${sessions} ${sessions === 1 ? 'session' : 'sessions'} · ${tonnes(lifted)} lifted${versus}</span></p>${rows}</div>${picked && picked.startsWith(String(year)) ? (shared ? dayCard(picked) : visitCard()) : ''}`;
     }).join('')}</div>`;
   }
-  return `<p class="section calHead">Every session <span class="calCount num">${count} · ${tonnes(liftedBetween(`${todayIso().slice(0, 4)}-01-01`, todayIso()))} in ${todayIso().slice(0, 4)}</span></p>
+  return `<p class="section calHead">${shared ? 'Every day' : 'Every session'} <span class="calCount num">${count} · ${tonnes(liftedBetween(`${todayIso().slice(0, 4)}-01-01`, todayIso()))} in ${todayIso().slice(0, 4)}</span></p>
     <section class="card calCard">
       ${(() => {
         const timed = Object.values(state.visits || {}).map((visit) => Number(visit?.minutes) || 0).filter((minutes) => minutes > 0);

@@ -263,7 +263,7 @@ document.addEventListener('click', (event) => {
     render();
     // Fully in view, above the box at the bottom (scrollIntoView doesn't know about the box).
     requestAnimationFrame(() => {
-      const card = document.querySelector('.visitCard, .calDayCard');
+      const card = document.querySelector('.dayAll, .visitCard, .calDayCard');
       if (!card) return;
       const box = card.getBoundingClientRect();
       const floor = (document.querySelector('.dock')?.getBoundingClientRect().top || window.innerHeight) - 16;
