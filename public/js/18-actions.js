@@ -450,7 +450,7 @@ document.addEventListener('click', (event) => {
     // The body, the same way Settings keeps it; the best lifts you typed land on today as singles.
     const o = view.onboard;
     const holder = document.createElement('div');
-    holder.innerHTML = `<input class="bodyKg" value="${esc(o.kg || '')}"><input class="bodyCm" value="${esc(o.cm || '')}"><input class="bodyAge" value="${esc(o.age || '')}">`;
+    holder.innerHTML = `<input class="bodyKg" value="${esc(onboardBody('kg'))}"><input class="bodyCm" value="${esc(onboardBody('cm'))}"><input class="bodyAge" value="${esc(onboardBody('age'))}">`;
     keepBody(holder);
     try { localStorage.setItem('exodia.bodyAsked', '1'); } catch { /* the banner may ask once more */ }
     const best = ONBOARD_BEST.map(([key, lift]) => [lift, Math.round(Number(String(o[key] || '').replace(',', '.')) * 2) / 2]).filter(([, kg]) => kg >= 20 && kg <= 500);
@@ -1386,6 +1386,7 @@ document.addEventListener('click', (event) => {
   else if (action === 'range') view.range = Number(target.dataset.days);
   else if (action === 'accessories' && session) {
     session.accessories = accessoriesOf(session) === Number(target.dataset.minutes) ? 0 : Number(target.dataset.minutes);
+    session.accPicked = true;
     addLog(`Accessories ${target.textContent.trim()}`, [session.accessories ? `Accessories ${session.accessories} min ${onDay(date)}` : `No accessories ${onDay(date)}`], { manual: true, tap: true, merge: `acc:${date}` });
   } else if (action === 'add-set' && session) {
     buzz(8);

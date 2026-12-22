@@ -69,7 +69,7 @@ const sessionFor = (date) => state.sessions.find((session) => session.date === d
 const ensureSession = (date) => {
   let session = sessionFor(date);
   if (!session) {
-    session = { date, exercises: [], accessories: 30, cardio: 0 };
+    session = { date, exercises: [], cardio: 0 };
     state.sessions.push(session);
   }
   return session;
@@ -612,6 +612,11 @@ const parseChunk = (chunk) => {
   if (setsOf) return copies(setsOf[1], setsOf[3], setsOf[2]);
   const setsFirst = numbers.match(/^(\d+)\s*x\s*(\d+)\s+(?:at\s*|@\s*)?(\d+(?:[.,]\d+)?)$/);
   if (setsFirst) return Number(setsFirst[1]) <= 12 && Number(setsFirst[3].replace(',', '.')) > 20 ? copies(setsFirst[1], setsFirst[3], setsFirst[2]) : null;
+  // A bodyweight lift with no weight said: "pull ups 3x8" is 3 sets of 8, never one set with 3 kg added. With kg, a plus
+  // or "weighted" ("pull ups 5kg x 5", "+5x5") the first number is the weight. Any other lift is kg x reps, always:
+  // "squat 5x5" is 5 kg for 5 (Marcus, 22 Dec).
+  const bare = /kg|kilo|\+|weighted/i.test(chunk) ? null : numbers.match(/^(\d{1,2})\s*x\s*(\d{1,2})$/);
+  if (bare && shownBodyweight(name) && Number(bare[1]) <= 10 && Number(bare[1]) <= Number(bare[2])) return copies(bare[1], '0', bare[2]);
   // Weight, then sets x reps: "knäböj 140 3x5", "lat pulldown 70 3x10".
   const kgSets = numbers.match(/^(\d+(?:[.,]\d+)?)\s+(\d{1,2})\s*x\s*(\d{1,2})$/);
   if (kgSets && Number(kgSets[2]) <= 12 && Number(kgSets[1].replace(',', '.')) > Number(kgSets[3])) return copies(kgSets[2], kgSets[1], kgSets[3]);

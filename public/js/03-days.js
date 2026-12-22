@@ -155,7 +155,7 @@ const TIPS = [
   'Mark warm-ups and they stay out of your bests.',
   'Typing help, feedback or / shows the commands.',
   'Type /note and a few words, or tap the pencil on a day, to add a note.',
-  'Est. 1RM uses Brzycki up to 10 reps, Epley above.',
+  'e1RM uses Brzycki up to 10 reps, Epley above.',
   'The bar under a lift compares your last 10 weeks with your best.',
   'Add your bodyweight in Trends to see your strength level.',
   'Tap a point on a chart to see that day’s top set.',
@@ -264,7 +264,10 @@ setInterval(() => {
 }, 55);
 const inFlight = () => [...view.pending, ...laterJobs().filter((job) => !ownHeld(job)).map((job) => ({ date: job.date, known: job.known, text: job.heard || job.said, later: true }))];
 
-const accessoriesOf = (session) => session.accessories ?? (session.exercises.length ? 30 : 0);
+// A day with gym lifts starts with 30 minutes of accessories (Marcus, 22 Dec). Only cycling, a walk, or bodyweight work
+// that needs no gym starts with none, also on old days saved with the 30 nobody picked. accPicked: chosen by hand.
+const gymDay = (session) => session.exercises.some((exercise) => !shownBodyweight(exercise.name) || exercise.sets.some((set) => Number(set.kg) > 0));
+const accessoriesOf = (session) => (gymDay(session) ? session.accessories ?? 30 : session.accPicked || session.accessories !== 30 ? session.accessories ?? 0 : 0);
 
 // A redraw builds the day again, which started its land bounce and glow over: each one carries how far along it is,
 // so it plays once, however many redraws happen (Marcus, 28 Nov: the bounce played twice).

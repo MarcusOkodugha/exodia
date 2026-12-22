@@ -26,6 +26,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **What confuses people (22 Dec), v738.** Bodyweight 3x8 is sets, any other lift stays kg x reps (squat 5x5 = 5 kg x 5, Marcus). Accessories start at 30 min only with gym lifts. Questions about the app answered in the box. One Quick add on day one. Welcome: Done keeps 80 kg, 180 cm, 30 years. Slow internet no longer loads the app twice.
+- [x] **e1RM everywhere the number is an estimate (22 Dec), v738.** 1RM stays for a real single.
+- [ ] **Try idiomorph (22 Dec):** change the page in place instead of rebuilding it. Trial: 97 to 100% of the page kept, not slower. Needs a full test round.
 - [x] **The brain in the 3D body (21-22 Dec), v737, beta `brain`: only Marcus until launched.** Card on Home, tap the head to go in, notes typed or said in there are filed in their part and kept on that device only. Lock, delete with Undo, Dev menu on top of Home (light or dark, speed).
 - [ ] **Brain: check on the phone (22 Dec).** Smooth on a real iPhone? Dev on top of Home, Speed, says how the last way in ran. Tested here in Chrome only, first way in had 2 of 134 frames over 25 ms at a processor slowed 4 times, after that none.
 - [ ] **Brain: notes on every device.** Needs a decision on syncing them.

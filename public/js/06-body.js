@@ -364,7 +364,7 @@ const muscleWhy = (key) => {
   const lower = nameOf(main).toLowerCase();
   const atBody = (target) => { const kg = Number(body.kg) || 0; for (let reps = 1; reps <= 60; reps += 1) if (estimate(kg, reps) >= target) return reps; return 0; };
   const needs = !mark ? '' : main.lift.key === 'sit-ups' && main.result.weighted
-    ? `${lower} ${Math.ceil(mark)} kg est. 1RM${main.result.best?.set?.bodyweight && atBody(mark) ? `, about ${atBody(mark)} in one set at your bodyweight` : ''}`
+    ? `${lower} ${Math.ceil(mark)} kg e1RM${main.result.best?.set?.bodyweight && atBody(mark) ? `, about ${atBody(mark)} in one set at your bodyweight` : ''}`
     : main.lift.reps
     ? (main.result.weighted ? `${lower} with +${Math.ceil(mark)} kg` : `${Math.ceil(mark)} ${lower.endsWith('s') ? lower : `${lower}s`} in one set`)
     : `${lower} ${Math.round(mark / age)} kg 1RM, about ${Math.ceil(weightFor(mark / age, 5) / 2.5) * 2.5} × 5`;
@@ -723,7 +723,7 @@ const growNowHtml = (now, clock = false) => {
       ${`<p class="sumRow"><span>Symmetry</span><b class="num">${now.sym === null ? '–' : `${now.sym} of 100`}</b></p>
       <p class="sumNote">How even ${whose} logged muscles are. 100 means every one at the same level; each muscle's distance from the average takes points off, as a share of that average. Muscles not logged yet (–) are left out, so they never lower it; it needs three.${now.low.length ? ` Furthest below: ${now.low.join(', ')}.` : ''}</p>`}
       <p class="sumRow"><span>Squat · Bench · Deadlift</span><b class="num">${squat || '–'} · ${bench || '–'} · ${dead || '–'}${now.total ? ` = ${now.total} kg` : ''}</b></p>
-      <p class="sumNote">The best estimated one-rep max of each${clock ? ', up to this day' : ''}.</p>
+      <p class="sumNote">The best e1RM of each${clock ? ', up to this day' : ''}.</p>
       <p class="sumRow"><span>Over bodyweight</span><b class="num">${now.kg && now.times ? `${now.times}× · DOTS ${now.dots}` : '–'}</b></p>
       <p class="sumNote">The total over bodyweight, and DOTS: the score powerlifting meets use to compare totals across bodyweights.</p>
     </div></div>`;
@@ -1048,7 +1048,7 @@ const renderTrends = () => {
       ${open ? `
         <div class="tiles">
           <div class="tile"><p class="tileValue num">${lifted ? lifted.kg : '–'}<small>${lifted ? ` × ${lifted.reps}` : ''}</small></p><p class="tileLabel">Best lifted</p><p class="tileSub">All time</p></div>
-          <div class="tile"><p class="tileValue num">${Math.round(best)}<small> kg</small></p><p class="tileLabel">Est. 1RM ${infoButton()}</p><p class="tileSub">All time</p></div>
+          <div class="tile"><p class="tileValue num">${Math.round(best)}<small> kg</small></p><p class="tileLabel">e1RM ${infoButton()}</p><p class="tileSub">All time</p></div>
           <button class="tile" data-action="jump-session" data-date="${last.date}" aria-label="Latest top set ${lastTop.kg} × ${lastTop.reps}, open ${dayLabel(last.date)}"><p class="tileValue num">${lastTop.kg}<small> × ${lastTop.reps}</small></p><p class="tileLabel">Latest top set</p><p class="tileSub">${dayLabel(last.date)}</p></button>
         </div>
         ${nowLine(name)}

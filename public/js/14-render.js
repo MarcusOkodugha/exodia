@@ -104,7 +104,7 @@ const pillNow = () => {
   if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
-    else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: 'Add your height and weight', action: 'body-go', dir: 'left' };
+    else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: state.body?.kg ? 'Add your height' : 'Add your height and weight', action: 'body-go', dir: 'left' };
   }
   // A muscle went up a level and you haven't seen it grow (Marcus, 30 Nov: a friend never went to Trends and missed it):
   // the pill says which and takes you to Trends, where it plays once.
