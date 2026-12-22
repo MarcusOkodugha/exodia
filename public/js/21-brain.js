@@ -109,7 +109,7 @@ const brainShow = () => {
   body3d.brainSet({ on: true, sel: brain.sel, lit, bead: note ? body3d.brainBead?.(note.id) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
-const brainGo = (brain) => { view.brain = brain; brainShow(); syncBrainList(); };
+const brainGo = (brain) => { if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); view.brain = brain; brainShow(); syncBrainList(); };
 // A second tap that lands on what the first one just opened is not meant for it.
 let brainOpenedAt = 0;
 /* by when the finger landed, not when a busy phone got round to it */
@@ -172,9 +172,10 @@ const brainEnter = (into = { sel: null, note: null }) => {
   if (!view.body3dOpen) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
   if (view.musclePick) pickMuscle(null);
   view.brain = into; brainListWas = null; notesWere = notesNow();
-  brainShow(); drawOver(); syncBrainList(); syncDock();
+  brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn();
 };
 const brainLeave = () => {
+  namesOut();
   if (view.musclePick) pickMuscle(null);
   view.brain = null; brainLive = null;
   beadsNow(); brainShow();
@@ -205,6 +206,7 @@ const brainTap = (hit) => {
   if (hit === 'open' || (typeof hit === 'number' && !view.brain)) { brainOpen(); return; }
   if (!view.brain) return;
   if (hit === 'close') { brainClose(); return; }
+  const named = nameUnder(window.event); if (named) hit = { note: named };
   if (hit?.note) { const note = view.brainNotes.find((one) => one.id === hit.note); if (note) brainGo({ sel: partOf(note.place), note: note.id }); return; }
   if (typeof hit === 'number') { brainGo({ sel: hit, note: null }); return; } /* a part always shows its notes; a second tap never puts them away */
   if (hit === 'in') { brainBack(); return; }

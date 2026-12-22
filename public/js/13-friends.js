@@ -799,17 +799,24 @@ const handsPoseSelfTest = () => {
   const failed = cases.filter(([, points, pose]) => read(points) !== pose).map(([name, points]) => `${name} read as ${read(points)}`);
   return { total: cases.length, passed: cases.length - failed.length, failed };
 };
+// What a raised finger goes through: the muscles, with the brain first where it is on; inside the brain its parts and
+// notes (brainSteps in 27-rooms.js).
+const brainFirst = () => brainOn() && (Boolean(view.brain) || ['trends', 'home'].includes(view.route)); /* your own anatomy, not Train together or a friend's */
+const inBrainNow = () => Boolean(view.brain && !view.brain.body);
+const handsList = () => (inBrainNow() ? (stepList ||= brainSteps()) : brainFirst() ? [['brain'], ...MUSCLES] : MUSCLES);
+const handsAt = () => (inBrainNow() ? brainStepAt() : view.musclePick ? Math.max(0, handsList().findIndex(([key]) => key === view.musclePick)) : 0);
 // The muscle passing while you scroll by hand: lit on the figure and in the list, nothing else redrawn (cheap enough for
 // every camera frame); its info opens only once it settles.
 const handsScrollShow = (index) => {
-  if (view.brain && !view.brain.body) brainGo({ sel: null, note: null, body: true, stay: true }); /* the muscles are on the whole body */
-  const key = MUSCLES[(index + MUSCLES.length) % MUSCLES.length][0];
+  const list = handsList(), one = list[((index % list.length) + list.length) % list.length];
+  if (inBrainNow()) { brainStep(one); return; }
+  const [key] = one;
   view.musclePick = key;
   body3d?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.add('picking');
   for (const item of document.querySelectorAll('[data-action="pick-muscle"]')) item.classList.toggle('picked', item.dataset.muscle === key);
 };
-const HAND_STEP_MS = 850;
+const HAND_STEP_MS = 850, HAND_FIRST_MS = 1500; /* the brain, first in line, waits a little longer: time to stop there */
 /* Strength and Recovery, the other side: on Trends (data-mode) and Train together (data-show) alike */
 /* Train together has its own row (Recovery / Workout / Strength / Aura, 3 Dec: "switching to Strength does not work"):
    there it goes Strength from anything else, and back to Recovery from Strength. */
@@ -831,16 +838,18 @@ const handsGestures = (poses, lists, time) => {
   const held = time - g.since, scroll = hands.scroll;
   if (pose === 'point') {
     const tip = lists[poses.indexOf('point')][8];
-    if (!scroll && held > 300) { const at = Math.max(0, MUSCLES.findIndex(([key]) => key === view.musclePick)); hands.scroll = { index: view.musclePick ? at : 0, at: time, auto: true, y: tip.y }; handsScrollShow(hands.scroll.index); }
+    if (!scroll && held > 300) { hands.scroll = { index: handsAt(), at: time, auto: true, y: tip.y, first: !inBrainNow() && brainFirst() }; handsScrollShow(hands.scroll.index); }
     else if (scroll) { const dy = tip.y - scroll.y; if (Math.abs(dy) > 0.07) { scroll.index += dy > 0 ? 1 : -1; scroll.y = tip.y; scroll.at = time; scroll.auto = false; handsScrollShow(scroll.index); } }
   }
   /* on by itself until you catch it; stepping with the finger takes over and it waits for you */
-  if (hands.scroll?.auto && time - hands.scroll.at > HAND_STEP_MS) { hands.scroll.index++; hands.scroll.at = time; handsScrollShow(hands.scroll.index); }
+  if (hands.scroll?.auto && time - hands.scroll.at > (hands.scroll.first && handsList()[hands.scroll.index % handsList().length]?.[0] === 'brain' ? HAND_FIRST_MS : HAND_STEP_MS)) { hands.scroll.index++; hands.scroll.at = time; handsScrollShow(hands.scroll.index); }
   if (hands.scroll && pose === 'open2' && held > 80) { /* caught: picked, no zoom (Marcus, 2 Dec: no auto zooming in) */
     const caught = hands.scroll; hands.scroll = null;
     if (caught.auto && time - caught.at < 220) caught.index--; /* it moved on just as you opened your hands: the one you saw */
-    const key = MUSCLES[((caught.index % MUSCLES.length) + MUSCLES.length) % MUSCLES.length][0];
-    view.musclePick = null; pickMuscle(key);
+    const list = handsList(), one = list[((caught.index % list.length) + list.length) % list.length];
+    if (inBrainNow()) brainStop(one);
+    else if (one[0] === 'brain') { if (view.brain) brainBack(); else { view.musclePick = null; brainOpen(); } }
+    else { view.musclePick = null; pickMuscle(one[0]); }
   }
   if (pose === 'peace' && held > 450 && !g.fired) { g.fired = true; hands.scroll = null; handsFlip(); }
 };
@@ -880,8 +889,8 @@ const HAND_EMOJI = (spot, emoji = '\u{1F90F}') => `<span class="handEmoji ${spot
 const HAND_HOW = (swap = true, flip = true) => [
   [HAND_EMOJI('mid'), HAND_ARROW('M6 38h52M6 38l3.5-3M6 38l3.5 3M58 38l-3.5-3M58 38l-3.5 3'), 'Turn', 'Pinch and move sideways. Let go to spin, pinch to stop.'],
   [`${HAND_EMOJI('pairL')}${HAND_EMOJI('pairR')}`, HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
-  [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', 'Reset', 'Pinch twice, quickly.'],
-  [`${HAND_EMOJI('left', '\u261D\uFE0F')}`, HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', 'Hold one finger up: the muscles go by one by one. Open both hands to stop on one.'],
+  [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', ...(inBrainNow() ? ['Muscles', 'Pinch twice, quickly: out of the brain, to the whole body.'] : ['Reset', 'Pinch twice, quickly.'])],
+  [`${HAND_EMOJI('left', '\u261D\uFE0F')}`, HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', inBrainNow() ? 'Hold one finger up: the parts go by, and in a part its notes. Open both hands to stop on one.' : `Hold one finger up: ${brainFirst() ? 'the brain, then ' : ''}the muscles go by one by one. Open both hands to stop on one${brainFirst() ? '. On the brain you go in.' : '.'}`],
   ...(flip ? [[HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.']] : []),
   ...(swap ? [[HAND_EMOJI('left', '\u270B'), HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3'), 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
   [HAND_EMOJI('mid', '\u{1F64F}'), '', 'Vanish', 'Hold your palms together.'],
@@ -967,7 +976,7 @@ const handsRelease = (time) => {
     else hands.tapAt = time;
   }
 };
-const handsReset = () => { hands.scroll = null; pickMuscle(null); body3d?.reset(); if (tilt?.base && tilt.raw) Object.assign(tilt.base, { g: tilt.raw.g, b: tilt.raw.b }); };
+const handsReset = () => { hands.scroll = null; if (inBrainNow()) { brainBody(); body3d?.reset(); return; } /* in the brain: the muscles again */ pickMuscle(null); body3d?.reset(); if (tilt?.base && tilt.raw) Object.assign(tilt.base, { g: tilt.raw.g, b: tilt.raw.b }); };
 const handsApply = (result) => {
   const lists = result?.landmarks || [], sides = (result?.handedness || result?.handednesses || []).map((h) => h?.[0]?.categoryName || '');
   const time = performance.now(); hands.filters ||= {};

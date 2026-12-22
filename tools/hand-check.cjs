@@ -75,7 +75,7 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     const watch = setInterval(() => { if (view.musclePick && seen.at(-1) !== view.musclePick) seen.push(view.musclePick); }, 10);
     /* point one finger and hold: the muscles go by in order; both hands open: it stops on one, no zoom */
     const point = () => handsFake(['out', 'down', 'down', 'down']);
-    const z0 = body3d.zoomNow(); await feed(point, 2400); await feed(() => [open(-0.15), open(0.15)], 300); send([]); await sleep(1200);
+    const z0 = body3d.zoomNow(); await feed(point, 3900) /* the brain first, where you have it (22 Dec) */; await feed(() => [open(-0.15), open(0.15)], 300); send([]); await sleep(1200);
     const settled = view.musclePick, zoomed = body3d.zoomNow() - z0;
     await feed(() => open(-0.2), 200); await feed(() => pinch(-0.2), 200); await feed((u) => pinch(-0.2 + u * 0.25), 180);
     const grab = hands.grab; send([open(0.05)]); await sleep(40); await feed(() => pinch(0.05), 100); const kept = hands.grab === grab; /* the camera loses the pinch for a frame */
@@ -88,7 +88,7 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     return { pulled, kept, order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, peaced] };
   });
   console.log(`Moves: pointed ${flow.seen.join(' > ')}, caught ${flow.settled} (zoom change ${flow.zoomed.toFixed(2)}), throw spun ${flow.spun.toFixed(2)} rad after letting go, double pinch ${flow.reset[0]} zoom ${flow.reset[1].toFixed(2)}, peace ${flow.modes.join(' > ')}`);
-  if (flow.seen.slice(0, 3).join() !== 'traps,shoulders,rearDelts') fails.push('pointing did not scroll traps, shoulders, rear delts');
+  if (flow.seen.filter((key) => key !== 'brain').slice(0, 3).join() !== 'traps,shoulders,rearDelts' || flow.seen.indexOf('brain') > 0) fails.push('pointing did not scroll traps, shoulders, rear delts');
   if (!flow.settled || flow.settled !== flow.seen.at(-1) && flow.settled !== flow.seen.at(-2)) fails.push('two open hands did not stop on the muscle showing');
   if (Math.abs(flow.zoomed) > 0.01) fails.push('picking a muscle zoomed in (Marcus: no auto zoom)');
   if (!flow.kept) fails.push('a pinch lost for one camera frame let go and caught again (turn, stop, turn)');

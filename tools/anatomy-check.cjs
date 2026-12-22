@@ -122,12 +122,15 @@ const alike = (where, want, have, but = {}) => {
     const one = { small: (await kit.tools('.body3dSlot .b3dTools')).map((tool) => [tool.tool, tool.label]) };
     await kit.press('body3d-expand'); await kit.wait(1100);
     one.tools = await kit.tools('.openTools'); one.cross = await cross(kit);
-    if (size[0] === 393) { Object.assign(one, await works(kit), await finger(kit), await muscle(kit)); }
+    if (size[0] === 393) { Object.assign(one, await works(kit), await finger(kit), await muscle(kit)); if (signed) { say(/up: the brain, then the muscles/.test(one.instructions), 'Trends: the instructions start at the brain'); one.instructions = asked(one.instructions); } }
     await kit.page.click('.body3dClose'); await kit.wait(900); one.closed = !(await kit.state()).open;
     got[key] = one; if (signed) { alike(`Trends ${key}`, signed[key], one); say(await kit.bar() === (kit.phone ? LIGHT : '0 strips'), `Trends ${key}: the bar on top is light`, await kit.bar()); }
     if (signed && size[0] !== 393) { await kit.page.evaluate(() => { location.hash = '#/'; }); await kit.wait(900); await brain(size, 'brain', kit); await brain(size, 'body', kit); }
     await kit.page.context().close();
   };
+  /* Changed because Marcus asked (22 Dec): a raised finger starts at the brain, and in the brain two quick pinches lead out to the
+     muscles. Everything else in the instructions is held to the signed-off words. */
+  const asked = (text) => (text || '').replace('up: the brain, then the muscles go by', 'up: the muscles go by').replace(' On the brain you go in.', '');
   const LIGHT = 'rgb(250, 249, 245)', DARK = 'rgb(7, 7, 7)';
   /* The brain, opened from Home as on the phone, and the whole body in the dark. */
   const brain = async (size, part, shared) => {
@@ -144,9 +147,10 @@ const alike = (where, want, have, but = {}) => {
     say(JSON.stringify(await cross(kit)) === JSON.stringify(was.cross), `${name} ${key}: the cross stands where it stood`);
     if (kit.phone) say(await kit.bar() === DARK, `${name} ${key}: the bar on top is dark`, await kit.bar());
     if (size[0] === 393) {
-      const { instructions, ...rest } = was, does = await works(kit), keys = Object.keys(rest).filter((one) => one in does);
+      const { instructions, ...held } = was, { resets, ...inside } = held, rest = part === 'brain' ? inside : held, does = await works(kit), keys = Object.keys(rest).filter((one) => one in does);
       alike(`${name} ${key}`, Object.fromEntries(keys.map((one) => [one, rest[one]])), does);
-      say(/Turn/.test(does.instructions) && /Zoom/.test(does.instructions) && /Reset/.test(does.instructions), `${name} ${key}: the instructions show`, does.instructions.slice(0, 60));
+      say(/Turn/.test(does.instructions) && /Zoom/.test(does.instructions) && (part === 'brain' ? /Muscles/ : /Reset/).test(does.instructions), `${name} ${key}: the instructions show`, does.instructions.slice(0, 60));
+      if (part === 'brain') { say(await kit.page.evaluate(() => Boolean(view.brain?.body)), `${name} ${key}: two quick pinches lead out to the muscles`); await kit.page.evaluate(() => brainBack()); await kit.wait(1500); }
       const drag = await finger(kit); alike(`${name} ${key}`, { fingerTurned: was.fingerTurned, fingerStays: was.fingerStays, flickThrows: was.flickThrows }, drag);
       if (part === 'body') alike(`${name} ${key}`, { muscle: was.muscle, name: was.name, nameAt: was.nameAt, info: was.info }, await muscle(kit));
       await kit.press('hands-toggle'); await kit.wait(500);

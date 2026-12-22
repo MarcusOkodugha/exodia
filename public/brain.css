@@ -212,3 +212,12 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .body3dName .body3dInto { position: relative; margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; color: var(--clayText); pointer-events: auto; cursor: pointer; }
 .body3dName .body3dInto::after { content: ""; position: absolute; inset: -14px -16px; }
 .brainInto { color: var(--clayText); padding: 0; min-height: 28px; font-size: 14px; }
+
+/* ===== At home in the brain (js/27-rooms.js): the part a note landed in, over the count on the card; short names by the dots of
+   the notes you use most. ===== */
+.oneHead { position: relative; }
+.landName { position: absolute; top: 50%; transform: translateY(-50%); font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; color: color-mix(in srgb, var(--place) 78%, var(--text)); pointer-events: none; }
+.brainNames { position: fixed; inset: 0; z-index: 85; overflow: hidden; pointer-events: none; animation: namesIn 0.5s ease 0.35s both; }
+.brainNames span { position: absolute; left: 0; top: 0; opacity: 0; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: var(--onRoom); text-shadow: 0 0 2px var(--room), 0 0 3px var(--room), 0 0 5px var(--room), 0 0 8px var(--room), 0 0 12px var(--room), 0 0 16px var(--room); transition: opacity 0.2s ease, color 0.2s ease; will-change: transform; }
+html.brainOn .brainNames .far { color: color-mix(in srgb, var(--onRoom) 72%, var(--room)); }
+@keyframes namesIn { from { opacity: 0; } to { opacity: 1; } }

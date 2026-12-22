@@ -558,6 +558,7 @@ const sendNotes = () => {
   view.focusDraft = false;
   document.querySelector('.sheetBody')?.scrollTo(0, 0);
   noteMap?.changed(note.id);
+  noteLanded(note); /* its part of the head glows (27-rooms.js) */
   aiTidy(note);
   return true;
 };
