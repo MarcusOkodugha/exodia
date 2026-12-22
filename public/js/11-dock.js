@@ -23,7 +23,7 @@ const pickButton = (name, date) => {
 };
 const nameQuery = () => {
   const text = view.draft.trim();
-  return text && !/\d/.test(text) && text.split(/\s+/).length <= 3 && !view.fixing && !view.editContext ? text : '';
+  return text && !/\d/.test(text) && text.split(/\s+/).length <= 3 && !view.fixing && !view.editContext && (!notesOn() || !destination() && (view.noteForce === 'training' || liftGuessAny() || typedLift(text))) ? text : '';
 };
 
 const pendingChat = () => view.pending.map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div><div class="bubbleOut" role="status"><p>${writingLine(pending.progress || '')}</p>${pendingHint(pending, 'p')}</div></div>`).join('');
@@ -47,11 +47,13 @@ const feedbackChat = () => `${(state.feedback || []).map((item) => `<div class="
 
 // Quick add gets the whole panel when it shows; the log stays on the Log page.
 // The open box shows your log with Quick add under it, also while you type (only a lift name switches to picks).
-const quickShown = () => !view.renaming && !nameQuery() && (view.showQuick || !view.quickHidden);
+const quickShown = () => !view.renaming && !nameQuery() && !notesHere() && (view.showQuick || !view.quickHidden);
 
 const sheetBody = () => (view.route === 'feedback' ? `<div class="chat">${feedbackChat()}</div>`
   : view.renaming
   ? `<div class="picks">${renamePicks()}</div>`
+  : notesHere()
+  ? notePanel()
   : nameQuery()
   ? `<div class="picks">${renderPicks()}</div>`
   : quickShown()
@@ -91,10 +93,10 @@ const sizeButton = () => `<button class="sizeBtn${sheetFull() ? ' full' : ''}" d
 // same arrow brings it back (Marcus, 28 Nov: the Full log pill wasted the top).
 const sheetAtTop = () => typeof view.sheetH === 'number' && view.sheetH >= window.innerHeight - 4;
 const topButton = () => `<button class="sheetTop${sheetAtTop() ? ' up' : ''}" data-action="sheet-top" aria-label="${sheetAtTop() ? 'Make smaller' : 'Open all the way'}">${ICONS.chev}</button>`;
-const renderSheet = () => `<div class="sheet${quickShown() ? ' quickMode' : ''}${nameQuery() || view.renaming ? ' nameMode' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
+const renderSheet = () => `<div class="sheet${notesHere() ? ' noteMode' : ''}${quickShown() ? ' quickMode' : ''}${nameQuery() || view.renaming ? ' nameMode' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
   <button class="grabber" data-action="sheet-toggle" aria-label="${sheetPeek() ? 'Show more' : 'Show less'}"></button>
   ${topButton()}
-  <div class="sheetBody scroll" data-mode="${nameQuery() ? `q:${esc(nameQuery())}` : quickShown() ? 'quick' : 'chat'}">${sheetBody()}</div>
+  <div class="sheetBody scroll" data-mode="${nameQuery() ? `q:${esc(nameQuery())}` : notesHere() ? `n:${esc(view.draft)}` : quickShown() ? 'quick' : 'chat'}">${sheetBody()}</div>
 </div>`;
 
 const openChat = () => {
@@ -139,7 +141,7 @@ const quickEnd = (body) => {
 const restingScroll = (body) => {
   // Renaming, and searching for a lift by name, open at the top of the list: the best match first, in view (Marcus,
   // 30 Nov: on Android the results opened scrolled to the bottom and the top result had to be scrolled up to).
-  if (view.renaming || nameQuery()) return 0;
+  if (view.renaming || nameQuery() || notesHere()) return 0;
   const hint = body.querySelector('.logHint');
   // Quick add with no log yet opens at its top, so Import and the first lifts show.
   if (!hint) return body.querySelector('.quickAdd') ? 0 : body.scrollHeight;
@@ -207,7 +209,7 @@ const contextChip = () => {
   return chips ? `<div class="promptChips">${chips}</div>` : '';
 };
 const otherChip = () => {
-  const [kind, label, action, aria] = view.renaming ? ['Renaming', `${view.renaming.name} · ${dayLabel(view.renaming.date)}`, 'clear-rename', 'Stop renaming']
+  const [kind, label, action, aria] = noteChip() ? noteChip() : view.renaming ? ['Renaming', `${view.renaming.name} · ${dayLabel(view.renaming.date)}`, 'clear-rename', 'Stop renaming']
     : view.replyTo ? ['Replying to', view.replyTo.title, 'clear-reply', 'Stop replying']
     : view.fixing ? ['Fixing', 'an earlier message', 'clear-edit', 'Stop fixing']
     : view.editContext ? ['Editing', `${view.editContext.label || view.editContext.names.join(', ') || 'Workout'} · ${dayLabel(view.editContext.date)}`, 'clear-edit', 'Stop editing']
@@ -224,7 +226,8 @@ const showSheet = () => view.composer && !quickOnPage() && ((view.route !== 'adm
 // Slash commands in the box turn red: /admin (Marcus only) sends the rest to Claude to build; /feedback (anyone)
 // sends the rest as feedback to Marcus. Typing "/" or the start of one offers it.
 const SLASHES = [['/admin', 'Send this to Exodia', true], ['/note', 'Add a note to a session', false], ['/search', 'Search your training and notes', false], ['/feedback', 'Send this as feedback', false], ['/help', 'How Exodia works', false]];
-const slashCommand = () => SLASHES.find(([cmd, , admin]) => (!admin || view.isAdmin) && new RegExp(`^\\${cmd}(\\s|$)`, 'i').test(view.draft))?.[0] || '';
+const slashes = () => (notesOn() ? SLASHES.flatMap((one) => (one[0] === '/note' ? [['/note', 'Save as a note (or N and space)', false], ['/lock', 'Save a locked note', false]] : [one])) : SLASHES);
+const slashCommand = () => slashes().find(([cmd, , admin]) => (!admin || view.isAdmin) && new RegExp(`^\\${cmd}(\\s|$)`, 'i').test(view.draft))?.[0] || '';
 const slashOn = () => Boolean(slashCommand());
 // One or two letters for the most logged lifts (Marcus, 29 Nov). "B120" sends as Bench Press 120; "L " at the start of
 // a line completes in place to "Lat Pulldown " in clay, and one Backspace right after takes it back to "L".
@@ -251,7 +254,8 @@ const autoMarks = () => (view.autoDraft === view.draft ? view.autoNames || [] : 
 // typed, and as a chip over the box. A tap on it, or Tab, puts the name in (clay, like a shortcut) and you go on with
 // the weight; it never sends or logs anything by itself. Your own most logged lift wins, then the library's order.
 const liftUse = () => remember('liftUse', () => { const use = new Map(); for (const session of state.sessions) for (const exercise of session.exercises) use.set(exercise.name, (use.get(exercise.name) || 0) + 1); return use; });
-const liftGuess = () => {
+const liftGuess = () => (destination() ? null : liftGuessAny()); /* a note, not a lift */
+const liftGuessAny = () => {
   if (/^\//.test(view.draft) || view.route === 'admin' || view.route === 'feedback' || view.listening) return null;
   const box = document.getElementById('draft');
   if (box && document.activeElement === box && box.selectionEnd !== view.draft.length) return null; /* only at the end of what you're writing */
@@ -269,6 +273,7 @@ const liftGuess = () => {
 /* Short cardio that won't count on the recovery body offers "intense" faded after it (Marcus, 7 Dec: "bike 10 min" → Tab
    or tap → "bike 10 min intense", which turns the legs red). Long or always-hard cardio (a run, football) needs no offer. */
 const cardioGuess = () => {
+  if (destination()) return null;
   if (/^\//.test(view.draft) || view.route === 'admin' || view.route === 'feedback' || view.listening) return null;
   const box = document.getElementById('draft');
   if (box && document.activeElement === box && box.selectionEnd !== view.draft.length) return null;
@@ -281,6 +286,7 @@ const cardioGuess = () => {
 /* Shortcuts show before they're taken (Marcus, 21 Dec: "users don't see that b space is bench"): a line that is just a
    shortcut ("b", "ohp") shows the lift's name faded with a space key after it, like the box's examples do. */
 const shortGuess = () => {
+  if (view.noteForce || view.noteAdd || view.meeting) return null;
   if (/^\//.test(view.draft) || view.route === 'admin' || view.route === 'feedback' || view.listening) return null;
   const box = document.getElementById('draft');
   if (box && document.activeElement === box && box.selectionEnd !== view.draft.length) return null;
@@ -350,13 +356,13 @@ const takeGuess = () => {
   paintSlash();
   return true;
 };
-const mirrorOn = () => slashOn() || autoMarks().length > 0 || Boolean(liftGhost());
+const mirrorOn = () => Boolean(noteMirror()) || slashOn() || autoMarks().length > 0 || Boolean(liftGhost());
 // "/" lists every command; "/h" narrows it; the bare word ("help", "feedback") offers its command too, Tab takes it.
 const slashOffer = () => {
   const typed = view.draft.trim().toLowerCase();
-  const allowed = SLASHES.filter(([cmd, , admin]) => !admin || view.isAdmin);
+  const allowed = slashes().filter(([cmd, , admin]) => !admin || view.isAdmin);
   if (/^\/[a-z]*$/.test(view.draft.toLowerCase())) return allowed.filter(([cmd]) => cmd.startsWith(view.draft.toLowerCase()));
-  return /^[a-z]{4,}$/.test(typed) ? allowed.filter(([cmd]) => cmd.slice(1).startsWith(typed)) : [];
+  return /^[a-z]{4,}$/.test(typed) && !view.noteForce ? allowed.filter(([cmd]) => cmd.slice(1).startsWith(typed)) : [];
 };
 // Exodia 2.0 (Marcus, 29 Nov): tapping the name opens the box upward with what it is, the way Claude shows its model.
 // One model, ticked: 1.0 isn't offered any more.
@@ -370,11 +376,13 @@ const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt |
 // logs normal sit-ups, so the fast way stays fast.
 const SIT_UP_WORDS = /\bsit[ -]?ups?\b|\bsitups?\b/i;
 const sitUpOffer = () => (!/^\//.test(view.draft) && SIT_UP_WORDS.test(view.draft) && !/\b45\b|45°|vertical|\b90\b|decline|hanging|ghd|inverted|roman chair|weighted/i.test(view.draft) && view.route !== 'admin' && view.route !== 'feedback');
-const slashSuggest = () => slashOffer().length > 0 || sitUpOffer();
+const slashSuggest = () => slashOffer().length > 0 || sitUpOffer() || Boolean(noteOffers());
 /* The lift guess is no chip over the box any more: the rest of the name glows clay in the box itself, tap it to take it
    (Marcus, 5 Dec). Tab still takes it on a keyboard. */
-const slashListHtml = () => (sitUpOffer() ? '<div class="sitUpPicks"><span>Sit-ups</span><button class="chip" data-action="sit-up-angle" data-angle="45°"><span class="chipFace">45°</span></button><button class="chip" data-action="sit-up-angle" data-angle="vertical (90°)"><span class="chipFace">Vertical (90°)</span></button></div>' : '') + (slashOffer().length ? `<div class="sitUpPicks liftPick slashPicks">${slashOffer().map(([cmd, what]) => `<button class="chip slashSuggest" data-action="slash-admin" data-cmd="${cmd}" aria-label="${cmd}: ${what}"><span class="chipFace">${cmd}</span></button>`).join('')}<span>${slashOffer().length === 1 ? esc(slashOffer()[0][1]) : 'tap one'}</span></div>` : '');
+const slashListHtml = () => noteOffers() + (sitUpOffer() ? '<div class="sitUpPicks"><span>Sit-ups</span><button class="chip" data-action="sit-up-angle" data-angle="45°"><span class="chipFace">45°</span></button><button class="chip" data-action="sit-up-angle" data-angle="vertical (90°)"><span class="chipFace">Vertical (90°)</span></button></div>' : '') + (slashOffer().length ? `<div class="sitUpPicks liftPick slashPicks">${slashOffer().map(([cmd, what]) => `<button class="chip slashSuggest" data-action="slash-admin" data-cmd="${cmd}" aria-label="${cmd}: ${what}"><span class="chipFace">${cmd}</span></button>`).join('')}<span>${slashOffer().length === 1 ? esc(slashOffer()[0][1]) : 'tap one'}</span></div>` : '');
 const slashHtml = () => {
+  const noted = noteMirror();
+  if (noted) return noted;
   const cmd = slashCommand();
   if (cmd) return `<span class="slashCmd">${esc(view.draft.slice(0, cmd.length))}</span>${esc(view.draft.slice(cmd.length))}\u200b`;
   const marks = autoMarks().sort((one, two) => one.at - two.at);
@@ -395,6 +403,9 @@ const paintSlash = () => {
   const mirror = prompt.querySelector('.promptMirror');
   if (mirror) {
     mirror.innerHTML = slashHtml();
+    /* the rest of a word never makes the box taller: no room, no offer */
+    const text = document.getElementById('draft');
+    if (destination() && text && mirror.scrollHeight > text.offsetHeight + 2) mirror.querySelectorAll('.shortKey, .liftGhost').forEach((part) => { if (mirror.scrollHeight > text.offsetHeight + 2) part.remove(); });
     mirror.scrollTop = document.getElementById('draft')?.scrollTop || 0;
   }
   const list = document.querySelector('.slashList');
@@ -413,6 +424,7 @@ const adminDockLine = () => {
   if (run && Date.now() - (run.doneAt || run.at) < 10 * 60000) return runStatus(run);
   return 'Exodia builds whatever you write or say here';
 };
+const modelButton = () => `<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span></button>`;
 const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anatomyPill()}
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
@@ -431,10 +443,11 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
       ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(liveLine())}</span></span>`
       : view.voiceBlob && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Voice note ready · tap ↑ to log it</span></span>'
       : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
+      : noteHint() ? `<span class="hint noteHint" aria-hidden="true">${noteHint()}</span>`
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
     ${view.modelOpen && !view.listening ? modelInfo() : ''}
-    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span></button>${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}${notesOn() ? `<span class="destSlot">${destShows() ? destTag() : modelButton()}</span>` : modelButton()}${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
 
@@ -453,6 +466,8 @@ const syncDock = () => {
   if (!prompt) return;
   prompt.classList.toggle('hasText', view.draft.trim().length > 0);
   const buttons = prompt.querySelector('.promptButtons'); // the first screen's box has none
+  const dest = prompt.querySelector('.destSlot');
+  if (dest) { const html = destShows() ? destTag() : modelButton(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; } }
   if (buttons) buttons.outerHTML = promptButtons();
   const sheet = dock.querySelector('.sheet');
   if (showSheet() && (!sheet || sheet.classList.contains('leaving'))) {
@@ -469,7 +484,8 @@ const syncDock = () => {
     sheet.classList.toggle('quickMode', quickShown());
     sheet.classList.toggle('nameMode', Boolean(nameQuery() || view.renaming));
     const body = sheet.querySelector('.sheetBody');
-    const mode = nameQuery() ? `q:${nameQuery()}` : quickShown() ? 'quick' : 'chat';
+    sheet.classList.toggle('noteMode', Boolean(notesHere()));
+    const mode = nameQuery() ? `q:${nameQuery()}` : notesHere() ? `n:${view.draft}` : quickShown() ? 'quick' : 'chat';
     if (body.dataset.mode !== mode) {
       if (mode.startsWith('q:') && sheetPeek()) setSheet(null);
       body.dataset.mode = mode;
@@ -493,13 +509,18 @@ const syncDock = () => {
 // About one in four is a command, its /word typed in clay like a command you type yourself; never the first.
 // Shortcut demos (Marcus, 29 Nov): the box types "b", the b glows clay, a space fills in "Bench Press", then the set.
 const shortDemo = (short, rest) => ({ short, name: SHORTCUTS[short.toUpperCase()], rest });
-const demoFrames = ({ short, name, rest }) => [
+const demoFrames = ({ short, name, rest, keys }) => keys ? [
+  { html: `<span class="shortGlow">${keys}</span>`, delay: 700 }, { html: `<span class="shortGlow">${keys}</span><span class="shortKey">space</span>`, delay: 900 },
+  { html: `<span class="slashCmd">${keys === 'n' ? 'Note' : 'Locked note'}</span>`, delay: 700 },
+  ...[...rest].map((letter, at) => ({ html: `<span class="slashCmd">${keys === 'n' ? 'Note' : 'Locked note'}</span> ${esc(rest.slice(0, at + 1))}`, delay: at + 1 === rest.length ? 3400 : 70 + Math.random() * 60 }))
+] : [
   ...[...short].map((letter, at) => ({ html: `<span class="shortGlow">${esc(short.slice(0, at + 1))}</span>`, delay: at + 1 === short.length ? 900 : 180 })),
   /* the space key itself, so people see what fills the name in (Marcus, 8 Dec) */
   { html: `<span class="shortGlow">${esc(short)}</span><span class="shortKey">space</span>`, delay: 900 },
   { html: `<span class="slashCmd">${esc(name[0])}</span><span class="slashCmd shortFill">${esc(name.slice(1))}</span>`, delay: 700 },
   ...[...rest].map((letter, at) => ({ html: `<span class="slashCmd">${esc(name)}</span>${esc(rest.slice(0, at + 1))}`, delay: at + 1 === rest.length ? 3400 : 70 + Math.random() * 60 })),
 ];
+const noteDemo = (keys, rest) => ({ keys, rest });
 const exampleSize = (example) => typeof example === 'string' ? example.length : demoFrames(example).length;
 const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', shortDemo('b', ' 120 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', 'Deadlift 200 x 3 yesterday', '/note felt heavy today, try a wider grip next time', 'Pull-ups 3x8, dips 3x12', 'Paste notes from any app, even years of them', 'Incline dumbbell 32 kg 3x10 last Friday', 'Walked 40 min', '/search my heaviest deadlift', shortDemo('l', ' 60 10'), 'Plank 1 min 30', 'Dips bw+20 3x8', '/help for tips and exports', 'Bench 110 squat 150 deadlift 210', 'Ran 5 km in 24 min', shortDemo('ohp', ' 60 8'), 'Curls 15 kg 3x12, hammer curls after', 'Leg press 200 4x12', shortDemo('d', ' 180 3'), 'Bodyweight 84 kg', 'Type / to see every command'];
 // The hint is a span over the box, so the /word in it can take the same clay look as .slashCmd.
@@ -509,6 +530,9 @@ const QUIET_HINT = 'Log training, paste notes, give feedback';
 /* Everyone sees the whole range now and then (Marcus, 21 Dec: "show a big variation of examples"): the quiet line only
    every few examples, shortcuts typed out with their space key in between. */
 const KNOWN_EXAMPLES = [QUIET_HINT, shortDemo('b', ' 120 5'), 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', 'Squat 140 for 5, 5 and 5 at RPE 8', shortDemo('s', ' 140 5'), QUIET_HINT, 'Deadlift 200 x 3 yesterday', 'Hammer curl 18x10 20x8', shortDemo('ohp', ' 60 8'), 'Type / to see every command', 'Yesterday bw 99', QUIET_HINT, shortDemo('l', ' 60 10'), 'Dips bw 12, 10, 8', 'Plank 1 min 30', 'Bench 110 squat 150 deadlift 210', shortDemo('rdl', ' 140 8'), QUIET_HINT, 'Ran 5 km in 24 min', 'Football 90 min', 'Bike 20 min intense', shortDemo('d', ' 180 3'), 'Leg press 200 4x12', QUIET_HINT, 'Pull-ups 3x8, dips 3x12', shortDemo('h', ' 18 10'), 'Incline dumbbell 32 kg 3x10 last Friday', 'Paste notes from any app, even years of them', '/search my heaviest deadlift', 'Dips bw+20 3x8'];
+const NOTE_EXAMPLES = ['Good food, noodle place at Odenplan', 'good food?', 'Buy Dad a pressure washer at Biltema', noteDemo('n', 'call the dentist tomorrow 10'), 'Meeting with Sara', 'Where was that noodle place?', noteDemo('n l', 'only for me'), 'Idea: a map of every place I trained'];
+/* with notes on, a note example between the training ones */
+const boxExamples = () => (notesOn() ? KNOWN_EXAMPLES.flatMap((one, at) => (at % 3 === 0 ? [NOTE_EXAMPLES[(at / 3) % NOTE_EXAMPLES.length], one] : [one])) : KNOWN_EXAMPLES);
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
 const typewriter = { text: '', html: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
 // A one-time tip takes the box's grey hint for a few seconds each line, then the examples carry on.
@@ -522,10 +546,10 @@ setTimeout(() => (window.requestIdleCallback || setTimeout)(preloadHands), 2000)
 const tickTypewriter = () => {
   clearTimeout(typewriter.timer); // one clock only, however it was started
   // People who know the box get the quiet line, held still, with a command typed out in orange between.
-  const examples = wake && view.route !== 'feedback' && view.route !== 'admin' ? ['Say “Exodia bench 100 for 5”'] : view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? KNOWN_EXAMPLES : EXAMPLES;
+  const examples = wake && view.route !== 'feedback' && view.route !== 'admin' ? ['Say “Exodia bench 100 for 5”'] : view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? boxExamples() : EXAMPLES;
   typewriter.index %= examples.length;
   let delay = 70 + Math.random() * 60;
-  const hintNow = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live)');
+  const hintNow = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live):not(.noteHint)');
   if (Date.now() - (view.wakeLiveAt || 0) < 2500 || hintNow?.classList.contains('wakeProblem')) { typewriter.timer = setTimeout(tickTypewriter, 500); return; } /* Hey Exodia's words are showing */
   if (typewriter.tips.length && hintNow) {
     typewriter.fading = false;
@@ -569,7 +593,7 @@ const tickTypewriter = () => {
     typewriter.html = frame ? (reducedMotion.matches ? frames[frames.length - 1].html : frame.html) : '';
     if (frame && !typewriter.fading && typewriter.length < frames.length) delay = frame.delay;
   }
-  const hint = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live)');
+  const hint = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live):not(.noteHint)');
   if (hint) {
     hint.classList.toggle('fading', typewriter.fading);
     hint.innerHTML = typewriter.html || hintHtml(typewriter.text);

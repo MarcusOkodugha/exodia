@@ -159,8 +159,11 @@ document.addEventListener('input', (event) => {
     return;
   }
   if (target.id === 'draft') {
-    completeShortcut(target, event);
-    view.draft = target.value;
+    const wasNote = view.noteForce, wasLock = view.noteLock;
+    if (notesOn() && noteKeys(target, event)) { view.draft = target.value; } else { if (!view.noteForce && !view.noteAdd && !view.meeting) completeShortcut(target, event); view.draft = target.value; }
+    if (!target.value && wasNote === 'training') view.noteForce = null;
+    if (target.value) view.afterNote = null;
+    if (view.noteForce !== wasNote || view.noteLock !== wasLock) { view.focusDraft = true; view.composer = true; if (typeof view.sheetH !== 'number') view.sheetH = SHEET_SMALL; render(); view.focusDraft = false; return; }
     keepDraft();
     if (!view.composer) {
       view.composer = true;
@@ -554,6 +557,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 const route = () => {
+  if (noteMap.full) return;
   // A body opened full screen belongs to the page it was opened on; leaving the page closes it.
   if (view.brain) brainGo(null);
   body3d?.collapse();
@@ -585,7 +589,7 @@ const route = () => {
   }
   const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
   const wasRoute = view.route;
-  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications'].includes(name) ? name : 'home';
+  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(notesOn() ? ['notes'] : [])].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
   /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
   if (wasRoute !== view.route || friendPage) { view.musclePick = null; view.sumWhy = false; view.levelInfo = null; view.anatomyMin = 0; }

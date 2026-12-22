@@ -1,0 +1,105 @@
+/* Notes: the page, the panel over the box, the map */
+.destSlot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.destTag { padding: 0 14px 0 12px; }
+.promptBar .plusBtn + .destSlot .modelTag { margin-left: 0; }
+.destTag svg { margin: 0 2px 0 0; }
+.noteDot { flex: none; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; }
+.destTag .noteDot { margin-right: 3px; }
+.lockBtn svg { width: 18px; height: 18px; }
+.lockBtn { color: var(--text2); }
+.lockBtn.on { background: var(--claySoft); color: var(--clayText); }
+html.brainDark .dock .prompt .promptBar button.lockBtn { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
+html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .prompt .promptBar button.lockBtn.on { color: var(--clay); }
+.sheet.noteMode .sheetBody > * { margin-top: 0; }
+.notePanel .section { margin: 0 12px 2px; padding-top: 14px; }
+.noteMini { position: relative; display: flex; align-items: center; padding: 0; }
+.noteMiniMain { flex: 1; min-width: 0; padding: 8px 12px; text-align: left; border-radius: 12px; }
+.noteMini .searchTop { font-weight: 400; }
+.noteMiniText { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.noteMiniText svg { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
+.noteMini.justIn { background: rgb(var(--clayRgb) / 0.07); animation: noteLand 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.noteUndo { height: 44px; padding: 0 14px 0 4px; background: none; color: var(--clayText); }
+@keyframes noteLand { from { opacity: 0; transform: translateY(26px) scale(0.97); } to { opacity: 1; transform: none; } }
+.noteMini mark, .noteText mark, .noteLineRow mark { background: none; color: var(--clayText); font-weight: 600; }
+.noteDue { color: var(--clayText); font-weight: 600; }
+.noteKeep { min-height: 44px; padding: 0 12px; color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
+.notesPage .titleRow { align-items: center; }
+.notesPage .title { min-width: 0; overflow-wrap: anywhere; }
+.noteTools { display: flex; gap: 8px; flex: none; }
+.noteMapSlot { height: 270px; margin: 6px -16px 0; }
+.noteMap { position: relative; width: 100%; height: 100%; }
+.noteMap canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.noteMap.full canvas, .noteMapSlot.side canvas { touch-action: none; }
+.noteMap.full { position: fixed; z-index: 40; inset: 0; background: var(--bg); }
+.mapTools { position: absolute; right: 8px; bottom: 0; display: flex; }
+.mapBtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+.noteMap.full .mapTools { top: calc(var(--top, 0px) + 8px); bottom: auto; }
+.mapDate { position: absolute; left: 16px; bottom: 12px; margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text); pointer-events: none; }
+.mapCard { display: none; }
+.noteMap.full .mapCard { display: block; position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); max-width: 528px; margin: 0 auto; padding: 0 8px; background: var(--bg); }
+.mapCard .section { margin: 0 12px 2px; }
+.right.mapRight { padding: 0; overflow: hidden; }
+.noteMapSlot.side { height: 100vh; margin: 0; }
+.noteMapSlot.side .mapTools { right: 12px; bottom: 16px; }
+.noteMapSlot.side .mapDate { left: 24px; bottom: 28px; }
+.noteKeys { display: flex; gap: 2px; margin: 4px -16px 0; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+.noteKeys::-webkit-scrollbar { display: none; }
+.noteKeys .chip, .notePlaces .chip { flex: none; }
+.noteKeys .chipFace, .notePlaces .chipFace { white-space: nowrap; }
+.noteDay { margin: 26px 0 2px; font-size: 20px; line-height: 26px; font-weight: 600; }
+.noteRow { padding: 10px 0; }
+.noteFace, .noteLineRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+.noteTime { font-size: 13px; line-height: 23px; color: var(--text2); }
+.noteBody { min-width: 0; }
+.noteText { margin: 0; font-size: 16px; line-height: 23px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.noteText.strong { font-weight: 600; }
+.noteText:focus { outline: none; }
+.noteText { min-height: 23px; cursor: text; caret-color: var(--clay); white-space: pre-wrap; }
+.noteNew { padding: 12px 0 4px; }
+.noteNew .noteText:empty::before { content: attr(data-ph); color: var(--text2); }
+.noteBack { color: var(--clayText); font-weight: 600; }
+.noteMeta { position: relative; width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
+.noteMeta span + span::before { content: '·'; margin: 0 5px; color: var(--text2); font-weight: 400; }
+.noteMeta svg { width: 13px; height: 13px; margin-left: 6px; }
+.noteLines { margin-top: 6px; }
+.noteLineRow .noteText { font-size: 15px; line-height: 23px; overflow-wrap: anywhere; }
+.noteLineRow { padding: 2px 0; }
+.noteRow.done .noteText { color: var(--text2); text-decoration: line-through; text-decoration-color: rgb(20 20 19 / 0.3); }
+.noteRow.justIn .noteFace { animation: noteLand 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.noteSide { display: flex; flex-direction: column; align-items: flex-end; }
+.noteTick { position: relative; width: 22px; height: 22px; margin: 0; background: transparent; box-shadow: inset 0 0 0 1.5px rgb(20 20 19 / 0.22); color: var(--card); }
+.noteTick::before { content: ''; position: absolute; inset: -9px; }
+.noteTick[aria-pressed="true"] { background: var(--avatar4); box-shadow: none; }
+.noteLink { color: var(--clayText); font-weight: 600; text-decoration: none; }
+.noteMore .section { margin: 12px 0 0; }
+.noteMore .noteMiniMain { padding: 6px 0; }
+.noteSaid { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
+.noteActs { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.noteActs .textBtn { display: inline-flex; align-items: center; color: var(--clayText); text-decoration: none; }
+.noteActs .textBtn.danger { color: var(--text2); }
+.notePlaces { display: flex; flex-wrap: wrap; margin: -4px 0 0 -10px; }
+.notePlaces .chip { height: 36px; }
+.noteFoundRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.noteAnswer { min-height: 66px; display: flex; flex-direction: column; justify-content: center; }
+.noteAnswer p { margin: 0; font-size: 17px; line-height: 24px; }
+.noteAnswer .textBtn { align-self: flex-start; color: var(--clayText); }
+.notesPage > .section { margin: 14px 0 0; }
+html.mapFull { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .noteMini.justIn, .noteRow.justIn .noteFace { animation: none; } }
+.noteMeta::after { content: ''; position: absolute; inset: -4px 0 -10px; }
+
+/* Notes that lead to something: one row to add, the same topic folded */
+.noteRow:not(.open) .noteText.long:not(:focus) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nextRow { display: flex; align-items: center; }
+.nextAdd { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--clayText); text-align: left; }
+.notePanel .nextRow { padding: 0 12px; }
+.nextDot { flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.nextSay { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--text2); }
+.nextNo { flex: none; width: 44px; height: 44px; margin-right: -14px; color: var(--text2); }
+.topicHead { display: flex; align-items: center; width: 100%; min-height: 44px; font-size: 16px; line-height: 22px; text-align: left; }
+.topicCount { margin-left: auto; padding-right: 8px; font-size: 13px; color: var(--text2); }
+.topicHead .exChev { transition: transform 0.2s; color: var(--text2); }
+.topicFold.open .exChev { transform: rotate(90deg); }
+.topicIn { padding-bottom: 6px; }
+.needRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 5px 0; font-size: 15px; line-height: 21px; }
+.notePanel > .noteSaid { margin: 4px 12px 0; }

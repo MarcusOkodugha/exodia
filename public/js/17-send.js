@@ -59,6 +59,15 @@ const nameOwner = (name, tries = 0) => timedFetch('/api/name', { method: 'POST',
   .then((response) => (response.ok ? response.json() : response.status === 429 && tries < 3 ? new Promise((done) => setTimeout(done, 2500)).then(() => nameOwner(name, tries + 1)) : { free: true }))
   .catch(() => ({ free: true }));
 let sentContext = null;
+// Only the words of a recording (Whisper), asked twice before giving up.
+const heardWords = async (voice, tries = 0) => {
+  try {
+    const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio: await wavBase64(voice), notes: true, known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) }) }, 20000);
+    const body = await response.json().catch(() => ({}));
+    if (response.ok && body.text) return String(body.text).trim();
+  } catch { /* once more below */ }
+  return tries ? '' : heardWords(voice, tries + 1);
+};
 const send = async () => {
   view.askGuess = null;
   if (view.renaming) {
@@ -116,6 +125,25 @@ const send = async () => {
     }
     return runFiles(files, note);
   }
+  // With notes on, what you said is written down first: a note is saved here and never reaches the training AI.
+  let preHeard = '';
+  if (notesOn() && voice?.size && !view.files?.length && !view.fixing && !['admin', 'feedback'].includes(view.route) && navigator.onLine && !/^\//.test(text)) {
+    view.status = 'Writing down what you said…';
+    render();
+    const keep = `voice-${Date.now()}`;
+    keepVoice(keep, voice).catch(() => {});
+    preHeard = await heardWords(voice);
+    view.status = '';
+    const whole = [text, preHeard].filter(Boolean).join(' ');
+    if (!preHeard) {
+      openChat();
+      addLog(text || 'Voice note', ['Not logged: Could not hear that. Your recording is saved, tap Try again.'], { voiceId: keep });
+      render();
+      return;
+    }
+    dropVoice(keep);
+    if (sendSpoken(whole)) { if (view.retryVoice) dropVoice(view.retryVoice); view.retryVoice = null; return; }
+  }
   if (!text && !voice?.size) {
     /* a mic tapped twice by accident (under 1.5 s) just ends; no "Not logged" line (21 Dec) */
     if (recorded && Date.now() - (view.listeningAt || 0) > 1500) {
@@ -145,6 +173,9 @@ const send = async () => {
     requestAnimationFrame(() => { const field = document.getElementById('search'); if (field && !rest) field.focus(); });
     return;
   }
+  // Not training: a note, or finding one (17b-notes). Nothing about it goes to the log, Admin or friends.
+  if (notesOn() && !voice && sendNotes()) return;
+  view.noteForce = null;
   // /feedback from any box, for anyone: the rest goes to Marcus as feedback.
   if (/^\/feedback(\s|$)/i.test(text)) {
     const rest = text.replace(/^\/feedback\s*/i, '');
@@ -349,7 +380,7 @@ const send = async () => {
     // Whisper first, on its own: your words show in the bubble and on the day right away, then go along to the AI.
     if (audio) {
       try {
-        const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio, known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) }) }, 20000);
+        const response = preHeard ? { ok: true, json: async () => ({ text: preHeard }) } : await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio, known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) }) }, 20000);
         const body = await response.json().catch(() => ({}));
         if (response.ok && body.text) {
           early = body.text;

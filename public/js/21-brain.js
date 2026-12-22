@@ -32,6 +32,7 @@ const loadBrainNotes = () => {
 };
 const saveBrainNotes = () => {
   if (view.sandbox || state.demo) return;
+  if (notesOn()) brainSaved(); // the notes page (17b-notes.js) keeps the same list
   try { localStorage.setItem(NOTES_KEY(), JSON.stringify(view.brainNotes)); } catch { view.status = 'This phone has no room for the note. Copy it before you close Exodia.'; }
 };
 view.brainNotes = [];
@@ -41,7 +42,7 @@ const spanText = ({ from, to }) => [from, to].filter(Boolean).map((at) => `${LON
 const topicNotes = (note) => brainNotes().filter((one) => one.id !== note.id && one.under && (one.under === note.id || one.under === note.under));
 const noteWhen = (note) => (note.from ? SHORT_DAY.format(new Date(note.from)) : note.date === todayIso() || note.date === addDays(todayIso(), -1) ? `${note.date === todayIso() ? 'Today' : 'Yesterday'}${note.time ? ` ${note.time}` : ''}` : dayLabel(note.date));
 const brainNotes = () => (loadBrainNotes(), view.brainNotes).filter((note) => view.unlocked || !note.locked);
-const notesIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (!note.under || note.own));
+const notesIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (!note.under || note.own) && !note.done);
 const beadsNow = () => body3d?.brainNotes?.(brainNotes().map((note) => ({ id: note.id, section: partOf(note.place) })));
 
 // Where the brain sits on the screen: left of the list on the computer, above it on a phone.
@@ -122,15 +123,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && vie
 const PLACE_RULES = [['training', /\d\s*(x|×|for)\s*\d|\b(bench|squat|deadlift|press|curl|row|sets|reps|elbows|knees|workout|training|sore|tight)\b/i], ['finds', /https?:|www\.|\b(link|restaurant|food|place|noodle|film|movie|book|podcast|song|article|video|shop|store)\b/i], ['todo', /\b(buy|order|call|remember|remind|fix|pay|renew|send|clean|return|need to|have to|must|köp|boka|ring|betala)\b/i], ['ideas', /\b(idea|what if|we could|imagine|build|invent)\b|\bidé(?![a-zåäö])/i], ['work', /\b(work|meeting|client|project|team|deadline|demo|boss|office|jobb|möte|kund)\b/i], ['people', /\b(mum|mom|dad|brother|sister|friend|birthday|likes|allergic|met|mamma|pappa|vän)\b/i]];
 const NOTE_MUSCLES = [[/bench|push.?up/i, ['chest', 'triceps']], [/squat|leg press/i, ['quads', 'glutes']], [/deadlift/i, ['hamstrings', 'lowerBack']], [/\brow\b|pull/i, ['upperBack', 'biceps']], [/curl/i, ['biceps']], [/press|shoulder/i, ['shoulders']]];
 const fileNote = (text) => {
+  if (notesOn()) { // the box's own way of sorting, dating and spelling a note
+    openNotes();
+    const { text: words, locked } = stripped(text), note = addNote(words || text, { locked });
+    Object.assign(view, { noteForce: null, noteLock: false, brainGone: null });
+    showFiled(note);
+    return;
+  }
   const place = PLACE_RULES.find(([, rule]) => rule.test(text))?.[0] || 'thoughts';
   const muscles = place === 'training' ? NOTE_MUSCLES.find(([rule]) => rule.test(text))?.[1] : null;
-  const part = partOf(place);
   const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   // Kept at once; the way up the cord is only something to look at, and it never opens a brain you have left.
   const note = { id: `n${Date.now()}${view.brainNotes.length}`, place, text: text.charAt(0).toUpperCase() + text.slice(1), date: todayIso(), time: at, ...(muscles ? { muscles } : {}) };
   view.brainNotes.unshift(note);
   view.brainGone = null;
   saveBrainNotes();
+  showFiled(note);
+};
+const showFiled = (note) => {
+  const part = partOf(note.place);
   if (!view.brain) { beadsNow(); render(); return; }
   view.brain = { sel: null, note: null };
   brainShow();
@@ -145,7 +156,7 @@ const takeNote = () => {
   const draft = document.getElementById('draft');
   const text = draft?.value.trim();
   if (!view.brain || !text || recording || view.files?.length) return false;
-  if (forTheLog(text)) { leaveBrain(); return false; }
+  if (forTheLog(text) || (notesOn() && (view.noteForce === 'training' || destination() === 'find'))) { leaveBrain(); return false; }
   draft.value = '';
   draft.dispatchEvent(new Event('input', { bubbles: true }));
   if (!desktopQuery.matches) draft.blur();
