@@ -1,29 +1,31 @@
 // The smoke on the way into the brain and out again, drawn live in its own worker, so it never waits for the rest of
-// Exodia. It creeps in from the sides along a torn edge that keeps moving, the centre goes last, and it draws back the
-// same way. Gets { canvas } once, then { way: 'close' or 'lift', ms, wide, high, room, light }; says { ok } when it can draw.
+// Exodia. Darkness is born in the middle and grows out in all directions, in uneven arms that turn slowly, like ink in water;
+// then it opens the same way, from the middle out (Marcus, 22 Dec: natural, never a curtain or a straight edge). Gets { canvas } once, then { way: 'close' or 'lift', ms, wide, high, room, light }; says { ok } when it can draw.
 let gl = null, at = {}, go = null, flow = 0, was = 0;
 const VERT = 'attribute vec2 a; varying vec2 v; void main() { v = a * 0.5 + 0.5; gl_Position = vec4(a, 0.0, 1.0); }';
 const FRAG = `precision highp float;
-varying vec2 v; uniform vec2 uSize; uniform float uGo, uFlow; uniform vec3 uRoom, uLight;
+varying vec2 v; uniform vec2 uSize; uniform float uGo, uFlow, uOpen; uniform vec3 uRoom, uLight;
 vec2 lean(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0; }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return 0.5 + 0.62 * mix(mix(dot(lean(i), f), dot(lean(i + vec2(1, 0)), f - vec2(1, 0)), u.x), mix(dot(lean(i + vec2(0, 1)), f - vec2(0, 1)), dot(lean(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y); }
 float cloud(vec2 p) { float n = 0.0, k = 0.52; for (int i = 0; i < 4; i++) { n += k * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; k *= 0.5; } return n; }
-/* One bank of smoke: x is how thick, y its folds. */
+/* A bank of smoke: x is how thick, y its folds. */
 vec2 bank(vec2 p) {
   vec2 w = vec2(cloud(p + uFlow * 0.35), cloud(p * 1.1 + vec2(5.2, 1.3) - uFlow * 0.28));
-  float n = cloud(p * vec2(0.9, 1.25) + 3.0 * (w - 0.5) + vec2(0.0, uFlow * 0.4));
-  return vec2(smoothstep(0.24, 0.74, n), w.x);
+  return vec2(smoothstep(0.24, 0.74, cloud(p + 3.2 * (w - 0.5) + uFlow * 0.22)), w.x);
 }
 void main() {
-  vec2 p = v * uSize / 135.0, c = v * 2.0 - 1.0;
-  float side = smoothstep(0.38, 0.62, v.x);
-  vec2 b = mix(bank(p - vec2(uFlow * 1.3, 0.0)), bank(p + vec2(uFlow * 1.3, 9.0)), side);
-  float far = 1.0 - min(1.0, sqrt(c.x * c.x + 0.16 * c.y * c.y));
-  float d = uGo * 3.5 - far * 1.3 - (1.0 - b.x) * 1.3 - 0.02;
-  float thick = smoothstep(0.0, 0.9, d); thick *= thick * (3.0 - 2.0 * thick);
+  /* How far from the middle, 0 to 1 in the corners: between a circle and the shape of the screen, so it reaches every side together. */
+  vec2 px = (v - 0.5) * uSize; float far = mix(length(px) / (0.5 * length(uSize)), length(v * 2.0 - 1.0) / 1.4142, 0.5);
+  /* It turns a little, more in the middle, and comes towards you as it grows. */
+  float a = (1.0 - far) * 0.8 + uFlow * 0.16; vec2 p = mat2(cos(a), sin(a), -sin(a), cos(a)) * px / (118.0 * max(1.0, sqrt(min(uSize.x, uSize.y) / 430.0)) * (0.72 + 0.55 * uGo));
+  vec2 b = bank(p + 11.0);
+  float arms = cloud(p * 0.42 + vec2(uFlow * 0.2, 3.7)); /* a few large ones reach out first */
+  float d = uGo * 3.9 - far * 1.55 - (1.0 - b.x) * 1.05 - (0.72 - arms) * 1.9 * smoothstep(0.02, 0.4, far + uGo * 0.3) + 0.10;
+  if (uOpen > 0.5) d = 1.0 - d; /* and it opens from the middle out */
+  float thick = smoothstep(0.0, 1.05, d); thick *= thick * (3.0 - 2.0 * thick);
   float fold = smoothstep(0.42, 0.72, b.y) * smoothstep(0.02, 0.4, d) * (1.0 - smoothstep(0.5, 1.5, d));
-  gl_FragColor = vec4(mix(uRoom, uLight, 0.20 * fold) * thick, thick);
+  gl_FragColor = vec4(mix(uRoom, uLight, 0.16 * fold) * thick, thick);
 }`;
 const start = (canvas) => {
   gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
@@ -35,17 +37,17 @@ const start = (canvas) => {
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  for (const name of ['uSize', 'uGo', 'uFlow', 'uRoom', 'uLight']) at[name] = gl.getUniformLocation(program, name);
+  for (const name of ['uSize', 'uGo', 'uFlow', 'uOpen', 'uRoom', 'uLight']) at[name] = gl.getUniformLocation(program, name);
   return true;
 };
 const next = self.requestAnimationFrame ? (run) => self.requestAnimationFrame(run) : (run) => setTimeout(() => run(performance.now()), 16);
-const draw = (cover) => { gl.uniform1f(at.uGo, cover); gl.uniform1f(at.uFlow, flow); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+const draw = (cover, open = 0) => { gl.uniform1f(at.uGo, cover); gl.uniform1f(at.uOpen, open); gl.uniform1f(at.uFlow, flow); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 const frame = () => {
   if (!go) return;
   const now = performance.now(), t = Math.min(1, (now - go.from) / go.ms), gone = Math.min(50, now - was); was = now;
   const lift = go.way === 'lift';
-  flow += gone / 1000 * (lift ? -1 : 1) * (lift ? 0.9 : 1.1);
-  draw(lift ? 0.74 - 0.74 * t ** 1.1 : 0.13 + 0.77 * t ** 1.1);
+  flow += gone / 1000 * 1.1;
+  if (lift) draw(0.22 + 0.72 * t ** 1.1, 1); else draw(0.20 + 0.78 * t ** 1.25);
   if (t < 1) { next(frame); return; }
   go = null; /* closed: it stands still behind the dark; lifted: nothing left of it */
 };

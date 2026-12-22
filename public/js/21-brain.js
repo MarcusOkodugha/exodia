@@ -115,8 +115,8 @@ let brainOpenedAt = 0;
 const justOpened = () => (window.event?.timeStamp ?? performance.now()) - brainOpenedAt < 400;
 // The 3D body didn't start (no answer from the network, or the graphics gave up): a tap asks for it again.
 const brainRetry = () => { body3dState = 'idle'; loadBody3d(); render(); };
-// The way in and out. Smoke creeps in from the sides, the centre goes dark last; behind the dark everything heavy happens
-// at once (the figure moves, the page redraws), then the smoke draws back. It is drawn live in a worker of its own
+// The way in and out. Darkness grows from the middle out until it has swallowed the page; behind the dark everything heavy happens
+// at once (the figure moves, the page redraws), then it opens, from the middle out too. It is drawn live in a worker of its own
 // (public/smoke.js), so it runs evenly however busy Exodia is; a phone that can't do that gets a plain soft dark.
 let veil = null, veilBusy = false, darkTook = null; /* how long the work behind the dark held the phone up (22-brain-home.js sends it) */
 let smoke = null; /* the worker, once it says it can draw */
@@ -145,7 +145,7 @@ const throughDark = (way, change, until = null) => {
   if (veilBusy) return;
   veilBusy = true;
   const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, live = smoke && !still;
-  const shut = live ? (way === 'in' ? 520 : 360) : 200, open = live ? 640 : 320;
+  const shut = live ? (way === 'in' ? 580 : 420) : 200, open = live ? 640 : 320;
   const look = `brainVeil on ${live ? 'live' : 'plain'}`;
   cover.style.setProperty('--shut', `${shut}ms`); cover.style.setProperty('--open', `${open}ms`);
   if (live) smokeGo('close', shut);
