@@ -26,6 +26,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Opening a day, + Set and sending a set faster (22 Dec), v758.** On Home only the day you touch is drawn again; the other closed days stay.
+
 - [x] **"Check the whole app for where stuff feels laggy and fix them" (22 Dec 14:13), v756.** Settings, typing in the box, opening the box and search do less work; looks and behaviour unchanged. The head on Home, Notes and the Earth are measured and with their own sessions.
 
 - [x] **Note examples say nothing (22 Dec: "good food?" alone "doesn't say anything"), v754.** Each has a few quiet words after it (finds your note, saved in To do, stays hidden); a tap on them goes there.

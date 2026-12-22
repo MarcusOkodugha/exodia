@@ -449,12 +449,14 @@ const ghostIn = (items) => {
   items.forEach((item) => ghostSeen.add(item));
   return first ? ' ghostIn' : '';
 };
+let dayCards = new Map(); /* every day's card as this redraw wrote it, for drawHome (14-render) */
 const listWithGhosts = (sessions) => {
+  dayCards = new Map();
   const known = inFlight().filter((pending) => pending.known !== false);
   const ghostDates = [...new Set(known.map((pending) => pending.date))].filter((date) => !sessions.some((session) => session.date === date));
   const ghosts = ghostDates.map((date) => ({ date, html: `<section class="card session open${ghostIn(known.filter((pending) => pending.date === date))}" id="session-${date}"><div class="head"><span class="headName">${dayLabel(date)}</span></div>${known.filter((pending) => pending.date === date).map(renderPending).join('')}</section>` }));
   const unsure = inFlight().filter((pending) => pending.known === false);
-  return (unsure.length ? `<section class="card session open incoming${ghostIn(unsure)}" id="session-incoming">${unsure.map(renderPending).join('')}</section>` : '') + [...sessions.map((session) => ({ date: session.date, html: renderSession(session) })), ...ghosts]
+  return (unsure.length ? `<section class="card session open incoming${ghostIn(unsure)}" id="session-incoming">${unsure.map(renderPending).join('')}</section>` : '') + [...sessions.map((session) => { const html = renderSession(session); dayCards.set(`session-${session.date}`, html); return { date: session.date, html }; }), ...ghosts]
     .sort((first, second) => second.date.localeCompare(first.date))
     .map((item) => item.html)
     .join('');

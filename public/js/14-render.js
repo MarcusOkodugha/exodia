@@ -218,6 +218,55 @@ const keepDraft = () => {
     /* private mode: nothing kept */
   }
 };
+/* On Home the closed days that look the same stay as they are; everything else is drawn new, as always. Rebuilding thirty days
+   to open one, add a set or send a note was most of the wait after a tap (22 Dec). False: the whole page is drawn. */
+let shownCards = null; /* the days' cards on screen, as they were written; null when the page isn't Home */
+const cardKey = (html) => (/glow|landing|opening/.test(html.replace(/ style="--landSince[^"]*"/, '')) ? html : html.replace(/ style="--landSince[^"]*"/, '')); /* those times only matter while something lands */
+const sameShell = (old, fresh) => {
+  for (const name of old.getAttributeNames()) if (!fresh.hasAttribute(name)) old.removeAttribute(name);
+  for (const name of fresh.getAttributeNames()) if (old.getAttribute(name) !== fresh.getAttribute(name)) old.setAttribute(name, fresh.getAttribute(name));
+};
+const drawHome = (app, pageHtml) => {
+  const list = app.querySelector('.homePage > .list');
+  if (!shownCards || !list) return false;
+  let html = pageHtml;
+  const stay = new Map();
+  for (const card of list.children) {
+    const now = dayCards.get(card.id), was = shownCards.get(card.id);
+    if (!now || !was || card.classList.contains('open') || cardKey(now) !== cardKey(was)) continue;
+    if (card.className.replace(/ ?\btucked\b/, '') !== now.match(/class="([^"]*)"/)[1] || /[^-]\b(transform|height|opacity)/.test(card.getAttribute('style') || '')) continue; /* in the middle of a movement */
+    stay.set(card.id, card);
+    html = html.replace(now, () => `<section id="${card.id}"></section>`);
+  }
+  if (!stay.size) return false;
+  const made = document.createElement('template');
+  made.innerHTML = html;
+  const freshList = made.content.querySelector('.homePage > .list');
+  if (!freshList) return false;
+  const path = (node, top) => { const steps = []; for (let at = node; at !== top; at = at.parentNode) steps.push(at); return steps; };
+  const old = path(list, app), fresh = path(freshList, made.content);
+  if (old.length !== fresh.length || old.some((node, index) => node.tagName !== fresh[index].tagName)) return false;
+  /* the list: a day that stays keeps its place, the others are swapped around it */
+  let at = list.firstChild;
+  for (const node of [...freshList.childNodes]) {
+    const card = stay.get(node.id);
+    if (!card) { list.insertBefore(node, at); continue; }
+    while (at && at !== card) { const next = at.nextSibling; at.remove(); at = next; }
+    if (!at) { list.append(card); continue; }
+    at = card.nextSibling;
+  }
+  while (at) { const next = at.nextSibling; at.remove(); at = next; }
+  /* around the list everything is new: the bar, the Exodia card, the box, banners */
+  old.forEach((node, index) => {
+    const parent = node.parentNode, twin = fresh[index];
+    while (node.previousSibling) node.previousSibling.remove();
+    while (node.nextSibling) node.nextSibling.remove();
+    while (twin.previousSibling) parent.insertBefore(twin.previousSibling, parent.firstChild);
+    while (twin.nextSibling) parent.append(twin.nextSibling);
+    sameShell(node, twin);
+  });
+  return true;
+};
 const render = () => {
   keepDraft();
   if (notesOn()) openNotes();
@@ -316,7 +365,13 @@ const render = () => {
     </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${lastOver = openSwitch()}`;
   // A redraw that changes nothing on screen (most syncs and friend refreshes) leaves the page as it is: no rebuild, no
   // re-layout, so a tap at that moment still lands (Marcus, 1 Dec: "anytime you click anything it happens instantly").
-  if (pageHtml !== lastPageHtml) { redrawing = true; app.innerHTML = pageHtml; lastPageHtml = pageHtml; redrawing = false; }
+  if (pageHtml !== lastPageHtml) {
+    redrawing = true;
+    if (!(lastPageHtml && view.route === 'home' && drawHome(app, pageHtml))) app.innerHTML = pageHtml;
+    shownCards = view.route === 'home' ? dayCards : null;
+    lastPageHtml = pageHtml;
+    redrawing = false;
+  }
   const freshRight = document.querySelector('.right');
   if (freshRight && rightTop) freshRight.scrollTop = rightTop;
   for (const [sel, top] of keepScroll) { const box = top && document.querySelector(sel); if (box) box.scrollTop = top; }
