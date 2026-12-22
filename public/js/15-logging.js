@@ -843,7 +843,7 @@ const askAboutKg = (exercise, date) => {
   const odd = validSets(exercise).find((set) => !isHold(set) && Number(set.kg) > limit && !fine.includes(kgKey(name, Number(set.kg))));
   if (!odd) { if (view.kgAsk?.name === name && view.kgAsk.date === date) view.kgAsk = null; return false; }
   const kg = Number(odd.kg), slip = Math.round(kg * 10) / 100;
-  view.kgAsk = { name, date, kg, reps: odd.reps, best: heaviest, fix: best > 0 && slip >= best * 0.3 && slip <= best * 1.15 ? slip : null };
+  view.kgAsk = { name, date, kg, reps: odd.reps, best: heaviest, fix: kg !== 1000 /* the server cuts anything above to 1000, so the real number isn't known */ && best > 0 && slip >= best * 0.3 && slip <= best * 1.15 ? slip : null };
   return true;
 };
 /* Only while a set with that weight is still there: undone, deleted or changed, and the question goes too. */
