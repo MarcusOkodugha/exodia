@@ -523,10 +523,14 @@ const growRunner = () => {
   const who = state;
   return (fn) => asPerson(who, fn);
 };
+/* Counts the saves: the saved log itself written into the signature was always "[object Object]", so a changed set never
+   reached See how you grew until the app was opened again (22 Dec). */
+let savedSeen = null, savedTimes = 0;
+const savedCount = () => { if (savedSeen !== lastSaved) { savedSeen = lastSaved; savedTimes += 1; } return savedTimes; };
 const growFresh = () => {
   if (!growCaches.has(state)) growCaches.set(state, { sig: '', days: null, all: null, base: null, people: new Map(), lifts: new Map() });
   growCache = growCaches.get(state);
-  const sig = `${lastSaved}|${state.sessions.length}|${state.body?.kg}|${JSON.stringify(state.body?.log || {})}|${state.body?.sex}|${state.body?.cm}|${JSON.stringify(look.finish || {})}`;
+  const sig = `${savedCount()}|${state.sessions.length}|${state.body?.kg}|${JSON.stringify(state.body?.log || {})}|${state.body?.sex}|${state.body?.cm}|${JSON.stringify(look.finish || {})}`;
   if (growCache.sig !== sig) Object.assign(growCache, { sig, days: null, all: null, one: null, building: false, base: null, people: new Map(), lifts: new Map(), changes: null });
 };
 const growDays = () => {

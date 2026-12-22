@@ -930,7 +930,17 @@ const importConfirmText = () => {
 };
 
 // One import at a time, with a bubble that says how far it got.
-const runImport = async (text, said, onFail = () => {}) => {
+/* The pasted text stays on the phone until it's in: closing the app halfway lost all of it, with nothing said (22 Dec).
+   Next time it's back in the box, ready to send. */
+const IMPORTING_KEY = 'exodia.importing';
+const keepImporting = (text) => { try { text ? localStorage.setItem(IMPORTING_KEY, JSON.stringify({ at: Date.now(), text })) : localStorage.removeItem(IMPORTING_KEY); } catch { /* no room: as before */ } };
+const runImport = (text, said, onFail = () => {}) => {
+  keepImporting(text);
+  let end = () => {};
+  oneWindow('import', () => new Promise((done) => { end = done; }));
+  return runImportNow(text, said, onFail).finally(() => { keepImporting(''); end(); });
+};
+const runImportNow = async (text, said, onFail) => {
   const pending = { date: todayIso(), label: 'your training', text: said, import: true, started: Date.now() };
   view.pending.push(pending);
   render();
@@ -984,10 +994,17 @@ const queueLater = async ({ prompt, said, date, known = true, live = '', voice =
   setTimeout(runLater, LATER_WAIT[0] * 1000);
 };
 let laterRunning = false;
-const runLater = async (force = false) => {
+/* Two windows open (the app and a browser tab) share this phone's or computer's storage: only one of them does the job.
+   Without locks (an old browser) it just runs. */
+const oneWindow = (name, run) => (navigator.locks ? navigator.locks.request(`exodia-${name}`, { ifAvailable: true }, (lock) => (lock ? run() : null)) : Promise.resolve(run())).catch(() => null);
+const savedLater = () => { try { return new Set((JSON.parse(localStorage.getItem(STORE_KEY))?.later || []).map((job) => job.id)); } catch { return null; } };
+const runLater = (force = false) => oneWindow('later', () => runLaterHere(force));
+const runLaterHere = async (force = false) => {
   if (laterRunning || !laterJobs().length || !navigator.onLine) return;
   laterRunning = true;
   try {
+    const waiting = savedLater(); /* one the other window already sent is only dropped here */
+    if (waiting && laterJobs().some((job) => !waiting.has(job.id))) state.later = laterJobs().filter((job) => waiting.has(job.id));
     for (const job of laterJobs().slice()) {
       if (ownHeld(job) || (!force && job.next > Date.now())) continue;
       let audio;
@@ -1045,3 +1062,24 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) runLater();
 });
 setTimeout(() => runLater(true), 3000);
+/* What the last visit was cut off in: a recording goes to the AI, pasted training goes back in the box. */
+const pickUpCutOff = () => {
+  if (view.sandbox) return;
+  const read = (key) => { try { const kept = JSON.parse(localStorage.getItem(key) || 'null'); return kept && Date.now() - kept.at < 24 * 3600000 ? kept : null; } catch { return null; } };
+  if (read(RECORDING_KEY)) oneWindow('recording', async () => {
+    const { date, known } = read(RECORDING_KEY) || {};
+    const voice = await loadVoice('recording');
+    if (!date || !voice?.size || recording) return;
+    await queueLater({ prompt: '', said: 'Voice note', date, known, voice });
+    dropRecording();
+  });
+  if (read(IMPORTING_KEY)) oneWindow('import', () => {
+    const { text } = read(IMPORTING_KEY) || {};
+    if (!text || view.draft.trim() || view.pending.length) return;
+    view.draft = text;
+    view.status = 'Exodia closed before this was in. Send it again.';
+    keepImporting('');
+    render();
+  });
+};
+setTimeout(pickUpCutOff, 1200);

@@ -98,6 +98,21 @@ document.addEventListener('pointermove', (event) => {
 document.addEventListener('mousedown', (event) => {
   if (event.target.closest('.dock .promptBar button, .dock .contextX')) event.preventDefault();
 });
+// A second tap in the same spot within half a second never presses something else that has just come up there: a double
+// tap on + Exercise logged a lift from Quick add, on + Set it deleted a set, on the menu it went Home (22 Dec). The same
+// button may be tapped as fast as you like.
+let lastTap = { x: 0, y: 0, at: 0, key: '' };
+const tapKeyOf = (target) => { const hit = target.closest?.('[data-action], a[href], button, input, textarea, label'); return hit ? [hit.dataset.action || '', hit.id, hit.dataset.field || '', hit.getAttribute('href') || '', hit.dataset.action ? '' : hit.className].join('|') : ''; };
+document.addEventListener('click', (event) => {
+  if (!event.isTrusted || !event.detail) return; /* Enter on a button and the app's own clicks */
+  const key = tapKeyOf(event.target), now = performance.now(), { x, y, at, key: before } = lastTap;
+  if (before && key !== before && now - at < 500 && Math.hypot(event.clientX - x, event.clientY - y) < 14) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  lastTap = { x: event.clientX, y: event.clientY, at: now, key };
+}, true);
 let swipe = null;
 let lastSwipe = 0;
 // The Delete behind a row is out of the Tab order until a swipe shows it.

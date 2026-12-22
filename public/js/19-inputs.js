@@ -2,6 +2,9 @@
 // Typing and other input events, drop and paste, invites, start-up calls.
 
 let friendSearchTimer = null;
+// What a kg or reps box holds as a number: "100kg" is 100, "102,5" is 102.5, "5+3" is 5, letters are nothing. Kept as
+// typed before, "100kg" made the set drop out of every total without a word (22 Dec).
+const numberIn = (text) => (String(text).replace(',', '.').match(/\d+(?:\.\d*)?|\.\d+/) || [''])[0];
 // "L " at the start of a line becomes "Lat Pulldown " in place, before the frame is drawn, so nothing flickers; the
 // caret lands after the space. One Backspace right after puts "L" back and that "L " is left alone from then on.
 const completeShortcut = (box, event) => {
@@ -208,11 +211,12 @@ document.addEventListener('input', (event) => {
     if (!exercise.sets.some((set) => set.copied)) delete exercise.from;
     const previous = exercise.sets[index][field];
     // Bodyweight work: an empty weight box is your bodyweight (BW), not a missing number.
-    for (const set of group) set[field] = field === 'kg' && bw && target.value.trim() === '' ? '0' : target.value.replace(',', '.');
+    const typed = numberIn(target.value);
+    for (const set of group) set[field] = field === 'kg' && bw && typed === '' ? '0' : typed;
     if (field === 'reps' && bw) for (const set of group) if (set.kg === '') set.kg = '0';
     // Later sets that still have the old weight follow a new one (filling in sets copied from last time), but never
     // while the box is empty mid-typing, and never sets you added or typed yourself.
-    if (field === 'kg' && target.value.trim() === '' && !bw) {
+    if (field === 'kg' && typed === '' && !bw) {
       save();
       refreshSetCells(session, Number(target.dataset.exercise));
       return;
@@ -739,6 +743,18 @@ syncNow();
 setInterval(() => {
   if (!document.hidden) syncNow();
 }, 15000);
+/* Past midnight with the app still open, the page said Today over yesterday, and a note typed the next morning landed on
+   yesterday (22 Dec). The new day starts by itself; a day you picked, or one you're editing, stays. */
+let openDay = todayIso();
+const newDay = () => {
+  if (openDay === todayIso()) return;
+  if (view.composerDate === openDay && !view.dayPicked && !view.editContext) view.composerDate = null;
+  openDay = todayIso();
+  view.open.add(openDay);
+  renderSoon();
+};
+setInterval(newDay, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) syncNow();
 });

@@ -134,7 +134,7 @@ const calendarDays = () => remember('calendar', () => {
   const days = new Map();
   for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
     // The one PR rule (prKind, the same as the badges): real lifts only, never an estimate or RPE.
-    const pr = session.exercises.some((exercise) => validSets(exercise).some((set) => prKind(exercise.name, session.date, set)));
+    const pr = session.exercises.some((exercise) => hasPr(session, exercise.name));
     const known = days.get(session.date);
     days.set(session.date, { volume: (known?.volume || 0) + sessionVolume(session), pr: Boolean(known?.pr || pr) });
   }
@@ -143,6 +143,20 @@ const calendarDays = () => remember('calendar', () => {
   const cut = (share) => volumes[Math.floor((volumes.length - 1) * share)] || 0;
   return { days, steps: [cut(0.25), cut(0.5), cut(0.75)] };
 });
+// The calendar asks every day ever logged for its PRs, a third of the wait the first time Trends opens on a long log. It's
+// worked out on Home in moments when nothing happens, a few milliseconds at a time, and kept until that day or one before
+// it changes (22 Dec).
+let prWarmAt = -1;
+const warmPrs = () => {
+  if (document.hidden || !window.requestIdleCallback) return;
+  requestIdleCallback((idle) => {
+    const list = state.sessions;
+    if (prWarmAt < 0 || prWarmAt >= list.length) prWarmAt = list.length - 1;
+    while (prWarmAt >= 0 && idle.timeRemaining() > 8) { const session = list[prWarmAt]; for (const exercise of session.exercises) hasPr(session, exercise.name); prWarmAt -= 1; }
+    if (prWarmAt >= 0) setTimeout(warmPrs, 30);
+  });
+};
+setTimeout(warmPrs, 3500);
 // Every session, GitHub style: the last 12 months, or (Show every year) one strip per year back to your first session.
 // Clay by the day's tonnage, a PR day in Exodia blue, a day you hit Exodia an empty grey square outlined in blue.
 // How much stronger a year made you, by your SBD total: squat + bench + deadlift. Each lift counts its best set of the

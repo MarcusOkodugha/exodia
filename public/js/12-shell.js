@@ -190,8 +190,15 @@ document.addEventListener('click', (event) => {
 // already on the new version. While you're looking, the old version keeps running untouched.
 const RESUME_KEY = 'exodia.resume';
 const outOfSight = () => document.hidden || !document.hasFocus();
+// A day's name or cardio numbers still being typed are kept when the app goes out of sight: iPhone can close it there, and
+// a new version loads there, and both threw them away (22 Dec).
+const keepTyped = () => {
+  const box = document.activeElement;
+  if (box?.matches?.('input[data-day-label], input[data-cardio-date]')) box.dispatchEvent(new Event('change', { bubbles: true }));
+};
 const reloadInPlace = () => {
   if (view.reloading) return;
+  keepTyped();
   view.reloading = true;
   try {
     sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), scroll: scroller().scrollTop, open: [...view.open], trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
@@ -226,6 +233,8 @@ const updateQuietly = () => {
   return true;
 };
 setInterval(updateQuietly, 4000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepTyped(); });
+window.addEventListener('pagehide', keepTyped);
 document.addEventListener('visibilitychange', updateQuietly);
 window.addEventListener('blur', () => setTimeout(updateQuietly, 300));
 // The demo link (?demo) says it's example data quietly in the date line instead of a floating pill.
@@ -301,6 +310,26 @@ const startFresh = () => {
   render();
 };
 
+// What a new person typed on the first screen stays on this phone until they're in: closing the app halfway emptied it all
+// (22 Dec). Gone after a day.
+const ONBOARD_KEY = 'exodia.onboard';
+const ONBOARD_KEEP = ['name', 'first', 'last', 'kg', 'cm', 'age', 'squat', 'bench', 'deadlift', 'data', 'bring'];
+const keepOnboard = () => {
+  if (!view.onboard || view.sandbox) return;
+  try { localStorage.setItem(ONBOARD_KEY, JSON.stringify({ at: Date.now(), sex: view.bodySex || '', ...Object.fromEntries(ONBOARD_KEEP.map((key) => [key, view.onboard[key]])) })); } catch { /* private mode */ }
+};
+const dropOnboard = () => { try { localStorage.removeItem(ONBOARD_KEY); } catch { /* private mode */ } };
+const keptOnboard = () => {
+  const fresh = { name: '', data: '' };
+  try {
+    const { at, sex, ...kept } = JSON.parse(localStorage.getItem(ONBOARD_KEY) || '{}');
+    if (!at || Date.now() - at > 24 * 3600000) return fresh;
+    if (sex) view.bodySex = sex;
+    return { ...fresh, ...kept };
+  } catch { return fresh; }
+};
+document.addEventListener('input', (event) => { if (view.onboard && event.target.closest?.('.onboard')) setTimeout(keepOnboard); });
+
 // The new first screen, for every new person (Marcus, 15 Nov).
 const onboardV2 = () => true;
 // One screen, one way through (Marcus, 28 Nov): first name, last name and bodyweight glow until they're filled, Male or
@@ -347,7 +376,7 @@ const renderOnboardTwo = () => {
 // After the name and the first choice: one calm stop in Settings for body and notifications, always skippable.
 const setupNote = () => (view.setupNote ? `<section class="setupNote" role="status"><p><b>You're in.</b> Two quick things make Exodia yours: your body and notifications. Or skip for now.</p><button class="fxBtn clay" data-action="setup-done">Done</button></section>${bodyForm('Add your bodyweight, height and sex')}${pushRow() ? `<div class="fxSettings">${pushRow()}</div>` : ''}` : '');
 const renderOnboard = () => {
-  view.onboard ??= { name: '', data: '' };
+  view.onboard ??= keptOnboard();
   if (onboardV2()) return renderOnboardTwo();
   const { busy, status, recording: listening, hearing, file } = view.onboard;
   const filled = view.onboard.data.trim().length > 0 || Boolean(file);

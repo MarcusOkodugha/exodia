@@ -103,6 +103,23 @@ const voiceStore = (mode, run) => new Promise((resolve, reject) => {
 const keepVoice = (id, blob) => voiceStore('readwrite', (store) => store.put(blob, id)).catch(() => null);
 const loadVoice = (id) => voiceStore('readonly', (store) => store.get(id)).catch(() => null);
 const dropVoice = (id) => voiceStore('readwrite', (store) => store.delete(id)).catch(() => null);
+/* Talking when the phone puts the app away (a call, the app swiped off): what was said so far is kept on the phone, and if
+   the app was closed it goes to the AI like any voice note the next time it opens (22 Dec: it was gone without a word).
+   The recording itself is not touched while you're in the app. */
+const RECORDING_KEY = 'exodia.recording';
+const dropRecording = () => { try { localStorage.removeItem(RECORDING_KEY); } catch { /* private mode */ } dropVoice('recording'); };
+const keepRecording = () => {
+  if (!recording || recording.recorder.state === 'inactive' || view.sandbox || view.route === 'admin' || view.route === 'feedback') return;
+  const { recorder, chunks } = recording, date = view.composerDate || todayIso(), known = Boolean(view.dayPicked || view.editContext);
+  recorder.addEventListener('dataavailable', () => {
+    const blob = new Blob(chunks, { type: recorder.mimeType });
+    if (recording?.recorder !== recorder || blob.size < 4000) return;
+    try { localStorage.setItem(RECORDING_KEY, JSON.stringify({ at: Date.now(), date, known })); } catch { return; }
+    keepVoice('recording', blob);
+  }, { once: true });
+  try { recorder.requestData(); } catch { /* the phone already ended it */ }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepRecording(); });
 const liveLine = () => view.live || (view.listening && !recording ? 'Starting the mic…' : view.speaking ? 'Hearing you…' : 'Listening…'); /* "Listening" only once it really records (Marcus, 1 Dec: it missed the first words) */
 
 // The phone's own speech-to-text is not used at all: it garbles gym talk, and it used to land in the box as if it were
@@ -119,6 +136,7 @@ const stopRecording = async () => {
   }
   const { recorder, context, frame, timer, done, chunks, recognizer } = recording;
   recording = null;
+  dropRecording();
   try {
     recognizer?.stop();
   } catch {
@@ -244,6 +262,7 @@ const startListening = async () => {
   });
   recorder.start();
   recording = { recorder, context, done, chunks, frame: 0, timer: setTimeout(send, 360000) };
+  oneWindow('recording', () => done); /* another window never takes it for one that was cut off */
   { const line = document.querySelector('.prompt .liveText'); if (line) line.textContent = liveLine(); } /* now it says Listening */
   watchLevel(stream, context);
   startLiveText();

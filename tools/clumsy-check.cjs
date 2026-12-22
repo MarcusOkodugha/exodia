@@ -31,6 +31,17 @@ const typeIn = async (page, text) => { await page.locator('#draft').tap({ force:
 const tapTwice = async (page, selector, gap = 50) => { const box = await page.locator(selector).first().boundingBox(); for (let i = 0; i < 2; i += 1) { await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(gap); } };
 const state = (page) => page.evaluate(() => ({ draft: view.draft, status: view.status, listening: view.listening, log: (state.log || []).map((entry) => entry.did.join(' ')), today: (state.sessions.find((session) => session.date === todayIso())?.exercises || []).map((exercise) => `${exercise.name}:${exercise.sets.map((set) => `${set.kg}x${set.reps}`).join(',')}`) }));
 
+/* The phone hides the page, then closes it; the app opens again. */
+const leave = async (page, context, base, calls) => {
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(400);
+  const again = await context.newPage();
+  await again.route('**/api/**', api(0, calls));
+  await page.close();
+  await again.goto(`${base}/#/`);
+  await again.waitForTimeout(1500);
+  return again;
+};
 const checks = [
   ['Fixing a set while a note lands: every digit stays in the set box, the box stays put', { delay: 1000, today: [{ name: 'Bench Press', sets: [{ kg: '100', reps: '5' }] }] }, async (page) => {
     await typeIn(page, 'kb swings 24kg 3 rounds of 10');
@@ -109,6 +120,67 @@ const checks = [
     await page.waitForTimeout(200);
     const second = await page.evaluate(() => document.querySelector('.promptMirror')?.innerText || '');
     if (!/Bench Press 95x5\s*tap/.test(second)) throw new Fail(`after b space the box shows "${second}"`);
+  }],
+  /* 22 Dec: the whole app, not only notes. */
+  ['A double tap on + Exercise, + Set or the menu does one thing', { today: [{ name: 'Bench Press', sets: sets(100, 5, 2) }, { name: 'Squat', sets: sets(140, 5, 1) }] }, async (page) => {
+    const twice = async (selector) => { const button = page.locator(selector).first(); await button.scrollIntoViewIfNeeded(); await page.waitForTimeout(250); await tapTwice(page, selector, 110); await page.waitForTimeout(700); };
+    await twice('[data-action="open-composer"]');
+    const lifts = (await state(page)).today;
+    if (lifts.length !== 2) throw new Fail(`+ Exercise twice logged a lift: ${lifts.join(' ')}`);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    await page.locator('[data-action="edit-day"]').first().tap();
+    await page.waitForTimeout(600);
+    await twice('[data-action="add-set"]');
+    const count = (await state(page)).today.join(' ');
+    if (count !== 'Bench Press:100x5,100x5,100x5 Squat:140x5') throw new Fail(`+ Set twice while editing: ${count}`);
+    await page.evaluate(() => { location.hash = '#/trends'; });
+    await page.waitForTimeout(1200);
+    await twice('[data-action="open-menu"]');
+    const hash = await page.evaluate(() => location.hash);
+    if (hash !== '#/trends') throw new Fail(`the menu twice on Trends went to ${hash}`);
+  }],
+  ['A name being typed on a day is kept when the app goes away', { multi: true, today: [{ name: 'Bench Press', sets: sets(100, 5, 1) }] }, async (page, context, base, calls) => {
+    await page.locator('[data-action="edit-day"]').first().tap();
+    await page.waitForTimeout(400);
+    await page.locator('.dayKindInput').first().tap();
+    await page.keyboard.type('Heavy day');
+    const again = await leave(page, context, base, calls);
+    const label = await again.evaluate(() => sessionFor(todayIso()).label);
+    if (label !== 'Heavy day') throw new Fail(`the day is called "${label}"`);
+  }],
+  ['What was said before the app closed still goes to the AI', { multi: true }, async (page, context, base, calls) => {
+    await page.locator('.dock [data-action="mic"]').first().tap();
+    await page.waitForTimeout(2500);
+    const again = await leave(page, context, base, calls);
+    await again.waitForTimeout(8000);
+    const seen = await state(again);
+    if (!seen.today.some((lift) => lift.startsWith('Kettlebell Swing'))) throw new Fail(`nothing landed: ${JSON.stringify(seen)}`);
+  }],
+  ['A sync that never answers is given up and sent again', {}, async (page) => {
+    let hung = 0, landed = 0;
+    await page.route('**/api/sync', (route) => { if (!hung) { hung = 1; return; } if ((route.request().postDataJSON().changes || []).some((change) => change.data?.exercises.some((exercise) => exercise.name === 'Bench Press' && exercise.sets[0].kg === '101'))) landed += 1; route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: false, cursor: 1, sessions: [], meta: null }) }); });
+    await typeIn(page, 'bench 101x5');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(42000);
+    if (!hung || !landed) throw new Fail(`hung ${hung}, sent again ${landed}`);
+  }],
+  ['Past midnight the page and the next note move to the new day', { clock: true }, async (page) => {
+    await typeIn(page, 'bench 80x5');
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(180000);
+    await typeIn(page, 'squat 120x5');
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(500);
+    const seen = await state(page);
+    if (seen.today.join() !== 'Squat:120x5') throw new Fail(`the new day has ${seen.today.join(' ') || 'nothing'}`);
+  }],
+  ['"100kg" in a kg box is 100', { today: [{ name: 'Bench Press', sets: sets(90, 5, 1) }] }, async (page) => {
+    await page.locator('input[data-field="kg"]').first().tap();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('100kg');
+    const seen = await state(page);
+    if (seen.today.join() !== 'Bench Press:100x5') throw new Fail(seen.today.join(' '));
   }]
 ];
 
@@ -124,6 +196,7 @@ const checks = [
     await context.addInitScript((saved) => { if (!localStorage.getItem('clumsy.init')) { localStorage.setItem('exodia.v1', saved); localStorage.setItem('clumsy.init', '1'); } }, stateWith(options.today));
     const page = await context.newPage();
     const calls = [];
+    if (options.clock) { const late = new Date(); late.setHours(23, 58, 0, 0); await page.clock.install({ time: late }); }
     await page.route('**/api/**', api(options.delay || 0, calls));
     await page.goto(`${base}/#/`);
     await page.waitForFunction(() => typeof view !== 'undefined' && document.getElementById('draft'), null, { timeout: 10000 });

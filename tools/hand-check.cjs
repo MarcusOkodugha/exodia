@@ -83,7 +83,7 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 120); await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 1000);
     const reset = [view.musclePick, body3d.zoomNow()];
     const mode = view.muscleMode; await feed(() => handsFake(['out', 'out', 'down', 'down']), 700); await feed(() => open(), 400); const peaced = view.muscleMode;
-    const mode2 = view.muscleMode; await feed(() => pinch(0.05, -0.15), 200); await feed((u) => pinch(0.05, -0.15 + u * 0.25), 400); await feed(() => open(0.05, 0.1), 500); const pulled = [mode2, view.muscleMode];
+    view.muscleMode = 'strength'; render(); const mode2 = view.muscleMode; await feed(() => pinch(0.05, -0.15), 200); await feed((u) => pinch(0.05, -0.15 + u * 0.25), 400); await feed(() => open(0.05, 0.1), 500); const pulled = [mode2, view.muscleMode];
     clearInterval(watch); handsStop();
     return { pulled, kept, order: MUSCLES.map(([key]) => key), seen, settled, zoomed, spun, reset, modes: [mode, peaced] };
   });

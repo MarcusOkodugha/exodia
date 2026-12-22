@@ -462,6 +462,7 @@ document.addEventListener('click', (event) => {
     }
     state.started = true;
     save();
+    dropOnboard();
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
     const parts = action === 'onboard-blank' ? [] : [view.onboard.file?.text, view.onboard.data.trim()].filter((part) => part?.trim());
     // Notifications start on and the phone asks once, inside this tap (as the old setup step's Done did).

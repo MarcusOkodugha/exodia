@@ -408,7 +408,7 @@ const save = () => {
     }
   }
   if (!replaying && !view.sandbox && Object.keys(before).length) recordStep(before, now);
-  lastSaved = current;
+  if (Object.keys(before).length) lastSaved = current;
   const meta = metaJson();
   if (meta !== lastMeta) syncState.metaStamp = now;
   lastMeta = meta;
@@ -423,12 +423,17 @@ const scheduleSync = (delay = 800) => {
   syncTimer = setTimeout(syncNow, delay);
 };
 
+/* The day whose numbers are being typed right now: another device's change to it waits until you leave the box. Its lifts
+   could move under the open box, and the digits then landed in another lift (22 Dec). */
+const typingDay = () => { const box = document.activeElement; return (box?.matches?.('.page input[data-field]') && box.dataset.date) || ''; };
 const applyIncoming = (result) => {
   let changed = false;
+  const busyDay = typingDay();
   for (const row of result.sessions) {
     const incoming = row.data ? JSON.stringify(row.data) : null;
     const local = lastSaved[row.date] ?? null;
     const dirty = fingerprint(local) !== (syncState.synced[row.date] ?? null);
+    if (row.date === busyDay && !dirty && local !== incoming) { result.cursor = syncState.cursor; continue; } /* asked for again next time */
     // Changed here while the server had another version: keep it; the next sync sends it and the server merges. If the
     // server's version is exactly what this device sent (edited again while that save was on its way), it is this
     // device's base now: without it the next save merged old and new, so a changed set showed twice and a deleted one
@@ -478,7 +483,7 @@ const applyIncoming = (result) => {
       }
     }
   }
-  lastSaved = localJson();
+  if (changed) lastSaved = localJson(); /* the same object while nothing changed: what's worked out from the log is kept (every quiet sync threw it away, 22 Dec) */
   lastMeta = metaJson();
   return changed;
 };
@@ -497,13 +502,16 @@ const syncNow = () => {
     .map((date) => ({ date, updated: syncState.stamps[date] || 1, base: syncState.bases?.[date] || 0, data: current[date] ? JSON.parse(current[date]) : null }));
   const sentMeta = lastMeta;
   const meta = sentMeta !== syncState.metaSynced ? { ...JSON.parse(sentMeta), updated: syncState.metaStamp || 1 } : null;
-  syncing = fetch('/api/sync', {
+  /* A request that never answers (weak signal, a train, a cellar) held every later sync back until the app was closed
+     (22 Dec): it's given up after 25 s, longer for a big first upload, and the next round sends it again. */
+  const sent = JSON.stringify({ since: syncState.cursor, changes, meta, ...(!view.syncedAt || !state.body?.kg ? { wantMeta: true } : {}) });
+  syncing = timedFetch('/api/sync', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile },
     // The first sync after opening, or while the bodyweight is missing, asks for the whole profile: a device that
     // synced past a change on an older version would otherwise never get it (the phone asked for 100 kg again).
-    body: JSON.stringify({ since: syncState.cursor, changes, meta, ...(!view.syncedAt || !state.body?.kg ? { wantMeta: true } : {}) })
-  })
+    body: sent
+  }, sent.length > 200000 || !syncState.cursor ? 90000 : 25000)
     .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Sync failed'))))
     .then((result) => {
       for (const change of changes) syncState.synced[change.date] = fingerprint(current[change.date]);
