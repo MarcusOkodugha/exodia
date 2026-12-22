@@ -238,7 +238,7 @@ if (LOCAL_DEV && !navigator.webdriver && (devFresh || !state.sessions.length || 
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV) {
   // New versions install quietly in the background and load only while Exodia is out of sight (updateQuietly).
-  // Looks for a new version when the app opens, when you come back to it, and every 2 minutes while it's on screen.
+  // Looks for a new version as the app opens (index.html), when you come back to it or leave, and every 20 s on screen.
   navigator.serviceWorker.register('/sw.js').then((registration) => {
     // Also when you leave: a new version then installs (and loads) while Exodia is out of sight, not as you open it.
     document.addEventListener('visibilitychange', () => registration.update().catch(() => {}));
@@ -248,15 +248,19 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV
       if (!document.hidden) registration.update().catch(() => {});
     }, 20000); // every 20 s while it's on screen: a new version is ready by the time you next switch away
     window.addEventListener('pageshow', () => registration.update().catch(() => {}));
+    /* Android's installed app fetches new versions now and then while it's closed (nothing is asked, nothing shows). */
+    if (registration.periodicSync) navigator.permissions.query({ name: 'periodic-background-sync' }).then((may) => may.state === 'granted' && registration.periodicSync.register('new-version', { minInterval: 12 * 3600000 })).catch(() => {});
   });
   navigator.serviceWorker.addEventListener('message', (event) => {
     const open = typeof event.data?.open === 'string' ? new URL(event.data.open, location.origin) : null;
     if (open && open.origin === location.origin && open.hash) location.hash = open.hash;
   });
   // A new version took over in the background: it loads the next time Exodia is out of sight, with nothing shown.
-  const hadVersion = Boolean(navigator.serviceWorker.controller);
+  let hadVersion = Boolean(navigator.serviceWorker.controller);
+  if (hadVersion && window.__newer) view.updateReady = true; /* it took over while this page was still opening */
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadVersion || view.updateReady) return;
+    if (!hadVersion) { hadVersion = true; return; } /* the very first copy on this phone, not a newer one */
+    if (view.updateReady) return;
     view.updateReady = true;
     updateQuietly();
   });

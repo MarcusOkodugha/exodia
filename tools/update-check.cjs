@@ -1,0 +1,143 @@
+// Updates, for real: an older version (origin/main, or a git ref as the argument) and this copy as two later ones, served over
+// https to Chrome with its real service worker. Run it after any change to sw.js, seal.cjs or how a page takes a new version.
+// Use: node tools/update-check.cjs [ref]      (needs playwright, git and openssl; about a minute)
+const { chromium } = require('playwright');
+const { execFileSync, execSync } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const http2 = require('http2');
+const os = require('os');
+const path = require('path');
+const zlib = require('zlib');
+
+const repo = path.join(__dirname, '..');
+const ref = process.argv[2] || 'origin/main';
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'exodia-updates-'));
+const at = (...parts) => path.join(work, ...parts);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// Four versions: old (as released), one, two, three (this copy, each with a few files changed). Files say which they are.
+fs.mkdirSync(at('old'));
+execSync(`git -C "${repo}" archive ${ref} public | tar x -C "${at('old')}" --strip 1`);
+const first = Number(/exodia-v(\d+)/.exec(fs.readFileSync(at('old/sw.js'), 'utf8'))[1]) + 1;
+['one', 'two', 'three'].forEach((name, index) => {
+  fs.cpSync(path.join(repo, 'public'), at(name), { recursive: true });
+  fs.writeFileSync(at(name, 'sw.js'), fs.readFileSync(at(name, 'sw.js'), 'utf8').replace(/^const CACHE = .*$/m, `const CACHE = 'exodia-v${first + index}';`));
+});
+for (const name of ['old', 'one', 'two', 'three']) {
+  for (const file of ['js/01-core.js', 'js/20-gestures.js', 'body3d.js']) fs.writeFileSync(at(name, file), `/*${name}*/(self.fromSet ||= []).push('${name}');\n${fs.readFileSync(at(name, file), 'utf8')}`);
+  fs.rmSync(at(name, 'files.json'), { force: true });
+  if (name !== 'old' || fs.existsSync(path.join(repo, 'tools/seal.cjs')) && /files\.json/.test(fs.readFileSync(at('old/sw.js'), 'utf8'))) execFileSync('node', [path.join(__dirname, 'seal.cjs'), at(name)]);
+}
+
+// The server: any version, any speed, or no network at all.
+execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', at('key.pem'), '-out', at('cert.pem'), '-days', '2', '-subj', '/CN=exodia.test'], { stdio: 'ignore' });
+const net = { version: 'old', wait: 0, kbps: 0, off: false, free: 0, sent: [] };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const server = http2.createSecureServer({ key: fs.readFileSync(at('key.pem')), cert: fs.readFileSync(at('cert.pem')), allowHTTP1: true }, (request, response) => {
+  if (net.off) return response.stream?.destroy();
+  const name = decodeURIComponent(request.url.split('?')[0]);
+  let status = 200, body, headers = { 'content-type': 'application/json' };
+  if (name.startsWith('/api/')) body = Buffer.from(name === '/api/sync' ? '{"admin":false,"cursor":1,"sessions":[],"meta":null}' : '{}');
+  else {
+    const file = at(net.version, name === '/' ? 'index.html' : name);
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
+    const raw = fs.readFileSync(file), etag = `"${crypto.createHash('md5').update(raw).digest('hex')}"`;
+    headers = { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'public, max-age=0, must-revalidate', etag };
+    if (request.headers['if-none-match'] === etag) { status = 304; body = Buffer.alloc(0); } else if (/\.(js|css|html|json)$/.test(file)) { body = zlib.gzipSync(raw); headers['content-encoding'] = 'gzip'; } else body = raw;
+    if (status === 200) net.sent.push(name);
+  }
+  net.free = Math.max(net.free, Date.now() + net.wait) + (net.kbps ? body.length * 8 / net.kbps : 0);
+  setTimeout(() => { try { response.writeHead(status, headers); response.end(body); } catch { /* the app closed */ } }, net.free - Date.now());
+});
+
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/proxy/i.test(key)));
+let context, page, address;
+const open = async (stay) => {
+  net.free = 0;
+  context = await chromium.launchPersistentContext(at('phone'), { env, headless: true, viewport: { width: 393, height: 852 }, args: ['--ignore-certificate-errors', '--no-proxy-server', '--host-resolver-rules=MAP exodia.test 127.0.0.1'] });
+  await context.addInitScript(() => { try { localStorage['exodia.v1'] ||= JSON.stringify({ version: 1, deviceId: 'update-check', name: 'Tester', started: true, bests: {}, body: { kg: 90, sex: 'male' }, sessions: [] }); } catch { /* about:blank */ } });
+  page = context.pages()[0] || await context.newPage();
+  await page.goto(address, { waitUntil: 'commit' });
+  await sleep(stay);
+};
+const shut = () => context.close();
+const seen = () => page.evaluate(() => ({ from: [...new Set(self.fromSet || [])].join('+'), started: Boolean(window.__exodiaBooted), ready: Boolean(view.updateReady) }));
+const look = () => page.evaluate(() => navigator.serviceWorker.getRegistration().then((registration) => registration.update()).then(() => 1));
+const late = (file) => page.evaluate((name) => fetch(name).then((response) => response.text()).then((text) => /^\/\*(\w+)\*\//.exec(text)?.[1]), file);
+const inUse = () => page.evaluate(() => { view.listening = true; }); /* never reloads by itself */
+const start = async (version) => { net.version = version; await open(2500); await shut(); await open(1500); };
+
+const checks = {
+  'An open page keeps its own version\'s files, two versions later too, and the next opening is the newest': async () => {
+    await start('old');
+    await inUse();
+    for (const version of ['one', 'two']) { net.version = version; await look(); await sleep(2000); }
+    const own = await late('/body3d.js'), was = await seen();
+    await shut(); await open(1500);
+    return [own === 'old' && was.from === 'old' && was.ready && (await seen()).from === 'two', own, was, await seen()];
+  },
+  'Only what changed is downloaded': async () => {
+    await start('one'); await shut();
+    net.version = 'two'; net.sent.length = 0;
+    await open(2000);
+    return [(await seen()).ready && net.sent.length <= 7, net.sent];
+  },
+  'A visit of 0.7 s is enough for the next opening to be new': async () => {
+    await start('one'); await shut();
+    Object.assign(net, { version: 'two', wait: 60, kbps: 20000 });
+    await open(700); await shut(); await open(1500);
+    return [(await seen()).from === 'two', await seen()];
+  },
+  'Slow network, closed again and again: carries on where it was, never a mix, and opens offline halfway': async () => {
+    await start('one'); await shut();
+    Object.assign(net, { version: 'two', wait: 300, kbps: 300 });
+    await open(1500); await shut();
+    net.off = true; await open(1500);
+    const offline = await seen(); await shut();
+    net.off = false;
+    const steps = [];
+    for (let visit = 0; visit < 8 && steps.at(-1) !== 'two'; visit += 1) { await open(3500); steps.push((await seen()).from); await shut(); }
+    await open(1000);
+    return [offline.from === 'one' && offline.started && steps.at(-1) === 'two' && steps.every((from) => ['one', 'two'].includes(from)), offline, steps];
+  },
+  'A server halfway between two versions gives nothing': async () => {
+    await start('one'); await shut();
+    fs.cpSync(at('two'), at('mixed'), { recursive: true });
+    fs.copyFileSync(at('one/js/01-core.js'), at('mixed/js/01-core.js'));
+    net.version = 'mixed'; await open(1500); await shut(); await open(1500);
+    const mixed = await seen(); await shut();
+    net.version = 'two'; await open(1500); await shut(); await open(1000);
+    return [mixed.from === 'one' && !mixed.ready && (await seen()).from === 'two', mixed, await seen()];
+  },
+  'Leaving the app loads the new version, also on the first day; looking at it never does': async () => {
+    net.version = 'one'; await open(2500);
+    net.version = 'two'; await look(); await sleep(6000);
+    const looking = await seen();
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }).catch(() => {});
+    await sleep(2000);
+    return [looking.from === 'one' && looking.ready && (await seen()).from === 'two', looking, await seen()];
+  },
+  'Saved copies thrown away come back whole, for offline': async () => {
+    await start('one');
+    await page.evaluate(async () => { for (const name of await caches.keys()) await caches.delete(name); });
+    await shut(); await open(2500); await shut();
+    net.off = true; await open(1500);
+    return [(await seen()).from === 'one' && (await seen()).started, await seen()];
+  }
+};
+(async () => {
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  address = `https://exodia.test:${server.address().port}/`;
+  let failed = 0;
+  for (const [what, check] of Object.entries(checks)) {
+    fs.rmSync(at('phone'), { recursive: true, force: true });
+    Object.assign(net, { wait: 0, kbps: 0, off: false, free: 0 });
+    const [ok, ...saw] = await check().catch((error) => [false, error.message]);
+    if (!ok) failed += 1;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` (saw: ${JSON.stringify(saw).slice(0, 400)})`}`);
+    await shut().catch(() => {});
+  }
+  fs.rmSync(work, { recursive: true, force: true });
+  process.exit(failed ? 1 : 0);
+})();

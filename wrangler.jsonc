@@ -3,6 +3,8 @@
   "name": "exodia",
   "main": "src/worker.js",
   "compatibility_date": "2026-10-01",
+  // Every deploy first writes what each file holds (public/files.json), for updates that download only what changed.
+  "build": { "command": "node tools/seal.cjs" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
