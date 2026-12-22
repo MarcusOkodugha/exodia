@@ -114,13 +114,12 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 @keyframes darkLast { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes darkFast { from { opacity: 0; } to { opacity: 1; } }
 @keyframes darkOut { from { opacity: 1; } to { opacity: 0; } }
-/* An installed iPhone app colours the bar on top after a solid strip that stands still at the top of the page, not after
-   the setting for it. Two strips, one shown at a time, so the phone looks again when they change places: the page's
-   colour everywhere, and the room's in the dark. */
-.barStrip { display: none; position: fixed; z-index: 6; top: 0; left: 0; right: 0; height: 12px; pointer-events: none; background-color: var(--bg); }
-.barStrip.dark { z-index: 115; background-color: var(--room); }
+/* An installed iPhone app colours the bar on top after a solid strip that stands still at the top of the page, not after the
+   setting for it. barPaint in 21-brain.js gives it its colour. It lies over everything, so the phone never takes the
+   smoke's or a page's colour instead, and draws nothing: the phone reads the colour it says it has. */
+.barStrip { display: none; position: fixed; z-index: 2000; top: 0; left: 0; right: 0; height: 12px; pointer-events: none; background-color: var(--bg); -webkit-background-clip: text; background-clip: text; }
 @media (max-width: 1023px) {
-  html.brainOn:not(.brainDark) .barStrip:not(.dark), html.brainDark .barStrip.dark { display: block; }
+  html.brainOn .barStrip { display: block; }
   html.brainDark .topbar { visibility: hidden; }
 }
 

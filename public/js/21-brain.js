@@ -85,22 +85,35 @@ const LEG_MUSCLES = new Set(['quads', 'glutes', 'hamstrings', 'adductors', 'calv
 const brainFrame = (look = 'brain') => (desktopQuery.matches
   ? { view: look, fx: Math.max(0.36, 0.5 - 170 / innerWidth), fy: look === 'whole' ? 0.5 : look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'whole' ? 0.92 : look === 'brain' ? 0.56 : 0.74 }
   : look === 'whole' ? { fx: 0.5, fy: 0.5, wide: 0.94, tall: 0.84 } : { view: look, fx: 0.5, fy: look === 'brain' ? 0.23 : 0.29, wide: look === 'brain' ? 0.60 : 0.9, tall: look === 'brain' ? 0.30 : 0.5 });
-// The bar on top of an iPhone takes its colour from the page: dark with the brain, light again when you leave.
-const barTint = (dark) => {
-  const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
-  root.classList.toggle('brainDark', dark);
-  const colour = getComputedStyle(root).getPropertyValue(dark ? '--room' : '--bg').trim();
-  if (meta && meta.getAttribute('content') !== colour) { meta.setAttribute('content', colour); if (!dark) meta.dataset.base = colour; }
+// The bar on top of an iPhone, one colour with the page under it. An installed app copies it from a solid strip that stands still
+// at the top (.barStrip, never seen itself), and looks at it only when such a strip comes or goes (WebKit's willCommitMainFrameData
+// and fixedContainerEdges, read 23 Dec): so every step of colour is a new strip in the old one's place. Safari itself reads theme-color.
+let barWas = '';
+const barPaint = (colour, again = false) => {
+  if (!colour || (colour === barWas && !again)) return;
+  barWas = colour;
+  const meta = document.querySelector('meta[name="theme-color"]'), strip = document.querySelector('.barStrip'), next = strip?.cloneNode();
+  if (meta && meta.getAttribute('content') !== colour) meta.setAttribute('content', colour);
+  if (next) { next.style.backgroundColor = colour; strip.replaceWith(next); }
+};
+const inTheDark = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth)); /* asked before 23-earth.js is there, too */
+const barColour = () => getComputedStyle(document.documentElement).getPropertyValue(inTheDark() ? '--room' : '--bg').trim();
+// Dark in the brain and on the Earth, the page's own colour everywhere else. While the smoke moves, the smoke colours the bar.
+const barTint = () => {
+  const dark = inTheDark(), meta = document.querySelector('meta[name="theme-color"]'), colour = barColour();
+  document.documentElement.classList.toggle('brainDark', dark);
+  if (meta && !dark) meta.dataset.base = colour;
+  if (!veilBusy) barPaint(colour);
 };
 /* On the hint itself: set on the whole page, the phone works out every element's look again. */
 const brainHint = () => { if (view.brain) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', `"${view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`}"`)); };
 const brainShow = () => {
-  if (!body3d?.brainSet) return;
   const { brain } = view, root = document.documentElement;
+  if (brain && !body3d?.brainSet) return;
   root.classList.toggle('inBrain', Boolean(brain));
-  barTint(Boolean(brain));
+  barTint();
   insideLook();
-  if (!brain) { insideGone(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d.brainSet({ on: false }); return; }
+  if (!brain) { insideGone(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d?.brainSet?.({ on: false }); return; }
   brainHint();
   const note = view.brainNotes.find((one) => one.id === brain.note);
   const lit = note?.muscles || [];
@@ -130,6 +143,13 @@ const veilMade = () => {
   veil.className = 'brainVeil';
   veil.innerHTML = '<canvas></canvas><i></i>';
   document.body.appendChild(veil);
+  /* The dark lies over everything while it opens. A tap on a way out that you already see goes through it. */
+  veil.addEventListener('click', (event) => {
+    if (!veil.classList.contains('lift')) { veilSkip?.(); return; }
+    veil.style.pointerEvents = 'none'; const under = document.elementFromPoint(event.clientX, event.clientY); veil.style.pointerEvents = '';
+    const door = under?.closest?.('[data-door]');
+    if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (under?.closest?.('.body3dClose')) brainClose();
+  });
   try {
     const worker = new Worker('/smoke.js'), canvas = veil.firstChild.transferControlToOffscreen();
     worker.onmessage = ({ data }) => { smoke = data.ok ? worker : null; };
@@ -138,32 +158,90 @@ const veilMade = () => {
   } catch { /* no worker that draws */ }
   return veil;
 };
-const smokeGo = (way, ms) => {
-  const root = getComputedStyle(document.documentElement), tone = (name) => [1, 3, 5].map((at) => parseInt(root.getPropertyValue(name).trim().slice(at, at + 2), 16) / 255);
-  smoke?.postMessage({ way, ms, wide: innerWidth, high: innerHeight, room: tone('--room'), light: tone('--onRoom') });
+const toneOf = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const smokeGo = (way, ms, from, flow, top) => {
+  const root = getComputedStyle(document.documentElement), tone = (name) => toneOf(root.getPropertyValue(name).trim()).map((v) => v / 255);
+  smoke?.postMessage({ way, ms, from: performance.timeOrigin + from, flow, top, wide: innerWidth, high: innerHeight, room: tone('--room'), light: tone('--onRoom') });
 };
+// How much of the page's top edge the smoke covers (0 to 1), t of the way: the smoke's own sum (public/smoke.js), taken along
+// that edge, so the bar turns with the smoke as it gets there and not on a clock of its own.
+const smokeLean = (x, y) => { const f = (v) => v - Math.floor(v); let [a, b, c] = [f(x * 0.1031), f(y * 0.1030), f(x * 0.0973)]; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return [f((a + b) * c) * 2 - 1, f((a + c) * b) * 2 - 1]; };
+const smokeNoise = (x, y) => {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = (v) => v * v * v * (v * (v * 6 - 15) + 10), mix = (p, q, k) => p + (q - p) * k, dot = (dx, dy) => { const [p, q] = smokeLean(ix + dx, iy + dy); return p * (fx - dx) + q * (fy - dy); };
+  return 0.5 + 0.62 * mix(mix(dot(0, 0), dot(1, 0), u(fx)), mix(dot(0, 1), dot(1, 1), u(fx)), u(fy));
+};
+const smokeCloud = (x, y) => { let n = 0, k = 0.52; for (let i = 0; i < 4; i++) { n += k * smokeNoise(x, y); [x, y] = [1.6 * x - 1.2 * y + 7.3, 1.2 * x + 1.6 * y + 7.3]; k *= 0.5; } return n; };
+const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+const smokeAtTop = (way, t, flow) => {
+  const lift = way === 'lift', go = lift ? 0.22 + 0.72 * t ** 1.1 : 0.20 + 0.78 * t ** 1.25, [w, h] = [innerWidth, innerHeight], long = Math.hypot(w, h), POINTS = 7; let sum = 0;
+  for (let i = 0; i < POINTS; i++) {
+    const across = (i + 0.5) / POINTS * 2 - 1, x = across * w / 2, y = h / 2, far = (Math.hypot(x, y) / (0.5 * long) + Math.hypot(across, 1) / 1.4142) / 2, a = (1 - far) * 0.8 + flow * 0.16, size = 118 * Math.max(1, Math.sqrt(Math.min(w, h) / 430)) * (0.72 + 0.55 * go);
+    const px = (Math.cos(a) * x - Math.sin(a) * y) / size, py = (Math.sin(a) * x + Math.cos(a) * y) / size, qx = px + 11, qy = py + 11;
+    const wx = smokeCloud(qx + flow * 0.35, qy + flow * 0.35), wy = smokeCloud(qx * 1.1 + 5.2 - flow * 0.28, qy * 1.1 + 1.3 - flow * 0.28);
+    const bank = smooth(0.24, 0.74, smokeCloud(qx + 3.2 * (wx - 0.5) + flow * 0.22, qy + 3.2 * (wy - 0.5) + flow * 0.22)), arms = smokeCloud(px * 0.42 + flow * 0.2, py * 0.42 + 3.7);
+    let d = go * 3.9 - far * 1.55 - (1 - bank) * 1.05 - (0.72 - arms) * 1.9 * smooth(0.02, 0.4, far + go * 0.3) + 0.10;
+    if (lift) d = 1 - d;
+    const thick = smooth(0, 1.05, d); sum += thick * thick * (3 - 2 * thick);
+  }
+  return sum / POINTS;
+};
+const TOP_STEPS = 24, topAt = (top, t) => { const at = t * TOP_STEPS, i = Math.min(TOP_STEPS - 1, Math.floor(at)); return top[i] + (top[i + 1] - top[i]) * (at - i); };
+/* the whole movement at once: the bar and the smoke right under it both follow this list, so no edge shows between them */
+const topOf = (way, ms, flow, live) => Array.from({ length: TOP_STEPS + 1 }, (_, i) => { const t = i / TOP_STEPS; return live ? smokeAtTop(way, t, flow + t * ms / 1000 * SMOKE_FLOW) : way === 'lift' ? 1 - smooth(0, 1, t) : smooth(0, 1, t); });
+// One movement of the dark, from a moment both the smoke and the bar count from. page: the bar's colour without any smoke.
+const barWith = (way, ms, from, top, page) => {
+  const room = getComputedStyle(document.documentElement).getPropertyValue('--room').trim();
+  if (page === room || !/^#[0-9a-f]{6}$/i.test(page)) { barPaint(way === 'lift' ? page : room); return; }
+  const [a, b] = [toneOf(page), toneOf(room)];
+  const step = () => {
+    if (veilRun !== from) return;
+    const t = Math.min(1, Math.max(0, (performance.now() - from) / ms)), cover = t === 1 ? (way === 'lift' ? 0 : 1) : topAt(top, t);
+    barPaint(`#${a.map((v, i) => Math.round(v + (b[i] - v) * cover).toString(16).padStart(2, '0')).join('')}`);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  step();
+};
+const SMOKE_FLOW = 1.1; let veilRun = 0; /* how fast it drifts, as in smoke.js; which movement is going on */
 const nextFrames = (count, then) => (count ? requestAnimationFrame(() => nextFrames(count - 1, then)) : then());
 // until: something the change waits for (the figure still being built right after Exodia opens): it stays dark that long.
 const throughDark = (way, change, until = null) => {
   if (veilBusy) return;
   veilBusy = true;
   const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, live = smoke && !still;
-  const shut = live ? (way === 'in' ? 580 : 420) : 200, open = live ? 640 : 320;
-  const look = `brainVeil on ${live ? 'live' : 'plain'}`;
+  const shut = live ? (way === 'in' ? 580 : 340) : 200, open = live ? (way === 'in' ? 640 : 500) : 320; /* out is quicker (Marcus, 23 Dec) */
+  const look = `brainVeil on ${live ? 'live' : 'plain'}`, flow = Math.random() * 40;
   cover.style.setProperty('--shut', `${shut}ms`); cover.style.setProperty('--open', `${open}ms`);
-  if (live) smokeGo('close', shut);
-  cover.className = look;
+  const drift = flow + shut / 1000 * SMOKE_FLOW, [closes, opens] = [topOf('close', shut, flow, live), topOf('lift', open, drift, live)];
+  veilRun = performance.now();
+  if (live) smokeGo('close', shut, veilRun, flow, closes);
+  cover.className = look; barWith('close', shut, veilRun, closes, barWas || barColour());
   setTimeout(async () => {
-    if (until) await until;
+    /* never dark for good: it opens after ten seconds whatever happens, and with a tap once it has taken a while */
+    if (until) await Promise.race([until, new Promise((done) => { setTimeout(done, 9500); setTimeout(() => { veilSkip = done; }, 1500); })]).catch(() => {});
+    veilSkip = null;
     const from = performance.now();
     try { change(); } finally {
       const took = performance.now() - from; darkTook ||= { n: 0, worst: 0, sum: 0 }; darkTook.n += 1; darkTook.sum += took; darkTook.worst = Math.max(darkTook.worst, took);
       let gone = false;
-      const lift = () => { if (gone) return; gone = true; if (live) smokeGo('lift', open); cover.className = `${look} lift`; setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; }, open + 40); };
+      const lift = () => {
+        if (gone) return; gone = true; veilRun = performance.now();
+        if (live) smokeGo('lift', open, veilRun, drift, opens);
+        cover.className = `${look} lift`; barWith('lift', open, veilRun, opens, barColour());
+        setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; placeCheck(); }, open + 40);
+      };
       nextFrames(3, lift); setTimeout(lift, 700); /* a page that is out of sight gets no frames */
     }
   }, shut + 20);
 };
+let veilSkip = null;
+// The brain without its page would be a dark top and a white page with no way out (Marcus, 23 Dec). Whatever led there: the
+// page comes back whole. Looked at after every dark and whenever Exodia comes back on the screen.
+const placeCheck = (again = false) => {
+  if (veilBusy) return;
+  if (view.brain && !document.querySelector('.body3dOver.on')) { namesOut(); view.brain = null; view.body3dOpen = false; brainShow(); render(); }
+  barTint(); if (again && !document.documentElement.classList.contains('menuOpen')) barPaint(barColour(), true);
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && brainOn()) setTimeout(placeCheck, 60, true); });
 const brainReady = () => Boolean(body3d?.brainState?.().ready);
 let brainWaits = []; /* taps that came before the brain was built */
 const brainComing = () => new Promise((done) => { brainWaits.push(done); setTimeout(done, 9000); });
@@ -171,7 +249,10 @@ let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view
 // What changes behind the dark, in and out (26-doors.js goes here from the Earth too).
 const brainEnter = (into = { sel: null, note: null }) => {
   brainOpenedAt = performance.now();
-  if (!view.body3dOpen) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
+  if (!view.body3dOpen || !document.querySelector('.body3dOver.on')) {
+    view.body3dOpen = true; body3d.brainSoon?.();
+    if (!body3d.expand(0)) { render(); if (!body3d?.expand(0)) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
+  }
   if (view.musclePick) pickMuscle(null);
   view.brain = into; brainListWas = null; notesWere = notesNow();
   brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn();
@@ -198,9 +279,12 @@ const brainOpen = (into = { sel: null, note: null }) => {
   }, early ? brainComing() : null);
 };
 const brainClose = () => {
-  if (!view.brain || veilBusy) return;
+  clearTimeout(closeSoon);
+  if (!view.brain) return;
+  if (veilBusy) { closeSoon = setTimeout(brainClose, 40); return; } /* tapped while the dark still opens: it closes as soon as that is done, the tap is never lost */
   throughDark('out', brainLeave);
 };
+let closeSoon = 0;
 // From the figure: 'open' (tapped on the page), the number of a part, { note } (its dot), 'close' (the cross, Escape), or null
 // (beside the brain: the whole body), 'in' (the head of the whole body: back to the brain).
 const brainTap = (hit) => {
@@ -545,6 +629,7 @@ let brainIn = null;
 const brainStart = () => {
   const on = brainOn(), was = document.documentElement.classList.contains('brainOn');
   document.documentElement.classList.toggle('brainOn', on);
+  if (on && !was) barTint();
   if (was && !on) nightNow();
   brainHint();
   if (on && !was) setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(() => { veilMade(); if (body3dOn()) { loadBody3d(); import('/brain3d.js').catch(() => {}); } }, { timeout: 1500 }), 900); /* sooner than for everyone else: the card's figure is waited for */

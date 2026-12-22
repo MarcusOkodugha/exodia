@@ -384,7 +384,7 @@ const earthShow = (at, live, intro, trip = '') => {
   earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), yearSoon: true, near: { zoom: 1, x: 0, y: 0 }, fingers: new Map(), back: document.activeElement };
   document.getElementById('app').inert = true;
   body3d?.pause?.(true); /* the figure under it rests, so the Earth has the graphics to itself */
-  barTint(true);
+  barTint();
   /* a piece a frame, all before the dark lifts: the words, the year, the globe */
   const mine = earth;
   earthTrips(); earthWords(); earthSize();
@@ -432,7 +432,7 @@ const earthGone = () => {
   box.querySelector('.earthGlobe').getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
   box.remove(); earth = null;
   document.getElementById('app').inert = false;
-  barTint(Boolean(view.brain)); body3d?.pause?.(false); syncDock();
+  barTint(); body3d?.pause?.(false); syncDock();
   if (back?.isConnected && back.id !== 'draft') back.focus?.({ preventScroll: true });
 };
 // Closed while the smoke is still lifting: it closes as soon as that is done, the tap is never lost.

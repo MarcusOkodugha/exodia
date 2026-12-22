@@ -54,7 +54,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   // What a finger meets when it lands on the brain. It is never drawn: the dust lies only on the outside, so what turns away from
   // you fades by itself, and the phone is spared 65 000 triangles in every picture (22 Dec).
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.userData.sec = sec;
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); mesh.visible = false;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, visible: false })); mesh.visible = false; /* both: when the phone took the graphics away in the middle of getting ready, it stayed on and the brain was one white shape (Marcus, 23 Dec) */
 
   const col = SECTIONS.map((s) => new THREE.Color(theme(s.color, '#C96442')));
   const U = { uCol: { value: col }, uOn: { value: new Array(8).fill(1) }, uSel: { value: new Array(8).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(8).fill(0) }, uParis: { value: new Array(8).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) } };

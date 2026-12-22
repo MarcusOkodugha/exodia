@@ -185,16 +185,17 @@ const topTint = () => {
   const dim = Boolean(document.querySelector('.overlay .scrim'));
   document.documentElement.classList.toggle('menuOpen', dim); /* the page holds still under the open menu */
   if (dim === tintShown) return;
-  if (view.brain) { tintShown = dim; return; } /* the brain's bar stays dark under the menu */
+  if (inTheDark()) { tintShown = dim; return; } /* the brain's bar stays dark under the menu */
   tintShown = dim;
-  if (!dim) { meta.setAttribute('content', meta.dataset.base); return; }
+  const say = (colour) => { if (brainOn() && !veilBusy) barPaint(colour); else meta.setAttribute('content', colour); };
+  if (!dim) { say(meta.dataset.base); return; }
   const probe = document.createElement('i');
   probe.style.cssText = 'position:fixed;width:0;height:0;color:color-mix(in srgb, var(--bg) 80%, rgb(20 20 19))';
   document.body.appendChild(probe);
   const said = getComputedStyle(probe).color, scale = /^color\(/.test(said) ? 255 : 1; /* color(srgb 0.8 …) or rgb(204 …) */
   const [r, g, b] = (said.replace(/^color\(srgb/, '').match(/[\d.]+/g) || []).map((v) => Number(v) * scale);
   probe.remove();
-  if (Number.isFinite(b)) meta.setAttribute('content', `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
+  if (Number.isFinite(b)) say(`#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
 };
 let lastPageHtml = ''; /* the page as last put on screen; anything that changes the page by hand clears it */
 let redrawing = false;

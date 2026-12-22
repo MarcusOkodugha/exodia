@@ -99,16 +99,26 @@ const body3dPick = (key, index = 0) => {
   }
   pickMuscle(key && view.musclePick !== key ? key : null);
 };
-// The GPU dropped the figure and never gave it back: start over (the flat figures show while it loads again).
+// The GPU dropped the figure and never gave it back: start over (the flat figures show while it loads again). Out of sight
+// nothing new can be drawn, so that waits until Exodia is back. In the brain it is dark while it happens, and then you are where you were.
 const body3dLost = () => {
-  if (view.brain) brainGo(null);
-  body3d?.destroy();
+  if (document.hidden) { document.addEventListener('visibilitychange', () => setTimeout(() => { if (body3d?.debug.state().lost) body3dLost(); }, 300), { once: true }); return; }
+  const back = view.brain && !earth && !veilBusy ? { ...view.brain } : null;
+  if (!back) { body3dRestart(); return; }
+  throughDark('in', () => { if (brainReady()) brainEnter(back); }, new Promise((done) => setTimeout(done, 600)).then(() => { body3dRestart(); return brainComing(); }));
+};
+const body3dRestart = () => {
+  if (view.brain) { namesOut(); brainGo(null); }
+  view.body3dOpen = false;
+  try { body3d?.destroy(); } catch { /* nothing of the old one may stop the new one */ }
+  document.querySelectorAll('.body3dOver').forEach((over) => over.remove());
   body3d = null;
   body3dState = 'idle';
   body3dSig = '';
   body3dModeSig = '';
   body3dLookSig = '';
   render();
+  loadBody3d();
 };
 // Picking muscles for a plan. On yourself: a muscle nobody has yet is added for everyone; one you have is left out
 // just for you while others still train it (an injury), or taken off when you were the only one; tapping a muscle

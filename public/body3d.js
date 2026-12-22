@@ -1004,7 +1004,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // How dark it is round this figure: the smoke, or a head shown on a dark card or a dark page.
   const BUST = 0.3; // Home's card shows the head and shoulders of a tall figure: the rest is never drawn (178 of 800 px, brain.css)
   const nightOf = (r) => Math.max(brain.dark, brain.home ? (brain.pageNight ? 1 : 1 - sm(Math.min(1, r.e * 2))) : 0);
-  const drawOnce = async (list) => { for (const [what, eye] of list) { await new Promise((done) => setTimeout(done, 30)); if (dead || brain.on > 0) return; const seen = []; what.traverse((x) => { if (!x.visible) { seen.push(x); x.visible = true; } }); renderer.setScissor(0, 0, 1, 1); renderer.render(what, eye); for (const x of seen) x.visible = false; dirty = true; kick(); } };
+  const drawOnce = async (list) => { for (const [what, eye] of list) { await new Promise((done) => setTimeout(done, 30)); if (dead || brain.on > 0) return; const seen = []; what.traverse((x) => { if (!x.visible) { seen.push(x); x.visible = true; } }); try { renderer.setScissor(0, 0, 1, 1); renderer.render(what, eye); } finally { for (const x of seen) x.visible = false; } dirty = true; kick(); } };
   // The head's dust follows the shape of the body. A new shape is worked out between two pictures, long before the dark.
   const SIDE = () => [1.2, -1.2].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
   let headTimer = 0; const headSoon = (geo, dk) => { if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
@@ -1577,7 +1577,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
     calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
-    expand(index) { doExpand(index); },
+    expand(index) { doExpand(index); return inOver; }, // is it open? no: nobody to show yet
     collapse() { doCollapse(); },
     // Which side of the figures faces you right now: 'front' or 'back'.
     facing() { return Math.cos(angle) < 0 ? 'back' : 'front'; },
@@ -1585,7 +1585,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       if (dead) return; dead = true; clearTimeout(lostTimer); clearTimeout(settleTimer); cancelAnimationFrame(raf); if (io) io.disconnect(); if (ro) ro.disconnect();
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onWin); document.removeEventListener('keydown', onKey);
       if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } canvas.remove(); over.remove(); infoEl.remove();
-      clearTimeout(headTimer); clearTimeout(prTimer); if (brain.made) { brain.made.dispose(); brain.solid.material.dispose(); brain.made = brain.scene = brain.solid = brain.headOf = null; }
+      clearTimeout(headTimer); if (brain.made) { brain.made.dispose(); brain.solid.material.dispose(); brain.made = brain.scene = brain.solid = brain.headOf = null; }
       muscleMat.dispose(); xrayMat.dispose(); ctxMat.dispose(); breastMat.dispose(); bGeo.dispose(); hullMat.dispose(); depthM.dispose(); depthC.dispose(); clearTimeout(lowTimer); low?.dispose(); lowQuad.material.dispose(); for (const m of dMeshes) if (m.material.isShaderMaterial) m.material.dispose(); veilMat.dispose(); renderer.dispose(); renderer.forceContextLoss(); // the geometry is shared with other views and stays
     },
     // For tests and tuning only.

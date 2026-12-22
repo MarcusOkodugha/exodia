@@ -98,7 +98,7 @@ const insideLaid = () => {
 // ----- One picture after the other -----
 const insideTick = (now) => {
   if (!inside) return;
-  if (!view.brain || earth) { insideGone(); return; }
+  if (!view.brain || earth || inside.art.lost()) { insideGone(); return; } /* lost: the phone took its graphics away, the brain from outside is still there */
   inside.frame = requestAnimationFrame(insideTick);
   const { art, sense, view: at, glide, eye, push } = inside, gap = inside.was ? now - inside.was : 16, ms = Math.min(50, gap), soft = (to) => 1 - Math.exp(-ms / to); inside.was = now;
   if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) { insidePace.slow++; inside.late++; } else inside.late = Math.max(0, inside.late - 0.2); }
@@ -235,7 +235,7 @@ const insideToolNow = () => document.querySelectorAll('.insideTool').forEach((to
 const insideLook = () => { if (view.brain && view.brain.sel !== null) insideHintOff(true); document.documentElement.classList.toggle('insideOpen', Boolean(inside && view.brain && view.brain.sel !== null)); };
 const insideGone = () => {
   if (!inside) return;
-  const { box, frame, hint } = inside; cancelAnimationFrame(frame); clearTimeout(hint); insideListen(false, true); insideListen(false, false);
+  const { box, frame, hint, art } = inside; art?.size(2, 2, 1); /* its large picture gives the phone its memory back */ cancelAnimationFrame(frame); clearTimeout(hint); insideListen(false, true); insideListen(false, false);
   box.remove(); inside = null;
   document.documentElement.classList.remove('brainInside', 'insideOpen');
   body3d?.pause?.(Boolean(earth)); insideToolNow();

@@ -91,7 +91,7 @@ const nightNow = () => {
   const night = view.night && brainOn(), card = brainOn() && view.route === 'home' && !view.cardOff;
   if (night !== document.documentElement.classList.contains('night')) {
     document.documentElement.classList.toggle('night', night);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    barTint();
   }
   body3d?.brainNight?.(card && (night || view.cardNight), night, card);
 };
