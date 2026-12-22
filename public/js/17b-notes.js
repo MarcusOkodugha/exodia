@@ -389,15 +389,42 @@ const setDraft = (text) => {
 /* ---------- finding ---------- */
 const ASK_WORDS = new Set('ideas idea find search show me where was is were did what who said told recommended when which my all good nice best great the a an of in at on for about that this from i we you it place places thing things stuff note notes to do go went hitta visa var vad vem när bra som det en ett den'.split(' '));
 const stem = (word) => word.replace(/(ies)$/, 'y').replace(/(?<=\p{L}{3})(es|s|en|et|ar|er|ing|ed)$/u, '');
+// Search learns your words: you looked for "gift" and opened "Buy flowers for Sara", so next time "gift" finds that note
+// first. Kept on the note itself (found: { gift: when }), so for a locked note it stays on this device like the rest of it.
+const findKey = (query) => { const words = wordsIn(query).filter((word) => !ASK_WORDS.has(word)); return [...new Set(words.map(stem))].sort().join(' '); };
+const foundFor = (note, id) => {
+  const last = view.lastFind;
+  if (!last?.key || Date.now() - last.at > 120000 || last.got === id) return;
+  /* from the results you can still pick a better one; opened some other way, only the first one after the search counts */
+  if (last.got && !(view.query === last.query && document.querySelector(`.notesPage #note-${CSS.escape(id)}`))) return;
+  const top = matchNotes(last.query)[0]?.id === id, before = notes.find((one) => one.id === last.got);
+  last.got = id;
+  if (top) return;
+  if (last.taught && before?.found) { delete before.found[last.key]; if (!Object.keys(before.found).length) delete before.found; }
+  last.taught = true;
+  note.found = Object.fromEntries([[last.key, Date.now()], ...Object.entries(note.found || {}).filter(([key]) => key !== last.key)].slice(0, 12));
+  setTimeout(saveNotes, 450); /* after the note has opened */
+};
+const opensNote = (event) => {
+  if (!notesOn()) return;
+  const mark = event.target.closest?.(event.type === 'click' ? '[data-action="note-go"], [data-action="note-open"][aria-expanded="false"]' : '.noteText[data-id], .bnText[data-text]');
+  const id = mark && (mark.dataset.id || mark.dataset.text), note = id && notes.find((one) => one.id === id);
+  if (!note) return;
+  if (mark.dataset.action === 'note-go' && mark.closest('.notePanel') && destination() === 'find') { const query = stripped(view.draft).text; view.lastFind = { query, key: findKey(query), at: Date.now() }; }
+  foundFor(note, id);
+};
+document.addEventListener('click', opensNote, true);
+document.addEventListener('focusin', opensNote, true);
 const matchNotes = (query, among = seenNotes()) => {
   const all = wordsIn(query), words = all.filter((word) => !ASK_WORDS.has(word));
   const wanted = words.length ? words : all;
   if (!wanted.length) return [];
-  const scored = [];
+  const scored = [], learnt = findKey(query);
   const wantsPlace = PLACES.find((place) => wanted.includes(fold(place.name)) || (place.id === 'ideas' && wanted.includes('ideas')));
   for (const note of among) {
     const list = wordsIn(fullText(note)), stems = new Set(list.map(stem)), phrase = fold(fullText(note));
     let points = 0, hits = 0;
+    const taught = (learnt && note.found?.[learnt]) || 0;
     for (const word of wanted) {
       const topic = TOPIC_WORD.get(word) || TOPIC_WORD.get(stem(word)) || (TOPICS[word] ? word : '');
       let one = 0;
@@ -411,15 +438,15 @@ const matchNotes = (query, among = seenNotes()) => {
       if (one) { hits += 1; points += one; }
     }
     if (wantsPlace && note.place === wantsPlace.id) { points += 3; hits = Math.max(hits, 1); }
-    if (!hits || hits < Math.ceil(wanted.length * 0.6)) continue;
+    if (!taught && (!hits || hits < Math.ceil(wanted.length * 0.6))) continue;
     if (phrase.includes(fold(query).replace(/\?$/, '').trim())) points += 3;
     if (/\b(good|best|great|bra|bästa)\b/i.test(query)) points += (/\b(good|best|great|amazing|loved|must|really|tasty|delicious|bästa|god)\b/i.test(fullText(note)) ? 1.5 : 0) - (/\b(bad|avoid|skip|overpriced|meh|not worth|dålig)\b/i.test(fullText(note)) ? 4 : 0);
     if (/\bwhere\b|\bplace\b|\bfood\b|\brestaurants?\b|\bvar\b/i.test(query) && note.tags.some((tag) => tag.kind === 'spot')) points += 1.5;
     points += 2 / (1 + (Date.now() - lastAt(note)) / (4 * DAY)); /* what you wrote lately is what you're after */
     if (note.done) points -= 1.5;
-    scored.push({ note, points });
+    scored.push({ note, points, taught });
   }
-  return scored.sort((one, two) => two.points - one.points || lastAt(two.note) - lastAt(one.note)).map(({ note }) => note);
+  return scored.sort((one, two) => two.taught - one.taught || two.points - one.points || lastAt(two.note) - lastAt(one.note)).map(({ note }) => note);
 };
 const lastAt = (note) => Math.max(note.at, ...(note.lines || []).map((line) => line.at));
 const relatedTo = (note, count = 3) => {
@@ -536,6 +563,7 @@ const sendNotes = () => {
 };
 const askNotes = (query) => {
   view.query = query;
+  view.lastFind = { query, key: findKey(query), at: Date.now() };
   view.draft = '';
   view.noteForce = null;
   view.afterNote = null;
