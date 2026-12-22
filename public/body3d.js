@@ -1304,6 +1304,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     pause(on) { paused = Boolean(on); if (!on) { dirty = true; kick(); } }, // something covers the page (the Earth): nothing is drawn under it
     brainNight(card, page, thin) { brain.thin = Boolean(thin); brain.home = card || page ? 1 : 0; brain.card = Boolean(card); brain.pageNight = Boolean(page); dirty = true; kick(); },
     brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); dirty = true; kick(); },
+    brainWake() { brain.made?.wake(); },
     pose(at, then) { if (dead || inOver) return; angle = at; speed = 0; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
     brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5, whole = false, turn = true } = {}) { if (!brain.made || dead) return;

@@ -157,13 +157,13 @@ const squadNamesFollow = (cells) => {
 };
 const loadBody3d = () => {
   if (body3dState !== 'idle') return;
-  body3dState = 'loading';
+  body3dState = 'loading'; if (typeof coldAt === 'function') coldAt('list');
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
     .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => viewBack(), onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; drawOver(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
-      body3dState = 'ready';
+      body3dState = 'ready'; if (typeof coldAt === 'function') coldAt('figure');
       brainStart();
       prepareBodies();
       // Built in the background while no page shows a figure (Home on the phone): nothing to redraw yet.

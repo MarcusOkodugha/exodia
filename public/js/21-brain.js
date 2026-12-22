@@ -114,37 +114,51 @@ let brainOpenedAt = 0;
 const justOpened = () => (window.event?.timeStamp ?? performance.now()) - brainOpenedAt < 400;
 // The 3D body didn't start (no answer from the network, or the graphics gave up): a tap asks for it again.
 const brainRetry = () => { body3dState = 'idle'; loadBody3d(); render(); };
-// The way in and out. Smoke closes in from the sides, the centre goes dark last; behind the dark everything heavy happens at
-// once (the figure moves, the page redraws), then the brain lights up. The smoke is two still pictures the phone's
-// graphics slide by themselves, so it runs evenly however busy Exodia is right then.
+// The way in and out. Smoke creeps in from the sides, the centre goes dark last; behind the dark everything heavy happens
+// at once (the figure moves, the page redraws), then the smoke draws back. It is drawn live in a worker of its own
+// (public/smoke.js), so it runs evenly however busy Exodia is; a phone that can't do that gets a plain soft dark.
 let veil = null, veilBusy = false, darkTook = null; /* how long the work behind the dark held the phone up (22-brain-home.js sends it) */
+let smoke = null; /* the worker, once it says it can draw */
 const veilMade = () => {
   if (veil) return veil;
   veil = document.createElement('div');
-  veil.className = 'brainVeil';
   veil.setAttribute('aria-hidden', 'true');
-  veil.innerHTML = '<i></i>' + [['far left', 2], ['far right', 1], ['left', 1], ['right', 2]].map(([side, one]) => `<img class="${side}" src="/models/smoke${one}.webp" alt="" draggable="false">`).join('');
+  veil.className = 'brainVeil';
+  veil.innerHTML = '<canvas></canvas><i></i>';
   document.body.appendChild(veil);
-  veil.querySelectorAll('img').forEach((image) => image.decode?.().catch(() => {}));
+  try {
+    const worker = new Worker('/smoke.js'), canvas = veil.firstChild.transferControlToOffscreen();
+    worker.onmessage = ({ data }) => { smoke = data.ok ? worker : null; };
+    worker.onerror = () => { smoke = null; };
+    worker.postMessage({ canvas }, [canvas]);
+  } catch { /* no worker that draws */ }
   return veil;
+};
+const smokeGo = (way, ms) => {
+  const root = getComputedStyle(document.documentElement), tone = (name) => [1, 3, 5].map((at) => parseInt(root.getPropertyValue(name).trim().slice(at, at + 2), 16) / 255);
+  smoke?.postMessage({ way, ms, wide: innerWidth, high: innerHeight, room: tone('--room'), light: tone('--onRoom') });
 };
 const nextFrames = (count, then) => (count ? requestAnimationFrame(() => nextFrames(count - 1, then)) : then());
 // until: something the change waits for (the figure still being built right after Exodia opens): it stays dark that long.
 const throughDark = (way, change, until = null) => {
   if (veilBusy) return;
   veilBusy = true;
-  const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  cover.className = `brainVeil on ${way}`;
+  const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, live = smoke && !still;
+  const shut = live ? (way === 'in' ? 520 : 360) : 200, open = live ? 640 : 320;
+  const look = `brainVeil on ${live ? 'live' : 'plain'}`;
+  cover.style.setProperty('--shut', `${shut}ms`); cover.style.setProperty('--open', `${open}ms`);
+  if (live) smokeGo('close', shut);
+  cover.className = look;
   setTimeout(async () => {
     if (until) await until;
     const from = performance.now();
     try { change(); } finally {
       const took = performance.now() - from; darkTook ||= { n: 0, worst: 0, sum: 0 }; darkTook.n += 1; darkTook.sum += took; darkTook.worst = Math.max(darkTook.worst, took);
       let gone = false;
-      const lift = () => { if (gone) return; gone = true; cover.className = `brainVeil on ${way} lift`; setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; }, still ? 200 : way === 'in' ? 620 : 640); };
+      const lift = () => { if (gone) return; gone = true; if (live) smokeGo('lift', open); cover.className = `${look} lift`; setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; }, open + 40); };
       nextFrames(3, lift); setTimeout(lift, 700); /* a page that is out of sight gets no frames */
     }
-  }, still ? 120 : way === 'in' ? 460 : 200);
+  }, shut + 20);
 };
 const brainReady = () => Boolean(body3d?.brainState?.().ready);
 let brainWaits = []; /* taps that came before the brain was built */
@@ -501,7 +515,7 @@ const brainStart = () => {
   document.documentElement.classList.toggle('brainOn', on);
   if (was && !on) nightNow();
   brainHint();
-  if (on && !was) setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(() => { veilMade(); if (body3dOn()) loadBody3d(); }, { timeout: 1500 }), 900); /* sooner than for everyone else: the card's figure is waited for */
+  if (on && !was) setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(() => { veilMade(); if (body3dOn()) { loadBody3d(); import('/brain3d.js').catch(() => {}); } }, { timeout: 1500 }), 900); /* sooner than for everyone else: the card's figure is waited for */
   if (!on || !body3d?.addBrain || brainIn === body3d) return;
   brainIn = body3d;
   nightNow();
@@ -514,6 +528,12 @@ const brainStart = () => {
   }).catch(() => {}), { timeout: 2000 }); // without it the body works as before
 };
 brainStart();
+
+// The strip an iPhone colours its top bar after (brain.css). It is always there, so the bar follows it both ways.
+const barStrip = document.createElement('div');
+barStrip.className = 'barStrip';
+barStrip.setAttribute('aria-hidden', 'true');
+document.body.appendChild(barStrip);
 
 // A swipe from the left edge over the big figure opens the sidebar, as on Home. The strip takes that finger before the
 // figure does, so it doesn't turn; a tap on it goes to what is under it.

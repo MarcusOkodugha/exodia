@@ -20,24 +20,42 @@ const paceSend = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) paceSend(); });
 // How the start went on the owner's phone, sent a moment later by itself (a phone that swipes Exodia away says nothing
 // more): "v748 cold i393 c310 p330 b1900", the screen's width, then when the card, its picture and the living brain were
-// there, and after an opening "k480", the time from the tap until it stood there. Milliseconds since Exodia opened.
-const cold = { card: 0, picture: 0, brain: 0 };
+// there, and after an opening "k480", the time from the tap until it stood there. Milliseconds since Exodia opened. Also l
+// when loading began, f the figure built, h time out of sight, g the general picture stood in for a blank one, q how much
+// of the living picture is drawn (percent) and t how often it was still blank.
+const cold = { card: 0, picture: 0, brain: 0, away: 0 };
+/* the time Exodia was out of sight is not waiting: it is taken off */
+let awayFrom = document.hidden ? 0 : null;
+document.addEventListener('visibilitychange', () => { if (document.hidden) awayFrom = performance.now(); else if (awayFrom !== null) { if (!cold.brain) cold.away += performance.now() - awayFrom; awayFrom = null; } });
+const coldAt = (what) => { cold[what] ||= performance.now() - cold.away; };
 const coldSend = ({ tap = 0 } = {}) => {
   if (!view.isAdmin) return;
-  noteUse('pace', `v${installedVersion()} cold i${innerWidth} c${Math.round(cold.card)} p${Math.round(cold.picture)} b${Math.round(cold.brain)}${tap ? ` k${Math.round(tap)}` : ''}`);
+  const more = [['l', cold.list], ['f', cold.figure], ['h', cold.away], ['g', cold.general], ['q', cold.share], ['t', cold.tries], ['k', tap]].map(([key, value]) => (value ? ` ${key}${Math.round(value)}` : '')).join('');
+  noteUse('pace', `v${installedVersion()} cold i${innerWidth} c${Math.round(cold.card)} p${Math.round(cold.picture)} b${Math.round(cold.brain)}${more}`);
   setTimeout(sendUse, 1500);
 };
 // The card's figure takes a second or two to build, so until then a still picture of it stands in its place from the first
 // frame: the one this phone took of its own figure last time, or the general one the first time. The living figure starts
 // in the same pose, behind the picture, and the picture fades away over it: nothing moves.
 let headLive = false;
-const HEAD_POSE = 1.2, STILLS = 'exodia-still-1';
+const HEAD_POSE = 1.2, STILLS = 'exodia-still-2';
 const stillKind = () => (view.cardNight || view.night ? 'dark' : 'light');
-const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills') || '{}'); } catch { return {}; } };
-const headStill = () => { const kind = stillKind(), kept = stillKept()[kind]; return headLive ? '' : `<img class="headStill" src="${kept ? `/still/${kind}?k=${kept}` : `/models/head-${kind}.webp`}" onerror="this.onerror=null;this.src='/models/head-${kind}.webp'" alt="" decoding="sync" draggable="false">`; };
-const headArrives = () => {
+const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills2') || '{}'); } catch { return {}; } };
+const stillGeneral = (kind) => `/head-${kind}.webp`;
+const headStill = () => { const kind = stillKind(), kept = stillKept()[kind]; return headLive ? '' : `<img class="headStill" src="${kept ? `/still/${kind}?k=${kept}` : stillGeneral(kind)}" data-general="${stillGeneral(kind)}" onerror="this.onerror=null;this.src=this.dataset.general" alt="" decoding="sync" draggable="false">`; };
+// How much of a picture is drawn at all, in percent: 0 is an empty one. An iPhone can hand over an empty copy (22 Dec: the
+// card stood empty), and an empty picture must never be kept or shown.
+const headShare = (picture) => {
+  const small = document.createElement('canvas'); small.width = small.height = 24;
+  const pen = small.getContext('2d', { willReadFrequently: true }); pen.drawImage(picture, 0, 0, 24, 24);
+  const dots = pen.getImageData(0, 0, 24, 24).data; let drawn = 0;
+  for (let i = 0; i < dots.length; i += 4) if (Math.abs(dots[i] - dots[0]) + Math.abs(dots[i + 1] - dots[1]) + Math.abs(dots[i + 2] - dots[2]) + Math.abs(dots[i + 3] - dots[3]) > 24) drawn++;
+  return drawn / 5.76;
+};
+const HEAD_DRAWN = 12;
+const headArrives = (tries = 0) => {
   if (headLive) return;
-  cold.brain = performance.now();
+  coldAt('brain');
   const box = document.querySelector('.brainCard .ideaFig'), canvas = box?.querySelector('.body3dCanvas'), kind = stillKind();
   const done = () => { headLive = true; document.documentElement.classList.add('headLive'); setTimeout(() => coldSend(), 1500); };
   if (!canvas || view.body3dOpen || view.brain) { done(); return; }
@@ -46,13 +64,23 @@ const headArrives = () => {
     const copy = document.createElement('canvas'); copy.width = Math.round(to.width * k); copy.height = Math.round(to.height * k);
     const pen = copy.getContext('2d');
     if (kind === 'dark') { pen.fillStyle = getComputedStyle(box.closest('.brainCard')).backgroundColor; pen.fillRect(0, 0, copy.width, copy.height); } /* light on black has no edge of its own to cut out */
-    pen.drawImage(canvas, Math.round((to.left - from.left) * k), Math.round((to.top - from.top) * k), copy.width, copy.height, 0, 0, copy.width, copy.height);
+    if (copy.width && copy.height) pen.drawImage(canvas, Math.round((to.left - from.left) * k), Math.round((to.top - from.top) * k), copy.width, copy.height, 0, 0, copy.width, copy.height);
+    cold.share = copy.width && copy.height ? headShare(copy) : 0; cold.tries = tries;
+    /* Nothing drawn yet: the picture stays where it is until there is. */
+    if (cold.share < HEAD_DRAWN && tries < 12) { setTimeout(() => headArrives(tries + 1), 250); return; }
     const name = [canvas.width, installedVersion(), body3dSig.length, state.body?.kg, new Date().getDate()].join('-');
-    if (stillKept()[kind] !== name && window.caches) setTimeout(() => copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92), 1200);
+    if (cold.share >= HEAD_DRAWN && stillKept()[kind] !== name && window.caches) setTimeout(() => copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills2', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92), 1600);
+    /* it wakes up in place: the picture melts into the living figure, and one soft wave of light runs through the brain */
+    requestAnimationFrame(() => requestAnimationFrame(() => { done(); setTimeout(() => body3d.brainWake?.(), 350); }));
   });
-  requestAnimationFrame(() => requestAnimationFrame(done));
 };
-document.addEventListener('load', (event) => { if (!cold.picture && event.target?.classList?.contains('headStill')) cold.picture = performance.now(); }, true);
+document.addEventListener('load', ({ target }) => {
+  if (!target?.classList?.contains('headStill')) return;
+  coldAt('picture');
+  if (target.src.endsWith(target.dataset.general)) return;
+  try { if (headShare(target) >= HEAD_DRAWN) return; } catch { /* then the general one is the safe one */ }
+  cold.general = 1; target.src = target.dataset.general;
+}, true);
 const brainDev = () => (brainOn() ? `<div class="devTop"><button class="devTopBtn" data-dev="open" aria-expanded="${Boolean(view.devTop)}">Dev ${ICONS.chev}</button><div class="devTopIn${view.devTop ? ' on' : ''}"${view.devTop ? '' : ' inert'}><div>
     ${devRow('Page', [['Light', 'night', '', !view.night], ['Dark', 'night', '1', view.night]])}
     ${devRow('Brain card', [['Light', 'cardNight', '', !view.cardNight], ['Night', 'cardNight', '1', view.cardNight]])}
@@ -85,7 +113,7 @@ const brainCard = () => {
   // Whatever is missing, the card stays and says what it needs (22 Dec: it must never just be gone).
   const measured = state.body?.kg && state.body?.sex;
   const slot = body3d && measured ? body3dSlot('one', [body3dPerson('me', state.name || '', state.body.cm, strengthColour, strengthLabel)], '') : '';
-  cold.card ||= performance.now();
+  coldAt('card');
   const needs = !measured ? '<a class="inNote brainEmpty" href="#/you">Add your weight and sex in Settings to see your own head here</a>' : body3dState === 'failed' ? '<button class="inNote brainEmpty" data-brain-open>Your head did not load. Tap to try again</button>' : '';
   const notes = brainNotes().filter((note) => !note.under);
   return `<section class="card brainCard${view.cardNight || view.night ? ' night' : ''}">
