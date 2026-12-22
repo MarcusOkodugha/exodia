@@ -62,6 +62,7 @@ const madePanel = (note) => {
     <p class="noteSaid madeNote" role="status">${esc(open.note || '')}</p></div>`;
 };
 const madeDraw = (grow = false) => {
+  if (earth?.pick) earthTold();
   if (view.brain) syncBrainList(); else render();
   if (!grow) return;
   const panel = document.querySelector('.madePanel');

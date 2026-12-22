@@ -1275,7 +1275,7 @@ const stats = async (env) => {
 };
 
 let statsCache = { at: 0, value: null };
-// The streets under your own map (public/js/26-week.js): one square of OpenStreetMap, fetched here from OpenFreeMap (free, no
+// The streets under your own map (public/js/28-week.js): one square of OpenStreetMap, fetched here from OpenFreeMap (free, no
 // key, no limit on views). They only see a square of a kilometre or more asked for by this Worker: never a point or a person.
 let streetsFrom = { url: '', at: 0 };
 const streetSquare = async (request, env, [, z, x, y]) => {

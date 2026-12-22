@@ -1,7 +1,7 @@
 // Where you have been, on the Earth: a flight or a place in a note ("Flight Stockholm to Rome 5 Sep 2025, back 9 Sep"),
 // flights pasted a line each, and, only if you turn it on in Settings, the town you are in when you write or log.
 // Here: reading a trip out of a note, the list of trips, the small Earth beside what has a place, the location switch.
-// The drawing is in earth3d.js, the page in 23-earth.js. Everything stays on this device, like the notes.
+// The drawing is in earth3d.js, the page in 23-earth.js, your week on the streets in 28-week.js.
 const TRIP_WORD = /(?<!\p{L})(?:flights?|flew|flown|fly|flying|landed|boarding|flyg|flyger|flög|flugit|landade)(?!\p{L})/iu;
 const BEEN_WORD = /(?<!\p{L})(?:was|were|been|visited|went|stayed|arrived|came|i'?m in|i am in|we'?re in|landed|var|varit|besökte|åkte|bodde|kom)(?!\p{L})/iu;
 const PLAN_WORD = /^\s*(?:book|boka|buy|köp|check|find|hitta|look|search|sök|cheap|compare|cancel|avboka)(?!\p{L})/iu;
@@ -142,6 +142,7 @@ const tripsRead = () => {
 // Towns noted by the location switch: { iso, name, land, lat, lon }, one row a town and day.
 const SPOTS_KEY = () => `exodia.spots.${syncState?.profile || 'new'}`;
 let spotsWere = { key: '', list: [] }, spotsStamp = 0;
+const spotsSave = () => { try { localStorage.setItem(SPOTS_KEY(), JSON.stringify(spotsKept())); } catch { /* this visit only */ } };
 const spotsKept = () => {
   if (spotsWere.key !== SPOTS_KEY()) { let list = []; try { list = JSON.parse(localStorage.getItem(SPOTS_KEY()) || '[]'); } catch { list = []; } spotsWere = { key: SPOTS_KEY(), list: Array.isArray(list) ? list : [] }; }
   return spotsWere.list;
@@ -202,13 +203,13 @@ const takeFlights = (text) => {
 };
 
 // ----- Where you are -----
-// The phone asks the first time you write a note; no is kept, and Settings turns it on or off. Each note keeps the town it
-// was written in (note.spot), never the exact spot. It is saved with the note: in the database for an open one, on the
+// The phone asks the first time you write a note; no is kept, and Settings turns it on or off. Each note keeps the point it
+// was written at (note.spot: the town, lat, lon, m how sure in metres, the address; Marcus, 22 Dec). It is saved with the note: in the database for an open one, on the
 // device alone for a locked one. Only the note's owner sees it, and no AI is sent it.
 const PLACES_KEY = 'exodia.where';
 const placesOn = () => { try { return localStorage.getItem(PLACES_KEY) !== '0'; } catch { return false; } };
 const placesKeep = (on) => { try { localStorage.setItem(PLACES_KEY, on ? '1' : '0'); } catch { /* this visit only */ } };
-const placesRow = () => (earthOn() && navigator.geolocation ? `<p class="section">Places</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${placesOn()}" data-places><span class="fxSetText"><b>Remember where you are</b><small>${view.placesSaid || 'Keeps the town on every note you write, and shows it on the Earth. Saved with the note, for you only.'}</small></span><i class="fxSwitch" aria-hidden="true"></i></button></div>` : '');
+const placesRow = () => (earthOn() && navigator.geolocation ? `<p class="section">Places</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${placesOn()}" data-places><span class="fxSetText"><b>Remember where you are</b><small>${view.placesSaid || 'Keeps the place and address of every note, and where you train or open Exodia, on your map. For you only.'}</small></span><i class="fxSwitch" aria-hidden="true"></i></button></div>` : '');
 const PLACES_NO = 'Your phone said no. Allow location for Exodia in the phone’s settings, then turn this on.';
 const whereAmI = (found) => {
   if (!earthOn() || !placesOn() || view.sandbox || state.demo || !navigator.geolocation) return;
@@ -217,13 +218,15 @@ const whereAmI = (found) => {
     const here = { lat: coords.latitude, lon: coords.longitude };
     let town = null, near = 60;
     for (const one of world.towns) { const apart = earthApart(here, one); if (apart < near) { near = apart; town = one; } }
-    if (town) found(placeKept(isHome(town) ? { ...EARTH_PLACE, land: 'SE' } : town));
-  }), (error) => { if (error.code === 1) { placesKeep(false); view.placesSaid = PLACES_NO; } }, { maximumAge: 600000, timeout: 20000 });
+    /* a phone that only tells the area gives the town, not a point */
+    const sure = Math.max(1, Math.round(coords.accuracy || 1)), point = sure <= 400 ? { lat: Number(here.lat.toFixed(5)), lon: Number(here.lon.toFixed(5)), m: sure } : {};
+    if (town) found({ ...placeKept(isHome(town) ? { ...EARTH_PLACE, land: 'SE' } : town), ...point });
+  }), (error) => { if (error.code === 1) { placesKeep(false); view.placesSaid = PLACES_NO; } }, { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 });
 };
-// A note just written. The town comes a moment later and is saved without a redraw, so nothing moves.
+// A note just written. The place comes a moment later and is saved without a redraw, so nothing moves.
 const noteHere = ({ id }) => {
   const from = NOTES_KEY();
-  whereAmI((spot) => { const note = from === NOTES_KEY() && notes.find((one) => one.id === id); if (!note || note.spot) return; note.spot = { ...spot, by: 'phone' }; saveNotes(); });
+  whereAmI((spot) => { const note = from === NOTES_KEY() && notes.find((one) => one.id === id); if (!note || note.spot) return; note.spot = { ...spot, by: 'phone' }; saveNotes(); spotAddress(note.spot).then((got) => { if (got && from === NOTES_KEY()) saveNotes(); }); });
 };
 // Where a note belongs when its words hold no trip: the part of Stockholm it names, else where it was written.
 const SHOP_TAGS = /^(biltema|ikea|clas ohlson|systembolaget|ica|coop|elgiganten)$/;
@@ -233,19 +236,24 @@ const hereOf = (note) => { const named = noteNames(note); return note.trip?.stop
 const whereOfNote = (note) => { const spot = note.trip?.stops?.[0] || hereOf(note), filled = Object.keys(note.filled || {}); return spot ? { spot, by: filled.some((word) => placeKey(word) === placeKey(spot.name)) ? 'exodia' : spot === note.spot ? spot.by || 'phone' : 'you' } : null; };
 const noteSetPlace = async (note, name) => { await worldLoad(); const place = world?.names.get(placeKey(name)); if (!place) return false; note.spot = { ...placeKept(isHome(place) ? { ...EARTH_PLACE, land: 'SE' } : place), by: 'you' }; saveNotes(); return true; };
 const hereId = (note, spot) => `here-${isoOf(note.at)}-${spot.name}`;
-const hereSpot = (note, words = null) => { const spot = earthOn() && hereOf(note); return spot ? earthSpot(`${spot.name} on the Earth`, { iso: isoOf(note.at), trip: hereId(note, spot), words: words ?? spot.name, kind: words === null ? '' : 'soft' }) : ''; };
-// A day you logged away from home keeps its town too.
+const hereSpot = (note, words = null) => { const spot = earthOn() && hereOf(note); return spot ? earthSpot(`${spotSays(spot)} on the map`, { iso: isoOf(note.at), trip: spotExact(spot) ? weekId(isoOf(note.at), note.id) : hereId(note, spot), words: words ?? spotSays(spot), kind: words === null ? '' : 'soft' }) : ''; };
+// Where you log, and where you open Exodia when the phone already lets it (it never asks then): kept on this device alone.
+// Still in the same place: the one row gets a later time instead of a new one.
 let spotAt = 0;
-const spotNow = () => {
-  if (Date.now() - spotAt < 600000) return;
+const spotNow = (logged = true) => {
+  if (Date.now() - spotAt < (logged ? 120000 : 600000)) return;
   spotAt = Date.now();
-  whereAmI((town) => {
-    const list = spotsKept(), iso = todayIso();
-    if (isHome(town) || list.some((one) => one.iso === iso && one.name === town.name)) return;
-    list.push({ iso, ...town }); spotsStamp += 1;
-    try { localStorage.setItem(SPOTS_KEY(), JSON.stringify(list)); } catch { /* this visit only */ }
+  whereAmI((spot) => {
+    const list = spotsKept(), iso = todayIso(), at = Date.now(), last = list.at(-1);
+    if (last?.iso === iso && (spot.m && last.m ? earthApart(last, spot) < 0.08 : last.name === spot.name)) { last.until = at; if (logged) last.logged = 1; }
+    else list.push({ iso, at, ...(logged ? { logged: 1 } : {}), ...spot });
+    if (list.length > 1500) list.splice(0, list.length - 1500);
+    spotsStamp += 1; spotsSave();
   });
 };
+const spotOpen = () => { if (document.hidden || !earthOn() || !placesOn()) return; navigator.permissions?.query({ name: 'geolocation' }).then((may) => { if (may.state === 'granted') spotNow(false); }).catch(() => {}); };
+document.addEventListener('visibilitychange', () => setTimeout(spotOpen, 4000));
+setTimeout(spotOpen, 6000);
 document.addEventListener('click', (event) => {
   if (!event.target.closest?.('[data-places]')) return;
   event.preventDefault(); event.stopImmediatePropagation();

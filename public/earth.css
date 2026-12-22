@@ -65,6 +65,35 @@ html.brainDark .dock .prompt .promptBar .door, .earth .door { background: none; 
 .earth:has(.doors) > .earthThings { bottom: var(--doors); transform: translateY(50%); }
 .earth .tripList { padding-bottom: calc(var(--doors, 0px) + 36px); -webkit-mask-image: linear-gradient(to top, transparent calc(var(--doors, 0px) + 16px), black calc(var(--doors, 0px) + 44px)); mask-image: linear-gradient(to top, transparent calc(var(--doors, 0px) + 16px), black calc(var(--doors, 0px) + 44px)); }
 
+/* ===== Your week on the streets (js/28-week.js): over the globe, under the same words. ===== */
+.earth > .weekMap { position: absolute; inset: 0 0 calc(var(--trip, 320px) - 70px); opacity: 0; transition: opacity 0.45s ease; cursor: grab; background: var(--room); }
+.earth.streets > .weekMap { opacity: 1; }
+.weekMap:active { cursor: grabbing; }
+.weekMap > canvas { position: relative; display: block; width: 100%; height: 100%; }
+.weekSquares { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+.weekSquares canvas { position: absolute; left: 0; top: 0; width: 768px; height: 768px; transform-origin: 0 0; will-change: transform; opacity: 0; transition: opacity 0.22s ease; }
+.weekSquares canvas.in { opacity: 1; }
+.earth .weekCredit { position: absolute; left: 20px; bottom: 74px; font-size: 11px; line-height: 14px; color: color-mix(in srgb, var(--onRoom) 50%, transparent); pointer-events: none; }
+.earth.streets > .earthNames { display: none; }
+/* the soft edge over the words lets taps through to the map */
+.earth.streets > .earthTrip { pointer-events: none; }
+.earth.streets > .earthTrip > * { pointer-events: auto; }
+.earth > .earthWeek { position: absolute; left: 20px; top: calc(var(--top) + 8px); min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--avatar2); transition: opacity 0.2s ease; cursor: pointer; }
+.earth > .earthNow.on + .earthWeek, .earth.picked > .earthWeek { opacity: 0; pointer-events: none; }
+.weekStep { display: flex; }
+.weekStep[hidden] { display: none; }
+.weekStep button { width: 44px; height: 48px; padding: 0; border: 0; background: none; color: color-mix(in srgb, var(--onRoom) 72%, transparent); cursor: pointer; }
+.weekStep button:disabled { opacity: 0.3; cursor: default; }
+.weekStep button:first-child svg { transform: rotate(180deg); }
+.weekStep svg { display: block; margin: auto; width: 18px; height: 18px; }
+.weekStop { padding-bottom: 12px; }
+.weekGo { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; min-height: 24px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.weekGo::after { content: ""; position: absolute; inset: -8px 0 -12px; }
+.weekGo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; transition: color 0.2s ease; }
+.weekStop.on .weekGo b { color: var(--avatar2); }
+.weekGo .num { flex: none; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+.weekStop > p { position: relative; pointer-events: none; font-size: 13px; line-height: 18px; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+
 /* ===== The small Earth, beside what has a place (js/25-travels.js). ===== */
 .earthSpot { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 18px; color: var(--text2); cursor: pointer; }
 .earthSpot::after { content: ""; position: absolute; inset: -13px; }
