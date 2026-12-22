@@ -1054,6 +1054,46 @@ const sync = async (request, env) => {
   });
 };
 
+// Your notes on all your devices (17d-notesync.js). Only the person's own key reads or writes them, nothing else in this
+// Worker opens the table, and no AI, log or Admin list sees the words. Locked notes are refused: locking one only sends its
+// id, and that erases the words here. Every write gets the next number (seq); a change made on an older version of a note is
+// not saved but answered with the newest, and the app puts the two together.
+const NOTE_ID = /^[\w-]{1,64}$/;
+let notesTable = false;
+const notesRoute = async (request, env) => {
+  if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
+  const key = request.headers.get('x-exodia-key') ?? '';
+  if (!PROFILE_KEY.test(key)) return json({ error: 'Bad key' }, 400);
+  if (!(Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE) && !(await launchedFeatures(env).catch(() => new Set())).has('notes')) return json({ error: 'Not found' }, 404);
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `notes:${key}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  if (!notesTable) {
+    await env.DB.batch([
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS notes (profile TEXT NOT NULL, id TEXT NOT NULL, data TEXT, updated INTEGER NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (profile, id))'),
+      env.DB.prepare('CREATE INDEX IF NOT EXISTS notes_seq ON notes (profile, seq)')
+    ]);
+    notesTable = true;
+  }
+  const body = await request.json().catch(() => null);
+  const since = Number.isInteger(body?.since) && body.since >= 0 ? body.since : 0, now = Date.now(), changes = [];
+  for (const change of (Array.isArray(body?.changes) ? body.changes : []).slice(0, 60)) {
+    if (typeof change?.id !== 'string' || !NOTE_ID.test(change.id)) continue;
+    const base = Number.isInteger(change.base) && change.base >= 0 ? change.base : 0;
+    if (change.locked === true || change.data?.locked) { changes.push({ id: change.id, base, data: '{"locked":true}', always: 1 }); continue; }
+    if (change.data !== null && (typeof change.data !== 'object' || typeof change.data.text !== 'string')) continue;
+    const data = change.data === null ? null : JSON.stringify(change.data);
+    if (data && data.length > 64000) continue;
+    changes.push({ id: change.id, base, data, always: 0 });
+  }
+  const results = await env.DB.batch([
+    ...changes.map(({ id, base, data, always }) => env.DB.prepare('INSERT INTO notes (profile, id, data, updated, seq) VALUES (?1, ?2, ?3, ?4, (SELECT COALESCE(MAX(seq), 0) + 1 FROM notes WHERE profile = ?1)) ON CONFLICT (profile, id) DO UPDATE SET data = excluded.data, updated = excluded.updated, seq = excluded.seq WHERE notes.seq = ?5 OR ?6 = 1 RETURNING seq').bind(key, id, data, now, base, always)),
+    env.DB.prepare('SELECT id, data, seq FROM notes WHERE profile = ? AND seq > ? ORDER BY seq').bind(key, since)
+  ]);
+  const saved = {};
+  changes.forEach(({ id }, at) => { const seq = results[at].results?.[0]?.seq; if (seq) saved[id] = seq; });
+  const all = results.at(-1).results, rows = all.filter((row) => saved[row.id] !== row.seq);
+  return json({ saved, rows: rows.map((row) => ({ id: row.id, seq: row.seq, data: row.data ? JSON.parse(row.data) : null })), cursor: all.length ? all.at(-1).seq : since });
+};
+
 const describe = (raw) => {
   const result = JSON.parse(raw || '{}');
   const sets = (list) => list.map((set) => `${set.kg}×${Number(set.sec) > 0 ? `${set.sec}s` : set.reps}${set.rpe ? `@${set.rpe}` : ''}${set.warmup ? 'w' : ''}`).join(', ');
@@ -2149,6 +2189,7 @@ export default {
       const type = text(4, 8) === 'ftyp' ? 'audio/mp4' : text(0, 4) === 'RIFF' ? 'audio/wav' : text(0, 4) === 'OggS' ? 'audio/ogg' : 'audio/mpeg';
       return new Response(song, { headers: { 'content-type': type, 'cache-control': 'public, max-age=300' } });
     }
+    if (url.pathname === '/api/notes') return notesRoute(request, env);
     if (url.pathname === '/api/letter') return letter(request, env);
     if (url.pathname === '/api/features') return features(request, env);
     if (url.pathname === '/api/calendar') return calendarInvite(request, env);

@@ -5,8 +5,8 @@
 // lines: [{ at, text }] (added later, or a meeting's lines), meeting }
 // Notes ship behind the 'notes' feature (docs/OPERATIONS.md, Beta and launch): until launched only Marcus and test
 // profiles have them, and with them off every function here answers "not a note", so the box works as it always did.
-// They live on this device only (one list per profile, in localStorage): nothing here is sent to the server. The one
-// exception is a note about training, which also lands on that day's session, the way /note always did.
+// They are kept on this device (one list per profile, in localStorage), and 17d-notesync.js saves them for your other
+// devices; a locked one is never sent. A note about training also lands on that day's session, the way /note always did.
 const notesOn = () => featureOn('notes') && !state.demo;
 const HOUR = 3600000, DAY = 24 * HOUR;
 const PLACES = [
@@ -58,7 +58,7 @@ const brainSaved = () => {
   for (const note of notes) { if (wordsWere.has(note) && wordsWere.get(note) !== note.text) { note.tags = tagsIn(fullText(note)); dateNote(note); } wholeNote(note); wordsWere.set(note, note.text); }
   notesStamp += 1;
 };
-const saveNotes = () => { notesStamp += 1; notes.forEach(wholeNote); setTimeout(tripsRead, 0); view.brainNotes = notes; if (view.sandbox) return; try { localStorage.setItem(NOTES_KEY(), JSON.stringify(notes)); } catch { view.status = 'This phone is out of room, so the note is not saved. Copy it somewhere safe.'; } if (brainOn()) { beadsNow(); if (view.brain) syncBrainList(); } };
+const saveNotes = () => { notesStamp += 1; notes.forEach(wholeNote); setTimeout(tripsRead, 0); view.brainNotes = notes; if (view.sandbox) return; try { localStorage.setItem(NOTES_KEY(), JSON.stringify(notes)); } catch { view.status = 'This phone is out of room, so the note is not saved. Copy it somewhere safe.'; } if (brainOn()) { beadsNow(); if (view.brain) syncBrainList(); } noteSaved(); };
 let notesStamp = 0;
 // Locked notes are left out of everything (list, search, suggestions, map, counts) until you unlock.
 const seenNotes = () => (view.unlocked ? notes : notes.filter((note) => !note.locked));
@@ -635,7 +635,7 @@ const notePanel = () => {
   const title = where === 'find' ? (found.length ? 'Most likely' : 'Nothing found yet') : found.length ? 'You already have' : 'Latest';
   const latest = notes.filter((note) => view.unlocked || !note.locked || note.id === view.afterNote).filter((note) => !note.under || note.under !== view.afterNote).sort((one, two) => lastAt(two) - lastAt(one)).slice(0, 8);
   const rows = found.length || where === 'find' ? found.slice(0, 8) : latest;
-  return `<div class="notePanel"><p class="section">${title}</p>${rows.map((note) => noteMini(note, found.length ? words : [])).join('') || (where === 'find' ? '' : '<p class="noteSaid">Your first note. It stays on this phone.</p>')}${where === 'find' && text ? `<button class="noteKeep" data-action="note-keep">Save “${esc(text.slice(0, 40))}” as a note</button>` : ''}</div>`;
+  return `<div class="notePanel"><p class="section">${title}</p>${rows.map((note) => noteMini(note, found.length ? words : [])).join('') || (where === 'find' ? '' : '<p class="noteSaid">Your first note. It shows on your other devices too. A locked one stays here.</p>')}${where === 'find' && text ? `<button class="noteKeep" data-action="note-keep">Save “${esc(text.slice(0, 40))}” as a note</button>` : ''}</div>`;
 };
 // The panel shows notes while the line is one, and right after you sent one.
 const notesHere = () => { const where = destination(); return where === 'note' || where === 'find' || (!view.draft.trim() && !view.showQuick && Boolean(view.afterNote || view.noteForce === 'note')) ? where || 'after' : ''; };

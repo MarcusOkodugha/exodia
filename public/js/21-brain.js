@@ -5,7 +5,7 @@
 // view.brain: null (the body) or { sel, note }: in the brain, the open part (0 to 6) and the open note.
 // view.unlocked: locked notes show. It hides them on screen for a demo; it is not encryption.
 // A beta (docs/OPERATIONS.md): brainOn() is false for everyone but Marcus until it is launched, and then nothing here is
-// loaded, drawn or listened to. Notes stay on this device (NOTES_KEY, one list per profile); nothing is sent anywhere.
+// loaded, drawn or listened to. Notes are kept on this device (NOTES_KEY, one list per profile) and on your other devices (17d-notesync.js); a locked one is never sent.
 const brainOn = () => featureOn('brain');
 const BRAIN_PARTS = [
   { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', why: 'Plans what comes next', color: '--clay' },
@@ -34,6 +34,7 @@ const saveBrainNotes = () => {
   if (view.sandbox || state.demo) return;
   if (notesOn()) brainSaved(); // the notes page (17b-notes.js) keeps the same list
   try { localStorage.setItem(NOTES_KEY(), JSON.stringify(view.brainNotes)); } catch { view.status = 'This phone has no room for the note. Copy it before you close Exodia.'; }
+  if (notesOn()) noteSaved(); // and it goes to your other devices (17d-notesync.js)
 };
 view.brainNotes = [];
 // A note about something that happens on a date shows that date. Notes under another note (same topic) stay folded into it.
@@ -349,7 +350,7 @@ const listNotes = (text, ids = '') => {
   let added = 0, count = 0;
   const put = (words, forced) => {
     count += 1;
-    view.meeting = null; view.noteAdd = null; const was = have.has(fold(words.replace(PROJECT_SAID, ''))); if (was) return null; const note = addNote(words, { forced, onDay: false, id: ids && `${ids}-${count}` });
+    view.meeting = null; view.noteAdd = null; const was = have.has(fold(words.replace(PROJECT_SAID, ''))); if (was || (ids && noteKnown(`${ids}-${count}`))) return null; const note = addNote(words, { forced, onDay: false, id: ids && `${ids}-${count}` });
     have.add(fold(note.text)); added += 1; return note;
   };
   const made = [];
