@@ -834,6 +834,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let plainFin = 0; // the finish of a muscle with no colour (dev colours)
   let pickOn = 0, pickTo = 0, face = null, faceAsked = null, pickSpin = false; // pickSpin: the see-through view keeps turning (Focus)
+  let pageMoved = -999; for (const kind of ['scroll', 'touchstart', 'touchmove', 'wheel', 'keydown']) addEventListener(kind, () => { pageMoved = performance.now(); }, { passive: true, capture: true });
   let raf = 0, lastT = 0, lastDraw = 0, dirty = true, onScreen = false, dead = false, lastTap = null;
   // Small timed animations (a muscle building up), stepped in tick() with everything else.
   const NO_GROW = new Array(16).fill(0), anims = [], sm = (u) => u * u * (3 - 2 * u);
@@ -1122,7 +1123,9 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     else if (moving || anim) {
       // Idle spin alone is drawn at about 30 frames a second; anything the finger does gets every frame.
       const calm = !drag && !anim && !dirty && !gliding && Math.abs(speed) < 0.008; /* gliding to the hands' aim gets every frame */
-      if (!calm || now - lastDraw >= 30) { size(); render(); lastDraw = now; if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
+      /* On a page the page comes first: while it scrolls or a finger is on it, the living head holds its pose. */
+      if (calm && !inOver && now - pageMoved < 220) { /* the next quiet frame draws */ }
+      else if (!calm || now - lastDraw >= 30) { size(); render(); lastDraw = now; if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
     }
     // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
     // turn) calls kick(), which already asked for the next frame; asking again here started a second loop, and they

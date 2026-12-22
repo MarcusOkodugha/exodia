@@ -38,9 +38,9 @@ const coldSend = ({ tap = 0 } = {}) => {
 // frame: the one this phone took of its own figure last time, or the general one the first time. The living figure starts
 // in the same pose, behind the picture, and the picture fades away over it: nothing moves.
 let headLive = false;
-const HEAD_POSE = 1.2, STILLS = 'exodia-still-2';
+const HEAD_POSE = 1.2, STILLS = 'exodia-still-3';
 const stillKind = () => (view.cardNight || view.night ? 'dark' : 'light');
-const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills2') || '{}'); } catch { return {}; } };
+const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills3') || '{}'); } catch { return {}; } };
 const stillGeneral = (kind) => `/head-${kind}.webp`;
 const headStill = () => { const kind = stillKind(), kept = stillKept()[kind]; return headLive ? '' : `<img class="headStill" src="${kept ? `/still/${kind}?k=${kept}` : stillGeneral(kind)}" data-general="${stillGeneral(kind)}" onerror="this.onerror=null;this.src=this.dataset.general" alt="" decoding="sync" draggable="false">`; };
 // How much of a picture is drawn at all, in percent: 0 is an empty one. An iPhone can hand over an empty copy (22 Dec: the
@@ -69,7 +69,7 @@ const headArrives = (tries = 0) => {
     /* Nothing drawn yet: the picture stays where it is until there is. */
     if (cold.share < HEAD_DRAWN && tries < 12) { setTimeout(() => headArrives(tries + 1), 250); return; }
     const name = [canvas.width, installedVersion(), body3dSig.length, state.body?.kg, new Date().getDate()].join('-');
-    if (cold.share >= HEAD_DRAWN && stillKept()[kind] !== name && window.caches) setTimeout(() => copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills2', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92), 1600);
+    if (cold.share >= HEAD_DRAWN && stillKept()[kind] !== name && window.caches) setTimeout(() => copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills3', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92), 1600);
     /* it wakes up in place: the picture melts into the living figure, and one soft wave of light runs through the brain */
     requestAnimationFrame(() => requestAnimationFrame(() => { done(); setTimeout(() => body3d.brainWake?.(), 350); }));
   });

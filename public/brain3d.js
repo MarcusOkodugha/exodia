@@ -6,10 +6,10 @@
 // level colours.
 //
 // Model: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. Thinned out, folds shaded and
-// placed in Exodia's figure (models/brain-dots.bin, made by tools/brain-dots.cjs). The cord and nerves are drawn here in code.
+// placed in Exodia's figure (models/brain-dust.bin, made by tools/brain-dots.cjs). The cord and nerves are drawn here in code.
 
 // The dots are fetched as soon as this file is, while the figure is still being built.
-const brainFile = () => fetch('/models/brain-dots.bin').then((answer) => { if (!answer.ok) throw new Error('brain ' + answer.status); return answer.arrayBuffer(); });
+const brainFile = () => fetch('/models/brain-dust.bin').then((answer) => { if (!answer.ok) throw new Error('brain ' + answer.status); return answer.arrayBuffer(); });
 const early = brainFile().catch(() => null);
 export const SECTIONS = [
   { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', why: 'Plans what comes next', color: '--clay', face: 0.55 },
@@ -51,10 +51,10 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const centre = sum3.map((m) => new THREE.Vector3(m[0], m[1], m[2]).divideScalar(m[3] || 1));
   centre[7].set(0, 0.45, -0.07);
 
-  // What a finger meets when it lands on the brain. It has no colour of its own: it only hides the dots on the far side, so you
-  // always know what is in front.
+  // What a finger meets when it lands on the brain. It is never drawn: the dust lies only on the outside, so what turns away from
+  // you fades by itself, and the phone is spared 65 000 triangles in every picture (22 Dec).
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.userData.sec = sec;
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false })); mesh.renderOrder = 0; mesh.frustumCulled = false;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); mesh.visible = false;
 
   const col = SECTIONS.map((s) => new THREE.Color(theme(s.color, '#C96442')));
   const U = { uCol: { value: col }, uOn: { value: new Array(8).fill(1) }, uSel: { value: new Array(8).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(8).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) } };
@@ -65,30 +65,32 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const GLOW = { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   const FADE = `uniform vec3 uCol[8]; uniform float uAny; uniform float uDark; uniform float uHit[8];`;
 
-  // The brain is drawn with dots: separate, all as far apart as their neighbours, none at the bottom of a fold, so the folds are
-  // the thin dark lines between them. What faces you is large and bright, what turns away gets small and dim, and the far
-  // side is hidden. A slow wave of thought runs through them.
+  // The brain is drawn with dust: fine grains in many sizes, thick on the crown of a fold, thin in it, and an empty strip between
+  // one part and the next, so you tell them apart by their shape and not only by their colour. Fine threads of dots follow the folds
+  // with light running along them, and grains flash now and then like glitter. The part you pick burns; the others go down.
   const shuffle = (n) => { const o2 = new Uint32Array(n).map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, was = o2[i]; o2[i] = o2[j]; o2[j] = was; } return o2; };
   const gr = new Float32Array(G); for (let i = 0; i < G; i++) gr[i] = gs[i] + rnd() * 0.98;
   const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.BufferAttribute(gp, 3)); dots.setAttribute('normal', new THREE.BufferAttribute(gn, 3, true)); dots.setAttribute('aR', new THREE.BufferAttribute(gr, 1)); dots.setAttribute('aO', new THREE.BufferAttribute(go, 1, true));
-  U.uStep = { value: 0.003 };
-  const grain = new THREE.Points(dots, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false,
-    vertexShader: `${FADE} ${HOT} uniform float uPx, uNear, uDeep, uTime, uDpr, uStep, uWake, uSel[8]; uniform vec4 uStem; attribute float aR, aO; varying vec4 vC;
-      void main(){ int s = int(aR); float r1 = fract(aR) / 0.98, r3 = fract(r1 * 437.3), heat = hot(position, uTime);
-        vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0012, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0004 * gl_Position.w; if (s == 5 && uDeep > 0.05) gl_Position.z = -0.98 * gl_Position.w; /* the part deep inside is seen through the others once it is picked */
-        float face = smoothstep(-0.02, 0.85, n.z), high = s >= 5 ? 0.6 + 0.4 * aO : smoothstep(0.42, 0.85, aO), keep = mix(1.0, mix(mix(0.20, 0.07, uDeep), 1.35, uSel[s]), uAny), spark = step(0.985, r3);
-        float key = 0.30 + 1.0 * max(dot(n, normalize(vec3(-0.25, 0.62, 0.74))), 0.0);
-        float wave = 0.78 + 0.55 * pow(0.5 + 0.5 * sin(uTime * 0.8 - position.z * 40.0 + position.y * 26.0 + 1.5 * sin(position.x * 40.0 + uTime * 0.23)), 3.0);
-        vec3 c0 = uCol[s]; float grey = dot(c0, vec3(0.30, 0.55, 0.15)); vec3 pure = max(vec3(0.0), grey + (c0 - grey) * 1.3);
-        float night = mix(0.05, 1.0, face) * mix(0.10, 1.0, high) * key * wave * (0.80 + 0.55 * heat) + spark * 0.35 * face, day = mix(0.08, 1.0, face) * mix(0.22, 1.0, high);
-        vec3 cn = mix(pure, vec3(1.0, 0.96, 0.92), 0.10 + 0.22 * high * heat + 0.45 * spark), cd = mix(pure * 0.92, vec3(1.0), 0.12 * smoothstep(0.8, 1.2, key));
+  U.uGrain = { value: 1 };
+  const grain = new THREE.Points(dots, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
+    vertexShader: `${FADE} ${HOT} uniform float uNear, uDeep, uTime, uDpr, uGrain, uWake, uSel[8]; uniform vec4 uStem; attribute float aR, aO; varying vec4 vC;
+      void main(){ int code = int(aR), kind = code / 8, s = code - kind * 8; float r1 = fract(aR) / 0.98, r2 = fract(r1 * 91.7), r3 = fract(r1 * 437.3), heat = hot(position, uTime), sel = uSel[s], shore = kind == 1 ? 1.0 : 0.0, thread = kind == 2 ? 1.0 : 0.0;
+        vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0012, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0004 * gl_Position.w;
+        float face = smoothstep(-0.05, 0.75, n.z), high = s >= 5 ? 0.6 + 0.4 * aO : smoothstep(0.36, 0.85, aO), keep = mix(1.0, mix(mix(0.13, 0.05, uDeep), 1.0, sel), uAny);
+        if (s == 5) keep *= sel; /* deep inside: seen when you pick it */
+        float big = r2 * r2 * r2 * r2, star = step(0.985, r3), key = 0.42 + 0.8 * max(dot(n, normalize(vec3(-0.25, 0.62, 0.74))), 0.0);
+        float along = 0.5 + 0.5 * sin(uTime * 1.1 - position.z * 74.0 + position.y * 52.0 + 2.0 * sin(position.x * 46.0 + uTime * 0.31)), wave = along * along * along * along; /* thought, running through */
+        float flash = 0.5 + 0.5 * sin(uTime * (1.1 + 2.3 * r2) + r1 * 628.0); flash *= flash; flash *= flash; flash *= flash; flash *= flash; flash *= step(0.62 - 0.35 * sel, r3); /* glitter */
+        vec3 c0 = uCol[s]; float grey = dot(c0, vec3(0.30, 0.55, 0.15)); vec3 pure = max(vec3(0.0), grey + (c0 - grey) * 1.35);
+        float night = face * key * (mix(0.34, 1.05, high) + 0.40 * big + 0.25 * shore + thread * (0.18 + 0.9 * wave) + 0.42 * wave * high + 0.30 * heat * high + 0.55 * star) * (1.0 + 1.1 * sel) + face * flash * (0.9 + 0.5 * sel), day = mix(0.05, 1.0, face) * min(1.0, mix(0.42, 0.85, high) + 0.3 * shore + 0.25 * thread + 0.3 * sel);
+        vec3 cn = mix(pure, vec3(1.0, 0.97, 0.94), min(0.92, (0.04 + 0.16 * wave * high + 0.30 * thread * wave + 0.40 * star) * (1.0 - 0.6 * sel) + 0.85 * flash)), cd = mix(pure * 0.86, vec3(1.0), 0.10 * smoothstep(0.8, 1.2, key));
         float woke = exp(-pow((distance(position, uStem.xyz) / uStem.w - uWake * 1.5) / 0.16, 2.0)) * (1.0 - uWake) * step(uWake, 1.0) * face; /* one wave of light from the stem out, as it wakes on Home */
         day = min(1.0, day + 0.5 * woke); night += 0.6 * woke;
-        float a = clamp(mix(day, night * mix(0.62, 1.0, uNear), uDark) * keep, 0.0, 1.0); vC = vec4(mix(cd, cn, uDark) * (1.0 + uHit[s] * 1.5), a);
-        gl_PointSize = a < 0.015 ? 0.0 : clamp(uPx * uStep * mix(0.34, 0.74, face * high) * (1.0 + 0.35 * spark + 0.75 * woke), uDpr * 1.1, 16.0); }`,
-    fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vC.a * smoothstep(1.0, 0.62, r); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, 1.0);
+        float a = clamp(mix(day, night * mix(0.75, 1.0, uNear), uDark) * keep, 0.0, 1.0); vC = vec4(mix(cd, cn, uDark) * (1.0 + uHit[s] * 1.5), a);
+        gl_PointSize = a < 0.02 ? 0.0 : clamp(uDpr * uGrain * mix(0.7, 1.0, face) * (0.86 + 0.55 * r2 + 1.75 * big + 0.9 * star + 1.1 * flash - 0.15 * thread + 0.5 * wave * thread) * (1.0 + 0.30 * sel) * (1.0 + 0.75 * woke), uDpr * 0.9, 16.0); }`,
+    fragmentShader: `uniform float uDark, uAny; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vC.a * smoothstep(1.0, 0.45, r); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, 1.0);
         #include <colorspace_fragment>
-        gl_FragColor = vec4(gl_FragColor.rgb * a, a);
+        gl_FragColor = vec4(gl_FragColor.rgb * a, a * mix(1.0, 0.35 + 0.45 * uAny, uDark)); /* at night light adds to light; less so in a picked part, so its colour stays its own */
       }` })); grain.renderOrder = 2; grain.frustumCulled = false;
   // The light around the dust: large, very faint puffs, a few hundred, so each part has a soft glow of its own colour.
   const HZ = 420, hazeGeo = new THREE.BufferGeometry(); hazeGeo.setAttribute('position', new THREE.BufferAttribute(gp.slice(0, HZ * 3), 3)); hazeGeo.setAttribute('aR', new THREE.BufferAttribute(gr.slice(0, HZ), 1));
@@ -233,7 +235,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   /* how many grains: as many as the size on screen can show (share 0 to 1) */
   dots.computeBoundingBox(); { const { min, max } = dots.boundingBox; U.uStem.value.set((min.x + max.x) / 2, min.y, (min.z + max.z) / 2, Math.hypot(max.y - min.y, (max.z - min.z) / 2)); }
   let wakeAt = -9; const wake = () => { wakeAt = performance.now() / 1000; };
-  const crowd = (share) => { U.uWake.value = Math.min(9, (performance.now() / 1000 - wakeAt) / 1.5); const css = U.uPx.value / U.uDpr.value, apart = Math.max(0.00238, Math.min(3.3, 2.3 + css / 1500) / css); U.uStep.value = apart; dots.setDrawRange(0, Math.round(G * Math.min(1, (0.00238 / apart) ** 2))); /* on screen the dots stand about 4 px apart, whatever the size of the brain */ skullGeo.setDrawRange(0, Math.round(HEAD_DUST * Math.max(0.4, share))); flowGeo.setDrawRange(0, Math.round(F * share)); };
+  const crowd = (share) => { U.uWake.value = Math.min(9, (performance.now() / 1000 - wakeAt) / 1.5); const css = U.uPx.value / U.uDpr.value; /* how many CSS pixels a metre is */ U.uGrain.value = Math.max(0.72, Math.min(1.7, 0.45 + css / 3200)); dots.setDrawRange(0, Math.round(G * Math.max(0.12, Math.min(1, (css / 1450) ** 2)))); /* the same fine grain at any size, and fewer of them on a small brain */ skullGeo.setDrawRange(0, Math.round(HEAD_DUST * Math.max(0.4, share))); flowGeo.setDrawRange(0, Math.round(F * share)); };
   return { parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, recolour, tone(dark) { for (let i = 0; i < 8; i++) col[i].copy(day[i]).lerp(night[i], dark); },
     dispose() { for (const p of parts) { p.material.dispose(); p.geometry.dispose(); } pathTex.dispose(); } };
 }
