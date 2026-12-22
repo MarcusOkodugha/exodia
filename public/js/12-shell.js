@@ -39,7 +39,7 @@ const demoSessions = (weeks = 8) => {
     { name: 'Overhead Press', sets: sets(52.5, 8, 3) },
   ] });
   const byDate = new Map();
-  for (const day of days.filter((day) => day.date <= today)) byDate.set(day.date, { accessories: 30, cardio: 0, ...day, ...(byDate.get(day.date) || {}) });
+  for (const day of days.filter((day) => day.date <= today)) byDate.set(day.date, { accessories: 0, cardio: 0, ...day, ...(byDate.get(day.date) || {}) });
   return [...byDate.values()];
 };
 const startDemo = () => {
@@ -326,7 +326,7 @@ const renderOnboardTwo = () => {
     <div class="onboardNames"><label class="sr" for="onboardName">First name</label>${field('onboardName', 'first', 'First name', 'autocomplete="given-name"')}<label class="sr" for="onboardLast">Last name</label>${field('onboardLast', 'last', 'Last name', 'autocomplete="family-name"')}</div>
     <div class="onboardBody">
       <div class="segment full bodySex" role="group" aria-label="Sex">${['male', 'female'].map((one) => `<button class="segmentOption" data-action="body-sex" data-sex="${one}" aria-pressed="${sex === one}">${one === 'male' ? 'Male' : 'Female'}</button>`).join('')}<i class="segmentKnob${sex === 'female' ? ' on' : ''}" aria-hidden="true"></i></div>
-      <div class="bodyFields">${box('kg', 'Bodyweight in kg', '80', 'kg', 'decimal', true)}${box('cm', 'Height in cm', '180', 'cm', 'numeric', false)}${box('age', 'Age in years', '30', 'years', 'numeric', false)}</div>
+      <div class="bodyFields">${box('kg', 'Bodyweight in kg', 'Weight', 'kg', 'decimal', true)}${box('cm', 'Height in cm', 'Height', 'cm', 'numeric', false)}${box('age', 'Age in years', 'Age', '', 'numeric', false)}</div>
       <p class="onboardBestHead">Your best lifts in kg <span>· optional</span></p>
       <div class="bodyFields onboardBest">${ONBOARD_BEST.map(([key, name]) => box(key, `Best ${name} in kg`, key === 'bench' ? 'Bench' : name, '', 'decimal', false)).join('')}</div>
     </div>

@@ -216,7 +216,9 @@ const otherChip = () => {
 };
 
 // Admin and Feedback show everything on the page itself, so the box never opens a panel over them.
-const showSheet = () => view.composer && ((view.route !== 'admin' && view.route !== 'feedback') || Boolean(view.showQuick));
+/* A first day's Home already is Quick add: the box doesn't open the same list on top of it. */
+const quickOnPage = () => view.route === 'home' && !state.sessions.some((session) => session.exercises.length || session.cardio) && !view.pending.length && !(state.log || []).length && !nameQuery();
+const showSheet = () => view.composer && !quickOnPage() && ((view.route !== 'admin' && view.route !== 'feedback') || Boolean(view.showQuick));
 
 // /admin typed in any box turns clay (the box can't colour part of its own text, so a copy sits behind it) and is suggested while you type "/".
 // Slash commands in the box turn red: /admin (Marcus only) sends the rest to Claude to build; /feedback (anyone)
@@ -514,7 +516,6 @@ const showBoxTip = (lines) => {
   clearTimeout(typewriter.timer);
   typewriter.timer = setTimeout(tickTypewriter, 300);
 };
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 setTimeout(() => (window.requestIdleCallback || setTimeout)(preloadHands), 2000); // after the opening, never during it
 
 const tickTypewriter = () => {

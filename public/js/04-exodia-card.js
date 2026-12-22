@@ -368,7 +368,7 @@ const renderHome = () => {
       <button class="head" data-action="toggle-exodia" aria-expanded="${view.exodiaOpen}">
         <span class="headName">Exodia</span>
         <span class="exodiaHits num" aria-label="Exodia hit ${hits} times">${hits}</span>
-        <span class="meta num">${complete === 5 ? 'Complete' : complete + ' of 5'} · ${tonnes(weekVolume)}</span>
+        <span class="meta num">${!sessions.length ? 'Five things in 10 days' : `${complete === 5 ? 'Complete' : complete + ' of 5'} · ${tonnes(weekVolume)}`}</span>
         ${ICONS.chev}
       </button>
       <button class="bars" data-action="toggle-exodia" tabindex="-1" aria-hidden="true">${renderBars(pieces)}</button>

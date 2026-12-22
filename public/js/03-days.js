@@ -264,7 +264,7 @@ setInterval(() => {
 }, 55);
 const inFlight = () => [...view.pending, ...laterJobs().filter((job) => !ownHeld(job)).map((job) => ({ date: job.date, known: job.known, text: job.heard || job.said, later: true }))];
 
-const accessoriesOf = (session) => session.accessories ?? (session.exercises.length ? 30 : 0);
+const accessoriesOf = (session) => session.accessories || 0;
 
 // A redraw builds the day again, which started its land bounce and glow over: each one carries how far along it is,
 // so it plays once, however many redraws happen (Marcus, 28 Nov: the bounce played twice).
@@ -426,7 +426,7 @@ const renderSession = (session) => {
       ${cardioParts(session).map((part, index) => `<div class="swipe"><button class="swipeDel" tabindex="-1" data-action="remove-cardio" data-date="${session.date}" data-index="${index}" aria-label="Delete ${esc(part.name)}">Delete</button><div class="cardio swipeFace">${editing ? `<button class="minus" data-action="remove-cardio" data-date="${session.date}" data-index="${index}" aria-label="Delete ${esc(part.name)}"></button>` : ''}<span>${esc(part.name)}</span>${editing ? `<span class="cardioEdit"><input class="pill num cardioMin" inputmode="numeric" value="${part.minutes}" placeholder="min" data-cardio-date="${session.date}" data-index="${index}" aria-label="${esc(part.name)} minutes"><span class="unit">min</span>${featureOn('cardio') ? cardioMore(session, part, index) : ''}</span>` : `<button class="meta num cardioTime" data-action="edit-day" data-date="${session.date}" aria-label="Change ${esc(part.name)} time">${cardioAmount(part)}</button>`}<button class="rowX" data-action="remove-cardio" data-date="${session.date}" data-index="${index}" aria-label="Delete ${esc(part.name)}">×</button></div></div>`).join('')}
       ${dayNote(session, editing)}
       <div class="dayActions">
-        <span class="dayAdd">${session.exercises.length && !editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${session.exercises.length - 1}">+ Set</button>` : ''}<button class="textBtn" data-action="open-composer" data-date="${session.date}">+ Exercise</button>${editing ? `<button class="textBtn" data-action="add-note" data-date="${session.date}">+ Note</button>` : ''}</span>
+        <span class="dayAdd"><button class="textBtn" data-action="open-composer" data-date="${session.date}">+ Exercise</button>${editing ? `<button class="textBtn" data-action="add-note" data-date="${session.date}">+ Note</button>` : ''}</span>
         <span class="dayAccLabel">Accessories</span>${[[10, '10 min'], [30, '30 min'], [60, '1 hour']].map(([minutes, label]) => `<button class="chip" data-action="accessories" data-date="${session.date}" data-minutes="${minutes}" aria-pressed="${accessoriesOf(session) === minutes}" aria-label="Accessories ${label}"><span class="chipFace">${label}</span></button>`).join('')}
       </div>
       ${editing ? `<span class="dayMore"><button class="textBtn" data-action="log-day" data-date="${session.date}">Open in Log</button><button class="textBtn" data-action="move-open" data-date="${session.date}" aria-expanded="${view.moveDay === session.date}">Move to another day</button></span>` : ''}
