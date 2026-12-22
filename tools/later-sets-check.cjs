@@ -1,5 +1,5 @@
 // Train together: a friend's sets logged after yours join the lift you have, only the new ones; Undo and Remove leave
-// your own sets alone; people without the beta see the tick as before. Use: sh tools/with-server.sh node tools/later-sets-check.cjs
+// your own sets alone; the same on a friend's page, any day. Use: sh tools/with-server.sh node tools/later-sets-check.cjs
 const { chromium } = require('playwright');
 const ok=(n,c,x='')=>{console.log((c?'ok  ':'FAIL')+' '+n+' '+x); if(!c) process.exitCode=1;};
 (async()=>{
@@ -40,6 +40,22 @@ const ok=(n,c,x='')=>{console.log((c?'ok  ':'FAIL')+' '+n+' '+x); if(!c) process
  await run([M('Bench Press',[[80,5],[85,5],[90,5]])],[T('Bench Press',[[60,5,1],[100,5],[100,5],[100,5]])],async({plus})=>ok('their warm-up is not offered',await plus('Bench Press').count()===0));
  await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]]),{name:'Plank',sets:[{kg:0,reps:1,sec:60}]}],async({p,sets,all})=>{await all.click({clickCount:2,delay:20});await p.waitForTimeout(900);const s=await sets();ok('Copy all, double tap: once',s[0][1].length===2&&s[1][1].length===1&&s[1][1][0][2]===60,JSON.stringify(s));});
  await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]])],async({p,sets,plus})=>{await plus('Bench Press').click();await p.waitForTimeout(900);await p.locator('.fromDel').click();await p.waitForTimeout(700);const s=await sets();ok('Remove takes only theirs',JSON.stringify(s)==='[["Bench Press",[[80,5,0,false,false]]]]',JSON.stringify(s));});
- await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]])],async({p,plus})=>ok('not for others yet',await plus('Bench Press').count()===0&&await p.locator('.tgLogged .tgHave').count()===1),0,false);
+ await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]])],async({plus})=>ok('everyone has it',await plus('Bench Press').count()===1),0,false);
+ // A friend's page, no plan together: today and an older day, a new lift and one you already have.
+ await run([M('Bench Press',[[80,5]])],[T('Bench Press',[[100,5],[100,5]])],async({p,sets,social})=>{
+  social.plans=[]; const old=new Date(Date.now()-3*864e5).toISOString().slice(0,10);
+  social.friends[0].sessions.push({date:old,exercises:[T('Bench Press',[[90,8],[90,8],[95,6]]),T('Squat',[[140,5]])]});
+  const page=async()=>{await p.evaluate(s=>{keepSocial(s);view.social=s;location.hash='#/friend/'+s.friends[0].handle;render();},social);await p.waitForTimeout(700);};
+  const plus=(from,name)=>p.locator(`.tgAdd[data-from="${from}"][data-lift="${name}"]`);
+  await page(); if(process.env.SHOT){await plus(old,'Squat').scrollIntoViewIfNeeded();await p.screenshot({path:process.env.SHOT});}
+  ok('friend page: + on both days',await plus(today,'Bench Press').count()===1&&await plus(old,'Bench Press').count()===1&&await plus(old,'Squat').count()===1);
+  await plus(today,'Bench Press').click();await p.waitForTimeout(900);
+  let s=await sets();ok('friend page today: one set added',s[0][1].length===2&&s[0][1][0][0]===80&&s[0][1][1][0]===100,JSON.stringify(s));
+  await page();await plus(old,'Bench Press').click();await p.waitForTimeout(900);
+  s=await sets();ok('older day: only the missing one',s[0][1].length===3&&s[0][1][2][0]===95,JSON.stringify(s));
+  await page();await plus(old,'Squat').click();await p.waitForTimeout(900);
+  s=await sets();ok('older day: new lift',s.length===2&&s[1][1].length===1,JSON.stringify(s));
+  await page();ok('ticks when you have it all',await p.locator('.fxDayCards .tgAdd').count()===0);
+ },1,false);
  await b.close();
 })();

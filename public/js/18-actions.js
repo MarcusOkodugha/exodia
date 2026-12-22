@@ -42,8 +42,8 @@ const leavingRow = (action, target) => {
   if (action === 'delete-exercise') return onlyThing(session.exercises.length - 1, Number(session.cardio) || 0) ? card : target.closest('.exercise');
   return !session.exercises.length && cardioParts(session).length <= 1 ? card : target.closest('.swipe');
 };
-/* Remove beside "From Friend" takes only their sets when some of the lift's sets are your own (beta latersets) */
-const onlyTheirs = (target, exercise) => target.matches('.fromDel') && featureOn('latersets') && exercise?.sets.some((set) => !set.copied);
+/* Remove beside "From Friend" takes only their sets when some of the lift's sets are your own */
+const onlyTheirs = (target, exercise) => target.matches('.fromDel') && exercise?.sets.some((set) => !set.copied);
 const slideAway = (element, done) => {
   rowLeaving = true;
   const finish = () => {
@@ -897,7 +897,7 @@ document.addEventListener('click', (event) => {
     /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill); from a friend's page, a day of
        theirs (data-from) copies to your today */
     const day = friendDay(friend, target.dataset.from || date);
-    const lifts = target.dataset.cardio ? [] : [...copyable(day, date), ...(day?.date === date ? laterSets(day, date) : [])].filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
+    const lifts = target.dataset.cardio ? [] : [...copyable(day, date), ...laterSets(day, date)].filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
     const cardio = target.dataset.lift ? [] : copyableCardio(day, date).filter((part) => !target.dataset.cardio || part.name === target.dataset.cardio);
     if (!friend || (!lifts.length && !cardio.length)) return;
     if (!lifts.length) { /* only their walk (or run, or football): it joins your day's cardio */

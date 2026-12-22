@@ -1623,10 +1623,11 @@ const friendDays = (friend, days) => {
   const sets = (exercise) => condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) })), exercise.name);
   const row = (name, detail, add) => `<div class="tgLiftRow"><span class="tgLiftText"><span class="tgLiftName">${esc(name)}</span><span class="tgLiftSets num">${esc(detail)}</span></span>${add || `<span class="tgHave" aria-label="You have it today">${ICONS.check}</span>`}</div>`;
   const cards = days.map((day) => {
-    const can = new Set(copyable(day, today).map((exercise) => exercise.name));
+    const later = new Map(laterSets(day, today).map((exercise) => [exercise.name, exercise.sets.length])); /* same as Train together: a lift you have today takes the sets you're missing (Marcus, 22 Dec: always) */
+    const can = new Set([...copyable(day, today).map((exercise) => exercise.name), ...later.keys()]);
     const canCardio = new Set(copyableCardio(day, today).map((part) => part.name));
     const plus = (data, what) => `<button class="tgAdd" data-action="together-copy" data-handle="${friend.handle}" data-from="${day.date}" data-date="${today}" ${data} aria-label="Copy ${esc(friend.name)}'s ${esc(what)} to today">${ICONS.plusThin || '+'}</button>`;
-    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, exercise.name) : ''));
+    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, lastSets(later, exercise.name)) : ''));
     const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, cardioAmount(part), canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '')) : [];
     const left = can.size + canCardio.size;
     return `<div class="tgLoggedCard fxDayCard"><div class="tgLoggedTop"><span class="tgLoggedName">${esc(dayLabel(day.date))}<span class="fxDayKind">${esc(dayKind(day))}</span></span>${left > 1 ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-from="${day.date}" data-date="${today}">Copy all</button>` : ''}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
@@ -1640,10 +1641,11 @@ const friendDay = (friend, date) => (friend?.shares?.workouts ? (friend.sessions
 // Their walk, run or football that day which you don't have yet (Marcus, 30 Nov: "we also had a walk today").
 const copyableCardio = (day, date) => { const mine = new Set(cardioParts(sessionFor(date) || {}).map((part) => part.name.toLowerCase())); return day && Number(day.cardio) > 0 ? cardioParts(day).filter((part) => !mine.has(part.name.toLowerCase())) : []; };
 const copyable = (day, date) => { const mine = new Set((sessionFor(date)?.exercises || []).map((exercise) => findExerciseName(exercise.name) || exercise.name)); return (day?.exercises || []).filter((exercise) => exercise.sets?.length && !mine.has(findExerciseName(exercise.name) || titleCase(exercise.name))); };
+const lastSets = (later, name) => (later.has(name) ? `last ${later.get(name) === 1 ? 'set' : `${later.get(name)} sets`} of ${name}` : name);
 // Sets they logged after you copied the lift, or more of it than you have (Marcus, 22 Dec: "I want to add them after"):
 // the last ones you're missing, never one you have. A lift you logged yourself counts working sets only, so their
 // warm-ups don't come along; one you copied (shared) counts every set, also after you changed the numbers.
-const laterSets = (day, date) => (featureOn('latersets') ? day?.exercises || [] : []).map((exercise) => {
+const laterSets = (day, date) => (day?.exercises || []).map((exercise) => {
   const name = strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name));
   const mine = (sessionFor(date)?.exercises || []).filter((one) => (findExerciseName(one.name) || one.name) === (findExerciseName(name) || name));
   if (!mine.length) return null;
@@ -1666,7 +1668,7 @@ const loggedTogether = (date, plan) => {
     const can = new Set([...copyable(day, date).map((exercise) => exercise.name), ...later.keys()]);
     const canCardio = new Set(copyableCardio(day, date).map((part) => part.name));
     const plus = (data, what) => `<button class="tgAdd" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}" ${data} aria-label="Copy ${esc(friend.name)}'s ${esc(what)}">${ICONS.plusThin || '+'}</button>`;
-    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, later.has(exercise.name) ? `last ${later.get(exercise.name) === 1 ? 'set' : `${later.get(exercise.name)} sets`} of ${exercise.name}` : exercise.name) : ''));
+    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, lastSets(later, exercise.name)) : ''));
     const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, `${part.minutes} min${part.meters ? ` · ${part.meters >= 1000 ? `${Math.round(part.meters / 100) / 10} km` : `${part.meters} m`}` : ''}`, canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '', undoFor(friend.handle, part.name))) : [];
     const left = can.size + canCardio.size;
     return `<div class="tgLoggedCard"><div class="tgLoggedTop">${avatar(friend.name, friendHasExodia(friend))}<span class="tgLoggedName">${esc(friend.name)}</span>${left ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}">Copy all</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;
