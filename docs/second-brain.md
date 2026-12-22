@@ -1,6 +1,6 @@
 # Epic: Second Brain
 
-Status: idea, not started. Plan with Marcus before building anything. Inside Exodia (Marcus, 21 Dec; earlier notes called it a separate product).
+Status: first version live behind the beta `brain` since v737 (22 Dec): brain in the 3D body, card on Home, notes typed or said inside the brain, kept on the device only. Next: notes from the box anywhere (beta `notes`), then syncing, when Marcus decides. Inside Exodia (Marcus, 21 Dec; earlier notes called it a separate product).
 
 ## The idea
 

@@ -42,7 +42,7 @@ const levelKey = (where) => {
     ${open === null ? '' : `<div class="levelInfo${view.levelInfoEnter ? ' enter' : ''}" role="note"><p class="levelInfoIntro">The share of people who log this lift on Strength Level that each level beats, at your bodyweight and sex. They train and track their lifts; it is not everyone at a gym.</p>
       <div class="levelRows">${keys.map(([tier, name], index) => `<p class="levelRow${open === index + 1 ? ' on' : ''}"><b class="${tier}">${index + 1}</b><span class="levelName">${name}</span><span class="levelBeats num">Beats ${Math.round(LEVEL_BEATS[index] * 100)}%</span></p>`).join('')}</div>
       <p class="levelInfoNote">6.4 million checked lifts, 2015–2026. Past Elite, Exodia counts raw meet results instead (OpenPowerlifting).</p>${where === 'body' ? `
-      <p class="levelInfoNote">Myology after Anatomy of Strength Training by Pat Manocchia. 3D atlas: Z-Anatomy and BodyParts3D, CC BY-SA 4.0.</p>` : ''}</div>`}`;
+      <p class="levelInfoNote">Myology after Anatomy of Strength Training by Pat Manocchia. 3D atlas: Z-Anatomy and BodyParts3D, CC BY-SA 4.0.${brainOn() ? ' Brain: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan, thinned out and coloured here.' : ''}</p>` : ''}</div>`}`;
 };
 const STRENGTH_TIERS = [[5, 'Elite', 'tierElite', 'Elite'], [4, 'Advanced', 'tierAdv', 'Adv.'], [3, 'Intermediate', 'tierInt', 'Int.'], [2, 'Novice', 'tierNov', 'Nov.'], [0.01, 'Beginner', 'tierBeg', 'Beg.']];
 // Worked out once per change of the log or the body, then remembered: a redraw asked for it five times (figure, list,
@@ -99,6 +99,7 @@ const body3dPick = (key, index = 0) => {
 };
 // The GPU dropped the figure and never gave it back: start over (the flat figures show while it loads again).
 const body3dLost = () => {
+  if (view.brain) brainGo(null);
   body3d?.destroy();
   body3d = null;
   body3dState = 'idle';
@@ -157,13 +158,14 @@ const loadBody3d = () => {
   body3dState = 'loading';
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; render(); }, onMiss: () => viewBack(), onCollapse: () => { view.body3dOpen = false; viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; render(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; render(); }, onMiss: () => viewBack(), onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; render(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready';
+      brainStart();
       prepareBodies();
       // Built in the background while no page shows a figure (Home on the phone): nothing to redraw yet.
-      if (document.querySelector('[data-body3d]') || view.body3dOpen) render();
+      if (document.querySelector('[data-body3d], .brainCard') || view.body3dOpen) render();
     })
     .catch(() => {
       // A download that dropped on open (bad signal, the phone waking up) tries again a few times before the page
@@ -486,15 +488,18 @@ const placeBody3d = () => {
 // Computer: with a figure opened full screen there's room beside it, so the same muscle list as before opening sits
 // to its right (tap a row to pick that muscle, as on the page). Phone: the figure has the screen to itself.
 const syncB3dList = () => {
+  if (view.brain && syncBrainList()) return;
   document.querySelector('.b3dList')?.remove();
   /* Phone (Marcus, 2 Dec: "I stare at it trying to read and then it closes"): the muscle's info under the list went
      with every redraw (a sync, the clock) and nothing put it back. Every redraw now opens it again, at once, unmoved. */
   if (!desktopQuery.matches || !view.body3dOpen) { syncB3dWhy(); return; }
   const list = document.querySelector('.body3dHost')?.closest('.muscles')?.querySelector('.muscleList');
-  if (!list) return;
   const side = document.createElement('div');
   side.className = 'b3dList';
-  side.appendChild(list.cloneNode(true));
+  if (list) side.appendChild(list.cloneNode(true));
+  else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
+  else return;
+  if (brainOn() && ['home', 'trends'].includes(view.route)) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
   document.body.appendChild(side);
   syncB3dWhy();
 };

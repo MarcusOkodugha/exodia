@@ -3,6 +3,7 @@
 // committed version and once from the files as they are now, with the same clock, the same "random" numbers, no
 // animation and no 3D spin, and compares every pixel.
 // Use: node tools/same-screens.cjs [git ref, default HEAD] [out folder, default /tmp/same-screens]
+//      ADMIN=0: what friends see. A beta (featureOn) must say SAME everywhere there.
 //      (needs the playwright npm package with chromium, like tools/core-flows.cjs)
 // Prints SAME or DIFF per screen; for a DIFF it writes old/new pictures and how many pixels changed, and where.
 // A refactor should give SAME everywhere (or only differences you meant). Visual changes show exactly what moved.
@@ -57,7 +58,7 @@ const shoot = async (browser, base, width, [, state, hash, steps]) => {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.clock.install({ time: NOW });
   await page.clock.pauseAt(NOW);
-  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], launched: ['friends', 'notifications', 'cardio'], admin: true }) }));
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], launched: ['friends', 'notifications', 'cardio'], admin: process.env.ADMIN !== '0' }) }));
   await page.addInitScript(([saved, soc]) => { let seed = 7; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); window.SOCIAL = soc; if (saved) localStorage.setItem('exodia.v1', saved); localStorage.setItem('exodia.tips', JSON.stringify(['log', 'edit', 'top'])); }, [state, social]);
   await page.goto(`${base}/${hash}`);
   await page.clock.runFor(1500);

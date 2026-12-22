@@ -50,10 +50,39 @@
   --bodyHeadBlueLight: #D3E1F6; /* the light half of the all-Elite head mark */
   --bodyHeadClayLight: #F2B594; /* the light half of the all-Advanced head mark */
 
+  /* The brain at night: the card, and words on it. */
+  --nightCard: #141413;
+  --onNight: #F1EEE7;
+  --softNight: #A5A29A;
+  /* The room inside the brain is dark on a light page and on a dark one, so these never change. */
+  --room: #141413;
+  --onRoom: #FAF9F5;
+
   /* Older names, kept so every existing rule keeps working. */
   --tierBeg: var(--levelBeginner);
   --tierNov: var(--levelNovice);
   --tierInt: var(--levelIntermediate);
   --tierAdv: var(--levelAdvanced);
   --tierElite: var(--levelElite);
+}
+
+/* Dark, a first try behind the Dev menu (html.night). Only the page's own names change; levels and brand stay. */
+html.night {
+  color-scheme: dark;
+  --bg: #161614;
+  --bgRgb: 22 22 20;
+  --card: #20201D;
+  --line: #34332F;
+  --sep: #2B2A27;
+  --text: #F1EEE7;
+  --text2: #A5A29A;
+  --field: #2A2926;
+  --drawer: #1D1D1A;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --clayText: #E08A69;
+  --claySoft: #4A2A1D;
+  --levelEliteText: #8FB3E8;
+  --bodyPlain: #57544D;
+  --bodySkin: #F1EEE7;
+  --nightCard: #0E0E0D;
 }
