@@ -155,9 +155,9 @@ export const makeEarth = (canvas, { colours, points }) => {
       let at = 0; for (const thread of all) { trips.set(thread, at); at += thread.length; }
       gl.bindBuffer(gl.ARRAY_BUFFER, travels); gl.bufferData(gl.ARRAY_BUFFER, trips, gl.DYNAMIC_DRAW);
     },
-    // zoom: how much closer than the whole globe; the sun keeps its place.
-    size(w, h, centre, r, sharp, zoom = 1) {
-      near = zoom; width = w; height = h; at = centre; radius = r; dpr = sharp;
+    // whole: how large the whole globe is, so the sun keeps its place when you come closer.
+    size(w, h, centre, r, sharp, whole = r) {
+      near = r / whole; width = w; height = h; at = centre; radius = r; dpr = sharp;
       const wide = Math.round(w * sharp), tall = Math.round(h * sharp);
       if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
     },
@@ -168,7 +168,7 @@ export const makeEarth = (canvas, { colours, points }) => {
       const shared = ({ made, where }) => { gl.useProgram(made); gl.uniform3fv(where.uSun, sun); gl.uniform2f(where.uSize, width, height); gl.uniform2fv(where.uAt, at); gl.uniform1f(where.uR, radius); gl.uniform1f(where.uDpr, dpr); };
       gl.disable(gl.BLEND);
       shared(room);
-      gl.uniform1f(room.where.uFar, Math.min(1.75, width / 2 / (radius / near) / sun[0])); /* on a phone the sun stands on the edge of the screen */
+      gl.uniform1f(room.where.uFar, Math.min(1.75, width / 2 / (radius / near) / Math.max(0.2, sun[0]))); /* on a phone the sun stands on the edge of the screen */
       const q = gl.getAttribLocation(room.made, 'aQ');
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(q);

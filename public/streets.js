@@ -1,9 +1,16 @@
 // The streets under your own map (js/28-week.js), drawn away from the page in a worker of their own, so nothing you touch ever
 // waits for them. In: { room, line, water, green } once, then { id, z, x, y } for a square, or { id, lat, lon } for an address.
+// and { home } once: the dots of the country that glows on the globe, so its dust glows here too.
 // Out: { id, picture } (an ImageBitmap), or { id, address, area }. Squares come from /api/street and stay on the device, so
 // an address is worked out here: the exact point is never sent anywhere.
 const SQUARE = 768, DEEPEST = 14, KEPT = 'exodia-streets-1', MOST = 500;
-let look = null;
+let look = null, home = null; /* home: the dots of the country the globe glows in, by the degree they stand in */
+const inHome = (lat, lon) => {
+  if (!home || lat < 55 || lat > 69.5 || lon < 10 || lon > 25) return false;
+  const row = Math.floor(lat), side = Math.floor(lon), flat = Math.cos(lat * Math.PI / 180);
+  for (let a = row - 1; a <= row + 1; a += 1) for (let b = side - 1; b <= side + 1; b += 1) for (const [hLat, hLon] of home.get(a * 1000 + b) || []) if (Math.hypot(hLat - lat, (hLon - lon) * flat) < 0.33) return true;
+  return false;
+};
 
 // ----- Reading a square (a Mapbox vector tile, which is a protocol buffer) -----
 const words = new TextDecoder();
@@ -81,27 +88,35 @@ const square = (z, x, y) => {
 };
 const tidy = async () => { const kept = await caches.open(KEPT), all = await kept.keys(); for (const one of all.slice(0, Math.max(0, all.length - MOST))) await kept.delete(one); };
 
-// ----- Drawing: quiet lines on the dark, water a little blue -----
+// ----- Drawing, as the globe is drawn: land is dust, coasts are glowing dots, the sea is dark, streets are quiet lines -----
 const ROADS = { motorway: [3, 0.42], trunk: [2.6, 0.4], primary: [2.4, 0.38], secondary: [2, 0.32], tertiary: [1.6, 0.27], minor: [1.1, 0.2], busway: [1.1, 0.16], rail: [0.9, 0.16], transit: [0.9, 0.16], pier: [1, 0.16], ferry: null, service: [0.7, 0.11], path: [0.7, 0.1], track: [0.7, 0.1] };
 // Closer than the squares go (14), a piece of one is drawn larger, so the lines stay sharp.
 const drawSquare = (bytes, z, x, y) => {
   const canvas = new OffscreenCanvas(SQUARE, SQUARE), ink = canvas.getContext('2d', { alpha: false }), k = 2 ** Math.max(0, z - DEEPEST), long = SQUARE * k, fromX = x % k * SQUARE, fromY = y % k * SQUARE;
-  ink.fillStyle = look.room; ink.fillRect(0, 0, SQUARE, SQUARE);
-  const { water = [], waterway = [], park = [], landcover = [], transportation = [] } = readSquare(bytes, ['water', 'waterway', 'park', 'landcover', 'transportation']);
+  const { water = [], waterway = [], landcover = [], transportation = [] } = readSquare(bytes, ['water', 'waterway', 'landcover', 'transportation']);
   const trace = (lines) => { for (const line of lines) for (let i = 0; i < line.length; i += 2) ink[i ? 'lineTo' : 'moveTo'](line[i] * long - fromX, line[i + 1] * long - fromY); };
-  const fill = (list, colour, alpha) => { ink.beginPath(); for (const one of list) if (one.kind === 3) trace(one.shape()); ink.globalAlpha = alpha; ink.fillStyle = colour; ink.fill(); };
-  fill(landcover.filter(({ tags }) => tags.class === 'wood' || tags.class === 'grass'), look.green, 0.07);
-  fill(water, look.water, 0.2);
+  const shapes = (list, kind) => { ink.beginPath(); for (const one of list) if (one.kind === kind) trace(one.shape()); };
+  ink.fillStyle = look.room; ink.fillRect(0, 0, SQUARE, SQUARE);
+  /* the dust of the land, thinner the closer you are; each square has its own, always the same */
+  let seed = (x * 7919 + y * 104729 + z * 1299709) % 2147483646 + 1;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, dust = z < 9 ? 4200 : z < 11 ? 3200 : z < 13 ? 2200 : z < 15 ? 1200 : 700, bright = z < 8 ? 1 : z < 10 ? 0.8 : z < 12 ? 0.6 : z < 14 ? 0.42 : 0.3, n = 2 ** z;
+  for (let i = 0; i < dust; i += 1) {
+    const px = rnd(), py = rnd(), r = rnd(), at = inHome(Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + py) / n))) * 180 / Math.PI, (x + px) / n * 360 - 180);
+    ink.fillStyle = at && r < 0.86 ? look.clay : look.line; ink.globalAlpha = bright * (at ? 0.55 + 0.3 * rnd() : 0.14 + 0.24 * rnd());
+    ink.beginPath(); ink.arc(px * SQUARE, py * SQUARE, (at ? 1.7 + 1.5 * r * r : 1.4 + 1.8 * r * r * r) / 2, 0, 7); ink.fill();
+  }
+  shapes(landcover.filter(({ tags }) => tags.class === 'wood' || tags.class === 'grass'), 3); ink.globalAlpha = 0.05; ink.fillStyle = look.green; ink.fill();
+  shapes(water, 3); ink.globalAlpha = 1; ink.fillStyle = look.room; ink.fill(); ink.globalAlpha = 0.055; ink.fillStyle = look.water; ink.fill();
   ink.lineJoin = ink.lineCap = 'round';
-  ink.beginPath(); for (const one of waterway) if (one.kind === 2) trace(one.shape());
-  ink.globalAlpha = 0.25; ink.strokeStyle = look.water; ink.lineWidth = 1; ink.stroke();
-  ink.strokeStyle = look.line;
+  ink.setLineDash([0, z < 9 ? 5 : 6]); ink.lineWidth = z < 9 ? 2.6 : 2.2; ink.globalAlpha = z < 9 ? 0.62 : 0.5; ink.strokeStyle = look.water; ink.stroke(); /* the coast */
+  shapes(waterway, 2); ink.globalAlpha = 0.3; ink.lineWidth = 1.6; ink.stroke();
+  ink.setLineDash([]); ink.strokeStyle = look.line;
   const thick = z >= 16 ? 3 : z >= 14 ? 1.9 : z >= 12 ? 1.3 : 1;
   for (const [kind, how] of Object.entries(ROADS).reverse()) {
     const list = how && transportation.filter((one) => one.kind === 2 && one.tags.class === kind);
     if (!list?.length) continue;
-    ink.beginPath(); for (const one of list) trace(one.shape());
-    ink.globalAlpha = how[1]; ink.lineWidth = Math.max(0.6, how[0] * thick); ink.stroke();
+    shapes(list, 2);
+    ink.globalAlpha = how[1] * (z < 8 ? 0.6 : 1); ink.lineWidth = Math.max(0.6, how[0] * thick); ink.stroke();
   }
   return canvas.transferToImageBitmap();
 };
@@ -126,6 +141,7 @@ const addressAt = async (lat, lon) => {
 };
 
 addEventListener('message', async ({ data }) => {
+  if (data.home) { home = new Map(); for (let i = 0; i < data.home.length; i += 2) { const cell = Math.floor(data.home[i]) * 1000 + Math.floor(data.home[i + 1]); home.set(cell, [...(home.get(cell) || []), [data.home[i], data.home[i + 1]]]); } return; }
   if (data.line) { look = data; tidy().catch(() => {}); return; }
   try {
     if (data.lat !== undefined) { postMessage({ id: data.id, ...(await addressAt(data.lat, data.lon)) }); return; }

@@ -2,7 +2,8 @@
 // the right, and the globe leans towards it in summer and away in winter. Turn the Earth to move through the day; drag the
 // year under it to move through the dates. earth3d.js draws it; this file knows the sun, the clock and the taps.
 //
-// Your flights and places are on it (25-travels.js): tap a line or a dot for all about it, two fingers to come closer.
+// Your flights and places are on it (25-travels.js): tap a line or a dot for all about it. Two fingers come closer, all the
+// way down to the street a note was written in and out again (28-week.js): one Earth, one camera, no second map.
 // Hidden until asked for: the small Earth by the calendar, a note or a day with a place, a day's Sun, or /sun in the box.
 // A beta (docs/OPERATIONS.md): earthOn() is false for everyone but Marcus until it is launched.
 const earthOn = () => featureOn('earth');
@@ -140,26 +141,74 @@ const earthSize = () => {
   earth.whole = Math.max(40, Math.min(wide * 0.46, tall * 0.475, 330));
   earth.space = [box.clientWidth, box.clientHeight];
   box.style.setProperty('--trip', `${box.clientHeight - top - tall}px`);
-  earthNear();
+  groundSize();
+  earthSee();
   earthYear();
   earth.still = false;
 };
-// How close you are: 1 is the whole globe, and x and y how far its middle has moved from the stage's.
-const EARTH_CLOSE = 5;
-const earthNear = () => {
-  const { zoom, x, y } = earth.near;
-  earth.radius = earth.whole * zoom; earth.centre = [earth.stage[0] + x, earth.stage[1] + y];
-  earth.globe?.size(...earth.space, earth.centre, earth.radius, earth.sharp, zoom);
+// The camera: lat and lon it looks down on, and s how close, a step for each doubling: 0 is the whole globe. Out there the
+// globe leans and turns with the sun; coming closer it straightens, until north is up over the place you look at.
+const earthSmooth = (from, to, value) => { const t = Math.max(0, Math.min(1, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
+const turnAs = (m) => { /* a turn as four numbers (a quaternion), so two of them can be mixed */
+  const t = m[0] + m[4] + m[8];
+  if (t > 0) { const q = Math.sqrt(t + 1) * 2; return [q / 4, (m[5] - m[7]) / q, (m[6] - m[2]) / q, (m[1] - m[3]) / q]; }
+  if (m[0] > m[4] && m[0] > m[8]) { const q = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; return [(m[5] - m[7]) / q, q / 4, (m[3] + m[1]) / q, (m[6] + m[2]) / q]; }
+  if (m[4] > m[8]) { const q = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; return [(m[6] - m[2]) / q, (m[3] + m[1]) / q, q / 4, (m[7] + m[5]) / q]; }
+  const q = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; return [(m[1] - m[3]) / q, (m[6] + m[2]) / q, (m[7] + m[5]) / q, q / 4];
 };
-const earthZoom = (zoom, at) => { /* the point under the fingers stays under them */
-  const { near } = earth, next = Math.max(1, Math.min(EARTH_CLOSE, zoom)), k = next / near.zoom, room = earth.whole * (next - 1) * 1.05, keep = (value) => Math.max(-room, Math.min(room, value));
-  Object.assign(near, { zoom: next, x: keep(at[0] - earth.stage[0] - (at[0] - earth.stage[0] - near.x) * k), y: keep(at[1] - earth.stage[1] - (at[1] - earth.stage[1] - near.y) * k) });
-  earth.aim = null; earth.still = false; earthNear();
+const turnMixed = (one, two, k) => {
+  const a = turnAs(one); let b = turnAs(two), dot = a.reduce((sum, each, i) => sum + each * b[i], 0);
+  if (dot < 0) { b = b.map((each) => -each); dot = -dot; }
+  const wide = Math.acos(Math.min(1, dot)), sin = Math.sin(wide), [p, q] = sin < 1e-4 ? [1 - k, k] : [Math.sin((1 - k) * wide) / sin, Math.sin(k * wide) / sin], mixed = a.map((each, i) => each * p + b[i] * q), long = Math.hypot(...mixed), [w, x, y, z] = mixed.map((each) => each / long);
+  return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
+};
+const earthOver = ({ lat, lon }) => { const [sa, ca, so, co] = [Math.sin(lat * EARTH_RAD), Math.cos(lat * EARTH_RAD), Math.sin(lon * EARTH_RAD), Math.cos(lon * EARTH_RAD)]; return [-so, -sa * co, ca * co, co, -sa * so, ca * so, 0, ca, sa]; };
+// What you see now: how large the globe is, how it is turned and where the sun stands. Worked out once for each picture.
+const earthSee = () => {
+  const { cam } = earth, sunny = earthTurn(earth.shown), k = earthSmooth(0.05, 1.7, cam.s);
+  earth.straight = k; earth.radius = earth.whole * 2 ** cam.s; earth.centre = earth.stage;
+  earth.turn = k <= 0 ? sunny : k >= 1 ? earthOver(cam) : turnMixed(sunny, earthOver(cam), k);
+  earth.sun = k <= 0 ? EARTH_SUN : earthTurned([0, 1, 2].map((axis) => sunny[axis * 3] * EARTH_SUN[0] + sunny[axis * 3 + 1] * EARTH_SUN[1] + sunny[axis * 3 + 2] * EARTH_SUN[2]), earth.turn);
+  earth.level = Math.log2(earth.radius * 2 * Math.PI * Math.cos(cam.lat * EARTH_RAD) / 512); /* as street maps count it */
+};
+const earthClosest = () => Math.log2(512 * 2 ** 17 / (2 * Math.PI * Math.cos(earth.cam.lat * EARTH_RAD)) / earth.whole);
+const earthLook = ({ lat, lon, s }) => { const { cam } = earth; cam.lat = Math.max(-80, Math.min(80, lat)); cam.lon = half(lon); cam.s = Math.max(0, Math.min(earthClosest(), s)); earth.still = false; earthSee(); };
+// The place under a point on the screen, and moving the camera until a place stands under one.
+const earthGround = ([x, y]) => {
+  let a = (x - earth.centre[0]) / earth.radius, b = (earth.centre[1] - y) / earth.radius;
+  const r = Math.hypot(a, b); if (r > 0.995) { a *= 0.995 / r; b *= 0.995 / r; }
+  const c = Math.sqrt(1 - a * a - b * b), m = earth.turn, p = [0, 1, 2].map((axis) => m[axis * 3] * a + m[axis * 3 + 1] * b + m[axis * 3 + 2] * c);
+  return { lat: Math.asin(Math.max(-1, Math.min(1, p[2]))) / EARTH_RAD, lon: Math.atan2(p[1], p[0]) / EARTH_RAD };
+};
+const earthHold = (place, [x, y]) => {
+  const ball = earthBall(place), k = earth.straight;
+  for (let i = 0; i < 3 && k > 0; i += 1) { const at = earthPut(ball), { cam, radius } = earth; earthLook({ lat: cam.lat + (y - at.y) / radius / EARTH_RAD * k, lon: cam.lon - (x - at.x) / radius / Math.cos(cam.lat * EARTH_RAD) / EARTH_RAD * k, s: cam.s }); }
+};
+const earthZoom = (s, at, held = null) => { /* the place under the fingers stays under them */
+  const place = held || earthGround(at);
+  if (earth.cam.s < 0.05) earthLook({ ...place, s });
+  else earthLook({ ...earth.cam, s });
+  earthHold(place, at);
+  earth.aim = null; earth.slide = null;
+};
+// A glide to a place and a distance. Far away at close range it rises on the way, as a plane would.
+const earthFly = ({ lat, lon, s }, quick = 1) => {
+  const { cam } = earth, from = { ...cam };
+  if (cam.s < 0.05) Object.assign(from, { lat, lon });
+  s = Math.max(0, Math.min(earthClosest(), s)); earth.slide = null; earth.spin = 0;
+  if (reducedMotion.matches) { earth.aim = null; earthLook({ lat, lon, s }); return; }
+  const dLat = lat - from.lat, dLon = half(lon - from.lon), px = Math.hypot(dLat, dLon * Math.cos(lat * EARTH_RAD)) * EARTH_RAD * earth.whole * 2 ** Math.min(from.s, s), rise = Math.max(0, Math.min(Math.min(from.s, s), Math.log2(Math.max(1, px / earth.space[0]))));
+  earth.aim = { from, to: { lat, lon, s }, dLat, dLon, rise, start: 0, long: Math.min(1500, 420 + 90 * Math.abs(s - from.s) + 130 * rise) / quick };
+};
+const earthGlide = (now) => {
+  const { aim } = earth, { from, to, dLat, dLon, rise } = aim, t = Math.min(1, (now - (aim.start ||= now - 16)) / aim.long), u = t < 0.5 ? 4 * t * t * t * 0.75 + t * 0.25 : 1 - (4 * (1 - t) ** 3 * 0.75 + (1 - t) * 0.25);
+  const s = from.s + (to.s - from.s) * u - rise * 4 * u * (1 - u), left = (1 - u) ** (1 + Math.min(1, rise / 3)) * Math.min(1, 2 ** (from.s - s)); /* the place comes to the middle before it is close */
+  if (t === 1) { earth.aim = null; earthLook(to); } else earthLook({ lat: to.lat - dLat * left, lon: to.lon - dLon * left, s });
 };
 // A place as a point on the ball, and that point on the screen: where, and whether it faces you.
 const earthBall = ({ lat, lon }) => { const c = Math.cos(lat * EARTH_RAD); return [c * Math.cos(lon * EARTH_RAD), c * Math.sin(lon * EARTH_RAD), Math.sin(lat * EARTH_RAD)]; };
 const earthTurned = (point, turn) => [0, 1, 2].map((axis) => turn[axis] * point[0] + turn[3 + axis] * point[1] + turn[6 + axis] * point[2]);
-const earthPut = (point, turn) => { const v = earthTurned(point, turn); return { x: earth.centre[0] + v[0] * earth.radius, y: earth.centre[1] - v[1] * earth.radius, front: v[2] > 0 || Math.hypot(v[0], v[1]) > 1 }; };
+const earthPut = (point) => { const v = earthTurned(point, earth.turn); return { x: earth.centre[0] + v[0] * earth.radius, y: earth.centre[1] - v[1] * earth.radius, front: v[2] > 0 || Math.hypot(v[0], v[1]) > 1 }; };
 
 // ----- Your travels on the globe (25-travels.js) -----
 const sameWay = (leg, other) => (samePlace(leg.a, other.a) && samePlace(leg.b, other.b)) || (samePlace(leg.a, other.b) && samePlace(leg.b, other.a));
@@ -184,9 +233,9 @@ const earthLit = () => {
 };
 // What is under a tap: a place first, else the line nearest to it.
 const earthAt = ([x, y]) => {
-  const turn = earthTurn(earth.shown), nearest = (list, reach, points) => {
+  const nearest = (list, reach, points) => {
     let best = null, least = reach;
-    for (const one of list) for (const point of points(one)) { const { x: atX, y: atY, front } = earthPut(point, turn), apart = Math.hypot(atX - x, atY - y); if (front && apart < least) { least = apart; best = one; } }
+    for (const one of list) for (const point of points(one)) { const { x: atX, y: atY, front } = earthPut(point), apart = Math.hypot(atX - x, atY - y); if (front && apart < least) { least = apart; best = one; } }
     return best;
   };
   /* your own town holds the flights from it and the days you wrote there */
@@ -215,23 +264,20 @@ const tripAbout = (trip, alone) => {
 };
 // Chosen: the globe turns to it on its day, in the morning light there, and comes closer; the words give way to the trip's.
 const earthPick = (pick) => {
-  if (!pick) weekShow(null);
   const { box } = earth, panel = box.querySelector('.earthTrip'), year = box.querySelector('.earthYear');
   if (!pick) {
     if (!earth.pick) return;
-    earth.pick = null; earth.aim = { zoom: 1, x: 0, y: 0 };
+    earth.pick = null; earthFly({ ...earth.cam, s: 0 });
     box.classList.remove('picked'); panel.inert = true; year.inert = false;
-    earth.said = false; earth.day = ''; earthLit();
+    earth.said = false; earth.day = ''; earthLit(); groundPick();
     return;
   }
   earth.pick = pick;
   const { from } = pick.trips[0], balls = pick.points.map(earthBall), sum = [0, 1, 2].map((axis) => balls.reduce((all, one) => all + one[axis], 0)), long = Math.hypot(...sum), mid = long < 1e-3 ? balls.at(-1) : sum.map((one) => one / long);
-  const lon = Math.atan2(mid[1], mid[0]) / EARTH_RAD;
+  const lat = Math.asin(mid[2]) / EARTH_RAD, lon = Math.atan2(mid[1], mid[0]) / EARTH_RAD, wide = Math.max(0.05, ...balls.map((one) => Math.hypot(...one.map((each, axis) => each - mid[axis]))));
   earth.spin = 0;
   if (!pick.week) earthMove(Math.max(earthMoment(from, 1), Math.min(earthMoment(from, 1438), Date.parse(from) + (8 - lon / 15) * 3600000)));
-  const seen = earthTurned(mid, earthTurn(sunOver(earth.at))), wide = Math.max(0.05, ...balls.map((one) => Math.hypot(...one.map((each, axis) => each - mid[axis]))));
-  const zoom = Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 2.4, 0.62 / wide)), close = Math.min(1, (zoom - 1) / 0.8);
-  earth.aim = { zoom, x: -seen[0] * earth.whole * zoom * close, y: seen[1] * earth.whole * zoom * close };
+  earthFly(pick.week ? weekCam(pick.week) : { lat, lon, s: Math.log2(Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 4, 0.62 / wide))) });
   panel.querySelector('h2').textContent = pick.title;
   earthTold();
   panel.querySelector('.tripList').scrollTop = 0;
@@ -240,7 +286,7 @@ const earthPick = (pick) => {
   panel.inert = false; year.inert = true; box.classList.add('picked');
   box.classList.toggle('soft', !pick.trips.some((trip) => trip.legs.length));
   earthLit();
-  weekShow(pick);
+  groundPick();
 };
 // The words of what you chose, drawn again when a word in them changed.
 const earthTold = () => {
@@ -252,13 +298,12 @@ const earthTold = () => {
 // The names of the chosen places, beside their dots; the one to the left writes to the left, so two near ones don't meet.
 const earthNamed = () => {
   if (!earth.pick || !earth.names) return;
-  const turn = earthTurn(earth.shown), put = earth.names.map((one) => ({ ...one, ...earthPut(one.ball, turn) })), middle = put.reduce((all, one) => all + one.x, 0) / put.length;
+  const put = earth.names.map((one) => ({ ...one, ...earthPut(one.ball) })), middle = put.reduce((all, one) => all + one.x, 0) / put.length;
   for (const { name, x, y, front } of put) { name.style.opacity = front ? 1 : 0; name.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(${put.length > 1 && x < middle ? 'calc(-100% - 12px)' : '12px'},-50%)`; }
 };
 const earthFrame = (now) => {
   if (!earth) return;
   earth.frame = requestAnimationFrame(earthFrame);
-  if (week?.over) return; /* the streets lie over it */
   const gone = Math.min(64, now - (earth.was || now)); earth.was = now;
   if (earth.live && !earth.drag) { const at = Date.now(); if (Math.floor(at / 60000) !== Math.floor(earth.at / 60000)) { earth.at = at; earth.said = false; } }
   if (!earth.said) { earth.said = true; earthWords(); }
@@ -277,22 +322,25 @@ const earthFrame = (now) => {
     const k = earth.drag === 'globe' || earth.spin ? 1 : 1 - Math.exp(-gone / 110);
     shown.dec += (aim.dec - shown.dec) * k; shown.lon += half(aim.lon - shown.lon) * k;
   }
-  const nearing = Boolean(earth.aim);
-  if (nearing) {
-    const { near, aim: to } = earth, k = reducedMotion.matches ? 1 : 1 - Math.exp(-gone / 170);
-    near.zoom += (to.zoom - near.zoom) * k; near.x += (to.x - near.x) * k; near.y += (to.y - near.y) * k;
-    if (Math.abs(to.zoom - near.zoom) < 0.002 && Math.hypot(to.x - near.x, to.y - near.y) < 0.3) { Object.assign(near, to); earth.aim = null; }
-    earthNear();
+  const cam = earth.cam, { lat, lon, s } = cam;
+  if (earth.aim) earthGlide(now);
+  else if (earth.slide) {
+    const { radius } = earth, [x, y] = earth.slide;
+    earthLook({ lat: lat + y * gone / radius / EARTH_RAD, lon: lon - x * gone / radius / Math.cos(lat * EARTH_RAD) / EARTH_RAD, s });
+    earth.slide = Math.hypot(x, y) < 0.02 ? null : [x, y].map((one) => one * Math.exp(-gone / 260));
   }
-  const moving = nearing || Math.abs(shown.dec - before[0]) + Math.abs(half(shown.lon - before[1])) > 0.002;
+  const turning = Math.abs(shown.dec - before[0]) + Math.abs(half(shown.lon - before[1])) > 0.002, seen = `${cam.lat}|${cam.lon}|${cam.s}`, moving = Boolean(earth.aim || earth.slide) || turning || seen !== earth.seen;
+  if (moving) { earth.seen = seen; earthSee(); }
+  const ground = groundDraw(now, moving);
   /* at rest only the dust shimmers: every third frame is enough, and kind to the battery */
   earth.count = (earth.count || 0) + 1;
   if (!moving && earth.still && (reducedMotion.matches || earth.count % (earth.lit ? 2 : 3))) return; /* a chosen flight has a light flying along it: every second frame */
+  if (ground && earth.still) return; /* the streets cover it */
   earth.still = !moving;
-  earth.globe?.draw(earthTurn(shown), EARTH_SUN, now / 1000 % 1000);
+  if (!ground) { earth.globe?.size(...earth.space, earth.centre, earth.radius, earth.sharp, earth.whole); earth.globe?.draw(earth.turn, earth.sun, now / 1000 % 1000); }
   if (moving) earthNamed();
   /* a phone that can't keep up gets a slightly softer picture, never a slower one */
-  if (moving) { earth.slow = gone > 24 ? (earth.slow || 0) + 1 : Math.max(0, (earth.slow || 0) - 0.25); if (earth.slow > 6 && earth.sharp > 1) { earth.sharp = Math.max(1, earth.sharp - 0.5); earth.slow = 0; earthNear(); } }
+  if (moving) { earth.slow = gone > 24 ? (earth.slow || 0) + 1 : Math.max(0, (earth.slow || 0) - 0.25); if (earth.slow > 6 && earth.sharp > 1) { earth.sharp = Math.max(1, earth.sharp - 0.5); earth.slow = 0; } }
 };
 const EARTH_FROM = Date.UTC(2000, 0, 2), EARTH_TO = Date.UTC(2099, 11, 30);
 const earthMove = (at) => { earth.at = Math.max(EARTH_FROM, Math.min(EARTH_TO, at)); earth.live = false; earth.intro = null; earth.said = false; }; /* the words follow once a frame, however fast the finger is */
@@ -313,32 +361,43 @@ const earthToDay = (event) => {
   const iso = isoOfDay(year, day);
   if (iso !== earthClock(earth.at).iso) earthMove(earthMoment(iso, earthClock(earth.at).minutes));
 };
-// Two fingers bring the globe closer, or a scroll on the computer.
+// Two fingers bring it closer, or a scroll on the computer. A quick pinch goes on by itself to the next distance that fits:
+// the street, the town with your places in it, the country, the whole Earth (earthNext in 28-week.js).
 const earthPinch = () => { const [one, two] = [...earth.fingers.values()]; return { apart: Math.max(20, Math.hypot(one[0] - two[0], one[1] - two[1])), at: [(one[0] + two[0]) / 2, (one[1] + two[1]) / 2] }; };
-const earthWheel = (event) => { if (!earth || event.target.closest('.earthTrip, .earthYear')) return; event.preventDefault(); earthZoom(earth.near.zoom * Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * (event.ctrlKey ? 0.012 : 0.004)), earthPoint(event)); };
+const earthWheel = (event) => { if (!earth || event.target.closest('.earthTrip, .earthYear')) return; event.preventDefault(); earth.intro = null; earthZoom(earth.cam.s - Math.max(-60, Math.min(60, event.deltaY)) * (event.ctrlKey ? 0.022 : 0.008), earthPoint(event)); };
 const earthDown = (event) => {
   if (event.button || event.target.closest('.earthTrip')) return;
-  if (earth.drag === 'globe' && earth.fingers.size === 1) { earth.fingers.set(event.pointerId, earthPoint(event)); earth.box.setPointerCapture(event.pointerId); earth.drag = 'pinch'; earth.tap = null; earth.pinch = earthPinch(); return; }
+  if (['globe', 'map'].includes(earth.drag) && earth.fingers.size === 1) {
+    earth.fingers.set(event.pointerId, earthPoint(event)); earth.box.setPointerCapture(event.pointerId);
+    const pinch = earthPinch();
+    Object.assign(earth, { drag: 'pinch', tap: null, pinch: { ...pinch, s: earth.cam.s, from: earth.cam.s, held: (earth.cam.s < 0.7 && ground && pointUnder(pinch.at, 110)) || earthGround(pinch.at), trail: [[event.timeStamp, earth.cam.s]] } });
+    return;
+  }
   if (earth.drag) return;
-  const chart = event.target.closest('.earthYear'), [x, y] = earthPoint(event);
-  if (!chart && (event.target.closest('button') || Math.hypot(x - earth.centre[0], y - earth.centre[1]) > earth.radius * 1.12)) return;
+  const chart = event.target.closest('.earthYear'), [x, y] = earthPoint(event), near = earth.cam.s > 0.35;
+  if (!chart && (event.target.closest('button') || (!near && Math.hypot(x - earth.centre[0], y - earth.centre[1]) > earth.radius * 1.12))) return;
   earth.fingers = new Map([[event.pointerId, [x, y]]]); earth.tap = chart ? null : { x, y, time: event.timeStamp };
   earth.box.setPointerCapture(event.pointerId);
-  Object.assign(earth, { drag: chart ? 'year' : 'globe', finger: event.pointerId, spin: 0, trail: [] });
-  if (chart) earthToDay(event); else { earth.intro = null; Object.assign(earth.shown, sunOver(earth.at)); earth.under = earthUnder(event); }
+  Object.assign(earth, { drag: chart ? 'year' : near ? 'map' : 'globe', finger: event.pointerId, spin: 0, trail: [] });
+  if (chart) { earthToDay(event); return; }
+  earth.intro = null; earth.aim = null; earth.slide = null;
+  if (near) earth.held = earthGround([x, y]); else { Object.assign(earth.shown, sunOver(earth.at)); earth.under = earthUnder(event); }
 };
 const earthDrag = (event) => {
   if (!earth?.drag || !earth.fingers.has(event.pointerId)) return;
-  earth.fingers.set(event.pointerId, earthPoint(event));
+  const was = earth.fingers.get(event.pointerId), at = earthPoint(event);
+  earth.fingers.set(event.pointerId, at);
   if (earth.drag === 'pinch') {
     if (earth.fingers.size < 2) return;
-    const was = earth.pinch, now = earth.pinch = earthPinch();
-    earth.near.x += now.at[0] - was.at[0]; earth.near.y += now.at[1] - was.at[1];
-    earthZoom(earth.near.zoom * now.apart / was.apart, now.at);
+    const { pinch } = earth, now = earthPinch();
+    earthZoom(pinch.s + Math.log2(now.apart / pinch.apart), now.at, pinch.held);
+    pinch.trail.push([event.timeStamp, pinch.s + Math.log2(now.apart / pinch.apart)]); if (pinch.trail.length > 12) pinch.trail.shift();
+    pinch.now = now.at;
     return;
   }
-  if (earth.tap) { const [x, y] = earthPoint(event); if (Math.hypot(x - earth.tap.x, y - earth.tap.y) < 7) return; earth.tap = null; } /* a tap never turns the globe */
+  if (earth.tap) { if (Math.hypot(at[0] - earth.tap.x, at[1] - earth.tap.y) < 7) return; earth.tap = null; } /* a tap never moves anything */
   if (earth.drag === 'year') { earthToDay(event); return; }
+  if (earth.drag === 'map') { earthHold(earth.held, at); earth.trail.push([event.timeStamp, at[0] - was[0], at[1] - was[1]]); if (earth.trail.length > 6) earth.trail.shift(); return; }
   const under = earthUnder(event), turned = Math.max(-40, Math.min(40, half(under - earth.under))) * 240000;
   if (!turned) return;
   earth.under = under; earthMove(earth.at + turned);
@@ -346,27 +405,39 @@ const earthDrag = (event) => {
 };
 const earthUp = (event) => {
   if (!earth?.drag || !earth.fingers.delete(event.pointerId)) return;
-  if (earth.drag === 'pinch') { if (!earth.fingers.size) earth.drag = null; return; }
-  if (earth.tap && event.type === 'pointerup' && event.timeStamp - earth.tap.time < 600) { const found = earthAt([earth.tap.x, earth.tap.y]); earth.drag = null; earth.tap = null; if (found) earthPick(found); return; }
-  if (earth.drag === 'globe' && event.type === 'pointerup' && !reducedMotion.matches) {
-    const recent = earth.trail.filter(([time]) => event.timeStamp - time < 90);
-    if (recent.length > 1) earth.spin = Math.max(-60000, Math.min(60000, recent.reduce((sum, [, turned]) => sum + turned, 0) / Math.max(16, event.timeStamp - recent[0][0])));
+  if (earth.drag === 'pinch') {
+    const { pinch } = earth;
+    if (pinch && event.type === 'pointerup') {
+      const recent = pinch.trail.filter(([time]) => event.timeStamp - time < 170), speed = recent.length > 1 ? (recent.at(-1)[1] - recent[0][1]) / Math.max(24, event.timeStamp - recent[0][0]) * 1000 : 0;
+      if (Math.abs(speed) > 2.5) earthNext(speed, pinch.from, pinch.now || pinch.at);
+    }
+    earth.pinch = null;
+    if (!earth.fingers.size) earth.drag = null;
+    return;
+  }
+  if (earth.tap && event.type === 'pointerup' && event.timeStamp - earth.tap.time < 600) { const at = [earth.tap.x, earth.tap.y]; earth.drag = null; earth.tap = null; if (groundTap(at)) return; const found = earthAt(at); if (found) earthPick(found); return; }
+  const recent = event.type === 'pointerup' && !reducedMotion.matches ? earth.trail.filter(([time]) => event.timeStamp - time < 90) : [];
+  if (recent.length > 1) {
+    const long = Math.max(16, event.timeStamp - recent[0][0]), sum = (axis) => recent.reduce((all, one) => all + one[axis], 0) / long;
+    if (earth.drag === 'globe') earth.spin = Math.max(-60000, Math.min(60000, sum(1)));
+    if (earth.drag === 'map') earth.slide = [1, 2].map((axis) => Math.max(-3, Math.min(3, sum(axis))));
   }
   earth.drag = null; earth.said = false;
 };
-const earthNow = () => { earth.aim = { zoom: 1, x: 0, y: 0 }; Object.assign(earth, { at: Date.now(), live: true, spin: 0, intro: null, said: false }); };
+const earthNow = () => { earthFly({ ...earth.cam, s: 0 }); Object.assign(earth, { at: Date.now(), live: true, spin: 0, intro: null, said: false }); };
 const earthKey = (event) => {
   if (!earth || event.target.matches?.('.earthTrip input')) return;
-  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll(earth.pick ? '.earthClose, .tripClose, .weekStep:not([hidden]) button:enabled, .tripWhen, .weekGo, .made, .door' : '.earthClose, .earthNow.on, .earthNow:not(.on) + .earthWeek, .earthYear, .earthThings.on, .door')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
+  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll(earth.pick ? '.earthClose, .earthFar.on, .tripClose, .weekStep:not([hidden]) button:enabled, .tripWhen, .weekGo, .made, .door' : '.earthClose, .earthNow.on, .earthNow:not(.on) + .earthWeek, .earthFar.on, .earthYear, .earthThings.on, .door')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
   event.stopPropagation();
-  if (event.key === 'Escape') { event.preventDefault(); if (earth.pick) earthPick(null); else earthClose(); return; }
+  if (event.key === 'Escape') { event.preventDefault(); if (earth.pick) earthPick(null); else if (earth.cam.s > 1) earthFly({ ...earth.cam, s: 0 }); else earthClose(); return; }
+  if (['+', '=', '-'].includes(event.key)) { event.preventDefault(); earthNext(event.key === '-' ? -5 : 5, earth.cam.s, earth.centre); return; }
   const { iso, minutes } = earthClock(earth.at), days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key], turn = { ArrowUp: 15, ArrowDown: -15 }[event.key];
   if ((!days && !turn) || earth.pick) return;
   event.preventDefault(); earth.spin = 0;
   earthMove(days ? earthMoment(addDays(iso, days), minutes) : earth.at + turn * 60000);
 };
 
-const earthShow = (at, live, intro, trip = '') => {
+const earthShow = (at, live, intro, trip = '', cam = null) => {
   const box = document.createElement('div');
   box.className = 'earth';
   box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Sunlight');
@@ -377,20 +448,21 @@ const earthShow = (at, live, intro, trip = '') => {
     <div class="earthSays num"><h2 data-earth-say="date"></h2><span data-earth-say="time"></span><p class="earthLong" data-earth-say="long"></p><span data-earth-say="than"></span><span data-earth-say="span"></span></div>
     <div class="earthYear" role="slider" tabindex="0" aria-label="Day of the year" aria-valuemin="1"><canvas></canvas><i class="earthLine"></i><i class="earthDot"></i><p aria-hidden="true">${[...'JFMAMJJASOND'].map((letter) => `<span>${letter}</span>`).join('')}</p></div>
     <button class="earthThings" inert><span data-earth-say="things"></span>${ICONS.chevRight}</button>
-    <button class="earthNow" inert>Back to now</button><button class="earthWeek">This week</button>
+    <button class="earthNow" inert>Back to now</button><button class="earthWeek">This week</button><button class="earthFar" inert>Whole Earth</button>
     ${doorsHtml('earth')}
     <div class="earthTrip" inert><div class="tripHead"><h2></h2><span class="weekStep" hidden><button data-week="-7" aria-label="The week before">${ICONS.chevRight}</button><button data-week="7" aria-label="The week after">${ICONS.chevRight}</button></span><button class="tripClose" aria-label="Close this trip">${ICONS.close}</button></div><div class="tripList"></div></div>`;
   document.body.appendChild(box);
-  earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), yearSoon: true, near: { zoom: 1, x: 0, y: 0 }, fingers: new Map(), back: document.activeElement };
+  earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), yearSoon: true, cam: { lat: EARTH_PLACE.lat, lon: EARTH_PLACE.lon, s: 0 }, fingers: new Map(), back: document.activeElement };
   document.getElementById('app').inert = true;
   body3d?.pause?.(true); /* the figure under it rests, so the Earth has the graphics to itself */
   barTint();
   /* a piece a frame, all before the dark lifts: the words, the year, the globe */
   const mine = earth;
-  earthTrips(); earthWords(); earthSize();
+  groundOpen(); earthTrips(); groundPoints(); earthWords(); earthSize();
   nextFrames(1, () => { if (earth !== mine) return; earth.yearSoon = false; earthYear(); earthMark(); nextFrames(1, () => { if (earth === mine) earthGlobe(); }); });
   const wanted = trip && [...allTrips().list, ...allTrips().homes, ...allTrips().about].find((one) => one.id === trip);
   if (WEEK_ID.test(trip)) earthPick(weekPick(trip)); else if (wanted) earthPick(earthOf(wanted));
+  if (cam || trip) { const { aim } = earth; earth.aim = null; if (cam || aim) earthLook(cam || aim.to); } /* there from the first frame */
   tripsRead();
   box.addEventListener('pointerdown', earthDown); box.addEventListener('pointermove', earthDrag);
   box.addEventListener('pointerup', earthUp); box.addEventListener('pointercancel', earthUp);
@@ -398,6 +470,7 @@ const earthShow = (at, live, intro, trip = '') => {
   box.addEventListener('wheel', earthWheel, { passive: false });
   box.querySelector('.earthTrip').addEventListener('click', (event) => { if (weekTap(event.target)) return; const day = event.target.closest('[data-trip-day]'); if (day) earthClose(day.dataset.tripDay); else if (event.target.closest('.tripClose')) earthPick(null); });
   box.querySelector('.earthNow').addEventListener('click', earthNow);
+  box.querySelector('.earthFar').addEventListener('click', () => earthFly({ ...earth.cam, s: 0 }));
   box.querySelector('.earthWeek').addEventListener('click', () => earthPick(weekPick(weekId(todayIso()))));
   box.querySelector('.earthThings').addEventListener('click', () => earthClose(earth?.day));
   earth.watch = new ResizeObserver(() => { if (earth && (box.clientWidth !== earth.space[0] || box.clientHeight !== earth.space[1])) earthSize(); });
@@ -428,7 +501,7 @@ const earthGone = () => {
   cancelAnimationFrame(earth.frame); clearTimeout(earth.soon);
   earth.watch.disconnect(); removeEventListener('keydown', earthKey, true);
   const { box, back } = earth;
-  weekShow(null);
+  groundGone();
   box.querySelector('.earthGlobe').getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
   box.remove(); earth = null;
   document.getElementById('app').inert = false;
@@ -443,8 +516,8 @@ const earthClose = (day = null) => {
   throughDark('out', () => { earthGone(); if (day) dayGo(day); });
 };
 // An update reloads Exodia out of sight: the Earth comes back on the same moment.
-const earthKept = () => (earth ? { at: earth.at, live: earth.live, trip: earth.pick?.trips[0].id || '' } : null);
-const earthBack = (kept) => { if (!kept || !earthOn() || earth) return; earthLoad(); earthShow(kept.live ? Date.now() : kept.at, kept.live, false, kept.trip); };
+const earthKept = () => (earth ? { at: earth.at, live: earth.live, trip: earth.pick?.trips[0].id || '', cam: earth.cam.s > 0.05 ? { ...(earth.aim?.to || earth.cam) } : null } : null);
+const earthBack = (kept) => { if (!kept || !earthOn() || earth) return; earthLoad(); earthShow(kept.live ? Date.now() : kept.at, kept.live, false, kept.trip, kept.cam); };
 // "/sun", "/sun 1 june", "/sun tomorrow". A day without a year is this year's, also when it is still to come.
 const earthSaid = (text) => {
   const rest = text.replace(/^\/(?:sun|earth)\s*/i, '').trim(), now = earthClock(Date.now()).iso;

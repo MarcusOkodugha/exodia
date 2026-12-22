@@ -57,6 +57,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] Hands, tilt, instructions and icon places back as signed off, in the brain and on every page; the bar on top dark only in the brain (Marcus, 22 Dec 14:04) (v755). A phone still has to prove the camera, the motion and the bar.
 - [x] The brain's dots: clear space between the parts, denser, different sizes, glitter, stronger light on a tapped part (Marcus, 22 Dec 14:15) (v757).
 - [x] **Smoke that swallows you from the centre out, natural, no curtain** (22 Dec, v762, beta brain and earth, owner only)
+- [x] **One map: the streets lie on the Earth itself, one smooth zoom from the street to the town, Sweden and the whole Earth; a quick pinch goes to the next distance, a hard one all the way** (22 Dec, v778, beta earth, owner only)
+- [ ] **The one zoom on a real iPhone (22 Dec).** How fast the picture is while pinching has only been measured on a cloud machine.
 - [x] **Not the town but the exact point with its address, light, so the week's trips can be seen, no lag** (22 Dec, v769, beta earth, owner only)
 - [x] **Easy to go between brain, map and lifting log, everything close** (22 Dec, v766, beta brain and earth, owner only)
 - [x] **Hands in the brain** (Marcus, 22 Dec, v768, beta `brain`): finger up starts at the brain, open both hands to go in; inside it goes through the parts and a part's notes; two quick pinches lead out to the muscles. A tap on the black changes nothing (it nudged the body). Not yet proven with a real camera.
