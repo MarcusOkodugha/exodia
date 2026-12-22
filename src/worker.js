@@ -515,7 +515,7 @@ const limited = async (env, request, what, message) => {
 
 // A hold (plank, L-sit) has its time in sec and counts as one rep, so every place that needs reps keeps working.
 const holdSec = (set) => Math.min(3600, Math.max(0, Math.round(Number(set?.sec) || 0)));
-const cleanSet = (set) => ({ kg: Math.min(1000, Math.max(0, Number(set?.kg) || 0)), reps: holdSec(set) ? Math.max(1, Math.min(100, Math.round(Number(set?.reps) || 1))) : Math.min(100, Math.max(0, Math.round(Number(set?.reps) || 0))), ...(holdSec(set) ? { sec: holdSec(set) } : {}), ...(Number(set?.rpe) >= 1 && Number(set?.rpe) <= 10 ? { rpe: Number(set.rpe) } : {}), ...(set?.warmup === true ? { warmup: true } : {}) });
+const cleanSet = (set) => ({ kg: Math.min(2000, Math.max(0, Number(set?.kg) || 0)), reps: holdSec(set) ? Math.max(1, Math.min(100, Math.round(Number(set?.reps) || 1))) : Math.min(100, Math.max(0, Math.round(Number(set?.reps) || 0))), ...(holdSec(set) ? { sec: holdSec(set) } : {}), ...(Number(set?.rpe) >= 1 && Number(set?.rpe) <= 10 ? { rpe: Number(set.rpe) } : {}), ...(set?.warmup === true ? { warmup: true } : {}) });
 
 // A full date said or typed ("26th of July 2024", "July 26, 2024", "26/7/2024", "2024-07-26", "7 mars 2024"), read
 // without AI: when the AI forgets it, the sets would land on today.
@@ -1390,7 +1390,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'kgask', title: 'Ask when a typed weight looks wrong' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;

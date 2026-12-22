@@ -1208,6 +1208,8 @@ document.addEventListener('click', (event) => {
   else if (action === 'import-yes') answerImport(true);
   else if (action === 'variant-yes') answerVariant(true);
   else if (action === 'variant-no') answerVariant(false);
+  else if (action === 'kg-right') answerKg(true);
+  else if (action === 'kg-fix') answerKg(false);
   else if (action === 'outlier-yes') answerOutliers(true);
   else if (action === 'outlier-no') answerOutliers(false);
   else if (action === 'import-no') answerImport(false);

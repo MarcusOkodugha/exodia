@@ -597,10 +597,10 @@ const parseChunk = (chunk) => {
     const value = Number(single[1].replace(',', '.'));
     if (shownBodyweight(name)) return Number.isInteger(value) && value >= 1 && value <= 100 ? { name, sets: [{ kg: '0', reps: String(value) }] } : null;
     // A weight with no reps is one rep, for every lift (Marcus, 13 Dec: "if no reps then just put 1").
-    return value > 0 && value <= 500 ? { name, sets: [{ kg: String(value), reps: '1' }] } : null;
+    return value > 0 && value <= topKg() ? { name, sets: [{ kg: String(value), reps: '1' }] } : null;
   }
   // Anything that looks off (dozens of sets, reps over 50, a 2 kg squat) goes to the AI instead of being guessed.
-  const sane = (sets) => sets.length > 0 && sets.length <= 15 && sets.every((set) => Number(set.reps) > 0 && Number(set.reps) <= 50 && Number(set.kg) >= 0 && Number(set.kg) <= 500) ? { name, sets } : null;
+  const sane = (sets) => sets.length > 0 && sets.length <= 15 && sets.every((set) => Number(set.reps) > 0 && Number(set.reps) <= 50 && Number(set.kg) >= 0 && Number(set.kg) <= topKg()) ? { name, sets } : null;
   // Weight then reps with nothing between: "80 8" (from "overhead press 80 kg 8 reps").
   const pair = numbers.match(/^(\d+(?:[.,]\d+)?)\s+(\d{1,2})$/);
   if (pair && Number(pair[1].replace(',', '.')) > Number(pair[2])) return sane([{ kg: pair[1].replace(',', '.'), reps: pair[2] }]);
@@ -689,7 +689,7 @@ const parseTagged = (chunk) => {
   if (bw && (!bodyLift || (kg !== null && Number(kg) > 0))) return null;
   if (kg === null) { if (!bodyLift) return null; kg = '0'; }
   const count = Number(sets || 1);
-  if (reps === null || !(Number(reps) >= 1 && Number(reps) <= 50 && Number.isInteger(Number(reps))) || !(count >= 1 && count <= 10 && Number.isInteger(count)) || !(Number(kg) >= 0 && Number(kg) <= 500)) return null;
+  if (reps === null || !(Number(reps) >= 1 && Number(reps) <= 50 && Number.isInteger(Number(reps))) || !(count >= 1 && count <= 10 && Number.isInteger(count)) || !(Number(kg) >= 0 && Number(kg) <= topKg())) return null;
   return { name, sets: Array.from({ length: count }, () => ({ kg: String(kg), reps: String(reps) })) };
 };
 let apiCheck = null;
@@ -710,6 +710,9 @@ const repsFirstBodyweight = (chunk) => {
   const reps = Number(found[1]);
   return name && shownBodyweight(name) && reps >= 1 && reps <= 100 ? { name, sets: [{ kg: '0', reps: String(reps) }] } : null;
 };
+/* Up to here a weight is read on the phone. With the question about odd weights a slip like 1025 is read here too, and
+   asked about at once (askAboutKg, 15-logging); without it, it goes to the AI. */
+const topKg = () => (featureOn('kgask') ? 2000 : 500);
 const parseLocally = (text) => {
   // "and" / "och" before a word starts the next thing ("bench 100 kg 3x5 and 20 min cardio"); "8, 8 and 6" stays one.
   const chunks = text.split(/\n|;|\.\s|\bthen\b|\bsen\b|\b(?:and|och)\b(?=\s+(?:[a-zåäö]|\d+\s*(?:min|minutes?|h|hours?|km|k)\b))/i).map((chunk) => (chunk || '').trim()).filter(Boolean);
@@ -808,6 +811,8 @@ const prKind = (name, date, set) => {
   const kg = Number(set.kg);
   const reps = Number(set.reps);
   if (set.warmup || isHold(set) || set.kg === '' || set.reps === '' || !(kg > 0) || !(reps > 0)) return null;
+  const ask = view.kgAsk;
+  if (ask && ask.name === name && ask.date === date && ask.kg === kg) return null; /* no PR while Exodia asks if the weight is right */
   const today = earlierToday(name, date, set);
   // PRs compare against logged history only; imported all-time bests would hide every climb up to them. A single is a
   // PR as soon as it beats every single you logged on earlier days (160, 180, then 200 × 1: the 200 is a PR).
@@ -826,6 +831,7 @@ const checkPr = (name, date = todayIso()) => {
   const session = sessionFor(date);
   const exercise = session && session.exercises.find((item) => item.name === name);
   if (!exercise) return;
+  if (askAboutKg(exercise, date)) return;
   const prs = validSets(exercise).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps), est: setEstimate(set), kind: prKind(name, date, set) })).filter((set) => set.kind);
   const top = prs.filter((set) => set.kind === 'max').sort((first, second) => second.kg - first.kg)[0] || prs.sort((first, second) => second.kg - first.kg)[0];
   const key = top ? `${name}:${date}:${top.kg}x${top.reps}` : '';

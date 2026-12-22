@@ -826,6 +826,53 @@ const answerVariant = (yes) => {
   syncNow();
 };
 
+// A weight far over your best is most likely a slip (1025 for 102.5), so Exodia asks before it calls it a PR (22 Dec).
+// The set is saved as typed either way: nothing waits for the answer. Far over = more than half again your best
+// estimate from every other day, and 20 kg; a lift with no other days only asks above 500 kg.
+const KG_OK_KEY = 'exodia.kgOk';
+const kgOk = () => { try { return JSON.parse(localStorage.getItem(KG_OK_KEY)) || []; } catch { return []; } };
+const kgKey = (name, kg) => `${liftName(name)}|${kg}`;
+const askAboutKg = (exercise, date) => {
+  if (!featureOn('kgask')) return false;
+  const { name } = exercise;
+  const others = liftDayIndex(name).filter((day) => day.date !== date).flatMap((day) => day.sets);
+  const heaviest = Math.max(Number(state.bests?.[name]) || 0, ...others.map((set) => Number(set.kg)));
+  const best = Math.max(heaviest, ...others.map((set) => setEstimate(set)));
+  const limit = best > 0 ? Math.max(best * 1.5, best + 20) : 500;
+  const fine = kgOk();
+  const odd = validSets(exercise).find((set) => !isHold(set) && Number(set.kg) > limit && !fine.includes(kgKey(name, Number(set.kg))));
+  if (!odd) { if (view.kgAsk?.name === name && view.kgAsk.date === date) view.kgAsk = null; return false; }
+  const kg = Number(odd.kg), slip = Math.round(kg * 10) / 100;
+  view.kgAsk = { name, date, kg, reps: odd.reps, best: heaviest, fix: best > 0 && slip >= best * 0.3 && slip <= best * 1.15 ? slip : null };
+  return true;
+};
+/* Only while a set with that weight is still there: undone, deleted or changed, and the question goes too. */
+const kgAskNow = () => {
+  const ask = view.kgAsk;
+  if (ask && !sessionFor(ask.date)?.exercises.some((exercise) => exercise.name === ask.name && exercise.sets.some((set) => Number(set.kg) === ask.kg))) view.kgAsk = null;
+  return view.kgAsk;
+};
+const answerKg = (right) => {
+  const ask = kgAskNow();
+  view.kgAsk = null;
+  memoSaved = null; /* its PR counts again */
+  if (!ask) return;
+  const exercise = sessionFor(ask.date).exercises.find((item) => item.name === ask.name);
+  if (right) {
+    try { localStorage.setItem(KG_OK_KEY, JSON.stringify([...kgOk(), kgKey(ask.name, ask.kg)].slice(-50))); } catch { /* asked again next time */ }
+  } else if (ask.fix) {
+    changeWithUndo(`${ask.name} ${ask.kg} kg\u00a0→ ${ask.fix} kg`, () => { for (const set of exercise.sets) if (Number(set.kg) === ask.kg) { set.kg = String(ask.fix); set.edited = true; } });
+    save();
+  } else {
+    if (view.route !== 'home') location.hash = '#/';
+    view.open.add(ask.date);
+    view.scrollTarget = ask.date;
+    view.focusSet = { date: ask.date, name: ask.name, set: exercise.sets.findIndex((set) => Number(set.kg) === ask.kg) };
+    return;
+  }
+  checkPr(ask.name, ask.date);
+};
+
 const YES = /^(yes|yeah|yep|ja|japp|sure|do it|confirm|ok)\b/i;
 const NO = /^(no|nope|nej|cancel|stop|don't)\b/i;
 

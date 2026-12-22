@@ -197,6 +197,26 @@ const checks = [
     await page.keyboard.type('100kg');
     const seen = await state(page);
     if (seen.today.join() !== 'Bench Press:100x5') throw new Fail(seen.today.join(' '));
+  }],
+  ['A weight far over your best is asked about, saved either way, no PR until you say so', {}, async (page) => {
+    await page.evaluate(() => { view.launched = [...(view.launched || []), 'kgask']; });
+    const look = () => page.evaluate(() => ({ ask: document.querySelector('[aria-label="Check the weight"]')?.innerText || '', pr: Boolean(view.toast?.pr), pills: document.querySelectorAll('.prPill').length, lifts: (state.sessions.find((session) => session.date === todayIso())?.exercises || []).map((item) => `${item.name}:${item.sets.map((set) => set.kg).join()}`).join(' ') }));
+    const say = async (text) => { await typeIn(page, text); await page.keyboard.press('Enter'); await page.waitForTimeout(700); return look(); };
+    let seen = await say('bench 1025x5');
+    if (!/1025 kg/.test(seen.ask) || !/Make it 102.5/.test(seen.ask) || seen.pr || seen.lifts !== 'Bench Press:1025') throw new Fail(`bench 1025: ${JSON.stringify(seen)}`);
+    await page.locator('[data-action="kg-fix"]').tap(); await page.waitForTimeout(700); seen = await look();
+    if (seen.ask || seen.lifts !== 'Bench Press:102.5') throw new Fail(`made 102.5: ${JSON.stringify(seen)}`);
+    seen = await say('squat 145x5');
+    if (seen.ask) throw new Fail(`squat 145 is a real PR: ${JSON.stringify(seen)}`);
+    seen = await say('deadlift 420x1');
+    if (!/Change it/.test(seen.ask)) throw new Fail(`deadlift 420: ${JSON.stringify(seen)}`);
+    await page.locator('[data-action="kg-right"]').tap(); await page.waitForTimeout(700); seen = await look();
+    if (seen.ask || !/Deadlift:420/.test(seen.lifts)) throw new Fail(`420 is right: ${JSON.stringify(seen)}`);
+    /* The same slip in a set box: asked once you leave the numbers. */
+    const box = page.locator('input[data-field="kg"]').first(); await box.fill('1025'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(700); seen = await look();
+    if (!/1025 kg/.test(seen.ask)) throw new Fail(`1025 in the box: ${JSON.stringify(seen)}`);
+    await box.fill('105'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(700); seen = await look();
+    if (seen.ask) throw new Fail(`still asking after 105: ${JSON.stringify(seen)}`);
   }]
 ];
 
@@ -205,7 +225,7 @@ const checks = [
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   let failed = 0;
-  for (const [name, options, run] of checks) {
+  for (const [name, options, run] of checks.filter(([name]) => !process.env.ONLY || name.includes(process.env.ONLY))) {
     const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, serviceWorkers: 'block' });
     await context.grantPermissions(['microphone']).catch(() => {});
     await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
@@ -223,5 +243,5 @@ const checks = [
   await browser.close();
   server.close();
   if (failed) { console.log(`\n${failed} clumsy check${failed > 1 ? 's' : ''} failed.`); process.exit(1); }
-  console.log(`\nAll ${checks.length} clumsy checks passed.`);
+  console.log(`\n${process.env.ONLY ? 'The chosen' : `All ${checks.length}`} clumsy checks passed.`);
 })();
