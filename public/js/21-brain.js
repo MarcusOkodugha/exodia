@@ -153,34 +153,31 @@ const brainOpen = (into = { sel: null, note: null }) => {
   throughDark('in', () => {
     brainFromPage = !view.body3dOpen;
     if (brainFromPage) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
+    if (view.musclePick) pickMuscle(null);
     view.brain = into; brainListWas = null; notesWere = notesNow();
     brainShow(); drawOver(); syncBrainList();
   });
 };
-const brainClose = () => {
+const brainClose = (muscle = null) => {
   if (!view.brain || veilBusy) return;
   throughDark('out', () => {
     view.brain = null; brainLive = null;
     beadsNow(); brainShow();
-    if (brainFromPage) { view.body3dOpen = false; body3d.brainShut?.(); }
-    if (!brainFromPage) body3d.brainPick?.(true); /* back in the whole body, with the brain still picked */
+    if (brainFromPage && !muscle) { view.body3dOpen = false; body3d.brainShut?.(); }
     syncBrainList(); if (notesWere === notesNow()) drawOver(); else render(); /* Home's card counts your notes */
+    if (muscle) pickMuscle(muscle);
   });
 };
 // From the figure: 'open' (tapped on the page), the number of a part, { note } (its dot), 'close' (the cross, Escape), or null
-// (beside the brain: one step back).
+// (beside the brain: out).
 const brainTap = (hit) => {
   if (veilBusy || (view.brain && justOpened())) return;
-  /* In the whole body a tap on the head picks the brain like a muscle: brain, cord and nerves light up and nothing moves. The
-     second tap, or Open notes under the figure, goes in. */
-  if (hit === 'pick') { if (view.musclePick) pickMuscle(null); body3d.brainPick?.(true); brainEntryNow(); return; }
-  if (hit === 'unpick') { body3d.brainPick?.(false); brainEntryNow(); return; }
   if (hit === 'open' || (typeof hit === 'number' && !view.brain)) { brainOpen(); return; }
   if (!view.brain) return;
   if (hit === 'close') { brainClose(); return; }
   if (hit?.note) { const note = view.brainNotes.find((one) => one.id === hit.note); if (note) brainGo({ sel: partOf(note.place), note: view.brain.note === note.id ? null : note.id }); return; }
   if (typeof hit === 'number') { brainGo({ sel: view.brain.sel === hit && !view.brain.note ? null : hit, note: null }); return; }
-  if (view.brain.note) brainGo({ ...view.brain, note: null }); else if (view.brain.sel !== null) brainGo({ sel: null, note: null }); else brainClose();
+  brainClose(); /* beside the brain: out, every time */
 };
 
 // The list beside the figure. In the body: the muscles, with the brain as the first row. In the brain: its parts, opened
@@ -206,8 +203,11 @@ const brainPage = () => {
     <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i></button>`).join('')}</nav></header>
     <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>`}</div>`;
 };
-const bodyBrainRow = () => `<div class="muscleRow brainEntry${body3d?.brainState?.().picked ? ' picked' : ''}" data-brain-open role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>Brain</span><span class="num">${body3d?.brainState?.().picked ? 'Open notes' : `${brainNotes().filter((note) => !note.under).length} notes`}</span></div>`;
-const brainEntryNow = () => { const row = document.querySelector('.b3dList .brainEntry'); if (row) row.outerHTML = bodyBrainRow(); };
+// The brain is one more row in the anatomy, picked, explained and let go by the same code as the muscles (Marcus, 22 Dec: one
+// anatomy, one set of mechanics). Only the way in to your notes is its own.
+const brainNotesCount = () => { const { length } = brainNotes().filter((note) => !note.under); return `${length} ${length === 1 ? 'note' : 'notes'}`; };
+const brainWhy = () => `<p class="b3iHead">Your notes live here, each in its own part. The spinal cord carries your training.</p><button class="textBtn brainInto" data-brain-open>Open notes</button>`;
+const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick === 'brain' ? ' picked' : ''}" style="--rowc:var(--clay)" data-action="pick-muscle" data-muscle="brain" role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>Brain</span><span class="num">${brainNotesCount()}</span></div>`;
 let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');
@@ -467,7 +467,6 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (hit.dataset.brainLock !== undefined) { view.unlocked = !view.unlocked; beadsNow(); if (!syncBrainList()) hit.outerHTML = lockTool(); if (view.brain) brainShow(); return; }
-  if (hit.classList.contains('brainEntry') && !body3d?.brainState?.().picked) { brainTap('pick'); return; }
   brainOpen();
 }, true);
 addEventListener('resize', () => { if (view.brain) brainShow(); });

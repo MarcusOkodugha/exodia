@@ -1143,7 +1143,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (brain.on > 0.5 && brain.made.beads.visible) { const at = brain.made.beads.geometry.getAttribute('position'), nn = brain.made.beads.geometry.getAttribute('normal'), v = new THREE.Vector3(), q = new THREE.Vector3(); let best = null, near = 20; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); brain.pivot.updateMatrixWorld(true);
       for (let k = 0; k < at.count; k++) { v.fromBufferAttribute(at, k); brain.fig.localToWorld(v).project(cam); const back = q.fromBufferAttribute(nn, k).transformDirection(brain.fig.matrixWorld).z < -0.1, far = Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y) + (back ? 8 : 0); if (far < near) { near = far; best = k; } }
       if (best !== null) return 'n' + best; }
-    if (brain.on > 0.5) { const v = new THREE.Vector3(); let near = 26; for (const [y0, z0] of [[0.66, -0.026], [0.6, -0.043], [0.54, -0.066], [0.48, -0.073], [0.42, -0.07], [0.36, -0.06], [0.3, -0.043], [0.24, -0.028]]) { v.set(0, y0, z0); brain.fig.localToWorld(v).project(cam); near = Math.min(near, Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y)); } if (near < 26) return 'b6'; }
+    if (brain.on > 0.5) { const v = new THREE.Vector3(); let near = 26; for (const [y0, z0] of [[0.66, -0.026], [0.6, -0.043], [0.54, -0.066], [0.48, -0.073], [0.42, -0.07], [0.36, -0.06], [0.3, -0.043], [0.24, -0.028]]) { v.set(0, y0, z0); brain.fig.localToWorld(v).project(cam); near = Math.min(near, Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y)); } if (near < 12) return 'b6'; } /* on the cord itself: a tap beside it is beside */
     return null; };
   const pick = (i, x, y) => { // null: beside the body; 0: on the body, not a muscle; else the group number
     const r = place(i); if (!r) return null;
@@ -1197,7 +1197,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     }
     dirty = true; kick(); return true;
   };
-  const doCollapse = () => { if (open < 0) return false; open = -1; if (brain.glowTo) { brain.glowTo = 0; showName(); } setInfo(false); over.classList.remove('in'); dirty = true; kick(); return true; };
+  const doCollapse = () => { if (open < 0) return false; open = -1; setInfo(false); over.classList.remove('in'); dirty = true; kick(); return true; };
   // The name over an opened figure: a friend's opens their page ("Romi ›"); your own shows no name.
   // Opened: the name sits just above the head. The crown is projected with the opened figure's own camera, so it holds
   // for every screen and every height.
@@ -1208,25 +1208,25 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const setWho = (p) => { whoEl.textContent = p?.link && onWho ? p.name || '' : ''; whoEl.classList.toggle('link', Boolean(p?.link && onWho)); };
   whoEl.addEventListener('click', () => { const p = people[open]; if (p?.link && onWho) { doCollapse(); onWho(p.link); } });
   const userCollapse = () => { if (brain.onTo && onBrain) { onBrain('close'); return; } if (doCollapse() && onCollapse) onCollapse(); };
-  const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.glowTo && !brain.onTo && onBrain) onBrain('unpick'); else if (e.key === 'Escape' && brain.onTo && onBrain) onBrain(null); else if (e.key === 'Escape' && open >= 0) userCollapse(); };
+  const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.onTo && onBrain) onBrain(null); else if (e.key === 'Escape' && open >= 0) userCollapse(); };
   const tap = (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (open >= 0) {
       if ((ts[open] || 0) < 0.5) return;
       const g = pick(open, x, y);
       if (typeof g === 'string' && open !== 0) return; /* only your own figure has the brain */
-      if (typeof g === 'string' && !brain.onTo) { if (onBrain) onBrain(brain.glowTo ? 'open' : 'pick'); return; }
-      if (g === 'bh') { if (onBrain && brain.sel !== null) onBrain(null); return; }
+      if (typeof g === 'string' && !brain.onTo) { if (onPick) onPick('brain', open); return; } /* picked like any muscle, through the same door */
+      if (g === 'bh') return;
       if (typeof g === 'string') { if (onBrain) onBrain(g[0] === 'n' ? { note: brain.made.beadIds()[Number(g.slice(1))] } : Number(g.slice(1))); return; }
-      if (brain.onTo) { if (g && brain.sel === 6 && onPick) { onPick(GROUPS[g - 1], open); return; } if (onBrain) onBrain(null); return; } /* beside the brain: the app steps back once */
-      if (g) { if (onPick) onPick(GROUPS[g - 1], open); } else if (g === null) { if (onMiss) onMiss(); if (brain.glowTo) { if (onBrain) onBrain('unpick'); } else if (selGroup) { if (onPick) onPick(null, open); } else userCollapse(); }
+      if (brain.onTo) { if (g && onPick && (brain.sel === 6 || brain.lit.length)) { onPick(GROUPS[g - 1], open); return; } if (onBrain) onBrain(null); return; } /* beside the brain: the app steps back once */
+      if (g) { if (onPick) onPick(GROUPS[g - 1], open); } else if (g === null) { if (onMiss) onMiss(); if (selGroup || brain.glowTo) { if (onPick) onPick(null, open); } else userCollapse(); }
       return;
     }
     const i = personAt(x, y); if (i < 0) { if (onMiss) onMiss(); return; } /* a tap beside every muscle: the app puts the view back */
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
     const g = twice ? 0 : pick(i, x, y);
-    if (typeof g === 'string') { if (brain.home && brain.thin) { if (onBrain) onBrain('open'); } else { if (doExpand(i) && onExpand) onExpand(i); if (onBrain) onBrain('pick'); } return; }
+    if (typeof g === 'string') { if (brain.home && brain.thin) { if (onBrain) onBrain('open'); } else if (doExpand(i) && onExpand) onExpand(i); return; } /* the head opens the figure, as it always did */
     if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) { if (doExpand(i) && onExpand) onExpand(i); }
     else if (g === null && onMiss) onMiss();
     if (g === null && !(pickTo > 0 && !pickSpin)) { hold = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
@@ -1379,11 +1379,10 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       pickTo = next; pickSpin = turning; face = asked; faceAsked = asked; hold = Boolean(pick) && !turning; if (!pick || turning) speed = reduced.matches ? 0 : 0.0001;
       dirty = true; kick();
     },
-    // The brain picked in the whole body, like a muscle: nothing moves, the muscles become lines, and the brain with its
-    // cord and nerves lights up. Going in to the notes is its own step (brainSet).
-    brainPick(on) { const to = on && brain.made ? 1 : 0; if (to === brain.glowTo) return; brain.glowTo = to; spunSincePick = false; if (to && selGroup) handle.setSelected(null); showName(); dirty = true; kick(); },
+    // 'brain' is picked like a muscle: nothing moves, the muscles become lines, and the brain with its cord and nerves lights
+    // up. Going in to the notes is its own step (brainSet).
     setSelected(key) {
-      const g = GROUPS.indexOf(key) + 1; if (g && brain.glowTo) { brain.glowTo = 0; } if (g === selGroup) return; spunSincePick = false;
+      const g = GROUPS.indexOf(key) + 1; const glow = key === 'brain' && brain.made ? 1 : 0; if (g === selGroup && glow === brain.glowTo) return; brain.glowTo = glow; spunSincePick = false;
       if (sel.y > 0.01) { sel.z = sel.x; sel.w = sel.y; } sel.y = 0; if (g) sel.x = g; selGroup = g;
       showName();
       dirty = true; kick();

@@ -180,3 +180,4 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 /* The brain picked in the whole body: its name under the figure, and the way in. */
 .body3dName .body3dInto { position: relative; margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; color: var(--clayText); pointer-events: auto; cursor: pointer; }
 .body3dName .body3dInto::after { content: ""; position: absolute; inset: -14px -16px; }
+.brainInto { color: var(--clayText); padding: 0; min-height: 28px; font-size: 14px; }
