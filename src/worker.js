@@ -121,12 +121,12 @@ const RAMBLE = `Spoken numbers come out mangled: "220 for 2" can arrive as "224 
 // is the word "for": read it as "220 for 2" before the AI sees it.
 const unglue = (text) => String(text || '').replace(/\b(\d{2,3}(?:[.,]\d{1,2})?)(\s*(?:kg|kgs|kilos?|kilo)?)\s+4\s*[-–—/]\s*(\d{1,2})\b/gi, '$1$2 for $3');
 
-const transcribe = async (env, audio, known = []) => {
+const transcribe = async (env, audio, known = [], notes = false) => {
   if (!env.AI) return '';
   try {
     // Whisper gets the gym words plus the lifts this person has logged, so it hears "pushdown", not "push down town".
     const vocabulary = ['bench press', 'paused bench', 'pause squat', 'hack squat', 'deadlift', 'incline', 'close-grip', 'lat pulldown', ...known.map((name) => name.toLowerCase())];
-    const prompt = `Gym log, kilos, sets and reps: ${[...new Set(vocabulary)].slice(0, 40).join(', ')}, RPE, reps in reserve, warm-up, per side, top set.`;
+    const prompt = `${notes ? 'A personal note, a question, or a gym' : 'Gym'} log, kilos, sets and reps: ${[...new Set(vocabulary)].slice(0, 40).join(', ')}, RPE, reps in reserve, warm-up, per side, top set.`;
     let result = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio, initial_prompt: prompt });
     // Gym noise makes Whisper guess the language wrong ("zwei, zehn minuten" for an English note). Notes here are
     // English or Swedish, so any other guess is heard again as English.
@@ -466,7 +466,7 @@ const speechToText = async (request, env) => {
   const audio = typeof body?.audio === 'string' && /^[A-Za-z0-9+/=]+$/.test(body.audio) && body.audio.length <= MAX_AUDIO ? body.audio : '';
   if (!audio) return json({ error: 'No recording.' }, 400);
   const known = Array.isArray(body?.known) ? body.known.filter((name) => typeof name === 'string').slice(0, 40).map((name) => name.slice(0, 60)) : [];
-  const text = await transcribe(env, audio, known);
+  const text = await transcribe(env, audio, known, body?.notes === true);
   return text ? json({ text }) : json({ error: 'Could not hear that. Try again.' }, 502);
 };
 
@@ -1390,7 +1390,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;

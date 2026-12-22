@@ -1013,6 +1013,17 @@ const runLaterHere = async (force = false) => {
         audio = blob ? await wavBase64(blob).catch(() => undefined) : undefined;
       }
       try {
+        /* a recording from when there was no internet: with notes on it's written down first, and a note stays a note */
+        if (notesOn() && audio && !view.sandbox) {
+          const words = await heardWords(await loadVoice(job.id));
+          if (!words) throw Object.assign(new Error('Could not hear that.'), { later: job.tries < 3 });
+          if (keepSpoken([job.prompt, words].filter(Boolean).join(' '))) {
+            state.later = laterJobs().filter((item) => item.id !== job.id);
+            state.log = (state.log || []).filter((entry) => entry.laterId !== job.id);
+            dropVoice(job.id); save(); render();
+            continue;
+          }
+        }
         const result = await parseWithAi(job.prompt, audio, job.live, job.context || null);
         state.later = laterJobs().filter((item) => item.id !== job.id);
         state.log = (state.log || []).filter((entry) => entry.laterId !== job.id);
