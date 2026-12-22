@@ -40,22 +40,27 @@ const noteMap = (() => {
     /* what was there keeps its spot; only new dots find theirs */
     const keep = !fresh && old.size > 0;
     if (keep) for (const node of nodes) { const was = old.get(node.id); if (was && (node.hub || was.home?.id === node.home.id)) { node.x = was.x; node.y = was.y; node.a = was.a; node.pin = true; } else { node.a = 0; node.born = performance.now(); } }
-    for (let turn = 0; turn < (keep ? 60 : 260); turn += 1) {
-      const heat = 1 - turn / (keep ? 60 : 260);
-      for (let i = 0; i < nodes.length; i += 1) {
-        const one = nodes[i];
-        for (let j = i + 1; j < nodes.length; j += 1) {
-          const two = nodes[j];
-          let dx = one.x - two.x, dy = one.y - two.y, far = dx * dx + dy * dy || 0.01;
-          if (far > 6400) continue;
-          const push = (one.hub || two.hub ? 190 : 95) / far * heat; dx *= push; dy *= push;
-          const most = 4; dx = Math.max(-most, Math.min(most, dx)); dy = Math.max(-most, Math.min(most, dy));
-          if (!one.pin) { one.x += dx; one.y += dy; } if (!two.pin) { two.x -= dx; two.y -= dy; }
-        }
-      }
-      for (const { a, b } of links) { const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1, pull = (far - 34) / far * 0.05 * heat; if (!a.pin) { a.x += dx * pull; a.y += dy * pull; } if (!b.pin) { b.x -= dx * pull * 0.6; b.y -= dy * pull * 0.6; } }
-      for (const node of nodes) if (node.home && !node.pin) { node.x += (node.home.x - node.x) * 0.045 * heat; node.y += (node.home.y - node.y) * 0.045 * heat; }
+    /* In plain number lists: the same steps as with the dots themselves, several times faster. Dots that keep their spot
+       only push, so with one new note only its own pairs are worked out. */
+    const count = nodes.length, turns = keep ? 60 : 260, xs = new Float64Array(count), ys = new Float64Array(count), stuck = new Uint8Array(count), wide = new Uint8Array(count), spot = new Map(), free = [];
+    nodes.forEach((node, at) => { xs[at] = node.x; ys[at] = node.y; stuck[at] = node.pin ? 1 : 0; wide[at] = node.hub ? 1 : 0; spot.set(node, at); if (!node.pin) free.push(at); });
+    const pulls = links.map(({ a, b }) => [spot.get(a), spot.get(b)]).filter(([a, b]) => !stuck[a] || !stuck[b]);
+    for (let turn = 0; turn < turns; turn += 1) {
+      const heat = 1 - turn / turns;
+      const pair = (i, j) => {
+        let dx = xs[i] - xs[j], dy = ys[i] - ys[j];
+        const far = dx * dx + dy * dy || 0.01;
+        if (far > 6400) return;
+        const push = (wide[i] || wide[j] ? 190 : 95) / far * heat;
+        dx = Math.max(-4, Math.min(4, dx * push)); dy = Math.max(-4, Math.min(4, dy * push));
+        if (!stuck[i]) { xs[i] += dx; ys[i] += dy; } if (!stuck[j]) { xs[j] -= dx; ys[j] -= dy; }
+      };
+      if (keep) { for (const i of free) for (let j = 0; j < count; j += 1) if (j !== i && (stuck[j] || j > i)) pair(i, j); }
+      else for (let i = 0; i < count; i += 1) for (let j = i + 1; j < count; j += 1) if (Math.abs(xs[i] - xs[j]) <= 80) pair(i, j);
+      for (const [a, b] of pulls) { const dx = xs[b] - xs[a], dy = ys[b] - ys[a], far = Math.hypot(dx, dy) || 1, pull = (far - 34) / far * 0.05 * heat; if (!stuck[a]) { xs[a] += dx * pull; ys[a] += dy * pull; } if (!stuck[b]) { xs[b] -= dx * pull * 0.6; ys[b] -= dy * pull * 0.6; } }
+      for (const at of free) { const { home } = nodes[at]; if (home) { xs[at] += (home.x - xs[at]) * 0.045 * heat; ys[at] += (home.y - ys[at]) * 0.045 * heat; } }
     }
+    nodes.forEach((node, at) => { node.x = xs[at]; node.y = ys[at]; });
     /* a tall panel gets a tall map */
     if (!keep && nodes.length) {
       const span = (key) => Math.max(...nodes.map((node) => node[key])) - Math.min(...nodes.map((node) => node[key])) || 1;
@@ -99,6 +104,7 @@ const noteMap = (() => {
   const colour = (name) => { colours ||= getComputedStyle(document.documentElement); return colours.getPropertyValue(name).trim(); };
   const paint = {};
   const tint = (name) => (paint[name] ||= colour(name));
+  const widths = new Map(); let family = '';
   const draw = () => {
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, W, H);
@@ -122,10 +128,11 @@ const noteMap = (() => {
       else { pen.fillStyle = tint(node.home.colour); pen.fill(); if (node === picked || node === best) { pen.globalAlpha = 0.22; pen.beginPath(); pen.arc(x, y, r + 6, 0, 7); pen.fill(); } }
     }
     /* names: what's lit first, then the biggest; one that would touch another is left out */
-    const taken = [], family = getComputedStyle(document.body).fontFamily;
+    const taken = []; family ||= getComputedStyle(document.body).fontFamily;
     const name = (text, x, y, font, fill, alpha, middle) => {
       pen.font = `${font} ${family}`;
-      const wide = pen.measureText(text).width, left = Math.max(4, Math.min(W - wide - 4, middle ? x - wide / 2 : x)), spot = [left - 3, y - 9, left + wide + 3, y + 9];
+      const key = `${font}|${text}`; let wide = widths.get(key); if (wide === undefined) { wide = pen.measureText(text).width; if (document.fonts.status === 'loaded') widths.set(key, wide); }
+      const left = Math.max(4, Math.min(W - wide - 4, middle ? x - wide / 2 : x)), spot = [left - 3, y - 9, left + wide + 3, y + 9];
       if (taken.some((other) => spot[0] < other[2] && spot[2] > other[0] && spot[1] < other[3] && spot[3] > other[1])) return;
       taken.push(spot); pen.globalAlpha = alpha; pen.lineWidth = 3.5; pen.strokeStyle = tint('--bg'); pen.lineJoin = 'round'; pen.textBaseline = 'middle'; pen.strokeText(text, left, y); pen.fillStyle = fill; pen.fillText(text, left, y);
     };
@@ -168,6 +175,7 @@ const noteMap = (() => {
     if (!slot) { if (box.isConnected) box.remove(); return; }
     if (box.parentElement !== slot) slot.append(box);
     measure(true);
+    if (stale) update();
   };
 
   /* fingers: drag to move, pinch or scroll to zoom, tap a dot */
@@ -202,12 +210,17 @@ const noteMap = (() => {
   });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && full) { event.stopPropagation(); setFull(false); } }, true);
   window.addEventListener('resize', () => measure(true));
+  /* A saved note shows at once; its dot comes right after, when that frame is on the screen. Away from the page the map
+     waits until it is opened. */
+  let stale = false, later = 0;
+  const update = () => { clearTimeout(later); later = 0; stale = false; const id = picked?.id; build(false); picked = id ? byId.get(id) || null : null; if (view.query) noteMap.find(view.query); else if (view.notePlace && !picked) noteMap.place2(view.notePlace); else { lit = picked ? near(picked) : null; best = null; refit(); wake(); } };
+  const caughtUp = () => { if (later) update(); };
   return {
     place, grow,
-    changed: () => { if (!W) return; const id = picked?.id; build(false); picked = id ? byId.get(id) || null : null; if (view.query) noteMap.find(view.query); else if (view.notePlace && !picked) noteMap.place2(view.notePlace); else { lit = picked ? near(picked) : null; best = null; refit(); wake(); } },
-    find: (query) => { picked = null; const found = query ? matchNotes(query) : []; best = found[0] ? byId.get(found[0].id) || null : null; lit = found.length ? new Set(found.map((note) => byId.get(note.id)).filter(Boolean)) : null; if (lit) for (const node of nodes) if (node.hub && node.notes.filter((one) => lit.has(one)).length > 1) lit.add(node); refit(); wake(); },
-    place2: (id) => { picked = null; best = null; lit = id ? new Set(nodes.filter((node) => node.home?.id === id)) : null; refit(); wake(); },
-    pick: (id) => show(id ? byId.get(id) || null : null),
+    changed: () => { if (!W) return; if (!box.isConnected) { stale = true; return; } const seen = new Set(seenNotes().map((note) => note.id)); if (nodes.some((node) => node.note && !seen.has(node.id))) { update(); return; } /* locked or deleted: gone at once */ clearTimeout(later); later = setTimeout(update, 60); },
+    find: (query) => { caughtUp(); picked = null; const found = query ? matchNotes(query) : []; best = found[0] ? byId.get(found[0].id) || null : null; lit = found.length ? new Set(found.map((note) => byId.get(note.id)).filter(Boolean)) : null; if (lit) for (const node of nodes) if (node.hub && node.notes.filter((one) => lit.has(one)).length > 1) lit.add(node); refit(); wake(); },
+    place2: (id) => { caughtUp(); picked = null; best = null; lit = id ? new Set(nodes.filter((node) => node.home?.id === id)) : null; refit(); wake(); },
+    pick: (id) => { caughtUp(); show(id ? byId.get(id) || null : null); },
     get full() { return full; }, state: () => ({ W, H, nodes: nodes.length, links: links.length, cam: { ...cam }, lit: lit?.size || 0 })
   };
 })();

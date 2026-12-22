@@ -599,9 +599,10 @@ const aiFindLink = async (note) => {
 };
 
 /* ---------- how a note looks ---------- */
-const clock = (at) => new Date(at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+const CLOCK = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit' }), DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }); /* one of each: making them is slow */
+const clock = (at) => CLOCK.format(new Date(at));
 const isoOf = (at) => isoDate(new Date(at));
-const noteDay = (at) => { const iso = isoOf(at); return iso === todayIso() ? '' : iso === addDays(todayIso(), -1) ? 'Yesterday' : new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+const noteDay = (at) => { const iso = isoOf(at); return iso === todayIso() ? '' : iso === addDays(todayIso(), -1) ? 'Yesterday' : DAY_MONTH.format(new Date(at)); };
 const stampOf = (at) => { const day = noteDay(at); return day || clock(at); };
 const dueText = (note) => { if (note.until) return planText(note); if (note.under && note.due) { const source = notes.find((one) => one.id === note.under); return `Before ${shortDay(note.due)}${source && (view.unlocked || !source.locked) ? `, ${shortOf(source)}` : ''}`; } const iso = isoOf(note.due); const day = iso === todayIso() ? 'Today' : iso === addDays(todayIso(), 1) ? 'Tomorrow' : new Date(note.due).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); return `${day}${note.timed ? ` ${clock(note.due)}` : ''}`; };
 const dot = (id) => `<i class="noteDot" style="background:var(${placeOf(id).colour})"></i>`;
