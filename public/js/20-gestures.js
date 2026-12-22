@@ -289,7 +289,7 @@ const pressOff = () => {
 document.addEventListener('pointerdown', (event) => {
   pressOff();
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  const element = event.target.closest?.(PRESSABLE);
+  const element = event.target.closest?.('[contenteditable]') ? null : event.target.closest?.(PRESSABLE);
   if (!element || !element.animate || element.matches(NO_PRESS)) return;
   const wide = element.offsetWidth > Math.min(260, window.innerWidth * 0.6);
   const frames = !wide && canScale && !reducedMotion.matches ? [{ scale: 1 }, { scale: 0.96 }] : [{ opacity: getComputedStyle(element).opacity }, { opacity: 0.6 }];
@@ -314,7 +314,7 @@ document.addEventListener('scroll', pressOff, { capture: true, passive: true });
   document.body.append(bloom, edge);
   let blooming = null, glowing = null;
   document.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if ((event.pointerType === 'mouse' && event.button !== 0) || event.target.closest?.('[contenteditable]')) return; /* words are the phone's own to touch */
     bloom.style.left = `${event.clientX}px`;
     bloom.style.top = `${event.clientY}px`;
     blooming?.cancel(); /* kept, not asked for: asking restyles the whole page on every tap */
@@ -344,13 +344,15 @@ document.addEventListener('scroll', pressOff, { capture: true, passive: true });
 
 // Phone: swipe between the three screens like an app. On Home, swipe left for Trends and right for the sidebar; on
 // Trends, swipe right back to Home. The page follows the finger and glides out; a short or slow swipe springs back.
+// Held on a note's words before it moved: that finger moves the cursor or picks words, it never swipes.
+const heldWords = (event, since) => Boolean(event.target.closest?.('[contenteditable]')) && (performance.now() - since > 280 || getSelection()?.isCollapsed === false);
 let pageSwipe = null;
 let pageSwipedAt = 0;
 // The anatomy (3D body and flat figures) is never a page swipe: a sideways drag there spins the body.
 const PAGE_SWIPE_SKIP = '.earth, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
 document.addEventListener('pointerdown', (event) => {
   pageSwipe = null;
-  if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || !['home', 'trends'].includes(view.route)) return;
+  if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || event.target.closest('[contenteditable]:focus') || !['home', 'trends'].includes(view.route)) return;
   // A body opened full screen is spun sideways; the page under it never moves (it used to slide away to Home).
   if (event.target.closest(PAGE_SWIPE_SKIP) || document.querySelector('.body3dOver.on')) return;
   const page = document.querySelector('main.page');
@@ -361,6 +363,7 @@ document.addEventListener('pointermove', (event) => {
   const dx = event.clientX - pageSwipe.x;
   const dy = event.clientY - pageSwipe.y;
   if (!pageSwipe.active) {
+    if (heldWords(event, pageSwipe.t)) { pageSwipe = null; return; }
     // Mostly up or down is scrolling: let it be.
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
       pageSwipe = null;

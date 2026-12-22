@@ -241,7 +241,7 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
   /* One note at a time under the brain; a part on its own shows its list. */
   html.brainInside .brainOne { top: auto; left: 0; right: 0; max-height: 40vh; padding: 44px 20px 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 64px); }
   html.brainInside .brainOne nav { display: none; }
-  html.brainInside .brainOne:has(.bnNote.on) .bnNote:not(.on) { display: none; }
+  html.brainInside .brainOne:not(.whole):has(.bnNote.on) .bnNote:not(.on) { display: none; }
   html.brainInside .body3dOver::after { display: none; }
 }
 @media (min-width: 1024px) { html.brainInside.insideOpen .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }

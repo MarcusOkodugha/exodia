@@ -258,7 +258,7 @@ const tripAbout = (trip, alone) => {
   }
   const far = trip.stops[0], there = far ? sunDay(trip.from, far).minutes : 0, apart = there - sunDay(trip.from).minutes, gap = Math.abs(apart);
   return `<section class="tripOne"><button class="tripWhen" data-trip-day="${trip.from}" aria-label="${tripWhen(trip)}, see the day"><span class="num">${tripWhen(trip)}</span>${ICONS.chevRight}</button>${flights}
-    ${[...written].filter((note) => note !== trip.note || /\p{Ll}{3}/u.test(note.text)).slice(0, 8).map((note) => `<p class="tripNote">${madeWords(note)}</p>${madePanel(note)}`).join('')}
+    ${[...written].filter((note) => note !== trip.note || /\p{Ll}{3}/u.test(note.text)).slice(0, 8).map((note) => mapNote(note)).join('')}
     ${trained.length ? `<p class="tripSaid">${esc(trained.join(', '))}</p>` : ''}
     ${far && alone ? `<p class="tripSaid num">${hoursMinutes(there)} of sun in ${esc(far.name)}${gap ? `, ${gap >= 60 ? hoursMinutes(gap) : `${gap} min`} ${apart > 0 ? 'more' : 'less'} than in ${EARTH_PLACE.name}` : ''}</p>` : ''}</section>`;
 };
@@ -426,8 +426,8 @@ const earthUp = (event) => {
 };
 const earthNow = () => { earthFly({ ...earth.cam, s: 0 }); Object.assign(earth, { at: Date.now(), live: true, spin: 0, intro: null, said: false }); };
 const earthKey = (event) => {
-  if (!earth || event.target.matches?.('.earthTrip input')) return;
-  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll(earth.pick ? '.earthClose, .earthFar.on, .tripClose, .weekStep:not([hidden]) button:enabled, .tripWhen, .weekGo, .made, .door' : '.earthClose, .earthNow.on, .earthNow:not(.on) + .earthWeek, .earthFar.on, .earthYear, .earthThings.on, .door')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
+  if (!earth || event.target.closest?.('.earthTrip :is(input, [contenteditable])')) return;
+  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll(earth.pick ? '.earthClose, .earthFar.on, .tripClose, .weekStep:not([hidden]) button:enabled, .tripWhen, .weekGo, .noteText, .made[role], .door' : '.earthClose, .earthNow.on, .earthNow:not(.on) + .earthWeek, .earthFar.on, .earthYear, .earthThings.on, .door')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
   event.stopPropagation();
   if (event.key === 'Escape') { event.preventDefault(); if (earth.pick) earthPick(null); else if (earth.cam.s > 1) earthFly({ ...earth.cam, s: 0 }); else earthClose(); return; }
   if (['+', '=', '-'].includes(event.key)) { event.preventDefault(); earthNext(event.key === '-' ? -5 : 5, earth.cam.s, earth.centre); return; }

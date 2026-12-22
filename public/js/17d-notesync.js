@@ -121,6 +121,7 @@ const notesArrive = (redraw = true) => {
   const { rows, cursor } = noteWaiting;
   noteWaiting = null;
   if (!takeNoteRows(rows, cursor)) return;
+  respell();
   noteMap?.changed();
   if (redraw) renderSoon();
 };

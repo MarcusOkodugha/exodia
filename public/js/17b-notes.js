@@ -49,7 +49,7 @@ const openNotes = () => {
     notes.forEach(wholeNote); view.brainNotes = notes; notesStamp += 1;
   } else if (view.brainNotes && view.brainNotes !== notes) { notes = view.brainNotes; notes.forEach(wholeNote); notesStamp += 1; }
   else if (notes.some((note) => !note.tags || !note.at)) { notes.forEach(wholeNote); notesStamp += 1; }
-  if (!wordsAsked) { wordsAsked = true; setTimeout(() => { const script = document.createElement('script'); script.src = '/js/notes-words.js'; script.onload = () => (window.requestIdleCallback || setTimeout)(() => wordRank()); script.onerror = () => { wordsAsked = false; }; document.head.append(script); }, 1200); }
+  if (!wordsAsked) { wordsAsked = true; setTimeout(() => { const script = document.createElement('script'); script.src = '/js/notes-words.js'; script.onload = () => (window.requestIdleCallback || setTimeout)(() => { wordRank(); respell(); }, { timeout: 3000 }); script.onerror = () => { wordsAsked = false; }; document.head.append(script); }, 1200); }
 };
 // The brain changed the list: words it changed get their dates and tags again.
 const wordsWere = new WeakMap();
@@ -94,8 +94,10 @@ const TODO_START = /^(buy|book|call|send|fix|order|renew|remember|don'?t forget|
 const MEETING = /^(?:(?:in\s+(?:a\s+)?)?(?:meeting|möte|call|sync|standup|1:1|one on one|workshop)\s+(?:with|med|about|om)\b|(?:meeting|möte|standup|workshop)\b\s*[:,-]?)/i;
 const FAMILY = 'mum mom dad mamma pappa brother sister bror syster grandma grandpa mormor farmor morfar farfar'.split(' ');
 const NAMES = 'sara johan elin omar anna erik emma lisa david maria karin lars anders sofia oscar oskar hugo alice maja ella william liam noah julia ida malin jonas daniel mikael peter andreas niklas fredrik martin gustav axel viktor hanna linnea klara amanda alex sam leo adam simon filip emil jenny linda petra eva kim'.split(' ');
+// Names of films and the like that only need their capital; none of them is a person in your life, so no tag.
+const TITLES = 'Kang Marvel Loki Thor Hulk Thanos Netflix Disney Spotify Youtube Pixar Avatar Batman Superman Spiderman Deadpool Wolverine Ironman Interstellar Oppenheimer Barbie Severance Succession Sopranos Seinfeld Mandalorian Andor Gladiator Inception Tenet Zlatan Hogwarts'.split(' ');
 const SPOTS = 'Odenplan Södermalm Vasastan Östermalm Kungsholmen Norrmalm Slussen Medborgarplatsen Hornstull Fridhemsplan Stureplan Skanstull Mariatorget Gamla_Stan Hötorget Djurgården Solna Sundbyberg Täby Nacka Uppsala Göteborg Malmö Stockholm Copenhagen London Paris Berlin Tokyo Biltema Ikea Clas_Ohlson Systembolaget Ica Coop Elgiganten Åre'.split(' ').map((name) => name.replace('_', ' '));
-const CASED = new Map([...SPOTS.map((name) => [name.toLowerCase(), name]), ...NAMES.map((name) => [name, name[0].toUpperCase() + name.slice(1)])]);
+const CASED = new Map([...TITLES.map((name) => [name.toLowerCase(), name]), ...SPOTS.map((name) => [name.toLowerCase(), name]), ...NAMES.map((name) => [name, name[0].toUpperCase() + name.slice(1)])]);
 const nice = (word) => CASED.get(word) || word[0].toUpperCase() + word.slice(1);
 const SPOT_SET = new Set(SPOTS.map((name) => name.toLowerCase()));
 
@@ -321,34 +323,91 @@ const realWord = (low) => {
   for (let at = 0; at < 7; at += 1) { const bit = (a + at * ((b | 1) >>> 0)) % REAL_SIZE; if (!(realBits[bit >> 3] & (1 << (bit & 7)))) return false; }
   return true;
 };
-const fixWord = (word) => {
-  const low = word.toLowerCase(), ranks = wordRank();
-  if (QUICK_FIX[low] && !(low === 'i' && word === 'I')) return QUICK_FIX[low];
-  if (CASED.has(low) && word === low && (SPOT_SET.has(low) || !['alex', 'kim', 'eva', 'sam', 'ida', 'ella'].includes(low) || true)) return CASED.get(low);
-  if (word !== low && word.slice(1) !== low.slice(1)) return word; /* ABC, iPhone */
-  if (low.length === 3 && !ranks.has(low)) for (const swap of [low[1] + low[0] + low[2], low[0] + low[2] + low[1]]) if ((ranks.get(swap) || 999) < 200) return swap;
-  if (low.length < 4 || ranks.has(low) || (ownWords().get(low) || 0) > 1 || !/^[a-zåäöé]+$/.test(low)) return word;
-  if (realWord(low)) return word;
-  if (/s$/.test(low) && ranks.has(low.slice(0, -1))) return word;
-  if (/(ing|ed|er|en|et|erna|arna|na|ar|or)$/.test(low) && ranks.has(low.replace(/(ing|ed|er|en|et|erna|arna|na|ar|or)$/, ''))) return word;
-  if (word !== low) return word; /* a capital you typed: a name, left alone */
+// Names and words Exodia doesn't know are never respelled (Marcus, 23 Dec: "Kang" became "kan"). Only a slip that can be
+// nothing else is put right by itself: a known one, two letters that swapped places, one letter too many or too few in a
+// long word. Everything else stays exactly as you wrote it, with a quiet offer beside it (offerIn).
+const MY_WORDS = 'exodia.notes.mywords';
+let myWords = null;
+const mine = () => { if (!myWords) { try { myWords = new Set(JSON.parse(localStorage.getItem(MY_WORDS) || '[]')); } catch { myWords = new Set(); } } return myWords; };
+const keepWord = (word) => { const low = word.toLowerCase(); if (mine().has(low)) return; myWords.add(low); try { localStorage.setItem(MY_WORDS, JSON.stringify([...myWords].slice(-600))); } catch { /* this visit only */ } };
+const TITLE_SAID = /(?<!\p{L})(?:watch(?:ing|ed)?|films?|filmen|movies?|series|serien?|episode|trailer|marvel|netflix|hbo|disney|youtube|spotify|podcast|podd(?:en)?|read(?:ing)?|book|bok(?:en)?|listen(?:ing)?|songs?|album|artist|band|game|play|called|named|name|meet|met|call|titta|kolla|läsa?|lyssna|låten?|spela|heter|kallas|namn|ring|träffa)(?!\p{L})/iu;
+const knownWord = (low) => {
+  const ranks = wordRank();
+  if (!ranks.size || ranks.has(low) || mine().has(low) || CASED.has(low) || (ownWords().get(low) || 0) > 1 || !/^[a-zåäöé]+$/.test(low) || realWord(low)) return true;
+  if (/s$/.test(low) && ranks.has(low.slice(0, -1))) return true;
+  return /(ing|ed|er|en|et|erna|arna|na|ar|or)$/.test(low) && ranks.has(low.replace(/(ing|ed|er|en|et|erna|arna|na|ar|or)$/, ''));
+};
+const nearOf = new Map();
+const nearWord = (low) => {
+  if (nearOf.has(low)) return nearOf.get(low);
   let best = null;
-  for (const [other, rank] of ranks) {
+  for (const [other, rank] of wordRank()) {
     if (other[0] !== low[0] && other[1] !== low[0]) continue;
     if (Math.abs(other.length - low.length) > 2 || other.length < 3) continue;
     const far = slips(low, other);
-    if (far > (low.length >= 8 ? 2 : 1)) continue;
-    if (far === 2 && rank > 5000) continue;
-    const sameLetters = [...low].sort().join('') === [...other].sort().join('');
-    const cost = far * 10 + Math.log2(rank + 1) * 0.9 - (sameLetters ? 6 : 0) - (other.at(-1) === low.at(-1) ? 1.5 : 0) - (TOPIC_WORD.has(other) ? 2 : 0);
-    if (!best || cost < best.cost) best = { cost, word: other };
+    if (far > (low.length >= 9 ? 2 : 1) || (far === 2 && rank > 5000)) continue;
+    const same = [...low].sort().join('') === [...other].sort().join('');
+    const cost = far * 10 + Math.log2(rank + 1) * 0.9 - (same ? 6 : 0) - (other.at(-1) === low.at(-1) ? 1.5 : 0) - (TOPIC_WORD.has(other) ? 2 : 0);
+    if (!best || cost < best.cost) best = { cost, word: other, far, same, rank };
   }
-  return best ? (CASED.get(best.word) || best.word) : word;
+  if (nearOf.size > 400) nearOf.clear();
+  nearOf.set(low, best);
+  return best;
+};
+const single = (word) => word.replace(/(.)\1+/gu, '$1');
+const surely = (low, near) => (near.same && near.far === 1 && low.length > 5) || (low.length > 6 && single(low) === single(near.word)) || (low.length > 7 && near.far === 1 && low.length !== near.word.length && (near.rank < 3000 || low.length > 8));
+const fixWord = (word, named = false) => {
+  const low = word.toLowerCase();
+  if (CASED.has(low)) return word === low ? CASED.get(low) : word;
+  if (mine().has(low)) return word;
+  if (QUICK_FIX[low] && !(low === 'i' && word === 'I')) return QUICK_FIX[low];
+  if (named || word !== low || low.length < 5 || knownWord(low)) return word;
+  const near = nearWord(low);
+  return near && surely(low, near) ? near.word : word;
+};
+// The one word in a fresh note that Exodia would like to ask about, and what it would make it: { word, to, near }. A name
+// among films and people is offered with a capital first; a tap on the word itself shows the rest (17e-made.js).
+const wroteNow = new Set(); /* notes you wrote in since Exodia opened */
+const offerIn = (note, part = note) => {
+  if (!notesOn() || note.trip || note.done || !part || !wordRank().size || (Math.max(note.at, part.at || 0) < Date.now() - DAY && !wroteNow.has(note.id))) return null;
+  const named = namesNear(part.text), fixed = new Set(fixedWords(part).map((one) => one.now));
+  for (const word of part.text.replace(/https?:\/\/\S+|\S+@\S+/g, ' ').match(/[\p{L}'’]+/gu) || []) {
+    if (word.length < 4 || word !== word.toLowerCase() || fixed.has(word) || note.filled?.[word] || knownWord(word)) continue;
+    const near = nearWord(word), to = named ? word[0].toUpperCase() + word.slice(1) : near ? CASED.get(near.word) || near.word : '';
+    if (to) return { word, to, near: near?.word || '' };
+  }
+  return null;
+};
+// You changed the words by hand: what you put back over Exodia's spelling is yours for good.
+const wroteOver = (note, part, typed) => {
+  const had = new Set(splitWords(part.text).map((word) => word.toLowerCase()));
+  if (fixedWords(part).some(({ now }) => !wordAt(now, 'iu').test(typed))) for (const word of splitWords(typed)) if (!had.has(word.toLowerCase())) keepWord(word);
+  delete part.said;
+  wroteNow.add(note.id);
+};
+// Once: among names, words the old spelling took for typos get your own word back.
+const respell = () => {
+  const key = `exodia.notes.respelt.${openedFor}`;
+  if (!notes.length || !wordRank().size || editing() || view.sandbox || localStorage.getItem(key)) return;
+  let any = false;
+  for (const note of notes) for (const part of [note, ...(note.lines || [])]) {
+    if (!namesNear(part.text)) continue;
+    const wrong = fixedWords(part).filter(({ now, was }) => now.toLowerCase() !== fixWord(was, true).toLowerCase());
+    if (!wrong.length) continue;
+    for (const { now, was } of wrong) part.text = part.text.replace(wordAt(now, 'u'), () => was);
+    part.text = tidyNote(part.text);
+    if (part.said.toLowerCase() === part.text.toLowerCase()) delete part.said;
+    any = true;
+  }
+  try { localStorage.setItem(key, '1'); } catch { /* again next time */ }
+  if (any) { notes.forEach((note) => { note.tags = tagsIn(fullText(note)); }); saveNotes(); renderQuiet(); }
 };
 const SVENSKA = /[åäö]|(?<!\p{L})(och|att|med|till|den|det|jag|som|på|en|ett|inte|imorgon|möte|kl)(?!\p{L})/iu;
+const namesNear = (text) => TITLE_SAID.test(text.replace(/^\s*(?:book|boka|ring|call)(?=\s+(?:a|an|the|en|ett)?\s*\p{Ll}*\s*(?:table|bord|tabel|flight|room|taxi|hotel|time|tid)\b)/iu, ' '));
 const tidyNote = (text) => {
+  const named = namesNear(text);
   const parts = text.split(/(https?:\/\/\S+|\S+@\S+|\/\S+)/);
-  let clean = parts.map((part, at) => (at % 2 ? part : part.replace(/[\p{L}'’]+/gu, (word) => (word === 'i' && SVENSKA.test(text) ? word : fixWord(word))).replace(/[ \t]+/g, ' ').replace(/ ([,.!?])(?=\s|$)/g, '$1'))).join('').trim();
+  let clean = parts.map((part, at) => (at % 2 ? part : part.replace(/[\p{L}'’]+/gu, (word) => (word === 'i' && SVENSKA.test(text) ? word : fixWord(word, named))).replace(/[ \t]+/g, ' ').replace(/ ([,.!?])(?=\s|$)/g, '$1'))).join('').trim();
   if (clean && !/^https?:/.test(clean)) clean = clean[0].toUpperCase() + clean.slice(1);
   return clean;
 };
@@ -653,7 +712,7 @@ const noteMini = (note, words = []) => {
   const line = note.lines?.length && note.meeting ? note.lines.at(-1) : null;
   const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : note.until ? shortOf(note) : note.text;
   const hidden = note.locked && !view.unlocked;
-  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${stampOf(line ? line.at : note.at)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}`}</span></button>${hidden ? '' : noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
+  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${stampOf(line ? line.at : note.at)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}`}</span></button>${hidden ? '' : noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
 };
 // What the panel shows while the box holds a note or a question: what you already have, else the latest.
 const notePanel = () => {
@@ -728,7 +787,7 @@ const noteKeys = (box, event) => {
 
 /* ---------- the page ---------- */
 const editable = 'contenteditable="plaintext-only" spellcheck="true" autocapitalize="sentences" autocorrect="on" enterkeyhint="done"';
-const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${madeWords(notes.find((one) => one.id === id), line.text, { show: (part) => noteWords(part, words), line: line.at, still: true })}</p><span class="noteTime num">${clock(line.at)}</span></div>`;
+const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${madeWords(notes.find((one) => one.id === id), line.text, { show: (part) => noteWords(part, words), line: line.at })}</p><span class="noteTime num">${clock(line.at)}</span></div>`;
 // What opens under a note when you tap it.
 const noteOpened = (note) => {
   const map = mapLink(note), shop = shopLink(note);
@@ -747,7 +806,7 @@ const noteRow = (note, words = [], dated = false) => {
   const meta = `${dot(note.place)}${note.under && note.due && !note.done ? '' : `<span>${madePlace(note, whereOf(note))}</span>`}${note.tags.filter((tag) => tag.kind === 'spot').slice(0, 2).map((tag) => `<span>${esc(tag.name)}</span>`).join('')}${note.due && !note.done ? `<span class="noteDue">${madeDue(note, dueText(note))}</span>` : ''}${note.locked ? LOCK : ''}`;
   return `<article class="noteRow${open ? ' open' : ''}${note.done ? ' done' : ''}${view.noteFresh?.id === note.id ? ' justIn' : ''}" id="note-${note.id}">
     <div class="noteFace"><div class="noteBody">
-        <p class="noteText${note.meeting ? ' strong' : ''}${note.text.length > 150 ? ' long' : ''}" ${editable} data-id="${note.id}">${madeWords(note, note.text, { show: (part) => noteWords(part, words), still: true })}</p>
+        <p class="noteText${note.meeting ? ' strong' : ''}${note.text.length > 150 ? ' long' : ''}" ${editable} data-id="${note.id}">${madeWords(note, note.text, { show: (part) => noteWords(part, words) })}</p>
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteDay(note.at) || clock(note.at) : clock(note.at)}</span>
@@ -786,15 +845,17 @@ const notesSide = () => '<div class="noteMapSlot side"></div>';
 const editing = () => document.activeElement?.closest?.('.noteText[contenteditable]') || null;
 // The words as typed, with a link's whole address back in place of its short name.
 const typedIn = (box) => { let text = ''; const walk = (node) => { for (const one of node.childNodes) { if (one.nodeType === 3) text += one.data; else if (one.matches?.('a.noteLink')) text += one.getAttribute('href'); else if (one.tagName === 'BR') text += '\n'; else walk(one); } }; walk(box); return text.replace(/\u00a0/g, ' ').trim(); };
+const writeAtEnd = (box) => { box.focus({ preventScroll: true }); const range = document.createRange(); range.selectNodeContents(box); range.collapse(false); const picked = getSelection(); picked.removeAllRanges(); picked.addRange(range); };
 const savedPart = (box) => { const note = notes.find((one) => one.id === box.dataset.id); return note && box.dataset.line ? note.lines?.find((line) => String(line.at) === box.dataset.line) : note; };
 const keepEdit = (tidy = false) => {
   const box = editing();
   if (!box || box.dataset.new !== undefined) return;
   const part = savedPart(box), note = notes.find((one) => one.id === box.dataset.id), typed = typedIn(box);
   if (!part || !typed) return;
+  if (typed !== part.text) wroteOver(note, part, typed);
   const text = tidy ? tidyNote(typed) : typed;
   if (text === part.text) return;
-  if (tidy && text.toLowerCase() !== typed.toLowerCase()) part.said = typed; else if (!tidy) delete part.said;
+  if (tidy && text.toLowerCase() !== typed.toLowerCase()) part.said = typed;
   part.text = text;
   note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place);
   dateNote(note);
@@ -802,26 +863,32 @@ const keepEdit = (tidy = false) => {
 };
 // Fix spelling: the phone first, at once; Claude after it when that's on.
 const fixNote = (note) => {
+  wroteNow.add(note.id); /* what it isn't sure of is offered beside the word */
   for (const part of [note, ...(note.lines || [])]) { const text = tidyNote(asSaid(part.text)); if (text !== part.text) { if (text.toLowerCase() !== part.text.toLowerCase()) part.said ||= part.text; part.text = text; } }
   note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place);
   saveNotes(); noteMap?.changed(); render(); aiTidy(note);
 };
 document.addEventListener('focusin', (event) => {
   const box = event.target.closest?.('.noteText[contenteditable]');
-  if (!box || !box.dataset.id || view.noteOpen2 === box.dataset.id) return;
+  if (!box || !box.dataset.id || view.noteOpen2 === box.dataset.id || !box.closest('.noteRow')) return; /* on the map a note is only its words */
   view.linkFor = null;
+  const stood = box.getBoundingClientRect().top;
   /* opens under the words you tapped, without redrawing them: the caret stays where you put it */
-  document.querySelectorAll('.noteRow.open').forEach((row) => { row.classList.remove('open'); row.querySelector('.noteOpened')?.remove(); });
+  /* the one open above it closes only if the page can scroll by as much, so the words you touched stay under the finger */
+  const page = scrollerOf(box) || document.scrollingElement;
+  document.querySelectorAll('.noteRow.open').forEach((row) => { const more = row.querySelector('.noteOpened'); if (more && row.getBoundingClientRect().top < stood && page.scrollTop < more.offsetHeight + 1) return; row.classList.remove('open'); more?.remove(); });
   const note = notes.find((one) => one.id === box.dataset.id), row = box.closest('.noteRow');
-  view.noteOpen2 = note.id; view.composer = false; view.noteFresh = null; row.classList.add('open'); row.insertAdjacentHTML('beforeend', noteOpened(note)); growIn(row.querySelector('.noteOpened')); noteMap?.pick(note.id);
+  view.noteOpen2 = note.id; view.composer = false; view.noteFresh = null; row.classList.add('open'); row.insertAdjacentHTML('beforeend', noteOpened(note)); growIn(row.querySelector('.noteOpened'));
+  const slid = box.getBoundingClientRect().top - stood; if (Math.abs(slid) > 0.5) page.scrollBy({ top: slid, behavior: 'instant' });
+  noteMap?.pick(note.id);
 });
 document.addEventListener('focusout', (event) => {
   const box = event.target.closest?.('.noteText[contenteditable]');
   if (!box) return;
   if (box.dataset.new !== undefined) { const text = typedIn(box); if (text) { writeHere(box, false); render(); } return; }
   const part = savedPart(box), typed = typedIn(box);
-  if (part && typed && typed !== part.text) { part.text = typed; delete part.said; const note = notes.find((one) => one.id === box.dataset.id); note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); saveNotes(); noteMap?.changed(); }
-  setTimeout(() => { if (!editing()) render(); }, 0);
+  if (part && typed && typed !== part.text) { const note = notes.find((one) => one.id === box.dataset.id); wroteOver(note, part, typed); part.text = typed; note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); saveNotes(); noteMap?.changed(); }
+  setTimeout(() => { if (editing() || document.activeElement?.closest?.('.madePanel')) return; if (earth?.pick) earthTold(); render(); }, 0);
 });
 const writeHere = (box, tidy = true) => {
   const { text, locked } = stripped(typedIn(box)), place = box.dataset.new;

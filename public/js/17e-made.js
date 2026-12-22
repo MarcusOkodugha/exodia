@@ -25,24 +25,40 @@ const placeMade = (note) => !note.moved && !note.meeting && !note.under;
 const wordAt = (word, flags = 'gu') => new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, flags);
 
 /* ---------- the mark ---------- */
-const madeTag = (note, kind, inside, { word = '', line = '', still = false } = {}) => `<span class="made" data-made="${kind}" data-id="${esc(note.id)}"${word ? ` data-word="${esc(word)}"` : ''}${line ? ` data-at="${line}"` : ''}${still ? ' contenteditable="false"' : ''} role="button" tabindex="0" aria-label="${esc(inside.replace(/<[^>]+>/g, ''))}, by Exodia. Tap to change">${inside}</span>`;
+// In a note's own words the mark is only a look: a tap there puts the cursor in the word like anywhere else (Marcus,
+// 23 Dec), and what Exodia did to it is said on the line below. On a place or a day the mark is a button.
+const madeTag = (note, kind, inside, { word = '', line = '' } = {}) => {
+  const about = `data-id="${esc(note.id)}"${word ? ` data-word="${esc(word)}"` : ''}${line ? ` data-at="${line}"` : ''}`;
+  return word ? `<span class="made" data-made="${kind}" ${about}>${inside}</span>` : `<span class="made" data-made="${kind}" ${about} role="button" tabindex="0" aria-label="${esc(inside.replace(/<[^>]+>/g, ''))}, by Exodia. Tap to change">${inside}</span>`;
+};
+// A word it isn't sure of: your word, untouched, and the offer after it. The offer is drawn by CSS, so it is never part of
+// the words, never copied, and never in the way of the cursor.
+const maybeTag = (note, inside, { word, line, says, to = '' }) => `<span class="maybe" data-maybe="${esc(says)}" data-id="${esc(note.id)}" data-word="${esc(word)}"${to ? ` data-to="${esc(to)}"` : ''}${line ? ` data-at="${line}"` : ''}>${inside}</span>`;
 // The words of a note (or of one line in it) with the mark on Exodia's. show: how the rest is drawn.
-const madeWords = (note, text = note.text, { show = esc, line = '', still = false } = {}) => {
-  const part = partAt(note, line), marks = new Map();
+const madeWords = (note, text = note.text, { show = esc, line = '' } = {}) => {
+  const part = partAt(note, line), marks = new Map(), swap = view.madeSwap, offer = part && text === part.text ? offerIn(note, part) : null;
   for (const { now } of fixedWords(part)) marks.set(now, 'fix');
   for (const word of Object.keys(note.filled || {})) marks.set(word, 'word');
+  if (offer) marks.set(offer.word, 'maybe');
+  if (swap?.id === note.id && swap.line === String(line)) marks.set(swap.to, 'undo');
   if (!marks.size) return show(text);
   const any = new RegExp([...marks.keys()].sort((one, two) => two.length - one.length).map((word) => wordAt(word).source).join('|'), 'gu');
-  let out = '', from = 0;
+  let out = '', from = 0, asked = false;
   /* never inside a link */
   const links = [...text.matchAll(/https?:\/\/\S+/g)].map((hit) => [hit.index, hit.index + hit[0].length]);
   for (const hit of text.matchAll(any)) {
     if (links.some(([start, end]) => hit.index >= start && hit.index < end)) continue;
-    out += (hit.index > from ? show(text.slice(from, hit.index)) : '') + madeTag(note, marks.get(hit[0]), show(hit[0]), { word: hit[0], line, still });
-    from = hit.index + hit[0].length;
+    const [word] = hit, kind = marks.get(word), quiet = kind === 'maybe' || kind === 'undo';
+    if (quiet && asked) continue;
+    asked ||= quiet;
+    out += (hit.index > from ? show(text.slice(from, hit.index)) : '') + (quiet ? maybeTag(note, show(word), { word, line, ...(kind === 'undo' ? { says: 'Undo' } : { says: `${offer.to}?`, to: offer.to }) }) : madeTag(note, kind, show(word), { word, line }));
+    from = hit.index + word.length;
   }
   return out + (from < text.length ? show(text.slice(from)) : '');
 };
+const maybeButton = (note, part) => { const offer = offerIn(note, part); return offer ? `<button class="toastAct" data-maybe-take="${esc(offer.to)}" data-id="${esc(note.id)}" data-word="${esc(offer.word)}"${part === note ? '' : ` data-at="${part.at}"`} aria-label="Change ${esc(offer.word)} to ${esc(offer.to)}">${esc(offer.to)}?</button>` : ''; };
+// A note on the map: the same words to write in as everywhere, and nothing around them.
+const mapNote = (note) => `<p class="tripNote noteText" ${editable} data-id="${esc(note.id)}">${madeWords(note, note.text, { show: noteWords })}</p>${madePanel(note)}`;
 const madePlace = (note, name) => (placeMade(note) ? madeTag(note, 'place', esc(name)) : esc(name));
 const madeDue = (note, words) => (dueMade(note) ? madeTag(note, 'due', esc(words)) : esc(words));
 
@@ -53,6 +69,14 @@ const madePanel = (note) => {
   if (open?.id !== note.id || (note.locked && !view.unlocked && view.afterNote !== note.id)) return '';
   if (open.done) return `<div class="madePanel"><p class="madeSays"><span>${esc(open.done)}</span><button class="textBtn" data-made-do="undo">Undo</button></p></div>`;
   const { kind, word } = open, part = partAt(note, open.line), was = kind === 'fix' ? fixedWords(part).find((one) => one.now === word)?.was || '' : '';
+  /* about a word in the text: one line, since you can type in the word itself */
+  if (word && !open.form) {
+    const near = kind === 'maybe' ? offerIn(note, part) : null;
+    if (kind === 'maybe' && near?.word !== word) return '';
+    const does = kind === 'maybe' ? `${[near.to, near.near].filter((one, at, all) => one && one !== word && all.indexOf(one) === at).map((one) => `<button class="textBtn" data-made-do="take" data-to="${esc(one)}">${esc(one)}</button>`).join('')}${note.locked ? '' : '<button class="textBtn" data-made-do="ask">Ask Exodia</button>'}<button class="textBtn" data-made-do="keep">Keep it</button>`
+      : `${kind === 'fix' ? `<button class="textBtn" data-made-do="back">Put back “${esc(was)}”</button>` : ''}<button class="textBtn" data-made-do="ok">That’s right</button>${note.locked ? '' : '<button class="textBtn" data-made-do="form">Tell Exodia</button>'}`;
+    return `<div class="madePanel madeLine"><p class="madeSays"><span>${esc(open.note || (kind === 'maybe' ? `“${word}” is new to Exodia` : kind === 'fix' ? `Exodia changed “${was}”` : `Exodia filled in ${word}`))}</span></p>${open.busy ? '' : `<div class="madeDoes">${does}</div>`}</div>`;
+  }
   const says = kind === 'word' ? `Exodia filled in ${word}` : kind === 'fix' ? `Exodia changed “${was}” to “${word}”` : kind === 'place' ? `Exodia put this in ${whereOf(note)}` : `Exodia read “${dueSaid(note.text).replace(/^(?:on|by|på|till)\s+/i, '')}” as ${dueText(note)}`;
   const picks = kind === 'place' ? `<div class="notePlaces" role="group" aria-label="Put it in">${PLACES.map((place) => `<button class="chip" data-made-do="place" data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>`
     : kind === 'due' ? `<label class="madeDay"><span>Another day</span><input type="${note.timed ? 'datetime-local' : 'date'}" value="${madeInput(note.due, note.timed)}" data-made-day></label>`
@@ -96,6 +120,7 @@ const madeChange = (note, change, done) => {
 };
 const putWord = (note, line, from, to) => {
   const part = partAt(note, line);
+  if (part.said && !fixedWords(part).some((one) => one.now === from)) part.said = part.said.replace(wordAt(from, 'iu'), () => to);
   part.text = part.text.replace(wordAt(from, 'u'), () => to);
   delete note.filled?.[from];
   madeReread(note);
@@ -116,7 +141,7 @@ const madeRight = (note) => {
 const SAYS_IT = /^(?:no[,.]?\s+|nej[,.]?\s+)?(?:(?:it|that)(?:['’]s| is| was)|it should be|should be|i (?:meant|said|wrote)|det (?:var|är|ska vara)|jag (?:menade|skrev|sa))\s+/i;
 const DO_WORD = /^(?:remove|delete|take|change|make|add|fix|move|put|write|skip|drop|ta|gör|ändra|flytta|lägg|skriv)(?!\p{L})/iu;
 // What you typed in the panel. The phone does what it understands by itself; only the rest is asked of the AI.
-const madeTell = async (note, said) => {
+const madeTell = async (note, said, asked = false) => {
   const open = view.madeFor, { kind, word, line } = open, low = fold(said);
   if (kind === 'due') {
     if (/^(?:no (?:day|date)|none|remove (?:it|the (?:day|date))|inget datum|ta bort(?: den| datumet)?)$/.test(low)) { madeChange(note, () => setDue(note, 0), 'The day is gone'); return; }
@@ -124,7 +149,7 @@ const madeTell = async (note, said) => {
     if (due) { madeChange(note, () => setDue(note, due.at, due.timed), 'Changed') || madeRight(note); return; }
   }
   if (kind === 'place') { const place = PLACES.find((one) => low.includes(fold(one.name)) || new RegExp(`\\b${one.id}s?\\b`).test(low)); if (place && wordsIn(said).length < 7) { madeChange(note, () => setPlace(note, place.id), `Now in ${place.name}`); return; } }
-  if ((kind === 'word' || kind === 'fix') && !DO_WORD.test(said)) {
+  if (word && !asked && !DO_WORD.test(said)) {
     const led = SAYS_IT.test(said);
     let bare = said.replace(SAYS_IT, '').replace(/[,\s]+(?:not|inte)\s.*$/i, '').replace(/[.!]+$/, '').trim();
     if (bare && splitWords(bare).length <= (led ? 4 : 3)) {
@@ -136,7 +161,7 @@ const madeTell = async (note, said) => {
     }
   }
   const stay = (words) => { if (view.madeFor !== open) return; open.busy = false; open.note = words; madeDraw(); };
-  open.said = said;
+  if (!asked) open.said = said;
   if (note.locked) { stay('A locked note stays on this device, so Exodia’s AI never reads it. Type the right word here instead.'); return; }
   open.busy = true; open.note = 'Exodia is on it…'; madeDraw();
   const part = partAt(note, line), was = part.text;
@@ -157,30 +182,87 @@ const madeTell = async (note, said) => {
       if (PLACES.some((place) => place.id === out.place) && out.place !== mine.place) setPlace(mine, out.place);
       if (typeof out.day === 'string' && out.day !== (mine.due ? madeInput(mine.due, mine.timed) : '')) { const at = out.day ? new Date(out.day.length > 10 ? out.day : `${out.day}T00:00`).getTime() : 0; if (!out.day || at) setDue(mine, at, out.day.length > 10); }
     }, 'Exodia changed it');
-    if (!changed) stay('Nothing changed. Say it another way?');
+    if (!changed) stay(asked ? `Exodia would leave “${word}” as it is` : 'Nothing changed. Say it another way?');
   } catch (error) { stay(error.timedOut ? 'No answer. Try again.' : 'No internet. Try again when you have it, or type the right word.'); }
 };
 
 /* ---------- taps ---------- */
 const madeNote = () => notes.find((one) => one.id === view.madeFor?.id);
-const inPlay = (mark) => mark.closest('[contenteditable]:focus'); /* you're writing in it: a tap only moves the caret */
+const inWords = (mark) => Boolean(mark?.closest('[contenteditable]'));
+const MARK = '.made:not([data-word])';
+// The offer is what comes after the word, so a tap on the word itself is still a tap in the text.
+const onOffer = (event) => {
+  const word = event.target.closest?.('.maybe');
+  if (!word) return null;
+  const range = document.createRange(); range.selectNodeContents(word);
+  const last = [...range.getClientRects()].at(-1);
+  return last && event.clientX > last.right + 2 && event.clientY > last.top - 8 && event.clientY < last.bottom + 8 ? word : null;
+};
+const takeMaybe = (note, line, word, to) => {
+  const was = JSON.stringify(note);
+  keepWord(to); wroteNow.add(note.id);
+  putWord(note, line, word, to);
+  view.madeSwap = { id: note.id, line: String(line), word, to, was };
+  view.madeFor = null;
+  saveNotes(); noteMap?.changed();
+  if (view.brain || earth?.pick) madeDraw(); else redraw();
+};
+const leaveWords = () => { const at = document.activeElement; if (at?.isContentEditable || at?.matches?.('.madeSay input')) { const open = view.madeFor; at.blur(); view.madeFor = open; } };
+// Under the words, without drawing them again: the cursor stays where you put it.
+const madeBeside = (mark) => {
+  const text = mark?.closest('[contenteditable]'), now = view.madeFor, note = mark && notes.find((one) => one.id === mark.dataset.id);
+  const next = note ? { id: note.id, kind: mark.dataset.made || 'maybe', word: mark.dataset.word, line: mark.dataset.at || '' } : null;
+  if (now?.id === next?.id && now?.word === next?.word && document.querySelector('.madePanel')) return;
+  document.querySelectorAll('.madePanel').forEach((panel) => panel.remove());
+  view.madeFor = next;
+  if (!next || !madePanel(note)) return;
+  const row = text.closest('.bnNote, .noteRow'), open = row?.querySelector('.noteOpened, .bnMore');
+  if (open) open.insertAdjacentHTML('beforebegin', madePanel(note)); else if (row) row.insertAdjacentHTML('beforeend', madePanel(note)); else text.insertAdjacentHTML('afterend', madePanel(note));
+  growIn(document.querySelector('.madePanel'));
+};
 for (const kind of ['pointerdown', 'mousedown']) document.addEventListener(kind, (event) => {
-  const mark = event.target.closest?.('.made');
-  if (mark ? !inPlay(mark) : event.target.closest?.('.madePanel button')) { if (kind === 'mousedown') event.preventDefault(); event.stopPropagation(); }
+  if (view.madeSwap && kind === 'pointerdown' && !onOffer(event)) view.madeSwap = null; /* gone the next time the note is drawn */
+  if (event.target.closest?.(`${MARK}, .madePanel button, [data-maybe-take]`) || onOffer(event)) { if (kind === 'mousedown') event.preventDefault(); event.stopPropagation(); }
 }, true);
-document.addEventListener('focusin', (event) => { event.target.querySelectorAll?.('.made[contenteditable]').forEach((mark) => mark.removeAttribute('contenteditable')); });
+document.addEventListener('focusout', (event) => {
+  if (event.target.isContentEditable && view.madeFor?.word && !view.madeFor.busy && !view.madeFor.done && !event.relatedTarget?.closest?.('.madePanel')) view.madeFor = null;
+}, true);
+document.addEventListener('input', (event) => {
+  const { word, id, line } = view.madeFor || {};
+  if (!word || !event.target.isContentEditable || wordAt(word).test(event.target.textContent)) return;
+  if ((event.target.dataset.id || event.target.dataset.text) === id && (event.target.dataset.line || '') === line) madeBeside(null);
+});
 document.addEventListener('click', (event) => {
-  const mark = event.target.closest?.('.made'), panel = event.target.closest?.('.madePanel');
-  if (mark && !panel) { if (inPlay(mark)) return; event.preventDefault(); event.stopImmediatePropagation(); madeOpen(mark); return; }
+  const offer = onOffer(event), take = event.target.closest?.('[data-maybe-take]');
+  if (offer || take) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const { id, word, to = take?.dataset.maybeTake, at: line = '' } = (offer || take).dataset, note = notes.find((one) => one.id === id);
+    leaveWords();
+    if (note && to) takeMaybe(note, line, word, to);
+    else if (note && view.madeSwap) { const back = JSON.parse(view.madeSwap.was); keepWord(view.madeSwap.word); view.madeSwap = null; madeChange(note, () => { for (const key of Object.keys(note)) delete note[key]; Object.assign(note, back); }); }
+    return;
+  }
+  const mark = event.target.closest?.(MARK), panel = event.target.closest?.('.madePanel'), text = event.target.closest?.('.noteText, .bnText');
+  if (text && inWords(text) && !panel) {
+    const word = event.target.closest('.made, .maybe');
+    if (getSelection()?.isCollapsed !== false) madeBeside(word && text.contains(word) ? word : null);
+    return;
+  }
+  if (mark && !panel) { event.preventDefault(); event.stopImmediatePropagation(); madeOpen(mark); return; }
   if (!panel) return;
   const act = event.target.closest('[data-made-do]')?.dataset, note = madeNote();
   if (event.target.closest('.madeGo')) { event.stopImmediatePropagation(); return; } /* the form sends itself */
   event.stopImmediatePropagation();
   if (!act || !note || view.madeFor.busy) return;
+  leaveWords();
   const { word, line } = view.madeFor;
+  if (act.madeDo === 'take') { takeMaybe(note, line, word, act.to); return; }
+  if (act.madeDo === 'keep') { keepWord(word); view.madeFor = null; madeDraw(); return; }
+  if (act.madeDo === 'ask') { madeTell(note, `Is “${word}” misspelled, or a name that was heard wrong? Put it right from what the rest of the note is about. Leave it if you are not sure.`, true); return; }
+  if (act.madeDo === 'form') { view.madeFor.form = true; madeDraw(); document.querySelector('.madeSay input')?.focus({ preventScroll: true }); return; }
   if (act.madeDo === 'ok') { if (view.madeFor.kind !== 'due' || !dayPicked()) madeRight(note); }
   else if (act.madeDo === 'place') { if (act.place === note.place) madeRight(note); else madeChange(note, () => setPlace(note, act.place), `Now in ${placeOf(act.place).name}`); }
-  else if (act.madeDo === 'back') { const part = partAt(note, line), one = fixedWords(part).find((each) => each.now === word); if (one) madeChange(note, () => { putWord(note, line, word, one.was); if (part.said?.toLowerCase() === part.text.toLowerCase()) delete part.said; }, `“${one.was}” is back`); }
+  else if (act.madeDo === 'back') { const part = partAt(note, line), one = fixedWords(part).find((each) => each.now === word); if (one) madeChange(note, () => { keepWord(one.was); putWord(note, line, word, one.was); if (part.said?.toLowerCase() === part.text.toLowerCase()) delete part.said; }, `“${one.was}” is back`); }
   else if (act.madeDo === 'undo') { const was = JSON.parse(view.madeFor.was); madeChange(note, () => { for (const key of Object.keys(note)) delete note[key]; Object.assign(note, was); }); }
 }, true);
 // The day is taken when you leave the picker, never while you are still turning it.
@@ -188,7 +270,7 @@ const dayPicked = () => {
   const box = document.querySelector('[data-made-day]'), note = madeNote(), value = box?.value, at = value && new Date(value.length > 10 ? value : `${value}T00:00`).getTime();
   return Boolean(note && at && at !== note.due && value !== madeInput(note.due, note.timed) && madeChange(note, () => setDue(note, at, value.length > 10), 'Changed'));
 };
-document.addEventListener('focusout', (event) => { if (event.target.matches?.('[data-made-day]')) setTimeout(dayPicked, 0); });
+document.addEventListener('focusout', (event) => { if (event.target.matches?.('[data-made-day]')) setTimeout(dayPicked, 0); else if (event.target.matches?.('.madeSay input') && !view.brain && !earth) setTimeout(() => { if (!document.activeElement?.closest?.('.madePanel')) render(); }, 0); /* what waited while you typed */ });
 document.addEventListener('submit', (event) => {
   if (!event.target.matches?.('.madeSay')) return;
   event.preventDefault(); event.stopImmediatePropagation();
@@ -200,5 +282,5 @@ document.addEventListener('submit', (event) => {
 document.addEventListener('input', (event) => { if (event.target.matches?.('.madeSay input') && view.madeFor) { event.stopPropagation(); view.madeFor.said = event.target.value; } }, true);
 document.addEventListener('keydown', (event) => {
   if (event.target.matches?.('.madeSay input, [data-made-day]')) { event.stopPropagation(); if (event.key === 'Enter' && event.target.dataset.madeDay !== undefined) { event.preventDefault(); event.target.blur(); } if (event.key === 'Escape') { event.target.blur(); view.madeFor = null; madeDraw(); } return; }
-  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('.made')) { event.preventDefault(); event.stopImmediatePropagation(); madeOpen(event.target); }
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.(MARK)) { event.preventDefault(); event.stopImmediatePropagation(); madeOpen(event.target); }
 }, true);

@@ -93,7 +93,7 @@ html.brainDark .dock .prompt .promptBar .door, .earth .door { background: none; 
 .weekStep svg { display: block; margin: auto; width: 18px; height: 18px; }
 .weekStop { padding-bottom: 12px; }
 .weekGo { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; min-height: 24px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.weekGo::after { content: ""; position: absolute; inset: -8px 0 -12px; }
+.weekGo::after { content: ""; position: absolute; inset: -8px 0 0; }
 .weekGo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; transition: color 0.2s ease; }
 .weekStop.on .weekGo b { color: var(--avatar2); }
 .weekGo .num { flex: none; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
@@ -115,12 +115,13 @@ html.brainDark .bnNote .earthSpot { color: var(--avatar2); }
 .noteMini .earthSpot { flex: none; align-self: center; margin-right: 14px; }
 .noteEnds { display: flex; align-items: center; gap: 14px; margin-top: 2px; }
 .noteEnds:empty { display: none; }
-.noteEnds .earthSpot::after, .bnNote > .earthSpot::after { inset: -10px -7px -10px -13px; }
+.noteEnds .earthSpot::after, .bnNote > .earthSpot::after { inset: -10px -7px -10px -5px; } /* never over the words beside it */
 .earthSpot.soft { font-weight: 400; color: var(--text2); }
 html.brainDark .bnNote .earthSpot.soft { color: var(--softOnDark); }
 /* the town a note was written in, first of what an open note offers */
 :is(.noteActs, .bnMore) .earthSpot { gap: 5px; font-size: 14px; font-weight: 600; color: var(--clayText); }
-.noteActs .earthSpot::after { content: none; }
+:is(.noteActs, .bnMore) .earthSpot::after { content: none; }
+.bnMore .earthSpot { margin-top: 6px; }
 :is(.noteActs, .bnMore) .earthSpot svg { width: 15px; height: 15px; }
 .daySpots { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
 
@@ -147,3 +148,6 @@ html.brainDark .bnNote .earthSpot.soft { color: var(--softOnDark); }
 .sunKey { display: inline-flex; align-items: center; gap: 5px; }
 .sunKey i { width: 8px; height: 8px; border-radius: 2px; background: var(--clay); }
 .sunEarth { color: var(--clayText); }
+/* A note's own words on the map: the same writing as everywhere (js/17b-notes.js). */
+.earth .tripNote.noteText { min-height: 22px; font-size: inherit; line-height: inherit; }
+.earth .weekStop > .noteText { min-height: 18px; margin-top: 0; font-size: 13px; line-height: 18px; pointer-events: auto; }

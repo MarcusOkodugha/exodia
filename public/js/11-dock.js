@@ -803,6 +803,8 @@ window.addEventListener('resize', tuckCards);
 // hides (--kb). Android shrinks the page itself, so --kb stays 0 there.
 let padHeight = 0; /* the number pad as last seen on this phone */
 const typingSet = () => Boolean(document.activeElement?.matches?.('.page input[data-field]')) && featureOn('plus');
+/* Writing in a note, the box also stays down behind the keyboard: the phone itself keeps the line you write in sight. */
+const typingNote = () => Boolean(document.activeElement?.matches?.('.noteText[contenteditable], .bnText, .madePanel input'));
 const padUp = () => Boolean(window.visualViewport && window.innerHeight - window.visualViewport.height > 80);
 /* Where the number pad starts, or will start once it opens (an iPhone's with its bar is about 336 px until one was seen). */
 const padTop = () => { const vv = window.visualViewport; return padUp() ? vv.offsetTop + vv.height : window.innerHeight - (padHeight || Math.min(336, window.innerHeight * 0.45)); };
@@ -812,7 +814,7 @@ const fitKeyboard = () => {
   const hidden = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
   if (hidden > 80 && viewport.offsetTop < 1) padHeight = hidden;
   /* Changing a set's numbers: the box stays down behind the number pad. Lifted, it covered the very row you were in (22 Dec). */
-  const lift = typingSet() ? 0 : hidden;
+  const lift = typingSet() || typingNote() ? 0 : hidden;
   setVar('--kb', `${lift}px`);
   document.documentElement.classList.toggle('keyboard', lift > 80);
 };
@@ -848,7 +850,7 @@ const ensureDock = () => {
     if (!typing && vv && vv.offsetTop > 1) window.scrollTo(window.scrollX, window.scrollY);
     const floor = vv ? vv.offsetTop + vv.height : window.innerHeight;
     const box = dock.getBoundingClientRect();
-    if (box.height < 20 || (!typingSet() && box.top > Math.min(window.innerHeight, floor) - 20) || box.bottom < 40) {
+    if (box.height < 20 || (!typingSet() && !typingNote() && box.top > Math.min(window.innerHeight, floor) - 20) || box.bottom < 40) {
       setVar('--kb', '0px');
       render();
     }

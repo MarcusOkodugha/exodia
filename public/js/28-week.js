@@ -66,7 +66,7 @@ const weekWords = ({ from, stops }) => {
   const days = [...new Set(stops.map((stop) => stop.iso))].reverse(), now = from === weekStart(todayIso());
   if (!days.length) return `<p class="tripSaid">${now ? 'Write a note or log a set, and the place lands here.' : 'No places kept this week.'}</p>`;
   return days.map((iso) => `<section class="tripOne"><button class="tripWhen" data-trip-day="${iso}" aria-label="${dayMonth(iso)}, see the day"><span class="num">${EARTH_DATE.format(new Date(`${iso}T00:00Z`)).replace(',', '')}</span>${ICONS.chevRight}</button>
-    ${stops.map((stop, index) => [stop, index]).filter(([stop]) => stop.iso === iso).reverse().map(([stop, index]) => `<div class="weekStop" data-stop="${index}"><button class="weekGo"><b>${esc(stopSays(stop))}</b><span class="num">${hourOf(stop.at)}${stop.until - stop.at > 900000 ? `–${hourOf(stop.until)}` : ''}</span></button>${stop.logged ? '<p>Training</p>' : ''}${[...stop.notes].reverse().map((note) => `<p>${madeWords(note)}</p>${madePanel(note)}`).join('')}</div>`).join('')}</section>`).join('');
+    ${stops.map((stop, index) => [stop, index]).filter(([stop]) => stop.iso === iso).reverse().map(([stop, index]) => `<div class="weekStop" data-stop="${index}"><button class="weekGo"><b>${esc(stopSays(stop))}</b><span class="num">${hourOf(stop.at)}${stop.until - stop.at > 900000 ? `–${hourOf(stop.until)}` : ''}</span></button>${stop.logged ? '<p>Training</p>' : ''}${[...stop.notes].reverse().map((note) => mapNote(note)).join('')}</div>`).join('')}</section>`).join('');
 };
 // ----- The ground: open for as long as the Earth is -----
 let ground = null;

@@ -86,7 +86,7 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .notesPage > .section { margin: 14px 0 0; }
 html.mapFull { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .noteMini.justIn, .noteRow.justIn .noteFace { animation: none; } }
-.noteMeta::after { content: ''; position: absolute; inset: -4px 0 -10px; }
+.noteMeta::after { content: ''; position: absolute; inset: 0 0 -12px; } /* never up over the words: a tap there writes */
 
 /* Notes that lead to something: one row to add, the same topic folded */
 .noteRow:not(.open) .noteText.long:not(:focus) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -110,9 +110,17 @@ html.mapFull { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .hint .hintWhy { animation: none; } }
 
 /* What Exodia made: a dotted line under exactly those words, and what opens under them */
-.made { text-decoration: underline dotted; text-decoration-color: var(--exodiaBlue); text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
+.made { text-decoration: underline dotted; text-decoration-color: var(--exodiaBlue); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.made[role] { cursor: pointer; }
+/* A word it isn't sure of: yours as you wrote it, and a small offer after it. */
+.maybe::after { content: attr(data-maybe); margin-left: 7px; padding: 1px 4px 1px 0; font-size: 0.875em; font-weight: 600; color: var(--exodiaInk); cursor: pointer; }
+html.brainDark .maybe::after, .earth .maybe::after { color: var(--avatar2); }
+.madeLine { padding-bottom: 2px; }
+.madeLine .madeSays { min-height: 0; margin-top: 8px; font-size: 14px; color: var(--text2); }
+.madeDoes { display: flex; flex-wrap: wrap; column-gap: 22px; }
+html.brainDark .madeLine .madeSays, .earth .madeLine .madeSays { color: var(--softOnDark); }
 .noteMeta .made { position: relative; z-index: 1; }
-.noteMeta .made::after { content: ''; position: absolute; inset: -6px -8px -12px; }
+.noteMeta .made::after { content: ''; position: absolute; inset: 0 -8px -14px; }
 .madePanel { grid-column: 1 / -1; margin: 0 -10px; padding: 0 10px; overflow: hidden; scroll-margin: 80px 0 200px; cursor: default; }
 .madeSays { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; font-size: 15px; line-height: 20px; }
 .madeSays span { min-width: 0; overflow-wrap: anywhere; }
@@ -129,3 +137,4 @@ html.mapFull { overflow: hidden; }
 .madeNote:empty { display: none; }
 html.brainDark .madePanel :is(.textBtn, .madeGo, .madeDay input) { color: var(--avatar2); }
 html.brainDark :is(.madeSay input::placeholder, .madeNote) { color: var(--softOnDark); }
+.noteRow:has(.madeLine) .noteSaid:has(.noteBack) { display: none; } /* said once, on the line above */
