@@ -23,7 +23,7 @@ html.brainOn .b3dWhy:not(.wide) { margin-top: 0; }
 .bnLock svg { width: 13px; height: 13px; }
 /* In the brain the room is dark, up to the bar on top, and the words on it are light. It changes while the smoke covers it. */
 html.brainDark, html.brainDark body, html.brainDark .body3dOver.on { background: var(--room) !important; }
-html.brainDark { --inkOnDark: color-mix(in srgb, var(--onRoom) 92%, transparent); --softOnDark: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+html { --inkOnDark: color-mix(in srgb, var(--onRoom) 92%, transparent); --softOnDark: color-mix(in srgb, var(--onRoom) 62%, transparent); }
 html.brainDark .brainList { color: var(--inkOnDark); }
 html.brainDark .brainList :is(.num, .muscleLatin, time, .b3iHead, .b3iNext, .bnTools, .bnSaid), html.brainDark .openTools .b3dTool, html.brainDark .body3dOver .body3dClose { color: var(--softOnDark); }
 html.brainDark .openTools .b3dTool.on { color: var(--avatar2); }
@@ -176,3 +176,7 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .brainCardIn { position: relative; z-index: 1; }
 .brainEmpty { color: var(--text2); }
 .ideaFig.arrives { animation: fadeIn 0.5s ease both; }
+
+/* The brain picked in the whole body: its name under the figure, and the way in. */
+.body3dName .body3dInto { position: relative; margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; color: var(--clayText); pointer-events: auto; cursor: pointer; }
+.body3dName .body3dInto::after { content: ""; position: absolute; inset: -14px -16px; }

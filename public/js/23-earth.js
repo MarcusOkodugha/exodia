@@ -220,6 +220,7 @@ const earthShow = (at, live, intro) => {
   document.body.appendChild(box);
   earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), back: document.activeElement };
   document.getElementById('app').inert = true;
+  body3d?.pause?.(true); /* the figure under it rests, so the Earth has the graphics to itself */
   barTint(true);
   earthWords(); earthSize(); earthGlobe();
   box.addEventListener('pointerdown', earthDown); box.addEventListener('pointermove', earthDrag);
@@ -257,7 +258,7 @@ const earthGone = () => {
   box.querySelector('.earthGlobe').getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
   box.remove(); earth = null;
   document.getElementById('app').inert = false;
-  barTint(Boolean(view.brain));
+  barTint(Boolean(view.brain)); body3d?.pause?.(false);
   if (back?.isConnected && back.id !== 'draft') back.focus?.({ preventScroll: true });
 };
 // Closed while the smoke is still lifting: it closes as soon as that is done, the tap is never lost.

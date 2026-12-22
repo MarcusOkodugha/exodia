@@ -90,13 +90,15 @@ const barTint = (dark) => {
   const colour = getComputedStyle(root).getPropertyValue(dark ? '--room' : '--bg').trim();
   if (meta && meta.getAttribute('content') !== colour) { meta.setAttribute('content', colour); if (!dark) meta.dataset.base = colour; }
 };
+/* On the hint itself: set on the whole page, the phone works out every element's look again. */
+const brainHint = () => { if (view.brain) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', `"${view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`}"`)); };
 const brainShow = () => {
   if (!body3d?.brainSet) return;
   const { brain } = view, root = document.documentElement;
   root.classList.toggle('inBrain', Boolean(brain));
   barTint(Boolean(brain));
   if (!brain) { body3d.brainSet({ on: false }); return; }
-  root.style.setProperty('--bnHint', `"${brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[brain.sel].name}`}"`);
+  brainHint();
   const note = view.brainNotes.find((one) => one.id === brain.note);
   const lit = note?.muscles || [];
   const look = lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : brain.sel === 6 ? 'cord' : 'brain';
@@ -113,7 +115,7 @@ const brainRetry = () => { body3dState = 'idle'; view.brainWanted = true; loadBo
 // The way in and out. Smoke closes in from the sides, the centre goes dark last; behind the dark everything heavy happens at
 // once (the figure moves, the page redraws), then the brain lights up. The smoke is two still pictures the phone's
 // graphics slide by themselves, so it runs evenly however busy Exodia is right then.
-let veil = null, veilBusy = false;
+let veil = null, veilBusy = false, darkTook = null; /* how long the work behind the dark held the phone up (22-brain-home.js sends it) */
 const veilMade = () => {
   if (veil) return veil;
   veil = document.createElement('div');
@@ -131,13 +133,16 @@ const throughDark = (way, change) => {
   const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   cover.className = `brainVeil on ${way}`;
   setTimeout(() => {
+    const from = performance.now();
     try { change(); } finally {
+      const took = performance.now() - from; darkTook ||= { n: 0, worst: 0, sum: 0 }; darkTook.n += 1; darkTook.sum += took; darkTook.worst = Math.max(darkTook.worst, took);
       let gone = false;
       const lift = () => { if (gone) return; gone = true; cover.className = `brainVeil on ${way} lift`; setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; }, still ? 200 : way === 'in' ? 620 : 640); };
       nextFrames(3, lift); setTimeout(lift, 700); /* a page that is out of sight gets no frames */
     }
   }, still ? 120 : way === 'in' ? 460 : 200);
 };
+let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view.unlocked, view.musclePick]);
 let brainFromPage = false; /* opened from the page, not from the big figure: closing goes back to the page */
 const brainOpen = (into = { sel: null, note: null }) => {
   if (body3dState === 'failed') { brainRetry(); return; }
@@ -148,8 +153,8 @@ const brainOpen = (into = { sel: null, note: null }) => {
   throughDark('in', () => {
     brainFromPage = !view.body3dOpen;
     if (brainFromPage) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
-    view.brain = into; brainListWas = null;
-    brainShow(); render(); syncBrainList();
+    view.brain = into; brainListWas = null; notesWere = notesNow();
+    brainShow(); drawOver(); syncBrainList();
   });
 };
 const brainClose = () => {
@@ -158,13 +163,18 @@ const brainClose = () => {
     view.brain = null; brainLive = null;
     beadsNow(); brainShow();
     if (brainFromPage) { view.body3dOpen = false; body3d.brainShut?.(); }
-    syncBrainList(); render();
+    if (!brainFromPage) body3d.brainPick?.(true); /* back in the whole body, with the brain still picked */
+    syncBrainList(); if (notesWere === notesNow()) drawOver(); else render(); /* Home's card counts your notes */
   });
 };
 // From the figure: 'open' (tapped on the page), the number of a part, { note } (its dot), 'close' (the cross, Escape), or null
 // (beside the brain: one step back).
 const brainTap = (hit) => {
   if (veilBusy || (view.brain && justOpened())) return;
+  /* In the whole body a tap on the head picks the brain like a muscle: brain, cord and nerves light up and nothing moves. The
+     second tap, or Open notes under the figure, goes in. */
+  if (hit === 'pick') { if (view.musclePick) pickMuscle(null); body3d.brainPick?.(true); brainEntryNow(); return; }
+  if (hit === 'unpick') { body3d.brainPick?.(false); brainEntryNow(); return; }
   if (hit === 'open' || (typeof hit === 'number' && !view.brain)) { brainOpen(); return; }
   if (!view.brain) return;
   if (hit === 'close') { brainClose(); return; }
@@ -196,7 +206,8 @@ const brainPage = () => {
     <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i></button>`).join('')}</nav></header>
     <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>`}</div>`;
 };
-const bodyBrainRow = () => `<div class="muscleRow brainEntry" data-brain-open role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>Brain</span><span class="num">${brainNotes().filter((note) => !note.under).length} notes</span></div>`;
+const bodyBrainRow = () => `<div class="muscleRow brainEntry${body3d?.brainState?.().picked ? ' picked' : ''}" data-brain-open role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>Brain</span><span class="num">${body3d?.brainState?.().picked ? 'Open notes' : `${brainNotes().filter((note) => !note.under).length} notes`}</span></div>`;
+const brainEntryNow = () => { const row = document.querySelector('.b3dList .brainEntry'); if (row) row.outerHTML = bodyBrainRow(); };
 let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');
@@ -456,6 +467,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (hit.dataset.brainLock !== undefined) { view.unlocked = !view.unlocked; beadsNow(); if (!syncBrainList()) hit.outerHTML = lockTool(); if (view.brain) brainShow(); return; }
+  if (hit.classList.contains('brainEntry') && !body3d?.brainState?.().picked) { brainTap('pick'); return; }
   brainOpen();
 }, true);
 addEventListener('resize', () => { if (view.brain) brainShow(); });
@@ -466,6 +478,7 @@ const brainStart = () => {
   const on = brainOn(), was = document.documentElement.classList.contains('brainOn');
   document.documentElement.classList.toggle('brainOn', on);
   if (was && !on) nightNow();
+  brainHint();
   if (!on || !body3d?.addBrain || brainIn === body3d) return;
   brainIn = body3d;
   nightNow();

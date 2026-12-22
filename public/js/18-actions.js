@@ -97,6 +97,7 @@ document.addEventListener('mousedown', (event) => {
 function pickMuscle(key) {
   view.musclePick = key;
   if (body3d && document.querySelector('[data-body3d]') && !(view.route === 'together' && view.together?.picking)) body3d.setSelected(key);
+  brainEntryNow();
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
   for (const item of document.querySelectorAll('[data-action="pick-muscle"]')) item.classList.toggle('picked', item.dataset.muscle === key);
   syncB3dWhy();
@@ -748,7 +749,7 @@ document.addEventListener('click', (event) => {
   if (action === 'body3d-expand') {
     body3d?.expand(Number(target.dataset.index) || 0);
     view.body3dOpen = true;
-    render();
+    drawOver();
     return;
   }
   if (action === 'together-aura') {

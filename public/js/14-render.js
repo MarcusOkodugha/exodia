@@ -150,7 +150,22 @@ document.addEventListener('scroll', () => { if (!visitsTick) visitsTick = reques
 // A redraw that comes in while you turn a 3D body (a sync, friends refreshing) waits until you let go, so the body
 // never stutters under your finger (Marcus, 19 Nov: Train together lagged while turning).
 let renderHeld = false;
-document.addEventListener('b3ddragend', () => { if (renderHeld) { renderHeld = false; render(); } });
+/* Not in the very moment you let go: the figure is still turning from your throw, and a redraw would make it stutter. */
+document.addEventListener('b3ddragend', () => { if (renderHeld) { renderHeld = false; setTimeout(render, 400); } });
+/* Opening or closing the big figure changes only what lies over it (its tools). The page under it stays as it is, so nothing is
+   rebuilt in the middle of the movement: that took a tenth of a second on a phone and the opening stuttered (22 Dec). */
+let lastOver = '';
+const drawOver = () => {
+  const html = openSwitch(), app = document.getElementById('app');
+  if (!['trends', 'home', 'friend'].includes(view.route) || view.growOpen || !lastPageHtml || !lastPageHtml.endsWith(lastOver)) { render(); return; }
+  if (html !== lastOver) {
+    app.querySelectorAll(':scope > .openTools').forEach((tools) => tools.remove());
+    app.insertAdjacentHTML('beforeend', html);
+    lastPageHtml = lastPageHtml.slice(0, lastPageHtml.length - lastOver.length) + html;
+    lastOver = html;
+  }
+  syncB3dList();
+};
 // Never stuck: any finger lifted anywhere, or leaving the window, ends the hold.
 for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => setTimeout(() => { if (document.documentElement.classList.contains('b3dDrag')) { document.documentElement.classList.remove('b3dDrag'); document.dispatchEvent(new Event('b3ddragend')); } }, 0));
 // Safari colours its top bar from the page's theme colour: with the menu open it takes the dimmed page's colour, as
@@ -290,7 +305,7 @@ const render = () => {
       <div class="toastMain"><button class="toastBody" data-action="${view.toast.pr ? 'pr-show' : view.toast.link ? 'toast-link' : view.toast.go ? 'toast-go' : view.toast.detail ? 'toggle-toast' : 'dismiss-toast'}" ${view.toast.detail ? `aria-expanded="${Boolean(view.toast.open)}"` : 'aria-label="Dismiss"'}>${view.toast.kind === 'max' ? `<span class="trophy">${ICONS.trophy}</span>` : ''}<div class="toastWords"><p class="toastTitle">${esc(view.toast.title)}</p>${view.toast.act || view.toast.undo || view.toast.redo ? '' : `<p class="toastText num">${esc(view.toast.text)}</p>`}</div>${view.toast.detail ? `<span class="toastChev">${ICONS.chev}</span>` : ''}</button>${view.toast.undo || view.toast.redo ? '' : view.toast.edit ? '<button class="toastEdit" data-action="edit-added">Edit</button>' : ''}</div>${view.toast.act || view.toast.undo || view.toast.redo ? `<div class="toastActs"><p class="toastText num">${esc(view.toast.text || '')}</p>${view.toast.act ? `<button class="toastAct" data-action="${view.toast.act.action}">${esc(view.toast.act.label)}</button>` : ''}${view.toast.redo ? '<button class="toastAct soft" data-action="redo-change">Redo</button>' : ''}${view.toast.undo ? '<button class="toastAct" data-action="undo-change">Undo</button>' : ''}</div>` : ''}
       ${view.toast.pinned ? '<button class="bannerClose" data-action="dismiss-toast" aria-label="Close">×</button>' : ''}
       ${view.toast.detail ? `<div class="toastMore"><div><div class="toastDetail">${view.toast.detail}${view.toast.edit && view.toast.undo ? '<button class="textBtn toastEditLink" data-action="edit-added">Change something</button>' : ''}</div></div></div>` : ''}
-    </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${openSwitch()}`;
+    </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${lastOver = openSwitch()}`;
   // A redraw that changes nothing on screen (most syncs and friend refreshes) leaves the page as it is: no rebuild, no
   // re-layout, so a tap at that moment still lands (Marcus, 1 Dec: "anytime you click anything it happens instantly").
   if (pageHtml !== lastPageHtml) { redrawing = true; app.innerHTML = pageHtml; lastPageHtml = pageHtml; redrawing = false; }

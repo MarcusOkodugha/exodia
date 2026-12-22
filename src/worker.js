@@ -1135,7 +1135,7 @@ const startClaudeTaskNow = async (text, env) => {
 
 // What people do in the app (opens, pages, taps, things that went wrong), sent in small batches, for the admin
 // dashboard. Only the kind and a short name of what was tapped; never training data or what was typed.
-const EVENT_KINDS = ['reload', 'open', 'view', 'tap', 'stuck', 'seen']; // seen: done:<notice id>, a done card shown on their phone
+const EVENT_KINDS = ['reload', 'open', 'view', 'tap', 'stuck', 'seen', 'pace']; // seen: done:<notice id>, a done card shown on their phone
 const events = async (request, env) => {
   if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
   const key = request.headers.get('x-exodia-key') ?? '';
@@ -1147,6 +1147,15 @@ const events = async (request, env) => {
     .map((event) => ({ kind: event.kind, detail: String(event.detail ?? '').slice(0, 60), at: Number.isFinite(event.at) && event.at <= now && event.at > now - 7 * 86400000 ? event.at : now }));
   if (list.length) await env.DB.batch(list.map((event) => env.DB.prepare('INSERT INTO events (at, profile, kind, detail) VALUES (?, ?, ?, ?)').bind(event.at, key, event.kind, event.detail))).catch(() => {});
   return json({ ok: true });
+};
+
+// How smoothly the 3D body ran on the owner's own phone, as the phone measured it (kind 'pace'): frame times only, so a
+// change can be judged on the real thing. No names, keys, times of day or training.
+const PACE = /^v\d+ [a-z]+( [a-z]?\d+(\.\d+)?)+$/;
+const pace = async (env) => {
+  if (!env.ADMIN_PROFILE) return json({ pace: [] });
+  const rows = await env.DB.prepare("SELECT detail FROM events WHERE profile = ? AND kind = 'pace' ORDER BY at DESC LIMIT 60").bind(env.ADMIN_PROFILE).all().catch(() => null);
+  return json({ pace: (rows?.results || []).map((row) => row.detail).filter((detail) => PACE.test(detail)) });
 };
 
 // The admin dashboard: everyone who has an Exodia, how much they use it, what they tap and where they get stuck.
@@ -2135,6 +2144,7 @@ export default {
     }
     if (url.pathname === '/api/admin') return admin(request, env, ctx);
     if (url.pathname === '/api/event') return events(request, env);
+    if (url.pathname === '/api/pace') return pace(env);
     if (url.pathname === '/api/models') {
       if (!env.ADMIN_PROFILE || request.headers.get('x-exodia-key') !== env.ADMIN_PROFILE) return json({ error: 'Not found' }, 404);
       const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY } });
