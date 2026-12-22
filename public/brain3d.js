@@ -210,9 +210,9 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         float mine = tract ? max(uSel[sA], uSel[sB]) : 0.0, lit = tract ? mix(1.0, 0.10 + 1.5 * mine, uAny) : cord ? 1.0 : mix(0.42 + 0.45 * uSel[7], uLitG[g] * 1.5 + 0.10, uAnyLit), spark = step(0.985, r2);
         float pulse = exp(-pow((t - fract(uTime * 0.16) * 1.5 + 0.25) / 0.09, 2.0)), w = cord ? exp(-pow((t - uWave) / 0.05, 2.0)) * step(0.0, uWave) : 0.0;
         /* what flows down the cord has the colours of the parts it comes from; with Training open it is all Training's */
-        vec3 from = mix(uCol[int(fract(aR * 13.7) * 6.99)], uCol[6], max(uSel[7], uAnyLit));
+        vec3 from = mix(uCol[int(fract(aR * 13.7) * 6.99)], uCol[6], max(max(uSel[7], uParis[6]), uAnyLit));
         vec3 c = tract ? mix(uCol[sA], uCol[sB], t) : cord ? mix(from, vec3(1.0, 0.97, 0.92), mix(0.8, 0.02 + 0.30 * spark, uDark)) : mix(uCol[6], uPal[g] * 1.15, smoothstep(0.04, 0.45, t)); c = mix(c, vec3(1.0), 0.10 * pulse * uDark);
-        float al = mix(0.8, 1.0, uDark) * (tract ? 1.0 : uShow) * lit * (tract ? 0.55 * step(0.93, r2) : cord ? (0.10 + 0.42 * r2 * r2) * mix(1.0, 0.35 + 0.9 * uSel[7], uAny) : (0.28 + 0.60 * r2 * r2) * (1.0 - 0.55 * t)) * (0.7 + 0.9 * pulse) + spark * 0.45 * (tract ? 0.6 : uShow) * lit + w * 1.2;
+        float al = mix(0.8, 1.0, uDark) * (tract ? 1.0 : uShow) * lit * (tract ? 0.55 * step(0.93, r2) : cord ? (0.10 + 0.42 * r2 * r2) * mix(1.0, 0.35 + 0.9 * max(uSel[7], uParis[6]), uAny) : (0.28 + 0.60 * r2 * r2) * (1.0 - 0.55 * t)) * (0.7 + 0.9 * pulse) + spark * 0.45 * (tract ? 0.6 : uShow) * lit + w * 1.2;
         al *= mix(0.40, 1.0, uNear); al *= smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.9, t); float glint = cord ? paris(aR, uParis[6], uTime) * uShow : 0.0; al += 1.2 * glint; c = mix(c, mix(c, vec3(1.0, 0.985, 0.96), uDark), min(1.0, 1.6 * glint)); vC = vec4(c, min(al, 1.2)); gl_PointSize = al < 0.01 ? 0.0 : clamp(uPx * (0.00045 + 0.00060 * r2 * r2 + 0.0006 * spark) + uDpr * glint * (1.6 + 2.4 * r2), uDpr * 1.1, 9.0); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = smoothstep(1.0, 0.35, r) * vC.a; if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb * mix(1.0, a, uDark), 1.0);
         #include <colorspace_fragment>
