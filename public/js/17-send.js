@@ -92,6 +92,7 @@ const send = async () => {
   view.live = '';
   const voice = recorded?.size > 4000 ? recorded : null;
   let text = expandShortcuts([view.draft.trim(), voice ? '' : live].filter(Boolean).join(' '));
+  if (view.brain && voice && !view.files?.length) return sayNote(view.draft.trim(), voice, live);
   // A file waiting in the box goes with whatever you typed or said: a voice note becomes the file's note.
   if (view.files?.length) {
     // Files import into your log, so they go from Home, where the result shows (Admin and Feedback have no chat).

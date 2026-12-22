@@ -26,6 +26,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **The brain in the 3D body (21-22 Dec), v737, beta `brain`: only Marcus until launched.** Card on Home, tap the head to go in, notes typed or said in there are filed in their part and kept on that device only. Lock, delete with Undo, Dev menu on top of Home (light or dark, speed).
+- [ ] **Brain: check on the phone (22 Dec).** Smooth on a real iPhone? Dev on top of Home, Speed, says how the last way in ran. Tested here in Chrome only, first way in had 2 of 134 frames over 25 ms at a processor slowed 4 times, after that none.
+- [ ] **Brain: notes on every device.** Needs a decision on syncing them.
 - [x] **Other duplicate names, not only Walk (21 Dec), v736.** Lifts spelled two ways join on each device's next sync (RENAMED + liftKey in 01-core; every set kept), movement has one name everywhere (movementName in 02-history), moved days and imports keep the activity's name, search finds every name. Left apart on purpose: names that can mean two lifts (Dumbbell Press, Row, Curl).
 - [x] **Logging reliability, clumsy-human tests (21 Dec), v734.** Found 7 problems by tapping around like a hurried person (GIFs in the project files); Marcus said Yes to all. A note landing no longer takes the cursor from a set box or moves it; a note sent to the AI is kept on the phone and sent again after the app closes; typed text survives the app closing; bad signal moves to the background after 25 s (retries 5 s, 15 s, 30 s… for a day); double tap on send never starts the mic; double tap on the mic leaves no error; 100*5 reads on the phone. tools/clumsy-check.cjs replays them.
 - [x] **/note didn't seem to work (21 Dec), v734.** It saved, but a closed day showed only a NOTE tag: the words show now. "/no" + Enter completes to /note.

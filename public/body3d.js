@@ -534,7 +534,7 @@ const breastGeo = (THREE) => { const g = new THREE.SphereGeometry(1, 40, 28), p 
 // something changes. Animations you started (a build, Aura) still play to the end.
 const calm = { on: false };
 if (typeof document !== 'undefined') document.addEventListener('exodiacalm', (event) => { calm.on = Boolean(event.detail); });
-export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info } = {}) {
+export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info } = {}) {
   const strong = sizing === 'strong';
   const avgOf = (p, keys) => { const ls = keys.map((g) => (p.muscles || {})[g]?.level).filter((l) => l > 0); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : 0; };
   // Which shape someone stands in (see SHAPES), in quarter steps so only a few shapes are ever built.
@@ -739,12 +739,19 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     vertexShader: 'uniform vec4 uSel; uniform float uPick[16]; uniform float uPickOn; attribute float aGroup; varying float vS; void main(){ vS = max(max((1.0 - step(0.5, abs(aGroup - uSel.x))) * uSel.y, (1.0 - step(0.5, abs(aGroup - uSel.z))) * uSel.w), uPick[int(aGroup + 0.5)] * uPickOn * (1.0 - max(uSel.y, uSel.w))); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'varying float vS; void main(){ if (vS > 0.5) discard; gl_FragColor = vec4(0.0); }' }), depthC = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
   const dScene = new THREE.Scene(), dPivot = new THREE.Group(), dFig = new THREE.Group(); dFig.position.copy(center).negate(); dPivot.add(dFig); dScene.add(dPivot);
+  // In the dark the head's ink outline goes and glass takes its place (brain3d.js). uBare 1 = no ink on the head.
+  const BARE = { value: 0 }; /* and the neck's lines fade out before the jaw */
+  const bare = (mat) => { mat.uniforms.uBare = BARE; mat.vertexShader = `attribute float aHead; varying float vHd;\n${mat.vertexShader.replace(/void main\(\)\s*\{/, 'void main(){ vHd = max(aHead, smoothstep(0.60, 0.69, position.y));')}`;
+    const end = mat.fragmentShader.lastIndexOf('}'); mat.fragmentShader = `uniform float uBare; varying float vHd;\n${mat.fragmentShader.slice(0, end)} gl_FragColor.a *= 1.0 - vHd * uBare;\n}`; return mat; };
+  { const was = ctxMat.onBeforeCompile; ctxMat.onBeforeCompile = (sh, gl) => { was.call(ctxMat, sh, gl); sh.uniforms.uBare = BARE; sh.vertexShader = `${/attribute float aHead/.test(sh.vertexShader) ? '' : 'attribute float aHead;\n'}varying float vBareH;\n` + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBareH = aHead;'); sh.fragmentShader = 'uniform float uBare; varying float vBareH;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (vBareH * uBare > 0.5) discard;'); }; } /* on a dark card the head is light, not skin */
+  const hullBare = hullMat.clone(); hullBare.uniforms = { ...hullMat.uniforms }; bare(hullBare);
+  depthC.onBeforeCompile = (sh) => { sh.uniforms.uBare = BARE; sh.vertexShader = 'attribute float aHead; varying float vHd;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHd = aHead;'); sh.fragmentShader = 'uniform float uBare; varying float vHd;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (vHd * uBare > 0.5) discard;'); };
   const dMesh = (isCtx, mat, order) => { const x = new THREE.Mesh(isCtx ? ctxGeo : muscleGeo, mat); x.renderOrder = order; x.userData.ctx = isCtx; dFig.add(x); return x; };
-  const ghosts = [dMesh(false, lineMat(1, 1), 1), dMesh(true, lineMat(0, 1), 1)];
+  const ghosts = [dMesh(false, bare(lineMat(1, 1)), 1), dMesh(true, bare(lineMat(0, 1)), 1)];
   const xrayMat = mkMuscle(true);
   dScene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 2.2)); { const sun2 = new THREE.DirectionalLight(0xffffff, 1.1); sun2.position.set(2, 3, 4); dScene.add(sun2); }
   const xrayMesh = dMesh(false, xrayMat, 4);
-  const dMeshes = [dMesh(false, depthM, -1), dMesh(true, depthC, -1), ...ghosts, xrayMesh, dMesh(false, hullMat, 2), dMesh(true, hullMat, 2), dMesh(false, lineMat(1, 0), 3), dMesh(true, lineMat(0, 0), 3)];
+  const dMeshes = [dMesh(false, depthM, -1), dMesh(true, depthC, -1), ...ghosts, xrayMesh, dMesh(false, hullBare, 2), dMesh(true, hullBare, 2), dMesh(false, bare(lineMat(1, 0)), 3), dMesh(true, bare(lineMat(0, 0)), 3)];
   const useGeo = (p) => { const g = geoFor(p.shape, p.fem); if (!g) return false; muscle.geometry = g.muscleGeo; ctx.geometry = g.ctxGeo; for (const m of dMeshes) m.geometry = m.userData.ctx ? g.ctxGeo : g.muscleGeo; for (const b of breasts) b.visible = p.fem && WOMAN_CHEST; return true; };
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 2.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 3, 4); scene.add(sun);
   // The sheet that covers the page while a figure is open.
@@ -776,6 +783,15 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const eye = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, amt: 0, to: 0 };
   let aimA = null, aimZ = null, vA = 0, vAim = 0, lastAim = 0, aimAt = 0, steerAt = 0, steerGap = 33, panY = 0; /* panY: the camera raised (or lowered) to a muscle picked by hand, in world units */ /* steer(): where the hands want the figure, and how often they say so (ms) */
   let selGroup = 0; const sel = U.uSel.value;
+  /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
+     closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
+  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), gap: 0.0035, zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, home: 0, card: false, pageNight: false };
+  /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
+     three. A phone that still drops frames on the way in goes one step lower and remembers it. */
+  let calmPr = 2; try { calmPr = localStorage.getItem('exodia.brainPr') === '1.5' ? 1.5 : 2; } catch {}
+  let prTimer = 0; const brainPr = () => Math.min(DPR_OPEN, calmPr), setPr = (v) => { if (v === pr) return; pr = v; renderer.setPixelRatio(pr); W = H = 0; size(); dirty = true; };
+  const pace = { n: 0, slow: 0, worst: 0, last: null, quick: false };
+  const INK = { day: new THREE.Color('#3A3633'), hull: new THREE.Color('#4F4A45'), night: new THREE.Color(theme('--bodySkin', '#F1EEE7')), room: new THREE.Color(theme('--room', '#141413')) }, NIGHT = new THREE.Color();
   // Picking muscles for a plan (Train together): pickOn eases to pickTo; face turns everyone to one side and holds.
   let plainFin = 0; // the finish of a muscle with no colour (dev colours)
   let pickOn = 0, pickTo = 0, face = null, faceAsked = null, pickSpin = false; // pickSpin: the see-through view keeps turning (Focus)
@@ -852,11 +868,12 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   let poi = 0.24; /* eased towards pickMid() in tick, so picking another muscle while zoomed glides there */
   /* Several people (3 Dec: "somebody starts flying higher than others when you zoom"): the zoom's framing is worked
      out once, on the tallest, and moves everyone by the same amount on screen, so feet stay on one floor line. */
-  const camY = (r) => { if (open >= 0 || people.length < 2) return frameY(r, handZoom);
+  const camY = (r) => { const y0 = camY0(r), k = sm(Math.min(1, brain.on * 1.8)); return k > 0 && r.e > 0 ? y0 + (((brain.cy - center.y) * handZoom - (0.5 - brain.cfy) * r.h / r.ppu) - y0) * k : y0; };
+  const camY0 = (r) => { if (open >= 0 || people.length < 2) return frameY(r, handZoom);
     let t = 0; people.forEach((p, i) => { if (p.cm > people[t].cm) t = i; }); const rt = place(t); if (!rt) return frameY(r, handZoom);
     return r.cy + (frameY(rt, handZoom) - rt.cy) * rt.ppu / r.ppu; };
   const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN);
-    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(0, camY(r) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d - height * handZoom); cam.far = d + height * handZoom; cam.position.set(brain.on > 0 && r.e > 0 ? brain.on * (0.5 - brain.cfx) * r.w / r.ppu : 0, camY(r) + panY, d); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   /* The 3D view's eye: after aim() and any view offset, the picture is redrawn for an eye moved with your head, through
      the same window (the drawn area on the z = 0 plane), so the frame stays put and what's behind it shifts like a real
      window. With the head centred this is exactly the normal camera. Px edges of the drawn area, from the frame's corner. */
@@ -891,8 +908,13 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // The drawing replaces the rest of the body for up to seven people (a picked muscle, or picking for a plan); more fade to plain.
     // An opened figure always gets the drawing, however many stand in the row (r.e rises as it opens).
     // Picking muscles for a plan: each person shows the muscles they'll train, solid, the rest as the drawing.
-    U.uPick.value = p.pick; U.uPickOn.value = pickOn;
-    const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn); U.uBook.value = book;
+    const cardN = brain.card ? 1 - sm(Math.min(1, r.e * 2)) : 0; /* on a dark card the body is lines of light too */
+    U.uPick.value = brain.on > 0.001 ? p.pick.map((v, g) => Math.max(v * (1 - sm(Math.min(1, brain.on * 1.3))), brain.litW[g])) : p.pick; U.uPickOn.value = Math.max(pickOn, brain.on, cardN); if (cardN > 0.01 && brain.on < 0.001) U.uPick.value = p.pick.map((v) => v * (1 - cardN));
+    const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn, brain.on, cardN);
+    const dk = nightOf(r); if (brain.made) { BARE.value = sm(Math.min(1, dk * 1.6)); const lineN = NIGHT.copy(INK.night).lerp(INK.room, 1 - Math.max(brain.line, cardN * 0.22)); LU.uInk.value.copy(INK.day).lerp(lineN, dk); hullMat.uniforms.uInk.value.copy(INK.hull).lerp(lineN, dk); } U.uBook.value = book;
+    /* in the brain with no muscle lit: no muscle to draw; and dark on a phone: only what stands above the list */
+    const unlit = brain.made && brain.on > 0.999 && f > 0.998 && !sel.y && !brain.litW.some((v) => v > 0.004) && !people.some((q) => q.appear < 1), still = unlit && W < 700 && brain.dark >= 0.98 && brain.view !== 'body';
+    brain.unlit = unlit;
     ctxMat.opacity = 1 - f; HU.uDissolve.value = solid; ctx.visible = f < 0.998 && solid > 0.002; breastMat.opacity = 0.85 * (1 - f) * solid;
     const cloud = dusting ? dustFor(muscle.geometry, ctx.geometry) : null; for (const d of dustAll) d.visible = false;
     if (cloud) { const du = cloud.material.uniforms; du.uT.value = p.appear; du.uSize.value = Math.max(1.1, 1.5 * pr); du.uStream.value = p.dustStream ? 1 : 0; du.uSrc.value.copy(p.dustSrc || center); du.uArc.value = height * 0.22; du.uRes.value.set(W * pr, H * pr); du.uEdge.value = 90 * pr; /* a wide soft edge: grains fade in from the edge of the figures' space, never a cut line */ du.uPal.value = p.pal; du.uHas.value = p.has; }
@@ -904,14 +926,14 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // as many fibres as in the row instead of the same ones drawn thicker.
     U.uFreq.value = Math.max(s.ppu * Math.pow(r.ppu / s.ppu, 0.75), 380 / height) / Math.max(2.4, 3.4 / pr);
     U.uQ.value.x = Math.max(0.45, Math.min(1, (r.ppu * height - 90) / 200));
-    const y = H - r.y - r.h - bl; renderer.setViewport(r.x, y, r.w, r.h + bl); renderer.setScissor(r.x, y, r.w, r.h + bl);
+    const y = H - r.y - r.h - bl; renderer.setViewport(r.x, y, r.w, r.h + bl); renderer.setScissor(r.x, y, r.w, r.h + bl); const bust = brain.thin && !inOver && ts.every((t) => !t); if (bust) renderer.setScissor(0, H * (1 - BUST), W, H * BUST);
     // Zoomed in with your hands: drawn over the whole canvas, so a bigger figure is never cut off by its own box.
     const wide = handZoom > 1.001 || Math.abs(tiltX) > 0.01, vw = wide ? W : r.w, vh = wide ? H : r.h + bl; // the area it's drawn in, for the outlines' thickness
-    if (wide) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); }
+    if (wide) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); if (!bust) renderer.setScissor(0, 0, W, H); }
     roomFor(r, people.length <= 3 || r.e > 0.5);
     if (wide) offAxis(r, -r.x, -r.y, W - r.x, H - r.y); else offAxis(r, 0, 0, r.w, r.h + bl);
     if (f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
-      const px = Math.max(0.8, Math.min(1.5, r.h * 0.0021)); HPX.value.set(2 * px / vw, 2 * px / vh); /* outlines one pixel-width whatever area it's drawn in (zoomed or tilted they doubled) */
+      const px = Math.max(0.8, Math.min(brain.thin ? 0.9 + 0.6 * r.e : 1.5, r.h * 0.0021)); HPX.value.set(2 * px / vw, 2 * px / vh); /* outlines one pixel-width whatever area it's drawn in (zoomed or tilted they doubled) */
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
       // The plain see-through view (no build, nothing tapped) needs neither the build's ghost lines nor the x-ray copy:
       // two passes fewer per person, so turning stays as quick as before the see-through view (Marcus, 29 Nov: lagged).
@@ -919,27 +941,48 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       // keep the x-ray copy, so you see into the hands and feet and the leg through the hand (Marcus, 30 Nov: they turned
       // into white gloves when this skipped them for everyone).
       const lean = people.length > 3 && r.e < 0.01 && !p.fx && sel.y < 0.01 && sel.w < 0.01 && pickTo > 0 && pickSpin;
-      for (const g of ghosts) g.visible = !lean; xrayMesh.visible = !lean;
+      for (const g of ghosts) g.visible = !lean; xrayMesh.visible = !lean && !unlit;
+      if (still) renderer.setScissor(0, H * 0.38, W, H * 0.62); /* under the list the lines are covered anyway */
       renderer.render(dScene, cam); }
-    renderer.render(scene, cam);
+    if (!(unlit && !ctx.visible)) renderer.render(scene, cam);
+    if (still) renderer.setScissor(0, 0, W, H);
+    if (brain.made && i === 0 && solid > 0.99) drawBrain(r, p);
     // The dust is drawn over the whole canvas with this person's camera, so it can come from anywhere and is never
     // cut off by their box (Marcus, 29 Nov: a box showed round each person as they formed).
     if (cloud) { const was = [muscle.visible, ctx.visible]; muscle.visible = false; ctx.visible = false; for (const b of breasts) b.userData.was = b.visible, b.visible = false; cloud.visible = true;
       cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(scene, cam); cam.clearViewOffset();
       cloud.visible = false; [muscle.visible, ctx.visible] = was; for (const b of breasts) b.visible = b.userData.was; }
   };
+  // The brain is drawn after the body with its own depth, so the head's outline never hides it; only the muscles that
+  // stand solid can cover it (the neck from behind).
+  // How dark it is round this figure: the smoke, or a head shown on a dark card or a dark page.
+  const BUST = 0.3; // Home's card shows the head and shoulders of a tall figure: the rest is never drawn (178 of 800 px, brain.css)
+  const nightOf = (r) => Math.max(brain.dark, brain.home ? (brain.pageNight ? 1 : 1 - sm(Math.min(1, r.e * 2))) : 0);
+  const drawOnce = async (list) => { for (const [what, eye] of list) { await new Promise((done) => setTimeout(done, 30)); if (dead || brain.on > 0) return; const seen = []; what.traverse((x) => { if (!x.visible) { seen.push(x); x.visible = true; } }); renderer.setScissor(0, 0, 1, 1); renderer.render(what, eye); for (const x of seen) x.visible = false; dirty = true; kick(); } };
+  // The head's dust follows the shape of the body. A new shape is worked out between two pictures, long before the dark.
+  const SIDE = () => [1.2, -1.2].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
+  let headTimer = 0; const headSoon = (geo, dk) => { if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
+  const drawBrain = (r, p) => { const dk = nightOf(r); const { made } = brain, U2 = made.U, N2 = made.NU, px = r.ppu * handZoom * pr, wide = Math.min(1, Math.max(0, (px * 0.19 - 70 * pr) / (130 * pr)));
+    U2.uSel.value = Array.from(brain.w); U2.uAny.value = brain.any; U2.uHit.value = Array.from(brain.hits); U2.uGap.value = brain.gap; U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[5]; U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.12, wide) * (W < 700 ? 0.75 : 1));
+    made.beads.material.uniforms.uBeads.value = brain.on; made.beads.material.uniforms.uPickBead.value = brain.bead;
+    N2.uShow.value = Math.max(sm(brain.on), brain.card ? dk * (1 - sm(Math.min(1, r.e * 2))) : 0); N2.uWave.value = brain.wave; N2.uPal.value = p.pal.map((c) => (c === plainC ? INK.day : c)); N2.uLitG.value = Array.from(brain.litW); N2.uAnyLit.value = Math.max(...brain.litW);
+    for (const x of made.parts) if (x !== made.mesh && x !== made.beads) x.visible = x === made.glass || x === made.parts[8] || x === made.parts[9] || x === made.parts[10] ? dk > 0.01 : x === made.parts[1] ? brain.any > 0.01 || dk > 0.01 : x === made.parts[2] ? wide > 0.01 || dk > 0.01 : Math.max(brain.on, N2.uShow.value) > 0.01; made.beads.visible = brain.on > 0.01 && made.beads.geometry.getAttribute('position')?.count > 0;
+    brain.solid.visible = !brain.unlit; brain.solid.geometry = muscle.geometry; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); renderer.clearDepth(); renderer.render(brain.scene, cam); };
+  const NONE = new THREE.Color(0, 0, 0);
+  const drawSmoke = (front) => { if (!brain.smoke || brain.dark < 0.002 || (front && brain.dark >= 0.98)) return; brain.smoke.look.uFront.value = front; renderer.render(brain.smokeScene, veilCam); };
+  const stepSmoke = () => { if (brain.smoke && brain.dark >= 0.002) brain.smoke.step(performance.now(), brain.dark, brain.darkTo === 1, W / H, brain.cfx, 1 - brain.cfy, brain.sel === null ? NONE : brain.made.U.uCol.value[brain.sel]); };
   let zoomedFlag = false;
   const render = () => {
     if (W < 1 || H < 1) return;
     // Zoomed in far enough that heads reach the names: the page fades the names back (html.b3dZoomed), so a name never
     // sits on a face (Marcus, 29 Nov).
     if ((handZoom > 1.12) !== zoomedFlag) { zoomedFlag = handZoom > 1.12; document.documentElement.classList.toggle('b3dZoomed', zoomedFlag); }
-    renderer.info.reset();
+    renderer.info.reset(); stepSmoke();
     renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.clear();
     let top = -1; for (let i = 0; i < people.length; i++) if (ts[i] > 0 && (top < 0 || ts[i] >= ts[top])) top = i;
     const covered = top >= 0 && ts[top] >= 1;
     if (!covered) for (let i = 0; i < people.length; i++) if (i !== top) show(i);
-    if (top >= 0) { renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); veilMat.opacity = Math.min(1, ease(ts[top]) * 1.6); renderer.render(veilScene, veilCam); renderer.clearDepth(); show(top); }
+    if (top >= 0) { renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); veilMat.opacity = Math.min(1, ease(ts[top]) * 1.6); renderer.render(veilScene, veilCam); drawSmoke(0); renderer.clearDepth(); show(top); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); drawSmoke(1); }
     placeWho();
     // Aura's entrances: where each person stands right now (in the host, CSS px) and how far in they are, so the names
     // under the squad follow the bodies as they fly in and slide aside.
@@ -954,7 +997,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   // Turned by hand and let go without a throw (Marcus, 30 Nov): everyone rests where you left them. A flick sets them
   // spinning again, in its direction; a new page or view starts spinning as always.
   let rest = false;
-  const idleSpeed = () => (reduced.matches || calm.on || hold || rest || eye.to > 0 || (selGroup && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
+  const idleSpeed = () => (reduced.matches || calm.on || hold || rest || eye.to > 0 || (selGroup && !spunSincePick) || (brain.sel !== null && brain.on > 0.01 && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
   const settle = () => { // back in the row after closing
     inOver = false; fit(); pr = DPR; renderer.setPixelRatio(pr); W = H = 0; over.classList.remove('on', 'in'); document.removeEventListener('keydown', onKey);
     if (hostEl) hostEl.appendChild(canvas);
@@ -993,15 +1036,34 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     if (!drag) { const idle = idleSpeed(); if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
     else moving = true;
     let anim = false;
+    if (inOver && (brain.onTo ? brain.dark < 1 : brain.on > 0)) { const gap = now - (pace.last ?? now); if (pace.last !== null && gap < 400) { pace.n++; if (gap > 4 && gap < 21) pace.quick = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > pace.worst) pace.worst = gap; if (gap > 25) pace.slow++; if (pace.slow >= 5 && pace.quick && calmPr > 1.5) { calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } } pace.last = now; } else pace.last = null;
+    if (brain.made) { /* everything about the brain eases on the same clock as the body */
+      const ease2 = (a, b, tau) => (Math.abs(b - a) < 0.0008 ? b : a + (b - a) * (1 - Math.exp(-ms / (reduced.matches ? 1 : tau)))), was = brain.on + brain.dark + brain.any + brain.gap * 50 + brain.cz + brain.cy + brain.cfx + brain.cfy + brain.wave;
+      if (brain.on !== brain.onTo) { brain.on = Math.max(0, Math.min(1, brain.on + Math.sign(brain.onTo - brain.on) * ms / (reduced.matches ? 1 : brain.onTo ? 1100 : open < 0 ? 380 : 800))); }
+      const e = sm(brain.on); if (brain.dark !== brain.darkTo) brain.dark = Math.max(0, Math.min(1, brain.dark + Math.sign(brain.darkTo - brain.dark) * ms / (reduced.matches ? 1 : brain.darkTo ? 1250 : open < 0 ? 420 : 850)));
+      let sum = 0; for (let s = 0; s < 8; s++) { const to = brain.sel !== null && (s === brain.sel || (s === 7 && brain.sel === 6)) ? 1 : 0; if (brain.w[s] !== to) anim = true; brain.w[s] = ease2(brain.w[s], to, 150); if (brain.hits[s] > 0) { brain.hits[s] = Math.max(0, brain.hits[s] - ms / 1100); anim = true; } }
+      brain.any = ease2(brain.any, brain.sel !== null ? 1 : 0, 170); brain.gap = ease2(brain.gap, brain.onTo ? 0.0075 : 0.0032, 260);
+      for (let g = 1; g < 16; g++) { const to = brain.lit.includes(GROUPS[g - 1]) ? 1 : 0; if (brain.litW[g] !== to) anim = true; brain.litW[g] = ease2(brain.litW[g], to, 220); }
+      if (brain.onTo && brain.on > 0) { if (!drag) handZoom = brain.cz = ease2(brain.cz || handZoom, 1 + (brain.zoom - 1) * sm(Math.min(1, brain.on * 1.5)), 300); brain.cy = ease2(brain.cy, brain.y, 210); brain.cfx = ease2(brain.cfx, brain.fx, 330); brain.cfy = ease2(brain.cfy, brain.fy, 330); }
+      else if (brain.on > 0) { handZoom = 1 + (brain.cz - 1) * e; }
+      else if (brain.cz) { brain.cz = 0; handZoom = 1; clearTimeout(prTimer); prTimer = setTimeout(() => { if (!dead && inOver && open >= 0 && !brain.onTo) { setPr(DPR_OPEN); kick(); } }, 260); }
+      brain.line = ease2(brain.line, brain.view === 'body' ? 0.62 : brain.view === 'cord' ? 0.20 : 0.08, 300);
+      if (brain.wave >= 0) { brain.wave -= ms / 900; if (brain.wave < 0) { brain.wave = -1; if (brain.landing) { brain.hits[brain.landing[0]] = 1; const f = brain.landing[1]; brain.landing = null; if (f) f(); } } }
+      if (brain.on !== brain.onTo || brain.dark !== brain.darkTo || Math.abs(brain.on + brain.dark + brain.any + brain.gap * 50 + brain.cz + brain.cy + brain.cfx + brain.cfy + brain.wave - was) > 1e-5) anim = true;
+      if (brain.on > 0 && (brain.w[6] > 0.01 || brain.lit.length || (brain.dark > 0 && brain.dark < 1)) && !reduced.matches && !calm.on) moving = true; /* signals run down the nerves */ }
     for (let i = 0; i < people.length; i++) { const to = open === i ? 1 : 0, t = ts[i] || 0; if (t !== to) { ts[i] = Math.max(0, Math.min(1, t + Math.sign(to - t) * ms / (reduced.matches ? 1 : 480))); anim = true; } }
     if (Math.abs(pickTo - pickOn) > 0.002) { pickOn += (pickTo - pickOn) * Math.min(1, 0.2 * dt); anim = true; } else pickOn = pickTo;
+    /* At rest the brain shows its side, where every part is seen, and turns a little to and fro. Turned by hand, it stays there. */
+    if (brain.onTo && brain.sel === null && !brain.lit.length && brain.on > 0) { if (drag) brain.rest = null; else { if (brain.rest === null) { brain.rest = angle; brain.restT = now; }
+        const to = brain.rest + (reduced.matches || calm.on ? 0 : 0.24 * Math.sin((now - brain.restT) / 2600)), d = Math.atan2(Math.sin(to - angle), Math.cos(to - angle)); speed = 0; if (Math.abs(d) > 0.03) { angle += d * (1 - Math.exp(-ms / 260)); anim = true; } else { angle += d; moving = true; } } }
     if (face !== null && !drag) { const d = Math.atan2(Math.sin(face - angle), Math.cos(face - angle)); if (Math.abs(d) > 0.002) { angle += d * Math.min(1, 0.15 * dt); speed = 0; anim = true; } }
     if (people.some((p) => p.appear !== undefined && p.appear > 0 && p.appear < 1)) layout();
     if (anims.length) { anim = true; for (const a of anims.slice()) { if (a.t0 === null) a.t0 = now; if (a.steady) { a.el += a.last === null ? 0 : Math.min(34, now - a.last); a.last = now; } const u = Math.min(1, (a.steady ? a.el : now - a.t0) / a.ms); a.step(u); if (u >= 1) { anims.splice(anims.indexOf(a), 1); if (a.done) a.done(); } } }
     const sy = selGroup === sel.x ? 1 : 0;
     if (Math.abs(sy - sel.y) > 0.002 || sel.w > 0.002) { sel.y += (sy - sel.y) * Math.min(1, 0.2 * dt); sel.w += (0 - sel.w) * Math.min(1, 0.2 * dt); anim = true; } else { sel.y = sy; sel.w = 0; }
+    const drifts = brain.dark > 0.002 && !reduced.matches && !(calm.on && brain.dark >= 1); // the smoke keeps moving, thirty frames a second
     if (inOver && open < 0 && !anim && ts.every((t) => !t)) { settle(); moving = false; }
-    else if (moving || anim) {
+    else if (moving || anim || drifts) {
       // Idle spin alone is drawn at about 30 frames a second; anything the finger does gets every frame.
       const calm = !drag && !anim && !dirty && !gliding && Math.abs(speed) < 0.008; /* gliding to the hands' aim gets every frame */
       if (!calm || now - lastDraw >= 30) { size(); render(); lastDraw = now; }
@@ -1009,7 +1071,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
     // turn) calls kick(), which already asked for the next frame; asking again here started a second loop, and they
     // multiplied: about 400 draws a second in Aura's drop, eight frames a second on screen (found 28 Nov).
-    if (moving || anim || idleSpeed()) { if (!raf) raf = requestAnimationFrame(tick); } else lastT = 0;
+    if (moving || anim || drifts || idleSpeed()) { if (!raf) raf = requestAnimationFrame(tick); } else lastT = 0;
   };
   const kick = () => { if (!raf && live()) raf = requestAnimationFrame(tick); };
 
@@ -1020,15 +1082,25 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     for (let i = 0; i < people.length; i++) { const r = place(i); if (r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return i; }
     return -1;
   };
+  // On the brain: 'b' and the number of the part under the finger (the muscles in front of it win, as you see it).
+  const pickBrain = (r, x, y) => { brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); brain.pivot.updateMatrixWorld(true);
+    const at = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bleedAt(r)) * 2 - 1)); ray.setFromCamera(ndc, cam);
+      const hits = ray.intersectObject(brain.made.mesh, false), sec = brain.made.mesh.geometry.userData.sec, hit = hits.find((h) => brain.any < 0.5 || sec[h.face.a] !== 5) || hits[0]; if (!hit) return null;
+      const m = people[0] && brain.on < 0.5 ? ray.intersectObject(muscle, false).find((h) => people[0].pick[muscle.geometry.userData.grp[h.face.a]]) : null; if (m && m.distance < hit.distance) return null; const s = sec[hit.face.a]; return 'b' + (s === 7 ? 6 : s); };
+    const own = at(x, y); if (own) return own; for (let k = 0; k < 8; k++) { const h = at(x + 9 * Math.cos(k * Math.PI / 4), y + 9 * Math.sin(k * Math.PI / 4)); if (h) return h; }
+    if (brain.on > 0.5) { const v = new THREE.Vector3(); let near = 26; for (const [y0, z0] of [[0.66, -0.026], [0.6, -0.043], [0.54, -0.066], [0.48, -0.073], [0.42, -0.07], [0.36, -0.06], [0.3, -0.043], [0.24, -0.028]]) { v.set(0, y0, z0); brain.fig.localToWorld(v).project(cam); near = Math.min(near, Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y)); } if (near < 26) return 'b6'; }
+    return null; };
   const pick = (i, x, y) => { // null: beside the body; 0: on the body, not a muscle; else the group number
     const r = place(i); if (!r) return null;
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
     offAxis(r, 0, 0, r.w, r.h + bl);
     pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(people[i]?.wx || 1, 1, people[i]?.wx || 1); if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
+    if (brain.made && (r.ppu * handZoom * 0.19 > 26)) { const b = pickBrain(r, x, y); if (b !== null) return b; }
     const cast = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bl) * 2 - 1)); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects([muscle, ctx], false)[0];
       return hit ? (hit.object === muscle ? muscle.geometry.userData.grp[hit.face.a] : 0) : null; };
     const g = cast(x, y); if (g) return g;
+    if (g === 0 && brain.made && ctx.geometry.getAttribute('aHead')) { const hit = ray.intersectObjects([muscle, ctx], false)[0]; if (hit?.object === ctx && ctx.geometry.getAttribute('aHead').getX(hit.face.a) > 0.5) return 'bh'; } // the head: the way into the brain
     // A fingertip is wider than a muscle's edge. A tap that just misses (beside the outline at the shoulder, on the
     // skin between two muscles) goes to the muscle most of the ring around it lands on: first 7 px out, then 14.
     // The shoulders are a thin strip from most sides, so their hits count double.
@@ -1063,7 +1135,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     open = i; setWho(people[i]); showName();
     if (!inOver) {
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if (/^#[0-9a-f]{6}$/i.test(bg)) veilMat.color.set(bg);
-      inOver = true; fit(); pr = DPR_OPEN; renderer.setPixelRatio(pr); W = H = 0; if (!over.parentNode) document.body.appendChild(over);
+      inOver = true; fit(); pr = brain.soon ? brainPr() : DPR_OPEN; brain.soon = false; renderer.setPixelRatio(pr); W = H = 0; if (!over.parentNode) document.body.appendChild(over);
       over.insertBefore(canvas, over.firstChild); over.classList.add('on'); document.addEventListener('keydown', onKey);
       size(); render(); requestAnimationFrame(() => { if (open >= 0) over.classList.add('in'); });
     }
@@ -1080,12 +1152,15 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   const setWho = (p) => { whoEl.textContent = p?.link && onWho ? p.name || '' : ''; whoEl.classList.toggle('link', Boolean(p?.link && onWho)); };
   whoEl.addEventListener('click', () => { const p = people[open]; if (p?.link && onWho) { doCollapse(); onWho(p.link); } });
   const userCollapse = () => { if (doCollapse() && onCollapse) onCollapse(); };
-  const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && open >= 0) userCollapse(); };
+  const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.onTo && onBrain) onBrain(null); else if (e.key === 'Escape' && open >= 0) userCollapse(); };
   const tap = (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (open >= 0) {
       if ((ts[open] || 0) < 0.5) return;
       const g = pick(open, x, y);
+      if (g === 'bh') { if (onBrain && (!brain.onTo || brain.sel !== null)) onBrain(brain.onTo ? null : 0); return; }
+      if (typeof g === 'string') { if (onBrain) onBrain(Number(g.slice(1))); return; }
+      if (brain.onTo) { if (g && brain.sel === 6 && onPick) { onPick(GROUPS[g - 1], open); return; } if (onBrain) onBrain(null); return; } /* beside the brain: the app steps back once */
       if (g) { if (onPick) onPick(GROUPS[g - 1], open); } else if (g === null) { if (onMiss) onMiss(); if (selGroup) { if (onPick) onPick(null, open); } else userCollapse(); }
       return;
     }
@@ -1093,6 +1168,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
     const g = twice ? 0 : pick(i, x, y);
+    if (typeof g === 'string') { if (doExpand(i) && onExpand) onExpand(i); if (onBrain) onBrain('open'); return; }
     if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) { if (doExpand(i) && onExpand) onExpand(i); }
     else if (g === null && onMiss) onMiss();
     if (g === null && !(pickTo > 0 && !pickSpin)) { hold = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
@@ -1135,6 +1211,37 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
   document.addEventListener('visibilitychange', onVis); window.addEventListener('resize', onWin);
 
   const handle = {
+    // The brain. addBrain(): loads it once and puts it in the head. brainSet({ on, sel, lit, bead, view, fx, fy, size }): in
+    // or out of the brain, the picked part, the muscles a note is about, where on the screen it sits (0 to 1) and how
+    // much of the screen it takes. brainNotes([{ id, section }]): a bead each. brainFile(section, done): a note travels up the
+    // cord and lands in its part.
+    async addBrain() { if (brain.made || dead) return Boolean(brain.made); const { makeBrain, makeSmoke } = await import('/brain3d.js');
+      const pa = muscleGeo.getAttribute('position'), ga = muscleGeo.getAttribute('aGroup'), by = Array.from({ length: 16 }, () => []); for (let i = 0; i < pa.count; i += 7) by[Math.round(ga.getX(i))].push([pa.getX(i), pa.getY(i), pa.getZ(i)]);
+      const made = await makeBrain(THREE, { groups: GROUPS, theme, groupVerts: (g) => by[g] }); if (dead) { made.dispose(); return false; }
+      brain.scene = new THREE.Scene(); brain.pivot = new THREE.Group(); brain.fig = new THREE.Group(); brain.fig.position.copy(center).negate(); brain.pivot.add(brain.fig); brain.scene.add(brain.pivot); brain.fig.add(...made.parts);
+      brain.solid = new THREE.Mesh(muscle.geometry, new THREE.ShaderMaterial({ colorWrite: false, side: THREE.DoubleSide, uniforms: { uPick: U.uPick, uSel: U.uSel }, vertexShader: 'uniform float uPick[16]; uniform vec4 uSel; attribute float aGroup; varying float vS; void main(){ vS = uSel.y > 0.5 ? 1.0 - step(0.5, abs(aGroup - uSel.x)) : uPick[int(aGroup + 0.5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vS; void main(){ if (vS < 0.6) discard; gl_FragColor = vec4(0.0); }' })); brain.solid.renderOrder = -1; brain.solid.frustumCulled = false; brain.fig.add(brain.solid);
+      brain.smoke = makeSmoke(THREE, renderer, theme); brain.smokeScene = new THREE.Scene(); brain.smokeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), brain.smoke.material));
+      try { made.setHead(brain.headOf = ctx.geometry); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam), renderer.compileAsync(brain.smokeScene, veilCam)]); await brain.smoke.warm(innerWidth / innerHeight);
+        /* and drawn once, one point large, so the phone has everything on its graphics chip */
+await drawOnce([[brain.scene, cam], [dScene, cam], [brain.smokeScene, veilCam], [veilScene, veilCam]]);
+      } catch {} /* made ready before anyone taps; without it the first way in is only slower */
+      if (dead) { made.dispose(); brain.smoke.dispose(); return false; } brain.made = made; dirty = true; kick(); return true; },
+    // card: the figure on the page stands on a dark card, so it is drawn as light. page: the whole page is dark.
+    // thin: a big head in a small window keeps the thin lines of the small figure.
+    brainSoon() { brain.soon = true; }, // the next opening goes straight into the brain
+    brainPace: () => ({ slowest: Math.round(pace.worst), slow: pace.slow, frames: pace.n, sharp: Math.min(DPR_OPEN, calmPr) }),
+    brainNight(card, page, thin) { brain.thin = Boolean(thin); brain.home = card || page ? 1 : 0; brain.card = Boolean(card); brain.pageNight = Boolean(page); dirty = true; kick(); },
+    brainNotes(list) { if (!brain.made) return; brain.made.setNotes(list); dirty = true; kick(); },
+    brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5 } = {}) { if (!brain.made || dead) return;
+      const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18)), first = on && !brain.onTo;
+      if (on !== undefined) { brain.onTo = on ? 1 : 0; brain.darkTo = on ? 1 : 0; if (first) { pace.n = pace.slow = pace.worst = 0; pace.last = null; if (inOver) setPr(brainPr()); brain.rest = SIDE(); brain.restT = performance.now(); hold = true; speed = 0; face = null; spunSincePick = false; if (selGroup) handle.setSelected(null); if (brain.on === 0) { brain.cz = handZoom; brain.cy = center.y; brain.cfx = 0.5; brain.cfy = 0.5; } } if (!on) { brain.sel = null; brain.lit = []; brain.bead = -1; hold = false; face = null; if (!rest) speed = reduced.matches ? 0 : 0.0001; } }
+      if (bead !== undefined) brain.bead = bead; if (lit !== undefined) brain.lit = lit;
+      if (s !== undefined && s !== brain.sel) { brain.sel = s; spunSincePick = false; if (s === null) { hold = true; face = null; speed = 0; brain.rest = SIDE(); brain.restT = performance.now(); } else { const at = [0.55, 1.2, 2.0, 2.5, 1.5, 1.3, 2.6][s]; const near = [at, -at].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = near; hold = true; speed = 0; } }
+      brain.fx = fx; brain.fy = fy; const [y, w, h] = look3 === 'body' ? [center.y, height * WIDE, height * 1.02] : look3 === 'cord' ? [0.46, 0.5, 0.98] : [0.8, 0.2, 0.2];
+      brain.y = y; brain.zoom = Math.max(look3 === 'body' ? 0.4 : 1, Math.min(9, Math.min(W * wide / w, H * tall / h) / ppu1)); dirty = true; kick(); },
+    brainFace(key) { if (dead) return; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; spunSincePick = false; kick(); },
+    brainFile(s, done) { if (!brain.made) { if (done) done(); return; } brain.wave = 1; brain.landing = [s, done]; dirty = true; kick(); },
+    brainState: () => ({ on: brain.on, onTo: brain.onTo, dark: brain.dark, sel: brain.sel, zoom: handZoom, ready: Boolean(brain.made) }),
     attach(host) {
       if (dead || !host) return;
       measured = false;
@@ -1370,6 +1477,7 @@ export async function createBodyView({ onPick, onExpand, onCollapse, onLost, onW
       if (dead) return; dead = true; clearTimeout(lostTimer); clearTimeout(settleTimer); cancelAnimationFrame(raf); if (io) io.disconnect(); if (ro) ro.disconnect();
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onWin); document.removeEventListener('keydown', onKey);
       if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } canvas.remove(); over.remove(); infoEl.remove();
+      clearTimeout(headTimer); clearTimeout(prTimer); if (brain.made) { brain.made.dispose(); brain.smoke.dispose(); brain.solid.material.dispose(); brain.made = brain.smoke = brain.scene = brain.smokeScene = brain.solid = brain.headOf = null; }
       muscleMat.dispose(); xrayMat.dispose(); ctxMat.dispose(); breastMat.dispose(); bGeo.dispose(); hullMat.dispose(); depthM.dispose(); depthC.dispose(); for (const m of dMeshes) if (m.material.isShaderMaterial) m.material.dispose(); veilMat.dispose(); renderer.dispose(); renderer.forceContextLoss(); // the geometry is shared with other views and stays
     },
     // For tests and tuning only.
