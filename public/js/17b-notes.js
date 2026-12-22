@@ -10,9 +10,9 @@
 const notesOn = () => featureOn('notes') && !state.demo;
 const HOUR = 3600000, DAY = 24 * HOUR;
 const PLACES = [
-  { id: 'todo', name: 'To do', colour: '--clay' },
+  { id: 'todo', name: 'To do', colour: '--exodiaInk' },
   { id: 'finds', name: 'Finds', colour: '--exodiaBlue' },
-  { id: 'work', name: 'Work', colour: '--exodiaInk' },
+  { id: 'work', name: 'Projects', colour: '--clay' }, /* work, and what you are building: Exodia first */
   { id: 'people', name: 'People', colour: '--avatar6' },
   { id: 'ideas', name: 'Ideas', colour: '--avatar2' },
   { id: 'thoughts', name: 'Thoughts', colour: '--levelIntermediate' },
@@ -271,6 +271,7 @@ const sortNote = (text) => {
   if (/^(i feel|i felt|i think|felt|feeling|jag känner|jag mår|kände)\b/i.test(text)) score.thoughts += 3;
   if (/\b(felt|feels?|kändes)\s+(\w+\s+)?(strong|heavy|weak|sore|light|stark|tung|tungt|svag)\b|\bslept\s+\d/i.test(text) && noteSession()) score.training += 4; /* how today's training felt */
   if (musclesIn(text).length && /\b(felt|feels?|sore|tired|tight|stiff|hurts?|aches?|pain|ont|trött|stel|öm|kändes)\b/i.test(text)) score.training += 4; /* a part of the body, and how it feels */
+  if (/(?<![\p{L}])exodia(?![\p{L}])/iu.test(text)) score.work += 6; /* what to build in Exodia is a project of its own */
   if (topic) score[TOPICS[topic][1]] += 1.5;
   if (/https?:\/\/|\bwww\./i.test(text)) score.finds += 2.5;
   if (tags.some((tag) => tag.kind === 'person')) score.people += /\b(likes?|loves?|hates?|allergic|birthday|fyller|gillar|allergisk|moved|lives|favou?rite|name)\b/i.test(text) ? 2.5 : 0.5;
@@ -425,7 +426,7 @@ const relatedTo = (note, count = 3) => {
   const own = new Set(note.tags.map((tag) => tag.id)), words = new Set(wordsIn(fullText(note)).filter((word) => word.length > 3 && !COMMON.has(word)).map(stem));
   const body = needsOf(note).map((one) => NEEDS[one.id][1]);
   return seenNotes().filter((other) => other.id !== note.id).map((other) => {
-    let points = other.tags.filter((tag) => own.has(tag.id)).length * 3 + (note.topic && other.topic === note.topic ? 2 : 0);
+    let points = other.tags.filter((tag) => own.has(tag.id)).length * 3 + (note.topic && other.topic === note.topic ? 2 : 0) + (note.project && other.project === note.project ? 2 : 0) + (other.under === note.id || note.under === other.id ? 9 : 0);
     for (const word of new Set(wordsIn(fullText(other)).map(stem))) if (words.has(word)) points += 1;
     if (body.length && !other.due) { const low = fold(fullText(other)); for (const said of body) if (said.test(low)) points += 2; }
     return { other, points };
@@ -434,7 +435,10 @@ const relatedTo = (note, count = 3) => {
 
 /* ---------- saving ---------- */
 const newId = () => `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const addNote = (raw, { locked = false, forced = '' } = {}) => {
+// "Exodia: sand that moves to the song" is the note "Sand that moves to the song" in the project Exodia.
+const PROJECT_SAID = /^exodia(?:\s+(?:idea|idé|project))?\s*[:,–-]\s*(?=\S)/i;
+// id: the note already had its dot while it was being written. onDay false: an old note, kept off today's session.
+const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {}) => {
   const at = Date.now();
   if (view.noteAdd) {
     const note = notes.find((one) => one.id === view.noteAdd);
@@ -449,7 +453,8 @@ const addNote = (raw, { locked = false, forced = '' } = {}) => {
       return note;
     }
   }
-  const text = tidyNote(raw), said = text.toLowerCase() === raw.trim().toLowerCase() ? '' : raw.trim();
+  const project = PROJECT_SAID.test(raw.trim()) ? 'Exodia' : '', bare = raw.trim().replace(PROJECT_SAID, '');
+  const text = tidyNote(project ? bare[0].toUpperCase() + bare.slice(1) : raw), said = text.toLowerCase() === bare.toLowerCase() ? '' : bare;
   if (view.meeting && !locked) {
     const meeting = notes.find((one) => one.id === view.meeting.id);
     if (meeting) {
@@ -461,8 +466,8 @@ const addNote = (raw, { locked = false, forced = '' } = {}) => {
       return meeting;
     }
   }
-  const sorted = sortNote(text), place = forced || sorted.place;
-  const note = { id: newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(locked ? { locked: true } : {}) };
+  const sorted = sortNote(text), place = forced || (project ? 'work' : sorted.place);
+  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
   if (!locked && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
   dateNote(note);
@@ -471,7 +476,7 @@ const addNote = (raw, { locked = false, forced = '' } = {}) => {
   view.noteFresh = { id: note.id };
   saveNotes();
   /* a note about training also shows on today's session, where /note always put it */
-  if (place === 'training' && !locked) { const session = noteSession(); if (session) { session.note = session.note ? `${session.note}\n${text}` : text; note.onDay = session.date; save(); } }
+  if (place === 'training' && !locked && onDay) { const session = noteSession(); if (session) { session.note = session.note ? `${session.note}\n${text}` : text; note.onDay = session.date; save(); } }
   return note;
 };
 // Said out loud: true when it was a note (or a question about one) and it's done.

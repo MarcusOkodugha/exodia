@@ -9,8 +9,8 @@
 // placed in Exodia's figure (models/brain.bin). The cord and nerves are drawn here in code.
 
 export const SECTIONS = [
-  { id: 'todo', name: 'To do', latin: 'Prefrontal cortex', why: 'Plans what comes next', color: '--clay', face: 0.55 },
-  { id: 'work', name: 'Work', latin: 'Motor cortex', why: 'Turns a plan into action', color: '--exodiaInk', face: 1.2 },
+  { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', why: 'Plans what comes next', color: '--clay', face: 0.55 },
+  { id: 'todo', name: 'To do', latin: 'Motor cortex', why: 'Turns a plan into action', color: '--exodiaInk', face: 1.2 },
   { id: 'ideas', name: 'Ideas', latin: 'Parietal lobe', why: 'Puts things together', color: '--avatar2', face: 2.0 },
   { id: 'finds', name: 'Finds', latin: 'Occipital lobe', why: 'What you saw and want again', color: '--exodiaBlue', face: 2.5 },
   { id: 'people', name: 'People', latin: 'Temporal lobe', why: 'Knows faces, names and voices', color: '--avatar6', face: 1.5 },
@@ -26,6 +26,8 @@ const ROUTES = { traps: [0.69, []], shoulders: [0.65, [A, [0.16, 0.575, -0.03]]]
   upperBack: [0.56, [[0.05, 0.545, -0.095]]], abs: [0.42, [[0.09, 0.39, -0.075], [0.135, 0.31, 0.02]]], lowerBack: [0.33, [[0.03, 0.27, -0.06]]], glutes: [0.215, [[0.02, 0.12, -0.05], H]], quads: [0.24, [[0.03, 0.15, -0.03], [0.085, 0.03, 0.01], [0.105, -0.1, 0.02]]], adductors: [0.23, [[0.03, 0.14, -0.03], [0.06, 0.0, 0.01]]], hamstrings: [0.21, [[0.015, 0.12, -0.045], H, [0.085, -0.08, -0.06]]], calves: [0.205, [[0.015, 0.12, -0.045], H, [0.085, -0.1, -0.06], [0.09, -0.42, -0.055]]] };
 
 const NOISE = `float h31(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`;
+// Where the brain is hot: soft clouds, a few centimetres wide, that drift slowly through it (about 0 to 1).
+const HOT = `float hot(vec3 p, float t){ p *= 34.0; float a = sin(p.x * 1.0 + 1.7 * sin(p.y * 0.7 + t * 0.21)) + sin(p.y * 1.2 + 1.3 * sin(p.z * 0.8 - t * 0.17)) + sin(p.z * 1.1 + 1.5 * sin(p.x * 0.9 + t * 0.13)); return smoothstep(-0.9, 1.9, a); }`;
 // The body's own light (body3d.js: a hemisphere and one sun), so the brain sits in the same room.
 const LIGHT = `vec3 bodyLight(vec3 n){ return mix(vec3(0.68, 0.64, 0.54), vec3(1.0), n.y * 0.5 + 0.5) * 0.70 + 0.35 * max(dot(n, normalize(vec3(2.0, 3.0, 4.0))), 0.0); }`;
 
@@ -68,7 +70,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
     vertexShader: `${STEP} ${FADE} uniform float uDeep; varying vec3 vN, vC, vP; varying float vO, vK, vH, vDim, vEnd; varying vec3 vV;
       void main(){ int s = int(aS + 0.5); vC = uCol[s]; vO = aO; vP = position; float only = mix(1.0, uSel[s], uAny); vK = mix(only, mix(1.0, only, uDeep), uDark); vDim = mix(0.35, 1.0, only); vEnd = s == 7 ? smoothstep(0.717, 0.752, position.y) : 1.0; vH = uHit[s];
         vec4 mv = modelViewMatrix * vec4(apart(position, s), 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uDark, uFine, uAny; varying vec3 vN, vC, vP, vV; varying float vO, vK, vH, vDim, vEnd; ${NOISE} ${LIGHT}
+    fragmentShader: `uniform float uDark, uFine, uAny, uTime; varying vec3 vN, vC, vP, vV; varying float vO, vK, vH, vDim, vEnd; ${NOISE} ${HOT} ${LIGHT}
       void main(){ if (vK < 0.996 && h31(vec3(floor(gl_FragCoord.xy / 1.5), 1.0)) > vK) discard;
         vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); float fold = smoothstep(0.02, 0.72, vO), rim = 1.0 - clamp(dot(n, normalize(vV)), 0.0, 1.0);
         vec3 deep = mix(vC, vC * vC, 0.55), top = mix(vC, vec3(1.0), 0.04 + 0.30 * uFine);
@@ -76,8 +78,8 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         lit += vec3(1.0, 0.98, 0.96) * 0.06 * pow(max(dot(n, normalize(vec3(0.3, 0.55, 0.78))), 0.0), 18.0);
         float key = max(dot(n, normalize(vec3(0.35, 0.6, 0.7))), 0.0), crown = smoothstep(0.45, 1.0, vO), pick = uAny * step(0.9, vDim);
         /* at night the part itself is nearly dark: a body for the dust to sit on, so near folds hide the far ones */
-        vec3 night = vC * vC * (0.010 + 0.030 * crown * key + 0.09 * pow(rim, 3.0)) * (1.0 + 0.6 * pick) * vDim * vEnd;
-        float cover = mix(1.0, 0.94 * vEnd, uDark); vec3 col = mix(lit, night, uDark); col += mix(vC * 0.45, vC * 0.5, uDark) * vH;
+        vec3 night = vC * vC * (0.002 + 0.050 * pow(hot(vP, uTime), 2.0) * (0.3 + key) + 0.006 * crown * key + 0.03 * pow(rim, 3.0)) * (1.0 + 0.6 * pick) * vDim * vEnd;
+        float cover = mix(1.0, 0.80 * vEnd, uDark); vec3 col = mix(lit, night, uDark); col += mix(vC * 0.45, vC * 0.5, uDark) * vH;
         gl_FragColor = vec4(col, cover);
         #include <colorspace_fragment>
       }` });
@@ -93,7 +95,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         vK = ${near ? 'uDark * mix(1.0, mix(mix(0.26, 0.04, uDeep), 1.02, uSel[s]), uAny)' : 'mix(uAny * (1.0 - uSel[s]) * far, mix(0.045, mix(mix(0.035, 0.075, uDeep), 0.05, uSel[s]), uAny) * far, uDark)'}; if (s == 7) vK *= mix(1.0, smoothstep(0.717, 0.752, position.y), uDark); vec4 mv = modelViewMatrix * vec4(apart(position, s), 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv;${near ? ' gl_Position.z -= 0.00004 * gl_Position.w;' : ''} }`,
     fragmentShader: `uniform float uDark, uNear; varying vec3 vN, vV, vC; varying float vK, vO;
       void main(){ if (vK < 0.01) discard; float rim = max(0.0, 1.0 - abs(dot(normalize(vN), normalize(vV))));
-        ${near ? 'float a = vK * (0.004 + 0.56 * pow(rim, 2.6) + 0.035 * smoothstep(0.55, 1.0, vO)); vec3 c = mix(vC, vec3(1.0), 0.12 * pow(rim, 6.0));' : 'float a = vK * (0.006 + 0.20 * pow(rim, 3.2)); vec3 c = mix(vC * 1.6, vC, uDark);'}
+        ${near ? 'float a = vK * (0.002 + 0.13 * pow(rim, 3.0) + 0.008 * smoothstep(0.55, 1.0, vO)); vec3 c = mix(vC, vec3(1.0), 0.12 * pow(rim, 6.0));' : 'float a = vK * (0.006 + 0.20 * pow(rim, 3.2)); vec3 c = mix(vC * 1.6, vC, uDark);'}
         a *= mix(1.0, mix(0.40, 1.0, uNear), uDark); gl_FragColor = vec4(c * a, a * (1.0 - uDark));
         #include <colorspace_fragment>
       }` })); m.renderOrder = 2; m.frustumCulled = false; return m; };
@@ -113,19 +115,21 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   // At night the brain is dust that glows: every grain sits on a fold, a few float just off it and drift. Close to you
   // it is bright, away from you it fades, and a slow wave of thought runs through it.
   const grain = new THREE.Points(dots, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false,
-    vertexShader: `${STEP} ${FADE} uniform float uPx, uFine, uNear, uDeep, uTime, uDpr; attribute float aR; varying vec4 vC;
-      void main(){ int s = int(aS + 0.5); float r2 = fract(aR * 91.7), r3 = fract(aR * 437.3), loose = uDark * step(0.93, r2);
-        vec3 p = apart(position, s) + normal * loose * (0.0008 + 0.0075 * r3 * r3) + loose * 0.0016 * vec3(sin(uTime * 0.5 + aR * 60.0), cos(uTime * 0.43 + r3 * 50.0), sin(uTime * 0.37 + r2 * 40.0));
+    vertexShader: `${STEP} ${FADE} ${HOT} uniform float uPx, uFine, uNear, uDeep, uTime, uDpr; attribute float aR; varying vec4 vC;
+      void main(){ int s = int(aS + 0.5); float r2 = fract(aR * 91.7), r3 = fract(aR * 437.3), loose = uDark * step(0.86, r2), heat = hot(position, uTime);
+        vec3 p = apart(position, s) + normal * loose * (0.0008 + 0.0135 * r3 * r3 * r3) + loose * 0.0016 * vec3(sin(uTime * 0.5 + aR * 60.0), cos(uTime * 0.43 + r3 * 50.0), sin(uTime * 0.37 + r2 * 40.0));
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
         float keep = mix(1.0, mix(mix(0.20, 0.06, uDeep), 1.05 + 0.5 * uDeep, uSel[s]), uAny), dayKeep = mix(1.0, uSel[s], uAny), fold = smoothstep(0.02, 0.72, aO), front = smoothstep(-0.05, 0.25, n.z);
         float ink = (1.0 - uDark) * smoothstep(0.70, 0.12, fold + 0.55 * aR) * 0.30 * front * dayKeep;
         float key = 0.30 + 0.85 * max(dot(n, normalize(vec3(0.30, 0.55, 0.78))), 0.0), rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
-        float wave = 0.72 + 0.55 * pow(0.5 + 0.5 * sin(uTime * 0.7 - position.z * 34.0 + position.y * 22.0 + 1.5 * sin(position.x * 40.0 + uTime * 0.23)), 3.0), spark = step(0.9945, r3);
-        float glow = uDark * 1.35 * (0.05 + 0.80 * smoothstep(0.10, 0.95, aO)) * key * (0.22 + 0.78 * r2) * wave * smoothstep(-0.25, 0.15, n.z) * keep * (1.0 + 0.7 * rim) + uDark * loose * 0.25 * keep + uDark * spark * 0.75 * keep * front;
-        float lum = dot(uCol[s], vec3(0.33)); vec3 deep = uCol[s] * mix(vec3(1.0), uCol[s], 0.55 * (1.0 - smoothstep(0.30, 0.50, lum))), hot = mix(uCol[s], vec3(1.0, 0.96, 0.92), 0.04 + 0.28 * spark);
-        vec3 c = mix(uCol[s] * uCol[s] * 0.5, mix(deep, hot, clamp(smoothstep(0.35, 1.0, aO) * key * 0.8 + 0.35 * r3 - 0.1, 0.0, 1.0)), uDark);
+        float wave = 0.72 + 0.55 * pow(0.5 + 0.5 * sin(uTime * 0.7 - position.z * 34.0 + position.y * 22.0 + 1.5 * sin(position.x * 40.0 + uTime * 0.23)), 3.0), spark = step(0.990, r3);
+        /* dense where it is hot, thin and sparkling between: light made of dust, never a painted lump */
+        float few = step(1.0 - mix(0.16, 1.0, heat * heat), fract(aR * 211.3));
+        float glow = uDark * few * (0.05 + 0.85 * smoothstep(0.10, 0.95, aO)) * key * (0.16 + 1.05 * r2 * r2) * (0.40 + 1.35 * heat) * wave * smoothstep(-0.25, 0.15, n.z) * keep * (1.0 + 0.7 * rim) + uDark * loose * 0.30 * keep * r2 + uDark * spark * 0.62 * keep * (0.35 + 0.65 * front);
+        float lum = dot(uCol[s], vec3(0.33)); vec3 deep = uCol[s] * mix(vec3(1.0), uCol[s], 0.55 * (1.0 - smoothstep(0.30, 0.50, lum))), white = mix(uCol[s], vec3(1.0, 0.95, 0.90), 0.05 + 0.40 * spark + 0.22 * heat * heat * r3);
+        vec3 c = mix(uCol[s] * uCol[s] * 0.5, mix(deep, white, clamp(smoothstep(0.35, 1.0, aO) * key * 0.8 + 0.35 * r3 - 0.1, 0.0, 1.0)), uDark);
         float a = clamp(ink * uFine + glow * mix(0.70, 1.0, uFine) * mix(0.30, 1.0, uNear), 0.0, 1.0); vC = vec4(c * (1.0 + uHit[s] * 1.5), a);
-        gl_PointSize = clamp(uPx * mix(0.00062 + 0.0004 * aR, 0.00042 + 0.00040 * r2 + 0.0006 * spark, uDark), uDpr * mix(1.0, 0.9, uDark), 7.0) * (vC.a < 0.01 ? 0.0 : 1.0); }`,
+        gl_PointSize = clamp(uPx * mix(0.00062 + 0.0004 * aR, 0.00036 + 0.00050 * r2 * r2 + 0.0008 * spark, uDark), uDpr * mix(1.0, 0.8, uDark), 7.0) * (vC.a < 0.01 ? 0.0 : 1.0); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vC.a * smoothstep(1.0, 0.45, r); if (a < 0.008) discard; gl_FragColor = vec4(vC.rgb * a, a * (1.0 - uDark));
         #include <colorspace_fragment>
       }` })); grain.renderOrder = 2; grain.frustumCulled = false;
@@ -133,28 +137,46 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const HZ = 520, hz = {}; for (const [name, arr, size] of [['position', gp, 3], ['normal', gn, 3], ['aS', gs, 1], ['aO', go, 1], ['aP', gd, 3], ['aR', gr, 1]]) { const some = new Float32Array(HZ * size); for (let i = 0; i < HZ; i++) for (let k = 0; k < size; k++) some[i * size + k] = arr[Math.floor(i * G / HZ) * size + k]; hz[name] = [some, size]; }
   const hazeGeo = new THREE.BufferGeometry(); for (const [name, [arr, size]] of Object.entries(hz)) hazeGeo.setAttribute(name, new THREE.BufferAttribute(arr, size));
   const haze = new THREE.Points(hazeGeo, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${STEP} ${FADE} uniform float uPx, uTime; attribute float aR; varying vec3 vC;
+    vertexShader: `${STEP} ${FADE} ${HOT} uniform float uPx, uTime; attribute float aR; varying vec3 vC;
       void main(){ int s = int(aS + 0.5); vec4 mv = modelViewMatrix * vec4(apart(position, s), 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
-        vC = uCol[s] * uDark * mix(1.0, mix(0.12, 1.35, uSel[s]), uAny) * smoothstep(-0.3, 0.4, n.z) * (0.050 + 0.016 * sin(uTime * 0.8 + aR * 30.0)); gl_PointSize = clamp(uPx * (0.020 + 0.012 * aR), 2.0, 180.0); }`,
+        vC = uCol[s] * uDark * mix(1.0, mix(0.12, 1.35, uSel[s]), uAny) * smoothstep(-0.3, 0.4, n.z) * (0.012 + 0.115 * pow(hot(position, uTime), 2.0)) * (1.0 + 0.25 * sin(uTime * 0.8 + aR * 30.0)); gl_PointSize = clamp(uPx * (0.022 + 0.018 * aR), 2.0, 180.0); }`,
     fragmentShader: `varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = exp(-r * r * 3.2) - 0.04; if (a < 0.0) discard; gl_FragColor = vec4(vC * a, 0.0); }` })); haze.renderOrder = 5; haze.frustumCulled = false;
 
-  // One bright bead for every note, on the surface of its part. Tap one to read it.
-  const beadGeo = new THREE.BufferGeometry(), beads = new THREE.Points(beadGeo, new THREE.ShaderMaterial({ uniforms: { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 } }, transparent: true, depthWrite: false,
-    vertexShader: `${STEP} ${FADE} uniform float uPx; uniform float uBeads; uniform float uPickBead; uniform float uTime; attribute float aI; varying vec4 vC; varying float vP;
-      void main(){ int s = int(aS + 0.5); vP = 1.0 - step(0.5, abs(aI - uPickBead)); vec4 mv = modelViewMatrix * vec4(apart(position, s) + normal * 0.0012, 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
-        float keep = mix(0.8, uSel[s], uAny) * smoothstep(-0.05, 0.2, n.z) * uBeads; vC = vec4(uCol[s], keep);
-        gl_PointSize = keep < 0.02 ? 0.0 : clamp(uPx * (0.0052 + 0.0035 * vP), 5.0, 40.0) * (0.55 + 0.45 * keep); }`,
-    fragmentShader: `uniform float uDark; varying vec4 vC; varying float vP; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float core = smoothstep(0.62, 0.48, r), ring = smoothstep(1.0, 0.86, r) * smoothstep(0.62, 0.72, r);
-        vec3 white = vec3(1.0, 0.985, 0.955); float a = max(core, mix(0.85, 0.5, uDark) * smoothstep(1.0, 0.7, r)); gl_FragColor = vec4(mix(mix(vC.rgb * 0.45, vC.rgb, uDark), white, core), a * vC.a);
+  // One dot for every note, on the surface of its part. Its place comes from the note's own id, on the model's own points, so
+  // it never moves: the same note is the same dot, today and next year. Dots on the far side shine through, weaker.
+  const beadGeo = new THREE.BufferGeometry(), BU = { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 }, uGrow: { value: 1 }, uLive: { value: -1 } };
+  const beads = new THREE.Points(beadGeo, new THREE.ShaderMaterial({ uniforms: BU, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: `${STEP} ${FADE} uniform float uPx, uDpr, uBeads, uPickBead, uTime, uGrow, uLive; attribute float aI; varying vec4 vC; varying float vP;
+      void main(){ int s = int(aS + 0.5); float live = 1.0 - step(0.5, abs(aI - uLive)); vP = max(1.0 - step(0.5, abs(aI - uPickBead)), live); vec4 mv = modelViewMatrix * vec4(apart(position, s) + normal * 0.0016, 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
+        float keep = max(mix(1.0, mix(0.45, 1.0, uSel[s]), uAny) * mix(0.62, 1.0, smoothstep(-0.15, 0.2, n.z)), vP) * uBeads; vC = vec4(uCol[s], keep);
+        float beat = 1.0 + vP * 0.16 * sin(uTime * 4.0); gl_PointSize = keep < 0.02 ? 0.0 : clamp(uPx * 0.0150, 13.0 * uDpr, 20.0 * uDpr) * (1.0 + 0.75 * vP) * beat * mix(1.0, smoothstep(0.0, 0.35, uGrow), live); }`,
+    fragmentShader: `uniform float uDark; varying vec4 vC; varying float vP; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float core = smoothstep(0.36, 0.27, r), glow = exp(-r * r * 3.6) - 0.028; if (glow < 0.0) discard;
+        vec3 white = vec3(1.0, 0.985, 0.955), edge = mix(vC.rgb * 0.45, vC.rgb, uDark); float a = max(core, glow * mix(0.75, 0.95, uDark)); gl_FragColor = vec4(mix(edge, white, core), a * vC.a);
         #include <colorspace_fragment>
-      }` })); beads.renderOrder = 4; beads.frustumCulled = false; beads.visible = false;
-  let beadIds = [];
-  // notes: [{ id, section }]. Spread over the outside of each part, always in the same place for the same note.
-  const setNotes = (notes) => { const by = SECTIONS.map(() => []); for (let i = 0; i < G; i++) if (go[i] > 0.62 && by[gs[i]].length < 400) by[gs[i]].push(i);
-    const p = [], n = [], s = [], w = [], ii = []; beadIds = [];
-    notes.forEach((note, k) => { const list = by[note.section]; if (!list?.length || note.section === 7) return; let h = 5; for (const ch of String(note.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const i = list[h % list.length];
-      p.push(gp[i * 3], gp[i * 3 + 1], gp[i * 3 + 2]); n.push(gn[i * 3], gn[i * 3 + 1], gn[i * 3 + 2]); s.push(gs[i]); w.push(gd[i * 3], gd[i * 3 + 1], gd[i * 3 + 2]); ii.push(k); beadIds.push(note.id); });
-    for (const [name, arr, size] of [['position', p, 3], ['normal', n, 3], ['aS', s, 1], ['aP', w, 3], ['aI', ii, 1]]) beadGeo.setAttribute(name, new THREE.Float32BufferAttribute(arr, size)); beadGeo.setAttribute('aO', new THREE.Float32BufferAttribute(s.map(() => 1), 1)); beads.visible = p.length > 0; };
+      }` })); beads.renderOrder = 8; beads.frustumCulled = false; beads.visible = false;
+  // Notes that belong together: a thin stream of light from dot to dot, from the one part's colour into the other's.
+  const linkGeo = new THREE.BufferGeometry(), STREAM = 110, links = new THREE.Points(linkGeo, new THREE.ShaderMaterial({ uniforms: BU, ...GLOW, depthWrite: false, depthTest: false,
+    vertexShader: `${FADE} uniform float uGap, uPx, uDpr, uBeads, uPickBead, uTime, uGrow, uLive, uSel[8]; attribute vec3 aP; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
+      void main(){ float t = aL.x; vec4 mv = modelViewMatrix * vec4(position + aP * uGap, 1.0); gl_Position = projectionMatrix * mv; float live = max(1.0 - step(0.5, abs(aE.x - uLive)), 1.0 - step(0.5, abs(aE.y - uLive))), mine = max(live, max(1.0 - step(0.5, abs(aE.x - uPickBead)), 1.0 - step(0.5, abs(aE.y - uPickBead))));
+        float part = max(uSel[int(aL.y + 0.5)], uSel[int(aL.z + 0.5)]), rest = mix(0.42, mix(0.10, 0.55, part), uAny), pulse = exp(-pow((t - fract(uTime * 0.28 + aL.w) * 1.4 + 0.2) / 0.07, 2.0));
+        float a = mix(uPickBead < -0.5 && uLive < -0.5 ? rest : 0.12, 0.95, mine) * (0.55 + 1.3 * pulse) * uBeads; a *= mix(1.0, step(t, uGrow) * (1.0 + 3.0 * exp(-pow((t - uGrow) / 0.05, 2.0)) * step(uGrow, 0.999)), live);
+        vec3 c = mix(uCol[int(aL.y + 0.5)], uCol[int(aL.z + 0.5)], smoothstep(0.25, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.93), uDark * (0.18 + 0.4 * pulse)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine)); }`,
+    fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = vC.a * smoothstep(1.0, 0.3, r); if (a < 0.008) discard; gl_FragColor = vec4(vC.rgb * a, a * (1.0 - uDark));
+        #include <colorspace_fragment>
+      }` })); links.renderOrder = 7; links.frustumCulled = false; links.visible = false;
+  let beadIds = [], spots = null;
+  const spotOf = (note) => { spots ||= SECTIONS.map((_, p) => { const mine = []; for (let i = 0; i < nv; i++) if (sec[i] === p && aO[i] > 0.62) mine.push(i); return mine; }); const list = spots[note.section]; if (!list?.length || note.section === 7) return -1; let h = 2166136261; for (const ch of String(note.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; return list[((h ^ (h >>> 13)) >>> 0) % list.length]; };
+  // notes: [{ id, section }], pairs: [[id, id]], live: the id of the note being written (its lines grow out of it).
+  const setNotes = (notes, pairs = [], live = null) => {
+    const at = new Map(), three = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]], p = [], n = [], s = [], w = [], ii = []; beadIds = [];
+    for (const note of notes) { const i = spotOf(note); if (i < 0) continue; at.set(note.id, [i, beadIds.length]); p.push(...three(pos, i)); n.push(...three(nor, i)); s.push(sec[i]); w.push(...three(aP, i)); ii.push(beadIds.length); beadIds.push(note.id); }
+    for (const [name, arr, size] of [['position', p, 3], ['normal', n, 3], ['aS', s, 1], ['aP', w, 3], ['aI', ii, 1], ['aO', s.map(() => 1), 1]]) beadGeo.setAttribute(name, new THREE.Float32BufferAttribute(arr, size));
+    const lp2 = [], lw = [], ll = [], le = [], A = new THREE.Vector3(), B = new THREE.Vector3(), M = new THREE.Vector3(), mid2 = new THREE.Vector3(BRAIN_AT.x, BRAIN_AT.y, BRAIN_AT.z), P = new THREE.Vector3();
+    for (const [one, two] of pairs) { let a = at.get(one), b = at.get(two); if (!a || !b || a === b) continue; if (two === live) [a, b] = [b, a]; /* it grows out of the note being written */
+      A.fromArray(three(pos, a[0])); B.fromArray(three(pos, b[0])); M.addVectors(A, B).multiplyScalar(0.5).sub(mid2); const far = A.distanceTo(B), out = M.length() || 1; M.multiplyScalar((out + 0.018 + far * 0.38) / out).add(mid2); const wa = three(aP, a[0]), wb = three(aP, b[0]), phase = rnd();
+      for (let k = 0; k < STREAM; k++) { const t = k / (STREAM - 1), u = 1 - t; P.set(0, 0, 0).addScaledVector(A, u * u).addScaledVector(M, 2 * u * t).addScaledVector(B, t * t); lp2.push(P.x, P.y, P.z); lw.push(wa[0] * u + wb[0] * t, wa[1] * u + wb[1] * t, wa[2] * u + wb[2] * t); ll.push(t, sec[a[0]], sec[b[0]], phase); le.push(a[1], b[1]); } }
+    for (const [name, arr, size] of [['position', lp2, 3], ['aP', lw, 3], ['aL', ll, 4], ['aE', le, 2]]) linkGeo.setAttribute(name, new THREE.Float32BufferAttribute(arr, size));
+    BU.uLive.value = live && at.has(live) ? at.get(live)[1] : -1; };
 
   // The cord: a soft tube with its two swellings (arms and legs), then a horse's tail of nerves.
   const spine = new THREE.CatmullRomCurve3(CORD.map(([y, z]) => new THREE.Vector3(0, y, z)));
@@ -170,7 +192,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
     fragmentShader: `uniform vec3 uCol[8]; uniform float uDark, uShow, uWave, uTime; uniform float uSel[8]; varying vec3 vN; varying float vT; ${NOISE} ${LIGHT}
       void main(){ vec3 n = normalize(vN); vec3 c = uCol[7]; float ring = 0.86 + 0.14 * smoothstep(0.0, 0.16, abs(fract(vT * 31.0) - 0.5)); ring *= 0.80 + 0.35 * h31(floor(vec3(vT * 900.0, n.x * 7.0, 1.0))); vec3 col = mix(c * bodyLight(n) * ring, c * (0.35 + 0.6 * max(n.z, 0.0)) * ring, uDark);
         float w = exp(-pow((vT - uWave) / 0.05, 2.0)) * step(0.0, uWave); float beat = uSel[7] * exp(-pow((fract(uTime * 0.35) * 1.3 - vT) / 0.045, 2.0));
-        col += mix(vec3(0.35, 0.16, 0.08), vec3(1.3, 0.85, 0.6), uDark) * (w * 1.4 + beat); gl_FragColor = vec4(col * mix(1.0, mix(0.26, 0.09, smoothstep(0.0, 0.30, vT)), uDark), uShow);
+        col += mix(vec3(0.35, 0.16, 0.08), vec3(1.3, 0.85, 0.6), uDark) * (w * 1.4 + beat); gl_FragColor = vec4(col * mix(1.0, mix(0.030, 0.20, uSel[7]), uDark), uShow * smoothstep(0.0, 0.07, vT) * mix(1.0, 0.85, uDark));
         #include <colorspace_fragment>
       }` })); cord.renderOrder = 1; cord.frustumCulled = false;
 
@@ -199,22 +221,29 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
       }` })); sparks.renderOrder = 3; sparks.frustumCulled = false;
 
   // At night the cord and its nerves are dust too, always moving outwards from the brain: thought on its way to the body.
-  const CR = 46; for (let i = 0; i < CR; i++) { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 0.0062; routes.push([{ getPoint: (f) => { const p = spine.getPoint(f), w = 1 + 0.35 * Math.sin(f * 60 + a), thin = Math.min(1, (1 - f) * 6 + 0.1); return p.set(p.x + Math.cos(a) * d * w * thin * 1.3, p.y, p.z + Math.sin(a) * d * w * thin); } }, 0]); }
+  // Inside the brain it runs along the tracts between the parts, from one part's colour into the other's.
+  const TR = 190, tracts = []; for (let i = 0; i < TR; i++) { const one = (rnd() * nv) | 0; let two = (rnd() * nv) | 0; for (let k = 0; k < 12 && (sec[two] === sec[one] || sec[two] === 7 || (rnd() < 0.85 && pos[two * 3] * pos[one * 3] < 0)); k++) two = (rnd() * nv) | 0; if (sec[one] === 7 || sec[two] === 7) continue;
+    const A = V([pos[one * 3], pos[one * 3 + 1], pos[one * 3 + 2]]), B = V([pos[two * 3], pos[two * 3 + 1], pos[two * 3 + 2]]), core = V([(A.x + B.x) * 0.25, 0.800 + (rnd() - 0.5) * 0.03, -0.008 + (rnd() - 0.5) * 0.04]); tracts.push([new THREE.QuadraticBezierCurve3(A, core, B), 20 + sec[one] * 8 + sec[two]]); }
+  const NR = routes.length; routes.push(...tracts);
+  const CR = 60; for (let i = 0; i < CR; i++) { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (i % 3 ? 0.0068 : 0.0145); routes.push([{ getPoint: (f) => { const p = spine.getPoint(f), w = 1 + 0.35 * Math.sin(f * 60 + a), thin = Math.min(1, (1 - f) * 6 + 0.1); return p.set(p.x + Math.cos(a) * d * w * thin * 1.3, p.y, p.z + Math.sin(a) * d * w * thin); } }, 0]); }
   const tex = new Float32Array(PATH * routes.length * 4); routes.forEach(([path, g], k) => { for (let i = 0; i < PATH; i++) { const p = path.getPoint(i / (PATH - 1)); tex.set([p.x, p.y, p.z, g], (k * PATH + i) * 4); } });
   const pathTex = new THREE.DataTexture(tex, PATH, routes.length, THREE.RGBAFormat, THREE.FloatType); pathTex.needsUpdate = true; NU.uPath = { value: pathTex }; NU.uDpr = U.uDpr;
-  const F = 30000, fk = new Float32Array(F * 3), ft = new Float32Array(F), fr = new Float32Array(F); for (let i = 0; i < F; i++) { const inCord = i < F * 0.36, k = inCord ? routes.length - CR + ((rnd() * CR) | 0) : (rnd() * (routes.length - CR)) | 0; fk[i * 3] = k; fk[i * 3 + 1] = rnd() - 0.5; fk[i * 3 + 2] = rnd() - 0.5; ft[i] = rnd(); fr[i] = rnd(); }
+  const F = 44000, fk = new Float32Array(F * 3), ft = new Float32Array(F), fr = new Float32Array(F); for (let i = 0; i < F; i++) { const kind = rnd(), k = kind < 0.46 ? routes.length - CR + ((rnd() * CR) | 0) : kind < 0.76 ? NR + ((rnd() * tracts.length) | 0) : (rnd() * NR) | 0; fk[i * 3] = k; fk[i * 3 + 1] = rnd() - 0.5; fk[i * 3 + 2] = rnd() - 0.5; ft[i] = rnd(); fr[i] = rnd(); }
   const flowGeo = new THREE.BufferGeometry(); flowGeo.setAttribute('position', new THREE.BufferAttribute(fk, 3)); flowGeo.setAttribute('aT', new THREE.BufferAttribute(ft, 1)); flowGeo.setAttribute('aR', new THREE.BufferAttribute(fr, 1));
-  const flow = new THREE.Points(flowGeo, new THREE.ShaderMaterial({ uniforms: NU, ...GLOW, depthWrite: false,
+  const flow = new THREE.Points(flowGeo, new THREE.ShaderMaterial({ uniforms: NU, ...GLOW, depthWrite: false, depthTest: false,
     vertexShader: `uniform sampler2D uPath; uniform vec3 uPal[16], uCol[8]; uniform float uLitG[16], uSel[8]; uniform float uTime, uShow, uDark, uAnyLit, uPx, uDpr, uAny, uWave, uNear; attribute float aT, aR; varying vec4 vC;
       void main(){ int k = int(position.x + 0.5); float r2 = fract(aR * 53.3), t = fract(aT + uTime * (0.012 + 0.022 * r2)), f = t * ${PATH - 1}.0; int i = int(f); vec4 a = texelFetch(uPath, ivec2(i, k), 0), b = texelFetch(uPath, ivec2(min(i + 1, ${PATH - 1}), k), 0); int g = int(a.w + 0.5); bool cord = g == 0;
         vec3 p = mix(a.xyz, b.xyz, f - float(i)); float off = cord ? 0.0008 : 0.0022 + 0.004 * t; p += vec3(position.y, position.z, fract(aR * 17.0) - 0.5) * off;
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
-        float lit = cord ? 1.0 : mix(0.42 + 0.45 * uSel[7], uLitG[g] * 1.5 + 0.10, uAnyLit), spark = step(0.985, r2);
+        bool tract = g >= 20; int sA = tract ? (g - 20) / 8 : 0, sB = tract ? (g - 20) - sA * 8 : 0; if (tract) g = 0;
+        float mine = tract ? max(uSel[sA], uSel[sB]) : 0.0, lit = tract ? mix(1.0, 0.10 + 1.5 * mine, uAny) : cord ? 1.0 : mix(0.42 + 0.45 * uSel[7], uLitG[g] * 1.5 + 0.10, uAnyLit), spark = step(0.985, r2);
         float pulse = exp(-pow((t - fract(uTime * 0.16) * 1.5 + 0.25) / 0.09, 2.0)), w = cord ? exp(-pow((t - uWave) / 0.05, 2.0)) * step(0.0, uWave) : 0.0;
-        vec3 c = cord ? mix(uCol[6], vec3(1.0, 0.97, 0.92), 0.04 + 0.22 * spark) : mix(uCol[6], uPal[g] * 1.15, smoothstep(0.04, 0.45, t)); c = mix(c, vec3(1.0), 0.25 * pulse);
-        float al = uDark * uShow * lit * (cord ? (0.34 + 0.4 * r2) * mix(1.0, 0.35 + 0.9 * uSel[7], uAny) : (0.28 + 0.60 * r2 * r2) * (1.0 - 0.55 * t)) * (0.7 + 1.1 * pulse) + spark * 0.35 * uDark * uShow * lit + w * 1.2 * uDark;
-        al *= mix(0.40, 1.0, uNear); al *= smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.9, t); vC = vec4(c * min(al, 1.2), 1.0); gl_PointSize = al < 0.01 ? 0.0 : clamp(uPx * (0.00045 + 0.00045 * r2 + 0.0004 * spark), uDpr * 1.1, 7.0); }`,
-    fragmentShader: `varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = smoothstep(1.0, 0.35, r); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb * a, 0.0);
+        /* what flows down the cord has the colours of the parts it comes from; with Training open it is all Training's */
+        vec3 from = mix(uCol[int(fract(aR * 13.7) * 6.99)], uCol[6], max(uSel[7], uAnyLit));
+        vec3 c = tract ? mix(uCol[sA], uCol[sB], t) : cord ? mix(from, vec3(1.0, 0.97, 0.92), uDark * (0.02 + 0.30 * spark)) : mix(uCol[6], uPal[g] * 1.15, smoothstep(0.04, 0.45, t)); c = mix(c, vec3(1.0), 0.10 * pulse * uDark);
+        float al = mix(0.8, 1.0, uDark) * (tract ? 1.0 : uShow) * lit * (tract ? (0.05 + 0.34 * r2 * r2) : cord ? (0.10 + 0.42 * r2 * r2) * mix(1.0, 0.35 + 0.9 * uSel[7], uAny) : (0.28 + 0.60 * r2 * r2) * (1.0 - 0.55 * t)) * (0.7 + 0.9 * pulse) + spark * 0.45 * (tract ? 0.6 : uShow) * lit + w * 1.2;
+        al *= mix(0.40, 1.0, uNear); al *= smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.9, t); vC = vec4(c, min(al, 1.2)); gl_PointSize = al < 0.01 ? 0.0 : clamp(uPx * (0.00045 + 0.00060 * r2 * r2 + 0.0006 * spark), uDpr * 1.1, 7.0); }`,
+    fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = smoothstep(1.0, 0.35, r) * vC.a; if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb * a, min(a, 1.0) * (1.0 - uDark));
         #include <colorspace_fragment>
       }` })); flow.renderOrder = 3; flow.frustumCulled = false;
 
@@ -236,48 +265,9 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         #include <colorspace_fragment>
       }` })); glass.renderOrder = 6; glass.frustumCulled = false;
 
-  const parts = [mesh, shell, grain, beads, cord, nerves, sparks, glass, haze, flow, glow];
+  const parts = [mesh, shell, grain, beads, cord, nerves, sparks, glass, haze, flow, glow, links];
   /* how many grains: as many as the size on screen can show (share 0 to 1) */
   const crowd = (share) => { dots.setDrawRange(0, Math.round(G * share)); skullGeo.setDrawRange(0, Math.round(42000 * Math.max(0.4, share))); flowGeo.setDrawRange(0, Math.round(F * share)); };
-  return { parts, mesh, beads, glass, setHead, crowd, U, NU, centre, setNotes, beadId: (i) => beadIds[i], recolour, tone(dark) { for (let i = 0; i < 8; i++) col[i].copy(day[i]).lerp(night[i], dark); },
+  return { parts, mesh, shell, grain, beads, links, cord, nerves, sparks, glass, haze, flow, glow, BU, beadIds: () => beadIds, setHead, crowd, U, NU, centre, setNotes, recolour, tone(dark) { for (let i = 0; i < 8; i++) col[i].copy(day[i]).lerp(night[i], dark); },
     dispose() { for (const p of parts) { p.material.dispose(); p.geometry.dispose(); } pathTex.dispose(); } };
 }
-
-// The dark: soft smoke that closes in from the sides, like losing consciousness, and opens again from the middle. It is
-// drawn small (a quarter of the screen's sharpness each way) and laid over the room, so it is soft by nature and costs
-// a phone almost nothing. The brain is the last thing it reaches, and once the room is dark nothing moves any more.
-export const makeSmoke = (THREE, renderer, theme) => {
-  const FULL = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const HASH = 'vec2 h2(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return -1.0 + 2.0 * fract(sin(p) * 43758.5453); } float n2(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f); return mix(mix(dot(h2(i), f), dot(h2(i + vec2(1, 0)), f - vec2(1, 0)), u.x), mix(dot(h2(i + vec2(0, 1)), f - vec2(0, 1)), dot(h2(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y); }';
-  const look = { uSmoke: { value: null }, uT: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 }, uFront: { value: 0 }, uAt: { value: new THREE.Vector2(0.5, 0.5) }, uInk: { value: new THREE.Color(theme('--room', '#141413')) }, uTint: { value: new THREE.Color() } };
-  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const cloud = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: look, vertexShader: FULL,
-    fragmentShader: `uniform vec2 uAt; uniform float uT, uTime, uAspect; varying vec2 vUv; ${HASH}
-      void main(){ vec2 p = vec2((vUv.x - uAt.x) * uAspect, vUv.y - uAt.y); float r = length(vec2(p.x / (0.5 * uAspect), p.y * (uAspect < 1.0 ? 0.80 : 1.15)));
-        /* the clouds drift inwards and fold over themselves */
-        vec2 q = p * (uAspect < 1.0 ? 3.0 : 2.2); q.x += p.x / (abs(p.x) + 0.15) * uTime * 0.55; vec2 w = vec2(n2(q * 1.1 + vec2(0.0, uTime * 0.6)), n2(q * 1.1 + vec2(9.0, -uTime * 0.5)));
-        float n = 0.80 * n2(q * 1.4 + w * 1.5) + 0.42 * n2(q * 3.1 + w * 2.6 + 4.0) + 0.20 * n2(q * 6.8 + w * 3.4 + 11.0);
-        /* two pulls: sight narrows, lets go a little, then closes */
-        float pull = uT < 0.42 ? smoothstep(0.0, 0.32, uT) * 0.50 - smoothstep(0.32, 0.42, uT) * 0.05 : 0.45 + 0.55 * smoothstep(0.42, 0.95, uT);
-        float d = r + n * 0.95 - mix(1.45, -0.95, pull), a = smoothstep(0.0, 1.05, d); a = max(a, 0.30 * smoothstep(-0.45, 0.55, d) * smoothstep(0.0, 0.1, uT)); a = mix(a, 1.0, smoothstep(0.84, 1.0, uT)) * smoothstep(0.0, 0.05, uT);
-        gl_FragColor = vec4(a, clamp(0.5 + 1.1 * n, 0.0, 1.0) * 4.0 * a * (1.0 - a), 0.0, 1.0); }` });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cloud); quad.frustumCulled = false; scene.add(quad);
-  const material = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: look, vertexShader: FULL,
-    fragmentShader: `uniform sampler2D uSmoke; uniform vec2 uAt; uniform float uT, uAspect, uFront; uniform vec3 uInk, uTint; varying vec2 vUv; float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      void main(){ vec2 p = vec2((vUv.x - uAt.x) * uAspect, vUv.y - uAt.y); float far = length(p * vec2(1.0, 0.8)) / (0.5 * max(uAspect, 0.85)), grain = h1(gl_FragCoord.xy) - 0.5;
-        vec2 s = uT > 0.985 ? vec2(1.0, 0.0) : texture2D(uSmoke, vUv).xy; /* dark: one calm colour, no smoke */
-        vec3 col = uInk + (vec3(0.040, 0.039, 0.037) + uTint * 0.10) * s.y * exp(-far) + uTint * 0.022 * exp(-far * far * 5.0) * uT + grain * 0.0024;
-        float a = uFront > 0.5 ? s.x * smoothstep(0.42, 1.05, far) * 0.55 * (1.0 - smoothstep(0.6, 0.98, uT)) : s.x;
-        gl_FragColor = vec4(col, clamp(a + grain * 0.006 * a, 0.0, 1.0));
-        #include <colorspace_fragment>
-      }` });
-  let small = null, start = 0;
-  const fit = (aspect) => { const h = aspect < 1 ? 420 : 220, w = Math.round(h * Math.min(2.4, aspect)); if (small && small.width === w && small.height === h) return; small?.dispose(); small = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }); look.uSmoke.value = small.texture; };
-  const draw = () => { renderer.setRenderTarget(small); renderer.render(scene, cam); renderer.setRenderTarget(null); };
-  return { material, look,
-    /* Made ready ahead of time, so the first way in never stops. */
-    async warm(aspect) { fit(aspect); renderer.setRenderTarget(small); const ready = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await ready; },
-    /* t: how dark (0 to 1); x, y: where the brain is */
-    step(now, t, into, aspect, x, y, tint) { fit(aspect); if (!start || (into && t < 0.03)) start = now; look.uT.value = t; look.uTime.value = (now - start) / 1000; look.uAspect.value = aspect; look.uAt.value.set(x, y); look.uTint.value.lerp(tint, 0.08); if (t <= 0.985) draw(); },
-    dispose() { small?.dispose(); cloud.dispose(); material.dispose(); quad.geometry.dispose(); } };
-};
