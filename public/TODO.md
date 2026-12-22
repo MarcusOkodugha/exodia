@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **The Brain card did not show on the phone (22 Dec), v739.** The first open after an update still runs the old version (the second has the new one; tapping Exodia 2.0 in the box takes it at once). The card also stayed away without body numbers or when the 3D body failed: now it always stays and says what it needs.
 - [x] **What confuses people (22 Dec), v738.** Bodyweight 3x8 is sets, any other lift stays kg x reps (squat 5x5 = 5 kg x 5, Marcus). Accessories start at 30 min only with gym lifts. Questions about the app answered in the box. One Quick add on day one. Welcome: Done keeps 80 kg, 180 cm, 30 years. Slow internet no longer loads the app twice.
 - [x] **e1RM everywhere the number is an estimate (22 Dec), v738.** 1RM stays for a real single.
 - [ ] **Try idiomorph (22 Dec):** change the page in place instead of rebuilding it. Trial: 97 to 100% of the page kept, not slower. Needs a full test round.

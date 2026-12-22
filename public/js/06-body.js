@@ -172,7 +172,7 @@ const loadBody3d = () => {
       // settles without the body; a phone without WebGL ends up here too, after the last try.
       body3dTries += 1;
       body3dState = body3dTries < 4 ? 'idle' : 'failed';
-      if (body3dState === 'idle') setTimeout(() => { if (body3dState === 'idle' && document.querySelector('[data-body3d]')) loadBody3d(); }, 3000 * body3dTries);
+      if (body3dState === 'idle') setTimeout(() => { if (body3dState === 'idle' && document.querySelector('[data-body3d], .brainCard')) loadBody3d(); }, 3000 * body3dTries);
       else render();
     });
 };
