@@ -52,7 +52,7 @@ const searchAnswer = (query) => {
     latest: `Latest ${kg !== undefined ? kgText(kg) : 'sets'}${rep !== undefined ? ` × ${rep}` : ''}`,
     reps: kg !== undefined ? `Most reps at ${kgText(kg)}` : 'Most reps',
     weight: rep !== undefined ? `Heaviest for ${rep}+ ${rep === 1 ? 'rep' : 'reps'}` : 'Heaviest sets',
-    est: 'Best estimated 1RM'
+    est: 'Best e1RM'
   }[mode];
   // One row per day, in the order of that day's best set; the day's other matching sets follow it.
   const days = [];
@@ -220,6 +220,24 @@ const exportHelp = (open) => `<details class="onboardHow"${open ? ' open' : ''}>
       <p>Using something else? Paste whatever it gives you, or tell Exodia about your last weeks with the mic.</p>
     </details>`;
 
+// Questions about Exodia itself, asked in the box: [the whole question, the answer]. Each pattern must fit the whole
+// question, so a workout, an idea or another question ("delete my account") never gets the wrong answer.
+const HOW_ANSWERS = [
+  [/^(what(s| is| does)|vad är|vad betyder) (an? )?(e1rm|est\.? 1rm|1rm|one rep max)( mean)?$/, '1RM is the heaviest you have really lifted once. e1RM is an estimate of it from a set with more reps: 100 kg for 5 is about 113 kg.'],
+  [/^(what(s| is| does| are)|vad är|vad betyder) (the )?(\d+ ?%|percent(age)?s?|procent(en)?|%)( mean)?$/, 'The % by a set is how heavy it was next to your best in that lift. 100% is your best.'],
+  [/^(how (do i|can i|to)|hur) (delete|remove|raderar jag|tar jag bort) (a |an |the |one |my |ett |en )?(last )?(set|sets|lift|exercise|övning)$/, 'Tap the pencil beside the day, then the minus by the set or the lift. Undo brings it back.'],
+  [/^(how (do i|can i|to)|hur|where is|where do i|var är) (undo|ångrar jag|ångra)( (it|that|something|a set))?$/, 'Tap Undo beside the day right after a change, or open the menu: Undo is at the bottom.'],
+  [/^(how (do i|can i|to)|hur) (change|edit|fix|correct|ändrar jag) (a |an |the |my |ett |en )?(last )?(set|sets|weight on a set|reps|day|workout|dag|pass)$/, 'Tap a number and type the new one. For more, tap the pencil beside the day.'],
+  [/^(how (do i|can i|to)|hur) (mark|log|add|markerar jag|loggar jag) (a |an )?(warm ?-?ups?|warm ?-?up sets?|uppvärmning)$/, 'Tap the pencil beside the day and type W in the set’s @ box. Warm-ups stay out of your bests.'],
+  [/^(how (do i|can i|to)|hur) (add|find|invite|lägger jag till) (a |my |en )?(friends?|vän|vänner)$/, 'Open the menu and tap Add friends, then search for their name.'],
+  [/^(how (do i|can i|to)|hur) (import|bring in|importerar jag)( my)?( old)?( training| workouts| data| history)?( from (strong|hevy|strengthlog|excel|another app|notes))?$/, 'Open the menu and tap Add your data: paste your notes or choose a file.'],
+  [/^(what(s| is)|vad är|how does) (an? )?exodia( work)?$/, 'Your training log: say or type a workout and it lands. The card on Home is Exodia’s own goal, five things in 10 days: a heavy press twice, a heavy deadlift, legs, arms, and moving twice.']
+];
+const howAnswer = (said) => {
+  const text = String(said || '').toLowerCase().replace(/[’']/g, '').replace(/[?!.\s]+$/, '').replace(/\s+/g, ' ').trim();
+  return HOW_ANSWERS.find(([asks]) => asks.test(text))?.[1] || null;
+};
+
 // Help: what to type, how to bring data from another app or an AI, and the commands. /help in any box opens it.
 const HELP_EXAMPLES = [
   ['bench 100 for 5, 3 sets', 'three sets of 5 at 100 kg, today'],
@@ -258,7 +276,7 @@ const renderHelp = () => `<main class="page">
     <p class="section">Log by typing or talking</p>
     <section class="card helpList">${HELP_EXAMPLES.map(([said, means]) => `<div class="row"><span class="helpSaid">${esc(said)}</span><span class="muted">${esc(means)}</span></div>`).join('')}</section>
     <p class="feedbackLead">Tap the mic and just say it. Or use + for Quick add: tap a lift, fill in kg and reps. Hold a day to edit it; Undo is in the menu.</p>
-    <p class="section">Bring your history</p>
+    <p class="section">Add your data</p>
     <div class="onboardChoices"><button class="onboardChoice" data-action="pick-file"><b>Choose a file</b><span>Excel, CSV, Numbers export, text or notes</span></button></div>
     ${exportHelp(true)}
     <p class="section">Let an AI do it</p>
@@ -270,7 +288,7 @@ const renderHelp = () => `<main class="page">
 
 // Always reachable from the menu: bring in history from another app, a file or notes.
 const renderImport = () => `<main class="page">
-    <p class="eyebrow">Bring your history</p>
+    <p class="eyebrow">From another app, a file or notes</p>
     <h1 class="title">Add your data</h1>
     <p class="feedbackLead">Paste or drop any training history in the box below, in any format. Exodia turns it into days and sets.</p>
     <div class="onboardChoices"><button class="onboardChoice" data-action="pick-file"><b>Choose a file</b><span>Excel, CSV, Numbers export, text or notes</span></button></div>

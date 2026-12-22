@@ -512,7 +512,7 @@ const chartFor = (allPoints) => {
   const y = (value) => ((high - value) / (high - low)) * 1000;
   const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (unused, index) => high - index * step);
   const path = (key) => smoothPath(rows.map((row) => [x(row.date), y(row[key])]));
-  return `<div class="chips lineChips">${[['lift', 'Weight lifted'], ['est', 'Est. 1RM']].map(([key, label]) => `<button class="lineChip ${key}" data-action="toggle-line" data-line="${key}" aria-pressed="${lines[key]}"><i></i>${label}</button>`).join('')}${infoButton()}</div>
+  return `<div class="chips lineChips">${[['lift', 'Weight lifted'], ['est', 'e1RM']].map(([key, label]) => `<button class="lineChip ${key}" data-action="toggle-line" data-line="${key}" aria-pressed="${lines[key]}"><i></i>${label}</button>`).join('')}${infoButton()}</div>
   <div class="trend" role="img" aria-label="Weight lifted and estimated 1RM over time">
     ${ticks.map((tick) => `<span class="tick" style="top:${(y(tick) / 10).toFixed(2)}%"><b class="num">${tick}</b></span>`).join('')}
     <div class="plot">

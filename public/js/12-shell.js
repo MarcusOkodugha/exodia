@@ -336,10 +336,13 @@ const onboardV2 = () => true;
 // Female, your best squat, bench and deadlift if you know them, and the same clay pill as "Back to …" to finish. It
 // lands on Home with you on it. Bringing old training is a quiet row that opens a paste box; Done reads it too.
 const ONBOARD_BEST = [['squat', 'Squat'], ['bench', 'Bench Press'], ['deadlift', 'Deadlift']];
+// The grey 80 kg, 180 cm and 30 years count when you leave them and tap Done; change them any time in Settings (Marcus, 22 Dec).
+const ONBOARD_BODY = { kg: '80', cm: '180', age: '30' };
+const onboardBody = (key) => String(view.onboard?.[key] || '').trim() || ONBOARD_BODY[key];
 const onboardMissing = () => {
   const o = view.onboard || {};
   const kg = Number(String(o.kg || '').replace(',', '.'));
-  return [...(String(o.first || '').trim() ? [] : ['first name']), ...(String(o.last || '').trim() ? [] : ['last name']), ...(kg >= 30 && kg <= 250 ? [] : ['bodyweight'])];
+  return [...(String(o.first || '').trim() ? [] : ['first name']), ...(String(o.last || '').trim() ? [] : ['last name']), ...(!String(o.kg || '').trim() || (kg >= 30 && kg <= 250) ? [] : ['bodyweight'])];
 };
 const renderOnboardTwo = () => {
   const o = view.onboard;
@@ -361,7 +364,7 @@ const renderOnboardTwo = () => {
     </div>
     ${busy ? `<p class="onboardStatus" role="status">${writingLine(status)}</p>` : status ? `<p class="onboardStatus" role="status">${esc(status)}</p>` : ''}
     <div class="onboardChoices">
-      <button class="onboardChoice${bring ? ' on' : ''}" data-action="onboard-bring" aria-expanded="${Boolean(bring)}" ${locked ? 'disabled' : ''}><b>Bring my training</b><span>From another app, a spreadsheet or notes</span></button>
+      <button class="onboardChoice${bring ? ' on' : ''}" data-action="onboard-bring" aria-expanded="${Boolean(bring)}" ${locked ? 'disabled' : ''}><b>Add your data</b><span>From another app, a spreadsheet or notes</span></button>
     </div>
     ${bring ? `<p class="onboardMove">Paste your past workouts below, in any format, or tap + to add a file. Done reads them in.</p>${exportHelp(false)}
     <div class="prompt onboardPrompt onboardInline${o.data.trim() || file ? ' hasText' : ''}${file ? ' hasChip' : ''}">

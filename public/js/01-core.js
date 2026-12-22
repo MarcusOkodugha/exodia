@@ -150,9 +150,11 @@ const ICONS = {
 };
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+// Here and not later: timers in earlier files read it while the last files still load.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const estimate = (kg, reps) => (reps <= 1 ? kg : reps <= 10 ? (kg * 36) / (37 - reps) : kg * (1 + reps / 30));
 const weightFor = (oneRepMax, reps) => (reps <= 1 ? oneRepMax : reps <= 10 ? (oneRepMax * (37 - reps)) / 36 : oneRepMax / (1 + reps / 30));
-const ESTIMATE_INFO = `<div class="info" role="note"><p>Estimated 1RM uses the Brzycki formula up to 10 reps: weight × 36 ÷ (37 − reps), and the Epley formula above 10: weight × (1 + reps ÷ 30). Example: 120 × 7 gives about 144 kg.</p><p>Each day counts its strongest set of 1–10 reps; RPE adds the reps you had left. Sets of more than 10 reps only count when there is nothing heavier, because they say little about a one-rep max. A single you actually lifted is never estimated; it counts as it is.</p></div>`;
+const ESTIMATE_INFO = `<div class="info" role="note"><p>e1RM is your estimated 1RM. It uses the Brzycki formula up to 10 reps: weight × 36 ÷ (37 − reps), and the Epley formula above 10: weight × (1 + reps ÷ 30). Example: 120 × 7 gives about 144 kg.</p><p>Each day counts its strongest set of 1–10 reps; RPE adds the reps you had left. Sets of more than 10 reps only count when there is nothing heavier, because they say little about a one-rep max. A single you actually lifted is never estimated; it counts as it is.</p></div>`;
 const infoButton = () => `<button class="infoBtn" data-action="toggle-info" aria-expanded="${Boolean(view.info)}" aria-label="How the estimate works">i</button>`;
 const round = (value) => Math.round(value * 10) / 10;
 const pad = (number) => String(number).padStart(2, '0');

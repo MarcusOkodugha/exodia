@@ -777,6 +777,7 @@ const applyResult = (result, date, said, heard = '') => {
     const day = result.date || date;
     const session = sessionFor(day) || ensureSession(day);
     session.accessories = result.accessoriesMinutes;
+    session.accPicked = true;
     save();
     did.push(`Accessories ${humanMinutes(result.accessoriesMinutes)} ${onDay(day)}`);
   }

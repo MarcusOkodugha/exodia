@@ -284,6 +284,18 @@ const send = async () => {
     scrollChat();
     return;
   }
+  // A question about Exodia itself is answered here, at once, from HOW_ANSWERS. It used to go to the AI, which found no
+  // workout in it, or to Marcus as feedback.
+  const how = !voice && !view.fixing && !askedOpen() && !view.confirm ? howAnswer(text) : null;
+  if (how) {
+    view.draft = '';
+    view.status = '';
+    addLog(text, [how]);
+    showChat();
+    render();
+    scrollChat();
+    return;
+  }
   // Just a lift's name, no numbers ("Decline Sit Up", "Pull-Up"): it stays in the box with the question, so the numbers
   // go after it. It went to the AI, which filed it as an idea (Romi, 30 Nov-7 Dec, six times).
   const bareLift = !voice && !view.fixing && !askedOpen() && !/\d/.test(text) && text.split(/\s+/).length <= 4 ? typedLift(text) : null;
