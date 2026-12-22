@@ -217,7 +217,7 @@ const otherChip = () => {
 
 // Admin and Feedback show everything on the page itself, so the box never opens a panel over them.
 /* A first day's Home already is Quick add: the box doesn't open the same list on top of it. */
-const quickOnPage = () => view.route === 'home' && !state.sessions.some((session) => session.exercises.length || session.cardio) && !view.pending.length && !(state.log || []).length && !nameQuery();
+const quickOnPage = () => view.route === 'home' && !state.sessions.some((session) => session.exercises.length || session.cardio) && !view.pending.length && !(state.log || []).length && !view.draft.trim();
 const showSheet = () => view.composer && !quickOnPage() && ((view.route !== 'admin' && view.route !== 'feedback') || Boolean(view.showQuick));
 
 // /admin typed in any box turns clay (the box can't colour part of its own text, so a copy sits behind it) and is suggested while you type "/".
@@ -304,7 +304,8 @@ const numberGuess = () => {
   const before = (lastSetsFor(name) || []).filter((set) => !isHold(set) && !set.warmup);
   const set = today.at(-1) || before.reduce((top, one) => (!top || Number(one.kg) > Number(top.kg) ? one : top), null);
   if (!set || !(Number(set.reps) > 0)) return null;
-  const kg = Number(set.kg) > 0 ? String(set.kg) : isBodyweightLift(name) ? 'bw' : '';
+  /* a plus says it's added weight: "Pull-Up 5x8" would read as 5 sets */
+  const kg = Number(set.kg) > 0 ? `${isBodyweightLift(name) ? '+' : ''}${set.kg}` : isBodyweightLift(name) ? 'bw' : '';
   if (!kg) return null;
   return { add: `${kg}x${set.reps}` };
 };
@@ -478,7 +479,7 @@ const syncDock = () => {
   } else if (sheet && !sheet.classList.contains('leaving')) {
     sheet.classList.add('leaving');
     animateChat(false).then(() => {
-      if (view.composer || !sheet.isConnected) return;
+      if (showSheet() || !sheet.isConnected) return;
       sheet.remove();
       document.querySelector('.chatScrim')?.remove();
       dock.classList.remove('open');

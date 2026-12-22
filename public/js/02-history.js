@@ -551,6 +551,8 @@ const parseCardio = (text) => {
 };
 
 const needsBar = (name) => /^((pause|front|close-grip|incline|sumo|romanian) )?(bench press|squat|deadlift)$|^(overhead press|barbell row)$/i.test(String(name || ''));
+// Unless that light weight is one you have logged on this lift before.
+const lacksWeight = (name, first) => needsBar(name) && Number(first) <= 12 && !(lastSetsFor(name) || []).some((set) => Number(set.kg) === Number(first));
 const parseChunk = (chunk) => {
   const text = chunk.toLowerCase().replace(/kilos?|kg/g, ' ').replace(/[×*]/g, 'x').trim();
   if (!text) return { empty: true };
@@ -616,12 +618,12 @@ const parseChunk = (chunk) => {
   // Sets x reps with no weight said: "pull ups 3x8" is 3 sets of 8 at bodyweight, never one set with 3 kg added. With
   // kg or a plus ("pull ups 5kg x 5", "+5x5") the first number stays the weight. A barbell lift with less than an empty
   // bar ("squat 5x5") is missing its weight: send asks for it (missingWeight in 17-send).
-  const bare = /kg|kilo|\+/i.test(chunk) ? null : numbers.match(/^(\d{1,2})\s*x\s*(\d{1,2})$/);
+  const bare = /kg|kilo|\+|weighted/i.test(chunk) ? null : numbers.match(/^(\d{1,2})\s*x\s*(\d{1,2})$/);
   if (bare && shownBodyweight(name) && Number(bare[1]) <= 10 && Number(bare[1]) <= Number(bare[2])) return copies(bare[1], '0', bare[2]);
-  if (bare && needsBar(name) && Number(bare[1]) <= 12) return null;
+  if (bare && lacksWeight(name, bare[1])) return null;
   // Weight, then sets x reps: "knäböj 140 3x5", "lat pulldown 70 3x10".
   const kgSets = numbers.match(/^(\d+(?:[.,]\d+)?)\s+(\d{1,2})\s*x\s*(\d{1,2})$/);
-  if (kgSets && Number(kgSets[2]) <= 12 && Number(kgSets[1].replace(',', '.')) > Number(kgSets[3])) return copies(kgSets[2], kgSets[1], kgSets[3]);
+  if (kgSets && Number(kgSets[2]) <= 12 && (/kg|kilo/i.test(chunk) || Number(kgSets[1].replace(',', '.')) > Number(kgSets[3]))) return copies(kgSets[2], kgSets[1], kgSets[3]);
   // A bodyweight lift with one number per set: "chins 10 8 6".
   if (shownBodyweight(name) && /^\d{1,2}(\s+\d{1,2}){1,9}$/.test(numbers)) return sane(numbers.split(' ').map((reps) => ({ kg: '0', reps })));
   // Weight and reps in turns, no x: "60 6 80 6" is 60 × 6 then 80 × 6 (Marcus, 7 Dec). Each weight must be above its reps.

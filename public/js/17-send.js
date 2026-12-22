@@ -286,9 +286,9 @@ const send = async () => {
   }
   // "squat 5x5" with no weight: the box asks for it, the number to fill in already selected.
   const lacks = !voice && !view.fixing && !askedOpen() && text.replace(/[×*]/g, 'x').match(/^([\p{L}][\p{L}\s-]*?)\s+(\d{1,2})\s*x\s*(\d{1,2})$/u);
-  const lacksLift = lacks && Number(lacks[1 + 1]) <= 12 ? typedLift(lacks[1].toLowerCase()) : null;
-  if (lacksLift && needsBar(lacksLift)) {
-    askFor(`${lacksLift} ___ ${lacks[2]}x${lacks[3]}`, '');
+  const lacksLift = lacks ? typedLift(lacks[1].toLowerCase()) : null;
+  if (lacksLift && lacksWeight(lacksLift, lacks[2])) {
+    askFor(`${lacksLift} ___ kg ${lacks[2]}x${lacks[3]}`, '');
     view.status = `${lacks[2]} sets of ${lacks[3]}: how many kg?`;
     render();
     return;
@@ -299,7 +299,7 @@ const send = async () => {
   if (how) {
     view.draft = '';
     view.status = '';
-    addLog(text, [how], { by: 'phone' });
+    addLog(text, [how]);
     showChat();
     render();
     scrollChat();

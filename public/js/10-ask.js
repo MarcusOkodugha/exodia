@@ -220,23 +220,21 @@ const exportHelp = (open) => `<details class="onboardHow"${open ? ' open' : ''}>
       <p>Using something else? Paste whatever it gives you, or tell Exodia about your last weeks with the mic.</p>
     </details>`;
 
-// Questions about Exodia itself, asked in the box: [what the question mentions, the answer]. First match wins. Only a
-// sentence that starts as a question counts, so a workout or an idea never lands here.
+// Questions about Exodia itself, asked in the box: [the whole question, the answer]. Each pattern must fit the whole
+// question, so a workout, an idea or another question ("delete my account") never gets the wrong answer.
 const HOW_ANSWERS = [
-  [/\b(e1rm|1rm|one rep max)\b/, 'e1RM is the most you could lift once, worked out from your set. 100 kg for 5 is about 113 kg.'],
-  [/\b(percent|procent)\b|%/, 'The % by a set is how heavy it was next to your best in that lift. 100% is your best.'],
-  [/\b(delete|remove|ta bort|radera)\b/, 'Swipe a set to the left and tap Delete. Undo brings it back.'],
-  [/\b(undo|ångra)\b/, 'Tap Undo beside the day right after a change, or open the menu: Undo is at the bottom.'],
-  [/\b(change|edit|fix|correct|ändra)\b/, 'Tap a number and type the new one. For more, tap the pencil beside the day.'],
-  [/\b(warm ?-?ups?|uppvärmning)\b/, 'Tap the pencil beside the day and type W in the set\u2019s @ box. Warm-ups stay out of your bests.'],
-  [/\b(friends?|vän|vänner)\b/, 'Open the menu and tap Add friends, then search for their name.'],
-  [/\b(import|export|strong|hevy|strengthlog|excel|csv)\b/, 'Open the menu and tap Add your data: paste your notes or choose a file.'],
-  [/\bexodia\b/, 'Exodia is five things in 10 days: a heavy press twice, a heavy deadlift, legs, arms, and moving twice. Tap the card on Home to see what\u2019s left.']
+  [/^(what(s| is| does)|vad är|vad betyder) (an? )?(e1rm|est\.? 1rm|1rm|one rep max)( mean)?$/, 'e1RM is the most you could lift once, worked out from your set. 100 kg for 5 is about 113 kg.'],
+  [/^(what(s| is| does| are)|vad är|vad betyder) (the )?(\d+ ?%|percent(age)?s?|procent(en)?|%)( mean)?$/, 'The % by a set is how heavy it was next to your best in that lift. 100% is your best.'],
+  [/^(how (do i|can i|to)|hur) (delete|remove|raderar jag|tar jag bort) (a |an |the |one |my |ett |en )?(last )?(set|sets|lift|exercise|övning)$/, 'Tap the pencil beside the day, then the minus by the set or the lift. Undo brings it back.'],
+  [/^(how (do i|can i|to)|hur|where is|where do i|var är) (undo|ångrar jag|ångra)( (it|that|something|a set))?$/, 'Tap Undo beside the day right after a change, or open the menu: Undo is at the bottom.'],
+  [/^(how (do i|can i|to)|hur) (change|edit|fix|correct|ändrar jag) (a |an |the |my |ett |en )?(last )?(set|sets|weight on a set|reps|day|workout|dag|pass)$/, 'Tap a number and type the new one. For more, tap the pencil beside the day.'],
+  [/^(how (do i|can i|to)|hur) (mark|log|add|markerar jag|loggar jag) (a |an )?(warm ?-?ups?|warm ?-?up sets?|uppvärmning)$/, 'Tap the pencil beside the day and type W in the set’s @ box. Warm-ups stay out of your bests.'],
+  [/^(how (do i|can i|to)|hur) (add|find|invite|lägger jag till) (a |my |en )?(friends?|vän|vänner)$/, 'Open the menu and tap Add friends, then search for their name.'],
+  [/^(how (do i|can i|to)|hur) (import|bring in|importerar jag)( my)?( old)?( training| workouts| data| history)?( from (strong|hevy|strengthlog|excel|another app|notes))?$/, 'Open the menu and tap Add your data: paste your notes or choose a file.'],
+  [/^(what(s| is)|vad är|how does) (an? )?exodia( work)?$/, 'Your training log: say or type a workout and it lands. The card on Home is Exodia’s own goal, five things in 10 days: a heavy press twice, a heavy deadlift, legs, arms, and moving twice.']
 ];
 const howAnswer = (said) => {
-  const text = String(said || '').toLowerCase().replace(/[’']/g, '').trim();
-  if (text.length > 90 || !/^(how (do|can|to)\b|what(s| is| does| are)\b|where\b|hur\b|vad\b|var\b)/.test(text)) return null;
-  if (searchAnswer(said)) return null; /* "what is my best bench" is about the log */
+  const text = String(said || '').toLowerCase().replace(/[’']/g, '').replace(/[?!.\s]+$/, '').replace(/\s+/g, ' ').trim();
   return HOW_ANSWERS.find(([asks]) => asks.test(text))?.[1] || null;
 };
 
@@ -312,6 +310,8 @@ const drawerHtml = () => `<div class="overlay${view.menuShown ? ' shown' : ''}">
     <nav class="drawer" aria-label="Exodia"><a class="drawerBrand" href="#/"><span class="logo${view.blue ? ' blue' : ''}" aria-hidden="true"></span>Exodia</a>${drawerContent()}</nav>
   </div>`;
 
+/* Words that start a request, never a new exercise: "delete squat" offered to create one. */
+const NOT_A_LIFT = /^(delete|remove|undo|redo|change|add|edit|how|what|whats|where|why|hur|vad|ta bort|ångra)(\s|$)/i;
 const renderPicks = () => {
   const date = view.editContext?.date || view.composerDate || todayIso();
   const picks = pickList();
@@ -320,7 +320,7 @@ const renderPicks = () => {
   const split = picks.filter((name) => BIG_THREE.includes(name)).length;
   const button = nameQuery() ? fillButton : pickButton;
   return `${picks.slice(0, split).map((name) => button(name, date)).join('')}${cardio}${picks.slice(split).map((name) => button(name, date)).join('')}
-    ${query && !query.startsWith("/") && !slashOffer().length && picks.length === 0 ? `<button class="pick" data-action="create" data-name="${esc(query)}"><span style="flex:1"><span class="pickName">Create “${esc(titleCase(query))}”</span></span><span class="plusDot" aria-hidden="true">${ICONS.plus}</span></button>` : ''}`;
+    ${query && !query.startsWith("/") && !slashOffer().length && picks.length === 0 && !NOT_A_LIFT.test(query) ? `<button class="pick" data-action="create" data-name="${esc(query)}"><span style="flex:1"><span class="pickName">Create “${esc(titleCase(query))}”</span></span><span class="plusDot" aria-hidden="true">${ICONS.plus}</span></button>` : ''}`;
 };
 // Below the main picks: a clear line, then every other lift, quieter, so nobody lands there by accident.
 const quickExtras = () => {

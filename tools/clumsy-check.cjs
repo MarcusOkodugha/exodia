@@ -100,7 +100,7 @@ const checks = [
     const seen = await state(page);
     if (!seen.today.some((lift) => lift === 'Pull-Up:0x8,0x8,0x8')) throw new Fail(`pull ups read ${seen.today.join(' ')}`);
     if (!seen.today.some((lift) => lift === 'Squat:100x5,100x5,100x5,100x5,100x5')) throw new Fail(`squat reads ${seen.today.join(' ')}`);
-    if (!/^Swipe a set/.test(seen.log[0])) throw new Fail(`the question got "${seen.log[0]}"`);
+    if (!/^Tap the pencil/.test(seen.log[0])) throw new Fail(`the question got "${seen.log[0]}"`);
     if (calls.length) throw new Fail(`${calls.length} AI calls`);
   }],
   ['bench 100*5 logs on the phone, no AI', {}, async (page, context, base, calls) => {
