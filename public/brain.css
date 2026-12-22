@@ -175,7 +175,11 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .brainCard .ideaFigIn { left: 58%; }
 .brainCardIn { position: relative; z-index: 1; }
 .brainEmpty { color: var(--text2); }
-.ideaFig.arrives { animation: fadeIn 0.5s ease both; }
+/* Until the figure lives, its picture: exactly where the figure will stand. The figure waits behind it, unseen. */
+.headStill { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-select: none; transition: opacity 0.3s ease 0.05s; }
+.headLive .headStill { opacity: 0; }
+.brainOn:not(.headLive) .brainCard .body3dCanvas { opacity: 0; }
+.brainOn .brainCard .b3dFade .body3dCanvas { animation: none; }
 
 /* The brain picked in the whole body: its name under the figure, and the way in. */
 .body3dName .body3dInto { position: relative; margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; color: var(--clayText); pointer-events: auto; cursor: pointer; }

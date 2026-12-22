@@ -111,7 +111,7 @@ let brainOpenedAt = 0;
 /* by when the finger landed, not when a busy phone got round to it */
 const justOpened = () => (window.event?.timeStamp ?? performance.now()) - brainOpenedAt < 400;
 // The 3D body didn't start (no answer from the network, or the graphics gave up): a tap asks for it again.
-const brainRetry = () => { body3dState = 'idle'; view.brainWanted = true; loadBody3d(); render(); };
+const brainRetry = () => { body3dState = 'idle'; loadBody3d(); render(); };
 // The way in and out. Smoke closes in from the sides, the centre goes dark last; behind the dark everything heavy happens at
 // once (the figure moves, the page redraws), then the brain lights up. The smoke is two still pictures the phone's
 // graphics slide by themselves, so it runs evenly however busy Exodia is right then.
@@ -127,12 +127,14 @@ const veilMade = () => {
   return veil;
 };
 const nextFrames = (count, then) => (count ? requestAnimationFrame(() => nextFrames(count - 1, then)) : then());
-const throughDark = (way, change) => {
+// until: something the change waits for (the figure still being built right after Exodia opens): it stays dark that long.
+const throughDark = (way, change, until = null) => {
   if (veilBusy) return;
   veilBusy = true;
   const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   cover.className = `brainVeil on ${way}`;
-  setTimeout(() => {
+  setTimeout(async () => {
+    if (until) await until;
     const from = performance.now();
     try { change(); } finally {
       const took = performance.now() - from; darkTook ||= { n: 0, worst: 0, sum: 0 }; darkTook.n += 1; darkTook.sum += took; darkTook.worst = Math.max(darkTook.worst, took);
@@ -142,21 +144,27 @@ const throughDark = (way, change) => {
     }
   }, still ? 120 : way === 'in' ? 460 : 200);
 };
+const brainReady = () => Boolean(body3d?.brainState?.().ready);
+let brainWaits = []; /* taps that came before the brain was built */
+const brainComing = () => new Promise((done) => { brainWaits.push(done); setTimeout(done, 9000); });
 let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view.unlocked, view.musclePick]);
 let brainFromPage = false; /* opened from the page, not from the big figure: closing goes back to the page */
 const brainOpen = (into = { sel: null, note: null }) => {
   if (body3dState === 'failed') { brainRetry(); return; }
-  if (!body3d?.brainState?.().ready) { view.brainWanted = true; loadBody3d(); return; }
   if (view.brain) { brainGo(into); return; }
   if (veilBusy) return;
-  brainOpenedAt = performance.now();
+  const early = !brainReady(), tapped = performance.now();
+  if (early) loadBody3d();
+  brainOpenedAt = tapped;
   throughDark('in', () => {
+    if (!brainReady()) return; /* it never came (no network, no graphics): back out, the card says so */
+    brainOpenedAt = performance.now(); coldSend({ tap: brainOpenedAt - tapped });
     brainFromPage = !view.body3dOpen;
     if (brainFromPage) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
     if (view.musclePick) pickMuscle(null);
     view.brain = into; brainListWas = null; notesWere = notesNow();
     brainShow(); drawOver(); syncBrainList();
-  });
+  }, early ? brainComing() : null);
 };
 const brainClose = (muscle = null) => {
   if (!view.brain || veilBusy) return;
@@ -478,15 +486,16 @@ const brainStart = () => {
   document.documentElement.classList.toggle('brainOn', on);
   if (was && !on) nightNow();
   brainHint();
+  if (on && !was) setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(() => { veilMade(); if (body3dOn()) loadBody3d(); }, { timeout: 1500 }), 900); /* sooner than for everyone else: the card's figure is waited for */
   if (!on || !body3d?.addBrain || brainIn === body3d) return;
   brainIn = body3d;
   nightNow();
   (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(() => brainIn?.addBrain().then((ready) => {
     if (!ready) return;
-    beadsNow(); nightNow(); veilMade();
-    if (notesOn()) { openNotes(); sortNote('warm up'); readsAsTraining('warm up'); } /* so the first letter you type answers at once */
-    if (view.brainWanted && ['home', 'trends'].includes(view.route)) brainOpen(); else if (view.brain) brainShow();
-    view.brainWanted = false;
+    beadsNow(); nightNow(); headArrives();
+    for (const go of brainWaits.splice(0)) go();
+    if (view.brain) brainShow();
+    if (notesOn()) setTimeout(() => { openNotes(); sortNote('warm up'); setTimeout(() => readsAsTraining('warm up'), 60); }, 60); /* so the first letter you type answers at once */
   }).catch(() => {}), { timeout: 2000 }); // without it the body works as before
 };
 brainStart();

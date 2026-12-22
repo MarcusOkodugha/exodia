@@ -363,44 +363,51 @@ const femalePart = (THREE, o, female = FEMALE) => { // any shape function
   return { ...o, pos, nor }; };
 
 let assets = null;
+const breathe = () => new Promise((go) => setTimeout(go, 0));
+const readModel = () => fetch(MODEL_URL).then((r) => { if (!r.ok) throw new Error('body3d: model ' + r.status); return r.arrayBuffer(); });
 const loadAssets = () => assets || (assets = (async () => {
-  const [THREE, buf] = await Promise.all([
-    import(THREE_URL),
-    fetch(MODEL_URL).then((r) => { if (!r.ok) throw new Error('body3d: model ' + r.status); return r.arrayBuffer(); }),
-  ]);
-  // A breath between the heavy steps, so the page stays smooth while the body is built in the background.
-  const breathe = () => new Promise((go) => setTimeout(go, 0));
-  await breathe();
-  const parts = parseGlb(THREE, buf);
-  await breathe();
-  const ctxGeo = merge(THREE, parts.filter((o) => /context/.test(o.name))), tall = ctxGeo.boundingBox.max.y - ctxGeo.boundingBox.min.y; // the skin runs head to feet
-  await breathe();
-  const muscleGeo = merge(THREE, parts.filter((o) => !/context/.test(o.name)), tall * 0.022);
-  const box = muscleGeo.boundingBox.clone().union(ctxGeo.boundingBox);
-  // Every other body (a woman's figure, the slimmer shapes of weaker lifters) is the whole model reshaped: a few hundred
-  // ms of work each. It runs on a background thread (this same file as a worker, see the end), so the screen never
-  // waits for it; a body is drawn once its shape has arrived. Without workers it's built here, as before.
+  // The whole body is put together on a background thread (this same file as a worker, see the end): the model itself
+  // and every other shape (a woman's figure, the slimmer ones of weaker lifters), a few hundred ms of work each, so the
+  // screen never waits for it; a body is drawn once its shape has arrived. Without workers it's built here, a step at a time.
   const shapes = new Map(), asked = new Map();
   let worker = null;
   try { worker = new Worker(new URL(import.meta.url), { type: 'module' }); } catch { worker = null; }
-  const unpack = (d) => { const geo = new THREE.BufferGeometry();
+  let THREE = null;
+  const unpack = (d) => { const geo = new THREE.BufferGeometry(), [x0, y0, z0, x1, y1, z1, x, y, z, r] = d.around;
     for (const [name, array, size] of d.attrs) geo.setAttribute(name, new THREE.BufferAttribute(array, size));
-    geo.setIndex(new THREE.BufferAttribute(d.index, 1)); geo.computeBoundingBox(); geo.computeBoundingSphere();
+    geo.setIndex(new THREE.BufferAttribute(d.index, 1)); geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
     Object.assign(geo.userData, d.user); geo.userData.grp = geo.getAttribute('aGroup').array; return geo; };
-  if (worker) worker.onmessage = ({ data }) => { const job = asked.get(data.key); if (!job) return;
-    if (data.error) { asked.delete(data.key); worker = null; job.fail(); return; }
-    shapes.set(data.key, { muscleGeo: unpack(data.muscle), ctxGeo: unpack(data.ctx) }); job.done(); };
+  if (worker) { worker.onmessage = ({ data }) => { const job = asked.get(data.key); if (!job) return;
+      if (data.error) { asked.delete(data.key); worker = null; job.fail(); return; }
+      job.done(data); };
+    worker.onerror = () => { worker = null; for (const [key, job] of asked) { asked.delete(key); job.fail(); } }; }
+  const ask = (key, more) => new Promise((done, fail) => { asked.set(key, { done, fail }); worker.postMessage({ key, ...more }); });
+  const plain = worker ? ask('plain', { plain: true }).catch(() => null) : Promise.resolve(null);
+  THREE = await import(THREE_URL);
+  const made = await plain;
+  let parts = null, muscleGeo, ctxGeo, tall;
+  const readParts = async () => { parts ||= parseGlb(THREE, await readModel()); };
+  if (made) { ctxGeo = unpack(made.ctx); muscleGeo = unpack(made.muscle); tall = ctxGeo.boundingBox.max.y - ctxGeo.boundingBox.min.y; }
+  else {
+    // A breath between the heavy steps, so the page stays smooth while the body is built in the background.
+    await readParts(); await breathe();
+    ctxGeo = merge(THREE, parts.filter((o) => /context/.test(o.name))); tall = ctxGeo.boundingBox.max.y - ctxGeo.boundingBox.min.y; // the skin runs head to feet
+    await breathe();
+    muscleGeo = merge(THREE, parts.filter((o) => !/context/.test(o.name)), tall * 0.022);
+  }
+  await breathe();
+  const box = muscleGeo.boundingBox.clone().union(ctxGeo.boundingBox);
   const keyOf = (s, isFem) => (s ? `${s.a},${s.t},${isFem ? 1 : 0}` : isFem ? 'F' : '');
-  const buildHere = (key, s, isFem) => { const sl = s ? slimAt(s.a, s.t) : null, fn = sl ? (isFem ? (x, y, z) => FEMALE(...sl(x, y, z)) : sl) : FEMALE, sp = parts.map((o) => femalePart(THREE, o, fn));
+  const buildHere = async (key, s, isFem) => { await readParts(); const sl = s ? slimAt(s.a, s.t) : null, fn = sl ? (isFem ? (x, y, z) => FEMALE(...sl(x, y, z)) : sl) : FEMALE, sp = parts.map((o) => femalePart(THREE, o, fn));
     shapes.set(key, { muscleGeo: merge(THREE, sp.filter((o) => !/context/.test(o.name)), tall * 0.022), ctxGeo: merge(THREE, sp.filter((o) => /context/.test(o.name))) }); };
   // The geometry for this body if it's ready (the plain body always is), else null.
   const geoFor = (s, isFem) => { const key = keyOf(s, isFem); return key ? shapes.get(key) || null : { muscleGeo, ctxGeo }; };
+  const coming = new Map();
   // Ask for a body's shape; resolves when it can be drawn.
   const want = (s, isFem) => { const key = keyOf(s, isFem); if (!key || shapes.has(key)) return Promise.resolve();
-    if (asked.has(key)) return asked.get(key).promise;
-    if (!worker) { buildHere(key, s, isFem); return Promise.resolve(); }
-    const job = {}; job.promise = new Promise((done) => { job.done = done; job.fail = () => { buildHere(key, s, isFem); done(); }; });
-    asked.set(key, job); worker.postMessage({ key, shape: s, fem: isFem, tall }); return job.promise; };
+    if (coming.has(key)) return coming.get(key);
+    const job = (worker ? ask(key, { shape: s, fem: isFem, tall }).then((data) => { shapes.set(key, { muscleGeo: unpack(data.muscle), ctxGeo: unpack(data.ctx) }); }) : Promise.reject()).catch(() => buildHere(key, s, isFem));
+    coming.set(key, job); return job; };
   return { THREE, muscleGeo, ctxGeo, geoFor, want, box, center: box.getCenter(new THREE.Vector3()), height: box.max.y - box.min.y };
 })().catch((e) => { assets = null; throw e; }));
 
@@ -797,7 +804,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   let selGroup = 0; const sel = U.uSel.value;
   /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
      closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
-  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), gap: 0.0035, zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0 };
+  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0 };
   /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
      three. A phone that still drops frames on the way in goes one step lower and remembers it. */
   let calmPr = 2; try { calmPr = localStorage.getItem('exodia.brainPr') === '1.5' ? 1.5 : 2; } catch {}
@@ -997,12 +1004,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const SIDE = () => [1.2, -1.2].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
   let headTimer = 0; const headSoon = (geo, dk) => { if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
   const drawBrain = (r, p) => { const dk = nightOf(r); const { made } = brain, U2 = made.U, N2 = made.NU, px = r.ppu * handZoom * pr, wide = Math.min(1, Math.max(0, (px * 0.19 - 70 * pr) / (130 * pr)));
-    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w); U2.uSel.value[7] = Math.max(brain.w[7], lit); U2.uAny.value = brain.any; U2.uHit.value = Array.from(brain.hits); U2.uGap.value = brain.gap; U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[5]; U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.12, wide) * (W < 700 ? 0.75 : 1));
+    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w); U2.uSel.value[7] = Math.max(brain.w[7], lit); U2.uAny.value = brain.any; U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[5]; U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
     const B2 = made.BU, show2 = Math.max(sm(brain.on), brain.home || brain.thin ? 1 - sm(Math.min(1, r.e * 2)) : 0, lit), body = Math.max(brain.w[7], lit, ...brain.litW, brain.line * 4);
     B2.uBeads.value = brain.on; B2.uPickBead.value = brain.bead; B2.uGrow.value = brain.grow;
     N2.uShow.value = show2; N2.uWave.value = brain.wave; N2.uPal.value = p.pal.map((c) => (c === plainC ? INK.day : c)); N2.uLitG.value = Array.from(brain.litW); N2.uAnyLit.value = Math.max(...brain.litW);
     const cord = show2 > 0.01, night = dk > 0.01, inside = brain.on > 0.01;
-    for (const [part, on] of [['shell', brain.any > 0.01 || night], ['grain', wide > 0.01 || night], ['glass', night], ['haze', night], ['glow', night], ['flow', true], ['cord', cord], ['nerves', cord && body > 0.02], ['sparks', cord && body > 0.02], ['beads', inside && made.beadIds().length > 0], ['links', inside && made.links.geometry.getAttribute('position')?.count > 0]]) made[part].visible = on;
+    for (const [part, on] of [['glass', night], ['flow', true], ['cord', cord], ['nerves', cord && body > 0.02], ['sparks', cord && body > 0.02], ['beads', inside && made.beadIds().length > 0], ['links', inside && made.links.geometry.getAttribute('position')?.count > 0]]) made[part].visible = on;
     brain.solid.visible = !brain.unlit; brain.solid.geometry = muscle.geometry; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); renderer.clearDepth(); renderer.render(brain.scene, cam); };
   const NONE = new THREE.Color(0, 0, 0);
   let zoomedFlag = false;
@@ -1081,12 +1088,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if (softTo(want)) moving = true; else if (fast || now - movedAt < 240) moving = true; }
     if (inOver && brain.onTo && now - brain.at < 2500) { const gap = now - (pace.last ?? now); if (pace.last !== null && gap < 400) { pace.n++; if (gap > 4 && gap < 21) pace.quick = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > pace.worst) pace.worst = gap; if (gap > 25) pace.slow++; if (pace.slow >= 5 && pace.quick && calmPr > 1.5) { calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } } pace.last = now; } else pace.last = null;
     if (brain.made) { /* everything about the brain eases on the same clock as the body */
-      const ease2 = (a, b, tau) => (Math.abs(b - a) < 0.0008 ? b : a + (b - a) * (1 - Math.exp(-ms / (reduced.matches ? 1 : tau)))), was = brain.on + brain.dark + brain.any + brain.gap * 50 + brain.cz + brain.cy + brain.cfx + brain.cfy + brain.wave;
+      const ease2 = (a, b, tau) => (Math.abs(b - a) < 0.0008 ? b : a + (b - a) * (1 - Math.exp(-ms / (reduced.matches ? 1 : tau)))), was = brain.on + brain.dark + brain.any + brain.cz + brain.cy + brain.cfx + brain.cfy + brain.wave;
       if (brain.on !== brain.onTo) { brain.on = Math.max(0, Math.min(1, brain.on + Math.sign(brain.onTo - brain.on) * ms / (reduced.matches ? 1 : brain.onTo ? 1100 : open < 0 ? 380 : 800))); }
       const e = sm(brain.on); if (brain.dark !== brain.darkTo) brain.dark = Math.max(0, Math.min(1, brain.dark + Math.sign(brain.darkTo - brain.dark) * ms / (reduced.matches ? 1 : brain.darkTo ? 1250 : open < 0 ? 420 : 850)));
       let sum = 0; for (let s = 0; s < 8; s++) { const to = brain.sel !== null && (s === brain.sel || (s === 7 && brain.sel === 6)) ? 1 : 0; if (brain.w[s] !== to) anim = true; brain.w[s] = ease2(brain.w[s], to, 150); if (brain.hits[s] > 0) { brain.hits[s] = Math.max(0, brain.hits[s] - ms / 1100); anim = true; } }
       if (brain.glow !== brain.glowTo) { brain.glow = Math.max(0, Math.min(1, brain.glow + Math.sign(brain.glowTo - brain.glow) * ms / (reduced.matches ? 1 : 420))); anim = true; }
-      brain.any = ease2(brain.any, brain.sel !== null ? 1 : 0, 170); brain.gap = ease2(brain.gap, brain.onTo ? 0.0075 : 0.0032, 260);
+      brain.any = ease2(brain.any, brain.sel !== null ? 1 : 0, 170);
       for (let g = 1; g < 16; g++) { const to = brain.lit.includes(GROUPS[g - 1]) ? 1 : 0; if (brain.litW[g] !== to) anim = true; brain.litW[g] = ease2(brain.litW[g], to, 220); }
       if (brain.onTo && brain.on > 0) { if (!drag) handZoom = brain.cz = ease2(brain.cz || handZoom, 1 + (brain.zoom - 1) * sm(Math.min(1, brain.on * 1.5)), 300); brain.cy = ease2(brain.cy, brain.y, 210); brain.cfx = ease2(brain.cfx, brain.fx, 330); brain.cfy = ease2(brain.cfy, brain.fy, 330); }
       else if (brain.on > 0) { handZoom = 1 + (brain.cz - 1) * e; }
@@ -1094,7 +1101,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if (brain.grow < 1) { brain.grow = Math.min(1, brain.grow + ms / 650); anim = true; }
       brain.line = ease2(brain.line, brain.view === 'body' ? 0.62 : brain.view === 'cord' ? 0.20 : 0, 300);
       if (brain.wave >= 0) { brain.wave -= ms / 900; if (brain.wave < 0) { brain.wave = -1; if (brain.landing) { brain.hits[brain.landing[0]] = 1; const f = brain.landing[1]; brain.landing = null; if (f) f(); } } }
-      if (brain.on !== brain.onTo || brain.dark !== brain.darkTo || Math.abs(brain.on + brain.dark + brain.any + brain.gap * 50 + brain.cz + brain.cy + brain.cfx + brain.cfy + brain.wave - was) > 1e-5) anim = true;
+      if (brain.on !== brain.onTo || brain.dark !== brain.darkTo || Math.abs(brain.on + brain.dark + brain.any + brain.cz + brain.cy + brain.cfx + brain.cfy + brain.wave - was) > 1e-5) anim = true;
       if ((brain.on > 0 || brain.glow > 0 || ((brain.home || brain.thin) && onScreen)) && !reduced.matches && !calm.on) moving = true; /* it never stands still: signals run between the parts and down the cord, thirty pictures a second */ }
     for (let i = 0; i < people.length; i++) { const to = open === i ? 1 : 0, t = ts[i] || 0; if (t !== to) { ts[i] = Math.max(0, Math.min(1, t + Math.sign(to - t) * ms / (reduced.matches ? 1 : 480))); anim = true; } }
     if (Math.abs(pickTo - pickOn) > 0.002) { pickOn += (pickTo - pickOn) * Math.min(1, 0.2 * dt); anim = true; } else pickOn = pickTo;
@@ -1279,7 +1286,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       const made = await makeBrain(THREE, { groups: GROUPS, theme, groupVerts: (g) => by[g] }); if (dead) { made.dispose(); return false; }
       brain.scene = new THREE.Scene(); brain.pivot = new THREE.Group(); brain.fig = new THREE.Group(); brain.fig.position.copy(center).negate(); brain.pivot.add(brain.fig); brain.scene.add(brain.pivot); brain.fig.add(...made.parts);
       brain.solid = new THREE.Mesh(muscle.geometry, new THREE.ShaderMaterial({ colorWrite: false, side: THREE.DoubleSide, uniforms: { uPick: U.uPick, uSel: U.uSel }, vertexShader: 'uniform float uPick[16]; uniform vec4 uSel; attribute float aGroup; varying float vS; void main(){ vS = uSel.y > 0.5 ? 1.0 - step(0.5, abs(aGroup - uSel.x)) : uPick[int(aGroup + 0.5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vS; void main(){ if (vS < 0.6) discard; gl_FragColor = vec4(0.0); }' })); brain.solid.renderOrder = -1; brain.solid.frustumCulled = false; brain.fig.add(brain.solid);
-      try { made.setHead(brain.headOf = ctx.geometry); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam)]);
+      try { await breathe(); made.setHead(brain.headOf = ctx.geometry); await breathe(); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam)]);
         /* and drawn once, one point large, so the phone has everything on its graphics chip */
 await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       } catch {} /* made ready before anyone taps; without it the first way in is only slower */
@@ -1293,6 +1300,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     pause(on) { paused = Boolean(on); if (!on) { dirty = true; kick(); } }, // something covers the page (the Earth): nothing is drawn under it
     brainNight(card, page, thin) { brain.thin = Boolean(thin); brain.home = card || page ? 1 : 0; brain.card = Boolean(card); brain.pageNight = Boolean(page); dirty = true; kick(); },
     brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); dirty = true; kick(); },
+    pose(at, then) { if (dead || inOver) return; angle = at; speed = 0; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
     brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5 } = {}) { if (!brain.made || dead) return;
       const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18)), first = on && !brain.onTo, out = on === false && brain.onTo;
@@ -1300,8 +1308,8 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       if (bead !== undefined) brain.bead = bead; if (lit !== undefined) brain.lit = lit;
       if (s !== undefined && s !== brain.sel) { brain.sel = s; spunSincePick = false; if (s === null) { hold = true; face = null; speed = 0; brain.rest = SIDE(); brain.restT = performance.now(); } else { const at = [0.55, 1.2, 2.0, 2.5, 1.5, 1.3, 2.6][s]; const near = [at, -at].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = near; hold = true; speed = 0; } }
       brain.fx = fx; brain.fy = fy; const [y, w, h] = look3 === 'body' ? [center.y, height * WIDE, height * 1.02] : look3 === 'cord' ? [0.46, 0.5, 0.98] : [0.8, 0.2, 0.2];
-      brain.y = y; brain.zoom = Math.max(look3 === 'body' ? 0.4 : 1, Math.min(9, Math.min(W * wide / w, H * tall / h) / ppu1)); if (first) { brain.at = performance.now(); brain.on = brain.dark = 1; brain.cz = handZoom = brain.zoom; brain.cy = brain.y; brain.cfx = fx; brain.cfy = fy; brain.line = 0; brain.gap = 0.0075; brain.view = look3; angle = face ?? brain.rest; tiltX = 0; panY = 0; anims.length = 0; if (open >= 0) ts[open] = 1; }
-      if (out) { brain.on = brain.dark = brain.cz = 0; handZoom = 1; brain.w.fill(0); brain.any = 0; brain.gap = 0.0032; brain.live = null; brain.grow = 1; setPr(inOver ? DPR_OPEN : DPR); movedAt = performance.now(); }
+      brain.y = y; brain.zoom = Math.max(look3 === 'body' ? 0.4 : 1, Math.min(9, Math.min(W * wide / w, H * tall / h) / ppu1)); if (first) { brain.at = performance.now(); brain.on = brain.dark = 1; brain.cz = handZoom = brain.zoom; brain.cy = brain.y; brain.cfx = fx; brain.cfy = fy; brain.line = 0; brain.view = look3; angle = face ?? brain.rest; tiltX = 0; panY = 0; anims.length = 0; if (open >= 0) ts[open] = 1; }
+      if (out) { brain.on = brain.dark = brain.cz = 0; handZoom = 1; brain.w.fill(0); brain.any = 0; brain.live = null; brain.grow = 1; setPr(inOver ? DPR_OPEN : DPR); movedAt = performance.now(); }
       brain.view = look3; dirty = true; kick(); },
     brainLook(part) { if (dead) return; const at = [0.55, 1.2, 2.0, 2.5, 1.5, 1.3, 2.6][part] ?? 1.2, off = (a) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))); brain.rest = off(at) < off(-at) ? at : -at; brain.restT = performance.now(); kick(); }, // turns the brain so this part faces you
     brainBead: (id) => (brain.made ? brain.made.beadIds().indexOf(id) : -1),
@@ -1566,11 +1574,12 @@ if (typeof document === 'undefined' && typeof self !== 'undefined' && typeof sel
   let base = null;
   self.onmessage = async ({ data }) => {
     try {
-      base ||= Promise.all([import(THREE_URL), fetch(MODEL_URL).then((r) => { if (!r.ok) throw new Error('model ' + r.status); return r.arrayBuffer(); })]).then(([THREE, buf]) => ({ THREE, parts: parseGlb(THREE, buf) }));
+      base ||= Promise.all([import(THREE_URL), readModel()]).then(([THREE, buf]) => ({ THREE, parts: parseGlb(THREE, buf) }));
       const { THREE, parts } = await base, s = data.shape, sl = s ? slimAt(s.a, s.t) : null;
-      const fn = sl ? (data.fem ? (x, y, z) => FEMALE(...sl(x, y, z)) : sl) : FEMALE, sp = parts.map((o) => femalePart(THREE, o, fn));
-      const pack = (geo) => ({ attrs: Object.entries(geo.attributes).map(([name, a]) => [name, a.array, a.itemSize]), index: geo.index.array, user: { lo: geo.userData.lo, hi: geo.userData.hi, ...(geo.userData.head ? { head: geo.userData.head } : {}) } });
-      const muscle = pack(merge(THREE, sp.filter((o) => !/context/.test(o.name)), data.tall * 0.022)), ctx = pack(merge(THREE, sp.filter((o) => /context/.test(o.name))));
+      const fn = sl ? (data.fem ? (x, y, z) => FEMALE(...sl(x, y, z)) : sl) : FEMALE, sp = data.plain ? parts : parts.map((o) => femalePart(THREE, o, fn));
+      const pack = (geo) => ({ attrs: Object.entries(geo.attributes).map(([name, a]) => [name, a.array, a.itemSize]), index: geo.index.array, around: [...geo.boundingBox.min.toArray(), ...geo.boundingBox.max.toArray(), ...geo.boundingSphere.center.toArray(), geo.boundingSphere.radius], user: { lo: geo.userData.lo, hi: geo.userData.hi, ...(geo.userData.head ? { head: geo.userData.head } : {}) } });
+      const skin = merge(THREE, sp.filter((o) => /context/.test(o.name))), tall = data.tall || skin.boundingBox.max.y - skin.boundingBox.min.y;
+      const muscle = pack(merge(THREE, sp.filter((o) => !/context/.test(o.name)), tall * 0.022)), ctx = pack(skin);
       const moved = [...muscle.attrs, ...ctx.attrs].map(([, array]) => array.buffer).concat(muscle.index.buffer, ctx.index.buffer);
       self.postMessage({ key: data.key, muscle, ctx }, [...new Set(moved)]);
     } catch (error) { self.postMessage({ key: data.key, error: String(error?.message || error) }); }
