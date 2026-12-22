@@ -22,6 +22,7 @@ export NODE_PATH="$TOOLS/node_modules"
 export THREE_DIR="${THREE_DIR:-$TOOLS/node_modules/three}"
 node tools/core-flows.cjs
 node tools/clumsy-check.cjs # clumsy taps: a note landing mid-number, the app closing mid-note, double taps on send and mic
+sh tools/with-server.sh node tools/plus-check.cjs # + on a set: every fast tap counts, nothing leaves the finger, number pad included
 node tools/names-check.cjs # one lift or activity is one row whatever it was called
 sh tools/with-server.sh node tools/anatomy-check.cjs # the anatomy's hands, tilt, 3D view, instructions, tool places, taps and top bar as Marcus signed them off (v736), on Trends, in the brain and in the dark
 sh tools/with-server.sh node tools/hand-check.cjs # hand turning glides on every screen frame; a tapped muscle's info stays open through redraws

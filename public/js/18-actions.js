@@ -12,6 +12,125 @@ const popOnce = (elements) => {
   if (reducedMotion.matches) return;
   for (const element of elements) element?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
 };
+/* + on a set, tapped as fast as you like (beta `plus`; Marcus, 22 Dec: "I want my finger to be ready"). The + stays in the row it was
+   tapped in and the new rows come under it, so it never leaves the finger. Only that lift is touched in the tap itself;
+   everything round it (the day's tonnes, banner, the box) is drawn once the tapping stops. */
+const PLUS_REST = 500; /* the tapping has stopped */
+let plusTimer = 0, plusAt = 0, plusBox = null;
+const plusBusy = () => Date.now() - plusAt < PLUS_REST;
+/* Puts what changed in a card into the card that's there: same elements, same finger, same caret. */
+const patchNode = (old, fresh) => {
+  if (old.nodeType !== 1) { if (old.data !== fresh.data) old.data = fresh.data; return; }
+  if (old.isEqualNode(fresh)) return;
+  for (const { name, value } of fresh.attributes) {
+    if (name === 'inputmode' || old.getAttribute(name) === value) continue;
+    old.setAttribute(name, name === 'class' && old.classList.contains('tucked') ? `${value} tucked` : value);
+  }
+  if (old.matches('input') && old !== document.activeElement && old.value !== fresh.value) old.value = fresh.value;
+  /* the new sets: taken out of the fresh lift, put in under the last one once the rest is up to date */
+  const rowsIn = (lift) => (lift.matches('.exercise') ? [...lift.querySelectorAll(':scope > .setSwipe')] : []);
+  const had = rowsIn(old), more = had.length ? rowsIn(fresh).slice(had.length) : [];
+  more.forEach((row) => row.remove());
+  const olds = [...old.childNodes], news = [...fresh.childNodes];
+  if (olds.length !== news.length || olds.some((node, index) => node.nodeName !== news[index].nodeName)) old.replaceChildren(...news);
+  else olds.forEach((node, index) => patchNode(node, news[index]));
+  if (more.length) rowsIn(old).at(-1).after(...more);
+};
+const patchDay = (session, lift = null) => {
+  const card = document.getElementById(`session-${session.date}`);
+  if (!card || view.route !== 'home' || !shownCards || document.querySelector('.dock .sheet')) return false;
+  const made = document.createElement('template');
+  /* in the tap only the lift itself; the whole day once the tapping stops */
+  if (lift !== null) {
+    const old = card.querySelectorAll(':scope > .exercise')[lift];
+    if (!old) return false;
+    made.innerHTML = renderExercise(session, session.exercises[lift], lift);
+    patchNode(old, made.content.firstElementChild);
+    return true;
+  }
+  const html = renderSession(session);
+  made.innerHTML = html;
+  patchNode(card, made.content.firstElementChild);
+  shownCards.set(card.id, html);
+  steadyCards.set(card.id, html);
+  return true;
+};
+/* A button under the rows ("+ Set") stays put on the screen while the new row opens above it: the page follows. */
+const pinWhile = (button, top) => {
+  const until = Date.now() + 300;
+  const step = () => {
+    if (!button.isConnected) return;
+    const moved = button.getBoundingClientRect().top - top, holder = scrollerOf(button);
+    if (Math.abs(moved) >= 0.5) { if (holder) holder.scrollTop += moved; else window.scrollBy(0, moved); }
+    if (Date.now() < until) requestAnimationFrame(step);
+  };
+  step();
+};
+const caretIn = (box) => { box.focus({ preventScroll: true }); box.setSelectionRange?.(box.value.length, box.value.length); };
+const plusRest = () => {
+  clearTimeout(plusTimer);
+  if (!plusAt) return;
+  plusAt = 0;
+  const { date, exercise, set, wait } = plusBox || {};
+  plusBox = null;
+  for (const one of document.querySelectorAll(`input[inputmode="none"]:not([data-set="${set}"])`)) one.inputMode = 'decimal'; /* sets added on the way */
+  const session = sessionFor(date);
+  if (session) patchDay(session);
+  render();
+  const box = document.querySelector(`.page input[data-field="kg"][data-date="${date}"][data-exercise="${exercise}"][data-set="${set}"]`);
+  if (!box) return;
+  /* moved on to another box meanwhile: leave it alone */
+  const on = document.activeElement;
+  if (on !== box && !(wait && on?.matches?.(`.page input[data-date="${date}"][data-exercise="${exercise}"]`))) return;
+  if (on !== box) caretIn(box);
+  const waited = box.inputMode === 'none';
+  if (waited) {
+    box.inputMode = 'decimal';
+    if (/Android/.test(navigator.userAgent)) { box.blur(); caretIn(box); } /* Android only looks at it when the caret arrives */
+    /* a phone that didn't open its number pad: no caret left standing without one, a tap on the number opens it */
+    setTimeout(() => { if (document.activeElement === box && !padUp()) box.blur(); }, 1200);
+  }
+  if (matchMedia('(pointer: coarse)').matches) keepEditInView(box, padTop()); /* one move, together with the pad, not after it */
+  for (const wait of [380, 700]) setTimeout(() => keepEditInView(box), wait);
+};
+const tapPlus = (target, session) => {
+  const { date } = session, at = target.dataset.exercise, exercise = session.exercises[Number(at)];
+  if (!exercise) return;
+  const top = plusBusy() && plusBox?.exercise === at ? plusBox.top : target.getBoundingClientRect().top; /* where the first tap was: no drifting by half pixels */
+  const rows = exercise.sets.length;
+  buzz(8);
+  /* Following last time's sets: the next one from last time (the working set after the warm-ups), else a copy of the last. */
+  const prev = lastSetsFor(exercise.name, date);
+  const follows = prev && rows < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
+  const last = (follows ? prev[rows] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
+  view.plusAt ??= {};
+  view.plusAt[`${date}|${exercise.name}`] = plusRow(date, exercise);
+  /* a number typed just before is its own Undo, and so is each set */
+  const title = `Added a ${exercise.name} set ${onDay(date)}`, typed = undoSteps.at(-1);
+  if (typed && !typed.title) typed.title = `Changed ${exercise.name} ${onDay(date)}`;
+  changeWithUndo(title, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
+  const spot = anchorOf(target);
+  if (!patchDay(session, Number(at))) render();
+  const button = target.isConnected ? target : [...document.querySelectorAll(spot.selector)].find((one) => one.matches('.rowPlus') === target.matches('.rowPlus'));
+  const box = setRowsOf(document.getElementById(`session-${date}`), at).at(-1);
+  plusAt = Date.now();
+  plusBox = { date, exercise: at, set: rows, top };
+  clearTimeout(plusTimer);
+  plusTimer = setTimeout(plusRest, PLUS_REST);
+  if (!box) return;
+  /* The new weight gets the caret and the number pad (Marcus, 5 Dec), at once when the pad opens clear of the + and the
+     new row. Else it waits until the tapping stops, so the pad never comes up under the finger. */
+  const low = Math.max(top + target.offsetHeight, box.closest('.setRow').getBoundingClientRect().bottom - (button?.matches('.rowPlus') ? 0 : 40));
+  const fits = !matchMedia('(pointer: coarse)').matches || low < padTop() - 8;
+  const typing = document.activeElement?.matches?.('.page input[data-field]') && document.activeElement.inputMode !== 'none';
+  if (!fits && typing) plusBox.wait = true;
+  else { if (!fits) box.inputMode = 'none'; caretIn(box); }
+  if (undoSteps.length) undoSteps.at(-1).title = title; /* leaving the number just typed renamed it */
+  popAddedSet({ date, exercise: at, rows });
+  if (button && !button.matches('.rowPlus')) pinWhile(button, top);
+};
+/* A tap on the waiting number itself opens the pad right away. */
+document.addEventListener('pointerdown', (event) => { if (event.target.matches?.('input[inputmode="none"]')) event.target.inputMode = 'decimal'; }, true);
 const setRowsOf = (root, exercise) => (root ? [...root.querySelectorAll(`input[data-field="kg"][data-exercise="${exercise}"]`)] : []);
 const popAddedSet = ({ date, exercise, rows }) => {
   const boxes = setRowsOf(document.getElementById(`session-${date}`), exercise);
@@ -75,6 +194,8 @@ const deleteRow = (action, target) => {
     if (!set) return;
     // A row can stand for several identical sets ("3× 30 × 10"); deleting the row deletes all of them.
     const count = Number(target.dataset.count) || 1;
+    const plus = `${date}|${exercise.name}`; /* the + keeps its row when one above it goes */
+    if (Number(target.dataset.set) < view.plusAt?.[plus]) view.plusAt[plus] -= count;
     changeWithUndo(`Deleted ${exercise.name} ${count > 1 ? `${count}× ` : ''}${setWords(exercise.name, set)} ${onDay(date)}`, () => {
       exercise.sets.splice(Number(target.dataset.set), count);
       if (exercise.sets.length === 0) session.exercises.splice(Number(target.dataset.exercise), 1);
@@ -94,7 +215,7 @@ const deleteRow = (action, target) => {
 
 // Tapping a lift's name while typing keeps the keyboard up (the name goes into the box).
 document.addEventListener('mousedown', (event) => {
-  if (event.target.closest('[data-action="fill-name"]')) event.preventDefault();
+  if (event.target.closest(`[data-action="fill-name"]${featureOn('plus') ? ', [data-action="add-set"]' : ''}`)) event.preventDefault();
 });
 // A tapped muscle lights up on the body and in the list, the rest fades back. Tap it again, or anywhere else, to clear.
 function pickMuscle(key) {
@@ -257,6 +378,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   const dayGlide = action === 'toggle-session' && date ? dayBefore(date) : null;
+  if (action === 'add-set' && session && featureOn('plus')) return tapPlus(target, session);
   const setsBefore = action === 'add-set' && session ? setRowsOf(target.closest('.session'), target.dataset.exercise).length : null;
   // A day in the calendar opens right under it: a logged day as its full card (sets, edit), a gym visit as a small
   // card with the gym, time and how long. Tap it again (or the ×) to close it.
@@ -1326,6 +1448,7 @@ document.addEventListener('click', (event) => {
   else if (action === 'pick-point') view.chartPick = view.chartPick === date ? null : date;
   else if (action === 'toggle-line') view.lines = { lift: view.lines?.lift !== false, est: view.lines?.est !== false, [target.dataset.line]: view.lines?.[target.dataset.line] === false };
   else if (action === 'toggle-session') {
+    view.plusAt = null; /* the + is back on the last set the next time a day opens */
     if (view.open.has(date)) {
       view.open.delete(date);
       /* Closing the day you're editing ends editing, chip and all (it stayed, and the next note went to that day) */

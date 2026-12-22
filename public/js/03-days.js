@@ -44,6 +44,8 @@ const UNDO_MS = 60000;
 const undoDay = () => { const added = view.justAdded; if (!added || Date.now() - added.at > UNDO_MS) return null; added.steps ??= undoSteps.length; if (undoSteps.length !== added.steps) return null; return [...(added.dates || [added.date])].sort().at(-1); };
 let undoGone = 0;
 const undoSoon = () => { clearTimeout(undoGone); const added = view.justAdded; if (added) undoGone = setTimeout(() => { if (view.justAdded === added) render(); }, Math.max(0, added.at + UNDO_MS - Date.now()) + 50); };
+/* Which row the + sits in: the last set, or the one it was tapped in while the day stays open (tapPlus, 18-actions). */
+const plusRow = (date, exercise) => Math.max(0, Math.min(view.plusAt?.[`${date}|${exercise.name}`] ?? Infinity, exercise.sets.length - 1));
 const renderExercise = (session, exercise, exerciseIndex) => {
   const editing = view.editDay === session.date;
   const cells = setCells(session, exercise);
@@ -58,7 +60,7 @@ const renderExercise = (session, exercise, exerciseIndex) => {
   exercise.sets.forEach((set, index) => groups.push({ start: index, count: 1 }));
   const rows = groups.map(({ start, count }, groupIndex) => {
     const set = exercise.sets[start];
-    const lastRow = groupIndex === groups.length - 1;
+    const plusHere = groupIndex === plusRow(session.date, exercise);
     // Only repeated sets carry a count ("3×"); a single set has none, so a lone number never reads as a count.
     const numbers = count > 1 ? `${count}×` : '';
     const label = `${esc(exercise.name)}, ${count > 1 ? `sets ${start + 1} to ${start + count}` : `set ${start + 1}`}`;
@@ -68,7 +70,7 @@ const renderExercise = (session, exercise, exerciseIndex) => {
       <input class="pill num${bw ? ' bwField' : ''}" inputmode="decimal" aria-label="${label}, ${bw ? 'weight added to your bodyweight' : 'kilograms'}" value="${bw && set.kg !== '' && !(Number(set.kg) > 0) ? '' : esc(set.kg)}" placeholder="${bw ? 'BW' : 'kg'}" ${where} data-field="kg">
       <span class="unit">${bw ? '+kg' : 'kg'}</span><span class="unit" aria-hidden="true" style="text-align:center">${timed ? '' : '×'}</span>
       ${timed ? `<input class="pill num" inputmode="numeric" aria-label="${label}, seconds" value="${isHold(set) ? esc(set.sec) : ''}" placeholder="sec" ${where} data-field="sec">` : `<input class="pill num" inputmode="numeric" aria-label="${label}, reps" value="${!Number(set.reps) ? '' : esc(set.reps)}" placeholder="${!Number(set.reps) && set.kg !== '' ? '?' : 'reps'}" ${where} data-field="reps">`}
-      ${editing ? `<input class="pill num rpe" inputmode="text" autocapitalize="characters" aria-label="${label}, RPE, or W for a warm-up" value="${set.warmup ? 'W' : esc(set.rpe ?? '')}" placeholder="@" ${where} data-field="rpe">` : `<span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : set.rpe ? `@${set.rpe}` : ''}</span>${lastRow ? `<button class="rowPlus" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Add a ${esc(exercise.name)} set">${ICONS.plusThin}</button>` : ''}</span>`}
+      ${editing ? `<input class="pill num rpe" inputmode="text" autocapitalize="characters" aria-label="${label}, RPE, or W for a warm-up" value="${set.warmup ? 'W' : esc(set.rpe ?? '')}" placeholder="@" ${where} data-field="rpe">` : `<span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : set.rpe ? `@${set.rpe}` : ''}</span>${plusHere ? `<button class="rowPlus" data-action="add-set" data-date="${session.date}" data-exercise="${exerciseIndex}" aria-label="Add a ${esc(exercise.name)} set">${ICONS.plusThin}</button>` : ''}</span>`}
       <span class="pct num">${cells(set)}</span>
       <button class="rowX" data-action="delete-set" ${where} aria-label="Delete ${label}">×</button>
     </div></div>`;

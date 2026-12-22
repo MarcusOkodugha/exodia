@@ -221,6 +221,7 @@ const keepDraft = () => {
 /* On Home the closed days that look the same stay as they are; everything else is drawn new, as always. Rebuilding thirty days
    to open one, add a set or send a note was most of the wait after a tap (22 Dec). False: the whole page is drawn. */
 let shownCards = null; /* the days' cards on screen, as they were written; null when the page isn't Home */
+const steadyCards = new Map(); /* an open day a tap on + already brought up to date (patchDay): stays as it is, caret and all */
 const cardKey = (html) => (/glow|landing|opening/.test(html.replace(/ style="--landSince[^"]*"/, '')) ? html : html.replace(/ style="--landSince[^"]*"/, '')); /* those times only matter while something lands */
 const sameShell = (old, fresh) => {
   for (const name of old.getAttributeNames()) if (!fresh.hasAttribute(name)) old.removeAttribute(name);
@@ -233,7 +234,7 @@ const drawHome = (app, pageHtml) => {
   const stay = new Map();
   for (const card of list.children) {
     const now = dayCards.get(card.id), was = shownCards.get(card.id);
-    if (!now || !was || card.classList.contains('open') || cardKey(now) !== cardKey(was)) continue;
+    if (!now || !was || (card.classList.contains('open') && cardKey(steadyCards.get(card.id) || '') !== cardKey(now)) || cardKey(now) !== cardKey(was)) continue;
     if (card.className.replace(/ ?\btucked\b/, '') !== now.match(/class="([^"]*)"/)[1] || /[^-]\b(transform|height|opacity)/.test(card.getAttribute('style') || '')) continue; /* in the middle of a movement */
     stay.set(card.id, card);
     html = html.replace(now, () => `<section id="${card.id}"></section>`);

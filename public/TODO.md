@@ -26,6 +26,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **+ on a set felt laggy and moved (22 Dec), v776, beta `plus`, Marcus first.** Fast taps were lost: only the first added a set, then the + was a row lower. Now every tap adds one, the + stays in the row it was tapped in, and the number pad waits when it would open under the finger. `tools/plus-check.cjs`.
+- [ ] **+ on a set: check on a real iPhone (22 Dec).** The number pad after tapping a + low on the screen can only be proven there; then release to everyone and delete the old way in 18-actions.
 - [x] **New versions reach everyone silently** (Marcus, 22 Dec, v775, everyone): a very short visit is enough for the next opening to be new, only changed files are downloaded, an open page never mixes two versions, and a notification or Android fetches new versions while Exodia is closed. Not seen on a real iPhone yet.
 
 - [x] **Train together: add a friend's sets after you already have the lift (22 Dec), v771, everyone since v772, also on a friend's page for any day.** The + turned into a tick once you had the lift. It stays while they have more sets than you, and adds only those; yours stay as they are.
