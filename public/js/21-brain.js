@@ -6,7 +6,7 @@
 // view.unlocked: locked notes show. It hides them on screen for a demo; it is not encryption.
 // A beta (docs/OPERATIONS.md): brainOn() is false for everyone but Marcus until it is launched, and then nothing here is
 // loaded, drawn or listened to. Notes stay on this device (NOTES_KEY, one list per profile); nothing is sent anywhere.
-const brainOn = () => featureOn('brain') && body3dOn();
+const brainOn = () => featureOn('brain');
 const BRAIN_PARTS = [
   { id: 'todo', name: 'To do', latin: 'Prefrontal cortex', why: 'Plans what comes next', color: '--clay' },
   { id: 'work', name: 'Work', latin: 'Motor cortex', why: 'Turns a plan into action', color: '--exodiaInk' },
@@ -65,8 +65,11 @@ const brainShow = () => {
 const brainGo = (brain) => { view.brain = brain; brainShow(); syncBrainList(); };
 // A second tap that lands on what the first one just opened is not meant for it.
 let brainOpenedAt = 0;
-const justOpened = () => performance.now() - brainOpenedAt < 400;
-const brainOpen = () => { if (!body3d?.brainState?.().ready) { view.brainWanted = true; loadBody3d(); return; } if (!view.brain) brainOpenedAt = performance.now(); if (!view.body3dOpen && body3d) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); render(); } brainGo({ sel: null, note: null }); };
+/* by when the finger landed, not when a busy phone got round to it */
+const justOpened = () => (window.event?.timeStamp ?? performance.now()) - brainOpenedAt < 400;
+// The 3D body didn't start (no answer from the network, or the graphics gave up): a tap asks for it again.
+const brainRetry = () => { body3dState = 'idle'; view.brainWanted = true; loadBody3d(); render(); };
+const brainOpen = () => { if (body3dState === 'failed') { brainRetry(); return; } if (!body3d?.brainState?.().ready) { view.brainWanted = true; loadBody3d(); return; } if (!view.brain) brainOpenedAt = performance.now(); if (!view.body3dOpen && body3d) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); render(); } brainGo({ sel: null, note: null }); };
 // From the figure: 'open' (tapped on the page), the number of a part, or null (beside the brain: one step back).
 const brainTap = (hit) => {
   if (view.brain && justOpened()) return;
@@ -109,7 +112,7 @@ const syncBrainList = () => {
   const fresh = side.querySelector('.b3dWhy:not(.on)');
   if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => fresh.classList.add('on')));
   const row = side.querySelector('.muscleRow.open');
-  if (row && !desktopQuery.matches) side.scrollTo({ top: Math.max(0, row.offsetTop - 6), behavior: 'smooth' });
+  if (!desktopQuery.matches && (row || sel === null)) side.scrollTo({ top: row ? Math.max(0, row.offsetTop - 6) : 0, behavior: 'smooth' }); /* closed: all seven parts are in sight again */
   return true;
 };
 // The lock, in the same column as the clock, the 3D view and the hand.

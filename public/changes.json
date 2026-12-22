@@ -1,5 +1,5 @@
 {
-  "739": [
+  "741": [
     "A double tap no longer presses the button that just came up: + Exercise, + Set and the menu do one thing",
     "One stuck sync no longer stops all syncing until you close Exodia",
     "Close Exodia while talking, or while it reads pasted training, and nothing is lost",
@@ -9,6 +9,9 @@
     "100kg typed in a kg box counts as 100",
     "See how you grew follows a set you edit",
     "Trends opens faster on a long log"
+  ],
+  "739": [
+    "A 3D body that did not load tries again by itself on Home"
   ],
   "738": [
     "Pull ups 3x8, dips 3x10 and other bodyweight lifts log as 3 sets, not one set with 3 kg added. With a plus or kg (+5x8) it is still weight",
