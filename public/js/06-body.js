@@ -88,7 +88,7 @@ const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', CLAY_HEX), r
 const body3dOn = () => featureOn('body3d') && body3dState !== 'failed';
 const reducedData = () => Boolean(navigator.connection?.saveData);
 const body3dPick = (key, index = 0) => {
-  if (key === 'brain' && !['trends', 'home'].includes(view.route)) return; /* only your own anatomy has the brain */
+  if (key === 'brain') { if (['trends', 'home'].includes(view.route)) brainOpen(); return; } /* only your own anatomy has the brain; a tap goes straight to your notes */
   if (view.brain && !view.brain.body) brainGo({ sel: null, note: null, body: true, stay: true }); /* tapped with the cord showing: the whole body, still in the dark, with that muscle and its info */
   if (view.route === 'together' && view.together?.picking && key) {
     const plan = togetherPlan();

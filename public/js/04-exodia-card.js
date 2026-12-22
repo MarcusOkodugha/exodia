@@ -23,6 +23,7 @@ const celebrate = () => {
     view.celebrating = false;
     return;
   }
+  parisFor(6, FIST_TIMES.done + 300);
   requestAnimationFrame(() => (view.exodiaStyle === 'bars' ? playExodia() : playFist()));
 };
 // The hand starts as a fist, opens one finger per piece (slow, then faster), then the eye opens.

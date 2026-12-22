@@ -1,6 +1,6 @@
 // Feeling at home in the brain: every note has a place that never moves, and you learn it by seeing it (a memory palace).
 // A note written on the page makes its part of the head glow once, with the part's name. In the brain, the few notes you open
-// most have a short name by their dot. Beta `brain`; how often you open a note is counted on this device only.
+// most have a short name by their dot. Something finished sparkles there like the Eiffel Tower. Beta `brain`; how often you open a note is counted on this device only.
 
 // ----- It lands, seen from the page -----
 let landing = null, landTimer = 0;
@@ -10,21 +10,34 @@ const noteLanded = (note) => {
   landing = { part: partOf(note.place), until: Date.now() + 120000 };
   clearTimeout(landTimer); landTimer = setTimeout(landSoon, 420);
 };
+// Paris lighting (Marcus, 22 Dec): a to-do done or a new best, and that part of the brain sparkles for a few seconds. In the
+// brain at once; from anywhere else the next time you see it, within ten minutes.
+const PARIS_MS = 5200;
+const parisFor = (part, wait = 420) => {
+  if (!brainOn()) return;
+  if (view.brain && !veilBusy) { landing = null; parisNow(part); return; }
+  landing = { part, paris: true, until: Date.now() + 600000 };
+  clearTimeout(landTimer); landTimer = setTimeout(landSoon, wait);
+};
+const parisNow = (part) => (reducedMotion.matches ? body3d?.brainFile?.(part) : body3d?.brainParis?.(part, PARIS_MS));
+const parisOff = (part) => { if (landing?.paris && landing.part === part) landing = null; }; /* it wasn't done after all */
 // The box may cover the head while you write: it waits until you can see it, and no longer than two minutes.
 const landSoon = () => {
   clearTimeout(landTimer);
-  if (!landing || view.brain || Date.now() > landing.until) { landing = null; return; }
+  if (!landing || Date.now() > landing.until || (view.brain && !landing.paris)) { landing = null; return; }
+  if (view.brain && !veilBusy) { const { part } = landing; landing = null; parisNow(part); return; }
   const head = view.route === 'home' && !earth && !veilBusy && !view.body3dOpen && headLive && !document.hidden ? document.querySelector('.brainCard .ideaFig')?.getBoundingClientRect() : null;
   const seen = head && head.top >= 0 && document.elementFromPoint(head.left + head.width / 2, head.top + head.height * 0.4)?.closest('.brainCard');
   if (!seen) { landTimer = setTimeout(landSoon, 400); return; }
-  const { part } = landing; landing = null;
-  body3d.brainLand?.(part, LAND_MS);
+  const { part, paris } = landing, long = paris ? PARIS_MS - 900 : LAND_MS; landing = null;
+  body3d.brainLand?.(part, long);
+  if (paris && !reducedMotion.matches) body3d.brainParis?.(part, PARIS_MS);
   const row = seen.querySelector('.oneHead'), count = row?.querySelector('.brainCount');
   if (!count) return;
   const name = document.createElement('span');
   name.className = 'landName'; name.textContent = BRAIN_PARTS[part].name; name.style.setProperty('--place', `var(${BRAIN_PARTS[part].color})`); name.style.left = `${count.offsetLeft}px`;
   row.appendChild(name);
-  const soft = { duration: LAND_MS + 500, easing: 'ease', fill: 'both' };
+  const soft = { duration: long + 500, easing: 'ease', fill: 'both' };
   count.animate([{ opacity: 1 }, { opacity: 0, offset: 0.14 }, { opacity: 0, offset: 0.84 }, { opacity: 1 }], { ...soft, fill: 'none' });
   name.animate([{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], soft).onfinish = () => name.remove();
 };

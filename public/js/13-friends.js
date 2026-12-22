@@ -814,7 +814,7 @@ const handsScrollShow = (index) => {
   view.musclePick = key;
   body3d?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.add('picking');
-  for (const item of document.querySelectorAll('[data-action="pick-muscle"]')) item.classList.toggle('picked', item.dataset.muscle === key);
+  for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
 };
 const HAND_STEP_MS = 850, HAND_FIRST_MS = 1500; /* the brain, first in line, waits a little longer: time to stop there */
 /* Strength and Recovery, the other side: on Trends (data-mode) and Train together (data-show) alike */

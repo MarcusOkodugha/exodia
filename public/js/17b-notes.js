@@ -884,7 +884,7 @@ const noteAction = (action, target) => {
     saveNotes(); noteMap?.changed(); redraw();
   } else if (action === 'note-go') { view.composer = false; view.query = ''; view.notePlace = null; view.noteOpen2 = note.id; document.activeElement?.blur(); if (view.route !== 'notes') location.hash = '#/notes'; else render(); noteMap?.pick(note.id); requestAnimationFrame(() => document.getElementById(`note-${note.id}`)?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' })); }
   else if (action === 'note-open') { view.noteOpen2 = view.noteOpen2 === note.id ? null : note.id; view.noteFresh = null; render(); noteMap?.pick(view.noteOpen2); if (view.noteOpen2) growIn(document.querySelector(`#note-${note.id} .noteOpened`)); }
-  else if (action === 'note-done') { note.done = !note.done; saveNotes(); render(); }
+  else if (action === 'note-done') { note.done = !note.done; saveNotes(); render(); if (note.locked) return; if (note.done) parisFor(partOf(note.place)); else parisOff(partOf(note.place)); }
   else if (action === 'note-addto') { view.noteAdd = note.id; view.meeting = null; view.draft = ''; openChat(); view.sheetH = SHEET_PEEK; view.focusDraft = true; render(); view.focusDraft = false; }
   else if (action === 'note-lock-it') { note.locked = !note.locked; if (note.locked && !view.unlocked) view.noteOpen2 = null; saveNotes(); noteMap?.changed(); render(); }
   else if (action === 'note-move') { learn(note, target.dataset.place); note.place = target.dataset.place; note.moved = true; note.topic = topicAt(fullText(note), note.place); saveNotes(); noteMap?.changed(); render(); }

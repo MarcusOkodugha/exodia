@@ -862,6 +862,7 @@ const checkPr = (name, date = todayIso()) => {
     : { kind: 'rep', name, pr: true, title: `New PR · ${name}`, text: `${top.kg} × ${top.reps}, your heaviest for ${top.reps} · tap to see it` }; /* no Undo or Edit on a PR (Marcus, 30 Nov) */
   const shown = view.toast;
   buzz([12, 60, 12]);
+  parisFor(6, 2500); /* a best is Training's: its part of the brain and the cord sparkle (27-rooms.js) */
   setTimeout(() => { if (!prBusy()) prShow(name); }, 1500); /* straight to the anatomy to see it (Marcus, 30 Nov) */
   setTimeout(() => {
     if (view.toast === shown) clearToast();

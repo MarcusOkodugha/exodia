@@ -805,7 +805,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   let selGroup = 0; const sel = U.uSel.value;
   /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
      closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
-  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null };
+  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, paris: null };
   /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
      three. A phone that still drops frames on the way in goes one step lower and remembers it. */
   let calmPr = 2; try { calmPr = localStorage.getItem('exodia.brainPr') === '1.5' ? 1.5 : 2; } catch {}
@@ -1102,6 +1102,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       const e = sm(brain.on); if (brain.dark !== brain.darkTo) brain.dark = Math.max(0, Math.min(1, brain.dark + Math.sign(brain.darkTo - brain.dark) * ms / (reduced.matches ? 1 : brain.darkTo ? 1250 : open < 0 ? 420 : 850)));
       if (brain.show !== null && (now > brain.showTo || brain.onTo)) { brain.show = null; anim = true; } const lit = brain.sel ?? brain.show; /* show: a part that glows for a moment on the page */
       for (let s = 0; s < 8; s++) { const to = lit !== null && (s === lit || (s === 7 && lit === 6)) ? 1 : 0; if (brain.w[s] !== to) anim = true; brain.w[s] = ease2(brain.w[s], to, 150); if (brain.hits[s] > 0) { brain.hits[s] = Math.max(0, brain.hits[s] - ms / 1100); anim = true; } }
+      if (brain.paris) { const { part, from, ms: long } = brain.paris, u = (now - from) / long, lights = brain.made.U.uParis.value; lights[part] = u >= 1 ? 0 : sm(Math.min(1, Math.max(0, u) * 9)) * (1 - sm(Math.max(0, (u - 0.72) / 0.28))); if (u >= 1) { brain.paris = null; anim = true; } } /* it sparkles, then it is calm again */
       if (brain.glow !== brain.glowTo) { brain.glow = Math.max(0, Math.min(1, brain.glow + Math.sign(brain.glowTo - brain.glow) * ms / (reduced.matches ? 1 : 420))); anim = true; }
       brain.any = ease2(brain.any, lit !== null ? 1 : 0, 170);
       for (let g = 1; g < 16; g++) { const to = brain.lit.includes(GROUPS[g - 1]) ? 1 : 0; if (brain.litW[g] !== to) anim = true; brain.litW[g] = ease2(brain.litW[g], to, 220); }
@@ -1192,7 +1193,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // "Quads · 2 days ago") when it passes a label, else just its name.
   // With info (the app's explanation for that muscle, or nothing), an (i) sits after the name and opens it in a box.
   const showName = () => { const key = GROUPS[selGroup - 1];
-    if (!key && brain.glowTo) { const sw = document.createElement('i'), text = document.createElement('span'), into = document.createElement('button'); sw.style.background = theme('--clay', CLAY); text.textContent = 'Brain'; into.type = 'button'; into.className = 'body3dInto'; into.textContent = 'Open notes'; into.addEventListener('click', () => { if (onBrain) onBrain('open'); }); nameEl.replaceChildren(sw, text, into); nameEl.classList.add('on'); setInfo(false); return; }
+    if (!key && brain.glowTo) { const sw = document.createElement('i'), text = document.createElement('span'); sw.style.background = theme('--clay', CLAY); text.textContent = 'Brain'; nameEl.replaceChildren(sw, text); nameEl.classList.add('on'); setInfo(false); return; }
     if (key) { const p = people[open >= 0 ? open : 0], c = p?.pal[selGroup], hex = c && c !== plainC ? '#' + c.getHexString() : CLAY;
       const sw = document.createElement('i'), text = document.createElement('span'); sw.style.background = hex; text.textContent = p?.labels[key] || LABEL[key];
       const about = info && open >= 0 ? info(key, open) : '';
@@ -1238,7 +1239,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if ((ts[open] || 0) < 0.5) return;
       const g = pick(open, x, y);
       if (typeof g === 'string' && open !== 0) return; /* only your own figure has the brain */
-      if (typeof g === 'string' && !brain.onTo) { if (onPick) onPick('brain', open); return; } /* picked like any muscle, through the same door */
+      if (typeof g === 'string' && !brain.onTo) { if (onPick) onPick('brain', open); return; } /* one tap on the brain and you are in your notes (Marcus, 22 Dec) */
       if (g === 'bh') { if (brain.whole && onBrain) onBrain('in'); else if (brain.onTo && onBrain) onBrain(null); return; }
       if (typeof g === 'string') { if (onBrain) onBrain(g[0] === 'n' ? { note: brain.made.beadIds()[Number(g.slice(1))] } : Number(g.slice(1))); return; }
       if (brain.onTo && !brain.whole) { if (g && onPick && (brain.sel === 6 || brain.lit.length)) { onPick(GROUPS[g - 1], open); return; } if (onBrain) onBrain(null); return; } /* beside the brain: the whole body, still in the dark */
@@ -1250,7 +1251,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
     const g = twice ? 0 : pick(i, x, y);
-    if (typeof g === 'string') { if (brain.home && brain.thin) { if (onBrain) onBrain('open'); } else if (doExpand(i) && onExpand) onExpand(i); return; } /* the head opens the figure, as it always did */
+    if (typeof g === 'string') { if ((i !== 0 || !onBrain || onBrain('open') === false) && doExpand(i) && onExpand) onExpand(i); return; } /* the head opens your notes; where the brain is not yours to open, the figure */
     if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) { if (doExpand(i) && onExpand) onExpand(i); }
     else if (g === null && onMiss) onMiss();
     if (g === null && !(pickTo > 0 && !pickSpin)) { hold = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
@@ -1323,6 +1324,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); dirty = true; kick(); },
     brainWake() { brain.made?.wake(); },
     brainLand(part, ms = 1300) { if (!brain.made || brain.onTo) return; brain.show = part; brain.showTo = performance.now() + ms; dirty = true; kick(); }, // a part glows for a moment, on the page
+    brainParis(part, ms = 5200) { if (!brain.made || dead) return; brain.made.U.uParis.value.fill(0); brain.paris = { part, from: performance.now(), ms }; dirty = true; kick(); }, // a part sparkles like the Eiffel Tower on the hour
     brainNames(ids, put) { brain.named = put && ids.length ? { ids, put } : null; dirty = true; kick(); }, // put gets where these notes' dots are, with every picture
     pose(at, then) { if (dead || inOver) return; angle = at; speed = 0; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark

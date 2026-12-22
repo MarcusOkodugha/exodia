@@ -167,6 +167,8 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 .ideaTap { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .bnMore { display: none; grid-column: 1 / -1; }
 .bnNote.on .bnMore { display: block; }
+.bnNote.done .bnText { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
+.bnMore [data-note-done] { margin-right: 14px; }
 .bnMore p { margin: 0; }
 .bnWhen { padding-top: 2px; font-size: 14px; line-height: 20px; color: var(--text2); }
 .bnAsk { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; line-height: 19px; }
@@ -209,9 +211,6 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .brainOn .brainCard .b3dFade .body3dCanvas { animation: none; }
 
 /* The brain picked in the whole body: its name under the figure, and the way in. */
-.body3dName .body3dInto { position: relative; margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; color: var(--clayText); pointer-events: auto; cursor: pointer; }
-.body3dName .body3dInto::after { content: ""; position: absolute; inset: -14px -16px; }
-.brainInto { color: var(--clayText); padding: 0; min-height: 28px; font-size: 14px; }
 
 /* ===== At home in the brain (js/27-rooms.js): the part a note landed in, over the count on the card; short names by the dots of
    the notes you use most. ===== */
