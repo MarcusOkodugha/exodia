@@ -25,6 +25,7 @@ node tools/clumsy-check.cjs # clumsy taps: a note landing mid-number, the app cl
 sh tools/with-server.sh node tools/plus-check.cjs # + on a set: every fast tap counts, nothing leaves the finger, number pad included
 node tools/names-check.cjs # one lift or activity is one row whatever it was called
 sh tools/with-server.sh node tools/anatomy-check.cjs # the anatomy's hands, tilt, 3D view, instructions, tool places, taps and top bar as Marcus signed them off (v736), on Trends, in the brain and in the dark
+sh tools/with-server.sh node tools/graphics-check.cjs # the phone takes the graphics away: never a white brain, never a page without a way out
 sh tools/with-server.sh node tools/hand-check.cjs # hand turning glides on every screen frame; a tapped muscle's info stays open through redraws
 sh tools/with-server.sh node tools/together-check.cjs # Train together: the Recovery/Workout/Strength/Aura row centred, no name over it, normal and full screen
 sh tools/with-server.sh node tools/later-sets-check.cjs # Train together: later sets of a friend are added once, your own stay
