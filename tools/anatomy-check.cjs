@@ -33,11 +33,15 @@ const open = async (browser, [width, height], hash) => {
     press: (action) => page.evaluate((name) => [...document.querySelectorAll(`[data-action="${name}"]`)].filter((one) => one.offsetParent).at(-1)?.click(), action),
     state: () => page.evaluate(() => ({ angle: body3d.debug.state().angle, zoom: body3d.zoomNow(), hands: Boolean(hands), live: Boolean(hands?.live), tilt: Boolean(tilt), look: Boolean(lookMode), open: view.body3dOpen, pick: view.musclePick, guide: document.querySelector('.handGuide')?.textContent.replace(/\s+/g, ' ').trim() || '', dots: Boolean(document.querySelector('.handView.live')?.offsetWidth) })),
     bar: () => page.evaluate(() => { const strip = [...document.querySelectorAll('.barStrip')].filter((one) => getComputedStyle(one).display !== 'none'); return strip.length === 1 ? getComputedStyle(strip[0]).backgroundColor : `${strip.length} strips`; }),
-    /* Made-up hands in front of the camera: a pinch that moves, two that pull apart. */
+    /* Made-up hands in front of the camera: a pinch that moves, two that pull apart. The hands get their own clock, one camera picture
+       every 33 ms: by the real one a busy computer made the hand slow, and a slow hand rightly throws nothing (22 Dec). */
     hand: (moves) => page.evaluate((list) => new Promise((done) => {
       const make = ({ side, x, pinch }) => { const points = handsFake(pinch ? ['half', 'out', 'out', 'out'] : ['out', 'out', 'out', 'out'], pinch); for (const point of points) point.x += x; return [side, points]; };
-      let at = 0; const next = () => { if (!hands || at >= list.length) { done(Boolean(hands)); return; } const seen = list[at++].map(make); handsApply({ landmarks: seen.map((one) => one[1]), handedness: seen.map((one) => [{ categoryName: one[0] }]) }); setTimeout(next, 33); }; next();
+      let at = 0; const start = performance.now(), next = () => { if (!hands || at >= list.length) { done(Boolean(hands)); return; } const time = start + 33 * at, seen = list[at++].map(make); performance.now = () => time; try { handsApply({ landmarks: seen.map((one) => one[1]), handedness: seen.map((one) => [{ categoryName: one[0] }]) }); } finally { delete performance.now; } setTimeout(next, 33); }; next();
     }), moves),
+    /* Thrown, not just turning slowly by itself: over the next pictures it moves further in one picture than the slow turn at rest ever does. Counted per picture
+       the figure really moved in, so it doesn't matter how many the computer manages. */
+    spins: () => page.evaluate(() => new Promise((done) => { let was = body3d.debug.state().angle, most = 0, n = 0; const next = () => { const now = body3d.debug.state().angle; if (now !== was) { most = Math.max(most, Math.abs(now - was)); n++; } was = now; if (n < 12 && most < 0.05) requestAnimationFrame(next); else done(most >= 0.05); }; setTimeout(() => done(most >= 0.05), 4000); next(); })),
     lean: (gamma, beta) => page.evaluate(([g, b]) => new Promise((done) => { let n = 0; const next = () => { window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, gamma: g, beta: b })); if (++n < 24) setTimeout(next, 16); else done(); }; next(); }), [gamma, beta]),
     find: (what) => page.evaluate((want) => { const { debug } = body3d, { W, H } = debug.state(), box = document.querySelector('.body3dOver').getBoundingClientRect(); for (let y = H * 0.2; y < H * 0.5; y += 18) for (const x of [0.5, 0.46, 0.54, 0.42, 0.58].map((part) => W * part)) if (document.elementFromPoint(box.x + x, box.y + y)?.tagName === 'CANVAS' && debug.pick(0, x, y) === want) return [box.x + x, box.y + y]; return null; }, what),
     tap: async ([x, y]) => { if (phone) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(500); },
@@ -65,7 +69,7 @@ const works = async (kit) => {
     await kit.hand(hold(pinchAcross(0, -0.2, 12), 20)); out.turned = Math.abs(await kit.still(ANGLE) - from);
     await wait(700); out.staysTurned = Math.abs(await page.evaluate(ANGLE) - from - out.turned * Math.sign(await page.evaluate(ANGLE) - from)) < 0.03;
     await kit.hand([[], [], [], []]); from = await page.evaluate(ANGLE);
-    await kit.hand([...hold(pinchAcross(0.1, 0.1, 2), 5), ...pinchAcross(0.1, -0.12, 5), [], [], [], []]); const thrown = await page.evaluate(ANGLE); await wait(350); out.throws = Math.abs(await page.evaluate(ANGLE) - thrown) > 0.05;
+    await kit.hand([...hold(pinchAcross(0.1, 0.1, 2), 5), ...pinchAcross(0.1, -0.12, 5), [], [], [], []]); out.throws = await kit.spins();
     await kit.hand(hold([[{ side: 'Right', x: 0, pinch: true }]], 4)); await kit.hand([[], [], [], []]);
     const zoom = await page.evaluate(ZOOM); await kit.hand(hold(pullApart(14), 16)); out.zoomed = await kit.still(ZOOM) / zoom;
     await wait(600); out.staysZoomed = Math.abs(await page.evaluate(ZOOM) / zoom - out.zoomed) < 0.05;
