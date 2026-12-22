@@ -221,7 +221,7 @@ const noteMore = (note) => {
   const part = (one) => BRAIN_PARTS[partOf(one.place)];
   return `${note.from ? `<p class="bnWhen num">${spanText(note)}</p>` : ''}${note.suggest ? `<p class="bnAsk"><i style="background:var(${part(note.suggest).color})"></i><span>${esc(note.suggest.text)}</span><button data-note-yes="${note.id}">Add to ${part(note.suggest).name}</button><button class="no" data-note-no="${note.id}" aria-label="No thanks">${ICONS.x || '×'}</button></p>` : ''}${topic.length ? `<button class="bnTopic${open ? ' open' : ''}" data-note-topic="${note.id}" aria-expanded="${open}">${topic.length} more about this ${ICONS.chev}</button>${open ? topic.map((one) => `<p class="bnAsk"><i style="background:var(${part(one).color})"></i><span>${esc(one.text)}</span><em>${part(one).name}</em></p>`).join('') : ''}` : ''}`;
 };
-const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" contenteditable="true" role="textbox" aria-label="Note" autocapitalize="sentences" data-text="${note.id}">${esc(note.text)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time><div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
+const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" contenteditable="true" role="textbox" aria-label="Note" autocapitalize="sentences" data-text="${note.id}">${madeWords(note, note.text, { still: true })}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time><div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div>${madePanel(note)}</div>`;
 const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class="bnText" contenteditable="true" role="textbox" aria-label="Write in ${part.name}" autocapitalize="sentences" data-text="new" data-empty="Write in ${part.name}"></span></div>`;
 const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name}${open ? ` <span class="muscleLatin">${part.latin}</span>` : ''}</span><span class="num">${notesIn(index).length}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" style="--rowc:var(${part.color})"><div class="b3dWhyIn"><p class="b3iHead">${part.why}</p>${newLine(part)}${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${notesIn(index).map(noteLine).join('')}</div></div>` : ''}`;
 // On a phone: one thing at a time under the brain. First your newest notes from everywhere; swipe, tap a part of the brain or
@@ -253,7 +253,7 @@ const syncBrainList = () => {
   }
   const lock = document.querySelector('[data-brain-lock]');
   if (lock) lock.outerHTML = lockTool();
-  if (old?.classList.contains('brainList') && old.contains(document.activeElement) && document.activeElement.isContentEditable) return true; // someone is writing: nothing moves under the cursor
+  if (old?.classList.contains('brainList') && old.contains(document.activeElement) && (document.activeElement.isContentEditable || document.activeElement.matches('.madePanel input'))) return true; // someone is writing: nothing moves under the cursor
   const top = old?.classList.contains('brainList') ? old.scrollTop : 0;
   if (!desktopQuery.matches) {
     const made = old?.classList.contains('brainOne') ? old : document.createElement('div'), html = brainPage(), was = brainListWas, now = brainLive ? partOf(brainLive.place) : view.brain.sel;
@@ -356,7 +356,7 @@ const listNotes = (text, ids = '') => {
   const made = [];
   for (const { words, place, under } of rows) {
     const fresh = put(words, place), note = fresh || notes.find((one) => fold(one.text) === fold(words));
-    if (fresh) made.push(fresh);
+    if (fresh) { made.push(fresh); if (place && !ids) fresh.moved = true; } /* your list says where it goes */
     for (const [inside, where] of under) { const child = put(inside, where || note?.place); if (child) made.push(child); if (child && note) { child.under = note.id; if (child.place === 'todo') child.own = true; } }
   }
   /* in the order of the list, everywhere */
@@ -427,7 +427,7 @@ const leaveNote = (keep = true) => {
     if (!text) return null;
     const place = BRAIN_PARTS[view.brain?.sel ?? 5].id;
     const muscles = place === 'training' ? NOTE_MUSCLES.find(([rule]) => rule.test(text))?.[1] : null;
-    const made = { id: `n${Date.now()}`, place, text, date: todayIso(), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), ...(muscles ? { muscles } : {}) };
+    const made = { id: `n${Date.now()}`, place, text, date: todayIso(), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), ...(muscles ? { muscles } : {}), ...(view.brain?.sel === null || !view.brain ? {} : { moved: true }) };
     view.brainNotes.unshift(made);
     saveBrainNotes();
     if (notesOn()) noteHere(made);
@@ -505,6 +505,7 @@ document.addEventListener('click', (event) => {
     if (view.brain) view.brain = { ...view.brain, note: id };
     brainShow(); syncBrainList(); return;
   }
+  if (target.closest?.('.madePanel')) return; /* what Exodia made, being changed (17e-made.js) */
   if (target.closest?.('.bnNote [data-earth]')) return; /* the small Earth in a note opens the map (23-earth.js) */
   const line = target.closest?.('.brainList .bnNote');
   if (line) { if (!target.closest('.bnText')) line.querySelector('.bnText').focus(); return; }

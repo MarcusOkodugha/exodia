@@ -139,6 +139,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **What Exodia made is marked, and a tap changes it (22 Dec), done v765.** Dotted line under the exact words; `17e-made.js`, `/api/note-change` (one note, only when asked, never a locked one). Beta `notes`.
 - [x] **Notes on all your devices, locked ones only on the phone (22 Dec), done v763.** `/api/notes`, table `notes` (made by the Worker itself; `migrations/0013_notes.sql` is the same and safe to run later), `17d-notesync.js`. Beta `notes`.
 - [x] **Walk and Walking as two rows in Movement on Trends (21 Dec), done v735.** Trends groups activities by the parser's name (CARDIO_WORDS): Walking, walked, promenad count as Walk; same for Running, Cycling, Hiking, Swimming, Rowing.
 - [x] **Couldn't fix 890 in a set (19 Dec), done v733.** Press-and-drag to move the iPhone cursor was taken as a row swipe (slid the set, a long drag deleted it); swipes no longer start in the focused box. 4-digit e1RM no longer clipped (.setRow .e1rm min-width, nowrap).

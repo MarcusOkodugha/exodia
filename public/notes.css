@@ -108,3 +108,24 @@ html.mapFull { overflow: hidden; }
 .hint.fading .hintWhy { pointer-events: none; }
 @keyframes hintWhy { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hint .hintWhy { animation: none; } }
+
+/* What Exodia made: a dotted line under exactly those words, and what opens under them */
+.made { text-decoration: underline dotted; text-decoration-color: var(--exodiaBlue); text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
+.noteMeta .made { position: relative; z-index: 1; }
+.noteMeta .made::after { content: ''; position: absolute; inset: -6px -8px -12px; }
+.madePanel { grid-column: 1 / -1; margin: 0 -10px; padding: 0 10px; overflow: hidden; scroll-margin: 80px 0 200px; cursor: default; }
+.madeSays { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; font-size: 15px; line-height: 20px; }
+.madeSays span { min-width: 0; overflow-wrap: anywhere; }
+.madePanel .textBtn { flex: none; padding: 0; color: var(--clayText); }
+.madePanel .notePlaces { margin-top: 0; }
+.madeDay { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 15px; }
+.madeDay input { width: auto; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 16px; text-align: right; }
+.madeSay { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
+.madeSay input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 16px; outline: none; caret-color: var(--clay); }
+.madeSay input::placeholder { color: var(--text2); opacity: 1; }
+.madeGo { flex: none; display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--clayText); transition: opacity 0.15s; }
+.madeSay:has(input:placeholder-shown) .madeGo { opacity: 0; pointer-events: none; }
+.madeNote { margin: 0; }
+.madeNote:empty { display: none; }
+html.brainDark .madePanel :is(.textBtn, .madeGo, .madeDay input) { color: var(--avatar2); }
+html.brainDark :is(.madeSay input::placeholder, .madeNote) { color: var(--softOnDark); }

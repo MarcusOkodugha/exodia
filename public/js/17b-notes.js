@@ -467,7 +467,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
     }
   }
   const sorted = sortNote(text), place = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? 'work' : sorted.place);
-  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...(locked ? { locked: true } : {}) };
+  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...(project && !id ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
   if (!locked && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
   dateNote(note);
@@ -699,12 +699,12 @@ const noteKeys = (box, event) => {
 
 /* ---------- the page ---------- */
 const editable = 'contenteditable="plaintext-only" spellcheck="true" autocapitalize="sentences" autocorrect="on" enterkeyhint="done"';
-const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${noteWords(line.text, words)}</p><span class="noteTime num">${clock(line.at)}</span></div>`;
+const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${madeWords(notes.find((one) => one.id === id), line.text, { show: (part) => noteWords(part, words), line: line.at, still: true })}</p><span class="noteTime num">${clock(line.at)}</span></div>`;
 // What opens under a note when you tap it.
 const noteOpened = (note) => {
   const map = mapLink(note), shop = shopLink(note);
   return `<div class="noteOpened">
-      ${note.said ? `<p class="noteSaid">${note.said.length > 90 ? 'Tidied from what you said.' : `You wrote: ${esc(note.said)}`} <button class="noteBack" data-action="note-back" data-id="${note.id}">Put back</button></p>` : ''}
+      ${note.said ? `<p class="noteSaid">${note.said.length > 90 ? 'Exodia tidied what you said.' : `You wrote: ${esc(note.said)}`} <button class="noteBack" data-action="note-back" data-id="${note.id}">Put back</button></p>` : ''}
       ${note.until ? `<p class="noteSaid">${daysApart(note.due, note.until) + 1} days. ${awayText(note.due)}.</p>` : ''}
       ${nextRow(note, true)}
       ${topicFolds(note)}
@@ -715,16 +715,16 @@ const noteOpened = (note) => {
 };
 const noteRow = (note, words = [], dated = false) => {
   const open = view.noteOpen2 === note.id, lines = note.lines || [], last = note.lines?.at(-1);
-  const meta = `${dot(note.place)}${note.under && note.due && !note.done ? '' : `<span>${esc(whereOf(note))}</span>`}${note.tags.filter((tag) => tag.kind === 'spot').slice(0, 2).map((tag) => `<span>${esc(tag.name)}</span>`).join('')}${note.due && !note.done ? `<span class="noteDue">${esc(dueText(note))}</span>` : ''}${note.locked ? LOCK : ''}`;
+  const meta = `${dot(note.place)}${note.under && note.due && !note.done ? '' : `<span>${madePlace(note, whereOf(note))}</span>`}${note.tags.filter((tag) => tag.kind === 'spot').slice(0, 2).map((tag) => `<span>${esc(tag.name)}</span>`).join('')}${note.due && !note.done ? `<span class="noteDue">${madeDue(note, dueText(note))}</span>` : ''}${note.locked ? LOCK : ''}`;
   return `<article class="noteRow${open ? ' open' : ''}${note.done ? ' done' : ''}${view.noteFresh?.id === note.id ? ' justIn' : ''}" id="note-${note.id}">
     <div class="noteFace"><div class="noteBody">
-        <p class="noteText${note.meeting ? ' strong' : ''}${note.text.length > 150 ? ' long' : ''}" ${editable} data-id="${note.id}">${noteWords(note.text, words)}</p>
+        <p class="noteText${note.meeting ? ' strong' : ''}${note.text.length > 150 ? ' long' : ''}" ${editable} data-id="${note.id}">${madeWords(note, note.text, { show: (part) => noteWords(part, words), still: true })}</p>
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteDay(note.at) || clock(note.at) : clock(note.at)}</span>
       <span class="noteEnds">${placeSpot(note)}${note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" data-action="note-done" data-id="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : ''}</span></div></div>
     ${lines.length ? `<div class="noteLines">${(open || note.meeting ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id)).join('')}</div>` : ''}
-    ${open ? noteOpened(note) : ''}
+    ${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
 };
 const notesByDay = (list) => {
@@ -745,7 +745,7 @@ const renderNotes = () => {
     <p class="eyebrow">${query ? 'Your notes about' : `${all.length} notes`}</p>
     <div class="titleRow"><h1 class="title">${query ? esc(query.replace(/\?$/, '')) : 'Notes'}</h1><div class="noteTools">${earthOn() && !query ? earthSpot('Open the Earth', { kind: 'roundBtn soft' }) : ''}${query ? `<button class="roundBtn soft" data-action="note-clear" aria-label="Back to all notes">${ICONS.close}</button>` : ''}<button class="roundBtn soft lockBtn${view.unlocked ? ' on' : ''}" data-action="notes-unlock" aria-pressed="${Boolean(view.unlocked)}" aria-label="${view.unlocked ? 'Hide locked notes' : 'Show locked notes'}">${view.unlocked ? UNLOCK : LOCK}</button></div></div>
     ${desktopQuery.matches ? '' : '<div class="noteMapSlot"></div>'}
-    ${query ? `<div class="noteAnswer"><p>${says?.text ? esc(says.text) : says?.busy ? 'Claude is reading your notes…' : found.length ? `${found.length} ${found.length === 1 ? 'note' : 'notes'}, the newest from ${(noteDay(Math.max(...found.map((note) => note.at))) || 'today').toLowerCase().replace(/^(\d+) (\w)/, (all2, day, letter) => `${day} ${letter.toUpperCase()}`)}.` : 'Nothing about that yet.'}</p>${aiOn() || !window.claude?.use ? '' : '<button class="textBtn" data-action="note-ai">Ask Claude too</button>'}</div>
+    ${query ? `<div class="noteAnswer"><p>${says?.text ? esc(says.text) : says?.busy ? 'Exodia is reading your notes…' : found.length ? `${found.length} ${found.length === 1 ? 'note' : 'notes'}, the newest from ${(noteDay(Math.max(...found.map((note) => note.at))) || 'today').toLowerCase().replace(/^(\d+) (\w)/, (all2, day, letter) => `${day} ${letter.toUpperCase()}`)}.` : 'Nothing about that yet.'}</p>${aiOn() || !window.claude?.use ? '' : '<button class="textBtn" data-action="note-ai">Ask Exodia too</button>'}</div>
       ${top ? `<p class="section">Most likely</p>${noteRow(top, words, true)}` : ''}${rest.length ? `<p class="section">Everything else</p>${rest.slice(0, 30).map((note) => noteRow(note, words, true)).join('')}` : ''}`
     : `<div class="noteKeys">${PLACES.map((place) => `<button class="chip" data-action="note-filter" data-place="${place.id}" aria-pressed="${filter === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>
     <div class="noteRow noteNew"><p class="noteText" ${editable} data-new="${filter || ''}" data-ph="${filter ? `Write in ${placeOf(filter).name}` : 'Write a note'}"></p></div>${list}`}
@@ -799,7 +799,8 @@ const writeHere = (box, tidy = true) => {
   if (!text) return null;
   const meeting = view.meeting, adding = view.noteAdd; view.meeting = null; view.noteAdd = null;
   const note = addNote(text, { locked, forced: place });
-  if (!tidy) { note.text = text; delete note.said; saveNotes(); }
+  if (place) note.moved = true; /* you wrote it there yourself */
+  if (!tidy) { note.text = text; delete note.said; } if (!tidy || place) saveNotes();
   view.meeting = meeting || view.meeting; view.noteAdd = adding;
   box.textContent = '';
   noteMap?.changed(note.id);

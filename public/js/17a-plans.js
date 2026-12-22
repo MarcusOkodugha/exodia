@@ -48,6 +48,7 @@ const spanIn = (text) => {
 };
 // Puts the days a note is about on it; call after its words change.
 const dateNote = (note) => {
+  if (note.dueOk !== undefined) { if (note.dueOk === dueSaid(note.text)) return; delete note.dueOk; } /* the day you set stays until the words about it change */
   const span = spanIn(note.text), due = span ? null : dueIn(note.text);
   if (note.under && !span && !due) return; /* a to-do that came from a note keeps that note's days */
   if (!span && !due && note.from && !note.dated) return; /* the days came with the note, not from its words */
