@@ -1206,6 +1206,29 @@ const stats = async (env) => {
 };
 
 let statsCache = { at: 0, value: null };
+// A letter to Marcus: a note Claude puts on Marcus's own user when asked to ("you add it"), with nothing private in this
+// public repo. Only a text whose SHA-256 stands here is taken in (each has a long random salt, so the hash tells nothing),
+// and only Marcus's own key can read it. It never passes an AI. The app adds it once a device (25-travels.js).
+const LETTERS = ['881cd5d140c110d0c4c321a95ab00719aa86096b2e38f73959ba221a82c039d3'];
+const letterId = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+const letter = async (request, env) => {
+  const url = new URL(request.url), mine = Boolean(env.ADMIN_PROFILE) && request.headers.get('x-exodia-key') === env.ADMIN_PROFILE;
+  if (!env.ADMIN_PROFILE) return json({ error: 'Not found' }, 404);
+  const keep = (kind, detail) => env.DB.prepare('INSERT INTO events (at, profile, kind, detail) VALUES (?, ?, ?, ?)').bind(Date.now(), env.ADMIN_PROFILE, kind, detail).run();
+  const kept = async (kind) => (await env.DB.prepare('SELECT detail FROM events WHERE profile = ? AND kind = ?').bind(env.ADMIN_PROFILE, kind).all()).results.map((row) => row.detail);
+  if (request.method === 'POST') {
+    const text = (await request.text()).slice(0, 4000), id = await letterId(text);
+    if (!LETTERS.includes(id)) return json({ error: 'Not found' }, 404);
+    if (!(await kept('letter')).includes(text)) await keep('letter', text);
+    return json({ ok: true, landed: (await kept('letter-in')).filter((one) => one === id.slice(0, 12)).length });
+  }
+  if (!mine) return json({ error: 'Not found' }, 404);
+  const got = url.searchParams.get('got') || '';
+  if (LETTERS.some((id) => id.slice(0, 12) === got)) { await keep('letter-in', got); return json({ ok: true }); }
+  const letters = [];
+  for (const text of await kept('letter')) { const id = await letterId(text); if (LETTERS.includes(id)) letters.push({ ...JSON.parse(text), id: id.slice(0, 12), salt: undefined }); }
+  return json({ letters });
+};
 const cachedStats = async (env) => {
   if (statsCache.value && Date.now() - statsCache.at < 60000) return statsCache.value;
   const value = await stats(env).catch((error) => ({ error: String(error.message || error).slice(0, 120) }));
@@ -2126,6 +2149,7 @@ export default {
       const type = text(4, 8) === 'ftyp' ? 'audio/mp4' : text(0, 4) === 'RIFF' ? 'audio/wav' : text(0, 4) === 'OggS' ? 'audio/ogg' : 'audio/mpeg';
       return new Response(song, { headers: { 'content-type': type, 'cache-control': 'public, max-age=300' } });
     }
+    if (url.pathname === '/api/letter') return letter(request, env);
     if (url.pathname === '/api/features') return features(request, env);
     if (url.pathname === '/api/calendar') return calendarInvite(request, env);
     if (url.pathname === '/api/google/connect') return googleConnect(request, env);

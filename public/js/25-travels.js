@@ -210,3 +210,29 @@ document.addEventListener('click', (event) => {
   keep(true);
   navigator.geolocation.getCurrentPosition((found) => { spotAt = Date.now(); spotFound(found); }, (error) => { if (error.code === 1) { view.placesSaid = 'Your phone said no. Allow location for Exodia in the phone’s settings, then turn this on.'; keep(false); } }, { maximumAge: 600000, timeout: 20000 });
 }, true);
+
+// ----- A note Claude put on your user because you asked (Marcus only) -----
+// Fetched a while after the start, added once a device on the day it is about, so nothing you look at moves: not while you
+// write, and not on the notes page or in the brain. Take the note away and it stays away.
+const LETTERS_KEY = () => `exodia.letters.${syncState?.profile || 'new'}`;
+const lettersRead = async () => {
+  if (!view.isAdmin || !earthOn() || !notesOn() || view.sandbox || !syncState?.profile) return;
+  const from = NOTES_KEY(), key = LETTERS_KEY(), headers = { 'x-exodia-key': syncState.profile };
+  try {
+    const { letters = [] } = await (await fetch('/api/letter', { headers })).json();
+    if (from !== NOTES_KEY() || view.brain || view.route === 'notes' || view.draft || editing()) return;
+    const had = JSON.parse(localStorage.getItem(key) || '[]'), fresh = letters.filter((one) => !had.includes(one.id) && one.text);
+    if (!fresh.length) return;
+    openNotes();
+    for (const { id, text, at } of fresh) {
+      if (notes.some((note) => note.id === `letter-${id}`)) continue;
+      const place = notes.findIndex((note) => note.at < at);
+      notes.splice(place < 0 ? notes.length : place, 0, { id: `letter-${id}`, at, text, place: 'finds', topic: '', tags: tagsIn(text) });
+    }
+    saveNotes();
+    if (!(JSON.parse(localStorage.getItem(from) || '[]')).some((note) => note.id === `letter-${fresh[0].id}`)) return;
+    localStorage.setItem(key, JSON.stringify([...had, ...fresh.map((one) => one.id)]));
+    for (const { id } of fresh) fetch(`/api/letter?got=${id}`, { headers }).catch(() => {});
+  } catch { /* offline: next time Exodia opens */ }
+};
+setTimeout(lettersRead, 6000);
