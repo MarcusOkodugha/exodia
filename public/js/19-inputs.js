@@ -563,7 +563,7 @@ document.addEventListener('keydown', (event) => {
 const route = () => {
   if (noteMap.full) return;
   // A body opened full screen belongs to the page it was opened on; leaving the page closes it.
-  if (view.brain) brainGo(null);
+  if (view.brain) leaveBrain();
   body3d?.collapse();
   view.body3dOpen = false;
   document.querySelector('.b3dList')?.remove();

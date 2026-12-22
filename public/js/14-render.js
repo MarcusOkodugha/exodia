@@ -178,6 +178,7 @@ const topTint = () => {
   const dim = Boolean(document.querySelector('.overlay .scrim'));
   document.documentElement.classList.toggle('menuOpen', dim); /* the page holds still under the open menu */
   if (dim === tintShown) return;
+  if (view.brain) { tintShown = dim; return; } /* the brain's bar stays dark under the menu */
   tintShown = dim;
   if (!dim) { meta.setAttribute('content', meta.dataset.base); return; }
   const probe = document.createElement('i');

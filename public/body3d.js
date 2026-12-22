@@ -1099,14 +1099,14 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       else if (brain.on > 0) { handZoom = 1 + (brain.cz - 1) * e; }
       else if (brain.cz) { brain.cz = 0; handZoom = 1; }
       if (brain.grow < 1) { brain.grow = Math.min(1, brain.grow + ms / 650); anim = true; }
-      brain.line = ease2(brain.line, brain.view === 'body' ? 0.62 : brain.view === 'cord' ? 0.20 : 0, 300);
+      brain.line = ease2(brain.line, brain.view === 'body' ? (brain.whole ? 0.3 : 0.62) : brain.view === 'cord' ? 0.20 : 0, 300);
       if (brain.wave >= 0) { brain.wave -= ms / 900; if (brain.wave < 0) { brain.wave = -1; if (brain.landing) { brain.hits[brain.landing[0]] = 1; const f = brain.landing[1]; brain.landing = null; if (f) f(); } } }
       if (brain.on !== brain.onTo || brain.dark !== brain.darkTo || Math.abs(brain.on + brain.dark + brain.any + brain.cz + brain.cy + brain.cfx + brain.cfy + brain.wave - was) > 1e-5) anim = true;
       if ((brain.on > 0 || brain.glow > 0 || ((brain.home || brain.thin) && onScreen)) && !reduced.matches && !calm.on) moving = true; /* it never stands still: signals run between the parts and down the cord, thirty pictures a second */ }
     for (let i = 0; i < people.length; i++) { const to = open === i ? 1 : 0, t = ts[i] || 0; if (t !== to) { ts[i] = Math.max(0, Math.min(1, t + Math.sign(to - t) * ms / (reduced.matches ? 1 : 480))); anim = true; } }
     if (Math.abs(pickTo - pickOn) > 0.002) { pickOn += (pickTo - pickOn) * Math.min(1, 0.2 * dt); anim = true; } else pickOn = pickTo;
     /* At rest the brain shows its side, where every part is seen, and turns a little to and fro. Turned by hand, it stays there. */
-    if (brain.onTo && brain.sel === null && !brain.lit.length && brain.on > 0) { if (drag) brain.rest = null; else { if (brain.rest === null) { brain.rest = angle; brain.restT = now; }
+    if (brain.onTo && brain.sel === null && !brain.lit.length && brain.on > 0) { if (drag || selGroup) brain.rest = null; else { if (brain.rest === null) { brain.rest = angle; brain.restT = now; }
         const to = brain.rest + (reduced.matches || calm.on ? 0 : 0.24 * Math.sin((now - brain.restT) / 2600)), d = Math.atan2(Math.sin(to - angle), Math.cos(to - angle)); speed = 0; if (Math.abs(d) > 0.03) { angle += d * (1 - Math.exp(-ms / 260)); anim = true; } else { angle += d; moving = true; } } }
     if (face !== null && !drag) { const d = Math.atan2(Math.sin(face - angle), Math.cos(face - angle)); if (Math.abs(d) > 0.002) { angle += d * Math.min(1, 0.15 * dt); speed = 0; anim = true; } }
     if (people.some((p) => p.appear !== undefined && p.appear > 0 && p.appear < 1)) layout();
@@ -1151,14 +1151,16 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (brain.on > 0.5 && brain.made.beads.visible) { const at = brain.made.beads.geometry.getAttribute('position'), nn = brain.made.beads.geometry.getAttribute('normal'), v = new THREE.Vector3(), q = new THREE.Vector3(); let best = null, near = 20; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); brain.pivot.updateMatrixWorld(true);
       for (let k = 0; k < at.count; k++) { v.fromBufferAttribute(at, k); brain.fig.localToWorld(v).project(cam); const back = q.fromBufferAttribute(nn, k).transformDirection(brain.fig.matrixWorld).z < -0.1, far = Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y) + (back ? 8 : 0); if (far < near) { near = far; best = k; } }
       if (best !== null) return 'n' + best; }
+    if (brain.on > 0.5) for (let k = 0; k < 12; k++) { const h = at(x + 20 * Math.cos(k * Math.PI / 6), y + 20 * Math.sin(k * Math.PI / 6)); if (h) return h; } /* a finger just beside a part meant that part */
     if (brain.on > 0.5) { const v = new THREE.Vector3(); let near = 26; for (const [y0, z0] of [[0.66, -0.026], [0.6, -0.043], [0.54, -0.066], [0.48, -0.073], [0.42, -0.07], [0.36, -0.06], [0.3, -0.043], [0.24, -0.028]]) { v.set(0, y0, z0); brain.fig.localToWorld(v).project(cam); near = Math.min(near, Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y)); } if (near < 12) return 'b6'; } /* on the cord itself: a tap beside it is beside */
     return null; };
   const pick = (i, x, y) => { // null: beside the body; 0: on the body, not a muscle; else the group number
     const r = place(i); if (!r) return null;
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
     offAxis(r, 0, 0, r.w, r.h + bl);
-    pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(people[i]?.wx || 1, 1, people[i]?.wx || 1); if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
-    if (brain.made && (r.ppu * handZoom * 0.19 > 26)) { const b = pickBrain(r, x, y); if (b !== null) return b; }
+    pivot.rotation.y = angle; pivot.rotation.x = tiltX; { const wx = (people[i]?.wx || 1) * handZoom; pivot.scale.set(wx, handZoom, wx); } /* as large as it is drawn: without it, every tap in the brain landed beside it */ if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
+    const whole = brain.onTo && brain.view === 'body' && brain.whole; /* the whole body in the dark: muscles first, as anywhere */
+    if (!whole && brain.made && (r.ppu * handZoom * 0.19 > 26)) { const b = pickBrain(r, x, y); if (b !== null) return b; }
     const cast = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bl) * 2 - 1)); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects([muscle, ctx], false)[0];
       return hit ? (hit.object === muscle ? muscle.geometry.userData.grp[hit.face.a] : 0) : null; };
@@ -1216,7 +1218,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const setWho = (p) => { whoEl.textContent = p?.link && onWho ? p.name || '' : ''; whoEl.classList.toggle('link', Boolean(p?.link && onWho)); };
   whoEl.addEventListener('click', () => { const p = people[open]; if (p?.link && onWho) { doCollapse(); onWho(p.link); } });
   const userCollapse = () => { if (brain.onTo && onBrain) { onBrain('close'); return; } if (doCollapse() && onCollapse) onCollapse(); };
-  const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.onTo && onBrain) onBrain(null); else if (e.key === 'Escape' && open >= 0) userCollapse(); };
+  const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.onTo && onBrain) { if (brain.whole && selGroup && onPick) onPick(null, open); else onBrain('close'); } else if (e.key === 'Escape' && open >= 0) userCollapse(); };
   const tap = (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (open >= 0) {
@@ -1224,9 +1226,10 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       const g = pick(open, x, y);
       if (typeof g === 'string' && open !== 0) return; /* only your own figure has the brain */
       if (typeof g === 'string' && !brain.onTo) { if (onPick) onPick('brain', open); return; } /* picked like any muscle, through the same door */
-      if (g === 'bh') return;
+      if (g === 'bh') { if (brain.whole && onBrain) onBrain('in'); else if (brain.onTo && onBrain) onBrain(null); return; }
       if (typeof g === 'string') { if (onBrain) onBrain(g[0] === 'n' ? { note: brain.made.beadIds()[Number(g.slice(1))] } : Number(g.slice(1))); return; }
-      if (brain.onTo) { if (g && onPick && (brain.sel === 6 || brain.lit.length)) { onPick(GROUPS[g - 1], open); return; } if (onBrain) onBrain(null); return; } /* beside the brain: the app steps back once */
+      if (brain.onTo && !brain.whole) { if (g && onPick && (brain.sel === 6 || brain.lit.length)) { onPick(GROUPS[g - 1], open); return; } if (onBrain) onBrain(null); return; } /* beside the brain: the whole body, still in the dark */
+      if (brain.onTo) { if (g && onPick) onPick(GROUPS[g - 1], open); else if (g === null && selGroup && onPick) onPick(null, open); return; } /* the whole body in the dark: only the cross leaves it */
       if (g) { if (onPick) onPick(GROUPS[g - 1], open); } else if (g === null) { if (onMiss) onMiss(); if (selGroup || brain.glowTo) { if (onPick) onPick(null, open); } else userCollapse(); }
       return;
     }
@@ -1303,11 +1306,13 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); dirty = true; kick(); },
     pose(at, then) { if (dead || inOver) return; angle = at; speed = 0; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
-    brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5 } = {}) { if (!brain.made || dead) return;
+    brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5, whole = false, turn = true } = {}) { if (!brain.made || dead) return;
       const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18)), first = on && !brain.onTo, out = on === false && brain.onTo;
       if (on !== undefined) { brain.onTo = on ? 1 : 0; brain.darkTo = on ? 1 : 0; if (first) { brain.glow = brain.glowTo = 0; pace.n = pace.slow = pace.worst = 0; pace.last = null; if (inOver) setPr(brainPr()); brain.rest = SIDE(); brain.restT = performance.now(); hold = true; speed = 0; face = null; spunSincePick = false; if (selGroup) handle.setSelected(null); if (brain.on === 0) { brain.cz = handZoom; brain.cy = center.y; brain.cfx = 0.5; brain.cfy = 0.5; } } if (!on) { brain.sel = null; brain.lit = []; brain.bead = -1; hold = false; face = null; if (!rest) speed = reduced.matches ? 0 : 0.0001; } }
-      if (bead !== undefined) brain.bead = bead; if (lit !== undefined) brain.lit = lit;
+      if (selGroup && !whole) handle.setSelected(null); { const was = brain.whole; brain.whole = Boolean(on && whole); if (brain.whole && !was) brain.fresh = true; } if (bead !== undefined) brain.bead = bead; if (lit !== undefined) brain.lit = lit;
       if (s !== undefined && s !== brain.sel) { brain.sel = s; spunSincePick = false; if (s === null) { hold = true; face = null; speed = 0; brain.rest = SIDE(); brain.restT = performance.now(); } else { const at = [0.55, 1.2, 2.0, 2.5, 1.5, 1.3, 2.6][s]; const near = [at, -at].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = near; hold = true; speed = 0; } }
+      /* the whole body: it stands as with the cord picked, and as it is when a muscle brought you here */
+      if (brain.fresh) { brain.fresh = false; const near = [2.6, -2.6].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = null; speed = 0; hold = true; brain.rest = turn ? near : angle; brain.restT = performance.now(); }
       brain.fx = fx; brain.fy = fy; const [y, w, h] = look3 === 'body' ? [center.y, height * WIDE, height * 1.02] : look3 === 'cord' ? [0.46, 0.5, 0.98] : [0.8, 0.2, 0.2];
       brain.y = y; brain.zoom = Math.max(look3 === 'body' ? 0.4 : 1, Math.min(9, Math.min(W * wide / w, H * tall / h) / ppu1)); if (first) { brain.at = performance.now(); brain.on = brain.dark = 1; brain.cz = handZoom = brain.zoom; brain.cy = brain.y; brain.cfx = fx; brain.cfy = fy; brain.line = 0; brain.view = look3; angle = face ?? brain.rest; tiltX = 0; panY = 0; anims.length = 0; if (open >= 0) ts[open] = 1; }
       if (out) { brain.on = brain.dark = brain.cz = 0; handZoom = 1; brain.w.fill(0); brain.any = 0; brain.live = null; brain.grow = 1; setPr(inOver ? DPR_OPEN : DPR); movedAt = performance.now(); }
@@ -1562,7 +1567,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       setAngle(a) { aimA = null; vA = 0; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
       state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, pr, full, low: low ? [low.width, low.height] : null, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
       slides: () => people.map((p) => Math.round((p.slideX || 0) * (p.slideK ?? 1))),
-      pick: (i, x, y) => { const g = pick(i, x, y); return g ? GROUPS[g - 1] : g; },
+      pick: (i, x, y) => { const g = pick(i, x, y); return typeof g === 'string' || !g ? g : GROUPS[g - 1]; },
     },
   };
   return handle;

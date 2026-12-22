@@ -81,8 +81,8 @@ document.addEventListener('input', (event) => { if (event.target.id === 'draft' 
 // running down the whole screen.
 const LEG_MUSCLES = new Set(['quads', 'glutes', 'hamstrings', 'adductors', 'calves', 'lowerBack', 'abs']);
 const brainFrame = (look = 'brain') => (desktopQuery.matches
-  ? { view: look, fx: Math.max(0.36, 0.5 - 170 / innerWidth), fy: look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'brain' ? 0.56 : 0.74 }
-  : { view: look, fx: 0.5, fy: look === 'brain' ? 0.23 : 0.29, wide: look === 'brain' ? 0.60 : 0.9, tall: look === 'brain' ? 0.30 : 0.5 });
+  ? { view: look, fx: Math.max(0.36, 0.5 - 170 / innerWidth), fy: look === 'whole' ? 0.5 : look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'whole' ? 0.92 : look === 'brain' ? 0.56 : 0.74 }
+  : look === 'whole' ? { fx: 0.5, fy: 0.5, wide: 0.94, tall: 0.84 } : { view: look, fx: 0.5, fy: look === 'brain' ? 0.23 : 0.29, wide: look === 'brain' ? 0.60 : 0.9, tall: look === 'brain' ? 0.30 : 0.5 });
 // The bar on top of an iPhone takes its colour from the page: dark with the brain, light again when you leave.
 const barTint = (dark) => {
   const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
@@ -97,12 +97,14 @@ const brainShow = () => {
   const { brain } = view, root = document.documentElement;
   root.classList.toggle('inBrain', Boolean(brain));
   barTint(Boolean(brain));
-  if (!brain) { body3d.brainSet({ on: false }); return; }
+  if (!brain) { root.classList.remove('brainBody'); body3d.brainSet({ on: false }); return; }
   brainHint();
   const note = view.brainNotes.find((one) => one.id === brain.note);
   const lit = note?.muscles || [];
-  const look = lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : brain.sel === 6 ? 'cord' : 'brain';
-  body3d.brainSet({ on: true, sel: brain.sel, lit, bead: note ? body3d.brainBead?.(note.id) ?? -1 : -1, ...brainFrame(look) });
+  const whole = Boolean(brain.body);
+  root.classList.toggle('brainBody', whole);
+  const look = whole ? 'body' : lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : brain.sel === 6 ? 'cord' : 'brain';
+  body3d.brainSet({ on: true, sel: brain.sel, lit, bead: note ? body3d.brainBead?.(note.id) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
 const brainGo = (brain) => { view.brain = brain; brainShow(); syncBrainList(); };
@@ -148,7 +150,6 @@ const brainReady = () => Boolean(body3d?.brainState?.().ready);
 let brainWaits = []; /* taps that came before the brain was built */
 const brainComing = () => new Promise((done) => { brainWaits.push(done); setTimeout(done, 9000); });
 let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view.unlocked, view.musclePick]);
-let brainFromPage = false; /* opened from the page, not from the big figure: closing goes back to the page */
 const brainOpen = (into = { sel: null, note: null }) => {
   if (body3dState === 'failed') { brainRetry(); return; }
   if (view.brain) { brainGo(into); return; }
@@ -159,34 +160,41 @@ const brainOpen = (into = { sel: null, note: null }) => {
   throughDark('in', () => {
     if (!brainReady()) return; /* it never came (no network, no graphics): back out, the card says so */
     brainOpenedAt = performance.now(); coldSend({ tap: brainOpenedAt - tapped });
-    brainFromPage = !view.body3dOpen;
-    if (brainFromPage) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
+    if (!view.body3dOpen) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
     if (view.musclePick) pickMuscle(null);
     view.brain = into; brainListWas = null; notesWere = notesNow();
     brainShow(); drawOver(); syncBrainList();
   }, early ? brainComing() : null);
 };
-const brainClose = (muscle = null) => {
+const brainClose = () => {
   if (!view.brain || veilBusy) return;
   throughDark('out', () => {
+    if (view.musclePick) pickMuscle(null);
     view.brain = null; brainLive = null;
     beadsNow(); brainShow();
-    if (brainFromPage && !muscle) { view.body3dOpen = false; body3d.brainShut?.(); }
+    view.body3dOpen = false; body3d.brainShut?.(); /* the cross is the way out, always to the page (Marcus, 22 Dec) */
+    if (view.route === 'home') body3d.pose?.(HEAD_POSE); /* the card shows your face again, not the back of the head */
     syncBrainList(); if (notesWere === notesNow()) drawOver(); else render(); /* Home's card counts your notes */
-    if (muscle) pickMuscle(muscle);
   });
 };
 // From the figure: 'open' (tapped on the page), the number of a part, { note } (its dot), 'close' (the cross, Escape), or null
-// (beside the brain: out).
+// (beside the brain: the whole body), 'in' (the head of the whole body: back to the brain).
 const brainTap = (hit) => {
   if (veilBusy || (view.brain && justOpened())) return;
   if (hit === 'open' || (typeof hit === 'number' && !view.brain)) { brainOpen(); return; }
   if (!view.brain) return;
   if (hit === 'close') { brainClose(); return; }
-  if (hit?.note) { const note = view.brainNotes.find((one) => one.id === hit.note); if (note) brainGo({ sel: partOf(note.place), note: view.brain.note === note.id ? null : note.id }); return; }
-  if (typeof hit === 'number') { brainGo({ sel: view.brain.sel === hit && !view.brain.note ? null : hit, note: null }); return; }
-  brainClose(); /* beside the brain: out, every time */
+  if (hit?.note) { const note = view.brainNotes.find((one) => one.id === hit.note); if (note) brainGo({ sel: partOf(note.place), note: note.id }); return; }
+  if (typeof hit === 'number') { brainGo({ sel: hit, note: null }); return; } /* a part always shows its notes; a second tap never puts them away */
+  if (hit === 'in') { brainBack(); return; }
+  const { activeElement: at } = document;
+  if (!desktopQuery.matches && at?.matches?.('#draft, .bnText')) { at.blur(); return; } /* the keyboard is up: a tap beside puts it away */
+  brainBody();
 };
+// The whole body, still in the dark: brain, cord and nerves lit, the muscles as thin light. A muscle is picked here by the
+// anatomy's own code, with its own name line, info and list. The head leads back in.
+const brainBody = () => brainGo({ sel: null, note: null, body: true });
+const brainBack = () => { if (view.musclePick) pickMuscle(null); brainGo({ sel: null, note: null }); };
 
 // The list beside the figure. In the body: the muscles, with the brain as the first row. In the brain: its parts, opened
 // downwards like a muscle's explanation.
@@ -220,7 +228,13 @@ let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');
   document.querySelector('.brainAll')?.remove();
-  if (!view.body3dOpen || !view.brain) { if (old?.classList.contains('brainList')) { old.remove(); syncB3dList(); } return false; }
+  if (!view.body3dOpen || !view.brain || view.brain.body) {
+    if (old?.classList.contains('brainList')) {
+      if (view.brain && !desktopQuery.matches) { old.classList.replace('b3dList', 'brainGone'); old.inert = true; old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = () => old.remove(); } else old.remove();
+      brainListWas = null; syncB3dList();
+    }
+    return false;
+  }
   const lock = document.querySelector('[data-brain-lock]');
   if (lock) lock.outerHTML = lockTool();
   if (old?.classList.contains('brainList') && old.contains(document.activeElement) && document.activeElement.isContentEditable) return true; // someone is writing: nothing moves under the cursor
@@ -228,7 +242,7 @@ const syncBrainList = () => {
   if (!desktopQuery.matches) {
     const made = old?.classList.contains('brainOne') ? old : document.createElement('div'), html = brainPage(), was = brainListWas, now = brainLive ? partOf(brainLive.place) : view.brain.sel;
     made.className = 'b3dList brainList brainOne still';
-    if (made !== old) { old?.remove(); document.body.appendChild(made); }
+    if (made !== old) { old?.remove(); document.body.appendChild(made); if (brainListWas === null && !veilBusy) made.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); }
     if (made.dataset.html !== html) {
       const keep = was === now ? made.querySelector('.bnPage')?.scrollTop || 0 : 0;
       made.innerHTML = html; made.dataset.html = html;
@@ -460,6 +474,7 @@ document.addEventListener('click', (event) => {
   }
   const line = target.closest?.('.brainList .bnNote');
   if (line) { if (!target.closest('.bnText')) line.querySelector('.bnText').focus(); return; }
+  if (view.brain && target.closest?.('.b3dList [data-muscle="brain"]')) { event.preventDefault(); event.stopImmediatePropagation(); brainBack(); return; }
   const hit = target.closest?.('[data-brain-part], [data-brain-note], [data-brain-open], [data-brain-lock], [data-brain-page]');
   if (!hit) return;
   event.preventDefault();
@@ -499,3 +514,40 @@ const brainStart = () => {
   }).catch(() => {}), { timeout: 2000 }); // without it the body works as before
 };
 brainStart();
+
+// A swipe from the left edge over the big figure opens the sidebar, as on Home. The strip takes that finger before the
+// figure does, so it doesn't turn; a tap on it goes to what is under it.
+const edgeStrip = document.createElement('div');
+edgeStrip.className = 'edgeStrip';
+edgeStrip.setAttribute('aria-hidden', 'true');
+document.body.appendChild(edgeStrip);
+let edgeFrom = null;
+edgeStrip.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false }); /* Safari's own swipe back stays out of it */
+edgeStrip.addEventListener('pointerdown', (event) => { edgeFrom = { x: event.clientX, y: event.clientY, id: event.pointerId }; edgeStrip.setPointerCapture?.(event.pointerId); });
+edgeStrip.addEventListener('pointermove', (event) => {
+  if (!edgeFrom || event.pointerId !== edgeFrom.id) return;
+  const dx = event.clientX - edgeFrom.x, dy = event.clientY - edgeFrom.y;
+  if (Math.hypot(dx, dy) > 8) edgeFrom.moved = true;
+  if (dx < 36 || dx < Math.abs(dy) * 1.2) return;
+  edgeFrom = null;
+  document.activeElement?.blur?.();
+  view.menu = true;
+  render();
+});
+edgeStrip.addEventListener('pointerup', (event) => {
+  const from = edgeFrom; edgeFrom = null;
+  if (!from || from.moved) return;
+  edgeStrip.style.pointerEvents = 'none';
+  const under = document.elementFromPoint(from.x, from.y);
+  edgeStrip.style.pointerEvents = '';
+  for (const type of ['pointerdown', 'pointerup']) under?.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: from.x, clientY: from.y, pointerId: event.pointerId, pointerType: 'touch', isPrimary: true }));
+  under?.click?.();
+});
+edgeStrip.addEventListener('pointercancel', () => { edgeFrom = null; });
+// The sidebar's link to the page the figure stands on: the figure closes, the page is there.
+document.addEventListener('click', (event) => {
+  const link = view.body3dOpen && event.target.closest?.('.drawer a[href^="#"]');
+  if (!link || link.getAttribute('href') !== (location.hash || '#/')) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  route();
+}, true);

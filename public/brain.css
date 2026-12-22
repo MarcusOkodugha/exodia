@@ -43,10 +43,24 @@ html.brainDark .dock .prompt :is(textarea, .promptInput) { color: var(--inkOnDar
 html.brainDark .dock .prompt :is(.hint, .pill, .modelPill) { color: var(--softOnDark); }
 html.brainDark .dock .prompt .promptBar button:not(.send, .roundBtn:last-child) { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
 html.brainDark .brainList .muscleRow .muscleSwatch { filter: saturate(1.15) brightness(1.12); box-shadow: 0 0 10px color-mix(in srgb, var(--rowc) 70%, transparent); }
-html.inBrain .body3dName, html.inBrain .body3dWho { display: none; }
+html.inBrain:not(.brainBody) .body3dName, html.inBrain .body3dWho { display: none; }
 /* The box stays with you in the brain. */
-html.inBrain .dock { z-index: 86; background: none; }
+html.inBrain .dock { z-index: 86; background: none; transition: opacity 0.25s ease, visibility 0s; }
 html.inBrain .dock .sheet, html.inBrain .dock::before, html.inBrain .dock .anatomyGo, html.inBrain .dock .newsCard { display: none; }
+/* The whole body in the dark: the body has the screen to itself. What names and explains a muscle is the anatomy's own. */
+html.brainBody .dock { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0s 0.25s; }
+html.brainBody :is(.body3dName, .b3dList, .body3dInfo) { color: var(--inkOnDark); --text: var(--inkOnDark); --text2: var(--softOnDark); }
+html.brainBody .body3dName .body3dInfoBtn { background: color-mix(in srgb, var(--onRoom) 14%, transparent); color: var(--inkOnDark); }
+html.brainBody .body3dInfo { background: color-mix(in srgb, var(--room) 74%, transparent); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); box-shadow: none; }
+@media (max-width: 1023px) { html.brainBody .body3dInfo { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--room) 86%, transparent); } }
+html.brainBody .b3dList :is(.muscleRow, .muscleRow.open, .b3dWhy, .sumCell) { background: none !important; box-shadow: none !important; }
+html.brainBody .b3dList .muscleRow:is(.picked, .open) > span:first-of-type { font-weight: 600; }
+html.brainBody .b3dList:has(.muscleRow.picked) .muscleRow:not(.picked) { opacity: 0.55; }
+html.brainBody .b3dList .muscleRow:not(.picked):hover { opacity: 1; }
+.edgeStrip { position: fixed; z-index: 85; top: 0; bottom: 0; left: 0; width: 22px; display: none; touch-action: none; }
+@media (max-width: 1023px) and (pointer: coarse) { html.brainOn:has(.body3dOver.on) .edgeStrip { display: block; } }
+html.brainOn:has(.body3dOver.on) .overlay { z-index: 130; }
+html.brainDark .overlay::before { background: var(--room); }
 /* On a phone: the brain in the middle, its cord down the whole screen, and one thing at a time under it. */
 .brainOne { --slide: 0px; }
 .brainOne header { position: relative; text-align: center; }
@@ -63,7 +77,7 @@ html.inBrain .dock .sheet, html.inBrain .dock::before, html.inBrain .dock .anato
 .bnProject { grid-column: 2; font-style: normal; font-size: 13px; color: var(--text2); }
 html.brainDark .bnProject { color: var(--softOnDark); }
 @media (max-width: 1023px) {
-  .b3dList.brainOne { display: flex; flex-direction: column; top: 55vh; bottom: calc(var(--dock-h, 130px) + 2px); left: 20px; right: 20px; width: auto; max-height: none; padding: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .brainOne { position: fixed; z-index: 90; display: flex; flex-direction: column; top: 55vh; bottom: calc(var(--dock-h, 130px) + 2px); left: 20px; right: 20px; width: auto; max-height: none; padding: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .brainOne * { touch-action: pan-y; }
   .brainOne .bnNote { margin: 0; padding-left: 0; padding-right: 0; }
   .brainOne .bnText:not(:focus) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -72,7 +86,8 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   html.inBrain .b3dTools.openTools { top: calc(env(safe-area-inset-top) + 58px); bottom: auto; }
   html.inBrain .openTools .b3dTool:is([data-action="tilt-toggle"], [data-action="grow-open"]):not(.on) { display: none; }
   /* The cord goes on behind the words, dimmer, so they read. */
-  html.brainDark .body3dOver::after { content: ""; position: absolute; inset: 52vh 0 0; pointer-events: none; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 58%, transparent) 12%); }
+  html.brainDark .body3dOver::after { content: ""; position: absolute; inset: 52vh 0 0; pointer-events: none; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 58%, transparent) 12%); transition: opacity 0.3s ease; }
+  html.brainBody .body3dOver::after { opacity: 0; }
 }
 
 /* The smoke: two pictures of it from each side and the dark behind them. Only moved and faded, which the graphics do alone. */
