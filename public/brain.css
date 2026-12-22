@@ -1,0 +1,177 @@
+/* ===== The brain on the anatomy (21-brain.js) and its card on Home (22-brain-home.js). A beta: every rule that could touch something
+   that is there without the brain starts with html.brainOn. Colours by name from theme.css. */
+.b3dList .brainEntry .num { color: var(--text2); }
+.bnSwatch { background: conic-gradient(from 210deg, var(--clay), var(--avatar2), var(--avatar4), var(--exodiaBlue), var(--levelIntermediate), var(--avatar6), var(--clay)); }
+.brainList .muscleRow { cursor: pointer; transition: background 0.3s ease; }
+.brainList.still { animation: none; }
+.brainList .bnNote { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 8px; margin: 0 -12px 0 -23px; padding: 7px 12px 7px 23px; font-size: 15px; line-height: 20px; cursor: text; }
+.bnText { min-width: 0; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; caret-color: var(--clay); }
+.bnText:empty::before { content: attr(data-empty); color: var(--text2); opacity: 0.8; }
+.brainList .bnNote time { grid-column: 3; font-size: 13px; color: var(--text2); white-space: nowrap; }
+.brainList .bnNote.on { background: color-mix(in srgb, var(--rowc) 16%, transparent); }
+.bnTools, .bnSaid { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; margin: 6px 0 0 !important; font-size: 13px; line-height: 18px; color: var(--text2); }
+.bnSaid { display: block; }
+.bnTools button, .bnSaid button { padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-weight: 600; cursor: pointer; }
+.bnTools button { position: relative; } .bnTools button::after { content: ""; position: absolute; inset: -10px -8px; }
+@media (hover: none) { .brainList .bnNote { padding-top: 10px; padding-bottom: 10px; font-size: 16px; } }
+/* Straight corners on the highlighted row and what opens under it (Marcus, 21 Dec), in every list that has them. */
+html.brainOn :is(.b3dList .muscleRow, .b3dList .muscleRow.open, .b3dList .sumCell, .b3dWhy, .b3dWhy.wide, .pickList .muscleRow) { border-radius: 0 !important; }
+.brainList .muscleList { gap: 0 !important; }
+html.brainOn .b3dWhy:not(.wide) { margin-top: 0; }
+.bnLock { flex: none; align-self: center; line-height: 0; opacity: 0.7; }
+.bnLock svg { width: 13px; height: 13px; }
+/* In the brain the room is dark, so the words on it turn light, as late as the smoke reaches them. */
+html.brainOn :is(.brainList, .openTools .b3dTool, .body3dClose) { transition: color 0.25s ease, opacity 0.3s ease; }
+html.brainDark { --inkOnDark: color-mix(in srgb, var(--onRoom) 92%, transparent); --softOnDark: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+html.brainDark .brainList { color: var(--inkOnDark); }
+html.brainDark .brainList :is(.num, .muscleLatin, time, .b3iHead, .b3iNext, .bnTools, .bnSaid), html.brainDark .openTools .b3dTool, html.brainDark .body3dOver .body3dClose { color: var(--softOnDark); }
+html.brainDark .openTools .b3dTool.on { color: var(--avatar2); }
+html.brainDark .brainList .muscleRow:is(.picked, .open) { background: color-mix(in srgb, var(--rowc) 20%, transparent) !important; box-shadow: none; }
+html.brainDark .brainList .muscleRow:not(.open):hover { background: color-mix(in srgb, var(--rowc) 12%, transparent); }
+html.brainDark .brainList .b3dWhy { background: color-mix(in srgb, var(--rowc) 20%, transparent); }
+html.brainDark :is(.bnWhen, .bnAsk em, .bnMore .bnTopic, .bnMore .no) { color: var(--softOnDark) !important; }
+html.brainDark :is(.bnTools, .bnSaid, .bnMore) button { color: var(--avatar2); }
+html.brainDark .bnText:empty::before { color: var(--softOnDark); }
+/* The box turns into dark glass with the room. */
+html.brainOn .dock .prompt { transition: background-color 0.6s ease, border-color 0.6s ease, color 0.6s ease; }
+html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, transparent); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); color: var(--inkOnDark); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+/* On a phone the box is see-through without the blur: blurring a moving picture is slow there. */
+@media (max-width: 1023px) { html.inBrain .dock .prompt { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+html.brainDark .dock .prompt :is(textarea, .promptInput) { color: var(--inkOnDark); }
+html.brainDark .dock .prompt :is(.hint, .pill, .modelPill) { color: var(--softOnDark); }
+html.brainDark .dock .prompt .promptBar button:not(.send, .roundBtn:last-child) { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
+html.brainDark .brainList .muscleRow .muscleSwatch { filter: saturate(1.15) brightness(1.12); box-shadow: 0 0 10px color-mix(in srgb, var(--rowc) 70%, transparent); }
+html.inBrain .body3dName, html.inBrain .body3dWho { display: none; }
+/* The box stays with you in the brain. */
+html.inBrain .dock { z-index: 86; background: none; }
+html.inBrain .dock .sheet, html.inBrain .dock::before, html.inBrain .dock .anatomyGo, html.inBrain .dock .newsCard { display: none; }
+@media (max-width: 1023px) {
+  .b3dList.brainList { scroll-padding-bottom: 48px; top: calc(47vh); bottom: calc(var(--dock-h, 130px) + 6px); left: 14px; right: 58px; width: auto; max-height: none; padding: 0; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent); }
+  .b3dList.brainList .muscleRow { min-height: 40px; padding: 0 10px; font-size: 17px; }
+  html.inBrain .b3dTools.openTools { bottom: calc(var(--dock-h, 130px) + 10px); }
+  html.inBrain .brainList .muscleList { padding-bottom: 38vh; }
+  /* The body dims behind the list, so the words read. */
+  html.brainOn .body3dOver::after { content: ""; position: absolute; inset: 40vh 0 0; pointer-events: none; opacity: 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 16%, color-mix(in srgb, var(--room) 96%, transparent) 35%, color-mix(in srgb, var(--room) 96%, transparent)); transition: opacity 0.25s ease; }
+  html.brainDark .body3dOver::after { opacity: 1; transition: opacity 0.6s ease 0.35s; }
+}
+
+/* ----- On Home ----- */
+/* The brain card: a twin of the Exodia card above it. Words on the left, your head on the right, both centred on the
+   same line. */
+.brainCard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 138px; align-items: center; margin-top: 12px; padding: 0 0 0 16px; overflow: hidden; }
+.brainCardIn { align-self: center; min-width: 0; padding: 14px 0 12px; }
+.brainCard .oneHead { min-height: 28px; margin-bottom: 6px; }
+.brainCard .inNote { min-height: 34px; }
+.brainCount { font-size: 15px; color: var(--text2); }
+.brainCard .ideaFig { margin-left: -6px; -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%); mask-image: linear-gradient(180deg, #000 80%, transparent 99%); }
+.brainCard.night { background: var(--nightCard); border-color: transparent; color: var(--onNight); --text: var(--onNight); --text2: var(--softNight); }
+
+.devTop { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; margin: -10px 0 12px; }
+.devTopBtn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; cursor: pointer; }
+.devTopBtn svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
+.devTopBtn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.devTopIn { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows 0.28s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.devTopIn.on { grid-template-rows: 1fr; }
+.devTopIn > div { overflow: hidden; min-height: 0; }
+.devTopRow { display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: baseline; padding: 6px 0; font-size: 14px; }
+.devTopRow > span { color: var(--text2); }
+.devTopRow p { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; }
+.devTopRow p[data-dev-speed] { color: var(--text2); }
+.devTopRow button { min-height: 30px; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; cursor: pointer; }
+.devTopRow button[aria-pressed="true"] { color: var(--clayText); font-weight: 600; }
+.ideaFig { position: relative; overflow: hidden; }
+.ideaFig .ideaFigIn { position: absolute; left: 50%; top: 0; height: var(--tall); width: max(100%, calc(var(--tall) * 0.52)); transform: translateX(-50%); }
+/* A bust melts into the page instead of ending in a straight cut. */
+.ideaFig.bust { -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
+.ideaFig .body3dSlot.one { height: 100%; }
+.ideaFig .b3dTools, .ideaFig .body3dExpand { display: none; }
+.inNote { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer; }
+.inNote i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--place); }
+.inNote span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ideaTap { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.bnMore { display: none; grid-column: 1 / -1; }
+.bnNote.on .bnMore { display: block; }
+.bnMore p { margin: 0; }
+.bnWhen { padding-top: 2px; font-size: 14px; line-height: 20px; color: var(--text2); }
+.bnAsk { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; line-height: 19px; }
+.bnAsk i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.bnAsk span { flex: 1; min-width: 0; }
+.bnAsk em { font-style: normal; font-size: 13px; color: var(--text2); }
+.bnMore button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.bnMore button svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
+.bnMore .bnTopic { color: var(--text2); font-weight: 400; } .bnMore .bnTopic.open svg { transform: rotate(180deg); }
+.bnMore .no { color: var(--text2); padding: 0 2px 0 4px; }
+
+.oneHead { min-height: 28px; margin-bottom: 6px; }
+.brainCard .inNote { min-height: 34px; }
+.brainCount { font-size: 15px; color: var(--text2); }
+.brainCard .ideaFig { margin-left: -6px; -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%); mask-image: linear-gradient(180deg, #000 80%, transparent 99%); }
+.brainCard.night { background: var(--nightCard); border-color: transparent; color: var(--onNight); --text: var(--onNight); --text2: var(--softNight); }
+
+.devTop { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; margin: -10px 0 12px; }
+.devTopBtn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; cursor: pointer; }
+.devTopBtn svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
+.devTopBtn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.devTopIn { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows 0.28s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.devTopIn.on { grid-template-rows: 1fr; }
+.devTopIn > div { overflow: hidden; min-height: 0; }
+.devTopRow { display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: baseline; padding: 6px 0; font-size: 14px; }
+.devTopRow > span { color: var(--text2); }
+.devTopRow p { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; }
+.devTopRow p[data-dev-speed] { color: var(--text2); }
+.devTopRow button { min-height: 30px; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; cursor: pointer; }
+.devTopRow button[aria-pressed="true"] { color: var(--clayText); font-weight: 600; }
+.ideaFig { position: relative; overflow: hidden; }
+.ideaFig .ideaFigIn { position: absolute; left: 50%; top: 0; height: var(--tall); width: max(100%, calc(var(--tall) * 0.52)); transform: translateX(-50%); }
+/* A bust melts into the page instead of ending in a straight cut. */
+:is(.halo, .spineTop) .ideaFig, .ideaFig.bust { -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
+.ideaFig .body3dSlot.one { height: 100%; }
+.ideaFig .b3dTools, .ideaFig .body3dExpand { display: none; }
+.idea .title { margin-bottom: 18px; }
+.ideaRules { margin-top: 12px; padding: 8px 16px; }
+.inNote { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer; }
+.inNote i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--place); }
+.inNote span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ideaTap { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.bnMore { display: none; grid-column: 1 / -1; }
+.bnNote.on .bnMore { display: block; }
+.bnMore p { margin: 0; }
+.bnWhen { padding-top: 2px; font-size: 14px; line-height: 20px; color: var(--text2); }
+.bnAsk { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; line-height: 19px; }
+.bnAsk i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.bnAsk span { flex: 1; min-width: 0; }
+.bnAsk em { font-style: normal; font-size: 13px; color: var(--text2); }
+.bnMore button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.bnMore button svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
+.bnMore .bnTopic { color: var(--text2); font-weight: 400; } .bnMore .bnTopic.open svg { transform: rotate(180deg); }
+.bnMore .no { color: var(--text2); padding: 0 2px 0 4px; }
+
+.oneCard { display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 12px; padding: 0 16px 0 0; overflow: hidden; }
+.oneSide { display: flex; flex-direction: column; justify-content: center; padding: 12px 0; min-width: 0; }
+.oneHead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.oneHead .meta { margin-left: auto; font-size: 14px; color: var(--text2); }
+/* The list keeps clear of the tools column, and the brain's row fits in with the muscles. */
+@media (min-width: 1024px) {
+  .b3dList.brainList { right: 58px; }
+  .b3dList.brainList .muscleRow { min-height: 34px; }
+}
+/* In the brain the box takes notes, so it says so. */
+html.inBrain .dock .hint { font-size: 0 !important; }
+html.inBrain .dock .hint > * { display: none; }
+html.inBrain .dock .hint::before { content: "Write a note"; font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
+html.brainDark .dock .hint::before { color: var(--softOnDark); }
+
+/* The dark page, a first try (Dev, on top of Home). Only what theme.css can't reach by name. */
+html.night .prompt { background: var(--card); border-color: var(--line); }
+html.night .prompt .promptBar button:not(.send):not(.mic) { color: var(--text); }
+html.night .roundBtn:not(.send, .mic, .stopBtn, :last-child) { background: var(--field); color: var(--text); }
+html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
+/* On the brain card the picture melts into the card on every side but the right, so nothing ends in a straight cut. */
+.brainCard .ideaFig { overflow: hidden; width: 196px; margin-left: -50px; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.brainCard .ideaTap { pointer-events: auto; left: 56px; width: auto; }
+.brainCard .ideaFigIn { left: 58%; }
+.brainCardIn { position: relative; z-index: 1; }
+.brainEmpty { color: var(--text2); }
+.ideaFig.arrives { animation: fadeIn 0.5s ease both; }

@@ -1,5 +1,5 @@
 {
-  "738": [
+  "739": [
     "A double tap no longer presses the button that just came up: + Exercise, + Set and the menu do one thing",
     "One stuck sync no longer stops all syncing until you close Exodia",
     "Close Exodia while talking, or while it reads pasted training, and nothing is lost",
@@ -10,7 +10,7 @@
     "See how you grew follows a set you edit",
     "Trends opens faster on a long log"
   ],
-  "737": [
+  "738": [
     "Pull ups 3x8, dips 3x10 and other bodyweight lifts log as 3 sets, not one set with 3 kg added. With a plus or kg (+5x8) it is still weight",
     "Accessories only start at 30 minutes on days with gym lifts, never on a day with only cycling, a walk or push-ups",
     "Ask the box how something works, like how do I delete a set, and it answers at once",
@@ -19,6 +19,9 @@
     "Add your data has one name everywhere",
     "e1RM is the one name for an estimated best, also on Trends. 1RM is a weight you really lifted once",
     "Opening on slow internet no longer loads the app twice"
+  ],
+  "737": [
+    "Something new is being tried out behind the scenes; nothing changes for you yet"
   ],
   "736": [
     "One lift is one row, whatever it was called: Pull-Ups and Pull-Up, Lat Pulldowns and Lat Pulldown, Barbell Back Squat and Squat, Squat (Barbell) from other apps join up, every set kept",
