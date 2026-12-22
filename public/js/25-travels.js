@@ -165,7 +165,7 @@ const tripWhen = ({ from, to }) => { const say = (iso, year) => `${Number(iso.sl
 const EARTH_ICON = '<svg class="earthIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.5 2.4 3.7 5.3 3.7 8.6s-1.2 6.2-3.7 8.6c-2.5-2.4-3.7-5.3-3.7-8.6s1.2-6.2 3.7-8.6z"/></svg>';
 const earthSpot = (label, { iso = '', trip = '', words = '', kind = '' } = {}) => (earthOn() ? `<button class="earthSpot${kind ? ` ${kind}` : ''}" data-earth="${iso}"${trip ? ` data-trip="${trip}"` : ''} aria-label="${esc(label)}">${EARTH_ICON}${words ? `<span>${esc(words)}</span>` : ''}</button>` : '');
 const tripSpot = (trip, words = '') => earthSpot(`${tripName(trip)} on the Earth`, { iso: trip.from, trip: trip.id, words });
-const noteSpot = (note) => { const trip = note.trip && earthOn() && allTrips().list.find((one) => one.id === note.id); return trip ? tripSpot(trip) : ''; };
+const noteSpot = (note) => { const trip = note.trip && earthOn() && allTrips().list.find((one) => one.id === note.id); return trip ? tripSpot(trip, 'Map') : ''; };
 const daySpots = (iso) => { const trips = earthOn() ? tripsOn(iso) : []; return trips.length ? `<div class="daySpots">${trips.slice(0, 3).map((trip) => tripSpot(trip, tripName(trip))).join('')}</div>` : ''; };
 
 // ----- Many flights at once -----
@@ -211,28 +211,39 @@ document.addEventListener('click', (event) => {
   navigator.geolocation.getCurrentPosition((found) => { spotAt = Date.now(); spotFound(found); }, (error) => { if (error.code === 1) { view.placesSaid = 'Your phone said no. Allow location for Exodia in the phone’s settings, then turn this on.'; keep(false); } }, { maximumAge: 600000, timeout: 20000 });
 }, true);
 
-// ----- A note Claude put on your user because you asked (Marcus only) -----
-// Fetched a while after the start, added once a device on the day it is about, so nothing you look at moves: not while you
-// write, and not on the notes page or in the brain. Take the note away and it stays away.
+// ----- Notes Claude put on your user because you asked (Marcus only) -----
+// A list, read as a pasted one is. Fetched once a while after the start and added once a device, when nothing you look at
+// moves: not while you write, not on the notes page or in the brain. A note you already have is not added again; one named
+// in `again` (it came with an earlier list) comes again as today's. Take a note away and it stays away.
 const LETTERS_KEY = () => `exodia.letters.${syncState?.profile || 'new'}`;
+let letters = [];
+const lettersPut = () => {
+  if (!letters.length || view.brain || veilBusy || earth || view.route === 'notes' || view.draft || view.meeting || view.noteAdd || editing()) return;
+  const taken = letters, key = LETTERS_KEY(), headers = { 'x-exodia-key': syncState.profile };
+  letters = [];
+  if (key !== taken.key) return;
+  openNotes();
+  for (const { id, text, again = [] } of taken) {
+    /* unchanged since it came: it comes again with this list, under the same id on every device */
+    for (const note of notes.filter((one) => again.includes(one.id) && text.includes(one.text))) notes.splice(notes.indexOf(note), 1);
+    listNotes(text, `letter-${id}`);
+  }
+  view.noteFresh = null;
+  if (!localStorage.getItem(NOTES_KEY())?.includes(notes[0]?.id)) return; /* no room on the device: next time */
+  localStorage.setItem(key, JSON.stringify([...JSON.parse(localStorage.getItem(key) || '[]'), ...taken.map((one) => one.id)]));
+  for (const { id } of taken) fetch(`/api/letter?got=${id}`, { headers }).catch(() => {});
+  render();
+};
 const lettersRead = async () => {
   if (!view.isAdmin || !earthOn() || !notesOn() || view.sandbox || !syncState?.profile) return;
-  const from = NOTES_KEY(), key = LETTERS_KEY(), headers = { 'x-exodia-key': syncState.profile };
+  const key = LETTERS_KEY();
   try {
-    const { letters = [] } = await (await fetch('/api/letter', { headers })).json();
-    if (from !== NOTES_KEY() || view.brain || view.route === 'notes' || view.draft || editing()) return;
-    const had = JSON.parse(localStorage.getItem(key) || '[]'), fresh = letters.filter((one) => !had.includes(one.id) && one.text);
-    if (!fresh.length) return;
-    openNotes();
-    for (const { id, text, at } of fresh) {
-      if (notes.some((note) => note.id === `letter-${id}`)) continue;
-      const place = notes.findIndex((note) => note.at < at);
-      notes.splice(place < 0 ? notes.length : place, 0, { id: `letter-${id}`, at, text, place: 'finds', topic: '', tags: tagsIn(text) });
-    }
-    saveNotes();
-    if (!(JSON.parse(localStorage.getItem(from) || '[]')).some((note) => note.id === `letter-${fresh[0].id}`)) return;
-    localStorage.setItem(key, JSON.stringify([...had, ...fresh.map((one) => one.id)]));
-    for (const { id } of fresh) fetch(`/api/letter?got=${id}`, { headers }).catch(() => {});
-  } catch { /* offline: next time Exodia opens */ }
+    const got = (await (await fetch('/api/letter', { headers: { 'x-exodia-key': syncState.profile } })).json()).letters || [], had = JSON.parse(localStorage.getItem(key) || '[]');
+    letters = Object.assign(got.filter((one) => one.text && !had.includes(one.id)), { key });
+  } catch { return; /* offline: next time Exodia opens */ }
+  if (!letters.length) return;
+  lettersPut();
+  const wait = setInterval(() => { lettersPut(); if (!letters.length) clearInterval(wait); }, 5000);
 };
-setTimeout(lettersRead, 6000);
+addEventListener('hashchange', () => lettersPut(), true); /* on your way to the notes: in before the page is drawn */
+setTimeout(lettersRead, 3000);

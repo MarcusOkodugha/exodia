@@ -220,7 +220,7 @@ const noteMore = (note) => {
   const part = (one) => BRAIN_PARTS[partOf(one.place)];
   return `${note.from ? `<p class="bnWhen num">${spanText(note)}</p>` : ''}${note.suggest ? `<p class="bnAsk"><i style="background:var(${part(note.suggest).color})"></i><span>${esc(note.suggest.text)}</span><button data-note-yes="${note.id}">Add to ${part(note.suggest).name}</button><button class="no" data-note-no="${note.id}" aria-label="No thanks">${ICONS.x || '×'}</button></p>` : ''}${topic.length ? `<button class="bnTopic${open ? ' open' : ''}" data-note-topic="${note.id}" aria-expanded="${open}">${topic.length} more about this ${ICONS.chev}</button>${open ? topic.map((one) => `<p class="bnAsk"><i style="background:var(${part(one).color})"></i><span>${esc(one.text)}</span><em>${part(one).name}</em></p>`).join('') : ''}` : ''}`;
 };
-const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" contenteditable="true" role="textbox" aria-label="Note" autocapitalize="sentences" data-text="${note.id}">${esc(note.text)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}<time>${noteWhen(note)}</time><div class="bnMore">${noteMore(note)}</div></div>`;
+const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" contenteditable="true" role="textbox" aria-label="Note" autocapitalize="sentences" data-text="${note.id}">${esc(note.text)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${noteSpot(note)}<time>${noteWhen(note)}</time><div class="bnMore">${noteMore(note)}</div></div>`;
 const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class="bnText" contenteditable="true" role="textbox" aria-label="Write in ${part.name}" autocapitalize="sentences" data-text="new" data-empty="Write in ${part.name}"></span></div>`;
 const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name}${open ? ` <span class="muscleLatin">${part.latin}</span>` : ''}</span><span class="num">${notesIn(index).length}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" style="--rowc:var(${part.color})"><div class="b3dWhyIn"><p class="b3iHead">${part.why}</p>${newLine(part)}${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${notesIn(index).map(noteLine).join('')}</div></div>` : ''}`;
 // On a phone: one thing at a time under the brain. First your newest notes from everywhere; swipe, tap a part of the brain or
@@ -336,24 +336,40 @@ const showFiled = (note) => {
 // Many notes at once, pasted: "Notes" on the first line, then one note on each line. A line can say where it goes ("To do:
 // …", "Exodia: …"); a line that starts with "-" belongs under the one above it. The same list twice adds nothing twice.
 const LIST_SAID = /^\s*(?:my\s+)?(?:notes|anteckningar)\s*:?\s*\n/i;
-const takeList = (text) => {
-  if (!notesOn() || !LIST_SAID.test(text)) return false;
+// ids: what each note's id starts with, when the same list goes to several of your devices (25-travels.js).
+const listNotes = (text, ids = '') => {
   openNotes();
-  const have = new Set(notes.map((note) => fold(note.text))), rows = [];
+  const have = new Set(notes.flatMap((note) => [note.text, note.said || note.text]).map(fold)), rows = [];
   for (const line of text.replace(LIST_SAID, '').split('\n')) {
     const under = /^\s*[-•–]\s+/.test(line), bare = line.replace(/^\s*[-•–]\s+/, '').trim();
     if (!bare) continue;
     const place = PLACES.find((one) => bare.toLowerCase().startsWith(`${one.name.toLowerCase()}:`)), words = place ? bare.slice(place.name.length + 1).trim() : bare;
     if (under && rows.length) rows.at(-1).under.push([words, place?.id]); else rows.push({ words, place: place?.id, under: [] });
   }
-  let added = 0;
-  const put = (words, forced) => { view.meeting = null; view.noteAdd = null; const was = have.has(fold(words.replace(PROJECT_SAID, ''))); if (was) return null; const note = addNote(words, { forced, onDay: false }); have.add(fold(note.text)); added += 1; return note; };
-  for (const { words, place, under } of rows.reverse()) { /* oldest first: each lands on top */
-    const note = put(words, place) || notes.find((one) => fold(one.text) === fold(words));
-    for (const [inside, where] of under) { const child = put(inside, where || note?.place); if (child && note) { child.under = note.id; if (child.place === 'todo') child.own = true; } }
+  let added = 0, count = 0;
+  const put = (words, forced) => {
+    count += 1;
+    view.meeting = null; view.noteAdd = null; const was = have.has(fold(words.replace(PROJECT_SAID, ''))); if (was) return null; const note = addNote(words, { forced, onDay: false, id: ids && `${ids}-${count}` });
+    have.add(fold(note.text)); added += 1; return note;
+  };
+  const made = [];
+  for (const { words, place, under } of rows) {
+    const fresh = put(words, place), note = fresh || notes.find((one) => fold(one.text) === fold(words));
+    if (fresh) made.push(fresh);
+    for (const [inside, where] of under) { const child = put(inside, where || note?.place); if (child) made.push(child); if (child && note) { child.under = note.id; if (child.place === 'todo') child.own = true; } }
   }
+  /* in the order of the list, everywhere */
+  const now = Date.now();
+  for (const note of made) notes.splice(notes.indexOf(note), 1);
+  notes.unshift(...made);
+  made.forEach((note, index) => { note.at = now - index; });
   view.meeting = null;
   saveNotes(); beadsNow();
+  return added;
+};
+const takeList = (text) => {
+  if (!notesOn() || !LIST_SAID.test(text)) return false;
+  const added = listNotes(text);
   view.status = added ? `${added} ${added === 1 ? 'note is' : 'notes are'} in your brain` : 'Those notes are already here';
   if (view.brain) brainGo({ sel: null, note: null }); else brainOpen();
   return true;
@@ -487,6 +503,7 @@ document.addEventListener('click', (event) => {
     if (view.brain) view.brain = { ...view.brain, note: id };
     brainShow(); syncBrainList(); return;
   }
+  if (target.closest?.('.bnNote [data-earth]')) return; /* the small Earth in a note opens the map (23-earth.js) */
   const line = target.closest?.('.brainList .bnNote');
   if (line) { if (!target.closest('.bnText')) line.querySelector('.bnText').focus(); return; }
   if (view.brain && target.closest?.('.b3dList [data-muscle="brain"]')) { event.preventDefault(); event.stopImmediatePropagation(); brainBack(); return; }

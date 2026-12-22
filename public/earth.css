@@ -58,7 +58,12 @@
 .earthSpot svg { flex: none; display: block; }
 .earthSpot.roundBtn::after { content: none; }
 .calName { display: inline-flex; align-items: center; gap: 8px; }
-.calName .earthSpot, .noteSide .earthSpot, .noteMini .earthSpot { width: 18px; height: 18px; }
+.calName .earthSpot { width: 18px; height: 18px; }
+:is(.noteSide, .noteMini, .bnNote) .earthSpot { gap: 4px; font-weight: 600; color: var(--clayText); }
+:is(.noteSide, .noteMini, .bnNote) .earthSpot svg { width: 15px; height: 15px; }
+.bnNote .earthSpot { grid-column: 2; align-items: baseline; }
+.bnNote .earthSpot svg { align-self: center; }
+html.brainDark .bnNote .earthSpot { color: var(--avatar2); }
 .noteMini .earthSpot { flex: none; align-self: center; margin-right: 14px; }
 .noteSide .earthSpot { margin-top: 2px; }
 .daySpots { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
