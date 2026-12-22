@@ -226,7 +226,7 @@ const showSheet = () => view.composer && !quickOnPage() && ((view.route !== 'adm
 // Slash commands in the box turn red: /admin (Marcus only) sends the rest to Claude to build; /feedback (anyone)
 // sends the rest as feedback to Marcus. Typing "/" or the start of one offers it.
 const SLASHES = [['/admin', 'Send this to Exodia', true], ['/note', 'Add a note to a session', false], ['/search', 'Search your training and notes', false], ['/feedback', 'Send this as feedback', false], ['/help', 'How Exodia works', false]];
-const slashes = () => (notesOn() ? SLASHES.flatMap((one) => (one[0] === '/note' ? [['/note', 'Save as a note (or N and space)', false], ['/lock', 'Save a locked note', false]] : [one])) : SLASHES);
+const slashes = () => { const all = earthOn() ? [...SLASHES.slice(0, 3), ['/sun', 'Hours of daylight, any day', false], ...SLASHES.slice(3)] : SLASHES; return notesOn() ? all.flatMap((one) => (one[0] === '/note' ? [['/note', 'Save as a note (or N and space)', false], ['/lock', 'Save a locked note', false]] : [one])) : all; };
 const slashCommand = () => slashes().find(([cmd, , admin]) => (!admin || view.isAdmin) && new RegExp(`^\\${cmd}(\\s|$)`, 'i').test(view.draft))?.[0] || '';
 const slashOn = () => Boolean(slashCommand());
 // One or two letters for the most logged lifts (Marcus, 29 Nov). "B120" sends as Bench Press 120; "L " at the start of

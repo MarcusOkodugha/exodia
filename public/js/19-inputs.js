@@ -735,6 +735,7 @@ route();
 const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#drawerList', '.fxScroll'].forEach((sel, index) => { const box = document.querySelector(sel); if (box && resume.menuTops?.[index]) box.scrollTop = resume.menuTops[index]; }); };
 if (resume?.menu && !desktopQuery.matches) { Object.assign(view, { menu: true, menuShown: true }); render(); } /* route() closes the menu: open it again, already in place, no slide */
 if (resume) { putBack(); requestAnimationFrame(putBack); }
+if (resume?.earth) earthBack(resume.earth);
 // Back from loading a new version: fade in once the page is drawn and in place.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('resuming')));
 // The 3D body takes a moment to build (three.js, the model, then the figure), so it starts as soon as the first

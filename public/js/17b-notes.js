@@ -727,7 +727,7 @@ const noteRow = (note, words = [], dated = false) => {
 const notesByDay = (list) => {
   const days = new Map();
   for (const note of list) { const iso = isoOf(note.at); if (!days.has(iso)) days.set(iso, []); days.get(iso).push(note); }
-  return [...days].map(([iso, rows]) => `<h2 class="noteDay">${dayLabel(iso)}</h2>${rows.map((note) => noteRow(note)).join('')}`).join('');
+  return [...days].map(([iso, rows]) => `<h2 class="noteDay">${earthOn() ? `<button data-earth="${iso}" aria-label="${dayLabel(iso)}, see the sunlight">${dayLabel(iso)}${SUN_ICON}</button>` : dayLabel(iso)}</h2>${rows.map((note) => noteRow(note)).join('')}`).join('');
 };
 const NOTES_SHOWN = 40;
 const renderNotes = () => {

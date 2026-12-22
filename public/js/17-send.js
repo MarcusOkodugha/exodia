@@ -161,6 +161,14 @@ const send = async () => {
     location.hash = '#/help';
     return;
   }
+  // /sun from any box: the Earth, on the day you name (23-earth.js).
+  if (earthOn() && /^\/sun(\s|$)/i.test(text)) {
+    view.draft = '';
+    closeTray();
+    render();
+    earthOpen(earthSaid(text));
+    return;
+  }
   // /search from any box: the rest is searched like the search field (sessions, lifts, PRs, notes), shown in the
   // sidebar on a computer and in the menu on a phone; /search alone opens the field.
   if (/^\/search(\s|$)/i.test(text)) {
