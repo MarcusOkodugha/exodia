@@ -1275,6 +1275,23 @@ const stats = async (env) => {
 };
 
 let statsCache = { at: 0, value: null };
+// The streets under your own map (public/js/26-week.js): one square of OpenStreetMap, fetched here from OpenFreeMap (free, no
+// key, no limit on views). They only see a square of a kilometre or more asked for by this Worker: never a point or a person.
+let streetsFrom = { url: '', at: 0 };
+const streetSquare = async (request, env, [, z, x, y]) => {
+  const wide = 2 ** Number(z), who = request.headers.get('cf-connecting-ip') || 'local';
+  if (Number(z) > 14 || Number(x) >= wide || Number(y) >= wide) return json({ error: 'Not found' }, 404);
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `street:${who}` })).success) return json({ error: 'Try again soon.' }, 429);
+  if (!streetsFrom.url || Date.now() - streetsFrom.at > 21600000) {
+    const about = await fetch('https://tiles.openfreemap.org/planet', { cf: { cacheEverything: true, cacheTtl: 21600 } }).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+    if (about?.tiles?.[0]) streetsFrom = { url: about.tiles[0], at: Date.now() };
+  }
+  if (!streetsFrom.url) return json({ error: 'Try again soon.' }, 503);
+  const square = await fetch(streetsFrom.url.replace('{z}', z).replace('{x}', x).replace('{y}', y), { cf: { cacheEverything: true, cacheTtl: 2592000 } }).catch(() => null);
+  if (!square || (!square.ok && square.status !== 404 && square.status !== 204)) return json({ error: 'Try again soon.' }, 503);
+  return new Response(square.status === 200 ? square.body : new Uint8Array(0), { headers: { 'content-type': 'application/x-protobuf', 'cache-control': 'public, max-age=2592000' } });
+};
+
 // A letter to Marcus: a note Claude puts on Marcus's own user when asked to ("you add it"), with nothing private in this
 // public repo. Only a text whose SHA-256 stands here is taken in (each has a long random salt, so the hash tells nothing),
 // and only Marcus's own key can read it. It never passes an AI. The app adds it once a device (25-travels.js).
@@ -2220,6 +2237,8 @@ export default {
     }
     if (url.pathname === '/api/notes') return notesRoute(request, env);
     if (url.pathname === '/api/note-change') return noteChange(request, env);
+    const square = url.pathname.match(/^\/api\/street\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})$/);
+    if (square && request.method === 'GET') return streetSquare(request, env, square);
     if (url.pathname === '/api/letter') return letter(request, env);
     if (url.pathname === '/api/features') return features(request, env);
     if (url.pathname === '/api/calendar') return calendarInvite(request, env);
