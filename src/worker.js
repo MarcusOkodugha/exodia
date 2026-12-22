@@ -1249,7 +1249,7 @@ let statsCache = { at: 0, value: null };
 // A letter to Marcus: a note Claude puts on Marcus's own user when asked to ("you add it"), with nothing private in this
 // public repo. Only a text whose SHA-256 stands here is taken in (each has a long random salt, so the hash tells nothing),
 // and only Marcus's own key can read it. It never passes an AI. The app adds it once a device (25-travels.js).
-const LETTERS = ['cf1619f25a9f89b72eec16bcd799d88281045af3e2356f5ab2a176c0759b42a2'];
+const LETTERS = ['cf1619f25a9f89b72eec16bcd799d88281045af3e2356f5ab2a176c0759b42a2', '581ff2aa492e453bf0d374cecda6a489c707c30a02c09c698d946e3e62f245a0'];
 const letterId = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const letter = async (request, env) => {
   const url = new URL(request.url), mine = Boolean(env.ADMIN_PROFILE) && request.headers.get('x-exodia-key') === env.ADMIN_PROFILE;

@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Every note keeps the town it was written in, unless its words name a place; the phone asks the first time (22 Dec), v764.**
 - [x] **A flight in a note opens on the map from the note itself, also in the brain, and the notes Marcus asked for are put in without a paste (22 Dec), v761.**
 - [x] **The Earth opens in small steps instead of one long job (22 Dec), v760.** Part of the lag check of the whole app.
 - [x] **Notes felt slow (22 Dec lag check), v759.** At a processor slowed 4 times with 160 notes, the longest wait: saving a note about 235 to 65 ms, the first time Notes opens 290 to 200 ms. Same map, same look (pixel for pixel).

@@ -114,9 +114,12 @@ const tripIn = (text, wrote) => {
 const TRIP_MAYBE = /\p{Lu}\p{L}{2,}/u;
 const noteTripWords = (note) => `${note.text}${(note.lines || []).map((line) => `\n${line.text}`).join('')}`;
 let tripsBusy = false;
+const tripNoOf = (words) => `2:${words.length}`; /* read, and no place in it; a new number when more can be read */
+/* a place the words name without you being there ("the restaurant in Rome"): what the note is about */
+const namedIn = (text) => { const found = SETS_SAID.test(text) ? null : placesIn(text, false, true)[0]?.place; return found ? placeKept(isHome(found) ? { ...EARTH_PLACE, land: 'SE' } : found) : null; };
 const tripsRead = () => {
   if (tripsBusy || !earthOn() || !notesOn() || view.sandbox) return;
-  const waiting = notes.filter((note) => (note.trip ? note.trip.said !== noteTripWords(note) : note.tripNo !== noteTripWords(note).length && TRIP_MAYBE.test(noteTripWords(note))));
+  const waiting = notes.filter((note) => (note.trip ? note.trip.said !== noteTripWords(note) : note.tripNo !== tripNoOf(noteTripWords(note)) && TRIP_MAYBE.test(noteTripWords(note))));
   if (!waiting.length) return;
   tripsBusy = true;
   worldLoad().then(async () => {
@@ -126,8 +129,8 @@ const tripsRead = () => {
     for (const note of waiting) {
       /* a few at a time, so a long list never holds up a tap */
       if (performance.now() - since > 5) { await new Promise((done) => setTimeout(done, 16)); since = performance.now(); }
-      const said = noteTripWords(note), trip = tripIn(said, note.at);
-      if (trip) { note.trip = { said, ...trip }; delete note.tripNo; changed = true; } else { if (note.trip) changed = true; delete note.trip; note.tripNo = said.length; }
+      const said = noteTripWords(note), trip = tripIn(said, note.at), named = trip ? null : namedIn(said);
+      if (trip || named) { note.trip = { said, ...(trip || { named }) }; delete note.tripNo; changed = true; } else { if (note.trip) changed = true; delete note.trip; note.tripNo = tripNoOf(said); }
     }
     tripsBusy = false;
     if (from !== NOTES_KEY()) return;
@@ -143,18 +146,30 @@ const spotsKept = () => {
   if (spotsWere.key !== SPOTS_KEY()) { let list = []; try { list = JSON.parse(localStorage.getItem(SPOTS_KEY()) || '[]'); } catch { list = []; } spotsWere = { key: SPOTS_KEY(), list: Array.isArray(list) ? list : [] }; }
   return spotsWere.list;
 };
-let tripsWere = { key: '', list: [], days: new Map() };
+let tripsWere = { key: '', list: [], days: new Map(), homes: [], about: [] };
 const allTrips = () => {
-  if (!earthOn() || state.demo) return tripsWere.none ||= { list: [], days: new Map() };
+  if (!earthOn() || state.demo) return tripsWere.none ||= { list: [], days: new Map(), homes: [], about: [] };
   if (notesOn()) openNotes();
   const key = `${notesStamp}|${spotsStamp}|${view.unlocked}|${SPOTS_KEY()}|${notesOn()}`;
   if (tripsWere.key === key) return tripsWere;
   const list = [], days = new Map();
   if (notesOn()) for (const note of seenNotes()) if (note.trip?.stops?.length) list.push({ id: note.id, note, from: note.trip.from, to: note.trip.to, legs: note.trip.legs || [], stops: note.trip.stops });
+  /* where notes were written, a day and town at a time: away from home they are places you have been */
+  const homes = [], about = [];
+  if (notesOn()) for (const note of seenNotes()) {
+    const spot = hereOf(note), iso = isoOf(note.at), into = spot && (isHome(spot) ? homes : note.trip?.named || spot.by === 'you' ? about : list), id = spot && hereId(note, spot);
+    if (!spot) continue;
+    let day = into.find((trip) => trip.id === id);
+    if (!day) into.push(day = { id, from: iso, to: iso, legs: [], stops: [spot], here: [] });
+    day.here.push(note);
+  }
+  /* a place a note is about is on the Earth, but no day you were away */
+  homes.sort((one, two) => (one.from < two.from ? 1 : -1));
   for (const spot of spotsKept()) if (!isHome(spot) && !list.some((trip) => spot.iso >= trip.from && spot.iso <= trip.to && trip.stops.some((stop) => samePlace(stop, spot)))) list.push({ id: `spot-${spot.iso}-${spot.name}`, from: spot.iso, to: spot.iso, legs: [], stops: [spot] });
   list.sort((one, two) => (one.from < two.from ? 1 : one.from > two.from ? -1 : 0));
   for (const trip of list) for (let day = trip.from, left = 120; day <= trip.to && left; day = addDays(day, 1), left -= 1) { if (!days.has(day)) days.set(day, []); days.get(day).push(trip); }
-  tripsWere = { key, list, days };
+  for (const trips of days.values()) trips.sort((one, two) => Boolean(two.legs.length) - Boolean(one.legs.length)); /* flights first */
+  tripsWere = { key, list, days, homes, about };
   return tripsWere;
 };
 const tripsOn = (iso) => allTrips().days.get(iso) || [];
@@ -165,7 +180,9 @@ const tripWhen = ({ from, to }) => { const say = (iso, year) => `${Number(iso.sl
 const EARTH_ICON = '<svg class="earthIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.5 2.4 3.7 5.3 3.7 8.6s-1.2 6.2-3.7 8.6c-2.5-2.4-3.7-5.3-3.7-8.6s1.2-6.2 3.7-8.6z"/></svg>';
 const earthSpot = (label, { iso = '', trip = '', words = '', kind = '' } = {}) => (earthOn() ? `<button class="earthSpot${kind ? ` ${kind}` : ''}" data-earth="${iso}"${trip ? ` data-trip="${trip}"` : ''} aria-label="${esc(label)}">${EARTH_ICON}${words ? `<span>${esc(words)}</span>` : ''}</button>` : '');
 const tripSpot = (trip, words = '') => earthSpot(`${tripName(trip)} on the Earth`, { iso: trip.from, trip: trip.id, words });
-const noteSpot = (note) => { const trip = note.trip && earthOn() && allTrips().list.find((one) => one.id === note.id); return trip ? tripSpot(trip, 'Map') : ''; };
+// Three strengths: a flight in clay with the word Map, a place the note names in grey with it, where you wrote it the icon alone.
+const noteSpot = (note) => { const trip = note.trip && earthOn() && allTrips().list.find((one) => one.id === note.id); return trip ? earthSpot(`${tripName(trip)} on the Earth`, { iso: trip.from, trip: trip.id, words: 'Map', kind: trip.legs.length ? '' : 'soft' }) : ''; };
+const placeSpot = (note) => noteSpot(note) || hereSpot(note, whereOfNote(note)?.by === 'phone' ? '' : 'Map');
 const daySpots = (iso) => { const trips = earthOn() ? tripsOn(iso) : []; return trips.length ? `<div class="daySpots">${trips.slice(0, 3).map((trip) => tripSpot(trip, tripName(trip))).join('')}</div>` : ''; };
 
 // ----- Many flights at once -----
@@ -184,37 +201,63 @@ const takeFlights = (text) => {
   return true;
 };
 
-// ----- Where you are, only when you turn it on -----
-const placesOn = () => { try { return localStorage.getItem('exodia.places') === '1'; } catch { return false; } };
-const placesRow = () => (earthOn() && navigator.geolocation ? `<p class="section">Places</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${placesOn()}" data-places><span class="fxSetText"><b>Remember where you are</b><small>${view.placesSaid || 'Saves the town when you write or log away from home, and shows it on the Earth. Only on this device.'}</small></span><i class="fxSwitch" aria-hidden="true"></i></button></div>` : '');
-const spotFound = ({ coords }) => worldLoad().then(() => {
-  if (!world) return;
-  const here = { lat: coords.latitude, lon: coords.longitude };
-  let town = null, near = 60;
-  for (const one of world.towns) { const apart = earthApart(here, one); if (apart < near) { near = apart; town = one; } }
-  if (!town || isHome(town)) return;
-  /* the town, never the exact spot */
-  const list = spotsKept(), iso = todayIso();
-  if (list.some((one) => one.iso === iso && one.name === town.name)) return;
-  list.push({ iso, ...placeKept(town) }); spotsStamp += 1;
-  try { localStorage.setItem(SPOTS_KEY(), JSON.stringify(list)); } catch { /* this visit only */ }
-});
+// ----- Where you are -----
+// The phone asks the first time you write a note; no is kept, and Settings turns it on or off. Each note keeps the town it
+// was written in (note.spot), never the exact spot. It is saved with the note: in the database for an open one, on the
+// device alone for a locked one. Only the note's owner sees it, and no AI is sent it.
+const PLACES_KEY = 'exodia.where';
+const placesOn = () => { try { return localStorage.getItem(PLACES_KEY) !== '0'; } catch { return false; } };
+const placesKeep = (on) => { try { localStorage.setItem(PLACES_KEY, on ? '1' : '0'); } catch { /* this visit only */ } };
+const placesRow = () => (earthOn() && navigator.geolocation ? `<p class="section">Places</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${placesOn()}" data-places><span class="fxSetText"><b>Remember where you are</b><small>${view.placesSaid || 'Keeps the town on every note you write, and shows it on the Earth. Saved with the note, for you only.'}</small></span><i class="fxSwitch" aria-hidden="true"></i></button></div>` : '');
+const PLACES_NO = 'Your phone said no. Allow location for Exodia in the phone’s settings, then turn this on.';
+const whereAmI = (found) => {
+  if (!earthOn() || !placesOn() || view.sandbox || state.demo || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(({ coords }) => worldLoad().then(() => {
+    if (!world) return;
+    const here = { lat: coords.latitude, lon: coords.longitude };
+    let town = null, near = 60;
+    for (const one of world.towns) { const apart = earthApart(here, one); if (apart < near) { near = apart; town = one; } }
+    if (town) found(placeKept(isHome(town) ? { ...EARTH_PLACE, land: 'SE' } : town));
+  }), (error) => { if (error.code === 1) { placesKeep(false); view.placesSaid = PLACES_NO; } }, { maximumAge: 600000, timeout: 20000 });
+};
+// A note just written. The town comes a moment later and is saved without a redraw, so nothing moves.
+const noteHere = ({ id }) => {
+  const from = NOTES_KEY();
+  whereAmI((spot) => { const note = from === NOTES_KEY() && notes.find((one) => one.id === id); if (!note || note.spot) return; note.spot = { ...spot, by: 'phone' }; saveNotes(); });
+};
+// Where a note belongs when its words hold no trip: the part of Stockholm it names, else where it was written.
+const SHOP_TAGS = /^(biltema|ikea|clas ohlson|systembolaget|ica|coop|elgiganten)$/;
+const noteNames = (note) => note.tags?.find((tag) => tag.kind === 'spot' && !SHOP_TAGS.test(tag.id));
+const hereOf = (note) => { const named = noteNames(note); return note.trip?.stops?.length ? null : note.spot?.by === 'you' ? note.spot : note.trip?.named ? note.trip.named : named ? { ...EARTH_PLACE, name: named.name } : note.spot || null; };
+// Where a note belongs and who said so: you in its words or by hand, your phone, or Exodia when it filled the word in.
+const whereOfNote = (note) => { const spot = note.trip?.stops?.[0] || hereOf(note), filled = Object.keys(note.filled || {}); return spot ? { spot, by: filled.some((word) => placeKey(word) === placeKey(spot.name)) ? 'exodia' : spot === note.spot ? spot.by || 'phone' : 'you' } : null; };
+const noteSetPlace = async (note, name) => { await worldLoad(); const place = world?.names.get(placeKey(name)); if (!place) return false; note.spot = { ...placeKept(isHome(place) ? { ...EARTH_PLACE, land: 'SE' } : place), by: 'you' }; saveNotes(); return true; };
+const hereId = (note, spot) => `here-${isoOf(note.at)}-${spot.name}`;
+const hereSpot = (note, words = null) => { const spot = earthOn() && hereOf(note); return spot ? earthSpot(`${spot.name} on the Earth`, { iso: isoOf(note.at), trip: hereId(note, spot), words: words ?? spot.name, kind: words === null ? '' : 'soft' }) : ''; };
+// A day you logged away from home keeps its town too.
 let spotAt = 0;
-const spotNow = () => { if (!earthOn() || !placesOn() || view.sandbox || state.demo || Date.now() - spotAt < 600000) return; spotAt = Date.now(); navigator.geolocation?.getCurrentPosition(spotFound, () => { spotAt = 0; }, { maximumAge: 600000, timeout: 20000 }); };
+const spotNow = () => {
+  if (Date.now() - spotAt < 600000) return;
+  spotAt = Date.now();
+  whereAmI((town) => {
+    const list = spotsKept(), iso = todayIso();
+    if (isHome(town) || list.some((one) => one.iso === iso && one.name === town.name)) return;
+    list.push({ iso, ...town }); spotsStamp += 1;
+    try { localStorage.setItem(SPOTS_KEY(), JSON.stringify(list)); } catch { /* this visit only */ }
+  });
+};
 document.addEventListener('click', (event) => {
   if (!event.target.closest?.('[data-places]')) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  const keep = (on) => { try { localStorage.setItem('exodia.places', on ? '1' : '0'); } catch { /* this visit only */ } render(); };
   view.placesSaid = '';
-  if (placesOn()) { keep(false); return; }
-  keep(true);
-  navigator.geolocation.getCurrentPosition((found) => { spotAt = Date.now(); spotFound(found); }, (error) => { if (error.code === 1) { view.placesSaid = 'Your phone said no. Allow location for Exodia in the phone’s settings, then turn this on.'; keep(false); } }, { maximumAge: 600000, timeout: 20000 });
+  placesKeep(!placesOn()); render();
+  if (placesOn()) navigator.geolocation.getCurrentPosition(() => {}, (error) => { if (error.code === 1) { view.placesSaid = PLACES_NO; placesKeep(false); render(); } }, { maximumAge: 600000, timeout: 20000 });
 }, true);
 
 // ----- Notes Claude put on your user because you asked (Marcus only) -----
 // A list, read as a pasted one is. Fetched once a while after the start and added once a device, when nothing you look at
 // moves: not while you write, not on the notes page or in the brain. A note you already have is not added again; one named
-// in `again` (it came with an earlier list) comes again as today's. Take a note away and it stays away.
+// in `again` (it came with an earlier list) is replaced. Take a note away and it stays away.
 const LETTERS_KEY = () => `exodia.letters.${syncState?.profile || 'new'}`;
 let letters = [];
 const lettersPut = () => {
@@ -223,14 +266,20 @@ const lettersPut = () => {
   letters = [];
   if (key !== taken.key) return;
   openNotes();
-  for (const { id, text, again = [] } of taken) {
-    /* unchanged since it came: it comes again with this list, under the same id on every device */
-    for (const note of notes.filter((one) => again.includes(one.id) && text.includes(one.text))) notes.splice(notes.indexOf(note), 1);
+  const had = JSON.parse(localStorage.getItem(key) || '[]');
+  for (const { id, text, again = {}, filled = [] } of taken) {
+    /* again: notes that came earlier and come better now. One you changed or took away is yours: then nothing comes */
+    const earlier = Object.keys(again), here = notes.filter((one) => earlier.includes(one.id));
+    if (here.some((one) => one.text !== again[one.id]) || (!here.length && earlier.some((one) => noteKnown(one) || had.some((letter) => one.startsWith(`letter-${letter}`))))) continue;
+    for (const note of here) notes.splice(notes.indexOf(note), 1);
     listNotes(text, `letter-${id}`);
+    /* the words Exodia filled in, marked so you see them and can change them */
+    for (const note of notes) if (note.id.startsWith(`letter-${id}-`)) for (const word of filled) if (note.text.includes(word)) (note.filled ||= {})[word] = 'exodia';
   }
+  saveNotes();
   view.noteFresh = null;
-  if (!localStorage.getItem(NOTES_KEY())?.includes(notes[0]?.id)) return; /* no room on the device: next time */
-  localStorage.setItem(key, JSON.stringify([...JSON.parse(localStorage.getItem(key) || '[]'), ...taken.map((one) => one.id)]));
+  if (notes.length && !localStorage.getItem(NOTES_KEY())?.includes(notes[0].id)) return; /* no room on the device: next time */
+  localStorage.setItem(key, JSON.stringify([...had, ...taken.map((one) => one.id)]));
   for (const { id } of taken) fetch(`/api/letter?got=${id}`, { headers }).catch(() => {});
   render();
 };

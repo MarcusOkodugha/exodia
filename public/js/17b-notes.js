@@ -466,7 +466,6 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
       return meeting;
     }
   }
-  spotNow();
   const sorted = sortNote(text), place = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? 'work' : sorted.place);
   const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
@@ -476,6 +475,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
   notes.unshift(note);
   view.noteFresh = { id: note.id };
   saveNotes();
+  if (!id.startsWith('letter-')) noteHere(note); /* the town you are in (25-travels.js) */
   /* a note about training also shows on today's session, where /note always put it */
   if (place === 'training' && !locked && onDay) { const session = noteSession(); if (session) { session.note = session.note ? `${session.note}\n${text}` : text; note.onDay = session.date; save(); } }
   return note;
@@ -708,7 +708,7 @@ const noteOpened = (note) => {
       ${note.until ? `<p class="noteSaid">${daysApart(note.due, note.until) + 1} days. ${awayText(note.due)}.</p>` : ''}
       ${nextRow(note, true)}
       ${topicFolds(note)}
-      <div class="noteActs"><button class="textBtn" data-day-go="${isoOf(note.at)}" data-note="${note.id}">See the day</button><button class="textBtn" data-action="note-fix" data-id="${note.id}">Fix spelling</button><button class="textBtn" data-action="note-addto" data-id="${note.id}">Add to it</button>${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? `<button class="textBtn" data-action="note-find-link" data-id="${note.id}">Find the link</button>` : ''}<button class="textBtn" data-action="note-lock-it" data-id="${note.id}">${note.locked ? 'Unlock' : 'Lock'}</button><button class="textBtn" data-action="note-places" data-id="${note.id}" aria-expanded="${view.placesFor === note.id}">Move</button><button class="textBtn danger" data-action="note-undo" data-id="${note.id}">Delete</button></div>
+      <div class="noteActs">${hereSpot(note)}<button class="textBtn" data-day-go="${isoOf(note.at)}" data-note="${note.id}">See the day</button><button class="textBtn" data-action="note-fix" data-id="${note.id}">Fix spelling</button><button class="textBtn" data-action="note-addto" data-id="${note.id}">Add to it</button>${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? `<button class="textBtn" data-action="note-find-link" data-id="${note.id}">Find the link</button>` : ''}<button class="textBtn" data-action="note-lock-it" data-id="${note.id}">${note.locked ? 'Unlock' : 'Lock'}</button><button class="textBtn" data-action="note-places" data-id="${note.id}" aria-expanded="${view.placesFor === note.id}">Move</button><button class="textBtn danger" data-action="note-undo" data-id="${note.id}">Delete</button></div>
       ${view.linkFor?.id === note.id ? `<div class="noteFound">${view.linkFor.busy ? '<p class="noteSaid">Looking…</p>' : view.linkFor.found.map((one, at) => `<div class="noteFoundRow"><a class="noteLink" href="${esc(one.url)}" target="_blank" rel="noopener">${esc(one.title || hostOf(one.url))}</a><button class="textBtn" data-action="note-pin-link" data-id="${note.id}" data-at="${at}">Add</button></div>`).join('') || '<p class="noteSaid">Nothing certain found.</p>'}</div>` : ''}
       ${view.placesFor === note.id ? `<div class="notePlaces" role="group" aria-label="Move to">${PLACES.map((place) => `<button class="chip" data-action="note-move" data-id="${note.id}" data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>` : ''}
     </div>`;
@@ -722,7 +722,7 @@ const noteRow = (note, words = [], dated = false) => {
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteDay(note.at) || clock(note.at) : clock(note.at)}</span>
-      ${note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" data-action="note-done" data-id="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : ''}${noteSpot(note)}</div></div>
+      <span class="noteEnds">${placeSpot(note)}${note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" data-action="note-done" data-id="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : ''}</span></div></div>
     ${lines.length ? `<div class="noteLines">${(open || note.meeting ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id)).join('')}</div>` : ''}
     ${open ? noteOpened(note) : ''}
   </article>`;

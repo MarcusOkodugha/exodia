@@ -70,7 +70,7 @@ void main(){
   else if (kind < 3.5) { c = mix(uHome * 1.3, uDay, 0.12 + 0.6 * step(0.86, r)); a = 0.6 + 0.2 * r; size = 1.4 + 0.7 * r * r; }
   else if (kind < 4.5) { float up = smoothstep(-0.0175, -0.0115, sun); c = mix(uNight, mix(uDusk, uDay, smoothstep(0.0, 0.12, sun)), up); a = mix(0.12, 0.42, up); size = mix(0.9, 1.15, up); v *= 1.004; face = 1.0; }
   else if (kind > 7.5 && kind < 9.5) { /* a flight: a thread of light, brighter where it is going; the chosen one has a light flying along it */ float on = step(8.5, kind), fly = on * pow(max(0.0, 1.0 - fract(uTime * 0.32 - r)), 7.0); c = mix(mix(uDusk, uDay, 0.35), uDay, on * 0.6); a = mix(0.3 + 0.22 * r, 0.72, on) + 0.3 * fly; size = mix(1.5, 2.1, on) + 2.2 * fly; face = 1.0; front = max(front, step(1.0, length(v.xy))); shine = 1.0; }
-  else if (kind > 9.5) { float on = step(10.5, kind); c = mix(mix(uDusk, uDay, 0.6), uDay, on); a = mix(0.85, 1.0, on); size = mix(13.0, 20.0, on); face = 1.0; shine = 1.0; }
+  else if (kind > 9.5) { float on = kind - 10.0; c = mix(mix(uDusk, uDay, 0.6), uDay, on); a = mix(0.85, 1.0, on); size = mix(13.0, 20.0, on); face = 1.0; shine = 1.0; }
   else if (kind > 6.5) { c = uHome * 1.25; a = 0.11; size = 30.0; face = 1.0; }
   else { c = uDay; a = 1.0; size = 20.0; face = 1.0; front = max(front, 0.45); }
   /* the far side shows through, very faint, as in the brain */
@@ -147,7 +147,7 @@ export const makeEarth = (canvas, { colours, points }) => {
           points.forEach((point, index) => { thread.set(point, index * 5); thread[index * 5 + 4] = one.a ? index / steps : 0.5; });
           threads.set(key, thread);
         }
-        const thread = threads.get(key), kind = (one.a ? 8 : 10) + (one.on ? 1 : 0);
+        const thread = threads.get(key), kind = (one.a ? 8 : 10) + Number(one.on || 0); /* on: 1 chosen, 0.5 chosen but quieter */
         for (let at = 3; at < thread.length; at += 5) thread[at] = kind;
         return thread;
       });

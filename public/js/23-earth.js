@@ -164,8 +164,8 @@ const earthPut = (point, turn) => { const v = earthTurned(point, turn); return {
 const sameWay = (leg, other) => (samePlace(leg.a, other.a) && samePlace(leg.b, other.b)) || (samePlace(leg.a, other.b) && samePlace(leg.b, other.a));
 // One line a way and one dot a place, however often you went. Lit: what you chose, or the trips of the day you look at.
 const earthTrips = () => {
-  const { list } = allTrips(), ways = [], places = [];
-  for (const trip of list) {
+  const { list, about } = allTrips(), ways = [], places = [];
+  for (const trip of [...list, ...about]) {
     for (const leg of trip.legs) { let way = ways.find((one) => sameWay(one, leg)); if (!way) ways.push(way = { a: leg.a, b: leg.b, trips: [] }); if (!way.trips.includes(trip)) way.trips.push(trip); }
     for (const stop of trip.stops) { let place = places.find((one) => samePlace(one, stop)); if (!place) places.push(place = { ...stop, trips: [] }); if (!place.trips.includes(trip)) place.trips.push(trip); }
   }
@@ -177,7 +177,8 @@ const earthLit = () => {
   const chosen = earth.pick?.trips || tripsOn(earth.day || earthClock(earth.at).iso), key = chosen.map((trip) => trip.id).join('|');
   if (earth.lit === key && earth.litOn === earth.globe) return;
   earth.lit = key; earth.litOn = earth.globe; earth.still = false;
-  const on = (one) => one.trips.some((trip) => chosen.includes(trip));
+  /* a flight stands out most, a place without one a little less */
+  const on = (one) => { const lit = one.trips.filter((trip) => chosen.includes(trip)); return lit.some((trip) => trip.legs.length) ? 1 : lit.length ? 0.5 : 0; };
   earth.globe?.trips(earth.ways.map((way) => ({ ...way, on: on(way) })).sort((one, two) => one.on - two.on), earth.places.map((place) => ({ ...place, on: on(place) })));
 };
 // What is under a tap: a place first, else the line nearest to it.
@@ -187,7 +188,10 @@ const earthAt = ([x, y]) => {
     for (const one of list) for (const point of points(one)) { const { x: atX, y: atY, front } = earthPut(point, turn), apart = Math.hypot(atX - x, atY - y); if (front && apart < least) { least = apart; best = one; } }
     return best;
   };
-  const place = nearest(earth.places, 24, (one) => [earthBall(one)]);
+  /* your own town holds the flights from it and the days you wrote there */
+  const { homes, list } = allTrips(), here = [...list.filter((trip) => trip.legs.some((leg) => isHome(leg.a) || isHome(leg.b))), ...homes];
+  const place = nearest(homes.length ? [...earth.places, { ...EARTH_PLACE, land: 'Sweden', trips: here }] : earth.places, 24, (one) => [earthBall(one)]);
+  if (place) place.trips = [...place.trips].sort((one, two) => Boolean(two.legs.length) - Boolean(one.legs.length)); /* flights first */
   if (place) return { title: `${place.name}${place.land && place.land !== place.name ? `, ${place.land}` : ''}`, trips: place.trips, points: [place] };
   const way = earthDraws ? nearest(earth.ways, 20, (one) => earthDraws.flightWay(one.a, one.b, 24)) : null;
   return way ? { title: `${way.a.name} to ${way.b.name}`, trips: way.trips, points: [way.a, way.b] } : null;
@@ -197,8 +201,8 @@ const dayMonth = (iso) => `${Number(iso.slice(8))} ${CAL_MONTHS[Number(iso.slice
 // All about one trip: when, each flight, what you wrote, what you trained, the light there.
 const tripAbout = (trip, alone) => {
   const flights = trip.legs.map((leg) => `<p class="tripFlight"><span>${esc(leg.a.name)} to ${esc(leg.b.name)}</span><span class="num">${dayMonth(leg.iso)}${leg.time ? ` ${leg.time}` : ''} · ${Math.round(earthApart(leg.a, leg.b)).toLocaleString('sv-SE')} km</span></p>`).join('');
-  const written = new Set(trip.note ? [trip.note] : []), trained = [];
-  for (let day = trip.from, left = 40; day <= trip.to && left; day = addDays(day, 1), left -= 1) {
+  const written = new Set(trip.here || (trip.note ? [trip.note] : [])), trained = [];
+  if (!trip.here) for (let day = trip.from, left = 40; day <= trip.to && left; day = addDays(day, 1), left -= 1) {
     for (const note of dayNotes().get(day) || []) written.add(note);
     if (trainedDays().has(day)) trained.push(`${dayMonth(day)}: ${dayKind(sessionFor(day)) || 'Trained'}`);
   }
@@ -232,6 +236,7 @@ const earthPick = (pick) => {
   earth.names = [...new Map(pick.points.map((point) => [point.name, point])).values()].slice(0, 8).map((point) => { const name = document.createElement('span'); name.textContent = point.name; return { name, ball: earthBall(point) }; });
   box.querySelector('.earthNames').replaceChildren(...earth.names.map((one) => one.name));
   panel.inert = false; year.inert = true; box.classList.add('picked');
+  box.classList.toggle('soft', !pick.trips.some((trip) => trip.legs.length));
   earthLit();
 };
 // The names of the chosen places, beside their dots; the one to the left writes to the left, so two near ones don't meet.
@@ -372,7 +377,7 @@ const earthShow = (at, live, intro, trip = '') => {
   const mine = earth;
   earthTrips(); earthWords(); earthSize();
   nextFrames(1, () => { if (earth !== mine) return; earth.yearSoon = false; earthYear(); earthMark(); nextFrames(1, () => { if (earth === mine) earthGlobe(); }); });
-  const wanted = trip && allTrips().list.find((one) => one.id === trip);
+  const wanted = trip && [...allTrips().list, ...allTrips().homes, ...allTrips().about].find((one) => one.id === trip);
   if (wanted) earthPick(earthOf(wanted));
   tripsRead();
   box.addEventListener('pointerdown', earthDown); box.addEventListener('pointermove', earthDrag);
