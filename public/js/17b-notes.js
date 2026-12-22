@@ -823,6 +823,12 @@ const redraw = () => { const typing = document.activeElement?.id === 'draft'; if
 const noteAction = (action, target) => {
   if (editing()) { keepEdit(); document.activeElement.blur(); }
   const note = notes.find((one) => one.id === target.dataset.id);
+  if (action === 'note-example') { /* the quiet words after an example in the box */
+    if (target.dataset.go === 'find') { askNotes(target.dataset.say.replace(/\?$/, '')); return; }
+    view.noteForce = 'note'; view.noteLock = target.dataset.go === 'lock';
+    openChat(); view.focusDraft = true; render(); view.focusDraft = false;
+    return;
+  }
   if (action === 'note-flip') {
     const where = destination();
     if (where) { view.meeting = where === 'note' ? null : view.meeting; view.noteAdd = null; view.noteForce = where === 'find' ? 'note' : 'training'; view.noteLock = false; } else view.noteForce = 'note';

@@ -510,10 +510,15 @@ const syncDock = () => {
 // About one in four is a command, its /word typed in clay like a command you type yourself; never the first.
 // Shortcut demos (Marcus, 29 Nov): the box types "b", the b glows clay, a space fills in "Bench Press", then the set.
 const shortDemo = (short, rest) => ({ short, name: SHORTCUTS[short.toUpperCase()], rest });
-const demoFrames = ({ short, name, rest, keys }) => keys ? [
+const exampleWhy = (why, go, say) => `<span class="hintWhy" data-action="note-example" data-go="${go}" data-say="${esc(say)}">${why}${ICONS.chevRight}</span>`;
+const demoFrames = ({ short, name, rest, keys, say, why, go }) => say ? [
+  ...[...say].map((letter, at) => ({ html: esc(say.slice(0, at + 1)), delay: at + 1 === say.length ? 500 : 70 + Math.random() * 60 })),
+  { html: `${esc(say)}${exampleWhy(why, go, say)}`, delay: 6000 }
+] : keys ? [
   { html: `<span class="shortGlow">${keys}</span>`, delay: 700 }, { html: `<span class="shortGlow">${keys}</span><span class="shortKey">space</span>`, delay: 900 },
   { html: `<span class="slashCmd">${keys === 'n' ? 'Note' : 'Locked note'}</span>`, delay: 700 },
-  ...[...rest].map((letter, at) => ({ html: `<span class="slashCmd">${keys === 'n' ? 'Note' : 'Locked note'}</span> ${esc(rest.slice(0, at + 1))}`, delay: at + 1 === rest.length ? 3400 : 70 + Math.random() * 60 }))
+  ...[...rest].map((letter, at) => ({ html: `<span class="slashCmd">${keys === 'n' ? 'Note' : 'Locked note'}</span> ${esc(rest.slice(0, at + 1))}`, delay: at + 1 === rest.length ? 500 : 70 + Math.random() * 60 })),
+  { html: `<span class="slashCmd">${keys === 'n' ? 'Note' : 'Locked note'}</span> ${esc(rest)}${exampleWhy(why, go, rest)}`, delay: 6000 }
 ] : [
   ...[...short].map((letter, at) => ({ html: `<span class="shortGlow">${esc(short.slice(0, at + 1))}</span>`, delay: at + 1 === short.length ? 900 : 180 })),
   /* the space key itself, so people see what fills the name in (Marcus, 8 Dec) */
@@ -521,7 +526,7 @@ const demoFrames = ({ short, name, rest, keys }) => keys ? [
   { html: `<span class="slashCmd">${esc(name[0])}</span><span class="slashCmd shortFill">${esc(name.slice(1))}</span>`, delay: 700 },
   ...[...rest].map((letter, at) => ({ html: `<span class="slashCmd">${esc(name)}</span>${esc(rest.slice(0, at + 1))}`, delay: at + 1 === rest.length ? 3400 : 70 + Math.random() * 60 })),
 ];
-const noteDemo = (keys, rest) => ({ keys, rest });
+const noteDemo = (keys, rest, why, go) => ({ keys, rest, why, go });
 const exampleSize = (example) => typeof example === 'string' ? example.length : demoFrames(example).length;
 const EXAMPLES = ['Bench 100 kg 3x5, then rows 60 kg 3x10', shortDemo('b', ' 120 5'), 'Squat 140 for 5, 5 and 5 at RPE 8', 'Deadlift 200 x 3 yesterday', '/note felt heavy today, try a wider grip next time', 'Pull-ups 3x8, dips 3x12', 'Paste notes from any app, even years of them', 'Incline dumbbell 32 kg 3x10 last Friday', 'Walked 40 min', '/search my heaviest deadlift', shortDemo('l', ' 60 10'), 'Plank 1 min 30', 'Dips bw+20 3x8', '/help for tips and exports', 'Bench 110 squat 150 deadlift 210', 'Ran 5 km in 24 min', shortDemo('ohp', ' 60 8'), 'Curls 15 kg 3x12, hammer curls after', 'Leg press 200 4x12', shortDemo('d', ' 180 3'), 'Bodyweight 84 kg', 'Type / to see every command'];
 // The hint is a span over the box, so the /word in it can take the same clay look as .slashCmd.
@@ -531,9 +536,19 @@ const QUIET_HINT = 'Log training, paste notes, give feedback';
 /* Everyone sees the whole range now and then (Marcus, 21 Dec: "show a big variation of examples"): the quiet line only
    every few examples, shortcuts typed out with their space key in between. */
 const KNOWN_EXAMPLES = [QUIET_HINT, shortDemo('b', ' 120 5'), 'Bench 100 kg 3x5, then rows 60 kg 3x10', '/note their benches felt worse than Eleiko', 'Squat 140 for 5, 5 and 5 at RPE 8', shortDemo('s', ' 140 5'), QUIET_HINT, 'Deadlift 200 x 3 yesterday', 'Hammer curl 18x10 20x8', shortDemo('ohp', ' 60 8'), 'Type / to see every command', 'Yesterday bw 99', QUIET_HINT, shortDemo('l', ' 60 10'), 'Dips bw 12, 10, 8', 'Plank 1 min 30', 'Bench 110 squat 150 deadlift 210', shortDemo('rdl', ' 140 8'), QUIET_HINT, 'Ran 5 km in 24 min', 'Football 90 min', 'Bike 20 min intense', shortDemo('d', ' 180 3'), 'Leg press 200 4x12', QUIET_HINT, 'Pull-ups 3x8, dips 3x12', shortDemo('h', ' 18 10'), 'Incline dumbbell 32 kg 3x10 last Friday', 'Paste notes from any app, even years of them', '/search my heaviest deadlift', 'Dips bw+20 3x8'];
-const NOTE_EXAMPLES = ['Good food, noodle place at Odenplan', 'good food?', 'Buy Dad a pressure washer at Biltema', noteDemo('n', 'call the dentist tomorrow 10'), 'Meeting with Sara', 'Where was that noodle place?', noteDemo('n l', 'only for me'), 'Idea: a map of every place I trained'];
+/* A note example says in a few quiet words what it does, and a tap on those words does it (Marcus, 22 Dec: "good food?"
+   alone "doesn't say anything"). The question is one your own notes answer; with no notes yet there is none. */
+const findExample = () => remember(`findExample|${notesStamp}|${view.unlocked}`, () => ['good food', ...seenNotes().flatMap((note) => note.tags.map((tag) => tag.name))].find((words) => words.length < 16 && matchNotes(words).length) || '');
+const noteExamples = () => {
+  const find = findExample();
+  return [noteDemo('n', 'call mum', 'saves a note', 'write'), ...(find ? [{ say: `${find}?`, why: 'finds your note', go: 'find' }] : []), { say: 'Buy milk', why: 'saved in To do', go: 'write' }, noteDemo('n l', 'only me', 'stays hidden', 'lock'), { say: 'Good food, Odenplan', why: 'saved in Finds', go: 'write' }];
+};
 /* with notes on, a note example between the training ones */
-const boxExamples = () => (notesOn() ? KNOWN_EXAMPLES.flatMap((one, at) => (at % 3 === 0 ? [NOTE_EXAMPLES[(at / 3) % NOTE_EXAMPLES.length], one] : [one])) : KNOWN_EXAMPLES);
+const boxExamples = () => {
+  if (!notesOn()) return KNOWN_EXAMPLES;
+  const noteOnes = noteExamples();
+  return KNOWN_EXAMPLES.flatMap((one, at) => (at % 3 === 0 ? [noteOnes[(at / 3) % noteOnes.length], one] : [one]));
+};
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
 const typewriter = { text: '', html: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
 // A one-time tip takes the box's grey hint for a few seconds each line, then the examples carry on.
@@ -590,9 +605,9 @@ const tickTypewriter = () => {
     const frames = demoFrames(example);
     const frame = typewriter.length ? frames[typewriter.length - 1] : null;
     /* the fill-in plays once, on the frame right after the space; reduced motion shows the finished line */
-    typewriter.text = frame ? `${example.name}${example.rest}` : '';
+    typewriter.text = frame ? example.say || `${example.name || ''}${example.rest}` : '';
     typewriter.html = frame ? (reducedMotion.matches ? frames[frames.length - 1].html : frame.html) : '';
-    if (frame && !typewriter.fading && typewriter.length < frames.length) delay = frame.delay;
+    if (frame && !typewriter.fading && (example.why || typewriter.length < frames.length)) delay = frame.delay;
   }
   const hint = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live):not(.noteHint)');
   if (hint) {
