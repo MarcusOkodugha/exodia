@@ -54,7 +54,7 @@ const isoOfDay = (year, day) => new Date(Date.UTC(year, 0, 1 + day)).toISOString
 const themeRgb = (name) => { const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255); };
 // open: the element, the moment you look at (at), whether it follows the clock (live), and what the globe shows right now.
 let earth = null;
-let earthDraws = null; /* earth3d.js, once asked for */
+let earthDraws = null, earthDots = null; /* earth3d.js and its dots, once asked for */
 
 const earthWords = () => {
   const { at, box } = earth, { iso, minutes } = earthClock(at), sun = sunDay(iso), today = earthClock(Date.now()).iso;
@@ -95,26 +95,27 @@ const earthYear = () => {
   const canvas = earth.box.querySelector('.earthYear canvas'), wide = canvas.clientWidth, whole = canvas.clientHeight, tall = whole - 16, sharp = Math.min(3, devicePixelRatio || 1);
   if (!wide) return;
   earth.chart = { wide, tall };
+  if (earth.yearSoon) return; /* just opened: drawn a frame later, still in the dark */
   const drawn = `${earth.year}|${wide}|${whole}`;
   if (earth.drawn === drawn) return;
   earth.drawn = drawn;
   canvas.width = Math.round(wide * sharp); canvas.height = Math.round(whole * sharp);
-  const ink = canvas.getContext('2d'), year = Number(earth.year), length = daysIn(year), css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ink = canvas.getContext('2d'), year = Number(earth.year), length = daysIn(year), look = getComputedStyle(document.documentElement), [clay, white, blue] = ['--clay', '--onRoom', '--exodiaBlue'].map((name) => look.getPropertyValue(name).trim());
   ink.scale(sharp, sharp);
   const half = Array.from({ length }, (_, day) => sunDay(isoOfDay(year, day)).minutes / 2880 * tall), at = (day) => (day + 0.5) / length * wide;
   const edge = (side, first) => half.forEach((_, index) => { const day = side < 0 ? index : length - 1 - index; ink[first && !index ? 'moveTo' : 'lineTo'](day === 0 ? 0 : day === length - 1 ? wide : at(day), tall / 2 + side * half[day]); });
   const glow = ink.createLinearGradient(0, 0, 0, tall);
-  glow.addColorStop(0, css('--clay')); glow.addColorStop(0.5, css('--onRoom')); glow.addColorStop(1, css('--clay'));
+  glow.addColorStop(0, clay); glow.addColorStop(0.5, white); glow.addColorStop(1, clay);
   ink.beginPath(); edge(-1, true); edge(1); ink.closePath(); ink.globalAlpha = 0.2; ink.fillStyle = glow; ink.fill();
-  ink.globalAlpha = 0.9; ink.strokeStyle = css('--clay'); ink.lineWidth = 1.25; ink.lineJoin = 'round';
+  ink.globalAlpha = 0.9; ink.strokeStyle = clay; ink.lineWidth = 1.25; ink.lineJoin = 'round';
   for (const side of [-1, 1]) { ink.beginPath(); edge(side, true); ink.stroke(); }
   const wide1 = Math.max(1, wide / length);
   ink.globalAlpha = 0.95;
   for (let day = 0; day < length; day++) {
     const { trained, notes } = dayHas(isoOfDay(year, day));
-    if (trained) { ink.fillStyle = css('--clay'); ink.fillRect(at(day) - wide1 / 2, tall + 6, wide1, 4); }
-    if (tripsOn(isoOfDay(year, day)).length) { ink.fillStyle = css('--exodiaBlue'); ink.fillRect(at(day) - wide1, tall + 1, wide1 * 2, 3); }
-    else if (notes) { ink.fillStyle = css('--onRoom'); ink.beginPath(); ink.arc(at(day), tall + 14, 1.5, 0, 7); ink.fill(); }
+    if (trained) { ink.fillStyle = clay; ink.fillRect(at(day) - wide1 / 2, tall + 6, wide1, 4); }
+    if (tripsOn(isoOfDay(year, day)).length) { ink.fillStyle = blue; ink.fillRect(at(day) - wide1, tall + 1, wide1 * 2, 3); }
+    else if (notes) { ink.fillStyle = white; ink.beginPath(); ink.arc(at(day), tall + 14, 1.5, 0, 7); ink.fill(); }
   }
 };
 
@@ -363,11 +364,14 @@ const earthShow = (at, live, intro, trip = '') => {
     <button class="earthNow" inert>Back to now</button>
     <div class="earthTrip" inert><div class="tripHead"><h2></h2><button class="tripClose" aria-label="Close this trip">${ICONS.close}</button></div><div class="tripList"></div></div>`;
   document.body.appendChild(box);
-  earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), near: { zoom: 1, x: 0, y: 0 }, fingers: new Map(), back: document.activeElement };
+  earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), yearSoon: true, near: { zoom: 1, x: 0, y: 0 }, fingers: new Map(), back: document.activeElement };
   document.getElementById('app').inert = true;
   body3d?.pause?.(true); /* the figure under it rests, so the Earth has the graphics to itself */
   barTint(true);
-  earthTrips(); earthWords(); earthSize(); earthGlobe();
+  /* a piece a frame, all before the dark lifts: the words, the year, the globe */
+  const mine = earth;
+  earthTrips(); earthWords(); earthSize();
+  nextFrames(1, () => { if (earth !== mine) return; earth.yearSoon = false; earthYear(); earthMark(); nextFrames(1, () => { if (earth === mine) earthGlobe(); }); });
   const wanted = trip && allTrips().list.find((one) => one.id === trip);
   if (wanted) earthPick(earthOf(wanted));
   tripsRead();
@@ -387,13 +391,13 @@ const earthShow = (at, live, intro, trip = '') => {
 const earthGlobe = () => {
   if (!earth || earth.globe || !earthDraws) return;
   try {
-    earth.globe = earthDraws.makeEarth(earth.box.querySelector('.earthGlobe'), { place: EARTH_PLACE, colours: { day: themeRgb('--onRoom'), dusk: themeRgb('--clay'), night: themeRgb('--exodiaBlue'), home: themeRgb('--clay'), room: themeRgb('--room') } });
+    earth.globe = earthDraws.makeEarth(earth.box.querySelector('.earthGlobe'), { points: earthDots, colours: { day: themeRgb('--onRoom'), dusk: themeRgb('--clay'), night: themeRgb('--exodiaBlue'), home: themeRgb('--clay'), room: themeRgb('--room') } });
   } catch { earth.globe = null; } /* no graphics: the day and the year still work */
   if (earth.intro) earth.intro.from = 0;
   earthSize(); earthLit();
   earth.box.classList.toggle('drawn', Boolean(earth.globe));
 };
-const earthLoad = () => (earthDraws ? Promise.resolve() : import('/earth3d.js').then((made) => { earthDraws = made; earthGlobe(); }).catch(() => {}));
+const earthLoad = () => (earthDraws ? Promise.resolve() : import('/earth3d.js').then(async (made) => { earthDots = await made.makeDots(EARTH_PLACE); earthDraws = made; earthGlobe(); }).catch(() => {}));
 // iso: a day to open on, at this time of the day; moment: exactly then (when a note was written); nothing: now.
 const earthOpen = (iso = null, moment = 0, trip = '') => {
   if (!earthOn() || earth || veilBusy) return;

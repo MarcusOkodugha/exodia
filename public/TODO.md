@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **The Earth opens in small steps instead of one long job (22 Dec), v760.** Part of the lag check of the whole app.
 - [x] **Notes felt slow (22 Dec lag check), v759.** At a processor slowed 4 times with 160 notes, the longest wait: saving a note about 235 to 65 ms, the first time Notes opens 290 to 200 ms. Same map, same look (pixel for pixel).
 - [ ] **tools/anatomy-check.cjs is uneven on slow cloud machines (22 Dec).** "Brain 393: throws" and "nameAt" fail now and then on unchanged code too (v756): it waits fixed times. Make it wait for frames instead.
 - [x] **Opening a day, + Set and sending a set faster (22 Dec), v758.** On Home only the day you touch is drawn again; the other closed days stay.

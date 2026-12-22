@@ -9,31 +9,47 @@ const COAST = '6tdWC6DYDAts2dgKRNrFChDbngrr24sKydx+CpndUAp63k0KWd8+Cg3gSgrM4AoKj
 const HOME = 'D2KuDt9h/A7BYX4OkWHMDn9hmA9zYU4OaGEFDWFhGg9PYeUPRGGcDjhhUw0yYWgPJmEeDh9hMxAUYeoOCWGhDQJhtQ/3YGwO7GAjDeVgOA/aYO4N02ADEMhgug69YHENtmCFD7JgJwyrYDwOpWBREKBg8wyaYAgPj2C+DYhg0w+EYHUMfWCKDnZgnxByYEANa2BVD2dg9wtgYAwOWmAhEFZgwwxPYNgORGCODT1gow85YEUMMmBaDixgbxAoYBANIWAlDx1gxwsWYNwND2DxDwtgkwwFYKcO+l9eDfNfcw/vXxUM6F8qDuJfPxDeX+AM11/1DtNflwvMX6wNxl/BD8JfYwy7X3cOtF+MELBfLg2qX0MPpl/lC59f+g2YXw4QlF+wDI5fxQ6DX3wNfV+RD3hfMwxyX0cOa19cEGdf/gxhXxMPXV+1C1Zfyg1QX94PTF+ADEVflQ4/X6oQO19MDTRfYQ8wXwMMKl8XDiNfLBAfX84MGV/jDhRfhQsSX/gQDl+aDQhfrg8EX1AM/V5lDvdeehDzXhwN7F4xD+he0gviXucN2178D9dengzRXrMOzV5VC8peyBDGXmoNwF5+D7xeIAy2XjUOr15KEKte7AylXgEPoV6iC5petw2UXswPkF5uDIpegw6GXiULg16YEH9eOQ15Xk4PdV7wC29eBQ5oXhoQZF68DF5e0Q5aXnILVF6HDU1enA9JXj4MQ15TDj1eaBA5XgkNM14eDy9ewAsoXtUNIl7qDx5ejAwYXqAOFF5CCxFetRAOXlcNB15sDwNeDgz9XSMO+V3FCvddOBDzXdkM7V3uDuldkAvmXQMR4l2lDdxdug/YXVwM0l1wDs5dEgvMXYUQyF0nDcJdPA++Xd4LuF3zDbRdlQqxXQcQrl2pDKddvg6jXWALoV3TEJ1ddQ2XXYoPk10sDI1dQA6JXeIKg133DH1dDA95Xa4Lc13DDW9dZAppXXkMYl2ODl9dMAtYXUUNUl1aD05d/AtIXRAORF2yCj5dxww4XdwONF1+Cy5dkw0kXUkMHl1eDhpdAAsUXRUNDl0qDwpdywsEXeANAF2CCvpclwz0XKwO8FxOC+pcYw3gXBkM2lwuDtZc0ArQXOUMylz6DsZcmwvAXLANvVxSCrdcZwywXHwOrVweC6dcMg2hXEcPnVzpC5dc/g2TXKAKjVy1DIdcyg6DXGsLfVyADXlcIgpzXDcMbVxMDmpc7gpkXAINXlwXD1pcuQtUXM4NUFxwCkpchQxEXJkOQFw7CzpcUA03XPIJMVwHDCtcHA4nXL4KIVzSDBtc5w4XXIkLEVyeDQ5cQAoIXFUMAlxpDv5bCwv4WyAN7lvXC+hb7A3lW40K31uiDNlbtw7VW1kLz1tuDcxbEArGWyUMwFs5Drxb2wq2W/AMsFsFD61bpwunW7wNo1tdCp1bcgyXW4cOlFspC45bPg2EW/QLflsJDntbqwp1W8AMb1vVDmtbdwtlW4wNYlstClxbQgxWW1cOUlv5Ck1bDg1DW8QLPVvZDTpbewo0W5AMLlulDipbRwskW1sNIVv9CRtbEgwVWycOElvJCgxb3gwIW4AJAluUC/1aqQ35WksK81pgDPBaAgntWnUO6loXC+RaKw3gWs0J21riC9Va9w3RWpkKy1quDMhaUAnCWmQLvFp5DblaGwqzWjAMrVpFDqpa5wqkWvsMoFqdCZtasguVWscNkVppCotafgyIWh8Jglo0C3xaSQ15WusJc1oADG1aFQ5qWrcKZFrLDGFabQlbWoILVVqXDVJaOQpMWk4MSFrvCENaBAs9WhkNOVq7CTRa0AsrWoYKJVqbDCFaPQkcWlILFlpnDRJaCQoNWh4MCVq/CARa1Ar+WekM+lmLCfVZoAvsWVYK5llrDOJZDQndWSIL11k3DdRZ2QnOWe0LxVmkCr9ZuQy8WVsJtllwC61ZJgqnWTsMpFndCJ5Z8gqZWQcNlVmpCZBZvQuGWXQKgVmJDH1ZKwl4WUALb1n2CWlZCwxmWa0IYFnCCldZeQlSWY0LSFlECkNZWQw/WfsIOlkQCzFZxgkrWdsLIlmSCh1ZpwwZWUkJFFldCwtZFAoFWSkMAlnLCPxY4ArzWJYJ7lirC+VYYgrfWHcM3FgYCdZYLQvOWOQJyFj5C79YsAq2WGYJsVh7C6hYMgqiWEcMn1joCJlY/QqRWLQJi1jJC4JYfwp5WDYJdFhLC2tYAgpmWBcMXVjNClRYhAlPWJkLRlhPCkBYZAw9WAYJN1gbCy9Y0gkpWOYLIFidChhYVAkSWGkLClgfCgRYNAwBWNYI+1frCvNXogntV7YL5FdtCtxXJAnWVzkLzlfvCchXBAzAV7sKt1dyCbFXhgupVz0KoFf0CJtXCQuSV78JjVfUC4RXiwp7V0IJdldWC21XDQpoVyIMX1fZCldXjwlSV6QLSVdbCjtXJgsyV90JLVfyCyRXqQocV18JF1d0Cw5XKwoAV/YK+FatCfJWwgvqVngK4VYvCdxWRAvTVvsJzlYQDMZWxgq9Vn0JuFaSC69WSAqnVv8IolYUC5lWywmUVt8Li1aWCoNWTQl+VmILdVYYCnBWLQxtVs8IaFbkCl9WmwlaVq8LUlZmCklWHQlEVjILPFboCTZW/QsuVrQKKVbJDCZWawkgVn8LGFY2ChNWSwwKVgILBVYWDQJWuAn9Vc0L9FWECu9VmQzsVToJ51VPC99VBgrZVRsM0VXSCsxV5gzJVYgJxFWdC7tVVAq2VWkMs1UKCa5VHwupVTQNplXWCaBV6wuYVaIKk1W2DJBVWAmLVW0LglUkCn1VOQx1Ve8KcFUEDW1VpgloVbsLX1VxClpVhgxXVSgJUlU9C01VUg1KVfQJRVUJDDxVvwo3VdQMNFV2CS9ViwsnVUEKIlVWDB9V+AgaVQ0LFVUiDRFVxAkMVdgLCVV6CARVjwr/VKQM/FRGCfdUWwvyVHAN71QRCupUJgzmVMgI4VTdCtxU8gzZVJQJ1FSoC8xUXwrHVHQMxFQWCb9UKwu3VOEJslT2C69UmAiqVK0KpVTCDKFUZAmcVHgLlFQvCo9URAyMVOYIh1T7Cn9UsQl6VMYLd1RoCHJUfQptVJIMalQzCWVUSAtdVP8JWFQUDFVUtghQVMsKS1TfDEhUgQlDVJYLO1RNCjZUYgwyVAMJLVQYCyVUzwkgVOQLHVSGCBhUmgoTVK8MEFRRCQtUZgsIVAgIA1QdCv5TMgz7U9MI9lPoCu5TnwnpU7QL5lNWCOFTagrcU38M2VMhCdRTNgvMU+0JyFMBDMRTowjAU7gKuFNvCbNThAuwUyYIq1M6CqZTTwyjU/EInlMGC5ZTvQmRU9ELjlNzCIlTiAqBUz8JfFNUC3RTCgpvUx8MbFPBCGdT1gpfU40JWlOhC1dTQwhTU1gKS1MPCUZTJAs+U9oJOVPvCzZTkQgxU6YKKVNdCSRTcQshUxMIHFMoChVT3wgQU/QKCFOqCQNTvwsAU2EI+1J2CvNSLAnuUkEL51L4Cd9SrwjaUsQK0lJ6Cc1SjwvFUkYKvVL8CLlSEQuxUsgJrFLdC6lSfwikUpMKnFJKCZhSXwuQUhYKiFLMCINS4Qp7UpgJd1KtC3JSwg1vUmMKZ1IaCWJSLwtaUuYJU1KcCE5SsQpGUmgJQVJ9CzpSMwoyUuoILVL/CiVStgkhUsoLHlJsCBlSgQoRUjgJDFJNCwVSAwr9UboI+FHPCvBRhgnsUZoL5FFRCtxRCAnYUR0L01ExDdBR0wnIUYoIw1GfCrxRVgm3UWoLr1EhCqhR2AijUe0KnlEBDZtRowmXUbgLj1FvCodRJQmDUToLe1HxCXNRqAhvUb0KZ1FzCWJRiAtbUT8KU1H1CE5RCgtHUcEJOlGMCjNRQwkuUVgLJlEPCh9RxQgaUdoKFlHvDBNRkQkOUaYLBlFcCv9QEwn6UCgL81DfCe5Q8wvmUKoK31BhCdpQdgvTUCwKxlD4Cr9QrwmzUHoKq1AxCadQRgufUPwJk1DICotQfwl/UEoKc1AWC2xQzAlgUJgKWFBPCVNQYwtMUBoKQFDmCjhQnAk0ULELLFBoCiVQHgkgUDMLGVDqCQ1QtgoFUGwJ+U84CvJP7gjtTwML5k+6CdNPPAnHTwgKs0+KCZRP2AmBT1oJYk+oCUNP9QkvT3gJEE/FCf1ORwnxThMK3k6VCQ==';
 
 const RAD = Math.PI / 180;
-const bytes = (text) => Uint8Array.from(atob(text), (one) => one.charCodeAt(0));
-const pairs = (text) => { const list = new Int16Array(bytes(text).buffer), out = []; for (let i = 0; i < list.length; i += 2) out.push([list[i] / 32767 * 90, list[i + 1] / 32767 * 180]); return out; };
+const bytes = (text) => { const said = atob(text), out = new Uint8Array(said.length); for (let i = 0; i < out.length; i++) out[i] = said.charCodeAt(i); return out; };
+const pairs = (text) => { const list = new Int16Array(bytes(text).buffer), out = new Float64Array(list.length); for (let i = 0; i < list.length; i++) out[i] = list[i] / 32767 * (i % 2 ? 180 : 90); return out; }; /* latitude, longitude, latitude, … */
 // Kinds of dots (8 and up are your travels, sent by trips()): 8 a flight, 9 the chosen flight, 10 a place, 11 the chosen place. 0 land, 1 coast, 2 sea, 3 home country, 4 the day's path of your place, 5 your place, 6 stars, 7 the glow around the home country.
-const dots = (place) => {
-  const list = [];
+// Worked out in small pieces while the dark closes, so nothing on the screen waits for it, and only once.
+let made = null;
+function* dots(place) {
+  const list = new Float32Array(LAND_N * 5);
+  let end = 0;
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const add = (lat, lon, kind, size = rnd()) => { const c = Math.cos(lat * RAD); list.push(c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD), kind, size); };
+  const put = (x, y, z, kind, size) => { list[end] = x; list[end + 1] = y; list[end + 2] = z; list[end + 3] = kind; list[end + 4] = size; end += 5; };
+  const add = (lat, lon, kind, size = rnd()) => { const c = Math.cos(lat * RAD); put(c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD), kind, size); };
   const land = bytes(LAND), turn = 180 * (3 - Math.sqrt(5));
   for (let i = 0; i < LAND_N; i++) {
+    if (i % 1500 === 0) yield;
     const on = land[i >> 3] >> (i & 7) & 1;
     if (!on && i % 8) continue;
     /* a little out of line each, so it reads as dust and not as a grid */
     const lat = Math.asin(1 - (2 * i + 1) / LAND_N) / RAD, loose = on ? 0.3 : 1.6;
     add(lat + (rnd() - 0.5) * loose, (i * turn) % 360 + (rnd() - 0.5) * loose / Math.max(0.2, Math.cos(lat * RAD)), on ? 0 : 2);
   }
-  for (const [lat, lon] of pairs(COAST)) add(lat, lon, 1);
+  yield;
+  const coast = pairs(COAST);
+  for (let i = 0; i < coast.length; i += 2) { if (i % 3000 === 0) yield; add(coast[i], coast[i + 1], 1); }
+  yield;
   const home = pairs(HOME);
-  home.forEach(([lat, lon], i) => { if (i % 9 === 0) add(lat, lon, 7); });
-  for (const [lat, lon] of home) add(lat, lon, 3);
+  for (let i = 0; i < home.length; i += 18) add(home[i], home[i + 1], 7);
+  for (let i = 0; i < home.length; i += 2) add(home[i], home[i + 1], 3);
   for (let i = 0; i < 1080; i++) add(place.lat, i / 3, 4, 0.5);
   add(place.lat, place.lon, 5, 1);
-  for (let i = 0; i < 170; i++) list.push(rnd() * 2 - 1, rnd() * 2 - 1, 0, 6, rnd());
-  return new Float32Array(list);
-};
+  for (let i = 0; i < 170; i++) put(rnd() * 2 - 1, rnd() * 2 - 1, 0, 6, rnd());
+  return list.slice(0, end);
+}
+export const makeDots = (place) => made ||= new Promise((done) => {
+  const work = dots(place), piece = () => {
+    const from = performance.now();
+    for (;;) { const step = work.next(); if (step.done) { done(step.value); return; } if (performance.now() - from > 5) break; }
+    setTimeout(piece);
+  };
+  piece();
+});
 
 const DOT_V = `precision highp float;
 attribute vec3 aP; attribute vec2 aK;
@@ -94,10 +110,9 @@ export const flightWay = (a, b, steps) => {
   return Array.from({ length: steps + 1 }, (_, index) => { const t = index / steps, one = s < 1e-3 ? 1 - t : Math.sin((1 - t) * wide) / s, two = s < 1e-3 ? t : Math.sin(t * wide) / s, up = 1 + high * Math.sin(Math.PI * t); return from.map((each, axis) => (each * one + to[axis] * two) * up); });
 };
 // colours: names from theme.css as [r, g, b], 0 to 1: day, dusk, night, home, room.
-export const makeEarth = (canvas, { colours, place }) => {
+export const makeEarth = (canvas, { colours, points }) => {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const points = dots(place);
   const threads = new Map(); /* each flight's points, worked out once */
   let trips = new Float32Array(0), travels, near = 1;
   let room, dust, quad, cloud, dpr = 1, width = 0, height = 0, at = [0, 0], radius = 1;
