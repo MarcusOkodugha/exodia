@@ -208,7 +208,9 @@ const liftedBetween = (from, to) => state.sessions.filter((session) => session.d
 const setCount = (count) => count + (count === 1 ? ' set' : ' sets');
 const titleCase = (text) => text.trim().replace(/\s+/g, ' ').replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 
-const libraryEntry = (name) => LIBRARY.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+/* The library by lower-case name: asked for hundreds of times per key while you type. */
+const libraryByName = new Map([...LIBRARY].reverse().map((entry) => [entry.name.toLowerCase(), entry]));
+const libraryEntry = (name) => libraryByName.get(name.toLowerCase());
 
 const loadState = () => {
   try {

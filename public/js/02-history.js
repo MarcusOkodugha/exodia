@@ -64,7 +64,17 @@ const joinProfile = async (key) => {
   return true;
 };
 
-const sortedSessions = () => [...state.sessions].sort((first, second) => second.date.localeCompare(first.date));
+/* Newest first. The order is kept and only worked out again when a day was added, removed, swapped or moved. */
+let sortedFrom = [], sortedDates = [], sortedKept = [];
+const sortedSessions = () => {
+  const all = state.sessions;
+  if (all.length !== sortedFrom.length || all.some((session, index) => session !== sortedFrom[index] || session.date !== sortedDates[index])) {
+    sortedFrom = [...all];
+    sortedDates = all.map((session) => session.date);
+    sortedKept = [...all].sort((first, second) => second.date.localeCompare(first.date));
+  }
+  return [...sortedKept];
+};
 const sessionFor = (date) => state.sessions.find((session) => session.date === date);
 const ensureSession = (date) => {
   let session = sessionFor(date);
@@ -431,21 +441,31 @@ const fixTypos = (clean) => {
   }).join(' ');
 };
 const singular = (word) => word.replace(/ups$/, 'up').replace(/([^s])s$/, '$1');
+const squash = (name) => name.toLowerCase().replace(/[\s-]/g, '');
+/* Every way the library writes a lift, worked out once: as written, without spaces, and one of it. The first lift wins. */
+const libraryWays = (() => {
+  const ways = { exact: new Map(), squashed: new Map(), single: new Map() };
+  const put = (map, key, name) => { if (!map.has(key)) map.set(key, name); };
+  for (const entry of LIBRARY) {
+    put(ways.exact, entry.name.toLowerCase(), entry.name);
+    for (const alias of entry.aliases) put(ways.exact, alias, entry.name);
+    for (const one of [entry.name, ...entry.aliases]) { put(ways.squashed, squash(one), entry.name); put(ways.single, singular(squash(one)), entry.name); }
+  }
+  return ways;
+})();
 const findExerciseName = (rawName, fixed = false) => {
   const clean = rawName.toLowerCase().replace(/[^\p{L}\s-]/gu, '').trim();
   if (!clean) return null;
-  for (const entry of LIBRARY) {
-    if (entry.name.toLowerCase() === clean || entry.aliases.includes(clean)) return entry.name;
-  }
+  if (libraryWays.exact.has(clean)) return libraryWays.exact.get(clean);
   const known = new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)));
   for (const name of known) if (name.toLowerCase() === clean) return name;
   // Written together or apart ("benchpress", "dead lift", "pullups"): compared without spaces and dashes.
-  const squashed = clean.replace(/[\s-]/g, '');
-  for (const entry of LIBRARY) if ([entry.name, ...entry.aliases].some((one) => one.toLowerCase().replace(/[\s-]/g, '') === squashed)) return entry.name;
+  const squashed = squash(clean);
+  if (libraryWays.squashed.has(squashed)) return libraryWays.squashed.get(squashed);
   for (const name of known) if (name.toLowerCase().replace(/[\s-]/g, '') === squashed) return name;
   // One or many ("decline sit ups" is your Decline Sit Up, "lat pulldowns" is Lat Pulldown).
   const one = singular(squashed);
-  for (const entry of LIBRARY) if ([entry.name, ...entry.aliases].some((name) => singular(name.toLowerCase().replace(/[\s-]/g, '')) === one)) return entry.name;
+  if (libraryWays.single.has(one)) return libraryWays.single.get(one);
   for (const name of known) if (singular(name.toLowerCase().replace(/[\s-]/g, '')) === one) return name;
   // Holds by their usual names ("planky", "planka" in Swedish, "l sit").
   if (/^plank[a-z]*$/.test(squashed)) return 'Plank';

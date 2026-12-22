@@ -26,6 +26,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **"Check the whole app for where stuff feels laggy and fix them" (22 Dec 14:13), v756.** Settings, typing in the box, opening the box and search do less work; looks and behaviour unchanged. The head on Home, Notes and the Earth are measured and with their own sessions.
+
 - [x] **Note examples say nothing (22 Dec: "good food?" alone "doesn't say anything"), v754.** Each has a few quiet words after it (finds your note, saved in To do, stays hidden); a tap on them goes there.
 - [x] **Claude can put a note on Marcus's own user (22 Dec), v753.** Asked for in the chat ("you add it"). Private: the repo holds only a salted hash.
 - [x] **Travels on the Earth (22 Dec), v751, beta `earth`.** A flight or a place in a note becomes a line or a dot on the globe; tap it for the dates, flights, notes, training and light of those days. Many flights: paste them, one a line. Two fingers come closer. "Remember where you are" in Settings, off from the start, saves only the town, only on the device.

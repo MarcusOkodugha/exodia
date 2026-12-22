@@ -308,12 +308,13 @@ document.addEventListener('scroll', pressOff, { capture: true, passive: true });
   edge.className = 'scrollGlow';
   edge.setAttribute('aria-hidden', 'true');
   document.body.append(bloom, edge);
+  let blooming = null, glowing = null;
   document.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     bloom.style.left = `${event.clientX}px`;
     bloom.style.top = `${event.clientY}px`;
-    bloom.getAnimations().forEach((animation) => animation.cancel());
-    bloom.animate([
+    blooming?.cancel(); /* kept, not asked for: asking restyles the whole page on every tap */
+    blooming = bloom.animate([
       { opacity: 0, transform: 'translate(-50%, -50%) scale(0.4)' },
       { opacity: 1, transform: 'translate(-50%, -50%) scale(0.9)', offset: 0.25 },
       { opacity: 0, transform: 'translate(-50%, -50%) scale(1.25)' }
@@ -330,8 +331,8 @@ document.addEventListener('scroll', pressOff, { capture: true, passive: true });
     lastT = now;
     if (speed < 0.4) return;
     edge.classList.toggle('up', !down);
-    edge.getAnimations().forEach((animation) => animation.cancel());
-    edge.animate([{ opacity: Math.min(0.9, speed / 4) }, { opacity: 0 }], { duration: 650, easing: 'ease-out' });
+    glowing?.cancel();
+    glowing = edge.animate([{ opacity: Math.min(0.9, speed / 4) }, { opacity: 0 }], { duration: 650, easing: 'ease-out' });
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   document.getElementById('app')?.addEventListener('scroll', onScroll, { passive: true });

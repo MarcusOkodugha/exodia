@@ -21,7 +21,11 @@ const pickButton = (name, date) => {
   const on = Boolean(sessionFor(date)?.exercises.some((exercise) => exercise.name === name));
   return `<button class="pick${on ? ' on' : ''}" data-action="pick" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${on ? `${esc(name)} is ${onDay(date)}` : `Add ${esc(name)} to ${dayLabel(date)}`}"><span style="flex:1;min-width:0"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></span><span class="plusDot" aria-hidden="true">${on ? ICONS.check : ICONS.plus}</span></button>`;
 };
-const nameQuery = () => {
+/* While the box catches up with one key the answer is the same all the way through: worked out once (syncDock). */
+let dockPass = null;
+const inPass = (key, compute) => { if (!dockPass) return compute(); if (!dockPass.has(key)) dockPass.set(key, compute()); return dockPass.get(key); };
+const nameQuery = () => inPass('name', nameQueryNow);
+const nameQueryNow = () => {
   const text = view.draft.trim();
   return text && !/\d/.test(text) && text.split(/\s+/).length <= 3 && !view.fixing && !view.editContext && (!notesOn() || !destination() && (view.noteForce === 'training' || liftGuessAny() || typedLift(text))) ? text : '';
 };
@@ -461,7 +465,8 @@ const fitDraft = (draft) => {
   draft.classList.toggle('overflowing', draft.scrollHeight > draft.clientHeight + 2);
 };
 
-const syncDock = () => {
+const syncDock = () => { dockPass = new Map(); try { syncDockNow(); } finally { dockPass = null; } };
+const syncDockNow = () => {
   const dock = document.querySelector('.dock');
   const prompt = dock?.querySelector('.prompt');
   if (!prompt) return;
@@ -469,7 +474,7 @@ const syncDock = () => {
   const buttons = prompt.querySelector('.promptButtons'); // the first screen's box has none
   const dest = prompt.querySelector('.destSlot');
   if (dest) { const html = destShows() ? destTag() : modelButton(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; } }
-  if (buttons) buttons.outerHTML = promptButtons();
+  if (buttons) { const html = promptButtons(); if (buttons.shownHtml !== html) { buttons.outerHTML = html; prompt.querySelector('.promptButtons').shownHtml = html; } }
   const sheet = dock.querySelector('.sheet');
   if (showSheet() && (!sheet || sheet.classList.contains('leaving'))) {
     sheet?.remove();

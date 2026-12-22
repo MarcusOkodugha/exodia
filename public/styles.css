@@ -866,10 +866,12 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .nowBar i { display: block; height: 100%; border-radius: 2px; background: var(--clay); }
 .right .nowBest { margin: 0 0 10px; }
 /* Settings → What's new: the last updates, newest first. */
+/* hundreds of versions: only the ones in sight are laid out (it was most of the time Settings took to open) */
 .whatsNew { padding: 6px 16px 10px; }
-.whatsNewItem + .whatsNewItem { margin-top: 6px; }
-.whatsNewVersion { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: var(--text2); }
-.whatsNew ul { margin: 0 0 8px; padding-left: 18px; font-size: 14px; line-height: 20px; }
+.whatsNewItem { margin-top: 10px; content-visibility: auto; contain-intrinsic-size: auto 64px; }
+.whatsNewItem:last-child { margin-bottom: 8px; }
+.whatsNewVersion { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.whatsNew ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 20px; }
 .whatsNew li + li { margin-top: 4px; }
 
 /* A new reply in the chat above the box slides up softly, once. */

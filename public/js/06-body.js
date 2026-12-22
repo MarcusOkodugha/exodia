@@ -1091,8 +1091,9 @@ const rawDetails = (raw) => {
 };
 
 const OFF_LINE = /^(Not logged|Didn't understand)/;
+const CHAT_TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }); /* kept: making one per line was a quarter of opening the box */
 const chatStamp = (at, before) => {
-  const time = new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const time = CHAT_TIME.format(new Date(at));
   const day = isoDate(new Date(at));
   if (!before || isoDate(new Date(before)) !== day) return `${dayLabel(day)} · ${time}`;
   return at - before > 1800000 ? time : '';

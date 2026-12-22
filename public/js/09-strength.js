@@ -463,9 +463,11 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 // The lifts a search names ("bench" is Bench Press), the most specific only: "incline bench" is not also Bench Press.
+const liftPatterns = new Map(); /* one pattern per name, built once */
+const liftPattern = (alias) => { let pattern = liftPatterns.get(alias); if (!pattern) liftPatterns.set(alias, pattern = new RegExp(`(^|[^a-z])${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z])`)); return pattern; };
 const searchLifts = (text) => {
   const names = [...new Set([...LIBRARY.map((entry) => entry.name), ...state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name))])];
-  const mentioned = names.filter((name) => [name.toLowerCase(), ...(libraryEntry(name)?.aliases || [])].some((alias) => new RegExp(`(^|[^a-z])${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z])`).test(text)));
+  const mentioned = names.filter((name) => [name.toLowerCase(), ...(libraryEntry(name)?.aliases || [])].some((alias) => liftPattern(alias).test(text)));
   return mentioned.filter((name) => !mentioned.some((other) => other !== name && other.toLowerCase().includes(name.toLowerCase())));
 };
 // Weights and reps in a search: "100 kg", "x5", "for 5", "5 reps", "5rm"; small bare numbers are reps. Dates are skipped.

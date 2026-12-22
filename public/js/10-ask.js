@@ -118,16 +118,23 @@ const searchLocal = (query) => {
   return results.sort((first, second) => second.score - first.score || second.date.localeCompare(first.date)).slice(0, 8);
 };
 
-const searchIndex = () => sortedSessions()
-  .filter((session) => session.exercises.length || session.cardio || session.note)
-  .map((session) => `${session.date} ${parseIso(session.date).toLocaleDateString('en-GB', { weekday: 'short' })}${session.label ? ` "${session.label}"` : ''}: ${session.exercises.map((exercise) => {
+const WEEKDAY_SHORT = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+const searchIndexLine = (session) => `${session.date} ${WEEKDAY_SHORT.format(parseIso(session.date))}${session.label ? ` "${session.label}"` : ''}: ${session.exercises.map((exercise) => {
     const sets = validSets(exercise);
     const top = topSets({ exercises: [exercise] })[0]?.set;
     const prs = sets.filter((set) => prKind(exercise.name, session.date, set));
     return `${exercise.name} ${sets.length} sets, top ${top ? `${top.kg}x${top.reps}` : '-'}${prs.length ? `, PR ${prs.map((set) => `${set.kg}x${set.reps}`).join(' ')}` : ''}`;
-  }).join('; ')}${session.cardio ? `; cardio ${session.cardio} min` : ''}${session.note ? `; note "${session.note.replace(/\s+/g, ' ').slice(0, 160)}"` : ''}`)
-  .join('\n')
-  .slice(0, 16000);
+  }).join('; ')}${session.cardio ? `; cardio ${session.cardio} min` : ''}${session.note ? `; note "${session.note.replace(/\s+/g, ' ').slice(0, 160)}"` : ''}`;
+/* Only as many days as fit: the newest first, and none worked out that would be cut away. */
+const searchIndex = () => remember('searchIndex', () => {
+  let text = '';
+  for (const session of sortedSessions()) {
+    if (!session.exercises.length && !session.cardio && !session.note) continue;
+    text += `${text ? '\n' : ''}${searchIndexLine(session)}`;
+    if (text.length >= 16000) break;
+  }
+  return text.slice(0, 16000);
+});
 
 let searchTimer = 0;
 let searchSeq = 0;
