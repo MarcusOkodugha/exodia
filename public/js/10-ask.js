@@ -52,7 +52,7 @@ const searchAnswer = (query) => {
     latest: `Latest ${kg !== undefined ? kgText(kg) : 'sets'}${rep !== undefined ? ` × ${rep}` : ''}`,
     reps: kg !== undefined ? `Most reps at ${kgText(kg)}` : 'Most reps',
     weight: rep !== undefined ? `Heaviest for ${rep}+ ${rep === 1 ? 'rep' : 'reps'}` : 'Heaviest sets',
-    est: 'Best estimated 1RM'
+    est: 'Best e1RM'
   }[mode];
   // One row per day, in the order of that day's best set; the day's other matching sets follow it.
   const days = [];

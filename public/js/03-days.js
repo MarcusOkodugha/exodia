@@ -155,7 +155,7 @@ const TIPS = [
   'Mark warm-ups and they stay out of your bests.',
   'Typing help, feedback or / shows the commands.',
   'Type /note and a few words, or tap the pencil on a day, to add a note.',
-  'Est. 1RM uses Brzycki up to 10 reps, Epley above.',
+  'e1RM uses Brzycki up to 10 reps, Epley above.',
   'The bar under a lift compares your last 10 weeks with your best.',
   'Add your bodyweight in Trends to see your strength level.',
   'Tap a point on a chart to see that day’s top set.',
