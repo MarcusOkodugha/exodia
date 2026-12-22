@@ -134,6 +134,7 @@ const earthTurn = ({ dec, lon }) => {
 const half = (deg) => ((deg + 180) % 360 + 360) % 360 - 180; /* the short way round */
 const earthSize = () => {
   if (!earth) return;
+  doorsOver();
   const { box } = earth, stage = box.querySelector('.earthStage'), { offsetLeft: left, offsetTop: top, offsetWidth: wide, offsetHeight: tall } = stage;
   earth.stage = [left + wide / 2, top + tall / 2];
   earth.whole = Math.max(40, Math.min(wide * 0.46, tall * 0.475, 330));
@@ -346,7 +347,7 @@ const earthUp = (event) => {
 const earthNow = () => { earth.aim = { zoom: 1, x: 0, y: 0 }; Object.assign(earth, { at: Date.now(), live: true, spin: 0, intro: null, said: false }); };
 const earthKey = (event) => {
   if (!earth) return;
-  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll(earth.pick ? '.earthClose, .tripClose, .tripWhen' : '.earthClose, .earthYear, .earthThings.on, .earthNow.on')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
+  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll(earth.pick ? '.earthClose, .tripClose, .tripWhen, .door' : '.earthClose, .earthNow.on, .earthYear, .earthThings.on, .door')]; stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
   event.stopPropagation();
   if (event.key === 'Escape') { event.preventDefault(); if (earth.pick) earthPick(null); else earthClose(); return; }
   const { iso, minutes } = earthClock(earth.at), days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key], turn = { ArrowUp: 15, ArrowDown: -15 }[event.key];
@@ -367,6 +368,7 @@ const earthShow = (at, live, intro, trip = '') => {
     <div class="earthYear" role="slider" tabindex="0" aria-label="Day of the year" aria-valuemin="1"><canvas></canvas><i class="earthLine"></i><i class="earthDot"></i><p aria-hidden="true">${[...'JFMAMJJASOND'].map((letter) => `<span>${letter}</span>`).join('')}</p></div>
     <button class="earthThings" inert><span data-earth-say="things"></span>${ICONS.chevRight}</button>
     <button class="earthNow" inert>Back to now</button>
+    ${doorsHtml('earth')}
     <div class="earthTrip" inert><div class="tripHead"><h2></h2><button class="tripClose" aria-label="Close this trip">${ICONS.close}</button></div><div class="tripList"></div></div>`;
   document.body.appendChild(box);
   earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), yearSoon: true, near: { zoom: 1, x: 0, y: 0 }, fingers: new Map(), back: document.activeElement };
@@ -418,7 +420,7 @@ const earthGone = () => {
   box.querySelector('.earthGlobe').getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
   box.remove(); earth = null;
   document.getElementById('app').inert = false;
-  barTint(Boolean(view.brain)); body3d?.pause?.(false);
+  barTint(Boolean(view.brain)); body3d?.pause?.(false); syncDock();
   if (back?.isConnected && back.id !== 'draft') back.focus?.({ preventScroll: true });
 };
 // Closed while the smoke is still lifting: it closes as soon as that is done, the tap is never lost.

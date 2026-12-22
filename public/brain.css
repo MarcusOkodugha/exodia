@@ -41,7 +41,7 @@ html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, 
 @media (max-width: 1023px) { html.inBrain .dock .prompt { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 html.brainDark .dock .prompt :is(textarea, .promptInput) { color: var(--inkOnDark); }
 html.brainDark .dock .prompt :is(.hint, .pill, .modelPill) { color: var(--softOnDark); }
-html.brainDark .dock .prompt .promptBar button:not(.send, .roundBtn:last-child) { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
+html.brainDark .dock .prompt .promptBar button:not(.send, .door, .roundBtn:last-child) { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
 html.brainDark .brainList .muscleRow .muscleSwatch { filter: saturate(1.15) brightness(1.12); box-shadow: 0 0 10px color-mix(in srgb, var(--rowc) 70%, transparent); }
 html.inBrain:not(.brainBody) .body3dName, html.inBrain .body3dWho { display: none; }
 /* The box stays with you in the brain. */

@@ -1,5 +1,5 @@
 /* ===== The Earth (js/23-earth.js): a dark room like the brain's, over everything, only while it is open. Colours by name from theme.css. */
-.earth { position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column; align-items: center; padding: calc(var(--top) + 22px) 20px calc(var(--bottom) + 60px); outline: none; background: var(--room); color: var(--onRoom); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.earth { position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column; align-items: center; padding: calc(var(--top) + 22px) 20px max(calc(var(--bottom) + 60px), calc(var(--doors, 0px) + 28px)); outline: none; background: var(--room); color: var(--onRoom); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .earth > :not(.earthGlobe) { position: relative; }
 .earth p, .earth h2 { margin: 0; }
 .earthGlobe { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
@@ -24,10 +24,10 @@
 .earthYear:focus-visible .earthDot, .earth button:focus-visible { outline: 2px solid var(--onRoom); outline-offset: 3px; }
 .earthYear p { position: relative; display: flex; margin-top: 4px; pointer-events: none; }
 .earthYear p span { flex: 1; text-align: center; font-size: 12px; line-height: 16px; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
-/* What the day holds on the left, back to now on the right: one row, always there. */
+/* What the day holds, in the bottom row; back to now, on the row of the cross. */
 .earth > :is(.earthThings, .earthNow) { position: absolute; bottom: calc(var(--bottom) + 8px); min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; opacity: 0; transition: opacity 0.2s ease; cursor: pointer; }
 .earth > .earthThings { left: max(20px, 50% - 280px); display: flex; align-items: center; gap: 6px; color: var(--onRoom); }
-.earth > .earthNow { right: max(20px, 50% - 280px); color: var(--avatar2); }
+.earth > .earthNow { left: 20px; top: calc(var(--top) + 8px); bottom: auto; color: var(--avatar2); }
 .earth > :is(.earthThings, .earthNow).on { opacity: 1; }
 @media (max-width: 359px) { .earthSays { font-size: 13px; } }
 @media (max-height: 640px) { .earthYear { --high: 60px; margin-top: 8px; } .earthLong { font-size: 26px; line-height: 32px; } }
@@ -52,6 +52,18 @@
 .tripFlight .num { flex: none; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
 .earth .tripNote { margin-top: 6px; }
 .earth .tripSaid { margin-top: 6px; font-size: 13px; line-height: 18px; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+
+/* ===== The way between the log, the brain and the Earth (js/26-doors.js): two quiet icons before the box's mic. On the Earth,
+   in the same place on the screen. ===== */
+.doors { display: flex; gap: 8px; margin-right: 4px; }
+.door { position: relative; padding: 0; border: 0; background: none; color: var(--text2); cursor: pointer; }
+.door::after { content: ""; position: absolute; inset: -6px -4px; }
+.door svg { width: 22px; height: 22px; }
+@media (max-width: 340px) { .door { width: 28px; } }
+html.brainDark .dock .prompt .promptBar .door, .earth .door { background: none; color: color-mix(in srgb, var(--onRoom) 72%, transparent); }
+.earth > .doors { position: absolute; z-index: 2; bottom: var(--doors); margin: 0; transform: translate(-100%, 50%); }
+.earth:has(.doors) > .earthThings { bottom: var(--doors); transform: translateY(50%); }
+.earth .tripList { padding-bottom: calc(var(--doors, 0px) + 36px); -webkit-mask-image: linear-gradient(to top, transparent calc(var(--doors, 0px) + 16px), black calc(var(--doors, 0px) + 44px)); mask-image: linear-gradient(to top, transparent calc(var(--doors, 0px) + 16px), black calc(var(--doors, 0px) + 44px)); }
 
 /* ===== The small Earth, beside what has a place (js/25-travels.js). ===== */
 .earthSpot { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 18px; color: var(--text2); cursor: pointer; }

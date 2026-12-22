@@ -52,6 +52,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] Hands, tilt, instructions and icon places back as signed off, in the brain and on every page; the bar on top dark only in the brain (Marcus, 22 Dec 14:04) (v755). A phone still has to prove the camera, the motion and the bar.
 - [x] The brain's dots: clear space between the parts, denser, different sizes, glitter, stronger light on a tapped part (Marcus, 22 Dec 14:15) (v757).
 - [x] **Smoke that swallows you from the centre out, natural, no curtain** (22 Dec, v762, beta brain and earth, owner only)
+- [x] **Easy to go between brain, map and lifting log, everything close** (22 Dec, v766, beta brain and earth, owner only)
 - [x] **The 3D body never lags (22 Dec), v745, everyone.** It turns from the first pixel (it waited for 6 and then jumped). Lines nobody could see are no longer drawn (the opened body takes 40% less work, same picture to the pixel). While it moves it is drawn at sharpness 2, at rest at the screen's full 3, without changing the canvas. Opening and closing no longer rebuild the page under it.
 - [x] **Pick the brain in the whole body (22 Dec), v745, beta `brain`.** Tap the head: brain, cord and nerves light up, nothing zooms. Tap again, or Open notes, goes in.
 - [ ] **Read how v745 runs on the owner's iPhone.** The phone measures frames and touch by itself and sends times only when Exodia is put away: `/api/pace` (n frames, s slow over 25 ms, w slowest, a average, m and r sharpness moving and at rest).

@@ -166,6 +166,22 @@ const brainReady = () => Boolean(body3d?.brainState?.().ready);
 let brainWaits = []; /* taps that came before the brain was built */
 const brainComing = () => new Promise((done) => { brainWaits.push(done); setTimeout(done, 9000); });
 let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view.unlocked, view.musclePick]);
+// What changes behind the dark, in and out (26-doors.js goes here from the Earth too).
+const brainEnter = (into = { sel: null, note: null }) => {
+  brainOpenedAt = performance.now();
+  if (!view.body3dOpen) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
+  if (view.musclePick) pickMuscle(null);
+  view.brain = into; brainListWas = null; notesWere = notesNow();
+  brainShow(); drawOver(); syncBrainList(); syncDock();
+};
+const brainLeave = () => {
+  if (view.musclePick) pickMuscle(null);
+  view.brain = null; brainLive = null;
+  beadsNow(); brainShow();
+  view.body3dOpen = false; body3d.brainShut?.(); /* the cross is the way out, always to the page (Marcus, 22 Dec) */
+  if (view.route === 'home') body3d.pose?.(HEAD_POSE); /* the card shows your face again, not the back of the head */
+  syncBrainList(); if (notesWere === notesNow()) { drawOver(); syncDock(); } else render(); /* Home's card counts your notes */
+};
 const brainOpen = (into = { sel: null, note: null }) => {
   if (body3dState === 'failed') { brainRetry(); return; }
   if (view.brain) { brainGo(into); return; }
@@ -175,23 +191,12 @@ const brainOpen = (into = { sel: null, note: null }) => {
   brainOpenedAt = tapped;
   throughDark('in', () => {
     if (!brainReady()) return; /* it never came (no network, no graphics): back out, the card says so */
-    brainOpenedAt = performance.now(); coldSend({ tap: brainOpenedAt - tapped });
-    if (!view.body3dOpen) { view.body3dOpen = true; body3d.brainSoon?.(); body3d.expand(0); }
-    if (view.musclePick) pickMuscle(null);
-    view.brain = into; brainListWas = null; notesWere = notesNow();
-    brainShow(); drawOver(); syncBrainList();
+    brainEnter(into); coldSend({ tap: brainOpenedAt - tapped });
   }, early ? brainComing() : null);
 };
 const brainClose = () => {
   if (!view.brain || veilBusy) return;
-  throughDark('out', () => {
-    if (view.musclePick) pickMuscle(null);
-    view.brain = null; brainLive = null;
-    beadsNow(); brainShow();
-    view.body3dOpen = false; body3d.brainShut?.(); /* the cross is the way out, always to the page (Marcus, 22 Dec) */
-    if (view.route === 'home') body3d.pose?.(HEAD_POSE); /* the card shows your face again, not the back of the head */
-    syncBrainList(); if (notesWere === notesNow()) drawOver(); else render(); /* Home's card counts your notes */
-  });
+  throughDark('out', brainLeave);
 };
 // From the figure: 'open' (tapped on the page), the number of a part, { note } (its dot), 'close' (the cross, Escape), or null
 // (beside the brain: the whole body), 'in' (the head of the whole body: back to the brain).
