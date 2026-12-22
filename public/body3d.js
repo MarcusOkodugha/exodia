@@ -1083,7 +1083,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     else moving = true;
     let anim = false;
     const fast = Boolean(drag && drag.far >= 1) || gliding || Math.abs(speed) > 0.03 || ts.some((t, i) => t !== (open === i ? 1 : 0)) || (anims.length > 0 && inOver);
-    watch(now, fast ? (drag ? 'turn' : 'open') : inOver ? 'rest' : 'page');
+    watch(now, `${brain.onTo ? 'brain' : ''}${fast ? (drag ? 'turn' : 'open') : inOver ? 'rest' : 'page'}`);
     if (inOver && !brain.onTo && !coarse) { if (fast) movedAt = now; const still = idleSpeed() === 0 && !brain.glow, want = fast || now - movedAt < 240 ? movePr() : still ? DPR_OPEN : Math.min(DPR_OPEN, spinMost);
       if (softTo(want)) moving = true; else if (fast || now - movedAt < 240) moving = true; }
     if (inOver && brain.onTo && now - brain.at < 2500) { const gap = now - (pace.last ?? now); if (pace.last !== null && gap < 400) { pace.n++; if (gap > 4 && gap < 21) pace.quick = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > pace.worst) pace.worst = gap; if (gap > 25) pace.slow++; if (pace.slow >= 5 && pace.quick && calmPr > 1.5) { calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } } pace.last = now; } else pace.last = null;
@@ -1129,7 +1129,8 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const paces = {}; let seen = null, quickPhone = false;
   const watch = (now, what) => { const gap = seen && seen.what === what ? now - seen.now : 0; seen = { now, what }; if (gap <= 0 || gap > 1000) return;
     const one = paces[what] ||= { n: 0, slow: 0, worst: 0, sum: 0, run: 0 }; one.n++; one.sum += gap; if (gap > 4 && gap < 21) quickPhone = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > one.worst) one.worst = gap; if (gap > 25) { one.slow++; one.run++; } else one.run = Math.max(0, one.run - 0.2);
-    if (!inOver || !quickPhone || brain.onTo) return;
+    if (!inOver || !quickPhone) return;
+    if (brain.onTo) { if (one.run >= 8 && calmPr > 1.5) { one.run = 0; calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } return; } /* the brain is points of light: a little less sharp is never seen, a slow turn is */
     if ((what === 'turn' || what === 'open') && one.run >= 5 && moveMost > 1.25) { one.run = 0; moveMost = Math.max(1.25, moveMost - 0.25); keep('exodia.movePr', moveMost); }
     if (what === 'rest' && one.run >= 12 && spinMost > 2) { one.run = 0; spinMost = Math.max(2, spinMost - 0.5); keep('exodia.spinPr', spinMost); } };
   const kick = () => { if (!raf && live()) raf = requestAnimationFrame(tick); };

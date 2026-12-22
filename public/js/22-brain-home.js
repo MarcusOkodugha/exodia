@@ -9,11 +9,12 @@ const devRow = (name, options) => `<div class="devTopRow"><span>${name}</span><p
 // How the last way into the brain ran on this phone, measured while it moved.
 const devPace = () => { const pace = body3d?.brainPace?.(); return pace?.frames ? `Last way in: slowest ${pace.slowest} ms, ${pace.slow} of ${pace.frames} slow, sharpness ${pace.sharp}` : 'Open the brain once'; };
 // The owner's phone sends how smoothly the body ran, by itself, when Exodia is put away: "v745 turn n120 slow3 …" as
-// frames, slow ones (over 25 ms), the slowest and the average. Times only (/api/pace shows the last ones).
+// frames, slow ones (over 25 ms), the slowest and the average, the sharpness and the screen's width; "brainturn" is a turn
+// inside the brain. Times only (/api/pace shows the last ones).
 const paceSend = () => {
   if (!view.isAdmin || !body3d?.paces) return;
   const all = { ...body3d.paces(), ...(darkTook ? { dark: darkTook } : {}) }, { sharp } = all; darkTook = null; delete all.sharp;
-  for (const [what, one] of Object.entries(all)) if (one.n >= (what === 'touch' || what === 'dark' ? 1 : 20)) noteUse('pace', `v${installedVersion()} ${what} n${one.n} s${one.slow || 0} w${Math.round(one.worst)} a${(one.sum / one.n).toFixed(1)} m${sharp.move} r${sharp.spin}`);
+  for (const [what, one] of Object.entries(all)) if (one.n >= (what === 'touch' || what === 'dark' ? 1 : 20)) noteUse('pace', `v${installedVersion()} ${what} n${one.n} s${one.slow || 0} w${Math.round(one.worst)} a${(one.sum / one.n).toFixed(1)} m${sharp.move} r${sharp.spin} i${innerWidth}`);
   sendUse();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) paceSend(); });
