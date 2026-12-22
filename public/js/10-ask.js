@@ -223,7 +223,7 @@ const exportHelp = (open) => `<details class="onboardHow"${open ? ' open' : ''}>
 // Questions about Exodia itself, asked in the box: [the whole question, the answer]. Each pattern must fit the whole
 // question, so a workout, an idea or another question ("delete my account") never gets the wrong answer.
 const HOW_ANSWERS = [
-  [/^(what(s| is| does)|vad är|vad betyder) (an? )?(e1rm|est\.? 1rm|1rm|one rep max)( mean)?$/, 'e1RM is the most you could lift once, worked out from your set. 100 kg for 5 is about 113 kg.'],
+  [/^(what(s| is| does)|vad är|vad betyder) (an? )?(e1rm|est\.? 1rm|1rm|one rep max)( mean)?$/, '1RM is the heaviest you have really lifted once. e1RM is an estimate of it from a set with more reps: 100 kg for 5 is about 113 kg.'],
   [/^(what(s| is| does| are)|vad är|vad betyder) (the )?(\d+ ?%|percent(age)?s?|procent(en)?|%)( mean)?$/, 'The % by a set is how heavy it was next to your best in that lift. 100% is your best.'],
   [/^(how (do i|can i|to)|hur) (delete|remove|raderar jag|tar jag bort) (a |an |the |one |my |ett |en )?(last )?(set|sets|lift|exercise|övning)$/, 'Tap the pencil beside the day, then the minus by the set or the lift. Undo brings it back.'],
   [/^(how (do i|can i|to)|hur|where is|where do i|var är) (undo|ångrar jag|ångra)( (it|that|something|a set))?$/, 'Tap Undo beside the day right after a change, or open the menu: Undo is at the bottom.'],
@@ -276,7 +276,7 @@ const renderHelp = () => `<main class="page">
     <p class="section">Log by typing or talking</p>
     <section class="card helpList">${HELP_EXAMPLES.map(([said, means]) => `<div class="row"><span class="helpSaid">${esc(said)}</span><span class="muted">${esc(means)}</span></div>`).join('')}</section>
     <p class="feedbackLead">Tap the mic and just say it. Or use + for Quick add: tap a lift, fill in kg and reps. Hold a day to edit it; Undo is in the menu.</p>
-    <p class="section">Bring your history</p>
+    <p class="section">Add your data</p>
     <div class="onboardChoices"><button class="onboardChoice" data-action="pick-file"><b>Choose a file</b><span>Excel, CSV, Numbers export, text or notes</span></button></div>
     ${exportHelp(true)}
     <p class="section">Let an AI do it</p>
@@ -288,7 +288,7 @@ const renderHelp = () => `<main class="page">
 
 // Always reachable from the menu: bring in history from another app, a file or notes.
 const renderImport = () => `<main class="page">
-    <p class="eyebrow">Bring your history</p>
+    <p class="eyebrow">From another app, a file or notes</p>
     <h1 class="title">Add your data</h1>
     <p class="feedbackLead">Paste or drop any training history in the box below, in any format. Exodia turns it into days and sets.</p>
     <div class="onboardChoices"><button class="onboardChoice" data-action="pick-file"><b>Choose a file</b><span>Excel, CSV, Numbers export, text or notes</span></button></div>
@@ -310,8 +310,6 @@ const drawerHtml = () => `<div class="overlay${view.menuShown ? ' shown' : ''}">
     <nav class="drawer" aria-label="Exodia"><a class="drawerBrand" href="#/"><span class="logo${view.blue ? ' blue' : ''}" aria-hidden="true"></span>Exodia</a>${drawerContent()}</nav>
   </div>`;
 
-/* Words that start a request, never a new exercise: "delete squat" offered to create one. */
-const NOT_A_LIFT = /^(delete|remove|undo|redo|change|add|edit|how|what|whats|where|why|hur|vad|ta bort|ångra)(\s|$)/i;
 const renderPicks = () => {
   const date = view.editContext?.date || view.composerDate || todayIso();
   const picks = pickList();
@@ -320,7 +318,7 @@ const renderPicks = () => {
   const split = picks.filter((name) => BIG_THREE.includes(name)).length;
   const button = nameQuery() ? fillButton : pickButton;
   return `${picks.slice(0, split).map((name) => button(name, date)).join('')}${cardio}${picks.slice(split).map((name) => button(name, date)).join('')}
-    ${query && !query.startsWith("/") && !slashOffer().length && picks.length === 0 && !NOT_A_LIFT.test(query) ? `<button class="pick" data-action="create" data-name="${esc(query)}"><span style="flex:1"><span class="pickName">Create “${esc(titleCase(query))}”</span></span><span class="plusDot" aria-hidden="true">${ICONS.plus}</span></button>` : ''}`;
+    ${query && !query.startsWith("/") && !slashOffer().length && picks.length === 0 ? `<button class="pick" data-action="create" data-name="${esc(query)}"><span style="flex:1"><span class="pickName">Create “${esc(titleCase(query))}”</span></span><span class="plusDot" aria-hidden="true">${ICONS.plus}</span></button>` : ''}`;
 };
 // Below the main picks: a clear line, then every other lift, quieter, so nobody lands there by accident.
 const quickExtras = () => {

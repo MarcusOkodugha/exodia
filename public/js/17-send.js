@@ -284,15 +284,6 @@ const send = async () => {
     scrollChat();
     return;
   }
-  // "squat 5x5" with no weight: the box asks for it, the number to fill in already selected.
-  const lacks = !voice && !view.fixing && !askedOpen() && text.replace(/[×*]/g, 'x').match(/^([\p{L}][\p{L}\s-]*?)\s+(\d{1,2})\s*x\s*(\d{1,2})$/u);
-  const lacksLift = lacks ? typedLift(lacks[1].toLowerCase()) : null;
-  if (lacksLift && lacksWeight(lacksLift, lacks[2])) {
-    askFor(`${lacksLift} ___ kg ${lacks[2]}x${lacks[3]}`, '');
-    view.status = `${lacks[2]} sets of ${lacks[3]}: how many kg?`;
-    render();
-    return;
-  }
   // A question about Exodia itself is answered here, at once, from HOW_ANSWERS. It used to go to the AI, which found no
   // workout in it, or to Marcus as feedback.
   const how = !voice && !view.fixing && !askedOpen() && !view.confirm ? howAnswer(text) : null;

@@ -26,6 +26,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **What confuses people (22 Dec), v737.** Bodyweight 3x8 is sets, any other lift stays kg x reps (squat 5x5 = 5 kg x 5, Marcus). Accessories start at 30 min only with gym lifts. Questions about the app answered in the box. One Quick add on day one. Welcome: Done keeps 80 kg, 180 cm, 30 years. Slow internet no longer loads the app twice.
+- [ ] **Say e1RM everywhere the number is an estimate (22 Dec), waiting for Marcus's choice.** Trends says Est. 1RM and one-rep max; 1RM stays for a real single.
+- [ ] **Try idiomorph (22 Dec):** change the page in place instead of rebuilding it. Trial: 97 to 100% of the page kept, not slower. Needs a full test round.
 - [x] **Other duplicate names, not only Walk (21 Dec), v736.** Lifts spelled two ways join on each device's next sync (RENAMED + liftKey in 01-core; every set kept), movement has one name everywhere (movementName in 02-history), moved days and imports keep the activity's name, search finds every name. Left apart on purpose: names that can mean two lifts (Dumbbell Press, Row, Curl).
 - [x] **Logging reliability, clumsy-human tests (21 Dec), v734.** Found 7 problems by tapping around like a hurried person (GIFs in the project files); Marcus said Yes to all. A note landing no longer takes the cursor from a set box or moves it; a note sent to the AI is kept on the phone and sent again after the app closes; typed text survives the app closing; bad signal moves to the background after 25 s (retries 5 s, 15 s, 30 s… for a day); double tap on send never starts the mic; double tap on the mic leaves no error; 100*5 reads on the phone. tools/clumsy-check.cjs replays them.
 - [x] **/note didn't seem to work (21 Dec), v734.** It saved, but a closed day showed only a NOTE tag: the words show now. "/no" + Enter completes to /note.

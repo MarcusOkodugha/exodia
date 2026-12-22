@@ -84,14 +84,11 @@ const checks = [
     const seen = await state(page);
     if (seen.log.some((line) => /Not logged/.test(line))) throw new Fail(seen.log.join(' / '));
   }],
-  ['pull ups 3x8 is 3 sets at bodyweight; squat 5x5 asks for the weight; how do I delete a set? is answered, no AI', {}, async (page, context, base, calls) => {
+  ['pull ups 3x8 is 3 sets at bodyweight; squat 5x5 is 5 kg x 5; how do I delete a set? is answered, no AI', {}, async (page, context, base, calls) => {
     await typeIn(page, 'pull ups 3x8');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(600);
     await typeIn(page, 'squat 5x5');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(600);
-    await page.keyboard.type('100');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(600);
     await typeIn(page, 'how do i delete a set?');
@@ -99,7 +96,7 @@ const checks = [
     await page.waitForTimeout(600);
     const seen = await state(page);
     if (!seen.today.some((lift) => lift === 'Pull-Up:0x8,0x8,0x8')) throw new Fail(`pull ups read ${seen.today.join(' ')}`);
-    if (!seen.today.some((lift) => lift === 'Squat:100x5,100x5,100x5,100x5,100x5')) throw new Fail(`squat reads ${seen.today.join(' ')}`);
+    if (!seen.today.some((lift) => lift === 'Squat:5x5')) throw new Fail(`squat reads ${seen.today.join(' ')}`);
     if (!/^Tap the pencil/.test(seen.log[0])) throw new Fail(`the question got "${seen.log[0]}"`);
     if (calls.length) throw new Fail(`${calls.length} AI calls`);
   }],
