@@ -32,6 +32,37 @@
 @media (max-height: 640px) { .earthYear { --high: 60px; margin-top: 8px; } .earthLong { font-size: 26px; line-height: 32px; } }
 @media (prefers-reduced-motion: reduce) { .earthGlobe, .earth > :is(.earthThings, .earthNow) { transition: none; } }
 
+/* A trip you chose stands where the day's words were: same place, nothing else moves. */
+.earth > .earthTrip { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--trip, 320px) + 24px); padding: 24px 0 0; display: flex; flex-direction: column; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s 0.25s; background: linear-gradient(transparent, color-mix(in srgb, var(--room) 86%, transparent) 40px, var(--room) 90px); }
+.earth.picked > .earthTrip { opacity: 1; visibility: visible; transition: opacity 0.25s ease; }
+.earth > :is(.earthSays, .earthYear) { transition: opacity 0.2s ease; }
+.earth.picked > :is(.earthSays, .earthYear, .earthThings, .earthNow) { opacity: 0; pointer-events: none; }
+.earth > .earthNames { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+.earth.picked > .earthNames { opacity: 1; }
+.earthNames span { position: absolute; left: 0; top: 0; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; text-shadow: 0 0 6px var(--room), 0 0 3px var(--room); will-change: transform; }
+.tripHead { display: flex; align-items: center; width: 100%; max-width: 600px; padding: 0 6px 0 20px; }
+.earth .tripHead h2 { flex: 1; min-width: 0; font-size: 22px; line-height: 28px; letter-spacing: -0.01em; }
+.tripClose { width: 48px; height: 48px; padding: 0; border: 0; background: none; color: color-mix(in srgb, var(--onRoom) 62%, transparent); cursor: pointer; }
+.tripClose svg { display: block; margin: auto; }
+.tripList { flex: 1; min-height: 0; width: 100%; max-width: 600px; padding: 0 20px calc(var(--bottom) + 16px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; font-size: 15px; line-height: 22px; }
+.tripOne + .tripOne { margin-top: 18px; }
+.tripWhen { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--avatar2); cursor: pointer; }
+.tripFlight { display: flex; justify-content: space-between; gap: 12px; }
+.tripFlight .num { flex: none; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+.earth .tripNote { margin-top: 6px; }
+.earth .tripSaid { margin-top: 6px; font-size: 13px; line-height: 18px; color: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+
+/* ===== The small Earth, beside what has a place (js/25-travels.js). ===== */
+.earthSpot { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 18px; color: var(--text2); cursor: pointer; }
+.earthSpot::after { content: ""; position: absolute; inset: -13px; }
+.earthSpot svg { flex: none; display: block; }
+.earthSpot.roundBtn::after { content: none; }
+.calName { display: inline-flex; align-items: center; gap: 8px; }
+.calName .earthSpot, .noteSide .earthSpot, .noteMini .earthSpot { width: 18px; height: 18px; }
+.noteMini .earthSpot { flex: none; align-self: center; margin-right: 14px; }
+.noteSide .earthSpot { margin-top: 2px; }
+.daySpots { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; }
+
 /* ===== One calendar (js/24-calendar.js): notes on the training squares, and the whole day under them. ===== */
 .noteDay button { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .noteDay button svg { color: var(--text2); }

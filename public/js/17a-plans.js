@@ -52,6 +52,7 @@ const dateNote = (note) => {
   if (note.under && !span && !due) return; /* a to-do that came from a note keeps that note's days */
   if (!span && !due && note.from && !note.dated) return; /* the days came with the note, not from its words */
   for (const key of ['due', 'timed', 'until', 'timedTo', 'from', 'to', 'dated']) delete note[key];
+  if ((span || due) && tripDates(note.text).some((one) => one.iso < todayIso() && /\d{4}/.test(note.text.slice(one.index, one.end)))) return; /* a day with its year, already gone */
   if (span || due) note.dated = true;
   if (span) Object.assign(note, { due: span.from, until: span.to, timed: span.timed, timedTo: span.timedTo }); else if (due) Object.assign(note, { due: due.at, timed: due.timed });
 };

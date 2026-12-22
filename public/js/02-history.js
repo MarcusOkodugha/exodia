@@ -849,6 +849,7 @@ const checkPr = (name, date = todayIso()) => {
 };
 
 const addEntries = (result, date = todayIso()) => {
+  if (date === todayIso()) spotNow(); /* only with Places on in Settings (25-travels.js) */
   const session = ensureSession(date);
   const names = new Set();
   for (const item of result.exercises || []) {

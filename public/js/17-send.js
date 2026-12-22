@@ -162,7 +162,7 @@ const send = async () => {
     return;
   }
   // /sun from any box: the Earth, on the day you name (23-earth.js).
-  if (earthOn() && /^\/sun(\s|$)/i.test(text)) {
+  if (earthOn() && /^\/(sun|earth)(\s|$)/i.test(text)) {
     view.draft = '';
     closeTray();
     render();

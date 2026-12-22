@@ -11,7 +11,7 @@ const HOME = 'D2KuDt9h/A7BYX4OkWHMDn9hmA9zYU4OaGEFDWFhGg9PYeUPRGGcDjhhUw0yYWgPJm
 const RAD = Math.PI / 180;
 const bytes = (text) => Uint8Array.from(atob(text), (one) => one.charCodeAt(0));
 const pairs = (text) => { const list = new Int16Array(bytes(text).buffer), out = []; for (let i = 0; i < list.length; i += 2) out.push([list[i] / 32767 * 90, list[i + 1] / 32767 * 180]); return out; };
-// Kinds of dots: 0 land, 1 coast, 2 sea, 3 home country, 4 the day's path of your place, 5 your place, 6 stars, 7 the glow around the home country.
+// Kinds of dots (8 and up are your travels, sent by trips()): 8 a flight, 9 the chosen flight, 10 a place, 11 the chosen place. 0 land, 1 coast, 2 sea, 3 home country, 4 the day's path of your place, 5 your place, 6 stars, 7 the glow around the home country.
 const dots = (place) => {
   const list = [];
   let seed = 7;
@@ -49,17 +49,19 @@ void main(){
   vec3 c = mix(mix(uNight, uDay, day), uDusk, dusk * 0.85);
   float a, size;
   if (kind < 0.5) { a = mix(0.2, 0.46, max(day, dusk * 0.8)) * (0.45 + 0.55 * r); size = 0.8 + 1.3 * r * r * r; }
-  else if (kind < 1.5) { a = mix(0.24, 0.44, max(day, dusk)); size = 0.95 + 0.4 * r; }
+  else if (kind < 1.5) { a = mix(0.24, 0.44, max(day, dusk)) + 0.3 * smoothstep(260.0, 560.0, uR); size = 0.95 + 0.4 * r; }
   else if (kind < 2.5) { a = mix(0.08, 0.2, day) + dusk * 0.12; size = 0.9; }
   else if (kind < 3.5) { c = mix(uHome * 1.3, uDay, 0.12 + 0.6 * step(0.86, r)); a = 0.6 + 0.2 * r; size = 1.4 + 0.7 * r * r; }
   else if (kind < 4.5) { float up = smoothstep(-0.0175, -0.0115, sun); c = mix(uNight, mix(uDusk, uDay, smoothstep(0.0, 0.12, sun)), up); a = mix(0.12, 0.42, up); size = mix(0.9, 1.15, up); v *= 1.004; face = 1.0; }
+  else if (kind > 7.5 && kind < 9.5) { /* a flight: a thread of light, brighter where it is going; the chosen one has a light flying along it */ float on = step(8.5, kind), fly = on * pow(max(0.0, 1.0 - fract(uTime * 0.32 - r)), 7.0); c = mix(mix(uDusk, uDay, 0.35), uDay, on * 0.6); a = mix(0.3 + 0.22 * r, 0.72, on) + 0.3 * fly; size = mix(1.5, 2.1, on) + 2.2 * fly; face = 1.0; front = max(front, step(1.0, length(v.xy))); shine = 1.0; }
+  else if (kind > 9.5) { float on = step(10.5, kind); c = mix(mix(uDusk, uDay, 0.6), uDay, on); a = mix(0.85, 1.0, on); size = mix(13.0, 20.0, on); face = 1.0; shine = 1.0; }
   else if (kind > 6.5) { c = uHome * 1.25; a = 0.11; size = 30.0; face = 1.0; }
   else { c = uDay; a = 1.0; size = 20.0; face = 1.0; front = max(front, 0.45); }
   /* the far side shows through, very faint, as in the brain */
-  a *= shine * mix(kind > 3.5 ? 0.3 : 0.05, max(face, 0.12), front);
-  vC = vec4(c, kind > 6.5 ? -10.0 - a : kind > 4.5 ? -a : a);
+  a *= shine * mix(kind > 7.5 ? 0.0 : kind > 3.5 ? 0.3 : 0.05, max(face, 0.12), front);
+  vC = vec4(c, kind > 9.5 ? -a : kind > 7.5 ? a : kind > 6.5 ? -10.0 - a : kind > 4.5 ? -a : a);
   gl_Position = vec4((uAt.x + v.x * uR) / uSize.x * 2.0 - 1.0, 1.0 - (uAt.y - v.y * uR) / uSize.y * 2.0, 0.0, 1.0);
-  gl_PointSize = size * uDpr * (kind > 4.5 ? 1.0 : clamp(uR / 175.0, 0.85, 1.35));
+  gl_PointSize = size * uDpr * (kind > 4.5 ? 1.0 : clamp(uR / 175.0, 0.85, 1.9));
 }`;
 const DOT_F = `precision mediump float; varying vec4 vC;
 void main(){ float d = length(gl_PointCoord - 0.5) * 2.0, a;
@@ -85,11 +87,19 @@ void main(){
   gl_FragColor = vec4(c + grain(gl_FragCoord.xy) / 180.0, 1.0);
 }`;
 
+// A flight's line over the ground, as points on the ball (1 is the ground): js/23-earth.js uses the same to know what you tap.
+export const flightWay = (a, b, steps) => {
+  const ball = ({ lat, lon }) => { const c = Math.cos(lat * RAD); return [c * Math.cos(lon * RAD), c * Math.sin(lon * RAD), Math.sin(lat * RAD)]; };
+  const from = ball(a), to = ball(b), wide = Math.acos(Math.max(-1, Math.min(1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2]))) || 1e-4, high = Math.min(0.42, 0.012 + wide * 0.2), s = Math.sin(wide);
+  return Array.from({ length: steps + 1 }, (_, index) => { const t = index / steps, one = s < 1e-3 ? 1 - t : Math.sin((1 - t) * wide) / s, two = s < 1e-3 ? t : Math.sin(t * wide) / s, up = 1 + high * Math.sin(Math.PI * t); return from.map((each, axis) => (each * one + to[axis] * two) * up); });
+};
 // colours: names from theme.css as [r, g, b], 0 to 1: day, dusk, night, home, room.
 export const makeEarth = (canvas, { colours, place }) => {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const points = dots(place);
+  const threads = new Map(); /* each flight's points, worked out once */
+  let trips = new Float32Array(0), travels, near = 1;
   let room, dust, quad, cloud, dpr = 1, width = 0, height = 0, at = [0, 0], radius = 1;
   const program = (vertex, fragment) => {
     const made = gl.createProgram();
@@ -106,14 +116,33 @@ export const makeEarth = (canvas, { colours, place }) => {
     room = program(ROOM_V, ROOM_F); dust = program(DOT_V, DOT_F);
     quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     cloud = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cloud); gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+    travels = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, travels); gl.bufferData(gl.ARRAY_BUFFER, trips, gl.DYNAMIC_DRAW);
   };
   build();
   // An iPhone can take the graphics away while Exodia is out of sight, and gives them back empty.
   canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
   canvas.addEventListener('webglcontextrestored', build);
   return {
-    size(w, h, centre, r, sharp) {
-      width = w; height = h; at = centre; radius = r; dpr = sharp;
+    // Your travels: flights { a, b, on } and places { lat, lon, on }.
+    trips(flights, places) {
+      const all = [...flights, ...places].map((one) => {
+        const key = one.a ? `${one.a.lat},${one.a.lon},${one.b.lat},${one.b.lon}` : `${one.lat},${one.lon}`;
+        if (!threads.has(key)) {
+          const steps = one.a ? Math.round(Math.min(420, 90 + Math.hypot(one.a.lat - one.b.lat, one.a.lon - one.b.lon) * 5)) : 0, points = one.a ? flightWay(one.a, one.b, steps) : [flightWay(one, one, 1)[0]], thread = new Float32Array(points.length * 5);
+          points.forEach((point, index) => { thread.set(point, index * 5); thread[index * 5 + 4] = one.a ? index / steps : 0.5; });
+          threads.set(key, thread);
+        }
+        const thread = threads.get(key), kind = (one.a ? 8 : 10) + (one.on ? 1 : 0);
+        for (let at = 3; at < thread.length; at += 5) thread[at] = kind;
+        return thread;
+      });
+      trips = new Float32Array(all.reduce((sum, one) => sum + one.length, 0));
+      let at = 0; for (const thread of all) { trips.set(thread, at); at += thread.length; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, travels); gl.bufferData(gl.ARRAY_BUFFER, trips, gl.DYNAMIC_DRAW);
+    },
+    // zoom: how much closer than the whole globe; the sun keeps its place.
+    size(w, h, centre, r, sharp, zoom = 1) {
+      near = zoom; width = w; height = h; at = centre; radius = r; dpr = sharp;
       const wide = Math.round(w * sharp), tall = Math.round(h * sharp);
       if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
     },
@@ -124,7 +153,7 @@ export const makeEarth = (canvas, { colours, place }) => {
       const shared = ({ made, where }) => { gl.useProgram(made); gl.uniform3fv(where.uSun, sun); gl.uniform2f(where.uSize, width, height); gl.uniform2fv(where.uAt, at); gl.uniform1f(where.uR, radius); gl.uniform1f(where.uDpr, dpr); };
       gl.disable(gl.BLEND);
       shared(room);
-      gl.uniform1f(room.where.uFar, Math.min(1.75, width / 2 / radius / sun[0])); /* on a phone the sun stands on the edge of the screen */
+      gl.uniform1f(room.where.uFar, Math.min(1.75, width / 2 / (radius / near) / sun[0])); /* on a phone the sun stands on the edge of the screen */
       const q = gl.getAttribLocation(room.made, 'aQ');
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(q);
@@ -132,10 +161,13 @@ export const makeEarth = (canvas, { colours, place }) => {
       shared(dust);
       gl.uniformMatrix3fv(dust.where.uM, false, turn); gl.uniform1f(dust.where.uTime, time);
       const p = gl.getAttribLocation(dust.made, 'aP'), k = gl.getAttribLocation(dust.made, 'aK');
-      gl.bindBuffer(gl.ARRAY_BUFFER, cloud);
-      gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 3, gl.FLOAT, false, 20, 0);
-      gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 2, gl.FLOAT, false, 20, 12);
-      gl.drawArrays(gl.POINTS, 0, points.length / 5);
+      for (const [buffer, list] of [[cloud, points], [travels, trips]]) {
+        if (!list.length) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 3, gl.FLOAT, false, 20, 0);
+        gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 2, gl.FLOAT, false, 20, 12);
+        gl.drawArrays(gl.POINTS, 0, list.length / 5);
+      }
       gl.disableVertexAttribArray(p); gl.disableVertexAttribArray(k);
     }
   };

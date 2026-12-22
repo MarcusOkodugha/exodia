@@ -26,6 +26,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Travels on the Earth (22 Dec), v751, beta `earth`.** A flight or a place in a note becomes a line or a dot on the globe; tap it for the dates, flights, notes, training and light of those days. Many flights: paste them, one a line. Two fingers come closer. "Remember where you are" in Settings, off from the start, saves only the town, only on the device.
+- [x] **A small Earth where it matters (22 Dec), v751.** By the calendar, on the notes page, and on notes and days that have a place.
+- [ ] Flights read from a booking email or a boarding pass picture: not built.
 - [x] **One calendar for everything (22 Dec), v746, betas `notes` and `earth`.** Notes and to-dos sit on the training squares (a dot), also to-dos ahead. A day opens with training, notes, to-dos and the sun, each folded or open as you left it. From a note: See the day, or the date over it. The sun of the six weeks before, and the Earth on the note's own minute.
 - [x] **Earth, second round (22 Dec), v746.** Sweden glows and the rest steps back, a hairline for the day's path, the year glides under the finger, all words under the globe so nothing meets the camera on top of a phone.
 - [x] **Sunlight on a spinning Earth (22 Dec), v744, beta `earth`.** The Earth as glowing dust like the brain, Sweden in clay, the sun where it really is. Turn it to move through the day, drag the year under it to move through the dates: hours of sun, up and down, against today. Hidden: Edit on a day, the date over your notes, or /sun ("/sun 1 june"). Always Stockholm for now.

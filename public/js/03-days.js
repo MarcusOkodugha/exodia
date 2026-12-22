@@ -421,7 +421,7 @@ const renderSession = (session) => {
       ${open ? `<button class="editBtn${editing ? ' done' : ''}${changed ? ' changed' : ''}" data-action="edit-day" data-date="${session.date}"${editing ? '' : ` aria-label="Edit ${dayLabel(session.date)}" title="Edit"`}>${editing ? 'Done' : ICONS.pencil}</button>` : ''}
       <button class="chevBtn" data-action="toggle-session" data-date="${session.date}" aria-label="${open ? 'Collapse' : 'Expand'} ${dayLabel(session.date)}">${ICONS.chev}</button>
     </div>
-    ${open && !editing ? dayVisit(session.date) : ''}
+    ${open && !editing ? `${dayVisit(session.date)}${daySpots(session.date)}` : ''}
     ${open && editing && view.menuEnter ? '<span class="editHint" aria-hidden="true"></span>' : ''}
     ${open ? `
       ${session.exercises.map((exercise, index) => renderExercise(session, exercise, index)).join('')}

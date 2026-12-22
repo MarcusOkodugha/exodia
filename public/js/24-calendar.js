@@ -16,6 +16,8 @@ const dayNotes = () => {
     const from = isoOf(note.due), to = note.until ? isoOf(note.until) : from;
     for (let day = from, left = 62; day <= to && left; day = addDays(day, 1), left -= 1) put(day, note);
   }
+  /* a trip is on every day you were away */
+  for (const { note, from, to } of allTrips().list) if (note) for (let day = from, left = 62; day <= to && left; day = addDays(day, 1), left -= 1) put(day, note);
   dayNotesWere = { key, days };
   return days;
 };
@@ -42,7 +44,7 @@ const dayCard = (date) => {
   const logged = visitCard(), notes = [...(dayNotes().get(date) || [])].sort((one, two) => one.at - two.at);
   const row = (note) => noteRow(note, [], isoOf(note.at) !== date), todo = notes.filter((note) => note.place === 'todo'), rest = notes.filter((note) => note.place !== 'todo');
   const written = notes.find((note) => note.id === view.dayNote && isoOf(note.at) === date) || notes.find((note) => isoOf(note.at) === date);
-  return `<div class="dayAll">${logged || `<div class="visitHead dayAllHead"><span class="visitDate">${dayLabel(date)}</span><button class="visitClose" data-action="visit-close" aria-label="Close">×</button></div>`}
+  return `<div class="dayAll">${logged || `<div class="visitHead dayAllHead"><span class="visitDate">${dayLabel(date)}</span><button class="visitClose" data-action="visit-close" aria-label="Close">×</button></div>${daySpots(date)}`}
     ${rest.length ? dayFold('notes', 'Notes', rest.length, () => rest.map(row).join('')) : ''}
     ${todo.length ? dayFold('todo', 'To do', todo.length, () => todo.map(row).join('')) : ''}
     ${earthOn() ? dayFold('sun', 'Sun', hoursMinutes(sunDay(date).minutes), () => sunBefore(date, written?.at)) : ''}
