@@ -99,7 +99,8 @@ const brainShow = () => {
   const { brain } = view, root = document.documentElement;
   root.classList.toggle('inBrain', Boolean(brain));
   barTint(Boolean(brain));
-  if (!brain) { if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d.brainSet({ on: false }); return; }
+  insideLook();
+  if (!brain) { insideGone(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d.brainSet({ on: false }); return; }
   brainHint();
   const note = view.brainNotes.find((one) => one.id === brain.note);
   const lit = note?.muscles || [];

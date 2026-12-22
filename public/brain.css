@@ -220,3 +220,29 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .brainNames span { position: absolute; left: 0; top: 0; opacity: 0; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: var(--onRoom); text-shadow: 0 0 2px var(--room), 0 0 3px var(--room), 0 0 5px var(--room), 0 0 8px var(--room), 0 0 12px var(--room), 0 0 16px var(--room); transition: opacity 0.2s ease, color 0.2s ease; will-change: transform; }
 html.brainOn .brainNames .far { color: color-mix(in srgb, var(--onRoom) 72%, var(--room)); }
 @keyframes namesIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ----- Inside the brain (js/29-inside.js) ----- */
+/* Its icon is first in the column, so the tools under it stand where they stood. Only in the brain itself. */
+.insideTool { display: none; }
+html.inBrain:not(.brainBody) .openTools .insideTool { display: grid; }
+.insideBox { position: absolute; inset: 0; overflow: hidden; background: var(--room); touch-action: none; cursor: grab; }
+.insideBox:active { cursor: grabbing; }
+.insideBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.insideNames span { position: absolute; left: 0; top: 0; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--inkOnDark); text-shadow: 0 0 6px var(--room), 0 0 3px var(--room), 0 1px 2px var(--room); opacity: 0; transition: opacity 0.22s ease; pointer-events: none; }
+.insideNames .part { font-size: 19px; line-height: 26px; font-weight: 600; color: color-mix(in srgb, var(--place) 45%, var(--onRoom)); }
+.insideNames .on { opacity: 1; }
+.insideHint { position: absolute; left: 24px; right: 24px; bottom: calc(var(--dock-h, 130px) + 44px); margin: 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--inkOnDark); text-shadow: 0 0 10px var(--room), 0 0 4px var(--room); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
+.insideHint.on { opacity: 1; }
+html.brainDark.brainInside .openTools .insideTool { color: var(--onRoom); }
+html.brainInside .openTools > :not(.insideTool) { visibility: hidden; }
+html.brainInside :is(.brainNames, .handView, .handGuide) { display: none; }
+html.brainInside:not(.insideOpen) .brainList { opacity: 0; visibility: hidden; pointer-events: none; }
+html.brainInside .brainList { transition: opacity 0.22s ease; }
+@media (max-width: 1023px) {
+  /* One note at a time under the brain; a part on its own shows its list. */
+  html.brainInside .brainOne { top: auto; left: 0; right: 0; max-height: 40vh; padding: 44px 20px 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 64px); }
+  html.brainInside .brainOne nav { display: none; }
+  html.brainInside .brainOne:has(.bnNote.on) .bnNote:not(.on) { display: none; }
+  html.brainInside .body3dOver::after { display: none; }
+}
+@media (min-width: 1024px) { html.brainInside.insideOpen .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }

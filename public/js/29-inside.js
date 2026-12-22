@@ -1,0 +1,248 @@
+// Inside the brain (Marcus, 22 Dec): a small icon in the brain puts you in the middle of it. Turn the phone and you look around,
+// push with a finger or take a few steps and you walk. /inside3d.js draws it, from the brain's own dots. Beta `brain`.
+//
+// The same note is always the same way in the room: the brain's front is north. One turn of the phone is two turns of the
+// brain (TURN), so half a turn shows everything. It must be a whole number: only then is a direction in the room always the
+// same place in the brain. Every note has two spots in the room, one opposite the other.
+const TURN = 2, RISE = 1.4, HELD = 25; /* up and down: how much faster than the phone, and how far down it points when you hold it to read */
+const INSIDE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5V6A2.5 2.5 0 0 1 6 3.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/><circle cx="12" cy="12" r="3.2"/></svg>';
+const insideTool = () => (brainOn() ? `<button class="iconBtn b3dTool insideTool${inside ? ' on' : ''}" data-inside aria-pressed="${Boolean(inside)}" aria-label="${inside ? 'Back out of the brain' : 'Step inside your brain'}">${INSIDE_ICON}</button>` : '');
+let inside = null, insideMade = null, insidePace = null; /* what is drawn is kept between visits */
+const INSIDE_RAD = Math.PI / 180, turnGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), within = (v, most) => Math.max(-most, Math.min(most, v));
+
+// ----- Which way the phone points -----
+// From the sensor's three angles: the way the back of the phone looks (clockwise from the sensor's own zero), how high, and how it leans.
+const phoneLooks = ({ alpha, beta, gamma }, screenAt = 0) => {
+  const [a, b, g, s] = [alpha, beta, gamma, screenAt].map((deg) => deg * INSIDE_RAD), sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g), ss = Math.sin(s), cs = Math.cos(s);
+  const x = [ca * cg - sa * sb * sg, cg * sa + ca * sb * sg, -cb * sg], y = [-cb * sa, ca * cb, sb], look = [-(cg * sa * sb + ca * sg), -(sa * sg - ca * cg * sb), -cb * cg];
+  const up = [0, 1, 2].map((i) => ss * x[i] + cs * y[i]), right = cs * x[2] - ss * y[2], level = Math.hypot(look[0], look[1]), near = within(Math.max(0, (Math.abs(look[2]) - 0.75) / 0.22), 1), flat = -Math.sign(look[2]) * near * near * (3 - 2 * near);
+  /* lying flat the back looks at the floor: then the top of the screen says which way */
+  return { way: Math.atan2(look[0] + up[0] * flat, look[1] + up[1] * flat), high: Math.asin(within(look[2], 1)), lean: Math.atan2(right, up[2]) * Math.min(1, level * 2) };
+};
+// An iPhone's own angles start anywhere; its compass says where north is. That number is the phone's turn once its tilt is taken
+// away (measured on an iPhone, AR-js-org/locar.js pull request 39), and it flips when the phone looks more than 45 degrees up.
+const northOf = ({ alpha, beta, gamma, webkitCompassHeading: compass }) => { const b = beta * INSIDE_RAD / 2, g = gamma * INSIDE_RAD / 2; return -compass * INSIDE_RAD - alpha * INSIDE_RAD - 2 * Math.atan2(Math.sin(b) * Math.sin(g), Math.cos(b) * Math.cos(g)); };
+// The gyroscope turns the view, smooth and at once. The compass only says where north is, slowly: indoors it wanders with every
+// fridge and radiator, and that must never be seen as a jump.
+const senseMade = () => ({ raw: null, north: null, sum: [0, 0], n: 0, from: 0, last: 0, off: 0, fast: 0 });
+const senseNorth = (sense, sample, now, unsure = 0) => {
+  if (sense.north === null || sense.n < 12) { sense.from ||= now; sense.n++; sense.sum[0] += Math.sin(sample); sense.sum[1] += Math.cos(sample); sense.north = Math.atan2(sense.sum[0], sense.sum[1]); sense.last = now; return; }
+  const gap = turnGap(sample, sense.north), dt = Math.min(200, now - sense.last); sense.last = now;
+  sense.off = Math.abs(gap) > 0.5 ? sense.off + dt : 0; /* wrong for three seconds on end: it really was wrong */
+  const slow = sense.off > 3000 ? 1500 : now - sense.from < 3000 ? 1200 : unsure > 35 ? 40000 : 15000;
+  sense.north += gap * (1 - Math.exp(-dt / slow));
+};
+/* a phone held sideways has the page turned back upright (html.turned), so the page's top is the phone's */
+const screenAt = () => (document.documentElement.classList.contains('turned') ? 0 : screen.orientation?.angle ?? ((window.orientation || 0) + 360) % 360);
+const insideTurned = (event) => {
+  if (!inside || event.alpha === null || event.beta === null) return;
+  const { sense } = inside, now = performance.now(), saw = phoneLooks(event, screenAt());
+  const quick = sense.raw && now > sense.at ? Math.abs(turnGap(saw.way, sense.raw.way)) / (now - sense.at) * 1000 > 1 : false; /* the compass is behind while you turn */
+  sense.raw = saw; sense.at = now;
+  if (sense.absolute !== undefined) { if (!quick) senseNorth(sense, sense.absolute, now); sense.absolute = undefined; }
+  else if (IPHONE_ASKS && event.webkitCompassHeading >= 0 && event.webkitCompassAccuracy >= 0 && saw.high < 35 * INSIDE_RAD && !quick) senseNorth(sense, northOf(event), now, event.webkitCompassAccuracy);
+};
+/* Android says it straight, in an event of its own: the same pose, counted from north. */
+const insideNorth = (event) => { if (inside?.sense.raw && event.alpha !== null && event.absolute !== false) inside.sense.absolute = turnGap(inside.sense.raw.way, phoneLooks(event, screenAt()).way); };
+const IPHONE_ASKS = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+
+// ----- Real steps -----
+// A web page can't know where in the room you are, but it feels each step: three in a row, evenly, and every one takes you a little
+// further the way you look.
+const stepFelt = (walk, { x, y, z }, now) => {
+  const pull = Math.hypot(x, y, z), dt = Math.min(100, now - (walk.last || now)); walk.last = now; walk.calm = walk.calm === undefined ? pull : walk.calm + (pull - walk.calm) * (1 - Math.exp(-dt / 400)); walk.now = (walk.now || 0) + (pull - walk.calm - (walk.now || 0)) * (1 - Math.exp(-dt / 37));
+  if (walk.now < -0.5) walk.low = true;
+  if (!walk.low || walk.now < 0.8) return false;
+  walk.low = false; const gap = now - (walk.at || 0); walk.at = now;
+  walk.row = gap > 300 && gap < 1000 ? (walk.row || 0) + 1 : 0;
+  return walk.row >= 2;
+};
+const insideFelt = ({ accelerationIncludingGravity: pull }) => { if (inside && pull && pull.x !== null && stepFelt(inside.walk, pull, performance.now())) insideMove(0.0075, 0, true); };
+
+// ----- Walking -----
+const ROOM_AT = [0, 0.822, -0.010], ROOM = [0.050, 0.044, 0.074]; /* as far as you get: just inside the dust */
+const insideAhead = (level) => { const { turn, up } = inside.view, rise = level ? 0 : up; return [-Math.sin(turn) * Math.cos(rise), Math.sin(rise), Math.cos(turn) * Math.cos(rise)]; };
+const insideMove = (ahead, aside, level = false) => { const way = insideAhead(level), { turn } = inside.view, side = [-Math.cos(turn), 0, -Math.sin(turn)]; for (let i = 0; i < 3; i++) inside.glide[i] += way[i] * ahead + side[i] * aside; };
+
+// ----- The names -----
+// Every note has its short name by its dot, those in the middle of what you see first; the parts have theirs. A name that is there stays
+// until it has to go, so nothing flickers.
+const insideNames = () => {
+  const { box, made } = inside, names = box.querySelector('.insideNames'), spots = made.beads.geometry.getAttribute('position'), ids = made.beadIds(), known = new Map(brainNotes().map((note) => [note.id, note]));
+  names.textContent = ''; inside.ids = ids; inside.list = [];
+  BRAIN_PARTS.forEach((part, index) => { const { x, y, z } = made.centre[index], sides = Math.abs(x) > 0.04 ? [x, -x] : [0]; for (const side of sides) inside.list.push({ part: index, name: part.name, at: [side, y, z] }); });
+  ids.forEach((id, i) => { const note = known.get(id); inside.list.push({ note: id, part: note ? partOf(note.place) : 0, name: note && !note.locked && !note.done ? shortName(note.text) : '', at: [spots.getX(i), spots.getY(i), spots.getZ(i)] }); });
+  for (const one of inside.list) { if (!one.name) continue; one.tag = document.createElement('span'); one.tag.textContent = one.name; if (!one.note) { one.tag.className = 'part'; one.tag.style.setProperty('--place', `var(${BRAIN_PARTS[one.part].color})`); } names.appendChild(one.tag); }
+  for (const one of inside.list) if (one.tag) { one.wide = one.tag.offsetWidth; one.tall = one.tag.offsetHeight; }
+  inside.laid = 0;
+};
+const insideLaid = () => {
+  const { list, wide } = inside, sel = view.brain.sel, taken = [], most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = sel !== null && desktopQuery.matches ? wide * 0.7 : wide; /* the list stands on the right */ 
+  let count = 0;
+  const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel)).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === view.brain.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
+  const now = new Set();
+  for (const { one } of seen) {
+    if (count >= most) break;
+    const sides = one.note ? [[14, -one.tall / 2], [-14 - one.wide, -one.tall / 2]] : [[-one.wide / 2, -one.tall / 2]];
+    if (one.on && one.dx === sides[1]?.[0]) sides.reverse();
+    for (const [dx, dy] of sides) {
+      const x = one.spot.x + dx, y = one.spot.y + dy, area = [x - 5, y - 3, x + one.wide + 5, y + one.tall + 3];
+      if (area[0] < 4 || area[2] > edge - 4 || area[3] > end || taken.some((other) => area[0] < other[2] && area[2] > other[0] && area[1] < other[3] && area[3] > other[1])) continue;
+      if (one.on && one.dx !== dx) break; /* it goes away and comes back on the other side, never jumps over */
+      one.dx = dx; one.dy = dy; taken.push(area); now.add(one); count++; break;
+    }
+  }
+  for (const one of list) if (one.tag && Boolean(one.on) !== now.has(one)) { one.on = now.has(one); one.tag.classList.toggle('on', one.on); one.gone = one.on ? 0 : performance.now(); }
+};
+
+// ----- One picture after the other -----
+const insideTick = (now) => {
+  if (!inside) return;
+  if (!view.brain || earth) { insideGone(); return; }
+  inside.frame = requestAnimationFrame(insideTick);
+  const { art, sense, view: at, glide, eye, push } = inside, gap = inside.was ? now - inside.was : 16, ms = Math.min(50, gap), soft = (to) => 1 - Math.exp(-ms / to); inside.was = now;
+  if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) { insidePace.slow++; inside.late++; } else inside.late = Math.max(0, inside.late - 0.2); }
+  if (inside.late > 10 && inside.sharp > 1.25) { inside.late = 0; inside.sharp = Math.max(1.25, inside.sharp - 0.5); insideSize(); } /* a slow phone gets fewer pixels, never a slow turn */
+  if (sense.raw) {
+    const turn = TURN * (sense.raw.way - (sense.north ?? 0)), up = within((sense.raw.high + HELD * INSIDE_RAD) * RISE, 1.54);
+    if (!inside.aimed) { inside.aimed = true; at.turn = turn; at.up = up; at.roll = sense.raw.lean; }
+    at.turn += turnGap(turn, at.turn) * soft(45); at.up += (up - at.up) * soft(45); at.roll += (sense.raw.lean - at.roll) * soft(70);
+  } else {
+    if (inside.face) { const { turn, up } = inside.face, k = soft(260); at.turn += turnGap(turn, at.turn) * k; at.up += (up - at.up) * k; if (Math.abs(turnGap(turn, at.turn)) + Math.abs(up - at.up) < 0.004) inside.face = null; }
+    if (inside.keyTurn) at.turn += inside.keyTurn * ms / 1000 * 1.6;
+    if (!push && Math.abs(inside.spin[0]) + Math.abs(inside.spin[1]) > 0.00001) { at.turn += inside.spin[0] * ms; at.up = within(at.up + inside.spin[1] * ms, 1.54); for (const i of [0, 1]) inside.spin[i] *= Math.exp(-ms / 260); }
+  }
+  /* a finger held away from where it landed: you walk that way for as long as it is there, and glide to a stop */
+  const pace = push?.walks ? [within((push.y0 - push.y) / 80, 1), within((push.x - push.x0) / 80, 1)] : [inside.keyWalk || 0, 0];
+  for (const i of [0, 1]) inside.pace[i] += (pace[i] - inside.pace[i]) * soft(160);
+  if (Math.abs(inside.pace[0]) + Math.abs(inside.pace[1]) > 0.001) insideMove(inside.pace[0] * 0.042 * ms / 1000, inside.pace[1] * 0.034 * ms / 1000);
+  const k = soft(140); for (let i = 0; i < 3; i++) { eye[i] += glide[i] * k; glide[i] *= 1 - k; }
+  const far = Math.hypot(...eye.map((v, i) => (v - ROOM_AT[i]) / ROOM[i])); if (far > 1) for (let i = 0; i < 3; i++) eye[i] = ROOM_AT[i] + (eye[i] - ROOM_AT[i]) / far;
+  const { sel, note } = view.brain, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
+  for (let i = 0; i < 8; i++) light(U.uSel.value, i, sel === i || (i === 7 && sel === 6) ? 1 : 0);
+  U.uAny.value += ((sel === null ? 0 : 1) - U.uAny.value) * soft(200); U.uPick.value = note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
+  if (inside.paris) { const u = (now - inside.paris.from) / PARIS_MS; U.uParis.value[inside.paris.part] = u >= 1 ? 0 : Math.min(1, u * 9) * (1 - within(Math.max(0, (u - 0.72) / 0.28), 1)); if (u >= 1) inside.paris = null; }
+  art.aim(at.turn, at.up, at.roll, eye); art.draw((now - inside.from) / 1000 % 3600 + 20);
+  if (inside.ids !== inside.made.beadIds() || inside.stamp !== view.brainNotes.length) { inside.stamp = view.brainNotes.length; insideNames(); }
+  for (const one of inside.list) one.spot = art.spot(...one.at);
+  if (now - inside.laid > 130) { inside.laid = now; const panel = document.documentElement.classList.contains('insideOpen') && !desktopQuery.matches && document.querySelector('.brainOne'); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; insideLaid(); }
+  for (const one of inside.list) if (one.tag && (one.on || now - one.gone < 240) && one.spot) one.tag.style.transform = `translate3d(${(one.spot.x + one.dx).toFixed(1)}px,${(one.spot.y + one.dy).toFixed(1)}px,0)`;
+};
+const insideTop = (element) => { const at = element?.getBoundingClientRect(); return at?.width ? Math.min(earthPoint({ clientX: at.left, clientY: at.top })[1], earthPoint({ clientX: at.right, clientY: at.bottom })[1]) : inside.high; };
+const insideParis = (part) => { if (inside) inside.paris = { part, from: performance.now() }; };
+const insideSize = () => { const { clientWidth: w, clientHeight: h } = inside.box; if (!w || !h) return; inside.wide = w; inside.high = h; inside.art.size(w, h, inside.sharp); };
+
+// ----- A finger, a mouse, the arrows -----
+const insideHit = (x, y) => {
+  const near = inside.list.filter((one) => one.spot && one.spot.off < 0.7), name = near.find((one) => one.on && x > one.spot.x + one.dx - 6 && x < one.spot.x + one.dx + one.wide + 6 && y > one.spot.y + one.dy - 9 && y < one.spot.y + one.dy + one.tall + 9);
+  if (name) return name;
+  return near.filter((one) => one.note).map((one) => ({ one, far: Math.hypot(one.spot.x - x, one.spot.y - y) })).filter(({ far }) => far < 26).sort((a, b) => a.far - b.far)[0]?.one || null;
+};
+const insideTap = (x, y) => {
+  const { activeElement: at } = document;
+  if (at?.matches?.('#draft, .bnText')) { at.blur(); if (!desktopQuery.matches) return; }
+  const hit = insideHit(x, y);
+  if (!hit) { if (view.brain.sel !== null) brainGo({ sel: null, note: null }); return; }
+  brainGo({ sel: hit.part, note: hit.note || null });
+  if (!inside.sense.raw) { const [a, b, c] = hit.at.map((v, i) => v - inside.eye[i]); inside.spin = [0, 0]; inside.face = { turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) }; }
+};
+const insideFinger = (event) => {
+  const { type, pointerId: id, timeStamp: at } = event, [x, y] = earthPoint(event), { fingers } = inside; event.stopPropagation();
+  if (type === 'pointerdown') {
+    if (event.button > 0) return;
+    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); inside.spin = [0, 0]; inside.face = null;
+    if (fingers.size === 1) inside.push = { id, x0: x, y0: y, x, y, at, moved: false, walks: false }; else { if (inside.push) { inside.push.moved = true; inside.push.walks = false; } inside.apart = 0; }
+    return;
+  }
+  const finger = fingers.get(id), { push } = inside; if (!finger) return;
+  if (type === 'pointermove') {
+    const dx = x - finger.x, dy = y - finger.y; finger.x = x; finger.y = y;
+    if (fingers.size > 1) { const [one, two] = [...fingers.values()], apart = Math.hypot(one.x - two.x, one.y - two.y); if (inside.apart) insideMove((apart - inside.apart) * 0.00028, 0); inside.apart = apart; insideHintOff(); return; } /* two fingers: apart is closer, as on a map */
+    if (!push || push.id !== id) return;
+    push.x = x; push.y = y;
+    if (!push.moved && Math.hypot(x - push.x0, y - push.y0) > 8) { push.moved = true; push.walks = Boolean(inside.sense.raw); if (push.walks) { push.x0 = x; push.y0 = y; } insideHintOff(); }
+    if (push.moved && !inside.sense.raw) { const rad = 2 / (inside.art.U.uView.value.x * inside.wide / 2), ms = Math.max(4, at - (push.last || at - 16)); inside.view.turn -= dx * rad; inside.view.up = within(inside.view.up + dy * rad, 1.54); inside.spin = [within(-dx * rad / ms, 0.006), within(dy * rad / ms, 0.006)]; push.last = at; }
+    return;
+  }
+  fingers.delete(id); inside.apart = 0;
+  if (push?.id !== id) return;
+  inside.push = null;
+  if (at - (push.last || 0) > 90) inside.spin = [0, 0]; /* put down, not thrown */
+  if (type === 'pointerup' && !push.moved && !veilBusy) insideTap(x, y);
+};
+const insideWheel = (event) => { event.preventDefault(); event.stopPropagation(); insideMove(within(-event.deltaY * (event.ctrlKey ? 6 : 1), 90) * 0.00012, 0); insideHintOff(); };
+const insideKey = (event) => {
+  const walk = { ArrowUp: 1, ArrowDown: -1 }[event.key] || 0, turn = { ArrowRight: 1, ArrowLeft: -1 }[event.key] || 0;
+  if (!walk && !turn) return;
+  if (event.type === 'keydown' && (event.target.closest?.('input, textarea, select, [contenteditable]') || event.metaKey || event.altKey || event.ctrlKey)) return;
+  const on = event.type === 'keydown'; if (on) { event.preventDefault(); insideHintOff(); } event.stopImmediatePropagation();
+  if (walk) inside.keyWalk = on ? walk : 0; else inside.keyTurn = on ? turn : 0;
+};
+
+// ----- In and out -----
+const INSIDE_HINTS = 'exodia.insideHints';
+const insideHint = () => {
+  let shown = 0; try { shown = Number(localStorage.getItem(INSIDE_HINTS)) || 0; if (shown < 3) localStorage.setItem(INSIDE_HINTS, shown + 1); } catch { /* private mode */ }
+  if (shown >= 3) return;
+  const hint = inside.box.querySelector('.insideHint');
+  hint.innerHTML = desktopQuery.matches ? 'Drag to look around<br>Scroll to walk' : inside.sense.raw ? 'Turn to look around<br>Push with a finger to walk' : 'Drag to look around<br>Two fingers to walk';
+  hint.classList.add('on'); inside.hint = setTimeout(insideHintOff, 6000, true);
+};
+const insideHintOff = (now) => { if (inside?.hint) { clearTimeout(inside.hint); inside.hint = 0; setTimeout(() => inside?.box.querySelector('.insideHint').classList.remove('on'), now ? 0 : 700); } };
+const insideBuild = async (made3) => {
+  if (insideMade && insideMade.made === made3.made && !insideMade.art.lost()) return insideMade;
+  const { makeInside } = await import('/inside3d.js'), canvas = document.createElement('canvas'), art = makeInside(made3.THREE, made3.made, canvas, getComputedStyle(document.documentElement).getPropertyValue('--room').trim());
+  art.size(innerWidth, innerHeight, 1); await art.ready().catch(() => {}); art.aim(0, 0, 0, [0, 0.812, -0.012]); art.draw(0); /* everything on the graphics chip before you see it */
+  return (insideMade = { art, canvas, made: made3.made });
+};
+const insideListen = (on, moves) => {
+  const change = on ? 'addEventListener' : 'removeEventListener';
+  if (moves) { window[change]('deviceorientation', insideTurned); window[change]('deviceorientationabsolute', insideNorth); window[change]('devicemotion', insideFelt); }
+  else { window[change]('keydown', insideKey, true); window[change]('keyup', insideKey, true); window[change]('resize', insideResized); }
+};
+const insideResized = () => { if (inside?.box.isConnected) insideSize(); };
+const insideOpen = async () => {
+  if (inside || veilBusy || !view.brain) return;
+  let moves = TILT_OK;
+  /* iPhone asks, and only from the tap itself; the same yes as Tilt's. */
+  if (moves && IPHONE_ASKS && !motionAllowed) { try { moves = await DeviceOrientationEvent.requestPermission() === 'granted'; motionAllowed ||= moves; } catch { moves = false; } }
+  if (moves && typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
+  const made3 = body3d?.brainMade?.();
+  if (inside || veilBusy || !view.brain || !made3) return;
+  document.activeElement?.blur?.();
+  const box = document.createElement('div'); box.className = 'insideBox'; box.innerHTML = '<div class="insideNames" aria-hidden="true"></div><p class="insideHint"></p>';
+  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: 0, roll: 0 }, eye: [0, 0.812, -0.012], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, laid: 0, low: innerHeight, from: performance.now(), moves });
+  if (moves) insideListen(true, true); /* it knows the way you face before the dark opens */
+  const facing = async () => { for (let i = 0; moves && i < 14 && !(mine.sense.raw && mine.sense.n >= 12); i++) await new Promise((done) => setTimeout(done, 50)); };
+  throughDark('in', () => insideEnter(mine), Promise.all([insideBuild(made3).then((one) => { mine.art = one.art; mine.canvas = one.canvas; }).catch(() => {}), facing()]));
+};
+const insideEnter = (mine) => {
+  const over = document.querySelector('.body3dOver.on');
+  if (inside !== mine) return;
+  if (!mine.art || !view.brain || !over) { insideListen(false, true); inside = null; return; }
+  handsStop(); tiltStop(); lookStop();
+  insideListen(true, false);
+  mine.box.prepend(mine.canvas); over.insertBefore(mine.box, over.querySelector('.body3dWho'));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) mine.box.addEventListener(type, insideFinger);
+  mine.box.addEventListener('wheel', insideWheel, { passive: false }); mine.box.addEventListener('click', (event) => event.stopPropagation());
+  document.documentElement.classList.add('brainInside');
+  body3d.pause(true); insidePace ||= { n: 0, slow: 0, worst: 0, sum: 0 };
+  brainGo({ sel: null, note: null }); insideLook(); insideSize(); insideHint(); insideToolNow();
+  insideTick(performance.now());
+};
+const insideToolNow = () => document.querySelectorAll('.insideTool').forEach((tool) => { tool.outerHTML = insideTool(); });
+// What is open is read under the brain on a phone, beside it on the computer: the brain's own list, with all it does.
+const insideLook = () => { if (view.brain && view.brain.sel !== null) insideHintOff(true); document.documentElement.classList.toggle('insideOpen', Boolean(inside && view.brain && view.brain.sel !== null)); };
+const insideGone = () => {
+  if (!inside) return;
+  const { box, frame, hint } = inside; cancelAnimationFrame(frame); clearTimeout(hint); insideListen(false, true); insideListen(false, false);
+  box.remove(); inside = null;
+  document.documentElement.classList.remove('brainInside', 'insideOpen');
+  body3d?.pause?.(Boolean(earth)); insideToolNow();
+};
+const insideClose = () => { if (inside && !veilBusy) throughDark('out', () => { insideGone(); if (view.brain) brainShow(); }); };
+document.addEventListener('click', (event) => {
+  if (!event.target.closest?.('[data-inside]')) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (inside) insideClose(); else insideOpen();
+}, true);

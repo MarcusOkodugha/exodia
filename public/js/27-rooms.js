@@ -19,7 +19,7 @@ const parisFor = (part, wait = 420) => {
   landing = { part, paris: true, until: Date.now() + 600000 };
   clearTimeout(landTimer); landTimer = setTimeout(landSoon, wait);
 };
-const parisNow = (part) => (reducedMotion.matches ? body3d?.brainFile?.(part) : body3d?.brainParis?.(part, PARIS_MS));
+const parisNow = (part) => (inside ? insideParis(part) : reducedMotion.matches ? body3d?.brainFile?.(part) : body3d?.brainParis?.(part, PARIS_MS));
 const parisOff = (part) => { if (landing?.paris && landing.part === part) landing = null; }; /* it wasn't done after all */
 // The box may cover the head while you write: it waits until you can see it, and no longer than two minutes.
 const landSoon = () => {

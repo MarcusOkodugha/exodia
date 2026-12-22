@@ -1315,6 +1315,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       if (dead) { made.dispose(); return false; } brain.made = made; dirty = true; kick(); return true; },
     // card: the figure on the page stands on a dark card, so it is drawn as light. page: the whole page is dark.
     // thin: a big head in a small window keeps the thin lines of the small figure.
+    brainMade: () => (brain.made && !dead ? { THREE, made: brain.made } : null), // for the view from inside (js/29-inside.js)
     brainSoon() { brain.soon = true; }, // the next opening goes straight into the brain
     brainPace: () => ({ slowest: Math.round(pace.worst), slow: pace.slow, frames: pace.n, sharp: Math.min(DPR_OPEN, calmPr) }),
     // What the phone measured since it was last asked: { turn: { n, slow, worst, sum }, open, rest, page, touch }.
