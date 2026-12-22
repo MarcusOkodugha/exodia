@@ -42,6 +42,8 @@ const leavingRow = (action, target) => {
   if (action === 'delete-exercise') return onlyThing(session.exercises.length - 1, Number(session.cardio) || 0) ? card : target.closest('.exercise');
   return !session.exercises.length && cardioParts(session).length <= 1 ? card : target.closest('.swipe');
 };
+/* Remove beside "From Friend" takes only their sets when some of the lift's sets are your own (beta latersets) */
+const onlyTheirs = (target, exercise) => target.matches('.fromDel') && featureOn('latersets') && exercise?.sets.some((set) => !set.copied);
 const slideAway = (element, done) => {
   rowLeaving = true;
   const finish = () => {
@@ -80,6 +82,7 @@ const deleteRow = (action, target) => {
   } else if (action === 'delete-exercise') {
     const exercise = session.exercises[Number(target.dataset.exercise)];
     if (!exercise) return;
+    if (onlyTheirs(target, exercise)) return changeWithUndo(`Removed ${exercise.from}'s sets of ${exercise.name} ${onDay(date)}`, () => { exercise.sets = exercise.sets.filter((set) => !set.copied); delete exercise.from; }, 'Remove copied sets');
     changeWithUndo(`Deleted ${exercise.name} ${onDay(date)}`, () => session.exercises.splice(Number(target.dataset.exercise), 1), 'Delete exercise');
   } else if (action === 'remove-cardio') {
     const parts = cardioParts(session);
@@ -241,7 +244,7 @@ document.addEventListener('click', (event) => {
   if (action === 'import') return;
   if ((action === 'delete-set' || action === 'delete-exercise' || action === 'remove-cardio') && session) {
     if (rowLeaving) return;
-    const row = reducedMotion.matches ? null : leavingRow(action, target);
+    const row = reducedMotion.matches || onlyTheirs(target, session.exercises[Number(target.dataset.exercise)]) ? null : leavingRow(action, target);
     if (!row?.animate) deleteRow(action, target);
     else {
       slideAway(row, () => {
@@ -894,7 +897,7 @@ document.addEventListener('click', (event) => {
     /* one lift (tap its line) or everything you don't have yet (Copy all, the Home pill); from a friend's page, a day of
        theirs (data-from) copies to your today */
     const day = friendDay(friend, target.dataset.from || date);
-    const lifts = target.dataset.cardio ? [] : copyable(day, date).filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
+    const lifts = target.dataset.cardio ? [] : [...copyable(day, date), ...(day?.date === date ? laterSets(day, date) : [])].filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
     const cardio = target.dataset.lift ? [] : copyableCardio(day, date).filter((part) => !target.dataset.cardio || part.name === target.dataset.cardio);
     if (!friend || (!lifts.length && !cardio.length)) return;
     if (!lifts.length) { /* only their walk (or run, or football): it joins your day's cardio */
@@ -908,14 +911,19 @@ document.addEventListener('click', (event) => {
       render();
       return;
     }
-    changeWithUndo(`Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => {
-      addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: markWarmups(strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name)), exercise.sets.map((set) => ({ kg: set.kg, reps: set.reps })), date) })) }, date); /* warm-ups by your strength, not theirs */
+    const logName = (exercise) => strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name));
+    const plain = (set) => ({ kg: set.kg, reps: set.reps, ...(Number(set.sec) > 0 ? { sec: set.sec } : {}) });
+    const later = lifts.length === 1 && lifts[0].later ? lifts[0] : null;
+    changeWithUndo(later ? `Added ${friend.name}'s last ${later.sets.length === 1 ? 'set' : `${later.sets.length} sets`} of ${later.name} to ${dayLabel(date)}` : `Copied ${friend.name}'s ${lifts.length === 1 ? lifts[0].name : 'workout'} to ${dayLabel(date)}`, () => {
+      const had = new Map((sessionFor(date)?.exercises || []).map((exercise) => [exercise.name, exercise.sets.length])); /* what you already logged stays exactly as it is */
+      addEntries({ exercises: lifts.map((exercise) => ({ name: exercise.name, sets: exercise.later ? exercise.sets.map(plain) : markWarmups(logName(exercise), exercise.sets.map(plain), date) })) }, date); /* warm-ups by your strength, not theirs */
       // Copied sets stay marked as theirs until you type your own number in them (Marcus, 30 Nov), and aren't "typed
       // by you", so a new weight in the first one carries down the ones still at their weight.
-      const copied = new Set(lifts.map((exercise) => strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name))));
+      const copied = new Set(lifts.map(logName));
       for (const exercise of sessionFor(date)?.exercises || []) if (copied.has(exercise.name)) {
         exercise.from = friend.name.split(' ')[0];
-        for (const set of exercise.sets) { set.copied = true; delete set.edited; }
+        exercise.shared = true; /* stays when you type your own numbers: laterSets counts by it */
+        for (const set of exercise.sets.slice(had.get(exercise.name) || 0)) { set.copied = true; delete set.edited; }
       }
       if (cardio.length) { const session = ensureSession(date); setCardioParts(session, [...cardioParts(session), ...cardio.map(({ name, minutes, meters }) => ({ name, minutes, ...(meters ? { meters } : {}) }))]); }
     }, `Copy ${friend.name}`);
@@ -934,7 +942,8 @@ document.addEventListener('click', (event) => {
     // it); a whole workout lands with the day's name on top.
     requestAnimationFrame(() => {
       const card = document.getElementById(`session-${date}`);
-      const lift = lifts.length === 1 ? [...(card?.querySelectorAll('.exercise.fromFriend') || [])].at(-1) : null;
+      const spot = later ? session?.exercises.findIndex((exercise) => exercise.name === logName(later)) : -1;
+      const lift = spot >= 0 ? card?.querySelector(`[data-exercise="${spot}"]`)?.closest('.exercise') : lifts.length === 1 ? [...(card?.querySelectorAll('.exercise.fromFriend') || [])].at(-1) : null;
       const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) || 60;
       const at = lift || card;
       if (at) scrollPage(scroller().scrollTop + at.getBoundingClientRect().top - top - (lift ? 96 : 64)); // under the Undo message

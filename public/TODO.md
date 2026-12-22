@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Train together: add a friend's sets after you already have the lift (22 Dec), v771, beta `latersets`: only Marcus until launched.** The + turned into a tick once you had the lift. It stays while they have more sets than you, and adds only those; yours stay as they are.
 - [x] **Every note keeps the town it was written in, unless its words name a place; the phone asks the first time (22 Dec), v764.**
 - [x] **A flight in a note opens on the map from the note itself, also in the brain, and the notes Marcus asked for are put in without a paste (22 Dec), v761.**
 - [x] **The Earth opens in small steps instead of one long job (22 Dec), v760.** Part of the lag check of the whole app.

@@ -1640,6 +1640,19 @@ const friendDay = (friend, date) => (friend?.shares?.workouts ? (friend.sessions
 // Their walk, run or football that day which you don't have yet (Marcus, 30 Nov: "we also had a walk today").
 const copyableCardio = (day, date) => { const mine = new Set(cardioParts(sessionFor(date) || {}).map((part) => part.name.toLowerCase())); return day && Number(day.cardio) > 0 ? cardioParts(day).filter((part) => !mine.has(part.name.toLowerCase())) : []; };
 const copyable = (day, date) => { const mine = new Set((sessionFor(date)?.exercises || []).map((exercise) => findExerciseName(exercise.name) || exercise.name)); return (day?.exercises || []).filter((exercise) => exercise.sets?.length && !mine.has(findExerciseName(exercise.name) || titleCase(exercise.name))); };
+// Sets they logged after you copied the lift, or more of it than you have (Marcus, 22 Dec: "I want to add them after"):
+// the last ones you're missing, never one you have. A lift you logged yourself counts working sets only, so their
+// warm-ups don't come along; one you copied (shared) counts every set, also after you changed the numbers.
+const laterSets = (day, date) => (featureOn('latersets') ? day?.exercises || [] : []).map((exercise) => {
+  const name = strengthLogName(findExerciseName(exercise.name) || titleCase(exercise.name));
+  const mine = (sessionFor(date)?.exercises || []).filter((one) => (findExerciseName(one.name) || one.name) === (findExerciseName(name) || name));
+  if (!mine.length) return null;
+  const own = mine.flatMap((one) => one.sets), theirs = exercise.sets || [];
+  const working = (sets) => sets.filter((set) => !set.warmup);
+  const more = theirs.length - own.length;
+  const missing = mine.some((one) => one.shared || one.from) ? more : Math.min(more, working(theirs).length - working(own).length);
+  return missing > 0 ? { name: exercise.name, sets: theirs.slice(-missing), later: true } : null;
+}).filter(Boolean);
 // Logged today (Marcus, 30 Nov: "this whole section looks janky"): the friend and their picture on top with Copy all,
 // then one row per lift or cardio, every name the same size, its sets under it, lines between rows like a day's sets,
 // and a round + to copy that one; what you already have shows a tick instead.
@@ -1649,10 +1662,11 @@ const loggedTogether = (date, plan) => {
   const undoFor = (handle, name) => view.copyUndo && view.copyUndo.handle === handle && view.copyUndo.names.includes(name) && Date.now() - view.copyUndo.at < 60000;
   const row = (name, detail, add, undo) => `<div class="tgLiftRow"><span class="tgLiftText"><span class="tgLiftName">${esc(name)}</span><span class="tgLiftSets num">${esc(detail)}</span></span>${add || (undo ? '<button class="tgUndo" data-action="undo-change">Undo</button>' : `<span class="tgHave" aria-label="You have it">${ICONS.check}</span>`)}</div>`;
   const rows = handles.map((handle) => friendByHandle(handle)).filter(Boolean).map((friend) => [friend, friendDay(friend, date)]).filter(([, day]) => day).map(([friend, day]) => {
-    const can = new Set(copyable(day, date).map((exercise) => exercise.name));
+    const later = new Map(laterSets(day, date).map((exercise) => [exercise.name, exercise.sets.length])); /* you have the lift, they did more sets: the + stays and adds only those */
+    const can = new Set([...copyable(day, date).map((exercise) => exercise.name), ...later.keys()]);
     const canCardio = new Set(copyableCardio(day, date).map((part) => part.name));
     const plus = (data, what) => `<button class="tgAdd" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}" ${data} aria-label="Copy ${esc(friend.name)}'s ${esc(what)}">${ICONS.plusThin || '+'}</button>`;
-    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, exercise.name) : ''));
+    const lifts = day.exercises.filter((exercise) => exercise.sets?.length).map((exercise) => row(exercise.name, sets(exercise), can.has(exercise.name) ? plus(`data-lift="${esc(exercise.name)}"`, later.has(exercise.name) ? `last ${later.get(exercise.name) === 1 ? 'set' : `${later.get(exercise.name)} sets`} of ${exercise.name}` : exercise.name) : ''));
     const cardio = Number(day.cardio) > 0 ? cardioParts(day).map((part) => row(part.name, `${part.minutes} min${part.meters ? ` · ${part.meters >= 1000 ? `${Math.round(part.meters / 100) / 10} km` : `${part.meters} m`}` : ''}`, canCardio.has(part.name) ? plus(`data-cardio="${esc(part.name)}"`, part.name) : '', undoFor(friend.handle, part.name))) : [];
     const left = can.size + canCardio.size;
     return `<div class="tgLoggedCard"><div class="tgLoggedTop">${avatar(friend.name, friendHasExodia(friend))}<span class="tgLoggedName">${esc(friend.name)}</span>${left ? `<button class="tgCopyAll" data-action="together-copy" data-handle="${friend.handle}" data-date="${date}">Copy all</button>` : `<span class="goingPill" aria-pressed="true">${ICONS.check}Copied</span>`}</div><div class="tgLiftRows">${[...lifts, ...cardio].join('')}</div></div>`;

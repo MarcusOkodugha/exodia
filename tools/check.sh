@@ -26,6 +26,7 @@ node tools/names-check.cjs # one lift or activity is one row whatever it was cal
 sh tools/with-server.sh node tools/anatomy-check.cjs # the anatomy's hands, tilt, 3D view, instructions, tool places, taps and top bar as Marcus signed them off (v736), on Trends, in the brain and in the dark
 sh tools/with-server.sh node tools/hand-check.cjs # hand turning glides on every screen frame; a tapped muscle's info stays open through redraws
 sh tools/with-server.sh node tools/together-check.cjs # Train together: the Recovery/Workout/Strength/Aura row centred, no name over it, normal and full screen
+sh tools/with-server.sh node tools/later-sets-check.cjs # Train together: later sets of a friend are added once, your own stay
 sh tools/with-server.sh node tools/turn-check.cjs # phone sideways fills the whole screen, also when iOS gives a stale width at launch
 sh tools/with-server.sh node tools/lag-check.cjs # a 3-year log at phone speed: taps stay under their time limits
 node tools/same-screens.cjs HEAD "${1:-/tmp/same-screens}"
