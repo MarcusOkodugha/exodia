@@ -954,7 +954,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     // An opened figure always gets the drawing, however many stand in the row (r.e rises as it opens).
     // Picking muscles for a plan: each person shows the muscles they'll train, solid, the rest as the drawing.
     const cardN = brain.card ? 1 - sm(Math.min(1, r.e * 2)) : 0; /* on a dark card the body is lines of light too */
-    const glow = brain.made && i === 0 ? sm(brain.glow) : 0; /* the brain picked in the whole body: every muscle steps back, brain, cord and nerves light up */
+    const glow = brain.made && mineAt(i) ? sm(brain.glow) : 0; /* the brain picked in the whole body: every muscle steps back, brain, cord and nerves light up */
     U.uPick.value = brain.on > 0.001 ? p.pick.map((v, g) => Math.max(v * (1 - sm(Math.min(1, brain.on * 1.3))), brain.litW[g])) : p.pick; U.uPickOn.value = Math.max(pickOn, brain.on, cardN, glow); if (cardN + glow > 0.001 && brain.on < 0.001) U.uPick.value = p.pick.map((v) => v * (1 - cardN) * (1 - glow));
     const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn, brain.on, cardN, glow);
     const dk = nightOf(r); if (brain.made) { BARE.value = sm(Math.min(1, dk * 1.6)); const lineN = NIGHT.copy(INK.night).lerp(INK.room, 1 - Math.max(brain.line, cardN * 0.22)); LU.uInk.value.copy(INK.day).lerp(lineN, dk); hullMat.uniforms.uInk.value.copy(INK.hull).lerp(lineN, dk); } U.uBook.value = book;
@@ -992,7 +992,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if (set) for (const m of [depthMesh, inkM, inkGhostM]) { if (others) m.geometry = others; else m.visible = false; }
       renderer.render(dScene, cam); depthMesh.visible = inkM.visible = true; }
     if (!(unlit && !ctx.visible)) renderer.render(scene, cam);
-    if (brain.made && i === 0 && solid > 0.99) drawBrain(r, p);
+    if (brain.made && mineAt(i) && solid > 0.99) drawBrain(r, p);
     // The dust is drawn over the whole canvas with this person's camera, so it can come from anywhere and is never
     // cut off by their box (Marcus, 29 Nov: a box showed round each person as they formed).
     if (cloud) { const was = [muscle.visible, ctx.visible]; muscle.visible = false; ctx.visible = false; for (const b of breasts) b.userData.was = b.visible, b.visible = false; cloud.visible = true;
@@ -1239,12 +1239,13 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   whoEl.addEventListener('click', () => { const p = people[open]; if (p?.link && onWho) { doCollapse(); onWho(p.link); } });
   const userCollapse = () => { if (brain.onTo && onBrain) { onBrain('close'); return; } if (doCollapse() && onCollapse) onCollapse(); };
   const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.onTo && onBrain) { if (brain.whole && selGroup && onPick) onPick(null, open); else onBrain('close'); } else if (e.key === 'Escape' && open >= 0) userCollapse(); };
+  function mineAt(i) { const me = people.findIndex((p) => p.id === 'me'); return i === (me >= 0 ? me : 0); } /* your own figure: in Train together it can stand anywhere in the row */
   const tap = (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (open >= 0) {
       if ((ts[open] || 0) < 0.5) return;
       const g = pick(open, x, y);
-      if (typeof g === 'string' && open !== 0) return; /* only your own figure has the brain */
+      if (typeof g === 'string' && !mineAt(open)) return; /* only your own figure has the brain */
       if (typeof g === 'string' && !brain.onTo) { if (onPick) onPick('brain', open); return; } /* one tap on the brain and you are in your notes (Marcus, 22 Dec) */
       if (g === 'bh') { if (brain.whole && onBrain) onBrain('in'); else if (brain.onTo && onBrain) onBrain(null); return; }
       if (typeof g === 'string') { if (onBrain) onBrain(g[0] === 'n' ? { note: brain.made.beadIds()[Number(g.slice(1))] } : Number(g.slice(1))); return; }
@@ -1257,7 +1258,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
     const g = twice ? 0 : pick(i, x, y);
-    if (typeof g === 'string') { if ((i !== 0 || !onBrain || onBrain('open') === false) && doExpand(i) && onExpand) onExpand(i); return; } /* the head opens your notes; where the brain is not yours to open, the figure */
+    if (typeof g === 'string') { if ((!mineAt(i) || !onBrain || onBrain('open') === false) && doExpand(i) && onExpand) onExpand(i); return; } /* the head opens your notes; where the brain is not yours to open, the figure */
     if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) { if (doExpand(i) && onExpand) onExpand(i); }
     else if (g === null && onMiss) onMiss();
     if (g === null && !(pickTo > 0 && !pickSpin)) { hold = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again

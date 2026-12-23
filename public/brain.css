@@ -42,6 +42,7 @@ html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, 
 @media (max-width: 1023px) { html.inBrain .dock .prompt { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 /* Everything in the dark box reads the dark room's colours, so a chip such as "Adding to Yesterday" is never dark on dark (Marcus, 23 Dec). */
 html.brainDark .dock .prompt { --text: var(--inkOnDark); --text2: var(--softOnDark); }
+html.brainDark :is(.brainOne, .brainList) { --text: var(--inkOnDark); --text2: var(--softOnDark); } /* anything inside the notes' list that reads the page's colours reads the dark room's */
 html.brainDark .dock .prompt .contextChip { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
 /* The clay glow around the box drew a thin line above it in the dark glass (Marcus, 23 Dec): the glass has its own edge. */
 html.brainDark .dock .prompt::before, html.brainDark .dock .prompt::after { display: none; }

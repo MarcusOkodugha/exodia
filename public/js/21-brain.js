@@ -252,7 +252,7 @@ const brainEnter = (into = { sel: null, note: null }) => {
   brainOpenedAt = performance.now();
   if (!view.body3dOpen || !document.querySelector('.body3dOver.on')) {
     view.body3dOpen = true; body3d.brainSoon?.();
-    if (!body3d.expand(0)) { render(); if (!body3d?.expand(0)) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
+    if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
   }
   if (view.musclePick) pickMuscle(null);
   view.brain = into; frontId = null; brainListWas = null; notesWere = notesNow();
@@ -288,8 +288,9 @@ const brainClose = () => {
 let closeSoon = 0;
 // From the figure: 'open' (tapped on the page), the number of a part, { note } (its dot), 'close' (the cross, Escape), or null
 // (beside the brain: the whole body), 'in' (the head of the whole body: back to the brain).
-/* Home, Trends and Train together (where your own figure is first): the head is yours to open */
-const ownHead = () => ['trends', 'home'].includes(view.route) || (view.route === 'together' && Math.max(0, view.squadMe ?? 0) === 0);
+/* Home, Trends and Train together (your own figure, wherever it stands in the row): the head is yours to open */
+const ownHead = () => ['trends', 'home'].includes(view.route) || (view.route === 'together' && (view.squadMe ?? 0) >= 0);
+const ownFigure = () => (view.route === 'together' ? Math.max(0, view.squadMe ?? 0) : 0);
 const brainTap = (hit) => {
   if (veilBusy || (view.brain && justOpened())) return;
   if (hit === 'open') { if (!ownHead()) return false; brainOpen(); return true; }
