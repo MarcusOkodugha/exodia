@@ -25,6 +25,7 @@ const TOGETHER = [
   ['turn', 'the phone sideways fills the screen', page('turn-check')],
   ['muscles', 'every lift on the right muscles', plain('muscle-check')],
   ['notes', 'bodyweight in a note is read', plain('note-check')],
+  ['files', 'pictures and files in a note, on another device, never a locked note\'s', page('files-check')],
   ['twice', 'no name defined twice', plain('dupes')]
 ];
 const ALONE = [

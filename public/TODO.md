@@ -159,6 +159,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- Pictures and files in a note, chosen with +, pasted or dropped, on all your devices; a locked note's stay on the phone (beta notes) (v787)
 - [x] **Nothing goes live untested (Marcus, 23 Dec), done v785.** `sh tools/check.sh` taps every button on every page like a finger, times the common taps against v780, tries Safari's engine, and a version that hasn't passed is refused at the deploy. Found and fixed with it: the arrow on a day opened in Trends didn't close it, and a number marked to type over lost its mark when a note landed (100 became 1001025).
 - To do always lands in To do (English and Swedish), a note that landed is read by the AI at Cloudflare afterwards, the mic is told the names in your notes (beta notes) (v780)
 - [x] **A tap on a note's words only writes, and no name is respelled (23 Dec), done v779.** One editor in the notes, the brain, inside it, the calendar and the map; `offerIn` in 17b, `madeBeside` in 17e. Only slips that can be nothing else are fixed by themselves.

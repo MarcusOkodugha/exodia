@@ -29,6 +29,15 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
   // 1. A steady hand that reaches the page only every third screen frame (a 30 fps camera on a 90-120 Hz screen):
   // every screen frame should still move the figure a similar step. Counted in frames, not ms, so a slow test machine
   // judges the same thing as a fast one.
+  // Every frame counts as one of a 60 Hz screen: a machine that draws the figure 11 times a second made the pause between two
+  // camera frames so long that the app rightly took the hand for stopped (23 Dec: v786 failed that way in one session and passed in another).
+  await page.evaluate(() => {
+    const clock = performance.now.bind(performance), frame = window.requestAnimationFrame.bind(window);
+    let now = clock(), last = 0;
+    window.realClock = () => { delete performance.now; window.requestAnimationFrame = frame; };
+    performance.now = () => now;
+    window.requestAnimationFrame = (then) => frame((at) => { if (at !== last) { last = at; now += 1000 / 60; } then(now); });
+  });
   const turn = await page.evaluate(() => new Promise((done) => {
     const angles = []; let a0 = body3d.angleNow(), n = 0;
     const frame = () => { if (n % 3 === 0) { a0 += 0.06; body3d.steer(a0); } angles.push(body3d.debug.state().angle); if (++n < 75) requestAnimationFrame(frame); else done(angles); };
@@ -47,9 +56,10 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     const frame = () => { if (n % 6 === 0) { a0 += 0.26; body3d.steer(a0); } angles.push(body3d.debug.state().angle); if (++n < 90) requestAnimationFrame(frame); else done(angles); };
     requestAnimationFrame(frame);
   }));
+  await page.evaluate(() => window.realClock());
   const slowSteps = slow.slice(18).map((a, i, all) => (i ? a - all[i - 1] : null)).filter((d) => d !== null);
   const slowMean = slowSteps.reduce((sum, d) => sum + d, 0) / slowSteps.length, slowStalls = slowSteps.filter((d) => d < slowMean * 0.35).length / slowSteps.length;
-  console.log(`Quick turn, slow camera: stalled ${Math.round(slowStalls * 100)} % of frames (limit 12 %: this test machine's own frames are uneven; the old glide stalled 32-49 %)`);
+  console.log(`Quick turn, slow camera: stalled ${Math.round(slowStalls * 100)} % of frames (limit 12 %; the old glide stalled 32-49 %)`);
   if (slowStalls > 0.12) fails.push('a quick turn with a slow camera stops and starts');
   // 2. The hand stops: the figure stops right where the hand left it (no drift, no overshoot).
   const after = await page.evaluate(() => new Promise((done) => { const aim = body3d.angleNow(); setTimeout(() => done([aim, body3d.debug.state().angle]), 900); }));
@@ -79,7 +89,15 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
     const settled = view.musclePick, zoomed = body3d.zoomNow() - z0;
     await feed(() => open(-0.2), 200); await feed(() => pinch(-0.2), 200); await feed((u) => pinch(-0.2 + u * 0.25), 180);
     const grab = hands.grab; send([open(0.05)]); await sleep(40); await feed(() => pinch(0.05), 100); const kept = hands.grab === grab; /* the camera loses the pinch for a frame */
-    const a0 = body3d.debug.state().angle; await feed(() => open(0.05), 500); const spun = Math.abs(body3d.debug.state().angle - a0);
+    
+    /* from the throw itself (what the figure still had to catch up before it is not a throw), for half a second as the figure
+       counts it: it takes at most 50 ms a frame, so a slow machine needs longer for the same turn */
+    let a0 = null, own = 0, before = 0; const { throwSpin } = body3d;
+    const count = (at) => { own += Math.max(0, Math.min(50, at - before)); before = at; if (own < 500) requestAnimationFrame(count); };
+    body3d.throwSpin = (...all) => { throwSpin(...all); if (a0 === null) { a0 = body3d.debug.state().angle; before = performance.now(); requestAnimationFrame(count); } };
+    for (const start = performance.now(); own < 500 && performance.now() - start < 6000;) await feed(() => open(0.05), 30);
+    body3d.throwSpin = throwSpin;
+    const spun = a0 === null ? 0 : Math.abs(body3d.debug.state().angle - a0);
     await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 120); await feed(() => pinch(0.05), 120); await feed(() => open(0.05), 1000);
     const reset = [view.musclePick, body3d.zoomNow()];
     const mode = view.muscleMode; await feed(() => handsFake(['out', 'out', 'down', 'down']), 700); await feed(() => open(), 400); const peaced = view.muscleMode;
