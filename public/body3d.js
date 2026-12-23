@@ -805,7 +805,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   let selGroup = 0; const sel = U.uSel.value;
   /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
      closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
-  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, beadWas: -1, beadK: 1, w: new Float32Array(8), any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, paris: null };
+  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, beadWas: -1, beadK: 1, w: new Float32Array(8), hov: -1, hovW: new Float32Array(8), hovK: 0, any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(8), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, paris: null };
   /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
      three. A phone that still drops frames on the way in goes one step lower and remembers it. */
   let calmPr = 2; try { calmPr = localStorage.getItem('exodia.brainPr') === '1.5' ? 1.5 : 2; } catch {}
@@ -1009,7 +1009,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const SIDE = () => [1.2, -1.2].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
   let headTimer = 0; const headSoon = (geo, dk) => { if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
   const drawBrain = (r, p) => { const dk = nightOf(r); const { made } = brain, U2 = made.U, N2 = made.NU, px = r.ppu * handZoom * pr, wide = Math.min(1, Math.max(0, (px * 0.19 - 70 * pr) / (130 * pr)));
-    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w); U2.uSel.value[7] = Math.max(brain.w[7], lit); U2.uAny.value = brain.any; U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[5]; U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
+    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w, (v, k) => Math.max(v, brain.hovW[k] * 0.55)); U2.uSel.value[7] = Math.max(brain.w[7], lit, brain.hovW[7] * 0.55); U2.uAny.value = Math.max(brain.any, brain.hovK * 0.3); /* the part under the mouse lifts a little, the rest steps back a little (Marcus, 23 Dec) */ U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[5]; U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
     const B2 = made.BU, show2 = Math.max(sm(brain.on), brain.home || brain.thin ? 1 - sm(Math.min(1, r.e * 2)) : 0, lit), body = Math.max(brain.w[7], lit, ...brain.litW, brain.line * 4);
     B2.uBeads.value = brain.on; B2.uPickBead.value = brain.bead; B2.uPickWas.value = brain.beadWas; B2.uPickK.value = sm(brain.beadK); B2.uGrow.value = brain.grow;
     N2.uShow.value = show2; N2.uWave.value = brain.wave; N2.uPal.value = p.pal.map((c) => (c === plainC ? INK.day : c)); N2.uLitG.value = Array.from(brain.litW); N2.uAnyLit.value = Math.max(...brain.litW);
@@ -1102,6 +1102,8 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if (brain.on !== brain.onTo) { brain.on = Math.max(0, Math.min(1, brain.on + Math.sign(brain.onTo - brain.on) * ms / (reduced.matches ? 1 : brain.onTo ? 1100 : open < 0 ? 380 : 800))); }
       const e = sm(brain.on); if (brain.dark !== brain.darkTo) brain.dark = Math.max(0, Math.min(1, brain.dark + Math.sign(brain.darkTo - brain.dark) * ms / (reduced.matches ? 1 : brain.darkTo ? 1250 : open < 0 ? 420 : 850)));
       if (brain.show !== null && (now > brain.showTo || brain.onTo)) { brain.show = null; anim = true; } const lit = brain.sel ?? brain.show; /* show: a part that glows for a moment on the page */
+      for (let s = 0; s < 8; s++) { const at = brain.hov >= 0 && (s === brain.hov || (s === 7 && brain.hov === 6)) && brain.on > 0.5 ? 1 : 0; if (brain.hovW[s] !== at) { brain.hovW[s] = ease2(brain.hovW[s], at, 140); if (Math.abs(brain.hovW[s] - at) < 0.004) brain.hovW[s] = at; anim = true; } }
+      { const to = brain.hov >= 0 && brain.on > 0.5 ? 1 : 0; if (brain.hovK !== to) { brain.hovK = ease2(brain.hovK, to, 140); if (Math.abs(brain.hovK - to) < 0.004) brain.hovK = to; anim = true; } }
       for (let s = 0; s < 8; s++) { const to = lit !== null && (s === lit || (s === 7 && brain.sel === 6)) ? 1 : 0; /* 7 is the cord with its nerves, out over the muscles: only when you pick Training, never for a part that glows or sparkles by itself (Marcus, 22 Dec) */ if (brain.w[s] !== to) anim = true; brain.w[s] = ease2(brain.w[s], to, 150); if (brain.hits[s] > 0) { brain.hits[s] = Math.max(0, brain.hits[s] - ms / 1100); anim = true; } }
       if (brain.paris) { const { part, from, ms: long } = brain.paris, u = (now - from) / long, lights = brain.made.U.uParis.value; lights[part] = u >= 1 ? 0 : sm(Math.min(1, Math.max(0, u) * 9)) * (1 - sm(Math.max(0, (u - 0.72) / 0.28))); if (u >= 1) { brain.paris = null; anim = true; } } /* it sparkles, then it is calm again */
       if (brain.glow !== brain.glowTo) { brain.glow = Math.max(0, Math.min(1, brain.glow + Math.sign(brain.glowTo - brain.glow) * ms / (reduced.matches ? 1 : 420))); anim = true; }
@@ -1268,6 +1270,16 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   /* In the dark a finger that only taps changes nothing at all: no turn, no stop (Marcus, 22 Dec: every tap beside the body
      nudged it, and its thin lines shimmered). It turns from 6 px on, what a tap may be, from where the finger is by then, so nothing jumps. */
   const HELD = 6;
+  // A mouse over the brain: the part under it lifts a little, so its dots are easier to hit. Computer only; a finger has no hover.
+  let hoverAt = 0;
+  const hoverSet = (part) => { if (brain.hov === part) return; brain.hov = part; dirty = true; kick(); };
+  const hoverOver = (e) => {
+    if (e.pointerType !== 'mouse' || drag || open < 0 || !brain.onTo || brain.whole || !brain.made) { if (brain.hov !== -1) hoverSet(-1); return; }
+    const now = performance.now(); if (now - hoverAt < 80) return; hoverAt = now;
+    const b = canvas.getBoundingClientRect(), g = pick(open, e.clientX - b.left, e.clientY - b.top);
+    hoverSet(typeof g !== 'string' ? -1 : g[0] === 'b' ? Number(g.slice(1)) : Math.round(brain.made.beads.geometry.getAttribute('aS').getX(Number(g.slice(1)))));
+  };
+  canvas.addEventListener('pointermove', hoverOver); canvas.addEventListener('pointerleave', () => { if (brain.hov !== -1) hoverSet(-1); });
   const move = (e) => { if (!drag || drag.id !== e.pointerId) return; drag.far = Math.max(drag.far, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
     if (drag.held) { if (drag.far < HELD) return; Object.assign(drag, { held: false, x: e.clientX, last: e.clientX, lt: e.timeStamp, a: angle }); speed = 0; hold = false; }
     face = null; if (drag.far >= 6) spunSincePick = true; /* from the first pixel: it waited for 6 and then jumped (22 Dec) */ const k = 0.012; /* the same turn per pixel everywhere: on a wide window the mouse turned it less than half as far and felt behind (Marcus, 29 Nov) */
