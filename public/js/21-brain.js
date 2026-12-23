@@ -316,7 +316,7 @@ const noteMore = (note) => {
   const part = (one) => BRAIN_PARTS[partOf(one.place)];
   return `${note.place === 'todo' ? `<button data-note-done="${note.id}" aria-pressed="${Boolean(note.done)}">${note.done ? 'Not done' : 'Done'}</button>` : ''}${note.from ? `<p class="bnWhen num">${spanText(note)}</p>` : ''}${note.suggest ? `<p class="bnAsk"><i style="background:var(${part(note.suggest).color})"></i><span>${esc(note.suggest.text)}</span><button data-note-yes="${note.id}">Add to ${part(note.suggest).name}</button><button class="no" data-note-no="${note.id}" aria-label="No thanks">${ICONS.x || '×'}</button></p>` : ''}${topic.length ? `<button class="bnTopic${open ? ' open' : ''}" data-note-topic="${note.id}" aria-expanded="${open}">${topic.length} more about this ${ICONS.chev}</button>${open ? topic.map((one) => `<p class="bnAsk"><i style="background:var(${part(one).color})"></i><span>${esc(one.text)}</span><em>${part(one).name}</em></p>`).join('') : ''}` : ''}`;
 };
-const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
+const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
 const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class="bnText" ${editable} role="textbox" aria-label="Write in ${part.name}" data-text="new" data-empty="Write in ${part.name}"></span></div>`;
 const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name}${open ? ` <span class="muscleLatin">${part.latin}</span>` : ''}</span><span class="num">${notesIn(index).length}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" style="--rowc:var(${part.color})"><div class="b3dWhyIn"><p class="b3iHead">${part.why}</p>${newLine(part)}${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${notesIn(index).map(noteLine).join('')}</div></div>` : ''}`;
 // On a phone: one thing at a time under the brain. First your newest notes from everywhere; swipe, tap a part of the brain or
@@ -512,7 +512,7 @@ const leaveBrain = () => { brainGo(null); body3d?.brainShut?.(); view.body3dOpen
 const takeNote = () => {
   const draft = document.getElementById('draft');
   const text = draft?.value.trim();
-  if (!text || recording || view.files?.length) return false;
+  if ((!text && !(view.brain && view.noteFiles?.length)) || recording || view.files?.length) return false;
   if (LIST_SAID.test(`${text}\n`) && notesOn()) { if (!/\n/.test(text)) return false; draft.value = ''; draft.dispatchEvent(new Event('input', { bubbles: true })); draft.blur(); return takeList(text); }
   if (!view.brain) return false;
   if (forTheLog(text) || (notesOn() && (view.noteForce === 'training' || destination() === 'find'))) { leaveBrain(); return false; }
@@ -522,7 +522,9 @@ const takeNote = () => {
   draft.dispatchEvent(new Event('input', { bubbles: true }));
   clearTimeout(liveTimer); brainLive = kept;
   if (!desktopQuery.matches) draft.blur();
+  const pictures = view.noteFiles;
   fileNote(text);
+  if (pictures && !view.noteFiles) render(); /* their chips leave the box */
   return true;
 };
 // Said instead of typed (send() in 17-send.js): Whisper writes it down, then it is filed the same way. Not heard: the
@@ -579,7 +581,7 @@ document.addEventListener('focusin', (event) => {
   line.classList.add('on');
   document.querySelector('.bnTools')?.remove();
   const locked = view.brainNotes.find((one) => one.id === id)?.locked;
-  if (id !== 'new') line.insertAdjacentHTML('beforeend', `<div class="bnTools"><button data-note-lock="${id}">${locked ? 'Unlock' : 'Lock'}</button><button data-note-delete="${id}">Delete</button></div>`);
+  if (id !== 'new') line.insertAdjacentHTML('beforeend', `<div class="bnTools"><button data-note-lock="${id}">${locked ? 'Unlock' : 'Lock'}</button>${notesOn() ? `<button data-note-file="${id}">Picture or file</button>` : ''}<button data-note-delete="${id}">Delete</button></div>`);
   if (view.brain && id !== 'new') { view.brain = { ...view.brain, note: id }; brainShow(); }
 });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnText') && writing) { leaveNote(); setTimeout(() => { if (!writing) syncBrainList(); }, 0); } });
@@ -591,7 +593,7 @@ const finishNote = () => {
   if (note && view.brain) { view.brain = { ...view.brain, note: note.id }; brainShow(); }
   syncBrainList();
 };
-document.addEventListener('paste', (event) => { if (!event.target.closest?.('.bnText')) return; event.preventDefault(); event.stopImmediatePropagation(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); }, true);
+document.addEventListener('paste', (event) => { if (!event.target.closest?.('.bnText') || (notesOn() && event.clipboardData.files.length && !event.clipboardData.getData('text/plain').trim())) return; /* a picture: 17g-files.js */ event.preventDefault(); event.stopImmediatePropagation(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); }, true);
 document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('[data-note-undo], .bnTools, .bnMore')) event.preventDefault(); }, true);
 document.addEventListener('mousedown', (event) => { if (event.target.closest?.('[data-note-undo], .bnTools, .bnMore')) event.preventDefault(); }, true);
 
@@ -616,7 +618,7 @@ document.addEventListener('click', (event) => {
     const { element } = writing || {}; if (element) { leaveNote(); element.blur(); }
     const { noteLock, noteDelete } = change.dataset;
     const at = view.brainNotes.findIndex((one) => one.id === (noteLock || noteDelete));
-    if (noteLock && at >= 0) { view.brainNotes[at].locked = !view.brainNotes[at].locked; if (view.brainNotes[at].locked) view.unlocked = true; /* it stays in sight until you tap the lock or leave Exodia */ }
+    if (noteLock && at >= 0) { view.brainNotes[at].locked = !view.brainNotes[at].locked; if (notesOn()) filesLocked(view.brainNotes[at]); if (view.brainNotes[at].locked) view.unlocked = true; /* it stays in sight until you tap the lock or leave Exodia */ }
     else if (noteDelete && at >= 0) view.brainGone = { at, note: view.brainNotes.splice(at, 1)[0] };
     else if (view.brainGone) { view.brainNotes.splice(view.brainGone.at, 0, view.brainGone.note); view.brainGone = null; }
     saveBrainNotes(); beadsNow();
@@ -635,6 +637,7 @@ document.addEventListener('click', (event) => {
     if (view.brain) view.brain = { ...view.brain, note: id };
     brainShow(); syncBrainList(); return;
   }
+  if (target.closest?.('.noteFiles, [data-note-file], .fileView')) return; /* a picture opens large, or one is added (17g-files.js) */
   if (target.closest?.('.madePanel')) return; /* what Exodia made, being changed (17e-made.js) */
   if (target.closest?.('.bnNote [data-earth]')) return; /* the small Earth in a note opens the map (23-earth.js) */
   const line = target.closest?.('.brainList .bnNote');

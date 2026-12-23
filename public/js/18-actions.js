@@ -1540,6 +1540,9 @@ document.addEventListener('click', (event) => {
     view.quickHidden = true;
     render();
     return;
+  } else if (action === 'open-quick' && noteTakesAll()) {
+    filePick(); /* + where you write notes: a picture or a file */
+    return;
   } else if (action === 'open-quick') {
     // Opens calm, like tapping the box: the latest message, then Import and the first lifts; the arrow shows them all.
     openChat();

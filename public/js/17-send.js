@@ -144,6 +144,7 @@ const send = async () => {
     dropVoice(keep);
     if (sendSpoken(whole)) { if (view.retryVoice) dropVoice(view.retryVoice); view.retryVoice = null; return; }
   }
+  if (!text && !voice?.size && view.noteFiles?.length && notesOn() && sendNotes()) return; /* a picture without words */
   if (!text && !voice?.size) {
     /* a mic tapped twice by accident (under 1.5 s) just ends; no "Not logged" line (21 Dec) */
     if (recorded && Date.now() - (view.listeningAt || 0) > 1500) {

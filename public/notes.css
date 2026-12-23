@@ -138,3 +138,29 @@ html.brainDark .madeLine .madeSays, .earth .madeLine .madeSays { color: var(--so
 html.brainDark .madePanel :is(.textBtn, .madeGo, .madeDay input) { color: var(--avatar2); }
 html.brainDark :is(.madeSay input::placeholder, .madeNote) { color: var(--softOnDark); }
 .noteRow:has(.madeLine) .noteSaid:has(.noteBack) { display: none; } /* said once, on the line above */
+
+/* Pictures and files in a note (17g-files.js). The height is PIC_TALL there. */
+.noteFiles { grid-column: 1 / -1; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.notePic { position: relative; flex: none; height: 148px; max-width: 100%; padding: 0; border-radius: 10px; overflow: hidden; background: rgb(var(--clayRgb) / 0.07); }
+note-pic, note-pic img { display: block; width: 100%; height: 100%; }
+note-pic img { object-fit: cover; object-position: top; -webkit-user-drag: none; }
+.brainList .notePic, .brainList .noteDoc { border-radius: 0; }
+.noteDoc { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; max-width: 100%; min-height: 52px; padding: 7px 14px 7px 12px; border-radius: 10px; background: rgb(var(--clayRgb) / 0.07); color: inherit; text-align: left; }
+.noteDocIcon { grid-row: 1 / 3; display: flex; color: var(--clay); }
+.noteDocName { font-size: 15px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.noteDocSize { font-size: 13px; line-height: 18px; color: var(--text2); }
+html.brainDark .noteDoc, html.brainDark .notePic, .earth .noteDoc, .earth .notePic { background: color-mix(in srgb, var(--onRoom) 10%, transparent); }
+html.brainDark .noteDocSize, .earth .noteDocSize { color: var(--softOnDark); }
+.fileChip .contextKind note-pic { width: 22px; height: 22px; margin-left: -5px; border-radius: 5px; overflow: hidden; }
+.fileView { position: fixed; z-index: 400; inset: 0; background: var(--room); color: var(--onRoom); opacity: 0; transition: opacity 0.2s ease; }
+.fileView.on { opacity: 1; }
+.fileStage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; transition: opacity 0.2s ease; }
+.fileView.out .fileStage { opacity: 0.25; }
+.fileStage img, .fileStage video { max-width: 100%; max-height: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; will-change: transform; }
+.fileCard { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 0 32px; font-size: 16px; line-height: 23px; text-align: center; overflow-wrap: anywhere; }
+.fileX { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); right: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: color-mix(in srgb, var(--room) 60%, transparent); color: var(--onRoom); }
+.fileActs { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 24px 20px calc(env(safe-area-inset-bottom, 0px) + 10px); background: linear-gradient(transparent, color-mix(in srgb, var(--room) 80%, transparent)); pointer-events: none; }
+.fileActs button { min-width: 44px; height: 44px; color: var(--onRoom); font-size: 16px; font-weight: 600; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .fileView, .fileStage { transition: none; } }
+html.brainDark .prompt .fileChip { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
+html.brainDark .prompt .fileChip .contextLabel { color: var(--onRoom); }

@@ -1366,16 +1366,44 @@ const streetSquare = async (request, env, [, z, x, y]) => {
   return new Response(square.status === 200 ? square.body : new Uint8Array(0), { headers: { 'content-type': 'application/x-protobuf', 'cache-control': 'public, max-age=2592000' } });
 };
 
+// The pictures and files in your notes (17g-files.js), in Workers KV beside Aura's song: free up to 1 GB and 1,000 writes a
+// day, after that it refuses instead of charging. Apart from the training database, so files never take its room. Only the
+// person's own key reads, writes or erases them; no AI sees them, and a locked note's are never sent.
+const NOTE_FILE = /^[\w-]{8,64}$/, noteFileKey = (profile, id) => `note-file:${profile}:${id}`;
+const noteFile = async (request, env) => {
+  const key = request.headers.get('x-exodia-key') ?? '', id = new URL(request.url).searchParams.get('id') || '';
+  if (!PROFILE_KEY.test(key) || !NOTE_FILE.test(id)) return json({ error: 'Bad request' }, 400);
+  if (!env.AURA || (!(Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE) && !(await launchedFeatures(env).catch(() => new Set())).has('notes'))) return json({ error: 'Not found' }, 404);
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `file:${key}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  if (request.method === 'PUT') {
+    if (!(Number(request.headers.get('content-length')) <= 25 * 1048576)) return json({ error: 'Too large' }, 413);
+    const bytes = await request.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > 25 * 1048576) return json({ error: 'Too large' }, 413);
+    try { await env.AURA.put(noteFileKey(key, id), bytes); } catch { return json({ error: 'No room right now' }, 507); }
+    return json({ ok: true });
+  }
+  if (request.method === 'DELETE') { try { await env.AURA.delete(noteFileKey(key, id)); } catch { return json({ error: 'Try again' }, 503); } return json({ ok: true }); }
+  if (request.method !== 'GET') return json({ error: 'Not allowed' }, 405);
+  const bytes = await env.AURA.get(noteFileKey(key, id), { type: 'arrayBuffer' });
+  return bytes ? new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' } }) : json({ error: 'Not found' }, 404);
+};
+
 // A letter to Marcus: a note Claude puts on Marcus's own user when asked to ("you add it"), with nothing private in this
 // public repo. Only a text whose SHA-256 stands here is taken in (each has a long random salt, so the hash tells nothing),
 // and only Marcus's own key can read it. It never passes an AI. The app adds it once a device (25-travels.js).
-const LETTERS = ['cf1619f25a9f89b72eec16bcd799d88281045af3e2356f5ab2a176c0759b42a2', '581ff2aa492e453bf0d374cecda6a489c707c30a02c09c698d946e3e62f245a0'];
+const LETTERS = ['cf1619f25a9f89b72eec16bcd799d88281045af3e2356f5ab2a176c0759b42a2', '581ff2aa492e453bf0d374cecda6a489c707c30a02c09c698d946e3e62f245a0', '4d09d047f3bc94faa50b4f43de60b61a5ac49edbfa73ea7a6b89cca3dbc240bb', 'dd520f8173dfc7f6f275e32429e40132749718e910c56896d96eae7020dee8d1'];
 const letterId = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const letter = async (request, env) => {
   const url = new URL(request.url), mine = Boolean(env.ADMIN_PROFILE) && request.headers.get('x-exodia-key') === env.ADMIN_PROFILE;
   if (!env.ADMIN_PROFILE) return json({ error: 'Not found' }, 404);
   const keep = (kind, detail) => env.DB.prepare('INSERT INTO events (at, profile, kind, detail) VALUES (?, ?, ?, ?)').bind(Date.now(), env.ADMIN_PROFILE, kind, detail).run();
   const kept = async (kind) => (await env.DB.prepare('SELECT detail FROM events WHERE profile = ? AND kind = ?').bind(env.ADMIN_PROFILE, kind).all()).results.map((row) => row.detail);
+  if (request.method === 'POST' && url.searchParams.has('file')) { /* a picture in a letter, let in by its own hash */
+    const bytes = await request.arrayBuffer(), id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    if (!LETTERS.includes(id)) return json({ error: 'Not found' }, 404);
+    await env.AURA.put(noteFileKey(env.ADMIN_PROFILE, `letter-${id.slice(0, 12)}`), bytes);
+    return json({ ok: true, file: `letter-${id.slice(0, 12)}` });
+  }
   if (request.method === 'POST') {
     const text = (await request.text()).slice(0, 4000), id = await letterId(text);
     if (!LETTERS.includes(id)) return json({ error: 'Not found' }, 404);
@@ -2315,6 +2343,7 @@ export default {
     if (url.pathname === '/api/note-check') return noteCheck(request, env, url);
     const square = url.pathname.match(/^\/api\/street\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})$/);
     if (square && request.method === 'GET') return streetSquare(request, env, square);
+    if (url.pathname === '/api/note-file') return noteFile(request, env);
     if (url.pathname === '/api/letter') return letter(request, env);
     if (url.pathname === '/api/features') return features(request, env);
     if (url.pathname === '/api/calendar') return calendarInvite(request, env);

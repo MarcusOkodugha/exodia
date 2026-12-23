@@ -228,7 +228,7 @@ const updateQuietly = () => {
   const recent = (at) => Date.now() - (Number(at) || 0) < 120000;
   if (view.pending.length && recent(view.sentAt)) return false;
   if ((state.claudeRuns || []).some((run) => run.status === 'sending' && recent(run.at))) return false;
-  if (view.files?.length || view.onboard?.busy || view.onboard?.file) return false;
+  if (view.files?.length || view.noteFiles?.length || view.onboard?.busy || view.onboard?.file) return false;
   reloadInPlace();
   return true;
 };

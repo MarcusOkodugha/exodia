@@ -58,7 +58,7 @@ const madeWords = (note, text = note.text, { show = esc, line = '' } = {}) => {
 };
 const maybeButton = (note, part) => { const offer = offerIn(note, part); return offer ? `<button class="toastAct" data-maybe-take="${esc(offer.to)}" data-id="${esc(note.id)}" data-word="${esc(offer.word)}"${part === note ? '' : ` data-at="${part.at}"`} aria-label="Change ${esc(offer.word)} to ${esc(offer.to)}">${esc(offer.to)}?</button>` : ''; };
 // A note on the map: the same words to write in as everywhere, and nothing around them.
-const mapNote = (note) => `<p class="tripNote noteText" ${editable} data-id="${esc(note.id)}">${madeWords(note, note.text, { show: noteWords })}</p>${madePanel(note)}`;
+const mapNote = (note) => `<p class="tripNote noteText" ${editable} data-id="${esc(note.id)}">${madeWords(note, note.text, { show: noteWords })}</p>${noteFiles(note)}${madePanel(note)}`;
 const madePlace = (note, name) => (placeMade(note) ? madeTag(note, 'place', esc(name)) : esc(name));
 const madeDue = (note, words) => (dueMade(note) ? madeTag(note, 'due', esc(words)) : esc(words));
 

@@ -707,6 +707,8 @@ const readVisits = async (files) => {
   render();
 };
 const takeFiles = (files) => {
+  files = filesToNotes(files); /* pictures and files in notes: 17g-files.js */
+  if (!files.length) return;
   const pictures = files.filter(isPicture);
   if (pictures.length) {
     readVisits(pictures);

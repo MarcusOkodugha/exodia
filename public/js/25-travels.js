@@ -269,18 +269,20 @@ document.addEventListener('click', (event) => {
 const LETTERS_KEY = () => `exodia.letters.${syncState?.profile || 'new'}`;
 let letters = [];
 const lettersPut = () => {
-  if (!letters.length || view.brain || veilBusy || earth || view.route === 'notes' || view.draft || view.meeting || view.noteAdd || editing()) return;
+  if (!letters.length || view.brain || veilBusy || earth || view.route === 'notes' || view.draft || view.meeting || view.noteAdd || view.noteFiles?.length || editing()) return;
   const taken = letters, key = LETTERS_KEY(), headers = { 'x-exodia-key': syncState.profile };
   letters = [];
   if (key !== taken.key) return;
   openNotes();
   const had = JSON.parse(localStorage.getItem(key) || '[]');
-  for (const { id, text, again = {}, filled = [] } of taken) {
+  for (const { id, text, again = {}, filled = [], lines = {}, files = {} } of taken) {
     /* again: notes that came earlier and come better now. One you changed or took away is yours: then nothing comes */
     const earlier = Object.keys(again), here = notes.filter((one) => earlier.includes(one.id));
     if (here.some((one) => one.text !== again[one.id]) || (!here.length && earlier.some((one) => noteKnown(one) || had.some((letter) => one.startsWith(`letter-${letter}`))))) continue;
     for (const note of here) notes.splice(notes.indexOf(note), 1);
     listNotes(text, `letter-${id}`);
+    /* what stands under a note, and its pictures: they are already at Cloudflare */
+    for (const note of notes) { const at = note.id.startsWith(`letter-${id}-`) && note.id.split('-').at(-1); if (at && lines[at]) note.lines = lines[at].map((line, index) => ({ at: note.at + index + 1, text: line })); if (at && files[at]) note.files = files[at]; }
     /* the words Exodia filled in, marked so you see them and can change them */
     for (const note of notes) if (note.id.startsWith(`letter-${id}-`)) for (const word of filled) if (note.text.includes(word)) (note.filled ||= {})[word] = 'exodia';
   }

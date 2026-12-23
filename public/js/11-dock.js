@@ -201,7 +201,7 @@ const animateChat = (opening) => {
 
 const promptButtons = () => {
   if (view.listening) return `<div class="promptButtons"><button class="roundBtn stopBtn" data-action="stop-mic" aria-label="Stop listening">${ICONS.stop}</button><button class="roundBtn send" data-action="send" aria-label="Log it">${ICONS.up}</button></div>`;
-  const hasText = view.draft.trim().length > 0 || Boolean(view.voiceBlob) || Boolean(view.files?.length);
+  const hasText = view.draft.trim().length > 0 || Boolean(view.voiceBlob) || Boolean(view.files?.length || view.noteFiles?.length);
   return `<div class="promptButtons">${hasText
     ? `<button class="roundBtn soft" data-action="mic" aria-label="Speak">${ICONS.mic}</button><button class="roundBtn send" data-action="send" aria-label="Log it">${ICONS.up}</button>`
     : `${doorsHtml()}<button class="roundBtn send" data-action="mic" aria-label="Speak">${ICONS.mic}</button>`}</div>`;
@@ -209,7 +209,7 @@ const promptButtons = () => {
 
 const fileChips = () => (view.files || []).map((file, index) => `<div class="contextChip fileChip"><span class="contextKind">${ICONS.clip}</span><span class="contextLabel">${esc(file.name)}</span><button class="contextX" data-action="unfile" data-index="${index}" aria-label="Remove ${esc(file.name)}">${ICONS.close}</button></div>`).join('');
 const contextChip = () => {
-  const chips = fileChips() + otherChip();
+  const chips = fileChips() + (notesOn() ? noteFileChips() : '') + otherChip();
   return chips ? `<div class="promptChips">${chips}</div>` : '';
 };
 const otherChip = () => {
