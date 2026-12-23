@@ -112,10 +112,12 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   // One dot for every note, on the surface of its part. Its place comes from the note's own id, on the model's own points, so
   // it never moves: the same note is the same dot, today and next year. Dots on the far side shine through, weaker.
   await rest();
-  const beadGeo = new THREE.BufferGeometry(), BU = { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 }, uGrow: { value: 1 }, uLive: { value: -1 } };
+  /* the picked dot swells as the one before it goes back: nothing jumps while you go through your notes */
+  const PICKED = 'uniform float uPickBead, uPickWas, uPickK; float picked(float i) { return max((1.0 - step(0.5, abs(i - uPickBead))) * uPickK, (1.0 - step(0.5, abs(i - uPickWas))) * (1.0 - uPickK)); }';
+  const beadGeo = new THREE.BufferGeometry(), BU = { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 }, uPickWas: { value: -1 }, uPickK: { value: 1 }, uGrow: { value: 1 }, uLive: { value: -1 } };
   const beads = new THREE.Points(beadGeo, new THREE.ShaderMaterial({ uniforms: BU, transparent: true, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} uniform float uPx, uDpr, uSel[8], uBeads, uPickBead, uTime, uGrow, uLive; attribute float aS, aI; varying vec4 vC; varying float vP;
-      void main(){ int s = int(aS + 0.5); float live = 1.0 - step(0.5, abs(aI - uLive)); vP = max(1.0 - step(0.5, abs(aI - uPickBead)), live); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0016, 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
+    vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uSel[8], uBeads, uTime, uGrow, uLive; attribute float aS, aI; varying vec4 vC; varying float vP;
+      void main(){ int s = int(aS + 0.5); float live = 1.0 - step(0.5, abs(aI - uLive)); vP = max(picked(aI), live); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0016, 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
         float keep = max(mix(1.0, mix(0.45, 1.0, uSel[s]), uAny) * mix(0.62, 1.0, smoothstep(-0.15, 0.2, n.z)), vP) * uBeads; vC = vec4(uCol[s], keep);
         float beat = 1.0 + vP * 0.16 * sin(uTime * 4.0); gl_PointSize = keep < 0.02 ? 0.0 : clamp(uPx * 0.0150, 13.0 * uDpr, 20.0 * uDpr) * (1.0 + 0.75 * vP) * beat * mix(1.0, smoothstep(0.0, 0.35, uGrow), live); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; varying float vP; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float core = smoothstep(0.36, 0.27, r), glow = exp(-r * r * 3.6) - 0.028; if (glow < 0.0) discard;
@@ -124,10 +126,10 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
       }` })); beads.renderOrder = 8; beads.frustumCulled = false; beads.visible = false;
   // Notes that belong together: a thin stream of light from dot to dot, from the one part's colour into the other's.
   const linkGeo = new THREE.BufferGeometry(), STREAM = 110, links = new THREE.Points(linkGeo, new THREE.ShaderMaterial({ uniforms: BU, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} uniform float uPx, uDpr, uBeads, uPickBead, uTime, uGrow, uLive, uSel[8]; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
-      void main(){ float t = aL.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float live = max(1.0 - step(0.5, abs(aE.x - uLive)), 1.0 - step(0.5, abs(aE.y - uLive))), mine = max(live, max(1.0 - step(0.5, abs(aE.x - uPickBead)), 1.0 - step(0.5, abs(aE.y - uPickBead))));
+    vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uBeads, uTime, uGrow, uLive, uSel[8]; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
+      void main(){ float t = aL.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float live = max(1.0 - step(0.5, abs(aE.x - uLive)), 1.0 - step(0.5, abs(aE.y - uLive))), mine = max(live, max(picked(aE.x), picked(aE.y)));
         float part = max(uSel[int(aL.y + 0.5)], uSel[int(aL.z + 0.5)]), rest = mix(0.42, mix(0.10, 0.55, part), uAny), pulse = exp(-pow((t - fract(uTime * 0.28 + aL.w) * 1.4 + 0.2) / 0.07, 2.0));
-        float a = mix(uPickBead < -0.5 && uLive < -0.5 ? rest : 0.12, 0.95, mine) * (0.55 + 1.3 * pulse) * uBeads; a *= mix(1.0, step(t, uGrow) * (1.0 + 3.0 * exp(-pow((t - uGrow) / 0.05, 2.0)) * step(uGrow, 0.999)), live);
+        float a = mix(mix(rest, 0.12, uLive > -0.5 ? 1.0 : max(uPickBead < -0.5 ? 0.0 : uPickK, uPickWas < -0.5 ? 0.0 : 1.0 - uPickK)), 0.95, mine) * (0.55 + 1.3 * pulse) * uBeads; a *= mix(1.0, step(t, uGrow) * (1.0 + 3.0 * exp(-pow((t - uGrow) / 0.05, 2.0)) * step(uGrow, 0.999)), live);
         vec3 c = mix(uCol[int(aL.y + 0.5)], uCol[int(aL.z + 0.5)], smoothstep(0.25, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.93), uDark * (0.18 + 0.4 * pulse)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine)); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = vC.a * smoothstep(1.0, 0.3, r); if (a < 0.008) discard; gl_FragColor = vec4(vC.rgb * a, a * (1.0 - uDark));
         #include <colorspace_fragment>

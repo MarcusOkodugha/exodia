@@ -34,9 +34,10 @@ const coldSend = ({ tap = 0 } = {}) => {
   noteUse('pace', `v${installedVersion()} cold i${innerWidth} c${Math.round(cold.card)} p${Math.round(cold.picture)} b${Math.round(cold.brain)}${more}`);
   setTimeout(sendUse, 1500);
 };
-// The card's figure takes a second or two to build, so until then a still picture of it stands in its place from the first
-// frame: the one this phone took of its own figure last time, or the general one the first time. The living figure starts
-// in the same pose, behind the picture, and the picture fades away over it: nothing moves.
+// The card's figure takes a second or two to build. Until then you see it as this phone filmed it last time: a still picture
+// in the first frame, and the film of its own turn on top a moment later, so it moves from the start (Marcus, 23 Dec: "the
+// brain is frozen and then it starts to move"). The living figure starts behind it in the same pose at the same speed, and
+// takes over in a quarter of a second. The very first time there is only the general still picture.
 let headLive = false;
 const HEAD_POSE = 1.2, STILLS = 'exodia-still-3';
 const stillKind = () => (view.cardNight || view.night ? 'dark' : 'light');
@@ -53,26 +54,112 @@ const headShare = (picture) => {
   return drawn / 5.76;
 };
 const HEAD_DRAWN = 12;
+// The film: FILM_COUNT pictures on one sheet, a little under two and a half seconds of the slow turn, from HEAD_POSE on. Then it
+// goes back the same way, softly, for as long as it takes. Only the part of the card that is seen (its left is faded out).
+const FILM_COUNT = 56, FILM_COLS = 8, FILM_LEFT = 43, FILM_KEY = 'exodia.film1';
+const SPIN = 0.006; // the figure's own slow turn, for each sixtieth of a second (idleSpeed in body3d.js)
+const filmsKept = () => { try { return JSON.parse(localStorage.getItem(FILM_KEY) || '{}'); } catch { return {}; } };
+const lookName = (canvas) => { let sum = 0; for (const letter of body3dSig) sum = (sum * 31 + letter.charCodeAt(0)) | 0; return [canvas.width, installedVersion(), sum].join('-'); };
+let headFilm = null; // { el, play, angles, times } while it plays
+/* how long each picture stands: as long as the figure took to turn that far, and longer and longer towards the end, where it turns around */
+const filmTimes = ({ angles, gap }) => { let at = 0; return angles.map((_, i) => { const slow = Math.max(0, (i - angles.length + 13) / 12), from = at; at += (i < angles.length - 1 ? (angles[i + 1] - angles[i]) / SPIN * 16.7 : gap) / (1 - 0.75 * slow * slow); return from; }).concat(at); };
+const filmStart = async () => {
+  const kind = stillKind(), kept = filmsKept()[kind];
+  if (!kept || headLive || headFilm || matchMedia('(prefers-reduced-motion: reduce)').matches || !window.caches) return;
+  headFilm = { el: null };
+  try {
+    const found = await (await caches.open(STILLS)).match(`/film/${kind}`), url = found && URL.createObjectURL(await found.blob());
+    if (!url || headLive) { headFilm = null; return; }
+    const el = document.createElement('div'), sheet = new Image(), { wide, high, angles } = kept, times = filmTimes(kept), long = times.at(-1), rows = Math.ceil(angles.length / FILM_COLS);
+    el.className = 'headFilm'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = `left:${FILM_LEFT}px;width:${wide}px;height:${high}px`;
+    sheet.style.cssText = `width:${wide * FILM_COLS}px;height:${high * rows}px`; sheet.alt = ''; sheet.src = url;
+    await sheet.decode();
+    if (headLive || kind !== stillKind()) { URL.revokeObjectURL(url); headFilm = null; return; }
+    el.append(sheet);
+    /* every picture stands still for its time and is gone at once: written as pairs, so the phone runs it by itself, however busy Exodia is */
+    const at = (i) => `translate(${-(i % FILM_COLS) * wide}px, ${-Math.floor(i / FILM_COLS) * high}px)`;
+    const play = sheet.animate(angles.flatMap((_, i) => [{ offset: times[i] / long, transform: at(i) }, { offset: Math.max(times[i], times[i + 1] - (i < angles.length - 1 ? 0.01 : 0)) / long, transform: at(i) }]), { duration: long, iterations: Infinity, direction: 'alternate' });
+    headFilm = { el, play, url, angles, times };
+    filmHere();
+  } catch { headFilm = null; }
+};
+/* the page was drawn: the film goes on in the new card */
+const filmHere = () => {
+  const box = headFilm?.el && document.querySelector('.brainCard .ideaFig');
+  if (box && headFilm.el.parentNode !== box) box.querySelector('.headStill')?.after(headFilm.el);
+};
+/* where the film is right now, and how fast it turns (a step of the figure's own clock) */
+const filmNow = () => {
+  if (!headFilm?.play) return { at: HEAD_POSE, going: SPIN };
+  const { play, angles, times } = headFilm, long = times.at(-1), all = Number(play.currentTime) || 0, back = Math.floor(all / long) % 2 === 1, t = back ? long - all % long : all % long;
+  let i = times.findIndex((from) => from > t) - 1; if (i < 0) i = angles.length - 1;
+  const j = Math.min(angles.length - 2, i), step = times[j + 1] - times[j];
+  return { at: angles[j] + (angles[j + 1] - angles[j]) * Math.min(1, (t - times[j]) / step), going: (angles[j + 1] - angles[j]) / step * 16.7 * (back ? -1 : 1) };
+};
+const filmGone = () => { const film = headFilm; headFilm = null; if (!film?.el) return; film.play.cancel(); film.el.remove(); URL.revokeObjectURL(film.url); };
+// Filming: while the living figure passes the same place on its own round, nothing else going on, each picture it draws is
+// handed to a worker (film.js). Once for every look and version; a round that is disturbed is thrown away, the next one counts.
+let filmCrew = null;
+const filmSoon = () => {
+  const box = document.querySelector('.brainCard .ideaFig'), canvas = box?.querySelector('.body3dCanvas'), kind = stillKind();
+  if (!canvas || !window.Worker || !window.OffscreenCanvas || !window.createImageBitmap || filmsKept()[kind]?.name === lookName(canvas)) return;
+  let taken = null, last = 0, was = null, tries = 0, still = null;
+  const paper = getComputedStyle(box.closest('.brainCard')).backgroundColor, stop = () => { body3d?.film(null); filmCrew?.terminate(); filmCrew = null; };
+  const start = (from, to, k) => {
+    taken = []; const wide = Math.round((to.width - FILM_LEFT) * k), high = Math.round(to.height * k);
+    try { filmCrew ||= new Worker('/film.js'); } catch { stop(); return null; }
+    filmCrew.postMessage({ begin: { count: FILM_COUNT, cols: FILM_COLS, wide, high, paper } });
+    return { x: Math.round((to.left - from.left + FILM_LEFT) * k), y: Math.round((to.top - from.top) * k), wide, high, k };
+  };
+  let cut = null;
+  body3d.film((picture, angle, now, speed) => {
+    const round = Math.atan2(Math.sin(angle - HEAD_POSE), Math.cos(angle - HEAD_POSE)), before = was; was = round;
+    if (view.route !== 'home' || view.brain || view.body3dOpen || view.menu || !canvas.isConnected || kind !== stillKind()) { stop(); return; }
+    if (taken && (speed < 0.0055 || now - last > 110)) { taken = null; if (++tries > 6) stop(); }
+    if (!taken) {
+      if (speed < 0.0055 || round < 0 || round > 0.1 || before > 0) return; /* before: null at the very start, when it sets off from there */
+      const here = document.querySelector('.brainCard .ideaFig'); if (!here?.contains(canvas)) return;
+      const from = canvas.getBoundingClientRect(), to = here.getBoundingClientRect(); cut = start(from, to, canvas.width / from.width);
+      if (!cut) return;
+      still = headCopy(canvas, here, kind); /* the still picture is the film's first one */
+    }
+    last = now; taken.push([angle, now]);
+    createImageBitmap(picture, cut.x, cut.y, cut.wide, cut.high).then((one) => filmCrew?.postMessage({ picture: one }, [one])).catch(stop);
+    if (taken.length < FILM_COUNT) return;
+    body3d.film(null);
+    const all = taken, name = lookName(canvas), begun = all[0][0];
+    filmCrew.onmessage = ({ data }) => {
+      filmCrew?.terminate(); filmCrew = null;
+      if (!data.kept) return;
+      try { localStorage.setItem(FILM_KEY, JSON.stringify({ ...filmsKept(), [kind]: { name, wide: cut.wide / cut.k, high: cut.high / cut.k, gap: Math.round((all.at(-1)[1] - all[0][1]) / (all.length - 1) * 10) / 10, angles: all.map(([one]) => Math.round((HEAD_POSE + one - begun + Math.atan2(Math.sin(begun - HEAD_POSE), Math.cos(begun - HEAD_POSE))) * 10000) / 10000) } })); } catch { return; }
+      stillKeep(still, kind, name);
+    };
+    setTimeout(() => filmCrew?.postMessage({ keep: { cache: STILLS, url: `/film/${kind}` } }), 300);
+  });
+};
+const headCopy = (canvas, box, kind) => {
+  const from = canvas.getBoundingClientRect(), to = box.getBoundingClientRect(), k = canvas.width / from.width;
+  const copy = document.createElement('canvas'); copy.width = Math.round(to.width * k); copy.height = Math.round(to.height * k);
+  const pen = copy.getContext('2d');
+  if (kind === 'dark') { pen.fillStyle = getComputedStyle(box.closest('.brainCard')).backgroundColor; pen.fillRect(0, 0, copy.width, copy.height); } /* light on black has no edge of its own to cut out */
+  if (copy.width && copy.height) pen.drawImage(canvas, Math.round((to.left - from.left) * k), Math.round((to.top - from.top) * k), copy.width, copy.height, 0, 0, copy.width, copy.height);
+  return copy;
+};
+const stillKeep = (copy, kind, name) => { if (!copy?.width || headShare(copy) < HEAD_DRAWN || !window.caches) return; copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills3', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92); };
 const headArrives = (tries = 0) => {
   if (headLive) return;
   coldAt('brain');
   const box = document.querySelector('.brainCard .ideaFig'), canvas = box?.querySelector('.body3dCanvas'), kind = stillKind();
-  const done = () => { headLive = true; document.documentElement.classList.add('headLive'); setTimeout(() => coldSend(), 1500); };
+  const done = () => { if (headLive) return; headLive = true; document.documentElement.classList.add('headLive'); setTimeout(filmGone, 400); setTimeout(() => coldSend(), 1500); filmSoon(); };
   if (!canvas || view.body3dOpen || view.brain) { done(); return; }
-  body3d.pose(HEAD_POSE, () => {
-    const from = canvas.getBoundingClientRect(), to = box.getBoundingClientRect(), k = canvas.width / from.width;
-    const copy = document.createElement('canvas'); copy.width = Math.round(to.width * k); copy.height = Math.round(to.height * k);
-    const pen = copy.getContext('2d');
-    if (kind === 'dark') { pen.fillStyle = getComputedStyle(box.closest('.brainCard')).backgroundColor; pen.fillRect(0, 0, copy.width, copy.height); } /* light on black has no edge of its own to cut out */
-    if (copy.width && copy.height) pen.drawImage(canvas, Math.round((to.left - from.left) * k), Math.round((to.top - from.top) * k), copy.width, copy.height, 0, 0, copy.width, copy.height);
+  const { at, going } = filmNow();
+  body3d.pose(at, () => {
+    const copy = headCopy(canvas, box, kind);
     cold.share = copy.width && copy.height ? headShare(copy) : 0; cold.tries = tries;
     /* Nothing drawn yet: the picture stays where it is until there is. */
     if (cold.share < HEAD_DRAWN && tries < 12) { setTimeout(() => headArrives(tries + 1), 250); return; }
-    const name = [canvas.width, installedVersion(), body3dSig.length, state.body?.kg, new Date().getDate()].join('-');
-    if (cold.share >= HEAD_DRAWN && stillKept()[kind] !== name && window.caches) setTimeout(() => copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills3', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92), 1600);
-    /* it wakes up in place: the picture melts into the living figure, and one soft wave of light runs through the brain */
-    requestAnimationFrame(() => requestAnimationFrame(() => { done(); setTimeout(() => body3d.brainWake?.(), 350); }));
-  });
+    requestAnimationFrame(() => requestAnimationFrame(done));
+  }, going);
 };
 document.addEventListener('load', ({ target }) => {
   if (!target?.classList?.contains('headStill')) return;
@@ -117,6 +204,7 @@ const brainCard = () => {
   coldAt('card');
   const needs = !measured ? '<a class="inNote brainEmpty" href="#/you">Add your weight and sex in Settings to see your own head here</a>' : body3dState === 'failed' ? '<button class="inNote brainEmpty" data-brain-open>Your head did not load. Tap to try again</button>' : '';
   const notes = brainNotes().filter((note) => !note.under);
+  if (measured && !headLive && !headFilm) setTimeout(filmStart, 0);
   return `<section class="card brainCard${view.cardNight || view.night ? ' night' : ''}">
     <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Brain</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
     <div class="ideaFig bust" style="height:178px"><div class="ideaFigIn" style="--tall:800px">${slot}</div>${measured ? headStill() : ''}${measured ? '<button class="ideaTap" data-brain-open aria-label="Open the brain"></button>' : ''}</div>

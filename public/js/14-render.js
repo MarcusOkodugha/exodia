@@ -384,6 +384,7 @@ const render = () => {
   placeWhen();
   placeBody3d();
   brainStart();
+  if (brainOn()) filmHere();
   if (notesOn()) noteMap.place();
   growHere(placeGrow);
   /* Strength and Recovery keep the taller of the two once switched on this page (set in muscle-mode), through every redraw */

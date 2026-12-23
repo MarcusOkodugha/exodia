@@ -84,7 +84,7 @@ document.addEventListener('input', (event) => { if (event.target.id === 'draft' 
 const LEG_MUSCLES = new Set(['quads', 'glutes', 'hamstrings', 'adductors', 'calves', 'lowerBack', 'abs']);
 const brainFrame = (look = 'brain') => (desktopQuery.matches
   ? { view: look, fx: Math.max(0.36, 0.5 - 170 / innerWidth), fy: look === 'whole' ? 0.5 : look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'whole' ? 0.92 : look === 'brain' ? 0.56 : 0.74 }
-  : look === 'whole' ? { fx: 0.5, fy: 0.5, wide: 0.94, tall: 0.84 } : { view: look, fx: 0.5, fy: look === 'brain' ? 0.23 : 0.29, wide: look === 'brain' ? 0.60 : 0.9, tall: look === 'brain' ? 0.30 : 0.5 });
+  : look === 'whole' ? { fx: 0.5, fy: 0.5, wide: 0.94, tall: 0.84 } : { view: look, fx: 0.5, fy: look === 'brain' ? Math.max(0.2, 0.145 + 46 / innerHeight) : 0.26, /* the top of the head just under the cross (Marcus, 23 Dec) */ wide: look === 'brain' ? 0.60 : 0.9, tall: look === 'brain' ? 0.30 : 0.5 });
 // The bar on top of an iPhone, one colour with the page under it. An installed app copies it from a solid strip that stands still
 // at the top (.barStrip, never seen itself), and looks at it only when such a strip comes or goes (WebKit's willCommitMainFrameData
 // and fixedContainerEdges, read 23 Dec): so every step of colour is a new strip in the old one's place. Safari itself reads theme-color.
@@ -121,10 +121,10 @@ const brainShow = () => {
   root.classList.toggle('brainBody', whole);
   if (!whole && growOn()) view.growOpen = null; /* the clock belongs to the whole body */
   const look = whole ? 'body' : lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : brain.sel === 6 ? 'cord' : 'brain';
-  body3d.brainSet({ on: true, sel: brain.sel, lit, bead: note ? body3d.brainBead?.(note.id) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
+  body3d.brainSet({ on: true, sel: brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
-const brainGo = (brain) => { if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); view.brain = brain; brainShow(); syncBrainList(); };
+const brainGo = (brain) => { if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; brainShow(); syncBrainList(); };
 // A second tap that lands on what the first one just opened is not meant for it.
 let brainOpenedAt = 0;
 /* by when the finger landed, not when a busy phone got round to it */
@@ -195,12 +195,13 @@ const barWith = (way, ms, from, top, page) => {
   const [a, b] = [toneOf(page), toneOf(room)];
   const step = () => {
     if (veilRun !== from) return;
-    const t = Math.min(1, Math.max(0, (performance.now() - from) / ms)), cover = t === 1 ? (way === 'lift' ? 0 : 1) : topAt(top, t);
+    const t = Math.min(1, Math.max(0, (performance.now() - from + BAR_AHEAD) / ms)), cover = t === 1 ? (way === 'lift' ? 0 : 1) : topAt(top, t);
     barPaint(`#${a.map((v, i) => Math.round(v + (b[i] - v) * cover).toString(16).padStart(2, '0')).join('')}`);
     if (t < 1) requestAnimationFrame(step);
   };
   step();
 };
+const BAR_AHEAD = 60; /* ms: the phone looks at the strip a frame or two later and then fades to its colour, so the bar sets off that much before the smoke is there */
 const SMOKE_FLOW = 1.1; let veilRun = 0; /* how fast it drifts, as in smoke.js; which movement is going on */
 const nextFrames = (count, then) => (count ? requestAnimationFrame(() => nextFrames(count - 1, then)) : then());
 // until: something the change waits for (the figure still being built right after Exodia opens): it stays dark that long.
@@ -208,7 +209,7 @@ const throughDark = (way, change, until = null) => {
   if (veilBusy) return;
   veilBusy = true;
   const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, live = smoke && !still;
-  const shut = live ? (way === 'in' ? 580 : 340) : 200, open = live ? (way === 'in' ? 640 : 500) : 320; /* out is quicker (Marcus, 23 Dec) */
+  const shut = live ? (way === 'in' ? 420 : 240) : 180, open = live ? (way === 'in' ? 480 : 320) : 260; /* quick, and out quicker still: slower, the bar on top was felt as a thing of its own (Marcus, 23 Dec) */
   const look = `brainVeil on ${live ? 'live' : 'plain'}`, flow = Math.random() * 40;
   cover.style.setProperty('--shut', `${shut}ms`); cover.style.setProperty('--open', `${open}ms`);
   const drift = flow + shut / 1000 * SMOKE_FLOW, [closes, opens] = [topOf('close', shut, flow, live), topOf('lift', open, drift, live)];
@@ -254,7 +255,7 @@ const brainEnter = (into = { sel: null, note: null }) => {
     if (!body3d.expand(0)) { render(); if (!body3d?.expand(0)) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
   }
   if (view.musclePick) pickMuscle(null);
-  view.brain = into; brainListWas = null; notesWere = notesNow();
+  view.brain = into; frontId = null; brainListWas = null; notesWere = notesNow();
   brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn();
 };
 const brainLeave = () => {
@@ -263,7 +264,7 @@ const brainLeave = () => {
   view.brain = null; brainLive = null;
   beadsNow(); brainShow();
   view.body3dOpen = false; body3d.brainShut?.(); /* the cross is the way out, always to the page (Marcus, 22 Dec) */
-  if (view.route === 'home') body3d.pose?.(HEAD_POSE); /* the card shows your face again, not the back of the head */
+  if (view.route === 'home') body3d.pose?.(HEAD_POSE, null, SPIN); /* the card shows your face again, not the back of the head */
   syncBrainList(); if (notesWere === notesNow()) { drawOver(); syncDock(); } else render(); /* Home's card counts your notes */
 };
 const brainOpen = (into = { sel: null, note: null }) => {
@@ -323,7 +324,7 @@ const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked 
 const brainPage = () => {
   const { sel } = view.brain, live = brainLive && brainNotes().filter((note) => brainLive.goes.includes(note.id));
   const at = brainLive ? partOf(brainLive.place) : sel, part = at === null ? null : BRAIN_PARTS[at];
-  const list = brainLive ? live : sel === null ? brainNotes().filter((note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id))).slice(0, 4) : notesIn(sel);
+  const list = brainLive ? live : sel === null ? brainNotes().filter((note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id))).slice(0, 12) : notesIn(sel);
   const quiet = brainLive ? 'Nothing it goes with yet' : sel === null ? 'Write or say what is on your mind. It finds its own place' : 'Nothing here yet';
   return `<header><h2>${part ? part.name : brainNotes().length ? 'Newest' : 'Brain'}</h2><p>${brainLive ? (live.length ? 'Goes with' : part.latin) : part ? part.latin : ((count) => (count ? `${count} ${count === 1 ? 'note' : 'notes'}` : '&nbsp;'))(brainNotes().filter((note) => !note.under || note.own).length)}</p>
     <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i></button>`).join('')}</nav></header>
@@ -356,11 +357,12 @@ const syncBrainList = () => {
     if (made.dataset.html !== html) {
       const keep = was === now ? made.querySelector('.bnPage')?.scrollTop || 0 : 0;
       made.innerHTML = html; made.dataset.html = html;
-      const page = made.querySelector('.bnPage'); page.scrollTop = keep;
-      if (view.brain.note) page.querySelector('.bnNote.on')?.scrollIntoView({ block: 'nearest' });
+      const page = made.querySelector('.bnPage'); page.scrollTop = keep; frontAt = null; if (was !== now) frontHand = false;
+      if (view.brain.note) page.querySelector('.bnNote.on')?.scrollIntoView({ block: was === now ? 'nearest' : 'start' });
       if (was !== now && made === old) { const from = (was ?? -1) < (now ?? -1) ? 28 : -28; for (const piece of [made.querySelector('h2'), made.querySelector('header p'), page]) piece.animate?.([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }); }
     }
     brainListWas = now;
+    noteFront();
     return true;
   }
   const { sel } = view.brain;
@@ -375,6 +377,40 @@ const syncBrainList = () => {
   if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => fresh.classList.add('on')));
   return true;
 };
+// Going through a part's notes (Marcus, 23 Dec): the note at the top of the list is the one you are at. It is bright, its dot
+// lights up and the head turns to it, while the list itself scrolls freely under your finger. Newest starts with nothing
+// picked: there it begins when you scroll. A note you write in or opened with a tap is picked as before.
+let frontAt = null, frontId = null, frontSoon = 0, frontHand = false, frontRest = 0; /* where the notes start in the list; the one in front; scrolled by you, not by Exodia */
+const noteFront = (scrolled = false) => {
+  const page = document.querySelector('.brainOne .bnPage'), { brain } = view;
+  if (!page || !brain || brain.body || writing || brainLive || inside) { if (!page || !brain || brain.body) frontId = null; return; }
+  frontAt ||= [...page.querySelectorAll('.bnNote')].map((line) => ({ line, id: line.dataset.line, top: line.offsetTop }));
+  if (!frontAt.length) { frontId = null; return; }
+  const top = page.scrollTop, one = frontAt.reduce((best, at) => (Math.abs(at.top - top) < Math.abs(best.top - top) ? at : best));
+  const picked = scrolled ? one : brain.note ? frontAt.find((at) => at.id === brain.note) : brain.sel === null && !frontId ? null : one;
+  const id = picked?.id || null, fresh = id !== frontId;
+  for (const at of frontAt) at.line.classList.toggle('front', at.id === id);
+  frontId = id;
+  if (!id || !fresh || (brain.note && !scrolled)) return;
+  if (scrolled) buzz(4);
+  /* in a fast flick the head waits for the note you slow down at */
+  clearTimeout(frontSoon); frontSoon = setTimeout(() => { if (view.brain && frontId === id && !writing) body3d?.brainAt?.(id); }, scrolled ? 70 : 0);
+};
+/* You scrolled on from an opened note: once the list stands still it closes, and what you see stays where it is. */
+const frontCloses = () => {
+  const list = document.querySelector('.brainOne'), page = list?.querySelector('.bnPage'), open = page?.querySelector('.bnNote.on'), here = page?.querySelector('.bnNote.front');
+  if (!open || !here || open === here || writing || view.madeFor || !view.brain) return;
+  const was = here.offsetTop; open.classList.remove('on'); page.scrollTop += here.offsetTop - was; frontAt = null;
+  view.brain = { ...view.brain, note: null }; list.dataset.html = brainPage();
+};
+let frontAsked = false;
+for (const type of ['touchstart', 'wheel']) document.addEventListener(type, ({ target }) => { if (target.closest?.('.brainOne .bnPage')) frontHand = true; }, { capture: true, passive: true });
+document.addEventListener('scroll', ({ target }) => {
+  if (!frontHand || !target.classList?.contains('bnPage') || !target.closest('.brainOne')) return;
+  clearTimeout(frontRest); frontRest = setTimeout(frontCloses, 180);
+  if (frontAsked) return;
+  frontAsked = true; requestAnimationFrame(() => { frontAsked = false; if (frontHand) noteFront(true); });
+}, { capture: true, passive: true });
 // The lock, in the same column as the clock, the 3D view and the hand.
 // Swiping the page under the brain: it follows the finger, and lands on the next part or goes back.
 let partSwipe = null;
