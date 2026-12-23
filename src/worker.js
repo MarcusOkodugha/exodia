@@ -1391,7 +1391,7 @@ const noteFile = async (request, env) => {
 // A letter to Marcus: a note Claude puts on Marcus's own user when asked to ("you add it"), with nothing private in this
 // public repo. Only a text whose SHA-256 stands here is taken in (each has a long random salt, so the hash tells nothing),
 // and only Marcus's own key can read it. It never passes an AI. The app adds it once a device (25-travels.js).
-const LETTERS = ['cf1619f25a9f89b72eec16bcd799d88281045af3e2356f5ab2a176c0759b42a2', '581ff2aa492e453bf0d374cecda6a489c707c30a02c09c698d946e3e62f245a0', '4d09d047f3bc94faa50b4f43de60b61a5ac49edbfa73ea7a6b89cca3dbc240bb', 'dd520f8173dfc7f6f275e32429e40132749718e910c56896d96eae7020dee8d1'];
+const LETTERS = ['cf1619f25a9f89b72eec16bcd799d88281045af3e2356f5ab2a176c0759b42a2', '581ff2aa492e453bf0d374cecda6a489c707c30a02c09c698d946e3e62f245a0', '4d09d047f3bc94faa50b4f43de60b61a5ac49edbfa73ea7a6b89cca3dbc240bb', '29e27389264c9c5736ea47fb749e3ea13cb0020f9a9fe49e231e77b1198efcc9'];
 const letterId = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const letter = async (request, env) => {
   const url = new URL(request.url), mine = Boolean(env.ADMIN_PROFILE) && request.headers.get('x-exodia-key') === env.ADMIN_PROFILE;
@@ -1401,8 +1401,9 @@ const letter = async (request, env) => {
   if (request.method === 'POST' && url.searchParams.has('file')) { /* a picture in a letter, let in by its own hash */
     const bytes = await request.arrayBuffer(), id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
     if (!LETTERS.includes(id)) return json({ error: 'Not found' }, 404);
-    await env.AURA.put(noteFileKey(env.ADMIN_PROFILE, `letter-${id.slice(0, 12)}`), bytes);
-    return json({ ok: true, file: `letter-${id.slice(0, 12)}` });
+    const named = /^letter-[0-9a-f]{12}$/.exec(url.searchParams.get('file'))?.[0] || `letter-${id.slice(0, 12)}`; /* the name the letter gave it */
+    await env.AURA.put(noteFileKey(env.ADMIN_PROFILE, named), bytes);
+    return json({ ok: true, file: named });
   }
   if (request.method === 'POST') {
     const text = (await request.text()).slice(0, 4000), id = await letterId(text);
