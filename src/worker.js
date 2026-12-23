@@ -1582,7 +1582,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'plus', title: '+ on a set: tap it as fast as you like' }, { name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'kgask', title: 'Ask when a typed weight looks wrong' }];
+const BETA = [{ name: 'ticks', title: 'iPhone: a tick under your finger on every button' }, { name: 'plus', title: '+ on a set: tap it as fast as you like' }, { name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'kgask', title: 'Ask when a typed weight looks wrong' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;

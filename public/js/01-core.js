@@ -113,9 +113,8 @@ const PIECES = [
   { id: 'move', name: 'Move', target: 2, rule: 'movement or a walk, 20 min or more, 2 times' }
 ];
 
-// A short buzz on Android for the moments that matter (iPhone has no web vibration). Never on scrolls or plain taps.
-// A light tick under the finger where the phone allows it: Android vibrates. iPhone Safari gives web pages no way to
-// tick (the hidden-switch trick did nothing on iOS 27, Marcus 1 Dec), so there it stays silent.
+// A light tick under the finger where the phone lets a page vibrate: Android. iPhone Safari doesn't, there a tap on a button
+// ticks through Safari's own switch (20a-tick.js) and everything else stays silent.
 let tickAt = 0;
 const buzz = (pattern = 8) => {
   const now = performance.now();
