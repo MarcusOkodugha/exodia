@@ -17,7 +17,7 @@ const server = http.createServer((request, response) => {
 const iso = (offset) => { const day = new Date(Date.now() - offset * 86400000); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`; };
 const sets = (kg, reps, count) => Array.from({ length: count }, () => ({ kg: String(kg), reps: String(reps) }));
 const past = Array.from({ length: 12 }, (_, index) => ({ date: iso(2 + index * 2), cardio: 0, exercises: [['Bench Press', 95], ['Squat', 130], ['Deadlift', 170]].map(([name, kg]) => ({ name, sets: sets(kg - index, 5, 3) })) }));
-const stateWith = (today = []) => JSON.stringify({ version: 1, deviceId: 'clumsy', name: 'Test', started: true, bests: {}, body: { kg: 90, sex: 'male', cm: 185 }, sessions: [...(today.length ? [{ date: iso(0), cardio: 0, exercises: today }] : []), ...past], log: [] });
+const stateWith = (today = [], name = 'Test') => JSON.stringify({ version: 1, deviceId: 'clumsy', name, started: true, bests: {}, body: { kg: 90, sex: 'male', cm: 185 }, sessions: [...(today.length ? [{ date: iso(0), cardio: 0, exercises: today }] : []), ...past], log: [] });
 const KB = { exercises: [{ name: 'Kettlebell Swing', sets: sets(24, 10, 3) }], cardioMinutes: 0, engine: 'gemini' };
 const api = (delay, calls) => async (route) => {
   const url = new URL(route.request().url());
@@ -165,6 +165,38 @@ const checks = [
     const label = await again.evaluate(() => sessionFor(todayIso()).label);
     if (label !== 'Heavy day') throw new Fail(`the day is called "${label}"`);
   }],
+  ['The microphone is on only while the box listens: after Stop, x, a stop before it was ready, and the phone taking it', { name: 'Test mic' }, async (page) => {
+    const mic = page.locator('.dock [data-action="mic"]').first();
+    await page.evaluate(() => { window.asked = []; window.slow = 0; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async (what) => { if (window.slow) await new Promise((done) => setTimeout(done, window.slow)); const stream = await real(what); window.asked.push(stream.getTracks()[0]); return stream; }; });
+    const now = () => page.evaluate(() => ({ on: window.asked.filter((track) => track.readyState === 'live').length, asked: window.asked.length, listening: view.listening, status: view.status, kept: Boolean(view.voiceBlob) }));
+    const want = async (what, wanted) => { const got = await now(); for (const key in wanted) if (got[key] !== wanted[key]) throw new Fail(`${what}: ${JSON.stringify(got)}`); };
+    await mic.tap(); await page.waitForTimeout(1200); await want('listening', { on: 1, asked: 1, listening: true });
+    await page.locator('[data-action="stop-mic"]').tap(); await page.waitForTimeout(500); await want('after Stop', { on: 0, listening: false, kept: true });
+    await page.evaluate(() => { view.voiceBlob = null; render(); });
+    await mic.tap(); await page.waitForTimeout(800); await want('second time', { on: 1, asked: 2, listening: true });
+    await page.locator('[data-action="cancel-mic"]').tap(); await page.waitForTimeout(500); await want('after x', { on: 0, listening: false, kept: false });
+    await page.evaluate(() => { window.slow = 900; });
+    await mic.tap(); await page.waitForTimeout(300); await page.locator('[data-action="stop-mic"]').tap(); await page.waitForTimeout(1500); await want('stopped before it was ready', { on: 0, asked: 3, listening: false, status: '' });
+    await page.evaluate(() => { window.slow = 0; });
+    await mic.tap(); await page.waitForTimeout(1200);
+    await page.evaluate(() => recording.recorder.stop()); await page.waitForTimeout(500); await want('the phone took it', { on: 0, listening: false, kept: true });
+  }],
+  ['On iPhone only a finished tap asks for the microphone, never a finger landing', { name: 'Test mic', agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1' }, async (page) => {
+    await page.evaluate(() => { window.asked = []; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = (what) => { window.asked.push(window.event?.type); return real(what); }; });
+    const box = await page.locator('.dock [data-action="mic"]').first().boundingBox(), touchPoints = [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints }); await page.waitForTimeout(250);
+    const landed = await page.evaluate(() => window.asked.length);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(900);
+    const seen = await page.evaluate(() => [window.asked.join(), Boolean(recording)]);
+    if (landed || seen[0] !== 'click' || !seen[1]) throw new Fail(`asked ${landed} times on landing, then by "${seen[0]}", recording ${seen[1]}`);
+  }],
+  ['Without the beta the mic is kept for the next set, as before', { name: 'Olle' }, async (page) => {
+    await page.locator('.dock [data-action="mic"]').first().tap(); await page.waitForTimeout(1200);
+    await page.locator('[data-action="stop-mic"]').tap(); await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => [featureOn('mic'), Boolean(micKeep), view.listening, Boolean(view.voiceBlob)]);
+    if (seen.join() !== 'false,true,false,true') throw new Fail(seen.join());
+  }],
   ['What was said before the app closed still goes to the AI', { multi: true }, async (page, context, base, calls) => {
     await page.locator('.dock [data-action="mic"]').first().tap();
     await page.waitForTimeout(2500);
@@ -226,10 +258,10 @@ const checks = [
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   let failed = 0;
   for (const [name, options, run] of checks.filter(([name]) => !process.env.ONLY || name.includes(process.env.ONLY))) {
-    const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, serviceWorkers: 'block' });
+    const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, serviceWorkers: 'block', ...(options.agent ? { userAgent: options.agent } : {}) });
     await context.grantPermissions(['microphone']).catch(() => {});
     await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
-    await context.addInitScript((saved) => { if (!localStorage.getItem('clumsy.init')) { localStorage.setItem('exodia.v1', saved); localStorage.setItem('clumsy.init', '1'); } }, stateWith(options.today));
+    await context.addInitScript((saved) => { if (!localStorage.getItem('clumsy.init')) { localStorage.setItem('exodia.v1', saved); localStorage.setItem('clumsy.init', '1'); } }, stateWith(options.today, options.name));
     const page = await context.newPage();
     const calls = [];
     if (options.clock) { const late = new Date(); late.setHours(23, 58, 0, 0); await page.clock.install({ time: late }); }

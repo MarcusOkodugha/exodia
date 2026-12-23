@@ -645,7 +645,7 @@ const wakeSync = () => {
   const want = Recogniser && wakeOn() && !document.hidden && !view.listening && !recording && !onboarding();
   if (!want) { if (wake) wakeStop(); return; }
   if (wake) return;
-  if (micKeep && /iPhone|iPad|iPod/.test(navigator.userAgent)) micRelease(true); /* iPhone: one listener at a time */
+  if (micKeep && /iPhone|iPad|iPod/.test(navigator.userAgent)) micRelease(0); /* iPhone: one listener at a time */
   const rec = new Recogniser();
   Object.assign(rec, { continuous: true, interimResults: true, lang: 'en-US' });
   const mine = (wake = { rec, armed: 0, started: Date.now() });

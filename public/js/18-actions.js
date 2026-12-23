@@ -1631,13 +1631,7 @@ document.addEventListener('click', (event) => {
     if (!view.listening && Date.now() - sendTapAt < 700) return;
     return view.listening ? send() : startListening();
   } else if (action === 'stop-mic') {
-    return stopRecording().then((blob) => {
-      view.voiceBlob = blob?.size > 4000 ? blob : null;
-      if (!view.voiceBlob) view.status = 'Didn’t catch anything. Hold the mic a little longer and try again.';
-      view.live = '';
-      view.focusDraft = desktopQuery.matches;
-      render();
-    });
+    return stopMic();
   } else if (action === 'cancel-mic') {
     return stopRecording().then(() => {
       view.live = '';

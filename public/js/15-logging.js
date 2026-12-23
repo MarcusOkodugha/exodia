@@ -145,7 +145,7 @@ const stopRecording = async () => {
   clearTimeout(timer);
   cancelAnimationFrame(frame);
   try {
-    if (recorder.state !== 'inactive') recorder.stop();
+    if (recorder.state !== 'inactive') recorder.stop(); else micRelease();
   } catch {
     // the phone already ended it
   }
@@ -153,7 +153,7 @@ const stopRecording = async () => {
   view.listening = false;
   view.speaking = false;
   // If the phone never says the recording stopped, go on after 3 s with what came in, instead of waiting for ever.
-  return Promise.race([done, new Promise((resolve) => setTimeout(() => resolve(new Blob(chunks, { type: recorder.mimeType })), 3000))]);
+  return Promise.race([done, new Promise((resolve) => setTimeout(() => { micRelease(); resolve(new Blob(chunks, { type: recorder.mimeType })); }, 3000))]);
 };
 
 // The wave's bars follow the voice (Marcus, 30 Nov): its loudness, smoothed a little, drives their height.
@@ -163,9 +163,12 @@ const voiceLevel = (wave, level) => {
   wave.lvNow = (wave.lvNow || 0) * 0.55 + next * 0.45;
   wave.style.setProperty('--lv', wave.lvNow.toFixed(3));
 };
-// One microphone for a while (Marcus, 30 Nov: fewer "Allow microphone?"): the stream you allowed is kept and used
-// again for the next set, and let go 2 minutes after its last use. A phone that asks on every new request (iPhone)
-// then asks once per stretch of training instead of once per set.
+// The microphone is on only while Exodia listens, so the phone's own orange dot and the box always say the same (23 Dec: it was
+// kept for 2 minutes after, and the dot said recording while the box didn't).
+// iPhone never keeps the Allow of an app on the Home Screen past a visit (WebKit bug 327237). Within a visit it holds for 10
+// minutes after the last recording when the question came from a tap, but only 1 minute when it came from a finger landing. So on iPhone
+// the mic is asked for by the tap itself and nothing else. Beta `mic`: without it the old way stays (kept 2 minutes, asked on landing).
+const APPLE_TOUCH = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 let micKeep = null;
 let micWarming = null;
 const micStream = async () => {
@@ -174,18 +177,23 @@ const micStream = async () => {
   micWarming = navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => { micKeep = { stream, timer: 0 }; return stream; }).finally(() => { micWarming = null; });
   return micWarming;
 };
-// The mic starts warming the moment a finger touches the mic button, before the tap completes, so it's recording by
-// the time you start talking (Marcus, 1 Dec). A touch that becomes a scroll lets it go again after 2 minutes.
+// Elsewhere the mic starts warming the moment a finger touches the mic button, before the tap completes, so it's recording by
+// the time you start talking (Marcus, 1 Dec). A touch that becomes a scroll lets it go again.
 document.addEventListener('pointerdown', (event) => {
-  if (!event.target.closest?.('[data-action="mic"]') || recording || !navigator.mediaDevices?.getUserMedia) return;
-  micStream().then(() => { if (!recording && !view.listening) micRelease(); }).catch(() => {});
+  if ((APPLE_TOUCH && featureOn('mic')) || !event.target.closest?.('[data-action="mic"]') || recording || !navigator.mediaDevices?.getUserMedia) return;
+  micStream().then(() => micRelease(featureOn('mic') ? 1500 : undefined)).catch(() => {});
 }, { capture: true, passive: true });
-const micRelease = (now = false) => {
+// Lets the microphone go, unless something still listens: a recording, one about to start, the welcome page, Hey Exodia's wave.
+const micRelease = (wait = featureOn('mic') ? 0 : 120000) => {
   const kept = micKeep;
   if (!kept) return;
   clearTimeout(kept.timer);
-  const stop = () => { if (micKeep !== kept) return; kept.stream.getTracks().forEach((track) => track.stop()); micKeep = null; };
-  if (now) stop(); else kept.timer = setTimeout(stop, 120000);
+  const stop = () => {
+    if (micKeep !== kept || recording || view.micAttempt || onboardRecorder || (wakeLevel && !wakeLevel.stop)) return;
+    kept.stream.getTracks().forEach((track) => track.stop());
+    micKeep = null;
+  };
+  if (wait) kept.timer = setTimeout(stop, wait); else stop();
 };
 const watchLevel = (stream, context) => {
   const analyser = context.createAnalyser();
@@ -258,6 +266,7 @@ const startListening = async () => {
     recorder.onstop = () => {
       micRelease();
       resolve(new Blob(chunks, { type: recorder.mimeType }));
+      if (recording?.recorder === recorder) stopMic(); /* the phone took the microphone (a call): the box stops too, what was said waits in it */
     };
   });
   recorder.start();
@@ -266,6 +275,17 @@ const startListening = async () => {
   { const line = document.querySelector('.prompt .liveText'); if (line) line.textContent = liveLine(); } /* now it says Listening */
   watchLevel(stream, context);
   startLiveText();
+};
+
+// Stop: what was said waits in the box. Stopped before the phone handed over the microphone there is nothing to say about it.
+const stopMic = async () => {
+  const started = Boolean(recording);
+  const blob = await stopRecording();
+  view.voiceBlob = blob?.size > 4000 ? blob : null;
+  if (started && !view.voiceBlob) view.status = 'Didn’t catch anything. Talk a little longer and try again.';
+  view.live = '';
+  view.focusDraft = desktopQuery.matches;
+  render();
 };
 
 const wavBase64 = async (blob) => {

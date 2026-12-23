@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **The microphone on a real iPhone (23 Dec), v784, beta `mic`, Marcus first.** It asked again and again, and the phone's dot said recording while the box didn't: the mic was kept 2 minutes after every stop. Now it is off when the box stops, and only the tap itself asks (Safari's own code then keeps the Allow 10 minutes after the last use, else 1). It still asks once each time Exodia is opened: WebKit bug 327237, not ours to fix. Released to everyone on Marcus's yes; then delete the old way in 15-logging.
 - [ ] **Vibrations on iPhone (23 Dec).** v782 laid a label with Safari's switch under every tap: on Marcus's iPhone + on a set and the chart switches lost taps, and nothing was felt. Taken out in v783. Never again on real buttons before it is proven on a real iPhone.
 - [ ] **Vibrations while scrolling notes, dragging and holding on iPhone (23 Dec).** A page can't: Safari ticks only for a tap. Needs a small iPhone app around Exodia; Marcus decides.
 - [x] **+ on a set felt laggy and moved (22 Dec), v776, beta `plus`, Marcus first.** Fast taps were lost: only the first added a set, then the + was a row lower. Now every tap adds one, the + stays in the row it was tapped in, and the number pad waits when it would open under the finger. `tools/plus-check.cjs`.
