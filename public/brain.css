@@ -40,6 +40,11 @@ html.brainDark .bnText:empty::before { color: var(--softOnDark); }
 html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, transparent); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); color: var(--inkOnDark); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 /* On a phone the box is see-through without the blur: blurring a moving picture is slow there. */
 @media (max-width: 1023px) { html.inBrain .dock .prompt { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+/* Everything in the dark box reads the dark room's colours, so a chip such as "Adding to Yesterday" is never dark on dark (Marcus, 23 Dec). */
+html.brainDark .dock .prompt { --text: var(--inkOnDark); --text2: var(--softOnDark); }
+html.brainDark .dock .prompt .contextChip { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
+/* The clay glow around the box drew a thin line above it in the dark glass (Marcus, 23 Dec): the glass has its own edge. */
+html.brainDark .dock .prompt::before, html.brainDark .dock .prompt::after { display: none; }
 html.brainDark .dock .prompt :is(textarea, .promptInput) { color: var(--inkOnDark); }
 html.brainDark .dock .prompt :is(.hint, .pill, .modelPill) { color: var(--softOnDark); }
 html.brainDark .dock .prompt .promptBar button:not(.send, .door, .roundBtn:last-child) { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
@@ -167,7 +172,8 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 .ideaFig .b3dTools, .ideaFig .body3dExpand { display: none; }
 .inNote { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer; }
 .inNote i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--place); }
-.inNote span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Words that don't fit fade out at the edge instead of ending in dots, and slide into view when the pointer rests on them (Marcus, 23 Dec). */
+.inNote span { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
 
 .ideaTap { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .bnMore { display: none; grid-column: 1 / -1; }
@@ -255,3 +261,12 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
   html.brainInside .body3dOver::after { display: none; }
 }
 @media (min-width: 1024px) { html.brainInside.insideOpen .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }
+
+/* What a note is tied to: a short name each, in its part's colour; a tap goes there. */
+.bnLinks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px; padding-top: 2px; }
+.bnLink { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; padding: 2px 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer; }
+.bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
+.bnLink span { min-width: 0; overflow: hidden; white-space: nowrap; }
+.bnLink em { flex: none; font-style: normal; opacity: 0.6; }
+@media (hover: none) { .bnLink { min-height: 32px; } }
+html.brainDark .bnLink { color: var(--softOnDark); }

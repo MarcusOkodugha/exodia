@@ -68,8 +68,15 @@ const shortName = (text) => {
   return name.charAt(0).toUpperCase() + name.slice(1);
 };
 // At most two a part, five on a phone and eight on the computer. Until you have opened some, the notes most others belong with.
-const namedNotes = () => {
+const namedNotes = (sel = null) => {
   const used = usedNotes(), ties = new Map(), inPart = {};
+  if (typeof sel === 'number' && sel !== 5) { /* a part picked: its most useful notes, named on their dots (Marcus, 23 Dec: "Pressure washer", not the whole note) */
+    for (const pair of notePairs()) for (const id of pair) ties.set(id, (ties.get(id) || 0) + 1);
+    const mine = brainNotes().filter((note) => !note.locked && !note.done && (!note.under || note.own) && partOf(note.place) === sel);
+    return mine.map((note, index) => ({ note, score: usedNow(used[note.id]) * 2 + Math.min(1.2, (ties.get(note.id) || 0) * 0.35) + (note.project ? 0.3 : 0) + 0.5 * 0.9 ** index }))
+      .sort((one, two) => two.score - one.score).slice(0, desktopQuery.matches ? 6 : 4)
+      .map(({ note }) => ({ id: note.id, part: sel, name: shortName(note.text) })).filter((one) => one.name);
+  }
   for (const pair of notePairs()) for (const id of pair) ties.set(id, (ties.get(id) || 0) + 1);
   return brainNotes().filter((note) => !note.locked && !note.done && !note.under && partOf(note.place) !== 5)
     .map((note) => ({ note, part: partOf(note.place), score: usedNow(used[note.id]) + Math.min(0.9, (ties.get(note.id) || 0) * 0.2) }))
@@ -80,7 +87,7 @@ const namedNotes = () => {
 let names = null; /* { box, list }: chosen as you come in, the same until you leave */
 const namesIn = () => {
   namesOut();
-  const list = body3d?.brainNames ? namedNotes() : [];
+  const list = body3d?.brainNames ? namedNotes(view.brain?.sel) : [];
   if (!list.length) return;
   const box = document.createElement('div');
   box.className = 'brainNames'; box.setAttribute('aria-hidden', 'true');

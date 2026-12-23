@@ -206,9 +206,25 @@ const brainCard = () => {
   const notes = brainNotes().filter((note) => !note.under);
   if (measured && !headLive && !headFilm) setTimeout(filmStart, 0);
   return `<section class="card brainCard${view.cardNight || view.night ? ' night' : ''}">
-    <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Brain</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
-    <div class="ideaFig bust" style="height:178px"><div class="ideaFigIn" style="--tall:800px">${slot}</div>${measured ? headStill() : ''}${measured ? '<button class="ideaTap" data-brain-open aria-label="Open the brain"></button>' : ''}</div>
+    <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Mind</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
+    <div class="ideaFig bust" style="height:178px"><div class="ideaFigIn" style="--tall:800px">${slot}</div>${measured ? headStill() : ''}${measured ? '<button class="ideaTap" data-brain-open aria-label="Open mind"></button>' : ''}</div>
   </section>${growing ? growPanel() : ''}`;
 };
 nightNow();
 addEventListener('hashchange', () => setTimeout(nightNow, 0));
+
+// A line cut off at the edge fades there; with the mouse resting on it the rest slides into view, and back (Marcus, 23 Dec).
+document.addEventListener('pointerover', (event) => {
+  if (event.pointerType !== 'mouse') return;
+  const line = event.target.closest?.('.inNote > span');
+  if (!line || line.readAnim || line.contains(event.relatedTarget)) return;
+  const over = line.scrollWidth - line.clientWidth;
+  if (over < 2 || reducedMotion.matches) return;
+  line.readAnim = line.animate([{ textIndent: '0px' }, { textIndent: `-${over + 6}px` }], { duration: Math.min(6000, 500 + over * 24), easing: 'ease-in-out', fill: 'forwards' });
+});
+document.addEventListener('pointerout', (event) => {
+  const line = event.target.closest?.('.inNote > span');
+  if (!line?.readAnim || line.contains(event.relatedTarget)) return;
+  const slide = line.readAnim; line.readAnim = null;
+  slide.reverse(); slide.onfinish = () => slide.cancel();
+});

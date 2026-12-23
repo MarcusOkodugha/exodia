@@ -889,7 +889,7 @@ const HAND_EMOJI = (spot, emoji = '\u{1F90F}') => `<span class="handEmoji ${spot
 const HAND_HOW = (swap = true, flip = true) => [
   [HAND_EMOJI('mid'), HAND_ARROW('M6 38h52M6 38l3.5-3M6 38l3.5 3M58 38l-3.5-3M58 38l-3.5 3'), 'Turn', 'Pinch and move sideways. Let go to spin, pinch to stop.'],
   [`${HAND_EMOJI('pairL')}${HAND_EMOJI('pairR')}`, HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
-  [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', ...(inBrainNow() ? ['Muscles', 'Pinch twice, quickly: out of the brain, to the whole body.'] : ['Reset', 'Pinch twice, quickly.'])],
+  [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', ...(inBrainNow() ? ['Muscles', 'Pinch twice, quickly: out of the mind, to the whole body.'] : ['Reset', 'Pinch twice, quickly.'])],
   [`${HAND_EMOJI('left', '\u261D\uFE0F')}`, HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', inBrainNow() ? 'Hold one finger up: the parts go by, and in a part its notes. Open both hands to stop on one.' : `Hold one finger up: ${brainFirst() ? 'the brain, then ' : ''}the muscles go by one by one. Open both hands to stop on one${brainFirst() ? '. On the brain you go in.' : '.'}`],
   ...(flip ? [[HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.']] : []),
   ...(swap ? [[HAND_EMOJI('left', '\u270B'), HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3'), 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),

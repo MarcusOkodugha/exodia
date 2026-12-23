@@ -489,7 +489,8 @@ const CALM_MS = 60000;
 let lastUse = Date.now(), calmNow = false;
 const calmCheck = () => {
   const busy = Boolean(aura || hands?.on || view.listening || recording);
-  const on = !busy && (document.hidden || !document.hasFocus() || Date.now() - lastUse > CALM_MS);
+  const idle = matchMedia('(pointer: coarse)').matches && Date.now() - lastUse > CALM_MS; /* a phone rests after a minute; a computer keeps going while the window is in sight, hidden or covered windows still rest */
+  const on = !busy && (document.hidden || idle);
   if (on === calmNow) return;
   calmNow = on;
   document.documentElement.classList.toggle('calm', on);

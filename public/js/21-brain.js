@@ -124,7 +124,7 @@ const brainShow = () => {
   body3d.brainSet({ on: true, sel: brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
-const brainGo = (brain) => { if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; brainShow(); syncBrainList(); };
+const brainGo = (brain) => { if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; brainShow(); syncBrainList(); if (brain && !brain.body && brain.sel !== part) namesIn(); /* a part's own names */ };
 // A second tap that lands on what the first one just opened is not meant for it.
 let brainOpenedAt = 0;
 /* by when the finger landed, not when a busy phone got round to it */
@@ -288,9 +288,11 @@ const brainClose = () => {
 let closeSoon = 0;
 // From the figure: 'open' (tapped on the page), the number of a part, { note } (its dot), 'close' (the cross, Escape), or null
 // (beside the brain: the whole body), 'in' (the head of the whole body: back to the brain).
+/* Home, Trends and Train together (where your own figure is first): the head is yours to open */
+const ownHead = () => ['trends', 'home'].includes(view.route) || (view.route === 'together' && Math.max(0, view.squadMe ?? 0) === 0);
 const brainTap = (hit) => {
   if (veilBusy || (view.brain && justOpened())) return;
-  if (hit === 'open') { if (!['trends', 'home'].includes(view.route)) return false; brainOpen(); return true; }
+  if (hit === 'open') { if (!ownHead()) return false; brainOpen(); return true; }
   if (typeof hit === 'number' && !view.brain) { brainOpen(); return; }
   if (!view.brain) return;
   if (hit === 'close') { brainClose(); return; }
@@ -316,7 +318,23 @@ const noteMore = (note) => {
   const part = (one) => BRAIN_PARTS[partOf(one.place)];
   return `${note.place === 'todo' ? `<button data-note-done="${note.id}" aria-pressed="${Boolean(note.done)}">${note.done ? 'Not done' : 'Done'}</button>` : ''}${note.from ? `<p class="bnWhen num">${spanText(note)}</p>` : ''}${note.suggest ? `<p class="bnAsk"><i style="background:var(${part(note.suggest).color})"></i><span>${esc(note.suggest.text)}</span><button data-note-yes="${note.id}">Add to ${part(note.suggest).name}</button><button class="no" data-note-no="${note.id}" aria-label="No thanks">${ICONS.x || '×'}</button></p>` : ''}${topic.length ? `<button class="bnTopic${open ? ' open' : ''}" data-note-topic="${note.id}" aria-expanded="${open}">${topic.length} more about this ${ICONS.chev}</button>${open ? topic.map((one) => `<p class="bnAsk"><i style="background:var(${part(one).color})"></i><span>${esc(one.text)}</span><em>${part(one).name}</em></p>`).join('') : ''}` : ''}`;
 };
-const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
+// What a note is tied to, in the other parts (Marcus, 23 Dec: the links go both ways). A short name each; a tap goes there and the brain turns with it.
+const noteLinks = (note) => {
+  const list = brainNotes(), seen = new Set(), found = [];
+  for (const [one, two] of notePairs()) {
+    const other = one === note.id ? two : two === note.id ? one : null;
+    if (!other || seen.has(other)) continue;
+    seen.add(other);
+    const there = list.find((item) => item.id === other);
+    if (there && !there.done && partOf(there.place) >= 0) found.push(there);
+  }
+  return found;
+};
+const linkLine = (note) => {
+  const found = noteLinks(note);
+  return found.length ? `<div class="bnLinks">${found.slice(0, 3).map((one) => `<button class="bnLink" data-note-link="${one.id}" style="--place:var(${BRAIN_PARTS[partOf(one.place)].color})"><i></i><span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span><em>${BRAIN_PARTS[partOf(one.place)].name}</em></button>`).join('')}</div>` : '';
+};
+const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${BRAIN_PARTS[partOf(note.place)].color})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${linkLine(note)}${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
 const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class="bnText" ${editable} role="textbox" aria-label="Write in ${part.name}" data-text="new" data-empty="Write in ${part.name}"></span></div>`;
 const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name}${open ? ` <span class="muscleLatin">${part.latin}</span>` : ''}</span><span class="num">${notesIn(index).length}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" style="--rowc:var(${part.color})"><div class="b3dWhyIn"><p class="b3iHead">${part.why}</p>${newLine(part)}${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${notesIn(index).map(noteLine).join('')}</div></div>` : ''}`;
 // On a phone: one thing at a time under the brain. First your newest notes from everywhere; swipe, tap a part of the brain or
@@ -326,7 +344,7 @@ const brainPage = () => {
   const at = brainLive ? partOf(brainLive.place) : sel, part = at === null ? null : BRAIN_PARTS[at];
   const list = brainLive ? live : sel === null ? brainNotes().filter((note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id))).slice(0, 12) : notesIn(sel);
   const quiet = brainLive ? 'Nothing it goes with yet' : sel === null ? 'Write or say what is on your mind. It finds its own place' : 'Nothing here yet';
-  return `<header><h2>${part ? part.name : brainNotes().length ? 'Newest' : 'Brain'}</h2><p>${brainLive ? (live.length ? 'Goes with' : part.latin) : part ? part.latin : ((count) => (count ? `${count} ${count === 1 ? 'note' : 'notes'}` : '&nbsp;'))(brainNotes().filter((note) => !note.under || note.own).length)}</p>
+  return `<header><h2>${part ? part.name : brainNotes().length ? 'Newest' : 'Mind'}</h2><p>${brainLive ? (live.length ? 'Goes with' : part.latin) : part ? part.latin : ((count) => (count ? `${count} ${count === 1 ? 'note' : 'notes'}` : '&nbsp;'))(brainNotes().filter((note) => !note.under || note.own).length)}</p>
     <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i></button>`).join('')}</nav></header>
     <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>`}</div>`;
 };
@@ -334,7 +352,7 @@ const brainPage = () => {
 // anatomy, one set of mechanics). Only the way in to your notes is its own.
 const brainNotesCount = () => { const { length } = brainNotes().filter((note) => !note.under); return `${length} ${length === 1 ? 'note' : 'notes'}`; };
 const brainWhy = () => `<p class="b3iHead">Your notes live here, each in its own part. The spinal cord carries your training.</p>`;
-const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick === 'brain' ? ' picked' : ''}" style="--rowc:var(--clay)" data-brain-open data-muscle="brain" role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>Brain</span><span class="num">${brainNotesCount()}</span></div>`;
+const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick === 'brain' ? ' picked' : ''}" style="--rowc:var(--clay)" data-brain-open data-muscle="brain" role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>Mind</span><span class="num">${brainNotesCount()}</span></div>`;
 let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');
@@ -501,7 +519,7 @@ const listNotes = (text, ids = '') => {
 const takeList = (text) => {
   if (!notesOn() || !LIST_SAID.test(text)) return false;
   const added = listNotes(text);
-  view.status = added ? `${added} ${added === 1 ? 'note is' : 'notes are'} in your brain` : 'Those notes are already here';
+  view.status = added ? `${added} ${added === 1 ? 'note is' : 'notes are'} in your mind` : 'Those notes are already here';
   if (view.brain) brainGo({ sel: null, note: null }); else brainOpen();
   return true;
 };
@@ -619,11 +637,20 @@ document.addEventListener('click', (event) => {
     const { noteLock, noteDelete } = change.dataset;
     const at = view.brainNotes.findIndex((one) => one.id === (noteLock || noteDelete));
     if (noteLock && at >= 0) { view.brainNotes[at].locked = !view.brainNotes[at].locked; if (notesOn()) filesLocked(view.brainNotes[at]); if (view.brainNotes[at].locked) view.unlocked = true; /* it stays in sight until you tap the lock or leave Exodia */ }
-    else if (noteDelete && at >= 0) view.brainGone = { at, note: view.brainNotes.splice(at, 1)[0] };
+    else if (noteDelete && at >= 0) { view.brainGone = { at, note: view.brainNotes.splice(at, 1)[0] }; document.querySelector(`.brainList [data-line="${noteDelete}"]`)?.remove(); /* gone from the screen in the same frame; saving and the dots follow right after */ }
     else if (view.brainGone) { view.brainNotes.splice(view.brainGone.at, 0, view.brainGone.note); view.brainGone = null; }
+    if (noteDelete) { if (view.brain) view.brain = { ...view.brain, note: null }; brainShow(); syncBrainList(); setTimeout(() => { saveBrainNotes(); beadsNow(); }, 0); return; }
     saveBrainNotes(); beadsNow();
     if (view.brain) view.brain = { ...view.brain, note: null };
     brainShow(); syncBrainList(); return;
+  }
+  const jump = target.closest?.('[data-note-link]');
+  if (jump) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const other = view.brainNotes.find((one) => one.id === jump.dataset.noteLink);
+    const { element } = writing || {}; if (element) { leaveNote(); element.blur(); }
+    if (other && view.brain) brainGo({ sel: partOf(other.place), note: other.id });
+    return;
   }
   const ask = target.closest?.('[data-note-yes], [data-note-no], [data-note-topic], [data-note-done]');
   if (ask) {
@@ -644,7 +671,11 @@ document.addEventListener('click', (event) => {
   if (line) { if (!target.closest('.bnText')) writeAtEnd(line.querySelector('.bnText')); return; }
   if (view.brain && target.closest?.('.b3dList [data-muscle="brain"]')) { event.preventDefault(); event.stopImmediatePropagation(); brainBack(); return; }
   const hit = target.closest?.('[data-brain-part], [data-brain-note], [data-brain-open], [data-brain-lock], [data-brain-page]');
-  if (!hit) return;
+  if (!hit) {
+    const card = !view.brain && target.closest?.('.brainCard');
+    if (card && !target.closest('a, button, input, textarea, [data-action]')) { event.preventDefault(); event.stopImmediatePropagation(); brainOpen(); } /* anywhere on the card opens the mind */
+    return;
+  }
   event.preventDefault();
   event.stopImmediatePropagation();
   if (hit.dataset.brainPage !== undefined) { brainGo({ sel: hit.dataset.brainPage === '' ? null : Number(hit.dataset.brainPage), note: null }); return; }
