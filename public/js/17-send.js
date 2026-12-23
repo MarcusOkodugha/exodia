@@ -62,7 +62,7 @@ let sentContext = null;
 // Only the words of a recording (Whisper), asked twice before giving up.
 const heardWords = async (voice, tries = 0) => {
   try {
-    const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio: await wavBase64(voice), notes: true, known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) }) }, 20000);
+    const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio: await wavBase64(voice), notes: true, names: voiceNames(), known: [...new Set(state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name)))].slice(0, 40) }) }, 20000);
     const body = await response.json().catch(() => ({}));
     if (response.ok && body.text) return String(body.text).trim();
   } catch { /* once more below */ }

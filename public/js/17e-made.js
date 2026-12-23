@@ -20,7 +20,7 @@ const fixedWords = (part) => {
 };
 // The day is Exodia's when it was worked out ("on Saturday"), not when you said the date itself.
 const dueSaid = (text) => { const due = dueIn(text); return due ? text.slice(due.from, due.to).trim() : ''; };
-const dueMade = (note) => Boolean(note.due && !note.until && !note.under && !note.done && note.dueOk === undefined && dueSaid(note.text) && !/\d\s*(?:st|nd|rd|th)?\s+\p{L}{3}/iu.test(dueSaid(note.text)));
+const dueMade = (note) => Boolean(note.due && !note.until && !note.under && !note.done && note.dueOk === undefined && (note.dayBy || dueSaid(note.text) && !/\d\s*(?:st|nd|rd|th)?\s+\p{L}{3}/iu.test(dueSaid(note.text))));
 const placeMade = (note) => !note.moved && !note.meeting && !note.under;
 const wordAt = (word, flags = 'gu') => new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, flags);
 
@@ -77,7 +77,7 @@ const madePanel = (note) => {
       : `${kind === 'fix' ? `<button class="textBtn" data-made-do="back">Put back “${esc(was)}”</button>` : ''}<button class="textBtn" data-made-do="ok">That’s right</button>${note.locked ? '' : '<button class="textBtn" data-made-do="form">Tell Exodia</button>'}`;
     return `<div class="madePanel madeLine"><p class="madeSays"><span>${esc(open.note || (kind === 'maybe' ? `“${word}” is new to Exodia` : kind === 'fix' ? `Exodia changed “${was}”` : `Exodia filled in ${word}`))}</span></p>${open.busy ? '' : `<div class="madeDoes">${does}</div>`}</div>`;
   }
-  const says = kind === 'word' ? `Exodia filled in ${word}` : kind === 'fix' ? `Exodia changed “${was}” to “${word}”` : kind === 'place' ? `Exodia put this in ${whereOf(note)}` : `Exodia read “${dueSaid(note.text).replace(/^(?:on|by|på|till)\s+/i, '')}” as ${dueText(note)}`;
+  const says = kind === 'word' ? `Exodia filled in ${word}` : kind === 'fix' ? `Exodia changed “${was}” to “${word}”` : kind === 'place' ? `Exodia put this in ${whereOf(note)}` : `Exodia read “${(note.dayBy || dueSaid(note.text)).replace(/^(?:on|by|på|till)\s+/i, '')}” as ${dueText(note)}`;
   const picks = kind === 'place' ? `<div class="notePlaces" role="group" aria-label="Put it in">${PLACES.map((place) => `<button class="chip" data-made-do="place" data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>`
     : kind === 'due' ? `<label class="madeDay"><span>Another day</span><input type="${note.timed ? 'datetime-local' : 'date'}" value="${madeInput(note.due, note.timed)}" data-made-day></label>`
       : kind === 'fix' ? `<button class="textBtn clay" data-made-do="back">Put back “${esc(was)}”</button>` : '';
@@ -127,7 +127,7 @@ const putWord = (note, line, from, to) => {
 };
 // The word is yours now: your own words are kept as if you had written it that way.
 const fixIsMine = (part, was, now) => { part.said = part.said.replace(wordAt(was, 'u'), () => now); if (part.said.toLowerCase() === part.text.toLowerCase() || !fixedWords(part).length && splitWords(part.said).length === splitWords(part.text).length) delete part.said; };
-const setDue = (note, at, timed) => { for (const key of ['until', 'timedTo', 'from', 'to', 'dated']) delete note[key]; if (at) Object.assign(note, { due: at, timed }); else { delete note.due; delete note.timed; } note.dueOk = dueSaid(note.text); };
+const setDue = (note, at, timed) => { for (const key of ['until', 'timedTo', 'from', 'to', 'dated', 'dayBy']) delete note[key]; if (at) Object.assign(note, { due: at, timed }); else { delete note.due; delete note.timed; } note.dueOk = dueSaid(note.text); };
 const setPlace = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); };
 const madeRight = (note) => {
   const { kind, word, line } = view.madeFor, part = partAt(note, line);
@@ -135,7 +135,7 @@ const madeRight = (note) => {
     if (kind === 'word') { delete note.filled[word]; if (!Object.keys(note.filled).length) delete note.filled; }
     else if (kind === 'fix') { const one = fixedWords(part).find((each) => each.now === word); if (one) fixIsMine(part, one.was, one.now); }
     else if (kind === 'place') { note.moved = true; learn(note, note.place); }
-    else note.dueOk = dueSaid(note.text);
+    else { note.dueOk = dueSaid(note.text); delete note.dayBy; }
   });
 };
 const SAYS_IT = /^(?:no[,.]?\s+|nej[,.]?\s+)?(?:(?:it|that)(?:['’]s| is| was)|it should be|should be|i (?:meant|said|wrote)|det (?:var|är|ska vara)|jag (?:menade|skrev|sa))\s+/i;

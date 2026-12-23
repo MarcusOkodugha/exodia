@@ -66,7 +66,7 @@ const brainDraft = () => {
   const text = (document.getElementById('draft')?.value || '').trim();
   if (text.length < 3 || forTheLog(text) || /\n/.test(text)) { if (brainLive) { beadsNow(); syncBrainList(); } return; }
   const { sel } = view.brain, sorted = notesOn() ? sortNote(text) : { place: PLACE_RULES.find(([, rule]) => rule.test(text))?.[0] || 'thoughts', tags: [], topic: '' };
-  const project = PROJECT_SAID.test(text) ? 'Exodia' : '', place = sel !== null ? BRAIN_PARTS[sel].id : project ? 'work' : sorted.place;
+  const project = PROJECT_SAID.test(text) ? 'Exodia' : '', place = notesOn() && saysTodo(text) ? 'todo' : sel !== null ? BRAIN_PARTS[sel].id : project ? 'work' : sorted.place;
   const note = { id: brainLive?.id || `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), text, place, tags: sorted.tags, topic: sorted.topic, project };
   const goes = notesOn() ? relatedTo(note, 3) : [], key = `${place}|${goes.map((one) => one.id).join()}`;
   if (brainLive?.key === key) return;
@@ -471,7 +471,7 @@ const takeList = (text) => {
 };
 // In the brain, what you write or say in the box is a note. Everywhere else the box works as always. Sets the phone
 // reads by itself and commands are never kept as notes: they leave the brain and go the box's normal way.
-const forTheLog = (text) => /^\s*\//.test(text) || Boolean(parseLocally(text)?.exercises.length);
+const forTheLog = (text) => /^\s*\//.test(text) || !(notesOn() && saysTodo(text)) && Boolean(parseLocally(text)?.exercises.length);
 const leaveBrain = () => { brainGo(null); body3d?.brainShut?.(); view.body3dOpen = false; };
 const takeNote = () => {
   const draft = document.getElementById('draft');
@@ -494,17 +494,15 @@ const takeNote = () => {
 const sayNote = async (text, voice, live) => {
   Object.assign(view, { draft: '', status: 'Listening to your note…' });
   render();
-  let heard = '';
-  try {
-    const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio: await wavBase64(voice) }) });
-    heard = (response.ok && (await response.json()).text) || '';
-  } catch { /* the phone's own words below, or try again */ }
+  const heard = await heardWords(voice); /* knows it can be a note, and your names (17-send.js) */
   const words = [text, heard || live].filter(Boolean).join(' ').trim();
   view.status = words ? '' : 'Not heard. Tap send to try again.';
   if (!words) view.voiceBlob = voice;
   else if (forTheLog(words)) { leaveBrain(); view.draft = words; return send(); }
   render();
+  saidAloud = true;
   if (words) fileNote(words);
+  saidAloud = false;
 };
 // Writing in a note. It saves when you leave it. Enter leaves, Shift and Enter is a new line, Esc puts back what was there.
 const lineOf = (element) => element?.closest?.('.bnNote');
@@ -524,7 +522,7 @@ const leaveNote = (keep = true) => {
     const made = { id: `n${Date.now()}`, place, text, date: todayIso(), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), ...(muscles ? { muscles } : {}), ...(view.brain?.sel === null || !view.brain ? {} : { moved: true }) };
     view.brainNotes.unshift(made);
     saveBrainNotes();
-    if (notesOn()) noteHere(made);
+    if (notesOn()) { noteHere(made); readSoon(made); }
     beadsNow();
     return made;
   }

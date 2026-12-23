@@ -127,7 +127,7 @@ const transcribe = async (env, audio, known = [], notes = false, names = []) => 
     // Whisper gets the gym words plus the lifts this person has logged, so it hears "pushdown", not "push down town".
     const vocabulary = ['bench press', 'paused bench', 'pause squat', 'hack squat', 'deadlift', 'incline', 'close-grip', 'lat pulldown', ...known.map((name) => name.toLowerCase())];
     // A note is about anything, so it hears that first, then the names in your notes; the lifts come last.
-    const prompt = notes ? `A personal note, a to-do or a gym log. To do: buy, call, watch. Att göra: köp, ring, titta på.${names.length ? ` Names: ${names.join(', ')}.` : ''} Films: Marvel, Kang, Loki. Lifts: ${[...new Set(vocabulary)].slice(0, 24).join(', ')}, RPE, warm-up.` : `Gym log, kilos, sets and reps: ${[...new Set(vocabulary)].slice(0, 40).join(', ')}, RPE, reps in reserve, warm-up, per side, top set.`;
+    const prompt = notes ? `A personal note, a to-do or a gym log, in English or Swedish. To do: watch Kang from Marvel. Att göra: köp mjölk och ring mamma.${names.length ? ` Names: ${names.join(', ')}.` : ''} Lifts: ${[...new Set(vocabulary)].slice(0, 24).join(', ')}, RPE, warm-up.` : `Gym log, kilos, sets and reps: ${[...new Set(vocabulary)].slice(0, 40).join(', ')}, RPE, reps in reserve, warm-up, per side, top set.`;
     let result = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio, initial_prompt: prompt });
     // Gym noise makes Whisper guess the language wrong ("zwei, zehn minuten" for an English note). Notes here are
     // English or Swedish, so any other guess is heard again as English.

@@ -155,6 +155,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- To do always lands in To do (English and Swedish), a note that landed is read by the AI at Cloudflare afterwards, the mic is told the names in your notes (beta notes) (v780)
 - [x] **A tap on a note's words only writes, and no name is respelled (23 Dec), done v779.** One editor in the notes, the brain, inside it, the calendar and the map; `offerIn` in 17b, `madeBeside` in 17e. Only slips that can be nothing else are fixed by themselves.
 - [x] **Search in notes learns your words (22 Dec), done v767.** `foundFor` in 17b; kept on the note as `found`, so a locked note's words never leave the phone. No AI.
 - [x] **What Exodia made is marked, and a tap changes it (22 Dec), done v765.** Dotted line under the exact words; `17e-made.js`, `/api/note-change` (one note, only when asked, never a locked one). Beta `notes`.

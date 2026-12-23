@@ -90,7 +90,15 @@ const PLACE_WORDS = {
 };
 const SEED = new Map();
 for (const [id, words] of Object.entries(PLACE_WORDS)) for (const word of words.split(' ')) SEED.set(word, id);
-const TODO_START = /^(buy|book|call|send|fix|order|renew|remember|don'?t forget|pay|return|cancel|ask|clean|pick up|get|print|reply|email|need to|have to|must|todo|to do|i want to buy|köp|ring|boka|skicka|fixa|beställ|betala|hämta|kom ihåg|måste|lämna|glöm inte)\b/i;
+const TODO_START = /^(buy|watch|read|listen to|look up|find out|titta på|kolla(?: på| upp)?|läs|lyssna på|köpa|boka|i should|i need to|i have to|i must|(?:i )?(?:want|wanna) (?:to )?(?:watch|see|read|visit|try|learn|get)|jag (?:måste|behöver|bör)|remind me|påminn mig|book|call|send|fix|order|renew|remember|don'?t forget|pay|return|cancel|ask|clean|pick up|get|print|reply|email|need to|have to|must|i want to buy|köp|ring|boka|skicka|fixa|beställ|betala|hämta|kom ihåg|måste|lämna|glöm inte)(?!\p{L})/iu;
+// "To do, watch Kang", "add milk to my to-do list", "att göra: ring mamma", "remind me to …": you said where it goes, so
+// that is where it goes, whatever else it says and wherever you are. The words that only say so are left out.
+const TODO_WORD = '(?:to[\\s-]?dos?|two[\\s-]do|att[\\s-]göra)(?:[\\s-]*(?:list(?:a|an)?|note))?';
+const TODO_ADD = '(?:add|put|save|write|make|create|new|lägg(?:\\s+till)?|skriv|sätt|spara|skapa|ny(?:tt)?)';
+const TODO_FIRST = new RegExp(`^(?:(?:please|okay|ok|so|yeah|hey|hej|snälla|exodia)[\\s,.]+)*(?:(?:${TODO_ADD}\\s+)?(?:(?:a|an|en|ett|this|it|det|detta)\\s+)?(?:(?:to|in|on|into|as|i|på|till|som)\\s+)?(?:(?:my|the|a|min|mina)\\s+)?${TODO_WORD}(?![\\p{L}])(?!\\s+(?:this|that|it|so|well|is|det|detta|med)(?![\\p{L}]))[\\s:.,;–-]*(?:(?:to|att)\\s+(?=\\p{L}))?|(?:remind me(?: to| that)?|påminn mig(?: om)?(?: att)?)\\s+(?=\\p{L}))`, 'iu');
+const TODO_LAST = new RegExp(`(?:[\\s,.;–-]+${TODO_ADD}\\s+(?:(?:it|this|that|den|det)\\s+)?(?:(?:to|in|on|into|as|i|på|till|som)\\s+)?(?:(?:my|the|a|min|mina)\\s+)?|\\s*[,.;:–-]+\\s*(?:(?:to|in|on|i|på)\\s+)?(?:(?:my|the|min)\\s+)?|\\s+(?:to|in|on|into|i|på|till)\\s+(?:my|the|min)\\s+)${TODO_WORD}[\\s.!]*$`, 'iu');
+const saysTodo = (text) => { const clean = text.trim(), first = clean.match(TODO_FIRST)?.[0]; return (first && first.length < clean.length) || TODO_LAST.test(clean); };
+const withoutTodo = (text) => { const add = new RegExp(`^${TODO_ADD}\\s+(?=\\p{L})`, 'iu'), last = TODO_LAST.test(text.trim()), clean = text.trim().replace(TODO_FIRST, '').replace(TODO_LAST, '').trim(); return (last ? clean.replace(add, '') : clean) || text; };
 const MEETING = /^(?:(?:in\s+(?:a\s+)?)?(?:meeting|möte|call|sync|standup|1:1|one on one|workshop)\s+(?:with|med|about|om)\b|(?:meeting|möte|standup|workshop)\b\s*[:,-]?)/i;
 const FAMILY = 'mum mom dad mamma pappa brother sister bror syster grandma grandpa mormor farmor morfar farfar'.split(' ');
 const NAMES = 'sara johan elin omar anna erik emma lisa david maria karin lars anders sofia oscar oskar hugo alice maja ella william liam noah julia ida malin jonas daniel mikael peter andreas niklas fredrik martin gustav axel viktor hanna linnea klara amanda alex sam leo adam simon filip emil jenny linda petra eva kim'.split(' ');
@@ -206,7 +214,7 @@ const isLog = (text) => {
 const spokenKind = (said) => {
   const text = said.trim();
   if (!text || view.confirm || view.fixing || view.renaming || view.replyTo || view.editContext || askedOpen() || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return null;
-  if (view.noteForce === 'note' || view.noteAdd || TO_NOTES.test(text) || NOTE_SAID.test(text) || LOCK_SAID.test(text)) return 'note';
+  if (view.noteForce === 'note' || view.noteAdd || TO_NOTES.test(text) || saysTodo(text) || NOTE_SAID.test(text) || LOCK_SAID.test(text)) return 'note';
   const typed = spokenAsTyped(text);
   if (bodyweightIn(text) || readsAsTraining(text) || readsAsTraining(typed) || isLog(text)) return null;
   if (spanIn(text)) return 'note';
@@ -226,7 +234,7 @@ const destination = () => {
   if (view.noteAdd || (force !== 'training' && earthOn() && (flightLine(text) || flightList(text)))) value = 'note';
   else if (force === 'training') value = null;
   else if (force === 'note') value = 'note';
-  else if (/^\/(note|lock)\b/i.test(text) || TO_NOTES.test(text) || spanIn(text)) value = 'note';
+  else if (/^\/(note|lock)\b/i.test(text) || TO_NOTES.test(text) || saysTodo(text) || spanIn(text)) value = 'note';
   else if (!text.trim() || /^\//.test(text)) value = view.meeting && !text ? 'note' : null;
   else if (autoMarks().length || readsAsTraining(text) || isLog(text)) value = null;
   else if (view.meeting) value = 'note';
@@ -265,6 +273,7 @@ const sortNote = (text) => {
     if (SEED.has(word)) score[SEED.get(word)] += SEED.get(word) === 'todo' ? 0.4 : 1;
     if (taught[word]) score[taught[word]] += 1.6;
   }
+  if (saysTodo(text)) score.todo += 20;
   if (TODO_START.test(text)) score.todo += 3;
   if (spanIn(text)) score.todo += 6; else if (dueIn(text)) score.todo += 0.8;
   if (/^\d+(?:[.,]\d+)?\s*(kg|g|hg|l|dl|st|pcs|x)\s+\p{L}/iu.test(text)) score.todo += 2;
@@ -370,6 +379,7 @@ const fixWord = (word, named = false) => {
 const wroteNow = new Set(); /* notes you wrote in since Exodia opened */
 const offerIn = (note, part = note) => {
   if (!notesOn() || note.trip || note.done || !part || !wordRank().size || (Math.max(note.at, part.at || 0) < Date.now() - DAY && !wroteNow.has(note.id))) return null;
+  for (const [word, to] of Object.entries(note.offers || {})) if (part === note && !mine().has(word.toLowerCase()) && wordAt(word).test(part.text)) return { word, to, near: '' };
   const named = namesNear(part.text), fixed = new Set(fixedWords(part).map((one) => one.now));
   for (const word of part.text.replace(/https?:\/\/\S+|\S+@\S+/g, ' ').match(/[\p{L}'’]+/gu) || []) {
     if (word.length < 4 || word !== word.toLowerCase() || fixed.has(word) || note.filled?.[word] || knownWord(word)) continue;
@@ -525,7 +535,7 @@ const newId = () => `n${Date.now().toString(36)}${Math.random().toString(36).sli
 const PROJECT_SAID = /^exodia(?:\s+(?:idea|idé|project))?\s*[:,–-]\s*(?=\S)/i;
 // id: the note already had its dot while it was being written. onDay false: an old note, kept off today's session.
 const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {}) => {
-  const at = Date.now();
+  const at = Date.now(), aloud = saidAloud; saidAloud = false;
   if (view.noteAdd) {
     const note = notes.find((one) => one.id === view.noteAdd);
     view.noteAdd = null;
@@ -539,6 +549,8 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
       return note;
     }
   }
+  const todo = saysTodo(raw);
+  if (todo) { raw = withoutTodo(raw); forced = 'todo'; } /* you said where: it wins over the part you stand in */
   const project = PROJECT_SAID.test(raw.trim()) ? 'Exodia' : '', bare = raw.trim().replace(PROJECT_SAID, '');
   const text = tidyNote(project ? bare[0].toUpperCase() + bare.slice(1) : raw), said = text.toLowerCase() === bare.toLowerCase() ? '' : bare;
   if (view.meeting && !locked) {
@@ -553,7 +565,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
     }
   }
   const sorted = sortNote(text), place = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? 'work' : sorted.place);
-  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...(project && !id ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
+  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...((project && !id) || todo ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
   if (!locked && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
   dateNote(note);
@@ -562,6 +574,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
   view.noteFresh = { id: note.id };
   saveNotes();
   if (!id.startsWith('letter-')) noteHere(note); /* the town you are in (25-travels.js) */
+  if (onDay && !id.startsWith('letter-')) readSoon(note, aloud); /* read once more by the AI, quietly (17f-read.js) */
   /* a note about training also shows on today's session, where /note always put it */
   if (place === 'training' && !locked && onDay) { const session = noteSession(); if (session) { session.note = session.note ? `${session.note}\n${text}` : text; note.onDay = session.date; save(); } }
   return note;
@@ -573,7 +586,9 @@ const sendSpoken = (said) => {
   if (kind === 'find') { askNotes(said.trim().replace(/[.!]+$/, '')); return true; }
   view.draft = said.trim();
   if (!view.noteAdd) view.noteForce = 'note';
-  return sendNotes();
+  saidAloud = true;
+  const sent = sendNotes(); saidAloud = false;
+  return sent;
 };
 // The same for a recording that waited for internet: saved without touching what you're writing now.
 const keepSpoken = (said) => {
@@ -581,7 +596,7 @@ const keepSpoken = (said) => {
   const now = { add: view.noteAdd, meeting: view.meeting, lock: view.noteLock };
   Object.assign(view, { noteAdd: null, meeting: null, noteLock: false });
   const { text, locked } = stripped(said);
-  addNote(text, { locked });
+  saidAloud = true; addNote(text, { locked });
   Object.assign(view, { noteAdd: now.add, meeting: now.meeting, noteLock: now.lock });
   return true;
 };
