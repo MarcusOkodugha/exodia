@@ -167,7 +167,7 @@ const voiceLevel = (wave, level) => {
 // kept for 2 minutes after, and the dot said recording while the box didn't).
 // iPhone never keeps the Allow of an app on the Home Screen past a visit (WebKit bug 327237). Within a visit it holds for 10
 // minutes after the last recording when the question came from a tap, but only 1 minute when it came from a finger landing. So on iPhone
-// the mic is asked for by the tap itself and nothing else. Beta `mic`: without it the old way stays (kept 2 minutes, asked on landing).
+// the mic is asked for by the tap itself and nothing else.
 const APPLE_TOUCH = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 let micKeep = null;
 let micWarming = null;
@@ -180,11 +180,11 @@ const micStream = async () => {
 // Elsewhere the mic starts warming the moment a finger touches the mic button, before the tap completes, so it's recording by
 // the time you start talking (Marcus, 1 Dec). A touch that becomes a scroll lets it go again.
 document.addEventListener('pointerdown', (event) => {
-  if ((APPLE_TOUCH && featureOn('mic')) || !event.target.closest?.('[data-action="mic"]') || recording || !navigator.mediaDevices?.getUserMedia) return;
-  micStream().then(() => micRelease(featureOn('mic') ? 1500 : undefined)).catch(() => {});
+  if (APPLE_TOUCH || !event.target.closest?.('[data-action="mic"]') || recording || !navigator.mediaDevices?.getUserMedia) return;
+  micStream().then(() => micRelease(1500)).catch(() => {});
 }, { capture: true, passive: true });
 // Lets the microphone go, unless something still listens: a recording, one about to start, the welcome page, Hey Exodia's wave.
-const micRelease = (wait = featureOn('mic') ? 0 : 120000) => {
+const micRelease = (wait = 0) => {
   const kept = micKeep;
   if (!kept) return;
   clearTimeout(kept.timer);
@@ -853,7 +853,6 @@ const KG_OK_KEY = 'exodia.kgOk';
 const kgOk = () => { try { return JSON.parse(localStorage.getItem(KG_OK_KEY)) || []; } catch { return []; } };
 const kgKey = (name, kg) => `${liftName(name)}|${kg}`;
 const askAboutKg = (exercise, date) => {
-  if (!featureOn('kgask')) return false;
   const { name } = exercise;
   const others = liftDayIndex(name).filter((day) => day.date !== date).flatMap((day) => day.sets);
   const heaviest = Math.max(Number(state.bests?.[name]) || 0, ...others.map((set) => Number(set.kg)));

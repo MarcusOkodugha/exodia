@@ -48,7 +48,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
     const today = () => js(function () { return state.sessions.find((day) => day.date === todayIso()).exercises.map((one) => `${one.name} ${one.sets.length}`).join(', '); });
     const checks = [
       ['+ on a set, two fast taps (Marcus)', async () => { await open('Test one'); await tap('.rowPlus', 2); is('sets', await today(), 'Bench Press 3, Squat 1'); }],
-      ['+ on a set, one tap (a friend)', async () => { await open('Someone'); await tap('.rowPlus'); is('sets', await today(), 'Bench Press 2, Squat 1'); }],
+      ['+ on a set, two fast taps (a friend)', async () => { await open('Someone'); await tap('.rowPlus', 2); is('sets', await today(), 'Bench Press 3, Squat 1'); }],
       ['A typed set logs', async () => { await open('Someone'); await tap('#draft'); await type('deadlift 200x3\uE007'); await wait(500); is('sets', await today(), 'Bench Press 1, Squat 1, Deadlift 1'); }],
       ['Quick add opens and adds a lift', async () => { await open('Someone'); await tap('[data-action="open-quick"]'); await wait(500); await tap('.quickAdd [data-action="pick"][data-name="Deadlift"]'); is('sets', (await today()).includes('Deadlift'), true); }],
       ['Menu opens, Trends opens, Strength and Recovery switch at every tap', async () => {

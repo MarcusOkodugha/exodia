@@ -1,4 +1,4 @@
-// + on a set (Marcus, 22 Dec): every fast tap counts and nothing leaves the finger, number pad included (beta `plus`). An iPhone 15 Pro
+// + on a set (Marcus, 22 Dec): every fast tap counts and nothing leaves the finger, number pad included, as a friend and with every beta on. An iPhone 15 Pro
 // Max's size with a made-up pad 336 px high; only a phone proves the real one.
 // Use: sh tools/with-server.sh node tools/plus-check.cjs
 const { chromium } = require('playwright');
@@ -10,7 +10,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
 const same = (what, moved) => { if (moved > 1.5) throw new Fail(`${what} moved ${moved.toFixed(1)} px under the finger`); };
 (async () => {
   const browser = await chromium.launch();
-  const open = async (today) => {
+  const open = async (today, who) => {
     const context = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     const page = await context.newPage();
     page.errors = [];
@@ -25,7 +25,7 @@ const same = (what, moved) => { if (moved > 1.5) throw new Fail(`${what} moved $
       let was = false;
       setInterval(() => { if (up() !== was) { was = up(); vv.dispatchEvent(new Event('resize')); } }, 60);
       window.padShown = up;
-    }, JSON.stringify({ version: 1, deviceId: 'plus', name: 'Test plus', started: true, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 }, sessions: [{ date: iso(0), exercises: today }, ...past] }));
+    }, JSON.stringify({ version: 1, deviceId: 'plus', name: who, started: true, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 }, sessions: [{ date: iso(0), exercises: today }, ...past] }));
     await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], meta: null }) }));
     await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
     await page.goto(`${process.env.BASE}/#/`);
@@ -115,9 +115,9 @@ const same = (what, moved) => { if (moved > 1.5) throw new Fail(`${what} moved $
   ];
   let failed = 0;
   await Promise.all([0, 1, 2].map(async (lane) => {
-    for (const [name, today, run] of checks.filter((_, index) => index % 3 === lane)) {
-      const page = await open(today);
-      try { await run(page); if (page.errors.length) throw new Fail(page.errors.join(' | ')); console.log(`ok   ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${name}: ${error.message}`); }
+    for (const [name, today, run, who] of checks.flatMap((check) => [[...check, 'Olle'], [...check, 'Test plus']]).filter((_, index) => index % 3 === lane)) {
+      const page = await open(today, who);
+      try { await run(page); if (page.errors.length) throw new Fail(page.errors.join(' | ')); console.log(`ok   ${who}: ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${who}: ${name}: ${error.message}`); }
       await page.context().close();
     }
   }));

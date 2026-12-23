@@ -730,9 +730,8 @@ const repsFirstBodyweight = (chunk) => {
   const reps = Number(found[1]);
   return name && shownBodyweight(name) && reps >= 1 && reps <= 100 ? { name, sets: [{ kg: '0', reps: String(reps) }] } : null;
 };
-/* Up to here a weight is read on the phone. With the question about odd weights a slip like 1025 is read here too, and
-   asked about at once (askAboutKg, 15-logging); without it, it goes to the AI. */
-const topKg = () => (featureOn('kgask') ? 2000 : 500);
+/* Up to here a weight is read on the phone: a slip like 1025 too, so it is asked about at once (askAboutKg, 15-logging). */
+const topKg = () => 2000;
 const parseLocally = (text) => {
   // "and" / "och" before a word starts the next thing ("bench 100 kg 3x5 and 20 min cardio"); "8, 8 and 6" stays one.
   const chunks = text.split(/\n|;|\.\s|\bthen\b|\bsen\b|\b(?:and|och)\b(?=\s+(?:[a-zåäö]|\d+\s*(?:min|minutes?|h|hours?|km|k)\b))/i).map((chunk) => (chunk || '').trim()).filter(Boolean);

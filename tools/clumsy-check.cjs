@@ -155,7 +155,7 @@ const checks = [
     if (!/Bench Press 95x5\s*tap/.test(second)) throw new Fail(`after b space the box shows "${second}"`);
   }],
   /* 22 Dec: the whole app, not only notes. */
-  ['A double tap on + Exercise, + Set or the menu does one thing', { today: [{ name: 'Bench Press', sets: sets(100, 5, 2) }, { name: 'Squat', sets: sets(140, 5, 1) }] }, async (page) => {
+  ['A double tap on + Exercise or the menu does one thing, on + Set it adds two (Marcus, 22 Dec)', { today: [{ name: 'Bench Press', sets: sets(100, 5, 2) }, { name: 'Squat', sets: sets(140, 5, 1) }] }, async (page) => {
     const twice = async (selector) => { const button = page.locator(selector).first(); await button.scrollIntoViewIfNeeded(); await page.waitForTimeout(250); await tapTwice(page, selector, 110); await page.waitForTimeout(700); };
     await twice('[data-action="open-composer"]');
     const lifts = (await state(page)).today;
@@ -166,7 +166,7 @@ const checks = [
     await page.waitForTimeout(600);
     await twice('[data-action="add-set"]');
     const count = (await state(page)).today.join(' ');
-    if (count !== 'Bench Press:100x5,100x5,100x5 Squat:140x5') throw new Fail(`+ Set twice while editing: ${count}`);
+    if (count !== 'Bench Press:100x5,100x5,100x5,100x5 Squat:140x5') throw new Fail(`+ Set twice while editing: ${count}`);
     await page.evaluate(() => { location.hash = '#/trends'; });
     await page.waitForTimeout(1200);
     await twice('[data-action="open-menu"]');
@@ -182,7 +182,7 @@ const checks = [
     const label = await again.evaluate(() => sessionFor(todayIso()).label);
     if (label !== 'Heavy day') throw new Fail(`the day is called "${label}"`);
   }],
-  ['The microphone is on only while the box listens: after Stop, x, a stop before it was ready, and the phone taking it', { name: 'Test mic' }, async (page) => {
+  ['The microphone is on only while the box listens: after Stop, x, a stop before it was ready, and the phone taking it', { name: 'Olle' }, async (page) => {
     const mic = page.locator('.dock [data-action="mic"]').first();
     await page.evaluate(() => { window.asked = []; window.slow = 0; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async (what) => { if (window.slow) await new Promise((done) => setTimeout(done, window.slow)); const stream = await real(what); window.asked.push(stream.getTracks()[0]); return stream; }; });
     const now = () => page.evaluate(() => ({ on: window.asked.filter((track) => track.readyState === 'live').length, asked: window.asked.length, listening: view.listening, status: view.status, kept: Boolean(view.voiceBlob) }));
@@ -198,7 +198,7 @@ const checks = [
     await mic.tap(); await page.waitForTimeout(1200);
     await page.evaluate(() => recording.recorder.stop()); await page.waitForTimeout(500); await want('the phone took it', { on: 0, listening: false, kept: true });
   }],
-  ['On iPhone only a finished tap asks for the microphone, never a finger landing', { name: 'Test mic', agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1' }, async (page) => {
+  ['On iPhone only a finished tap asks for the microphone, never a finger landing', { name: 'Olle', agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1' }, async (page) => {
     await page.evaluate(() => { window.asked = []; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = (what) => { window.asked.push(window.event?.type); return real(what); }; });
     const box = await page.locator('.dock [data-action="mic"]').first().boundingBox(), touchPoints = [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
     const cdp = await page.context().newCDPSession(page);
@@ -207,12 +207,6 @@ const checks = [
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(900);
     const seen = await page.evaluate(() => [window.asked.join(), Boolean(recording)]);
     if (landed || seen[0] !== 'click' || !seen[1]) throw new Fail(`asked ${landed} times on landing, then by "${seen[0]}", recording ${seen[1]}`);
-  }],
-  ['Without the beta the mic is kept for the next set, as before', { name: 'Olle' }, async (page) => {
-    await page.locator('.dock [data-action="mic"]').first().tap(); await page.waitForTimeout(1200);
-    await page.locator('[data-action="stop-mic"]').tap(); await page.waitForTimeout(500);
-    const seen = await page.evaluate(() => [featureOn('mic'), Boolean(micKeep), view.listening, Boolean(view.voiceBlob)]);
-    if (seen.join() !== 'false,true,false,true') throw new Fail(seen.join());
   }],
   ['What was said before the app closed still goes to the AI', { multi: true }, async (page, context, base, calls) => {
     await page.locator('.dock [data-action="mic"]').first().tap();

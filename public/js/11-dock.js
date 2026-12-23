@@ -802,7 +802,7 @@ window.addEventListener('resize', tuckCards);
 // iPhone: the keyboard covers the page instead of shrinking it, so the box is lifted by exactly the part the keyboard
 // hides (--kb). Android shrinks the page itself, so --kb stays 0 there.
 let padHeight = 0; /* the number pad as last seen on this phone */
-const typingSet = () => Boolean(document.activeElement?.matches?.('.page input[data-field]')) && featureOn('plus');
+const typingSet = () => Boolean(document.activeElement?.matches?.('.page input[data-field]'));
 /* Writing in a note, the box also stays down behind the keyboard: the phone itself keeps the line you write in sight. */
 const typingNote = () => Boolean(document.activeElement?.matches?.('.noteText[contenteditable], .bnText, .madePanel input'));
 const padUp = () => Boolean(window.visualViewport && window.innerHeight - window.visualViewport.height > 80);

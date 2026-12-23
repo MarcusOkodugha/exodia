@@ -12,7 +12,7 @@ const popOnce = (elements) => {
   if (reducedMotion.matches) return;
   for (const element of elements) element?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
 };
-/* + on a set, tapped as fast as you like (beta `plus`; Marcus, 22 Dec: "I want my finger to be ready"). The + stays in the row it was
+/* + on a set, tapped as fast as you like (Marcus, 22 Dec: "I want my finger to be ready"). The + stays in the row it was
    tapped in and the new rows come under it, so it never leaves the finger. Only that lift is touched in the tap itself;
    everything round it (the day's tonnes, banner, the box) is drawn once the tapping stops. */
 const PLUS_REST = 500; /* the tapping has stopped */
@@ -215,7 +215,7 @@ const deleteRow = (action, target) => {
 
 // Tapping a lift's name while typing keeps the keyboard up (the name goes into the box).
 document.addEventListener('mousedown', (event) => {
-  if (event.target.closest(`[data-action="fill-name"]${featureOn('plus') ? ', [data-action="add-set"]' : ''}`)) event.preventDefault();
+  if (event.target.closest(`[data-action="fill-name"], [data-action="add-set"]`)) event.preventDefault();
 });
 // A tapped muscle lights up on the body and in the list, the rest fades back. Tap it again, or anywhere else, to clear.
 function pickMuscle(key) {
@@ -378,8 +378,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   const dayGlide = action === 'toggle-session' && date ? dayBefore(date) : null;
-  if (action === 'add-set' && session && featureOn('plus')) return tapPlus(target, session);
-  const setsBefore = action === 'add-set' && session ? setRowsOf(target.closest('.session'), target.dataset.exercise).length : null;
+  if (action === 'add-set' && session) return tapPlus(target, session);
   // A day in the calendar opens right under it: a logged day as its full card (sets, edit), a gym visit as a small
   // card with the gym, time and how long. Tap it again (or the ×) to close it.
   if (action === 'visit-day') {
@@ -1526,16 +1525,6 @@ document.addEventListener('click', (event) => {
     session.accessories = accessoriesOf(session) === Number(target.dataset.minutes) ? 0 : Number(target.dataset.minutes);
     session.accPicked = true;
     addLog(`Accessories ${target.textContent.trim()}`, [session.accessories ? `Accessories ${session.accessories} min ${onDay(date)}` : `No accessories ${onDay(date)}`], { manual: true, tap: true, merge: `acc:${date}` });
-  } else if (action === 'add-set' && session) {
-    buzz(8);
-    const exercise = session.exercises[Number(target.dataset.exercise)];
-    // Following last time's sets: the next one from last time (the working set after the warm-ups), else a copy of the last.
-    const prev = lastSetsFor(exercise.name, date), n = exercise.sets.length;
-    const follows = prev && n < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
-    const last = (follows ? prev[n] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
-    changeWithUndo(`Added a ${exercise.name} set ${onDay(date)}`, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
-    /* The new set's weight gets the caret, number pad up, so a heavier set is one edit away (Marcus, 5 Dec). */
-    view.focusSet = { date, name: exercise.name, set: exercise.sets.length - 1 };
   } else if (action === 'quick-all') {
     view.quickAll = !view.quickAll;
     const body = document.querySelector('.sheetBody');
@@ -1700,7 +1689,6 @@ document.addEventListener('click', (event) => {
   render();
   if (anchor) keepAnchor(anchor);
   if (dayGlide) glideDay(dayGlide);
-  if (setsBefore !== null) popAddedSet({ date, exercise: target.dataset.exercise, rows: setsBefore });
   if (action === 'toggle-session' && view.open.has(date)) requestAnimationFrame(() => centreDay(date));
 });
 

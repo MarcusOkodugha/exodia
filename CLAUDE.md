@@ -42,6 +42,8 @@ Logging must be fast and never fail: a note should land in a second or two, and 
 
 ## Working on a change
 
+**Who gets what (Marcus, 23 Dec):** a fix goes to everyone in the same version, never behind a beta. Only the big new part waits on Marcus's user until he says it's ready: the brain, notes in the box and the map/Earth (betas `brain`, `notes`, `earth`). Marcus's phone always has the newest of everything.
+
 1. Read `public/TODO.md` (open items only) and `git log --oneline -10 origin/main` (other sessions push there). When Marcus asks whether something is done, also check `public/changes.json` and the `commands` table before answering; never build a thing twice.
 2. Make the change in the file that owns it. Keep the style: plain functions, template strings, no new dependencies.
 3. Bump `exodia-vNNN` and `BUILT` (Stockholm time from `TZ=Europe/Stockholm date +%Y-%m-%dT%H:%M`, never guessed: it shows in Marcus's version stamp) in `public/sw.js` for any change in `public/`, and add `"NNN": ["plain bullet"]` to `public/changes.json` (everyone can read it: no names, keys or admin details).
