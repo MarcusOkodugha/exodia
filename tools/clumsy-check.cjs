@@ -49,9 +49,26 @@ const checks = [
     await page.waitForTimeout(300);
     const kg = page.locator('input[data-field="kg"]').first();
     await kg.tap();
+    await page.waitForTimeout(120); /* a tap puts the caret at the end 60 ms later */
     await page.keyboard.press('Control+A');
     const top = await kg.evaluate((box) => box.getBoundingClientRect().top);
     let most = 0;
+    for (const digit of '1025') { await page.keyboard.type(digit); await page.waitForTimeout(400); most = Math.max(most, Math.abs(await page.evaluate(() => document.querySelector('input[data-field="kg"]').getBoundingClientRect().top) - top)); }
+    const seen = await state(page);
+    if (!seen.today.some((lift) => lift.startsWith('Bench Press:1025x5'))) throw new Fail(`bench reads ${seen.today.join(' ')}, box "${seen.draft}"`);
+    if (seen.draft) throw new Fail(`digits went into the note box: "${seen.draft}"`);
+    if (most > 16) throw new Fail(`the set box moved ${Math.round(most)} px while typing`);
+  }],
+  ['A number marked to be replaced stays marked when a note lands, so the new one replaces it', { delay: 1000, today: [{ name: 'Bench Press', sets: [{ kg: '100', reps: '5' }] }] }, async (page) => {
+    await typeIn(page, 'kb swings 24kg 3 rounds of 10');
+    await page.locator('.dock [data-action="send"]').first().tap({ force: true });
+    await page.waitForTimeout(300);
+    const kg = page.locator('input[data-field="kg"]').first();
+    await kg.tap();
+    await page.waitForTimeout(120); /* a tap puts the caret at the end 60 ms later */
+    await page.keyboard.press('Control+A');
+    const top = await kg.evaluate((box) => box.getBoundingClientRect().top);
+    let most = 0; await page.waitForTimeout(1800);
     for (const digit of '1025') { await page.keyboard.type(digit); await page.waitForTimeout(400); most = Math.max(most, Math.abs(await page.evaluate(() => document.querySelector('input[data-field="kg"]').getBoundingClientRect().top) - top)); }
     const seen = await state(page);
     if (!seen.today.some((lift) => lift.startsWith('Bench Press:1025x5'))) throw new Fail(`bench reads ${seen.today.join(' ')}, box "${seen.draft}"`);
@@ -257,7 +274,9 @@ const checks = [
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   let failed = 0;
-  for (const [name, options, run] of checks.filter(([name]) => !process.env.ONLY || name.includes(process.env.ONLY))) {
+  const list = checks.filter(([name]) => !process.env.ONLY || name.includes(process.env.ONLY)); let next = 0; /* three at a time: they mostly wait */
+  await Promise.all([0, 1, 2].map(async () => { while (next < list.length) {
+    const [name, options, run] = list[next++];
     const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, serviceWorkers: 'block', ...(options.agent ? { userAgent: options.agent } : {}) });
     await context.grantPermissions(['microphone']).catch(() => {});
     await context.route((url) => !url.href.startsWith(base), (route) => route.abort());
@@ -271,7 +290,7 @@ const checks = [
     await page.waitForTimeout(1000);
     try { await run(page, context, base, calls); console.log(`ok   ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${name}: ${error.message.split('\n')[0]}`); }
     await context.close().catch(() => {});
-  }
+  } }));
   await browser.close();
   server.close();
   if (failed) { console.log(`\n${failed} clumsy check${failed > 1 ? 's' : ''} failed.`); process.exit(1); }

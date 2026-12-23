@@ -1451,6 +1451,7 @@ document.addEventListener('click', (event) => {
     view.plusAt = null; /* the + is back on the last set the next time a day opens */
     if (view.open.has(date)) {
       view.open.delete(date);
+      if (view.route === 'trends' && view.visitOpen === date) view.visitOpen = null; /* the day under the calendar: its arrow closes it too */
       /* Closing the day you're editing ends editing, chip and all (it stayed, and the next note went to that day) */
       if (view.editDay === date) { view.editDay = null; view.moveDay = null; if (view.editContext?.date === date) view.editContext = null; }
     } else {

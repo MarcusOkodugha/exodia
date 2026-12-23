@@ -70,7 +70,8 @@ const shoot = async (browser, base, width, [, state, hash, steps]) => {
   }
   await page.clock.runFor(1500);
   // The invite link shows the address the app runs on, which differs between the two servers.
-  await page.evaluate(() => { const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let node = walk.nextNode(); node; node = walk.nextNode()) node.nodeValue = node.nodeValue.replace(/https?:\/\/127\.0\.0\.1:\d+/g, 'https://exodia'); }).catch(() => {});
+  await page.evaluate(() => { const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let node = walk.nextNode(); node; node = walk.nextNode()) node.nodeValue = node.nodeValue.replace(/\bv\d{3}\b.*/, 'version').replace(/https?:\/\/127\.0\.0\.1:\d+/g, 'https://exodia'); }).catch(() => {});
+  await page.evaluate(() => document.fonts.ready.then(() => true));
   const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
   await context.close();
   return { png, errors };
@@ -82,7 +83,10 @@ const pixels = async (page, a, b) => page.evaluate(async ([one, two]) => {
   const data = (image) => { const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height; const g = canvas.getContext('2d'); g.drawImage(image, 0, 0); return g.getImageData(0, 0, image.width, image.height).data; };
   const d1 = data(x), d2 = data(y);
   let count = 0, top = Infinity, bottom = -1;
-  for (let i = 0; i < d1.length; i += 4) if (Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]) > 30) { count += 1; const row = Math.floor(i / 4 / x.width); top = Math.min(top, row); bottom = Math.max(bottom, row); }
+  /* letters are drawn a hair differently from run to run: a pixel only counts when nothing beside it in the other picture looks like it */
+  const off = (one, i, two, j) => Math.abs(one[i] - two[j]) + Math.abs(one[i + 1] - two[j + 1]) + Math.abs(one[i + 2] - two[j + 2]) > 30, wide = x.width;
+  const alone = (one, two, i) => { const px = (i / 4) % wide, py = Math.floor(i / 4 / wide); for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) { const nx = px + dx, ny = py + dy; if (nx >= 0 && ny >= 0 && nx < wide && ny < x.height && !off(one, i, two, (ny * wide + nx) * 4)) return false; } return true; };
+  for (let i = 0; i < d1.length; i += 4) if (off(d1, i, d2, i) && (alone(d1, d2, i) || alone(d2, d1, i))) { count += 1; const row = Math.floor(i / 4 / wide); top = Math.min(top, row); bottom = Math.max(bottom, row); }
   return { count, top, bottom };
 }, [a.toString('base64'), b.toString('base64')]);
 
@@ -92,7 +96,9 @@ const pixels = async (page, a, b) => page.evaluate(async ([one, two]) => {
   const helper = await browser.newPage();
   let changed = 0;
   for (const width of [393, 1440]) for (const testCase of CASES) {
-    const [one, two] = [await shoot(browser, before.base, width, testCase), await shoot(browser, after.base, width, testCase)];
+    let [one, two] = [await shoot(browser, before.base, width, testCase), await shoot(browser, after.base, width, testCase)];
+    /* Chrome draws the letters of a page in one of two ways, by chance: a real change differs from every picture of the old one */
+    for (let more = 4; more && (await pixels(helper, one.png, two.png)).count; more -= 1) { if (more % 2) one = await shoot(browser, before.base, width, testCase); else two = await shoot(browser, after.base, width, testCase); }
     const name = `${width}-${testCase[0]}`;
     const errors = two.errors.length ? `  errors now: ${two.errors.join(' | ')}` : '';
     if (one.png.equals(two.png)) { console.log(`SAME ${name}${errors}`); continue; }

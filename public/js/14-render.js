@@ -451,7 +451,9 @@ const render = () => {
   if (setFocus) {
     const box = document.querySelector(`input[data-field="${setFocus.field}"][data-date="${setFocus.date}"][data-exercise="${setFocus.exercise}"][data-set="${setFocus.set}"]`);
     if (box) {
+      box.caretKept = true; /* a redraw, not a tap: what you marked stays marked, or the next digits land after the old number */
       box.focus({ preventScroll: true });
+      box.caretKept = false;
       box.setSelectionRange(...setFocus.caret);
       /* the set box you're typing in stays where it was, whatever landed or left above it (21 Dec: a note landing moved it 296 px mid-number) */
       const moved = box.getBoundingClientRect().top - setFocus.top;

@@ -781,7 +781,7 @@ const keepEditInView = (input, under = Infinity) => {
 document.addEventListener('focusin', (event) => {
   const input = event.target.closest?.('input.pill');
   if (!input) return;
-  setTimeout(() => {
+  if (!input.caretKept) setTimeout(() => {
     if (document.activeElement === input) input.setSelectionRange(input.value.length, input.value.length);
   }, 60);
   for (const wait of [80, 380, 700]) setTimeout(() => keepEditInView(input), wait);

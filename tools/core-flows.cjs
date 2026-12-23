@@ -243,7 +243,8 @@ const checks = [
 const SETUPS = [
   { name: 'webkit phone 393', engine: webkit, viewport: { width: 393, height: 852 }, touch: true },
   { name: 'chromium desktop 1440', engine: chromium, viewport: { width: 1440, height: 900 }, touch: false }
-].filter((setup) => !process.env.ONLY || setup.name.includes(process.env.ONLY));
+].filter((setup) => setup.engine !== webkit || fs.existsSync(webkit.executablePath()) || console.log('No Safari engine for Playwright here: tools/safari-check.cjs covers it.'))
+  .filter((setup) => !process.env.ONLY || setup.name.includes(process.env.ONLY));
 
 const runCheck = async (context, base, setup, [name, config, run]) => {
   const options = { ...config, adminPosts: [] };

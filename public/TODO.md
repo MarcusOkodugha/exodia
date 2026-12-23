@@ -27,7 +27,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## To do (Claude)
 
 - [ ] **The microphone on a real iPhone (23 Dec), v784, beta `mic`, Marcus first.** It asked again and again, and the phone's dot said recording while the box didn't: the mic was kept 2 minutes after every stop. Now it is off when the box stops, and only the tap itself asks (Safari's own code then keeps the Allow 10 minutes after the last use, else 1). It still asks once each time Exodia is opened: WebKit bug 327237, not ours to fix. Released to everyone on Marcus's yes; then delete the old way in 15-logging.
-- [ ] **Vibrations on iPhone (23 Dec).** v782 laid a label with Safari's switch under every tap: on Marcus's iPhone + on a set and the chart switches lost taps, and nothing was felt. Taken out in v783. Never again on real buttons before it is proven on a real iPhone.
+- [ ] **Vibrations on iPhone (23 Dec).** v782 laid a label with Safari's switch under every tap: on Marcus's iPhone + on a set and the chart switches lost taps, and a tick was only sometimes felt. Taken out in v783. Never again on real buttons before it is proven on a real iPhone.
 - [ ] **Vibrations while scrolling notes, dragging and holding on iPhone (23 Dec).** A page can't: Safari ticks only for a tap. Needs a small iPhone app around Exodia; Marcus decides.
 - [x] **+ on a set felt laggy and moved (22 Dec), v776, beta `plus`, Marcus first.** Fast taps were lost: only the first added a set, then the + was a row lower. Now every tap adds one, the + stays in the row it was tapped in, and the number pad waits when it would open under the finger. `tools/plus-check.cjs`.
 - [ ] **+ on a set: check on a real iPhone (22 Dec).** The number pad after tapping a + low on the screen can only be proven there; then release to everyone and delete the old way in 18-actions.
@@ -159,6 +159,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Nothing goes live untested (Marcus, 23 Dec), done v785.** `sh tools/check.sh` taps every button on every page like a finger, times the common taps against v780, tries Safari's engine, and a version that hasn't passed is refused at the deploy. Found and fixed with it: the arrow on a day opened in Trends didn't close it, and a number marked to type over lost its mark when a note landed (100 became 1001025).
 - To do always lands in To do (English and Swedish), a note that landed is read by the AI at Cloudflare afterwards, the mic is told the names in your notes (beta notes) (v780)
 - [x] **A tap on a note's words only writes, and no name is respelled (23 Dec), done v779.** One editor in the notes, the brain, inside it, the calendar and the map; `offerIn` in 17b, `madeBeside` in 17e. Only slips that can be nothing else are fixed by themselves.
 - [x] **Search in notes learns your words (22 Dec), done v767.** `foundFor` in 17b; kept on the note as `found`, so a locked note's words never leave the phone. No AI.
