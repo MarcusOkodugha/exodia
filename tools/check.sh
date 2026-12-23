@@ -23,7 +23,6 @@ export THREE_DIR="${THREE_DIR:-$TOOLS/node_modules/three}"
 node tools/core-flows.cjs
 node tools/clumsy-check.cjs # clumsy taps: a note landing mid-number, the app closing mid-note, double taps on send and mic
 sh tools/with-server.sh node tools/plus-check.cjs # + on a set: every fast tap counts, nothing leaves the finger, number pad included
-sh tools/with-server.sh node tools/tick-check.cjs # the iPhone tick: one per tap, every button does what it did, nothing moves
 node tools/names-check.cjs # one lift or activity is one row whatever it was called
 sh tools/with-server.sh node tools/anatomy-check.cjs # the anatomy's hands, tilt, 3D view, instructions, tool places, taps and top bar as Marcus signed them off (v736), on Trends, in the brain and in the dark
 sh tools/with-server.sh node tools/graphics-check.cjs # the phone takes the graphics away: never a white brain, never a page without a way out

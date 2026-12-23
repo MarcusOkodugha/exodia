@@ -2972,6 +2972,3 @@ body:has(.desk) .handGuide { left: 0; }
 html.looking main.page .card, html.looking main.page .title, html.looking main.page .eyebrow, html.looking main.page .section { will-change: transform; }
 html.looking main.page .card { transform: perspective(900px) translate3d(calc(var(--lookX, 0) * -16px), calc(var(--lookY, 0) * 12px), 0) rotateY(calc(var(--lookX, 0) * -7deg)) rotateX(calc(var(--lookY, 0) * 6deg)); }
 html.looking main.page .title, html.looking main.page .eyebrow, html.looking main.page .section { transform: translate3d(calc(var(--lookX, 0) * -7px), calc(var(--lookY, 0) * 5px), 0); }
-/* The see-through label iPhone needs under the finger to tick (20a-tick.js). */
-.tickSpot { position: absolute; z-index: 9; display: block; margin: 0; padding: 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.tickSpot input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }

@@ -113,8 +113,8 @@ const PIECES = [
   { id: 'move', name: 'Move', target: 2, rule: 'movement or a walk, 20 min or more, 2 times' }
 ];
 
-// A light tick under the finger where the phone lets a page vibrate: Android. iPhone Safari doesn't, there a tap on a button
-// ticks through Safari's own switch (20a-tick.js) and everything else stays silent.
+// A light tick under the finger where the phone lets a page vibrate: Android. iPhone Safari doesn't, so it stays silent
+// there. (v782 laid a label with Safari's own switch under every tap to make it tick: taps got lost on a real iPhone, taken out in v783.)
 let tickAt = 0;
 const buzz = (pattern = 8) => {
   const now = performance.now();
