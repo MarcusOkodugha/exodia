@@ -44,8 +44,6 @@ html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, 
 html.brainDark .dock .prompt { --text: var(--inkOnDark); --text2: var(--softOnDark); }
 html.brainDark :is(.brainOne, .brainList) { --text: var(--inkOnDark); --text2: var(--softOnDark); } /* anything inside the notes' list that reads the page's colours reads the dark room's */
 html.brainDark .dock .prompt .contextChip { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
-/* The clay glow around the box drew a thin line above it in the dark glass (Marcus, 23 Dec): the glass has its own edge. */
-html.brainDark .dock .prompt::before, html.brainDark .dock .prompt::after { display: none; }
 html.brainDark .dock .prompt :is(textarea, .promptInput) { color: var(--inkOnDark); }
 html.brainDark .dock .prompt :is(.hint, .pill, .modelPill) { color: var(--softOnDark); }
 html.brainDark .dock .prompt .promptBar button:not(.send, .door, .roundBtn:last-child) { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
@@ -271,3 +269,5 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 .bnLink em { flex: none; font-style: normal; opacity: 0.6; }
 @media (hover: none) { .bnLink { min-height: 32px; } }
 html.brainDark .bnLink { color: var(--softOnDark); }
+/* The box in the dark has no panel behind it: the open dock's hairline and shadow drew a pale line above the box when it was selected (Marcus, 24 Dec). */
+html.brainDark .dock.open { box-shadow: none !important; }

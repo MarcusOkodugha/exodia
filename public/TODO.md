@@ -26,6 +26,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **The line above the box in the mind, found (24 Dec), v793.** It was the open dock's hairline and shadow (styles.css `.dock.open`), drawn over the dark when the box was selected. Reproduced at 1440 with the box focused; gone now. v789's removal of the box's glow was a wrong guess and is undone.
 - [x] **Your head opens the mind in Train together wherever you stand in the row, and a colour pass of the dark mind (23 Dec), v792.** Checked 11 states of the dark mind (chips, panel, slash, notes open, being written in, made words) by pixel contrast: all readable; the notes list now reads the dark room's colours too. Earth's own panels and light mode were not gone through one by one.
 - [x] **The version beside Exodia 2.0 (23 Dec), v791.** Small grey vNNN next to the name (not on phones under 390 wide; the open panel and the menu still have it), "Update" in clay when a newer one is ready, a tap takes it. The number comes from the phone's own record in the first frame, so nothing shifts.
 - [x] **Hover on the mind (23 Dec), v790.** The part under the mouse lifts a little, the rest steps back; computer only, no effect on a finger.
