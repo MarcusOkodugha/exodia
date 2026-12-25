@@ -188,6 +188,7 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 .bnMore button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .bnMore button svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
 .bnMore .bnTopic { color: var(--text2); font-weight: 400; } .bnMore .bnTopic.open svg { transform: rotate(180deg); }
+.bnMore button.bnAsk { display: flex; gap: 9px; width: 100%; color: inherit; font-weight: 400; text-align: left; }
 .bnMore .no { color: var(--text2); padding: 0 2px 0 4px; }
 
 .oneHead { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
