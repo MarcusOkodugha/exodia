@@ -34,7 +34,7 @@ const ALONE = [
   ['anatomy', 'the anatomy\'s controls as Marcus signed them off', page('anatomy-check')],
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
-  ['inside', 'inside the brain a tap on a part picks it', page('inside-check')]
+  ['inside', 'inside the brain a tap on a part picks it', page('inside-check')],
   ['hand', 'turning by hand glides', page('hand-check')]
 ];
 const wanted = process.argv.slice(2), known = [...TOGETHER, ...ALONE].map(([name]) => name);
