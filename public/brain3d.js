@@ -18,8 +18,8 @@ export const SECTIONS = [
   { id: 'finds', name: 'Finds', latin: 'Occipital lobe', why: 'What you saw and want again', color: '--exodiaBlue', face: 2.5 },
   { id: 'people', name: 'People', latin: 'Temporal lobe', why: 'Knows faces, names and voices', color: '--avatar6', face: 1.5 },
   { id: 'thoughts', name: 'Thoughts', latin: 'Limbic system', why: 'Feelings, deep inside', color: '--levelIntermediate', face: 1.3 },
-  { id: 'training', name: 'Training', latin: 'Cerebellum and spinal cord', why: 'Remembers a movement and carries it to the muscles', color: '--avatar4', face: 2.6 },
-  { id: 'cord', name: 'Training', latin: 'Spinal cord', why: '', color: '--avatar4', face: 2.6 }, // the same place as Training: picked together
+  { id: 'training', name: 'Movement', latin: 'Cerebellum and spinal cord', why: 'Remembers a movement and carries it to the muscles', color: '--avatar4', face: 2.6 },
+  { id: 'cord', name: 'Movement', latin: 'Spinal cord', why: '', color: '--avatar4', face: 2.6 }, // the same place as Movement: picked together
 ];
 const CORD = [[0.735, -0.0255], [0.70, -0.029], [0.66, -0.0305], [0.62, -0.036], [0.56, -0.060], [0.50, -0.073], [0.44, -0.073], [0.38, -0.064], [0.32, -0.049], [0.26, -0.031], [0.205, -0.023]];
 export const BRAIN_AT = { x: 0, y: 0.815, z: -0.008, long: 0.19, high: 0.146 };

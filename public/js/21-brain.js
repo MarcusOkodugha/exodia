@@ -14,7 +14,7 @@ const BRAIN_PARTS = [
   { id: 'finds', name: 'Finds', latin: 'Occipital lobe', why: 'What you saw and want again', color: '--exodiaBlue' },
   { id: 'people', name: 'People', latin: 'Temporal lobe', why: 'Knows faces, names and voices', color: '--avatar6' },
   { id: 'thoughts', name: 'Thoughts', latin: 'Limbic system', why: 'Feelings, deep inside', color: '--levelIntermediate' },
-  { id: 'training', name: 'Training', latin: 'Cerebellum, spinal cord', why: 'Remembers a movement and carries it to the muscles', color: '--avatar4' }
+  { id: 'training', name: 'Movement', latin: 'Cerebellum, spinal cord', why: 'Remembers a movement and carries it to the muscles', color: '--avatar4' }
 ];
 const partOf = (id) => BRAIN_PARTS.findIndex((part) => part.id === id);
 const LOCK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
@@ -493,7 +493,7 @@ const listNotes = (text, ids = '') => {
   for (const line of text.replace(LIST_SAID, '').split('\n')) {
     const under = /^\s*[-•–]\s+/.test(line), bare = line.replace(/^\s*[-•–]\s+/, '').trim();
     if (!bare) continue;
-    const place = PLACES.find((one) => bare.toLowerCase().startsWith(`${one.name.toLowerCase()}:`)), words = place ? bare.slice(place.name.length + 1).trim() : bare;
+    const place = PLACES.find((one) => bare.toLowerCase().startsWith(`${one.name.toLowerCase()}:`) || (one.id === 'training' && /^training:/i.test(bare))), words = place ? bare.slice(bare.indexOf(':') + 1).trim() : bare; /* Movement was called Training until 25 Dec */
     if (under && rows.length) rows.at(-1).under.push([words, place?.id]); else rows.push({ words, place: place?.id, under: [] });
   }
   let added = 0, count = 0;
