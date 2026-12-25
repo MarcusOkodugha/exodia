@@ -23,8 +23,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
 - [ ] **Second Brain.** Inside Exodia (21 Dec): notes go in through the normal box; tap the head and the brain and spinal cord show, notes stored by real brain region. A zoomable universe for thoughts, notes and what you consume; one box files a note in the right place, search finds it faster than Notes. Full spec: `docs/second-brain.md`.
-- [x] **Inside the brain a tap on the part itself picks it, not only its text (25 Dec), v799, beta `brain`.** `insideSection` in 29-inside.js, held by `tools/inside-check.cjs`.
-- [x] **The brain's Training is called Movement (25 Dec), v799, beta `brain`.** Its id stays `training`; a pasted list may still say "Training:".
+- [x] **Inside the brain a tap on the part itself picks it, not only its text (25 Dec), v800, beta `brain`.** `insideSection` in 29-inside.js, held by `tools/inside-check.cjs`.
+- [x] **The brain's Training is called Movement (25 Dec), v800, beta `brain`.** Its id stays `training`; a pasted list may still say "Training:".
 - [ ] **One place for every kind of note in the brain (25 Dec): waits for Marcus's yes.** Now every colour is on both halves. Suggested: left Projects (prefrontal), To do (motor, parietal), Finds (temporal, occipital); right Ideas (frontal, parietal), People (temporal, occipital); Thoughts inside, Movement below; opened so both halves can be seen; a word in the box lights the matching notes. The parts come from `sec` in tools/brain-dots.cjs.
 
 ## To do (Claude)
