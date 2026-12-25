@@ -77,9 +77,9 @@ const insideNames = () => {
   inside.laid = 0;
 };
 const insideLaid = () => {
-  const { list, wide } = inside, sel = view.brain.sel, taken = [], most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = sel !== null && desktopQuery.matches ? wide * 0.7 : wide; /* the list stands on the right */ 
+  const { list, wide } = inside, sel = peek ? peek.part : view.brain.sel, taken = [], most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - Math.min(356, wide * 0.26 + 16) - 66 : wide; /* the list stands on the right */
   let count = 0;
-  const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel)).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === view.brain.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
+  const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel)).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === (peek || view.brain).note ? 1 : 0) })).sort((a, b) => a.score - b.score);
   const now = new Set();
   for (const { one } of seen) {
     if (count >= most) break;
@@ -119,9 +119,10 @@ const insideTick = (now) => {
   if (Math.abs(inside.pace[0]) + Math.abs(inside.pace[1]) > 0.001) insideMove(inside.pace[0] * 0.042 * ms / 1000, inside.pace[1] * 0.034 * ms / 1000);
   const k = soft(140); for (let i = 0; i < 3; i++) { eye[i] += glide[i] * k; glide[i] *= 1 - k; }
   const far = Math.hypot(...eye.map((v, i) => (v - ROOM_AT[i]) / ROOM[i])); if (far > 1) for (let i = 0; i < 3; i++) eye[i] = ROOM_AT[i] + (eye[i] - ROOM_AT[i]) / far;
-  const { sel, note } = view.brain, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
-  for (let i = 0; i < 8; i++) light(U.uSel.value, i, sel === i || (i === 7 && sel === 6) ? 1 : 0);
-  U.uAny.value += ((sel === null ? 0 : 1) - U.uAny.value) * soft(200); U.uPick.value = inside.go && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
+  if (inside.fly) { let left = 0; for (let i = 0; i < 3; i++) { const to = inside.fly[i] - eye[i]; eye[i] += to * soft(320); left += Math.abs(to); } if (left < 0.0004) inside.fly = null; }
+  const { note } = peek || view.brain, sel = peek ? peek.part : view.brain.sel, over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
+  for (let i = 0; i < 8; i++) light(U.uSel.value, i, sel === i || (i === 7 && sel === 6) ? 1 : over === i || (i === 7 && over === 6) ? 0.55 : 0);
+  U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
   if (inside.paris) { const u = (now - inside.paris.from) / PARIS_MS; U.uParis.value[inside.paris.part] = u >= 1 ? 0 : Math.min(1, u * 9) * (1 - within(Math.max(0, (u - 0.72) / 0.28), 1)); if (u >= 1) inside.paris = null; }
   art.aim(at.turn, at.up, at.roll, eye); art.draw((now - inside.from) / 1000 % 3600 + 20);
   if (inside.ids !== inside.made.beadIds() || inside.stamp !== view.brainNotes.length) { inside.stamp = view.brainNotes.length; insideNames(); }
@@ -144,7 +145,7 @@ const insideHit = (x, y) => {
 const insideTravel = (from, to) => {
   const { made } = inside, way = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : made.wayOf(from, to);
   if (!way) return;
-  inside.go = { way, ids: made.beadIds(), u: 0, spot: new (body3d.brainMade().THREE.Vector3)() }; inside.spin = [0, 0]; inside.glide = [0, 0, 0];
+  inside.go = { way, ids: made.beadIds(), u: 0, spot: new (body3d.brainMade().THREE.Vector3)() }; inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = null;
   made.BU.uGo.value = 0; made.BU.uGoE.value.set(way.a, way.b);
 };
 const insideGoing = (ms) => {
@@ -185,17 +186,37 @@ const insideTap = (x, y) => {
   const note = hit.note && view.brainNotes.find((one) => one.id === hit.note);
   if (note) brainTo(note); else brainGo({ sel: hit.part, note: null });
   if (inside.go) return; /* the way there turns you */
-  if (!inside.sense.raw) { const [a, b, c] = hit.at.map((v, i) => v - inside.eye[i]); inside.spin = [0, 0]; inside.face = { turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) }; }
+  insideFlyTo(hit);
 };
+// You turn to a part or a note and come closer to it (Marcus, 25 Dec). A part on both sides: the one nearer to where you look.
+// With the phone in the room you turn yourself. Your own finger, wheel or key wins.
+const insideFlyTo = ({ at }) => {
+  if (inside.sense.raw) return;
+  const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3), [a, b, c] = at.map((v, i) => v - eye[i]);
+  inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = eye; inside.face = { turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) };
+};
+const insideFly = (part, note = null) => {
+  const off = ({ at }) => Math.abs(turnGap(Math.atan2(-(at[0] - ROOM_AT[0]), at[2] - ROOM_AT[2]), inside.view.turn));
+  const to = (note && inside.list.find((one) => one.note === note)) || inside.list.filter((one) => !one.note && one.part === part).sort((a, b) => off(a) - off(b))[0];
+  if (to && !inside.go) insideFlyTo(to);
+};
+// The mouse over the room, no button down: the part it is on lifts, and its row in the list unfolds (30-hover.js).
+let insideOverAt = 0;
+const insideOver = (event, [x, y]) => {
+  const now = performance.now(); if (event.pointerType !== 'mouse' || !desktopQuery.matches || now - insideOverAt < 100) return; insideOverAt = now;
+  const part = (insideHit(x, y) || { part: insideSection(x, y) }).part ?? -1;
+  if (part !== inside.over) { inside.over = part; brainOver(part); }
+};
+const insideOff = () => { if (inside && inside.over !== -1) { inside.over = -1; brainOver(-1); } };
 const insideFinger = (event) => {
   const { type, pointerId: id, timeStamp: at } = event, [x, y] = earthPoint(event), { fingers } = inside; event.stopPropagation();
   if (type === 'pointerdown') {
     if (event.button > 0) return;
-    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); inside.spin = [0, 0]; inside.face = null;
+    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); inside.spin = [0, 0]; inside.face = inside.fly = null;
     if (fingers.size === 1) inside.push = { id, x0: x, y0: y, x, y, at, moved: false, walks: false }; else { if (inside.push) { inside.push.moved = true; inside.push.walks = false; } inside.apart = 0; }
     return;
   }
-  const finger = fingers.get(id), { push } = inside; if (!finger) return;
+  const finger = fingers.get(id), { push } = inside; if (!finger) { if (type === 'pointermove') insideOver(event, [x, y]); return; }
   if (type === 'pointermove') {
     const dx = x - finger.x, dy = y - finger.y; finger.x = x; finger.y = y;
     if (fingers.size > 1) { const [one, two] = [...fingers.values()], apart = Math.hypot(one.x - two.x, one.y - two.y); if (inside.apart) insideMove((apart - inside.apart) * 0.00028, 0); inside.apart = apart; insideHintOff(); return; } /* two fingers: apart is closer, as on a map */
@@ -211,13 +232,13 @@ const insideFinger = (event) => {
   if (at - (push.last || 0) > 90) inside.spin = [0, 0]; /* put down, not thrown */
   if (type === 'pointerup' && !push.moved && !veilBusy) insideTap(x, y);
 };
-const insideWheel = (event) => { event.preventDefault(); event.stopPropagation(); insideMove(within(-event.deltaY * (event.ctrlKey ? 6 : 1), 90) * 0.00012, 0); insideHintOff(); };
+const insideWheel = (event) => { event.preventDefault(); event.stopPropagation(); inside.fly = null; insideMove(within(-event.deltaY * (event.ctrlKey ? 6 : 1), 90) * 0.00012, 0); insideHintOff(); };
 const insideKey = (event) => {
   const walk = { ArrowUp: 1, ArrowDown: -1 }[event.key] || 0, turn = { ArrowRight: 1, ArrowLeft: -1 }[event.key] || 0;
   if (!walk && !turn) return;
   if (event.type === 'keydown' && (event.target.closest?.('input, textarea, select, [contenteditable]') || event.metaKey || event.altKey || event.ctrlKey)) return;
   const on = event.type === 'keydown'; if (on) { event.preventDefault(); insideHintOff(); } event.stopImmediatePropagation();
-  if (walk) inside.keyWalk = on ? walk : 0; else inside.keyTurn = on ? turn : 0;
+  inside.fly = null; if (walk) inside.keyWalk = on ? walk : 0; else inside.keyTurn = on ? turn : 0;
 };
 
 // ----- In and out -----
@@ -265,6 +286,7 @@ const insideEnter = (mine) => {
   insideListen(true, false);
   mine.box.prepend(mine.canvas); over.insertBefore(mine.box, over.querySelector('.body3dWho'));
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) mine.box.addEventListener(type, insideFinger);
+  mine.box.addEventListener('pointerleave', insideOff);
   mine.box.addEventListener('wheel', insideWheel, { passive: false }); mine.box.addEventListener('click', (event) => event.stopPropagation());
   document.documentElement.classList.add('brainInside');
   body3d.pause(true); insidePace ||= { n: 0, slow: 0, worst: 0, sum: 0 };

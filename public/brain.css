@@ -38,7 +38,15 @@ html.brainDark .openTools .b3dTool.on { color: var(--avatar2); }
 .brainList .muscleRow:is(.picked, .open), .brainList .b3dWhy { background: none !important; box-shadow: none !important; }
 .brainList .muscleRow.open > span:first-of-type { font-weight: 600; }
 .brainList:has(.muscleRow.open) .muscleRow:not(.open) { opacity: 0.55; }
-html.brainDark .brainList .muscleRow:not(.open):hover { opacity: 1; }
+html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opacity: 1; }
+/* What the mouse unfolds (30-hover.js): the notes at the row's own left edge, each on one line. */
+.brainList .muscleRow:is(.peek, .over) > span:first-of-type { font-weight: 600; }
+.brainList .inNote { min-height: 30px; padding: 3px 0; }
+.brainList .inNote i { display: none; }
+.brainList .inNote:hover { color: var(--onRoom); }
+.brainList:has(.inNote:hover) .inNote:not(:hover) { opacity: 0.6; }
+.brainList .inNote { transition: opacity 0.2s ease; }
+.peekMore { padding: 4px 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; line-height: 18px; cursor: pointer; }
 html.brainDark :is(.bnWhen, .bnAsk em, .bnMore .bnTopic, .bnMore .no) { color: var(--softOnDark) !important; }
 html.brainDark :is(.bnTools, .bnSaid, .bnMore) button { color: var(--avatar2); }
 html.brainDark .bnText:empty::before { color: var(--softOnDark); }
@@ -254,7 +262,7 @@ html.inBrain:not(.brainBody) .openTools .insideTool { display: grid; }
 html.brainDark.brainInside .openTools .insideTool { color: var(--onRoom); }
 html.brainInside .openTools > :not(.insideTool) { visibility: hidden; }
 html.brainInside :is(.brainNames, .handView, .handGuide) { display: none; }
-html.brainInside:not(.insideOpen) .brainList { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 1023px) { html.brainInside:not(.insideOpen) .brainList { opacity: 0; visibility: hidden; pointer-events: none; } }
 html.brainInside .brainList { transition: opacity 0.22s ease; }
 @media (max-width: 1023px) {
   /* One note at a time under the brain; a part on its own shows its list. */
@@ -263,7 +271,7 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
   html.brainInside .brainOne:not(.whole):has(.bnNote.on) .bnNote:not(.on) { display: none; }
   html.brainInside .body3dOver::after { display: none; }
 }
-@media (min-width: 1024px) { html.brainInside.insideOpen .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }
+@media (min-width: 1024px) { html.brainInside .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }
 
 /* What a note is tied to: a short name each, in its part's colour; a tap goes there. */
 .bnLinks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px; padding-top: 2px; }

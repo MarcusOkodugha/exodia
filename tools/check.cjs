@@ -35,6 +35,7 @@ const ALONE = [
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
   ['inside', 'inside the brain a tap on a part picks it', page('inside-check')],
+  ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],
   ['hand', 'turning by hand glides', page('hand-check')]
 ];
 const wanted = process.argv.slice(2), known = [...TOGETHER, ...ALONE].map(([name]) => name);

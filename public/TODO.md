@@ -25,7 +25,13 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Second Brain.** Inside Exodia (21 Dec): notes go in through the normal box; tap the head and the brain and spinal cord show, notes stored by real brain region. A zoomable universe for thoughts, notes and what you consume; one box files a note in the right place, search finds it faster than Notes. Full spec: `docs/second-brain.md`.
 - [x] **Inside the brain a tap on the part itself picks it, not only its text (25 Dec), v800, beta `brain`.** `insideSection` in 29-inside.js, held by `tools/inside-check.cjs`.
 - [x] **The brain's Training is called Movement (25 Dec), v800, beta `brain`.** Its id stays `training`; a pasted list may still say "Training:".
-- [ ] **One place for every kind of note in the brain (25 Dec): waits for Marcus's yes.** Now every colour is on both halves. Suggested: left Projects (prefrontal), To do (motor, parietal), Finds (temporal, occipital); right Ideas (frontal, parietal), People (temporal, occipital); Thoughts inside, Movement below; opened so both halves can be seen; a word in the box lights the matching notes. The parts come from `sec` in tools/brain-dots.cjs.
+- [x] **The brain with a mouse (25 Dec), v801, beta `brain`.** Resting on a part or a note in the list unfolds it and flies there, outside and inside (`30-hover.js`, held by `tools/hover-check.cjs`); swiping between parts inside does it on the phone.
+- [ ] **One place for every kind of note in the brain (25 Dec): waits for Marcus's yes on the map.** Left: Projects (prefrontal), To do (motor, parietal), Finds (temporal, occipital). Right: Ideas (frontal, parietal), People (temporal, occipital). Inside: Thoughts. By the spine: Body (training, sleep, food, pain), instead of Movement. An unsorted note, first yes wins: must do = To do, an idea = Ideas, my body = Body, a project = Projects, someone = People, a thing or place = Finds, else Thoughts.
+- [ ] **Memories in the brain (25 Dec): their place waits for Marcus's answer.** The hippocampus, deep inside at temple height. A picture or an old date in a note makes it a memory; AI understands it (only Cloudflare's, never a locked note; needs his word, since pictures meet no AI today).
+- [ ] **Memories come back now and then (25 Dec),** like the recap in Google Photos.
+- [ ] **Zoom into a memory and its picture in the brain (25 Dec).**
+- [ ] **Pictures: how many fit (25 Dec).** Workers KV free: 1 GB in all, 1,000 saves a day, shared by everyone. A smaller size would fit about three times as many.
+- [ ] **Later: a morning brief (25 Dec).** One button: what to do, some memories, music not heard in a while, with the sand moving to it. Songs come later than pictures.
 
 ## To do (Claude)
 

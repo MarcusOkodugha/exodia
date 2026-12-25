@@ -1334,7 +1334,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const HELD = 6;
   // A mouse over the brain: the part under it lifts a little, so its dots are easier to hit. Computer only; a finger has no hover.
   let hoverAt = 0;
-  const hoverSet = (part) => { if (brain.hov === part) return; brain.hov = part; dirty = true; kick(); };
+  const hoverSet = (part) => { if (brain.hov === part) return; brain.hov = part; dirty = true; kick(); if (onBrain) onBrain({ over: part }); };
   const hoverOver = (e) => {
     if (e.pointerType !== 'mouse' || drag || open < 0 || !brain.onTo || brain.whole || !brain.made) { if (brain.hov !== -1) hoverSet(-1); return; }
     const now = performance.now(); if (now - hoverAt < 80) return; hoverAt = now;
