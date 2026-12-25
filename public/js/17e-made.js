@@ -36,12 +36,12 @@ const madeTag = (note, kind, inside, { word = '', line = '' } = {}) => {
 const maybeTag = (note, inside, { word, line, says, to = '' }) => `<span class="maybe" data-maybe="${esc(says)}" data-id="${esc(note.id)}" data-word="${esc(word)}"${to ? ` data-to="${esc(to)}"` : ''}${line ? ` data-at="${line}"` : ''}>${inside}</span>`;
 // The words of a note (or of one line in it) with the mark on Exodia's. show: how the rest is drawn.
 const madeWords = (note, text = note.text, { show = esc, line = '' } = {}) => {
-  const part = partAt(note, line), marks = new Map(), swap = view.madeSwap, offer = part && text === part.text ? offerIn(note, part) : null;
+  const part = partAt(note, line), cut = lookShown(part, text, show), marks = new Map(), swap = view.madeSwap, offer = part && text === part.text ? offerIn(note, part) : null;
   for (const { now } of fixedWords(part)) marks.set(now, 'fix');
   for (const word of Object.keys(note.filled || {})) marks.set(word, 'word');
   if (offer) marks.set(offer.word, 'maybe');
   if (swap?.id === note.id && swap.line === String(line)) marks.set(swap.to, 'undo');
-  if (!marks.size) return show(text);
+  if (!marks.size) return cut(0, text.length);
   const any = new RegExp([...marks.keys()].sort((one, two) => two.length - one.length).map((word) => wordAt(word).source).join('|'), 'gu');
   let out = '', from = 0, asked = false;
   /* never inside a link */
@@ -51,10 +51,10 @@ const madeWords = (note, text = note.text, { show = esc, line = '' } = {}) => {
     const [word] = hit, kind = marks.get(word), quiet = kind === 'maybe' || kind === 'undo';
     if (quiet && asked) continue;
     asked ||= quiet;
-    out += (hit.index > from ? show(text.slice(from, hit.index)) : '') + (quiet ? maybeTag(note, show(word), { word, line, ...(kind === 'undo' ? { says: 'Undo' } : { says: `${offer.to}?`, to: offer.to }) }) : madeTag(note, kind, show(word), { word, line }));
+    out += (hit.index > from ? cut(from, hit.index) : '') + (quiet ? maybeTag(note, cut(hit.index, hit.index + word.length), { word, line, ...(kind === 'undo' ? { says: 'Undo' } : { says: `${offer.to}?`, to: offer.to }) }) : madeTag(note, kind, cut(hit.index, hit.index + word.length), { word, line }));
     from = hit.index + word.length;
   }
-  return out + (from < text.length ? show(text.slice(from)) : '');
+  return out + (from < text.length ? cut(from, text.length) : '');
 };
 const maybeButton = (note, part) => { const offer = offerIn(note, part); return offer ? `<button class="toastAct" data-maybe-take="${esc(offer.to)}" data-id="${esc(note.id)}" data-word="${esc(offer.word)}"${part === note ? '' : ` data-at="${part.at}"`} aria-label="Change ${esc(offer.word)} to ${esc(offer.to)}">${esc(offer.to)}?</button>` : ''; };
 // A note on the map: the same words to write in as everywhere, and nothing around them.

@@ -56,7 +56,16 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
         await open('Test one'); await tap('a.iconBtn[href="#/trends"]'); is('page', await js(function () { return view.route; }), 'trends'); await wait(500);
         for (const mode of ['recovery', 'strength', 'recovery']) { await tap(`[data-action="muscle-mode"][data-mode="${mode}"]`); is('shows', await js(function () { return view.muscleMode; }), mode); }
       }],
-      ['Trends range: every tap counts', async () => { await open('Test one', '#/trends'); const days = await js(function () { return [...document.querySelectorAll('[data-action="range"][data-days]')].filter((one) => one.getClientRects().length).map((one) => one.dataset.days); }); for (const day of [...new Set(days)]) { await tap(`[data-action="range"][data-days="${day}"]`); is('range', await js(function () { return String(view.range); }), day); } }]
+      ['Trends range: every tap counts', async () => { await open('Test one', '#/trends'); const days = await js(function () { return [...document.querySelectorAll('[data-action="range"][data-days]')].filter((one) => one.getClientRects().length).map((one) => one.dataset.days); }); for (const day of [...new Set(days)]) { await tap(`[data-action="range"][data-days="${day}"]`); is('range', await js(function () { return String(view.range); }), day); } }],
+      ['Writing in a note: Enter, a list, bigger, bold, back out (17h-write.js)', async () => {
+        await open('Test one', '#/'); await js(function () { view.isAdmin = true; openNotes(); notes = [wholeNote({ id: 'w1', text: 'Groceries', place: 'todo', at: Date.now() - 9e6 })]; saveNotes(); location.hash = '#/notes'; }); await wait(900);
+        await tap('#note-w1 .noteText'); is('in the note', await js(function () { return Boolean(writingIn()); }), true);
+        await js(function () { pick(writingIn(), 9); }); await tap('.dock [data-write="big"]'); await type('\uE007milk\uE007- a\uE007b\uE007\uE007end'); await wait(200);
+        await js(function () { pick(writingIn(), 10, 14); }); await tap('.dock [data-write="bold"]');
+        const seen = await js(function () { return writingIn().innerHTML; }); await tap('.dock [data-write="done"]'); await wait(300);
+        const kept = await js(function () { const note = notes.find((one) => one.id === 'w1'); return [note.text, note.look && note.look.b, note.look && note.look.h, Boolean(writingIn())]; });
+        try { is('kept', kept, ['Groceries\nmilk\n- a\n- b\nend', [[10, 14]], [[0, 9]], false]); } catch (error) { throw new Fail(`${error.message} from ${seen}`); }
+      }]
     ];
     for (const [name, run] of checks) {
       try { await run(); const errors = await js(function () { return window.errors || []; }); if (errors.length) throw new Fail(`page errors: ${errors.join(' | ')}`); console.log(`ok   ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${name}: ${error.message.slice(0, 300)}`); }

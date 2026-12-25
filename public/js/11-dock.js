@@ -199,7 +199,11 @@ const animateChat = (opening) => {
   return dock.animate(opening ? [{ clipPath: hidden }, { clipPath: shown }] : [{ clipPath: shown }, { clipPath: hidden }], timing).finished.catch(() => null);
 };
 
+/* The note you are writing in, and what counts as one (17h-write.js). */
+const WRITES = '.noteText[contenteditable], .bnText';
+const writingIn = () => document.activeElement?.closest?.(WRITES) || null;
 const promptButtons = () => {
+  if (writingIn()) return writeEnds();
   if (view.listening) return `<div class="promptButtons"><button class="roundBtn stopBtn" data-action="stop-mic" aria-label="Stop listening">${ICONS.stop}</button><button class="roundBtn send" data-action="send" aria-label="Log it">${ICONS.up}</button></div>`;
   const hasText = view.draft.trim().length > 0 || Boolean(view.voiceBlob) || Boolean(view.files?.length || view.noteFiles?.length);
   return `<div class="promptButtons">${hasText
@@ -431,7 +435,7 @@ const adminDockLine = () => {
 /* The version this phone runs, quiet beside the name; "Update" when a newer one is ready (Marcus, 23 Dec). From the first frame the number is the one kept on the phone, so nothing shifts when it is confirmed. */
 const modelVer = () => { const version = view.appVersion || installedVersion(); return !version ? '' : view.updateReady ? '<button class="modelVer ready num" data-action="update-now" aria-label="Update now">Update</button>' : `<span class="modelVer num" aria-hidden="true">v${version}</span>`; };
 const modelButton = () => `<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`;
-const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anatomyPill()}
+const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writingIn() ? ' noteWriting' : ''}">${anatomyPill()}
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
   ${view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm import"><p>${esc(importConfirmText())}</p>${view.importConfirm.unclear ? `<p class="confirmNote">${esc(view.importConfirm.unclear)}</p>` : ''}<div class="confirmRow"><button class="textBtn" data-action="import-no">Cancel</button><button class="confirmYes" data-action="import-yes">Add it</button></div></div>` : ''}
@@ -446,7 +450,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
     <label for="draft" class="sr">Type or say what you did</label>
     <div class="promptMirror" aria-hidden="true">${slashHtml()}</div>
     <textarea id="draft" class="promptInput" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false" placeholder=" ">${esc(view.draft)}</textarea>
-    ${view.listening
+    ${writeNow()}${view.listening
       ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(liveLine())}</span></span>`
       : view.voiceBlob && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Voice note ready · tap ↑ to log it</span></span>'
       : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
@@ -454,7 +458,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}">${anato
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
     ${view.modelOpen && !view.listening ? modelInfo() : ''}
-    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}${notesOn() ? `<span class="destSlot">${destShows() ? destTag() : modelButton()}</span>` : modelButton()}${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}${notesOn() ? `<span class="destSlot">${writingIn() ? writeTools() : destShows() ? destTag() : modelButton()}</span>` : modelButton()}${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
 
@@ -475,7 +479,7 @@ const syncDockNow = () => {
   prompt.classList.toggle('hasText', view.draft.trim().length > 0);
   const buttons = prompt.querySelector('.promptButtons'); // the first screen's box has none
   const dest = prompt.querySelector('.destSlot');
-  if (dest) { const html = destShows() ? destTag() : modelButton(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; } }
+  if (dest) { const html = writingIn() ? writeTools() : destShows() ? destTag() : modelButton(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; } }
   if (buttons) { const html = promptButtons(); if (buttons.shownHtml !== html) { buttons.outerHTML = html; prompt.querySelector('.promptButtons').shownHtml = html; } }
   const sheet = dock.querySelector('.sheet');
   if (showSheet() && (!sheet || sheet.classList.contains('leaving'))) {
@@ -807,7 +811,7 @@ const tuckCards = () => {
   if (!dock) return;
   const sheet = dock.querySelector('.sheet');
   const box = dock.offsetHeight - (sheet ? sheet.offsetHeight + 8 : 0);
-  setVar('--dock-h', `${box}px`);
+  if (!document.documentElement.classList.contains('notePad')) setVar('--dock-h', `${box}px`);
   const tall = turn ? window.innerWidth : window.visualViewport?.height || window.innerHeight;
   // Never taller than the room under the top bar: on a small phone with the keyboard up, Import from a file stays in sight.
   const room = tall - box - 64;
@@ -828,7 +832,7 @@ window.addEventListener('resize', tuckCards);
 // hides (--kb). Android shrinks the page itself, so --kb stays 0 there.
 let padHeight = 0; /* the number pad as last seen on this phone */
 const typingSet = () => Boolean(document.activeElement?.matches?.('.page input[data-field]'));
-/* Writing in a note, the box also stays down behind the keyboard: the phone itself keeps the line you write in sight. */
+/* Writing in a note, only the box's row of buttons comes up on the keyboard (17h-write.js). */
 const typingNote = () => Boolean(document.activeElement?.matches?.('.noteText[contenteditable], .bnText, .madePanel input'));
 const padUp = () => Boolean(window.visualViewport && window.innerHeight - window.visualViewport.height > 80);
 /* Where the number pad starts, or will start once it opens (an iPhone's with its bar is about 336 px until one was seen). */
@@ -839,9 +843,10 @@ const fitKeyboard = () => {
   const hidden = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
   if (hidden > 80 && viewport.offsetTop < 1) padHeight = hidden;
   /* Changing a set's numbers: the box stays down behind the number pad. Lifted, it covered the very row you were in (22 Dec). */
-  const lift = typingSet() || typingNote() ? 0 : hidden;
+  const writes = Boolean(writingIn()), lift = typingSet() || (typingNote() && !writes) ? 0 : hidden;
   setVar('--kb', `${lift}px`);
   document.documentElement.classList.toggle('keyboard', lift > 80);
+  if (document.documentElement.classList.toggle('notePad', writes && hidden > 80)) writeSeen();
 };
 document.addEventListener('focusin', fitKeyboard); /* from a set to the box with the keyboard still up */
 for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, () => requestAnimationFrame(() => {

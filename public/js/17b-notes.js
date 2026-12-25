@@ -232,7 +232,7 @@ const destination = () => {
   const key = `${text}|${force}|${view.noteLock}|${view.noteAdd}|${view.meeting?.id}|${notesStamp}|${view.unlocked}`;
   if (destFor.key === key) return destFor.value;
   let value = null;
-  if (view.noteAdd || (force !== 'training' && earthOn() && (flightLine(text) || flightList(text)))) value = 'note';
+  if ((view.noteAdd && !(view.noteAddAuto && readsAsTraining(text))) || (force !== 'training' && earthOn() && (flightLine(text) || flightList(text)))) value = 'note';
   else if (force === 'training') value = null;
   else if (force === 'note') value = 'note';
   else if (/^\/(note|lock)\b/i.test(text) || TO_NOTES.test(text) || saysTodo(text) || spanIn(text)) value = 'note';
@@ -539,7 +539,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
   const at = Date.now(), aloud = saidAloud; saidAloud = false;
   if (view.noteAdd) {
     const note = notes.find((one) => one.id === view.noteAdd);
-    view.noteAdd = null;
+    view.noteAdd = null; view.noteAddAuto = false;
     if (note) {
       const text = tidyNote(raw);
       if (text) (note.lines ||= []).push({ at, text });
@@ -618,7 +618,7 @@ const sendNotes = () => {
     askNotes(view.draft.trim().replace(/^(find|search|hitta|show me|visa)\s+/i, ''));
     return true;
   }
-  if (where !== 'note') return false;
+  if (where !== 'note') { addLetGo(); return false; }
   const { text, locked } = stripped(view.draft), typed = view.draft.trim().replace(TO_NOTES, '');
   if (!text && !view.noteFiles?.length) { view.draft = /^\//.test(view.draft) ? '' : view.draft; view.noteForce = 'note'; if (locked) view.noteLock = true; render(); return true; }
   const note = addNote(text, { locked });
@@ -808,7 +808,7 @@ const noteKeys = (box, event) => {
 };
 
 /* ---------- the page ---------- */
-const editable = 'contenteditable="plaintext-only" spellcheck="true" autocapitalize="sentences" autocorrect="on" enterkeyhint="done"';
+const editable = 'contenteditable="true" spellcheck="true" autocapitalize="sentences" autocorrect="on" enterkeyhint="enter"';
 const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${madeWords(notes.find((one) => one.id === id), line.text, { show: (part) => noteWords(part, words), line: line.at })}</p><span class="noteTime num">${clock(line.at)}</span></div>`;
 // What opens under a note when you tap it.
 const noteOpened = (note) => {
@@ -828,7 +828,7 @@ const noteRow = (note, words = [], dated = false) => {
   const meta = `${dot(note.place)}${note.under && note.due && !note.done ? '' : `<span>${madePlace(note, whereOf(note))}</span>`}${note.tags.filter((tag) => tag.kind === 'spot').slice(0, 2).map((tag) => `<span>${esc(tag.name)}</span>`).join('')}${note.due && !note.done ? `<span class="noteDue">${madeDue(note, dueText(note))}</span>` : ''}${note.locked ? LOCK : ''}`;
   return `<article class="noteRow${open ? ' open' : ''}${note.done ? ' done' : ''}${view.noteFresh?.id === note.id ? ' justIn' : ''}" id="note-${note.id}">
     <div class="noteFace"><div class="noteBody">
-        <p class="noteText${note.meeting ? ' strong' : ''}${note.text.length > 150 ? ' long' : ''}" ${editable} data-id="${note.id}">${madeWords(note, note.text, { show: (part) => noteWords(part, words) })}</p>
+        <p class="noteText${note.meeting ? ' strong' : ''}${note.text.length > 150 || note.text.split('\n').length > 4 ? ' long' : ''}" ${editable} data-id="${note.id}">${madeWords(note, note.text, { show: (part) => noteWords(part, words) })}</p>
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteDay(note.at) || clock(note.at) : clock(note.at)}</span>
@@ -865,23 +865,18 @@ const notesSide = () => '<div class="noteMapSlot side"></div>';
 
 /* ---------- writing right in the list: tap any note and type ---------- */
 const editing = () => document.activeElement?.closest?.('.noteText[contenteditable]') || null;
-// The words as typed, with a link's whole address back in place of its short name.
-const typedIn = (box) => { let text = ''; const walk = (node) => { for (const one of node.childNodes) { if (one.nodeType === 3) text += one.data; else if (one.matches?.('a.noteLink')) text += one.getAttribute('href'); else if (one.tagName === 'BR') text += '\n'; else walk(one); } }; walk(box); return text.replace(/\u00a0/g, ' ').trim(); };
 const writeAtEnd = (box) => { box.focus({ preventScroll: true }); const range = document.createRange(); range.selectNodeContents(box); range.collapse(false); const picked = getSelection(); picked.removeAllRanges(); picked.addRange(range); };
-const savedPart = (box) => { const note = notes.find((one) => one.id === box.dataset.id); return note && box.dataset.line ? note.lines?.find((line) => String(line.at) === box.dataset.line) : note; };
+// tidy: you said you are done, so slips that can be nothing else are put right. Otherwise the words stay as typed.
 const keepEdit = (tidy = false) => {
   const box = editing();
   if (!box || box.dataset.new !== undefined) return;
-  const part = savedPart(box), note = notes.find((one) => one.id === box.dataset.id), typed = typedIn(box);
-  if (!part || !typed) return;
-  if (typed !== part.text) wroteOver(note, part, typed);
-  const text = tidy ? tidyNote(typed) : typed;
-  if (text === part.text) return;
-  if (tidy && text.toLowerCase() !== typed.toLowerCase()) part.said = typed;
-  part.text = text;
-  note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place);
-  dateNote(note);
+  const [note, part] = partOfBox(box);
+  let changed = writeEnd(box);
+  if (!part) return;
+  if (tidy && changed) { const typed = part.text, text = tidyNote(typed); if (text !== typed) { if (text.toLowerCase() !== typed.toLowerCase()) part.said = typed; part.text = text; madeReread(note); writeDraw(box); } }
+  if (!changed) return;
   saveNotes(); noteMap?.changed();
+  if (tidy) aiTidy(note);
 };
 // Fix spelling: the phone first, at once; Claude after it when that's on.
 const fixNote = (note) => {
@@ -907,18 +902,28 @@ document.addEventListener('focusin', (event) => {
 document.addEventListener('focusout', (event) => {
   const box = event.target.closest?.('.noteText[contenteditable]');
   if (!box) return;
-  if (box.dataset.new !== undefined) { const text = typedIn(box); if (text) { writeHere(box, false); render(); } return; }
-  const part = savedPart(box), typed = typedIn(box);
-  if (part && typed && typed !== part.text) { const note = notes.find((one) => one.id === box.dataset.id); wroteOver(note, part, typed); part.text = typed; note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); saveNotes(); noteMap?.changed(); }
+  if (box.dataset.new !== undefined) { if (boxWords(box).text) writeHere(box, false); else box.textContent = ''; halfGone(); setTimeout(() => { if (!editing()) render(); }, 0); return; }
+  const [note, part] = partOfBox(box);
+  if (part && !boxWords(box).text) { emptied(note, part); return; }
+  if (writeEnd(box)) { saveNotes(); noteMap?.changed(); }
+  writeDraw(box);
   setTimeout(() => { if (editing() || document.activeElement?.closest?.('.madePanel')) return; if (earth?.pick) earthTold(); render(); }, 0);
 });
+// All its words taken away: a line goes, a note goes with the usual Undo, a note with lines or pictures keeps its words.
+const emptied = (note, part) => {
+  writeFrom = null;
+  if (part !== note) { note.lines = note.lines.filter((line) => line !== part); if (!note.lines.length) delete note.lines; saveNotes(); noteMap?.changed(); }
+  setTimeout(() => { if (part !== note || note.lines?.length || note.files?.length) render(); else noteAction('note-undo', { dataset: { id: note.id } }); }, 0);
+};
 const writeHere = (box, tidy = true) => {
-  const { text, locked } = stripped(typedIn(box)), place = box.dataset.new;
+  const words = boxWords(box), { text, locked } = stripped(words.text), place = box.dataset.new;
   if (!text) return null;
   const meeting = view.meeting, adding = view.noteAdd, waiting = view.noteFiles; view.meeting = null; view.noteAdd = null; view.noteFiles = null;
   const note = addNote(text, { locked, forced: place });
   if (place) note.moved = true; /* you wrote it there yourself */
-  if (!tidy) { note.text = text; delete note.said; } if (!tidy || place) saveNotes();
+  if (!tidy) { note.text = text; delete note.said; }
+  if (words.b.length || words.h.length) { note.look = { b: words.b, h: words.h, of: words.text }; keepLook(note, lookOf(note)); }
+  saveNotes();
   view.meeting = meeting || view.meeting; view.noteAdd = adding; view.noteFiles = waiting;
   box.textContent = '';
   noteMap?.changed(note.id);
@@ -929,12 +934,7 @@ document.addEventListener('keydown', (event) => {
   const box = event.target.closest?.('.noteText[contenteditable]');
   if (!box) return;
   event.stopPropagation(); /* the app's own shortcuts leave your words alone */
-  if (event.key === 'Escape') { const part = savedPart(box); box.textContent = part ? part.text : ''; box.blur(); return; }
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-  event.preventDefault();
-  if (box.dataset.new !== undefined) { writeHere(box); box.blur(); render(); document.querySelector('.noteNew .noteText')?.focus({ preventScroll: true }); return; }
-  const note = notes.find((one) => one.id === box.dataset.id);
-  keepEdit(true); box.textContent = savedPart(box).text; box.blur(); aiTidy(note);
+  writeKey(event, box); /* 17h-write.js */
 }, true);
 
 /* ---------- taps ---------- */

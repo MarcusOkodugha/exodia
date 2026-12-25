@@ -55,7 +55,7 @@ const noteMerged = (mine, theirs, had) => {
   const lines = new Map([...(theirs.lines || []), ...(mine.lines || [])].map((line) => [line.at, line]));
   const merged = { ...theirs, ...mine, at: Math.min(mine.at || theirs.at, theirs.at || mine.at) };
   if (mine.text !== theirs.text) {
-    if (had?.t && fingerprint(mine.text) === had.t) { merged.text = theirs.text; for (const key of ['said', 'due', 'timed', 'until', 'timedTo', 'from', 'to', 'dated', 'tags', 'topic']) { delete merged[key]; if (theirs[key] !== undefined) merged[key] = theirs[key]; } }
+    if (had?.t && fingerprint(mine.text) === had.t) { merged.text = theirs.text; for (const key of ['said', 'due', 'timed', 'until', 'timedTo', 'from', 'to', 'dated', 'tags', 'topic', 'look']) { delete merged[key]; if (theirs[key] !== undefined) merged[key] = theirs[key]; } }
     else if (fingerprint(theirs.text) !== had?.t && ![...lines.values()].some((line) => line.text === theirs.text)) lines.set(Date.now() + lines.size, { at: Date.now() + lines.size, text: theirs.text });
   }
   if (mine.files || theirs.files) merged.files = [...new Map([...(theirs.files || []), ...(mine.files || [])].map((file) => [file.id, file])).values()];

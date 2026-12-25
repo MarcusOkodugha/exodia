@@ -47,7 +47,7 @@ const readNext = async () => {
 };
 // Nothing changes under a finger, while you write, or in the part of the brain you are looking at.
 const readQuiet = (note, { out }) => {
-  if (document.hidden || editing() || view.madeFor || turn || veilBusy || Date.now() - lastUserAt < 700 || document.activeElement?.matches?.('.madePanel input')) return false;
+  if (document.hidden || writingIn() || view.madeFor || turn || veilBusy || Date.now() - lastUserAt < 700 || document.activeElement?.matches?.('.madePanel input')) return false;
   const leaves = view.brain && !view.brain.body && typeof view.brain.sel === 'number' && readPlace(note, out) && partOf(note.place) === view.brain.sel;
   return !leaves;
 };

@@ -74,6 +74,13 @@ const fileMade = async (picked, { image, meta }) => {
 };
 
 /* ---------- into a note ---------- */
+// While you write in the note: its pictures under the words, and nothing else is touched.
+const filesUnder = (id) => {
+  const note = notes.find((one) => one.id === id), text = writingIn(), row = text?.closest('.noteRow, .bnNote') || text?.parentElement;
+  if (!note || (text.dataset.id || text.dataset.text) !== id) return;
+  const old = row.querySelector('.noteFiles'), html = noteFiles(note), next = row.querySelector('.madePanel, .noteOpened, .bnMore, .bnTools');
+  if (old) old.outerHTML = html; else if (html) (next ? next.insertAdjacentHTML('beforebegin', html) : row.insertAdjacentHTML('beforeend', html));
+};
 const filesDraw = () => { if (earth?.pick) earthTold(); if (view.brain) { syncBrainList(); render(); } else redraw(); };
 const filesName = (files) => { const pics = files.filter(isPic).length; return files.length === 1 && !pics ? files[0].name.replace(/\.[a-z0-9]{1,6}$/i, '').replace(/_+/g, ' ').trim() || 'File' : pics === files.length ? (pics === 1 ? 'Picture' : `${pics} pictures`) : `${files.length} files`; };
 // id: the note they go in. None: they wait in the box for words, or just ↑.
@@ -95,7 +102,7 @@ const filesTake = async (picked, id = '') => {
   view.status = failed;
   if (!id && view.noteFiles?.length && !view.brain) { view.showQuick = false; view.quickHidden = true; if (!view.composer) openChat(); view.sheetH = SHEET_PEEK; }
   /* words you are writing somewhere stay as they are: the note shows its picture when you leave them */
-  if (!editing() && !writing) filesDraw();
+  if (!editing() && !writing) filesDraw(); else if (id) filesUnder(id);
   /* now the work; sent meanwhile, the note already has its picture's place */
   for (const [one, file] of met) {
     const { id: made } = file.meta;
@@ -104,7 +111,7 @@ const filesTake = async (picked, id = '') => {
       making.delete(made);
       for (const note of notes) if (note.files?.some((each) => each.id === made)) { note.files = note.files.filter((each) => each.id !== made); if (!note.files.length) delete note.files; }
       view.noteFiles = (view.noteFiles || []).filter((each) => each.id !== made); if (!view.noteFiles.length) view.noteFiles = null;
-      view.status = error.message; if (!editing() && !writing) filesDraw();
+      view.status = error.message; if (!editing() && !writing) filesDraw(); else if (id) filesUnder(id);
     }
   }
   if (met.length && from === NOTES_KEY()) saveNotes();

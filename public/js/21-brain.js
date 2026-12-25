@@ -583,22 +583,21 @@ const sayNote = async (text, voice, live) => {
   if (words) fileNote(words);
   saidAloud = false;
 };
-// Writing in a note. It saves when you leave it. Enter leaves, Shift and Enter is a new line, Esc puts back what was there.
+// Writing in a note: the keys, the buttons and the saving are 17h-write.js.
 const lineOf = (element) => element?.closest?.('.bnNote');
-const textIn = (element) => element.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-let writing = null; // { id, was } while the cursor is in a note
-const leaveNote = (keep = true) => {
+let writing = null; // { id } while the cursor is in a note
+const leaveNote = () => {
   if (!writing) return null;
-  const { id, was, element } = writing;
-  const text = keep ? textIn(element) : was;
+  const { id, element } = writing, words = boxWords(element), { text } = words;
   writing = null;
   const list = element.closest('.b3dList'); list?.querySelector('.bnTools')?.remove(); if (list) delete list.dataset.html; /* drawn fresh once you are done */
   if (id === 'new') {
-    element.textContent = '';
+    element.textContent = ''; halfGone();
     if (!text) return null;
     const place = BRAIN_PARTS[view.brain?.sel ?? 5].id;
     const muscles = place === 'training' ? NOTE_MUSCLES.find(([rule]) => rule.test(text))?.[1] : null;
     const made = { id: `n${Date.now()}`, place, text, date: todayIso(), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), ...(muscles ? { muscles } : {}), ...(view.brain?.sel === null || !view.brain ? {} : { moved: true }) };
+    keepLook(made, words);
     view.brainNotes.unshift(made);
     saveBrainNotes();
     if (notesOn()) { noteHere(made); readSoon(made); }
@@ -607,7 +606,9 @@ const leaveNote = (keep = true) => {
   }
   const note = view.brainNotes.find((one) => one.id === id);
   if (!note) return null;
-  if (text && text !== was) { wroteOver(note, note, text); note.text = text; saveBrainNotes(); } else element.textContent = note.text;
+  if (!text && !note.lines?.length && !note.files?.length) { writeFrom = null; view.brainGone = { at: view.brainNotes.indexOf(note), note }; view.brainNotes.splice(view.brainGone.at, 1); saveBrainNotes(); beadsNow(); return null; }
+  if (writeEnd(element)) saveBrainNotes();
+  writeDraw(element);
   return note;
 };
 document.addEventListener('focusin', (event) => {
@@ -617,7 +618,7 @@ document.addEventListener('focusin', (event) => {
   const { text: id } = element.dataset;
   if (writing?.element === element) return;
   if (list && document.documentElement.classList.contains('brainInside')) { list.style.height = `${list.offsetHeight}px`; if (!line.classList.contains('on')) list.classList.add('whole'); } /* the words you touched stay where they are */
-  writing = { id, was: textIn(element), element };
+  writing = { id, element };
   document.querySelectorAll('.bnNote.on').forEach((one) => one.classList.remove('on'));
   line.classList.add('on');
   document.querySelector('.bnTools')?.remove();
@@ -634,16 +635,13 @@ const finishNote = () => {
   if (note && view.brain) { view.brain = { ...view.brain, note: note.id }; brainShow(); }
   syncBrainList();
 };
-document.addEventListener('paste', (event) => { if (!event.target.closest?.('.bnText') || (notesOn() && event.clipboardData.files.length && !event.clipboardData.getData('text/plain').trim())) return; /* a picture: 17g-files.js */ event.preventDefault(); event.stopImmediatePropagation(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); }, true);
 document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('[data-note-undo], .bnTools, .bnMore')) event.preventDefault(); }, true);
 document.addEventListener('mousedown', (event) => { if (event.target.closest?.('[data-note-undo], .bnTools, .bnMore')) event.preventDefault(); }, true);
 
 document.addEventListener('keydown', (event) => {
   if (event.target.closest?.('.bnText')) {
     event.stopImmediatePropagation(); // the page's own keys stay out of a note
-    if (event.isComposing) return;
-    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); finishNote(); }
-    else if (event.key === 'Escape') { event.preventDefault(); const { element } = writing || {}; leaveNote(false); element?.blur(); syncBrainList(); }
+    writeKey(event, event.target.closest('.bnText'));
     return;
   }
   if (event.target.id === 'draft' && event.key === 'Enter' && !event.shiftKey && !event.isComposing && takeNote()) { event.preventDefault(); event.stopImmediatePropagation(); }
@@ -691,7 +689,7 @@ document.addEventListener('click', (event) => {
   if (target.closest?.('.madePanel')) return; /* what Exodia made, being changed (17e-made.js) */
   if (target.closest?.('.bnNote [data-earth]')) return; /* the small Earth in a note opens the map (23-earth.js) */
   const line = target.closest?.('.brainList .bnNote');
-  if (line) { if (!target.closest('.bnText')) writeAtEnd(line.querySelector('.bnText')); return; }
+  if (line) { if (!target.closest('.bnText')) writeAt(line.querySelector('.bnText'), event.clientX, event.clientY); return; }
   if (view.brain && target.closest?.('.b3dList [data-muscle="brain"]')) { event.preventDefault(); event.stopImmediatePropagation(); brainBack(); return; }
   const hit = target.closest?.('[data-brain-part], [data-brain-note], [data-brain-open], [data-brain-lock], [data-brain-page]');
   if (!hit) {

@@ -164,3 +164,31 @@ html.brainDark .noteDocSize, .earth .noteDocSize { color: var(--softOnDark); }
 @media (prefers-reduced-motion: reduce) { .fileView, .fileStage { transition: none; } }
 html.brainDark .prompt .fileChip { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
 html.brainDark .prompt .fileChip .contextLabel { color: var(--onRoom); }
+
+/* Writing in a note (17h-write.js): bigger lines, the note's name in the box, its row of buttons */
+:is(.noteText, .bnText) font[size="5"] { font-size: 1.28em; line-height: 1.35; font-weight: 560; } /* under 600, or the browser takes it for bold */
+:is(.noteText, .bnText) b { font-weight: 700; }
+:is(.noteText, .bnText) { tab-size: 4; }
+.dock .prompt .noteNow { grid-area: 1 / 1; padding: 11px 0; font-size: 17px; line-height: 22px; color: var(--text2); white-space: nowrap; overflow: hidden; pointer-events: none; }
+.noteNow b { margin-left: 4px; font-weight: 600; color: var(--text); }
+.dock .prompt.hasChip .noteNow { grid-area: 2 / 1; }
+.dock.noteWriting .prompt .hint, .dock .prompt.hasText .noteNow { display: none; }
+.promptBar .writeBtn { font-size: 16px; line-height: 20px; font-weight: 500; }
+.promptBar .writeBtn[aria-pressed="true"] { background: var(--claySoft); color: var(--clayText); }
+.promptBar .writeDone { height: 44px; margin: -4px 0; padding: 0 10px; color: var(--clayText); font-size: 16px; font-weight: 600; text-decoration: none; }
+html.brainDark .dock .prompt .promptBar button.writeBtn { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
+html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-pressed="true"] { color: var(--clay) !important; }
+html .dock .prompt .promptBar button.writeDone { background: none !important; }
+html:is(.brainDark, .night) .dock .prompt .promptBar button.writeDone { color: var(--avatar2) !important; }
+@media (max-width: 1023px) {
+  html.notePad .brainOne { top: 30vh; bottom: calc(var(--kb, 0px) + 56px); background: linear-gradient(180deg, transparent, var(--room) 48px); padding-top: 48px; }
+  html.notePad .brainOne header { display: none; }
+}
+html.notePad .dock.noteWriting { padding: 4px 16px; }
+html.notePad .dock.noteWriting::before { height: 20px; }
+html.notePad .dock.noteWriting > :not(.prompt), html.notePad .dock.noteWriting .prompt > :not(.promptBar) { display: none; }
+html.notePad .dock.noteWriting .prompt { display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html.notePad .dock.noteWriting .prompt::before, html.notePad .dock.noteWriting .prompt::after { display: none; }
+html.notePad .dock.noteWriting .plusBtn { margin-left: 0; }
+html.notePad .dock.noteWriting .writeDone { padding-right: 0; }
+html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0px); }

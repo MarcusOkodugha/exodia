@@ -1,4 +1,10 @@
 {
+  "804": [
+    "Writing in a note works like Notes on iPhone and Mac: Enter makes a new line, lists go on by themselves, a tap beside the words puts the cursor at the nearest letter (beta)",
+    "Aa makes a line bigger, B makes words bold, + puts a picture in the note you are in (beta)",
+    "The box shows which note you are editing, and tapping it adds to that note (beta)",
+    "What you write in a note is saved while you type (beta)"
+  ],
   "803": [
     "The menu for testing opens again from its button, shorter and with dark mode in one clear row"
   ],
