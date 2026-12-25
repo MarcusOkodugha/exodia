@@ -43,6 +43,9 @@
   --text2: #6B6A64;
   --field: #EFEDE5;
   --drawer: #EFEDE5;
+  --switch: #ECE9E0; /* the track of a switch with two or more choices */
+  --switchFull: #EFECE4; /* the same, as wide as the page */
+  --switchOn: var(--card); /* the choice that is on */
   --scrim: rgba(20, 20, 19, 0.2);
 
   /* 3D body */
@@ -79,6 +82,9 @@ html.night {
   --text2: #A5A29A;
   --field: #2A2926;
   --drawer: #1D1D1A;
+  --switch: #20201D;
+  --switchFull: #20201D;
+  --switchOn: #3A3934;
   --scrim: rgba(0, 0, 0, 0.5);
   --clayText: #E08A69;
   --claySoft: #4A2A1D;

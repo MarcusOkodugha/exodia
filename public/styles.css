@@ -591,7 +591,7 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .lookHex { height: 32px; padding: 0 8px; border-radius: 8px; border: 0; background: var(--field); font-size: 14px; color: var(--text); text-align: center; text-transform: uppercase; }
 .segment.lookFin { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin-top: 8px; border-radius: 10px; }
 .segment.lookFin .segmentOption { height: 32px; padding: 0 4px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
-.segment.lookFin .segmentOption[aria-pressed="true"] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
+.segment.lookFin .segmentOption[aria-pressed="true"] { background: var(--switchOn); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
 .lookReset { margin-top: 4px; padding: 8px 0; color: var(--clay); font-size: 15px; font-weight: 600; }
 @media (min-width: 900px) { .lookPanel { left: auto; right: 16px; top: calc(var(--top, 0px) + 60px); bottom: auto; width: 340px; max-height: calc(100vh - 100px); } }
 .testPill { position: fixed; z-index: 40; top: calc(var(--top) + 6px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; white-space: nowrap; }
@@ -1016,10 +1016,10 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .webTop .webIntro { font-size: 14px; }
 .webTop .webLegend { font-size: 14px; }
 /* Anatomy: a real two-part switch, easy to see and tap. */
-.segment { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: #ECE9E0; }
+.segment { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: var(--switch); }
 .segmentOption { position: relative; z-index: 1; height: 32px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); transition: color 0.2s ease; }
 .segmentOption[aria-pressed="true"] { color: var(--text); }
-.segmentKnob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--card); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.segmentKnob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--switchOn); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .segmentKnob.on { transform: translateX(100%); }
 /* Muscle names stay on one line (two-word names wrapped at 375 wide); the level word takes the room it needs. */
 .muscleRow { grid-template-columns: 10px minmax(0, 1fr) auto; }
@@ -1043,7 +1043,7 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .webMark { stroke: var(--card); stroke-width: 1.5; paint-order: stroke; }
 .webRingName { font-size: 12px; font-weight: 500; fill: var(--text2); paint-order: stroke; stroke: var(--card); stroke-width: 3.5px; stroke-linejoin: round; }
 /* Anatomy switch, calmer: room under the heading, soft 10px corners, a hairline edge. */
-.segment.full { margin: 10px 0 18px; padding: 3px; border-radius: 10px; background: #EFECE4; box-shadow: inset 0 0 0 0.5px rgb(20 20 19 / 0.08); }
+.segment.full { margin: 10px 0 18px; padding: 3px; border-radius: 10px; background: var(--switchFull); box-shadow: inset 0 0 0 0.5px rgb(20 20 19 / 0.08); }
 .segment.full .segmentOption { height: 36px; border-radius: 8px; font-size: 14px; font-weight: 500; }
 .segment.full .segmentOption[aria-pressed="true"] { font-weight: 600; }
 .segment.full .segmentKnob { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; box-shadow: 0 1px 2px rgb(20 20 19 / 0.1), 0 0 0 0.5px rgb(20 20 19 / 0.08); }
@@ -1110,7 +1110,7 @@ button.calDay:active { transform: scale(0.85); }
 .builderSwitch { margin: 0; display: flex; }
 .builderSwitch .segmentOption { flex: 1; }
 .builderSwitch .segmentOption:disabled { opacity: 0.45; }
-.builderSwitch .segmentOption[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 2px rgb(20 20 19 / 0.1), 0 0 0 0.5px rgb(20 20 19 / 0.08); }
+.builderSwitch .segmentOption[aria-pressed="true"] { background: var(--switchOn); box-shadow: 0 1px 2px rgb(20 20 19 / 0.1), 0 0 0 0.5px rgb(20 20 19 / 0.08); }
 /* Ring key: squares in the level colours (easier to see than thin lines), centred under the web. */
 .webRings { justify-content: center; gap: 4px 12px; }
 .webRings i { width: 10px; height: 10px; border: 0; border-radius: 2.5px; }
@@ -1384,7 +1384,7 @@ main.page { overflow-x: clip; }
 .dashRow > span:last-child { flex: none; font-size: 13px; }
 .dashSub { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
 .dashFilter { grid-template-columns: repeat(3, 1fr); }
-.dashFilter .segmentOption[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
+.dashFilter .segmentOption[aria-pressed="true"] { background: var(--switchOn); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
 .pill.noLine { box-shadow: none; }
 .adminWorking { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 14px; color: var(--clayText); }
 
@@ -1392,7 +1392,7 @@ main.page { overflow-x: clip; }
 /* Admin: Chat and Dashboard tabs, kept in view while scrolling. */
 .adminTabs { grid-template-columns: 1fr 1fr; position: sticky; top: calc(var(--top) + 56px); z-index: 3; box-shadow: 0 -16px 0 6px var(--bg), 0 0 0 6px var(--bg); }
 .desk .adminTabs { top: 12px; }
-.adminTabs .segmentOption[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
+.adminTabs .segmentOption[aria-pressed="true"] { background: var(--switchOn); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
 .axisNote { color: var(--text3, var(--text2)); opacity: 0.8; }
 
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
@@ -1830,7 +1830,7 @@ button.wnDay { cursor: pointer; }
 .betaList { margin: 2px 0 18px; }
 .betaRow { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .betaText { flex: 1; min-width: 0; } .betaText b { display: block; font-size: 15px; font-weight: 600; } .betaText small { display: block; font-size: 12.5px; color: var(--text2); }
-.segment.tgWhat .segmentOption[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
+.segment.tgWhat .segmentOption[aria-pressed="true"] { background: var(--switchOn); color: var(--text); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
 .tgPlan .textBtn, .tgAsk .textBtn { min-height: 32px; font-size: 14px; }
 .tgPlan .textBtn { min-height: 0; color: var(--text2); font-weight: 500; }
 .backHome .exChev { color: #fff; }

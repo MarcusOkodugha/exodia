@@ -26,6 +26,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Dark page: the Strength / Recovery switch, the hands and feet (25 Dec), v794.** The switch had a light track; all switches now take their colours from theme.css (`--switch`, `--switchFull`, `--switchOn`). Hands and feet were drawn in the brain room's black; their lines are light now, and the bones inside (always in the model) are lit. Light page unchanged.
+- [x] **The body lagged when spinning on Trends (25 Dec), v794.** After a scroll it stood still while its angle ran on, then jumped about 47 degrees in one picture; now it waits and sets off softly (0.5 degrees at most). By day one drawing pass nobody could see is gone (about 10% less work a picture).
+- [ ] **Spinning on Trends: check on a real iPhone (25 Dec).** The jump is measured and gone in Chrome; how smooth the graphics chip draws it only a phone shows.
 - [x] **The line above the box in the mind, found (24 Dec), v793.** It was the open dock's hairline and shadow (styles.css `.dock.open`), drawn over the dark when the box was selected. Reproduced at 1440 with the box focused; gone now. v789's removal of the box's glow was a wrong guess and is undone.
 - [x] **Your head opens the mind in Train together wherever you stand in the row, and a colour pass of the dark mind (23 Dec), v792.** Checked 11 states of the dark mind (chips, panel, slash, notes open, being written in, made words) by pixel contrast: all readable; the notes list now reads the dark room's colours too. Earth's own panels and light mode were not gone through one by one.
 - [x] **The version beside Exodia 2.0 (23 Dec), v791.** Small grey vNNN next to the name (not on phones under 390 wide; the open panel and the menu still have it), "Update" in clay when a newer one is ready, a tap takes it. The number comes from the phone's own record in the first frame, so nothing shifts.
