@@ -554,6 +554,8 @@ const auraName = (text, ms) => {
   /* the same title already showing just stays longer: no second dust-in */
   if (aura.name === text && performance.now() < (aura.nameOutAt || 0)) { aura.nameOutAt = Math.max(aura.nameOutAt, performance.now() + ms - 800); return; }
   aura.name = text;
+  aura.nameOf = aura.day;
+  const run = aura.nameRun = {};
   aura.nameOn = false;
   const span = document.querySelector('.auraName');
   if (span) { span.textContent = text; span.classList.remove('on'); }
@@ -580,7 +582,7 @@ const auraName = (text, ms) => {
   const ease = (u) => 1 - (1 - u) ** 3;
   const frame = (now) => {
     const t = now - t0, here = document.querySelector('.auraName'), outAt = (aura?.nameOutAt || 0) - t0;
-    if (!aura || aura.name !== text || !here || t > outAt + outMs) { canvas.remove(); return; }
+    if (!aura?.name || aura.nameRun !== run || !here || t > outAt + outMs) { canvas.remove(); return; }
     if (canvas.parentNode !== home()) home().appendChild(canvas); /* full screen opened or closed, or the page redrawn */
     const at = here.getBoundingClientRect();
     canvas.style.transform = `translate(${at.left - pad}px, ${at.top + at.height / 2 - h / 2}px)`;
@@ -682,7 +684,25 @@ const auraField = (ms = 6500) => {
 // "Squad recovery"); it fades out when the squad shows something else.
 const auraNameClear = () => { if (!aura) return; aura.name = ''; aura.nameOn = false; aura.nameOutAt = 0; document.querySelector('.auraName')?.classList.remove('on'); };
 const AURA_SCENE_MS = AURA_BEAT * 4 * AURA.bars * 1000;
-const auraDayTitle = () => { const names = (aura?.day || []).map((key) => MUSCLES.find(([one]) => one === key)?.[1]).filter(Boolean); return names.length > 3 ? `${names.slice(0, 3).join(' · ')} …` : names.join(' · '); };
+/* The day's muscles beside the headline: as many whole names as the line has room for (Marcus, 25 Dec: it stopped at
+   three with half the line empty on the computer). */
+const auraDayTitle = (day = aura?.day) => {
+  const names = (day || []).map((key) => MUSCLES.find(([one]) => one === key)?.[1]).filter(Boolean);
+  const say = (count) => `${names.slice(0, count).join(' · ')}${count < names.length ? ' …' : ''}`;
+  const span = document.querySelector('.auraName'), head = span?.closest('.tgHead');
+  if (!head) return say(3);
+  const style = getComputedStyle(span), pen = document.createElement('canvas').getContext('2d');
+  pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const room = head.getBoundingClientRect().right - span.getBoundingClientRect().left - 4;
+  let count = names.length;
+  while (count > 1 && pen.measureText(say(count)).width > room) count -= 1;
+  return say(count);
+};
+/* Another width or full screen while the names show: fit them again, the same muscles. */
+const auraNameFit = () => {
+  const span = aura?.name && document.querySelector('.auraName'), text = span && auraDayTitle(aura.nameOf);
+  if (text && text !== aura.name) aura.name = span.textContent = text;
+};
 const AURA_SCENES = [
   // The drop: everyone is built by now (the paint ran up to it), so they all shine at once inside an orange glow and
   // spin in it for two scenes' time (Marcus, 28 Nov), before anything else happens.

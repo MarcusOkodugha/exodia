@@ -675,9 +675,27 @@ window.addEventListener('resize', () => { turnUi(); fitNames(); placeTopRight();
 const SHORTER = [[/\bExtensions?\b/, 'Ext.'], [/\b(Single|One)[ -]Arm\b/i, '1-Arm'], [/\bDumbbell\b/, 'DB'], [/\bBarbell\b/, 'BB'], [/\bOverhead\b/, 'OH'], [/\bMachine\b/, 'Mach.'], [/\bIncline\b/, 'Inc.'], [/\bDecline\b/, 'Dec.'], [/\bAbduction\b/, 'Abd.'], [/\bAdduction\b/, 'Add.'], [/\bRomanian Deadlift\b/, 'RDL']];
 // All names are written first and measured together, one shortening step at a time for all of them, so a page with
 // a hundred names costs a few layouts instead of one per name (it was most of the opening time on Home).
+/* What still doesn't fit fades out at the edge, never "…" (Marcus, 25 Dec: the soft cut everywhere, one way): .cut
+   is set only on a line that really is too long. Names of exercises are shortened first. */
+const CUTS = '.dayLift, .exName, .liftName, .liftItemText, .tgName, .dayNoteText';
+/* A row that scrolls sideways fades the same way on the side where there is more, as much as is hidden there (28 px at most). */
+const SIDE_ROWS = '.tgWho, .dayActions, .noteKeys, .days, .calScroll';
+const sidesOf = (row) => {
+  const room = row.scrollWidth - row.clientWidth, at = Math.abs(row.scrollLeft), far = Math.max(0, room - at);
+  const [left, right] = (row.classList.contains('calScroll') ? [far, at] : [at, far]).map((hidden) => (room > 1 ? Math.min(28, Math.round(hidden)) : 0));
+  return { row, left, right };
+};
+const drawSides = ({ row, left, right }) => {
+  const now = `${left} ${right}`;
+  if ((row.dataset.sides || '0 0') === now) return;
+  row.dataset.sides = now;
+  row.style.setProperty('--cutLeft', `${left}px`);
+  row.style.setProperty('--cutRight', `${right}px`);
+};
+document.addEventListener('scroll', (event) => { if (event.target.matches?.(SIDE_ROWS)) drawSides(sidesOf(event.target)); }, { capture: true, passive: true });
 const fitNames = () => {
   let todo = [];
-  for (const el of document.querySelectorAll('.dayLift, .exName, .liftName')) {
+  for (const el of document.querySelectorAll('.dayLift, .exName, .liftName, .liftItemText')) {
     if (el.childElementCount) continue;
     if (!el.dataset.full) el.dataset.full = el.textContent;
     if (el.textContent !== el.dataset.full) el.textContent = el.dataset.full;
@@ -694,6 +712,11 @@ const fitNames = () => {
     }
     todo = todo.filter((one) => !one.done);
   }
+  /* all read first, then written: one layout however many there are */
+  const lines = [...document.querySelectorAll(CUTS)].map((el) => [el, el.scrollWidth > el.clientWidth + 1]), rows = [...document.querySelectorAll(SIDE_ROWS)].map(sidesOf);
+  for (const [el, cut] of lines) if (el.classList.contains('cut') !== cut) el.classList.toggle('cut', cut);
+  rows.forEach(drawSides);
+  auraNameFit();
 };
 
 // Top right, right to left: the Trends/Home icon, then the red pill, then the dev button, each tight against the
