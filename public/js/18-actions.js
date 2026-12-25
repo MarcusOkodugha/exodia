@@ -461,10 +461,19 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'toggle-left') {
-    view.leftOpen = !view.leftOpen;
+    // The panel holds one thing at a time: what waits on Marcus, or the developer list (Marcus, 25 Dec: "super confusing").
+    view.leftOpen = view.leftOpen ? false : target.dataset.panel || 'waiting';
+    view.devFold = null;
+    if (view.leftOpen) { /* on the computer Admin's buttons open it right under themselves */
+      const under = desktopQuery.matches && target.matches('.adminLeftBtn') && target.getBoundingClientRect();
+      view.panelAt = under ? `top:${Math.round(under.bottom + 8)}px;left:${Math.round(under.right - 400)}px` : '';
+    }
     render();
-    // Admin's Dev button opens the same panel at its Developer part (Lab looks and the test buttons).
-    if (view.leftOpen && target.dataset.dev) document.querySelector('.leftDev')?.previousElementSibling?.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (action === 'left-panel') {
+    view.leftOpen = target.dataset.panel;
+    render();
     return;
   }
   if (action === 'left-item') {
@@ -976,7 +985,6 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'dev-colours') {
-    view.devMenu = false;
     view.leftOpen = false; /* from Admin's Colours button or the Developer list (Marcus never found it in the old dev menu) */
     render();
     labColours();
@@ -1271,21 +1279,17 @@ document.addEventListener('click', (event) => {
     view.open.add(to);
     view.scrollTarget = to;
   }
-  if (action === 'dev-menu') view.devMenu = !view.devMenu;
-  else if (action === 'close-dev') view.devMenu = false;
-  else if (action === 'dev-push-list') view.devPush = !view.devPush;
+  if (action === 'dev-fold') view.devFold = view.devFold === target.dataset.fold ? null : target.dataset.fold;
   else if (action === 'dev-push') return sendTestPush(target.dataset.handle);
   else if (action === 'dev-exodia') {
     view.leftOpen = false;
     view.exodiaStyle = target.dataset.style;
-    view.devMenu = false;
     view.devHit = true;
     view.wasHit = false;
     if (view.route !== 'home') location.hash = '#/';
     scrollPage(0);
   } else if (action === 'dev-normal') {
     view.leftOpen = false;
-    view.devMenu = false;
     view.devHit = false;
     view.celebrating = false;
     document.querySelectorAll('.exodiaShow').forEach((show) => show.click());

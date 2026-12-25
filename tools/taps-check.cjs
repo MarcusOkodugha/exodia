@@ -28,7 +28,9 @@ const SCENES = [
   ['trends', '#/trends', []], ['trends recovery', '#/trends', ['eval:view.muscleMode = "recovery"; render()']], ['trends grown', '#/trends', ['eval:view.muscleMode = "strength"; view.growOpen = true; render()']], ['trends day', '#/trends', [`[data-action="visit-day"][data-date="${iso(2)}"]`]],
   ['log', '#/log', []], ['settings', '#/you', []], ['help', '#/help', []], ['feedback', '#/feedback', []], ['import', '#/import', []],
   ['friends', '#/friends', [`eval:${social} render()`]], ['friend', '#/', [`eval:${social} location.hash = "#/friend/${FRIEND}"`]], ['together', '#/', [`eval:${social} location.hash = "#/together"`]], ['notifications', '#/', [`eval:${social} location.hash = "#/notifications"`]],
-  ['map of notes', '#/notes', []]
+  ['map of notes', '#/notes', []],
+  /* Admin's Dev button was dead for three days and nothing here looked (25 Dec) */
+  ['admin', '#/admin', [], 'admin'], ['admin waiting', '#/admin', ['.adminLeftBtn[data-panel="waiting"]'], 'admin'], ['developer', '#/admin', ['.adminLeftBtn[data-panel="dev"]'], 'admin'], ['developer hits', '#/admin', ['.adminLeftBtn[data-panel="dev"]', '[data-fold="hit"]'], 'admin'], ['developer push', '#/admin', ['.adminLeftBtn[data-panel="dev"]', '[data-fold="push"]'], 'admin']
 ];
 const PEOPLE = [{ who: 'Marcus', admin: true }, { who: 'friend', admin: false }];
 /* the most used taps, timed against the version Marcus calls fast: [name, page, button, the way back before the next tap] */
@@ -159,6 +161,7 @@ const started = Date.now();
     await finger(page, at);
     await page.waitForTimeout(380);
     const guarded = await page.evaluate(() => ({ taps: guard.taps, bad: guard.bad })).catch(() => ({ taps: 1, bad: [] }));
+    if (await page.evaluate(() => location.pathname.startsWith('/lab/')).catch(() => false)) return 'opens the Playground';
     await page.waitForFunction(() => window.__exodiaBooted && typeof view !== 'undefined', null, { timeout: 8000 }); /* a tap may load the page anew */
     const after = await page.evaluate(look);
     if (page.errors.length) return { bad: `error: ${page.errors[0]}` };
@@ -169,7 +172,7 @@ const started = Date.now();
   };
   if (process.env.SWEEP !== '0') {
     const jobs = [];
-    const lists = PEOPLE.flatMap((person) => SCENES.map((scene) => [person, scene])).filter(([person]) => !process.env.ONLY || PEOPLE.every(({ who }) => !process.env.ONLY.includes(who)) || process.env.ONLY.includes(person.who));
+    const lists = PEOPLE.flatMap((person) => SCENES.filter((scene) => !scene[3] || person.admin).map((scene) => [person, scene])).filter(([person]) => !process.env.ONLY || PEOPLE.every(({ who }) => !process.env.ONLY.includes(who)) || process.env.ONLY.includes(person.who));
     const lanes = Number(process.env.LANES || 4);
     const work = async (list, run) => { let next = 0; await Promise.all(Array.from({ length: lanes }, async () => { while (next < list.length) await run(list[next++]); })); };
     await work(lists, async ([person, scene]) => {
@@ -181,8 +184,8 @@ const started = Date.now();
           const all = new Map();
           for (const one of document.querySelectorAll(hosts)) {
             if (!shownNow(one) || one.matches('[target="_blank"], [data-action="update-now"]')) continue; /* the new version: tools/update-check.cjs */
-            const pick = ['mode', 'range', 'tab', 'filter', 'view', 'kind', 'key'].filter((key) => one.dataset[key]).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('');
-            const key = one.dataset.action ? `[data-action="${one.dataset.action}"]${pick}` : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
+            const pick = ['mode', 'range', 'tab', 'filter', 'view', 'kind', 'key', 'panel', 'fold', 'style', 'hit'].filter((key) => one.dataset[key]).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('');
+            const key = one.dataset.switch ? `[data-switch="${one.dataset.switch}"][data-value="${one.dataset.value}"]` : one.dataset.action ? `[data-action="${one.dataset.action}"]${pick}` : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
             if (key) all.set(key, all.get(key) !== false && Boolean(one.closest('.dock, .topBar, header')));
           }
           return [...all];

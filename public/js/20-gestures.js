@@ -273,7 +273,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV
 // transitions. Things you drag (swipe rows' Delete, the box's grabber, the 3D body) and controls with their own press
 // look are left alone.
 const PRESSABLE = 'button, a[href], label.chip, [role="button"], .daySummary, .muscleRow[data-action]';
-const NO_PRESS = ':disabled, [aria-disabled="true"], .swipeDel, .grabber, .body3dSlot *, .body3dOver, .body3dOver *, .calDay, .onboardChoice.main, .bubbleIn, .repTable button, .devMenu button, .leftDev button';
+const NO_PRESS = ':disabled, [aria-disabled="true"], .swipeDel, .grabber, .body3dSlot *, .body3dOver, .body3dOver *, .calDay, .onboardChoice.main, .bubbleIn, .repTable button, .leftDev button';
 const canScale = Boolean(window.CSS?.supports?.('scale', '0.5'));
 let pressing = null;
 const pressOff = () => {

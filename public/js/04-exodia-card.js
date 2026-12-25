@@ -204,7 +204,7 @@ const enterSandbox = () => {
   state = { version: 1, deviceId: crypto.randomUUID(), sessions: [], bests: {} };
   lastSaved = localJson();
   lastMeta = metaJson();
-  Object.assign(view, { devMenu: false, devHit: false, wasHit: undefined, onboard: null, toast: null, composer: false, draft: '', open: new Set([todayIso()]) });
+  Object.assign(view, { devHit: false, wasHit: undefined, onboard: null, toast: null, composer: false, draft: '', open: new Set([todayIso()]) });
   location.hash = '#/';
   render();
 };
@@ -213,22 +213,11 @@ const exitSandbox = () => {
   syncState = view.sandbox.sync;
   lastSaved = localJson();
   lastMeta = metaJson();
-  Object.assign(view, { sandbox: null, devMenu: false, devHit: false, wasHit: undefined, onboard: null, toast: null, composer: false, draft: '' });
+  Object.assign(view, { sandbox: null, devHit: false, wasHit: undefined, onboard: null, toast: null, composer: false, draft: '' });
   location.hash = '#/';
   render();
 };
-const devExtras = () => `${view.devMenu ? `<button class="devScrim" data-action="close-dev" aria-label="Close"></button>
-  <div class="devMenu" role="menu">
-    <button role="menuitem" data-action="dev-exodia" data-style="fist">Play Exodia: fist opens</button>
-    <button role="menuitem" data-action="dev-exodia" data-style="bars">Play Exodia: bars fly in</button>
-    <button role="menuitem" data-action="dev-hit" data-hit="fist3d">Play Exodia: 3D fist opens (new)</button>
-    <button role="menuitem" data-action="dev-hit" data-hit="relief">Play Exodia: 3D hand (new)</button>
-    <button role="menuitem" data-action="dev-hit" data-hit="arcs">Play Exodia: five arcs (new)</button>
-    <button role="menuitem" data-action="dev-3d">Playground</button>
-    <button role="menuitem" data-action="dev-colours">Colours</button>
-    ${view.devHit ? '<button role="menuitem" data-action="dev-normal">Back to normal colors</button>' : ''}
-    ${view.sandbox ? '<button role="menuitem" data-action="dev-exit">Leave test mode</button>' : '<button role="menuitem" data-action="dev-newuser">Simulate new user</button>'}
-  </div>` : ''}${view.sandbox ? '<div class="testPill" role="status">Test mode · nothing is saved<button data-action="dev-exit">Exit</button></div>' : ''}`;
+const devExtras = () => `${view.sandbox ? '<div class="testPill" role="status">Test mode · nothing is saved<button data-action="dev-exit">Exit</button></div>' : ''}`;
 
 // Colours (dev menu): each part with the colour wheel, its hex and a finish. It lives outside the app so the page
 // redraws under it while the wheel turns; changes show at once everywhere a level shows and stay on this device.

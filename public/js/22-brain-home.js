@@ -5,9 +5,9 @@ const devSave = (key, value) => { try { localStorage.setItem(`exodia.${key}`, va
 view.night ??= devSaved('night') === '1';
 view.cardNight ??= devSaved('cardNight') === '1';
 view.cardOff ??= devSaved('cardOff') === '1';
-const devRow = (name, options) => `<div class="devTopRow"><span>${name}</span><p>${options.map(([label, key, value, on]) => `<button data-dev="${key}" data-value="${value}" aria-pressed="${on}">${label}</button>`).join('')}</p></div>`;
+const devRow = (name, options) => `<div class="devTopRow"><span>${name}</span><p>${options.map(([label, key, value, on]) => `<button data-switch="${key}" data-value="${value}" aria-pressed="${on}">${label}</button>`).join('')}</p></div>`;
 // How the last way into the brain ran on this phone, measured while it moved.
-const devPace = () => { const pace = body3d?.brainPace?.(); return pace?.frames ? `Last way in: slowest ${pace.slowest} ms, ${pace.slow} of ${pace.frames} slow, sharpness ${pace.sharp}` : 'Open the brain once'; };
+const devPace = () => { const pace = body3d?.brainPace?.(); return pace?.frames ? `<div class="devTopRow"><span>Speed</span><p>Slowest picture on the way in ${pace.slowest} ms, ${pace.slow} of ${pace.frames} slow</p></div>` : ''; };
 // The owner's phone sends how smoothly the body ran, by itself, when Exodia is put away: "v745 turn n120 slow3 …" as
 // frames, slow ones (over 25 ms), the slowest and the average, the sharpness and the screen's width; "brainturn" is a turn
 // inside the brain. Times only (/api/pace shows the last ones).
@@ -170,10 +170,9 @@ document.addEventListener('load', ({ target }) => {
 }, true);
 // In the Developer list (07-admin.js), the only place for things like this (Marcus, 25 Dec: no second Dev button on Home).
 const brainDev = () => (brainOn() ? `<div class="devTopIn">
-    ${devRow('Page', [['Light', 'night', '', !view.night], ['Dark', 'night', '1', view.night]])}
-    ${devRow('Brain card', [['Light', 'cardNight', '', !view.cardNight], ['Night', 'cardNight', '1', view.cardNight]])}
-    ${devRow('On Home', [['Shown', 'cardOff', '', !view.cardOff], ['Hidden', 'cardOff', '1', view.cardOff]])}
-    <div class="devTopRow"><span>Speed</span><p>${devPace()}</p></div>
+    ${devRow('Dark mode', [['Off', 'dark', 'off', !view.night && !view.cardNight], ['Mind only', 'dark', 'card', !view.night && view.cardNight], ['Everything', 'dark', 'all', view.night]])}
+    ${devRow('Mind card', [['Shown', 'mind', 'shown', !view.cardOff], ['Hidden', 'mind', 'hidden', view.cardOff]])}
+    ${devPace()}
   </div>` : '');
 const nightNow = () => {
   const night = view.night && brainOn(), card = brainOn() && view.route === 'home' && !view.cardOff;
@@ -184,11 +183,11 @@ const nightNow = () => {
   body3d?.brainNight?.(card && (night || view.cardNight), night, card);
 };
 document.addEventListener('click', (event) => {
-  const hit = event.target.closest?.('[data-dev]');
+  const hit = event.target.closest?.('.devTopRow [data-switch]');
   if (!hit) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  const { dev, value } = hit.dataset;
-  view[dev] = value === '1'; devSave(dev, value);
+  const { switch: name, value } = hit.dataset, keep = (key, on) => { view[key] = on; devSave(key, on ? '1' : ''); };
+  if (name === 'dark') { keep('night', value === 'all'); keep('cardNight', value !== 'off'); } else keep('cardOff', value === 'hidden');
   nightNow(); render();
 }, true);
 const noteTap = (note) => `<button class="inNote" data-brain-note="${note.id}" style="--place:var(${BRAIN_PARTS[partOf(note.place)].color})"><i></i><span>${esc(note.text)}</span></button>`;

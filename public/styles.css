@@ -577,10 +577,6 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 
 .devBtn { position: absolute; right: 104px; top: 8px; width: 36px; height: 36px; opacity: 0; }
 .topbarInner { position: relative; }
-.devScrim { position: fixed; inset: 0; z-index: 30; }
-.devMenu { position: fixed; z-index: 31; top: calc(var(--top) + 52px); right: 16px; min-width: 220px; padding: 6px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(20, 20, 19, 0.12); display: grid; animation: fadeIn 0.15s ease-out; }
-.devMenu button { text-align: left; padding: 12px 14px; border-radius: 10px; font-size: 16px; font-weight: 500; }
-.devMenu button:active { background: var(--field); }
 .lookPanel { position: fixed; z-index: 40; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 12px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(20, 20, 19, 0.12); animation: fadeIn 0.15s ease-out; }
 .lookHead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: 44px; background: var(--card); font-size: 16px; }
 .lookRow { display: grid; grid-template-columns: 1fr 36px 84px 28px; align-items: center; column-gap: 10px; padding: 6px 0 10px; }
@@ -1518,8 +1514,10 @@ html body .chip[aria-pressed="true"] .chipFace::after { transform: none; }
 @media (min-width: 1024px) { .leftPill { position: fixed; top: 22px; right: auto; left: 228px; z-index: 7; } .leftPanel { top: 52px; left: 24px; right: auto; width: 400px; } }
 .leftEmpty { margin: 6px 0 4px; font-size: 14px; color: var(--text2); }
 .leftDev { display: grid; margin: 2px -8px 4px; }
-.leftDev button { text-align: left; padding: 10px 8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--text); }
+.leftDev button { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 10px 8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--text); }
 .leftDev button:active { background: var(--field); }
+.leftDev button > svg { flex: none; color: var(--text2); transition: transform 0.2s ease; }
+.leftDev button[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .leftDev .leftDevTo { display: grid; padding-left: 16px; }
 .leftDev .leftDevTo button { color: var(--clay); }
 

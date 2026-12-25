@@ -215,7 +215,21 @@ const leftItems = () => {
   return (view.left || []).filter((item) => !answered[item.title]);
 };
 const newFeedback = () => (view.adminFeedback || []).filter((item) => item.status === 'new');
-// Marcus only: what's waiting on him, and the developer tools below it.
+// Marcus only: the developer list. What stays switched on top, then what folds out, then what opens something.
+const devFold = (key, label, rows) => `<button data-action="dev-fold" data-fold="${key}" aria-expanded="${view.devFold === key}">${label}${ICONS.chev}</button>${view.devFold === key ? `<div class="leftDevTo">${rows}</div>` : ''}`;
+const devPanel = () => `<button class="leftScrim" data-action="toggle-left" data-panel="close" aria-label="Close"></button><section class="leftPanel" style="${view.panelAt || ''}" aria-label="Developer">
+      <p class="leftHead">Developer</p>
+      <div class="leftDev">
+        ${brainDev()}
+        ${devFold('hit', 'Play an Exodia hit', `<button data-action="dev-exodia" data-style="fist">Fist opens</button><button data-action="dev-exodia" data-style="bars">Bars fly in</button><button data-action="dev-hit" data-hit="fist3d">3D fist opens</button><button data-action="dev-hit" data-hit="relief">3D hand</button><button data-action="dev-hit" data-hit="arcs">Five arcs</button>`)}
+        ${view.devHit ? '<button data-action="dev-normal">Back to normal colours</button>' : ''}
+        ${devFold('push', 'Send a test notification', [{ handle: '', name: 'You' }, ...(view.social?.friends || [])].map((person) => `<button data-action="dev-push" data-handle="${esc(person.handle || '')}">${esc(person.name)}</button>`).join(''))}
+        <button data-action="dev-colours">Change the body's colours${ICONS.chevRight}</button>
+        <button data-action="dev-3d">Playground${ICONS.chevRight}</button>
+        ${view.sandbox ? '<button data-action="dev-exit">Leave test mode</button>' : `<button data-action="dev-newuser">Try Exodia as a new user${ICONS.chevRight}</button>`}
+      </div>
+    </section>`;
+// What's waiting on him.
 const renderLeft = () => {
   if (!view.isAdmin) return '';
   const items = leftItems();
@@ -223,8 +237,8 @@ const renderLeft = () => {
   const waiting = items.length + feedback.length;
   // Hidden everywhere: an invisible 44px spot, always in the same place (phone: just left of the Trends/Home icon, top
   // right; computer: right of the name in the sidebar). On Admin it's a visible button under the title instead.
-  return `${view.route === 'admin' ? '' : `<button class="leftPill${waiting ? '' : ' calm'}" data-action="toggle-left" aria-expanded="${Boolean(view.leftOpen)}" aria-label="${waiting ? `${waiting} waiting on you` : 'Developer'}"><span class="leftDot" aria-hidden="true"></span></button>`}
-    ${view.leftOpen ? `<button class="leftScrim" data-action="toggle-left" aria-label="Close"></button><section class="leftPanel" aria-label="Waiting on you">
+  return `${view.route === 'admin' ? '' : `<button class="leftPill${waiting ? '' : ' calm'}" data-action="toggle-left" data-panel="${waiting ? 'waiting' : 'dev'}" aria-expanded="${Boolean(view.leftOpen)}" aria-label="${waiting ? `${waiting} waiting on you` : 'Developer'}"><span class="leftDot" aria-hidden="true"></span></button>`}
+    ${view.leftOpen === 'dev' ? devPanel() : view.leftOpen ? `<button class="leftScrim" data-action="toggle-left" data-panel="close" aria-label="Close"></button><section class="leftPanel" style="${view.panelAt || ''}" aria-label="Waiting on you">
       <p class="leftHead">Waiting on you</p>
       ${feedback.map((item) => `<div class="leftItem${view.leftItem === `f${item.id}` ? ' open' : ''}">
         <button class="leftTitle" data-action="left-item" data-index="f${item.id}" aria-expanded="${view.leftItem === `f${item.id}`}">${esc(item.who)}: ${esc(item.title)}<span class="leftTag">${item.kind === 'bug' ? 'Bug' : 'Feedback'}</span></button>
@@ -235,28 +249,14 @@ const renderLeft = () => {
         ${view.leftItem === index ? `<div class="leftBody">${item.why ? `<p>${inlineMd(item.why)}</p>` : ''}${item.steps.length ? `<ol>${item.steps.map((step) => `<li>${inlineMd(step)}</li>`).join('')}</ol>` : ''}<div class="leftAnswer">${item.decide ? `<button class="chip" data-action="left-answer" data-index="${index}" data-answer="yes"><span class="chipFace">Yes</span></button><button class="chip" data-action="left-answer" data-index="${index}" data-answer="no"><span class="chipFace">No</span></button>` : ''}<button class="chip" data-action="left-reply" data-index="${index}"><span class="chipFace">Add context</span></button></div></div>` : ''}
       </div>`).join('')}
       ${waiting ? '' : '<p class="leftEmpty">Nothing waiting on you.</p>'}
-      <p class="leftHead">Developer</p>
-      <div class="leftDev">
-        ${brainDev()}
-        <button data-action="dev-exodia" data-style="fist">Play Exodia: fist opens</button>
-        <button data-action="dev-exodia" data-style="bars">Play Exodia: bars fly in</button>
-        <button data-action="dev-hit" data-hit="fist3d">Play Exodia: 3D fist opens (new)</button>
-        <button data-action="dev-hit" data-hit="relief">Play Exodia: 3D hand (new)</button>
-        <button data-action="dev-hit" data-hit="arcs">Play Exodia: five arcs (new)</button>
-        <button data-action="dev-3d">Playground</button>
-        <button data-action="dev-colours">Colours on the anatomy, full screen</button>
-        <button data-action="dev-push-list" aria-expanded="${Boolean(view.devPush)}">Test notification</button>
-        ${view.devPush ? `<div class="leftDevTo">${[{ handle: '', name: 'You' }, ...(view.social?.friends || [])].map((person) => `<button data-action="dev-push" data-handle="${esc(person.handle || '')}">${esc(person.name)}</button>`).join('')}</div>` : ''}
-        ${view.devHit ? '<button data-action="dev-normal">Back to normal colors</button>' : ''}
-        ${view.sandbox ? '<button data-action="dev-exit">Leave test mode</button>' : '<button data-action="dev-newuser">Simulate new user</button>'}
-      </div>
+      ${view.route === 'admin' ? '' : `<div class="leftDev"><button data-action="left-panel" data-panel="dev">Developer${ICONS.chevRight}</button></div>`}
     </section>` : ''}`;
 };
 
 // Developer list: a test notification to you or a friend. The toast says how many of their devices it went to.
 const sendTestPush = (handle) => {
   const name = handle ? (view.social?.friends || []).find((friend) => friend.handle === handle)?.name || 'them' : '';
-  Object.assign(view, { leftOpen: false, devPush: false, toast: { kind: 'rep', title: `Sending a test notification${name ? ` to ${name}` : ''}` } });
+  Object.assign(view, { leftOpen: false, devFold: null, toast: { kind: 'rep', title: `Sending a test notification${name ? ` to ${name}` : ''}` } });
   render();
   socialPost('/api/friends', { action: 'test-push', ...(handle ? { handle } : {}) })
     .then(({ ok, data }) => {
@@ -690,7 +690,7 @@ const renderAdmin = () => {
   const tabs = `<div class="segment full adminTabs" role="tablist" aria-label="Admin">${[['chat', 'Chat'], ['dash', 'Dashboard']].map(([value, label]) => `<button class="segmentOption" role="tab" data-action="admin-tab" data-tab="${value}" aria-selected="${tab === value}" aria-pressed="${tab === value}">${label}</button>`).join('')}</div>`;
   return `<main class="page adminPage">
     <p class="eyebrow">Only visible to you</p>
-    <div class="titleRow"><h1 class="title">Admin</h1>${(() => { const waiting = leftItems().length + newFeedback().length; return `<span class="adminBtns"><button class="adminLeftBtn" data-action="toggle-left" aria-expanded="${Boolean(view.leftOpen)}"><span class="leftDot${waiting ? '' : ' calm'}" aria-hidden="true"></span>${waiting ? `${waiting} waiting` : 'Nothing waiting'}</button><button class="adminLeftBtn" data-action="toggle-left" data-dev="1" aria-expanded="${Boolean(view.leftOpen)}">Dev</button><button class="adminLeftBtn" data-action="dev-colours">Colours</button></span>`; })()}</div>
+    <div class="titleRow"><h1 class="title">Admin</h1>${(() => { const waiting = leftItems().length + newFeedback().length; return `<span class="adminBtns"><button class="adminLeftBtn" data-action="toggle-left" data-panel="waiting" aria-expanded="${view.leftOpen === 'waiting'}"><span class="leftDot${waiting ? '' : ' calm'}" aria-hidden="true"></span>${waiting ? `${waiting} waiting` : 'Nothing waiting'}</button><button class="adminLeftBtn" data-action="toggle-left" data-panel="dev" aria-expanded="${view.leftOpen === 'dev'}">Dev</button></span>`; })()}</div>
     ${tabs}
     ${tab === 'chat' ? `
     ${buildingNow() || (state.claudeRuns || [])[0]?.status === 'sending' ? `<p class="adminWorking" role="status">${exoSpin}<span class="ghostText thinkLine">Exodia is on it…</span></p>` : ''}
