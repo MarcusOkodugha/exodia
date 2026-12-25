@@ -560,24 +560,32 @@ const auraName = (text, ms) => {
   const span = document.querySelector('.auraName');
   if (span) { span.textContent = text; span.classList.remove('on'); }
   if (!span || matchMedia('(prefers-reduced-motion: reduce)').matches) { span?.classList.add('on'); return; }
-  const box = span.getBoundingClientRect(), style = getComputedStyle(span), dpr = Math.min(2, devicePixelRatio || 1);
-  const pad = 70, w = Math.ceil(box.width + pad * 2), h = Math.ceil(box.height + pad * 2);
-  const canvas = document.createElement('canvas');
-  canvas.className = 'auraDust'; canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), pad = 70;
+  canvas.className = 'auraDust';
   // Behind the figures like the headline (Marcus, 30 Nov): inside the full screen view when it's open (it was under it,
   // unseen), and under the squad's layer on the page.
   const home = () => document.querySelector('.tgStage.full') || document.body;
+  let w = 0, h = 0, wide = 0, dots = [], colour = '';
+  /* Where the letters are: the word drawn once off screen in the name's own font, read back as grains of one pixel.
+     Again when the name gets another length or size (full screen, a turned phone), so the dust always fits the words. */
+  const shape = (here, box) => {
+    const style = getComputedStyle(here), off = document.createElement('canvas');
+    wide = box.width; colour = style.color; w = Math.ceil(box.width + pad * 2); h = Math.ceil(box.height + pad * 2);
+    canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+    g.scale(dpr, dpr);
+    off.width = w; off.height = Math.ceil(box.height);
+    const o = off.getContext('2d', { willReadFrequently: true }); /* read back on the CPU: no GPU round trip (a 200 ms stall) */
+    o.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; o.textBaseline = 'middle'; o.fillText(here.textContent, pad, box.height / 2);
+    const data = o.getImageData(0, 0, w, off.height).data;
+    dots = [];
+    for (let y = 0; y < off.height; y += 1) for (let x = 0; x < w; x += 1) if (data[(y * w + x) * 4 + 3] > 128) {
+      const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
+      dots.push({ x, y: y + pad, sx: x + Math.cos(a) * r, sy: y + pad + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
+    }
+  };
+  shape(span, span.getBoundingClientRect());
   home().appendChild(canvas);
-  const g = canvas.getContext('2d'); g.scale(dpr, dpr);
-  // Where the letters are: the word drawn once off screen in the name's own font, read back as dots.
-  const off = document.createElement('canvas'); off.width = w; off.height = h;
-  const o = off.getContext('2d', { willReadFrequently: true }); // read back on the CPU: no GPU round trip (a 200 ms stall) o.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; o.textBaseline = 'middle'; o.fillText(text, pad, h / 2);
-  const data = o.getImageData(0, 0, w, h).data, dots = [];
-  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (data[(y * w + x) * 4 + 3] > 128) {
-    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
-    dots.push({ x, y, sx: x + Math.cos(a) * r, sy: y + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
-  }
-  const colour = style.color, t0 = performance.now(), inMs = 1300, outMs = 800;
+  const t0 = performance.now(), inMs = 1300, outMs = 800;
   aura.nameOutAt = t0 + Math.max(inMs + 300, ms - outMs);
   const ease = (u) => 1 - (1 - u) ** 3;
   const frame = (now) => {
@@ -585,6 +593,7 @@ const auraName = (text, ms) => {
     if (!aura?.name || aura.nameRun !== run || !here || t > outAt + outMs) { canvas.remove(); return; }
     if (canvas.parentNode !== home()) home().appendChild(canvas); /* full screen opened or closed, or the page redrawn */
     const at = here.getBoundingClientRect();
+    if (Math.abs(at.width - wide) > 1) shape(here, at);
     canvas.style.transform = `translate(${at.left - pad}px, ${at.top + at.height / 2 - h / 2}px)`;
     g.clearRect(0, 0, w, h); g.fillStyle = colour;
     const out = t > outAt ? (t - outAt) / outMs : 0;
@@ -592,15 +601,16 @@ const auraName = (text, ms) => {
     aura.nameOn = t > inMs * 0.7 && !out; /* kept on aura, so a redraw of the page draws the text as it is, no blink */
     here.classList.toggle('on', aura.nameOn);
     const crisp = out ? Math.max(0, 1 - out * 3) : Math.min(1, Math.max(0, (t - inMs * 0.7) / 500));
+    if (crisp === 1) { requestAnimationFrame(frame); return; } /* only the words show: nothing to draw */
     const LEVELS = 6, paths = Array.from({ length: LEVELS }, () => new Path2D()); // batched like the storm: one fill per level
     for (const p of dots) {
       const u = Math.min(1, Math.max(0, (t / inMs - p.d) / (1 - p.d))), k = ease(u), v = ease(Math.min(1, out * (1 + p.e)));
       const a = Math.min(1, u * 1.6) * (1 - v);
       if (a <= 0.01) continue;
       const x = p.sx + (p.x - p.sx) * k + (p.x - p.sx) * -0.9 * v, y = p.sy + (p.y - p.sy) * k - 14 * v * p.e;
-      paths[Math.min(LEVELS - 1, Math.floor(a * LEVELS))].rect(x, y, 2, 2);
+      paths[Math.min(LEVELS - 1, Math.floor(a * LEVELS))].rect(x, y, 1, 1);
     }
-    paths.forEach((path, level) => { g.globalAlpha = ((level + 0.5) / LEVELS) * (1 - 0.85 * crisp); g.fill(path); });
+    paths.forEach((path, level) => { g.globalAlpha = ((level + 0.5) / LEVELS) * (1 - crisp); g.fill(path); });
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

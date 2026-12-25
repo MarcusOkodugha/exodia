@@ -38,6 +38,17 @@ const state = JSON.stringify({ version: 1, deviceId: 'together-check', name: 'Te
       if (m.tight < 12) fails.push(`${w} ${mode}: the choices are squeezed together (${m.tight} px apart)`);
       if (m.outside) fails.push(`${w} ${mode}: the row runs off the screen`);
     }
+    /* Aura: the day's muscles form from dust beside the headline (Marcus, 28 Nov; from that same night to v801 nothing
+       was drawn). With the most names there can be, and with another width half way. */
+    const grains = () => page.evaluate(() => { const c = document.querySelector('.auraDust'); if (!c) return { count: 0, off: 0 }; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let count = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) count++; return { count, off: Math.round(c.offsetWidth - 140 - document.querySelector('.auraName').getBoundingClientRect().width) }; });
+    await page.evaluate(() => { hands = { on: false }; auraStart(); cancelAnimationFrame(aura.raf); aura.timers.forEach(clearTimeout); aura.audio.pause(); aura.day = MUSCLES.map(([key]) => key); render(); auraName(auraDayTitle(), 20000); });
+    let dust = { count: 0 };
+    for (let n = 0; n < 60 && !dust.count; n++) { dust = await grains(); if (!dust.count) await page.waitForTimeout(50); }
+    await page.setViewportSize({ width: w - 60, height: h }); await page.waitForTimeout(2500);
+    const fits = await grains();
+    console.log(`${w} Aura: ${dust.count} pixels of dust, ${fits.off} px off the words after another width`);
+    if (!dust.count) fails.push(`${w}: the muscle names no longer form from dust`);
+    if (Math.abs(fits.off) > 2) fails.push(`${w}: the dust does not fit the names after another width`);
     await page.close();
   }
   await browser.close();
