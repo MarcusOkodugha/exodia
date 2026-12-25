@@ -594,6 +594,10 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .segment.lookFin .segmentOption[aria-pressed="true"] { background: var(--switchOn); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
 .lookReset { margin-top: 4px; padding: 8px 0; color: var(--clay); font-size: 15px; font-weight: 600; }
 @media (min-width: 900px) { .lookPanel { left: auto; right: 16px; top: calc(var(--top, 0px) + 60px); bottom: auto; width: 340px; max-height: calc(100vh - 100px); } }
+/* Beside the opened anatomy: under it on the phone, to its left on the computer, where nothing stands. */
+body:has(.body3dOver.on) .lookPanel { z-index: 95; }
+@media (max-width: 899px) { body:has(.lookPanel) .body3dOver { bottom: calc(50vh - 20px); } body:has(.lookPanel) .openTools { bottom: calc(50vh + 12px); } body:has(.body3dOver.on) .lookPanel { left: 0; right: 0; bottom: 0; height: 50vh; box-sizing: border-box; border-width: 1px 0 0; border-radius: 20px 20px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); } }
+@media (min-width: 900px) { body:has(.body3dOver.on) .lookPanel { left: 24px; right: auto; } }
 .testPill { position: fixed; z-index: 40; top: calc(var(--top) + 6px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .testPill button { padding: 5px 12px; border-radius: 999px; background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; }
 
@@ -1696,7 +1700,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .fav.add { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text2); font-size: 18px; font-weight: 400; }
 /* In the sidebar and the phone menu. */
 .fxSide { margin: 0 0 6px; } /* half the old gap under Settings (Marcus, 29 Nov) */
-.fxScroll { max-height: calc(48px * 4.5); overflow-y: auto; overscroll-behavior: auto; scrollbar-width: none; padding-bottom: 20px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.fxScroll { max-height: calc(48px * 4.5); overflow-y: auto; scrollbar-width: none; padding-bottom: 20px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
 /* Scrolled down: the top fades too, so no friend is cut off hard at either edge (Marcus, 29 Nov). */
 .fxScroll.up { -webkit-mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
 .fxScroll::-webkit-scrollbar { display: none; }
@@ -2831,8 +2835,9 @@ html.calm *, html.calm *::before, html.calm *::after { animation-play-state: pau
 html.menuOpen, html.menuOpen body { overflow: hidden; }
 html.menuOpen .scrim { touch-action: none; }
 .drawer { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
-.side, .fxScroll { overscroll-behavior: contain; }
-.drawer *, .side * { overscroll-behavior-y: contain; }
+/* Only on what really scrolls: on everything inside, a name cut off with "…" kept the scroll to itself, and the friends list
+   stood still whenever the mouse or finger was on a name (Marcus, 25 Dec). */
+.side, .fxScroll, #drawerList { overscroll-behavior: contain; }
 html.menuOpen #app { overflow: hidden; }
 /* Copied from a friend, cleaner (Marcus, 1 Dec): no tint or bar, the same thin clay bracket as the e1RM column, mirrored
    on the left of each copied set, and a small "From Romi · Remove" line. Numbers are ordinary until you change them. */

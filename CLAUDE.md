@@ -27,6 +27,7 @@ Logging must be fast and never fail: a note should land in a second or two, and 
 
 - Strength levels: five colours everywhere (lists, strength web, keys, 3D body) from `theme.css` `--levelBeginner` … `--levelElite`: grey, sage, soft purple, clay, Exodia blue. Numbers only: the share of Strength Level lifters each level beats; no "years trained" or "keen lifter".
 - Recovery: four steps, full clay (just trained), light clay, light sage, sage (recovered); grey only for never trained. Heavy days (85%+ of best) take the full recovery time. A helping tool, never a rule: no "avoid", "can't train"; say what's fresh and what's recovering, neutrally.
+- Turning the 3D body by hand (Marcus, 30 Nov, again 25 Dec): let go carefully and it stands still where you left it until you flick it; a tap beside stops it. No redraw, view, pick or speed-up may set it turning again. `tools/letgo-check.cjs` holds it; never loosen it to make a change pass.
 - Switching views (Strength/Recovery, any toggle) never moves the page: both sides keep the same height. Nothing moves while loading either.
 - Strength web: straight lines, legs at the top, push right, pull left, rings 2–5 in level colours, no Beginner ring. Standards are per-bodyweight tables in `STANDARDS` (strengthlevel.com is blocked from cloud sessions).
 - Exodia is a rolling 10 days: blue only while all five pieces (2 heavy presses, a heavy deadlift, legs, arms, 2 moves) sit in the last 10 days. Legs and arms need 2 working sets with a top set at least half your best. A new hit needs all five done after the last hit. The hit animation plays once per hit per device.
@@ -80,6 +81,7 @@ Everything runs on free tiers (Cloudflare Workers Free, Gemini free tier). Never
 ## Lessons from earlier sessions (keep these)
 
 Looks and copy
+- Before you add a button, menu, switch or gesture, look whether Exodia already has a way to do it and use that one (Marcus, 25 Dec: a second Dev button stood on Home beside the Developer list). One place per thing.
 - Reuse what exists: full pages with `.section` + `.fxList` rows, clay text actions (no pill or round filled buttons), `ICONS.chevRight` on every row that opens something. Put a new screen next to the closest existing one and match margins, sizes and weights exactly.
 - Don't add visible pieces Marcus didn't ask for (helper panels, previews, status boxes); propose them in one line. Nothing floats in a rounded white box: overlays are just the content, quiet.
 - Small precise fixes he'd like: build them all. Pause only on something that visibly reshapes a screen and show a before/after.

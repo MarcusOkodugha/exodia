@@ -1,6 +1,12 @@
 /* ===== The brain on the anatomy (21-brain.js) and its card on Home (22-brain-home.js). A beta: every rule that could touch something
    that is there without the brain starts with html.brainOn. Colours by name from theme.css. */
-.b3dList .brainEntry .num { color: var(--text2); }
+.muscleList .brainEntry .num { color: var(--text2); font-size: 13px; }
+.brainEntry:not(.picked) .nsOn, .brainEntry.picked .nsOff { display: none; }
+.nervesTool.picked { color: var(--clayText); }
+html.inBrain .nervesTool { display: none; }
+/* one more row in the same height, so nothing under the anatomy moved */
+.brainOn .trendsPage .muscles.has3d .muscleList { gap: 1px; }
+.brainOn .trendsPage .muscles.has3d .muscleRow { min-height: 25.25px; }
 .bnSwatch { background: conic-gradient(from 210deg, var(--clay), var(--avatar2), var(--avatar4), var(--exodiaBlue), var(--levelIntermediate), var(--avatar6), var(--clay)); }
 .brainList .muscleRow { cursor: pointer; transition: background 0.3s ease; }
 .brainList.still { animation: none; }
@@ -150,19 +156,13 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 .brainCard .ideaFig { margin-left: -6px; -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%); mask-image: linear-gradient(180deg, #000 80%, transparent 99%); }
 .brainCard.night { background: var(--nightCard); border-color: transparent; color: var(--onNight); --text: var(--onNight); --text2: var(--softNight); }
 
-.devTop { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; margin: -10px 0 12px; }
-.devTopBtn { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; cursor: pointer; }
-.devTopBtn svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
-.devTopBtn[aria-expanded="true"] svg { transform: rotate(180deg); }
-.devTopIn { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows 0.28s cubic-bezier(0.3, 0.8, 0.3, 1); }
-.devTopIn.on { grid-template-rows: 1fr; }
-.devTopIn > div { overflow: hidden; min-height: 0; }
+.devTopIn { padding: 0 8px 6px; }
 .devTopRow { display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: baseline; padding: 6px 0; font-size: 14px; }
 .devTopRow > span { color: var(--text2); }
 .devTopRow p { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; }
-.devTopRow p[data-dev-speed] { color: var(--text2); }
-.devTopRow button { min-height: 30px; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; cursor: pointer; }
-.devTopRow button[aria-pressed="true"] { color: var(--clayText); font-weight: 600; }
+.devTopRow p { color: var(--text2); }
+.leftDev .devTopRow button { min-height: 30px; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; cursor: pointer; }
+.leftDev .devTopRow button[aria-pressed="true"] { color: var(--clayText); font-weight: 600; }
 .ideaFig { position: relative; overflow: hidden; }
 .ideaFig .ideaFigIn { position: absolute; left: 50%; top: 0; height: var(--tall); width: max(100%, calc(var(--tall) * 0.52)); transform: translateX(-50%); }
 /* A bust melts into the page instead of ending in a straight cut. */

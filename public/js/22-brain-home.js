@@ -168,12 +168,13 @@ document.addEventListener('load', ({ target }) => {
   try { if (headShare(target) >= HEAD_DRAWN) return; } catch { /* then the general one is the safe one */ }
   cold.general = 1; target.src = target.dataset.general;
 }, true);
-const brainDev = () => (brainOn() ? `<div class="devTop"><button class="devTopBtn" data-dev="open" aria-expanded="${Boolean(view.devTop)}">Dev ${ICONS.chev}</button><div class="devTopIn${view.devTop ? ' on' : ''}"${view.devTop ? '' : ' inert'}><div>
+// In the Developer list (07-admin.js), the only place for things like this (Marcus, 25 Dec: no second Dev button on Home).
+const brainDev = () => (brainOn() ? `<div class="devTopIn">
     ${devRow('Page', [['Light', 'night', '', !view.night], ['Dark', 'night', '1', view.night]])}
     ${devRow('Brain card', [['Light', 'cardNight', '', !view.cardNight], ['Night', 'cardNight', '1', view.cardNight]])}
     ${devRow('On Home', [['Shown', 'cardOff', '', !view.cardOff], ['Hidden', 'cardOff', '1', view.cardOff]])}
-    <div class="devTopRow"><span>Speed</span><p data-dev-speed>${devPace()}</p></div>
-  </div></div></div>` : '');
+    <div class="devTopRow"><span>Speed</span><p>${devPace()}</p></div>
+  </div>` : '');
 const nightNow = () => {
   const night = view.night && brainOn(), card = brainOn() && view.route === 'home' && !view.cardOff;
   if (night !== document.documentElement.classList.contains('night')) {
@@ -187,7 +188,6 @@ document.addEventListener('click', (event) => {
   if (!hit) return;
   event.preventDefault(); event.stopImmediatePropagation();
   const { dev, value } = hit.dataset;
-  if (dev === 'open') { view.devTop = !view.devTop; const speed = document.querySelector('[data-dev-speed]'); if (speed) speed.textContent = devPace(); const box = document.querySelector('.devTopIn'); box?.classList.toggle('on', view.devTop); if (box) box.inert = !view.devTop; hit.setAttribute('aria-expanded', view.devTop); return; }
   view[dev] = value === '1'; devSave(dev, value);
   nightNow(); render();
 }, true);

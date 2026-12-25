@@ -1210,7 +1210,7 @@ const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 // Tilt (phones only) and hand: small switches in the figures' bottom-right corner, on together or apart (Marcus, 29 Nov).
 const steerTools = () => `<button class="iconBtn b3dTool${tilt ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${Boolean(tilt)}" aria-label="${tilt ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${TILT_ICON}</button><button class="iconBtn b3dTool${lookMode ? ' on' : ''}" data-action="look-toggle" aria-pressed="${Boolean(lookMode)}" aria-label="${lookMode ? 'Stop the 3D view' : '3D view: look around with your head'}">${LOOK_ICON}</button><span class="b3dHandPair">${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}<button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button></span>`;
 // The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
-const openTools = () => `<div class="b3dTools openTools">${insideTool()}${lockTool()}${growTool()}${steerTools()}</div>`;
+const openTools = () => `<div class="b3dTools openTools">${insideTool()}${nervesTool()}${lockTool()}${growTool()}${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {
@@ -1577,7 +1577,7 @@ const renderTogether = () => {
   // Everyone full screen (Marcus, 29 Nov): the corner arrow, the same one a single figure has.
   const fullBtn = squad3d ? `<button class="iconBtn tgFullBtn" data-action="squad-full" aria-label="${view.squadFull ? 'Close full screen' : 'Everyone full screen'}">${view.squadFull ? ICONS.close : ICONS.expand}</button>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
-  const tools = squad3d && !picking ? `<div class="tgTools">${steerTools()}${fullBtn}${auraMute}</div>` : auraMute; /* full screen sits right beside the hand (Marcus, 29 Nov) */
+  const tools = squad3d && !picking ? `<div class="tgTools">${nervesTool()}${steerTools()}${fullBtn}${auraMute}</div>` : auraMute; /* full screen sits right beside the hand (Marcus, 29 Nov) */
   const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}"></div>` : ''; // one soft glow behind the whole squad at the drop
   // Full screen, a muscle tapped: beside the squad, each person's level in it, the lifts that set it and what their
   // next level takes (the same explanation as on Trends).

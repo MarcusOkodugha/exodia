@@ -979,7 +979,7 @@ document.addEventListener('click', (event) => {
     view.devMenu = false;
     view.leftOpen = false; /* from Admin's Colours button or the Developer list (Marcus never found it in the old dev menu) */
     render();
-    openLookPanel();
+    labColours();
     return;
   }
   if (action === 'dev-3d') {

@@ -237,13 +237,14 @@ const renderLeft = () => {
       ${waiting ? '' : '<p class="leftEmpty">Nothing waiting on you.</p>'}
       <p class="leftHead">Developer</p>
       <div class="leftDev">
+        ${brainDev()}
         <button data-action="dev-exodia" data-style="fist">Play Exodia: fist opens</button>
         <button data-action="dev-exodia" data-style="bars">Play Exodia: bars fly in</button>
         <button data-action="dev-hit" data-hit="fist3d">Play Exodia: 3D fist opens (new)</button>
         <button data-action="dev-hit" data-hit="relief">Play Exodia: 3D hand (new)</button>
         <button data-action="dev-hit" data-hit="arcs">Play Exodia: five arcs (new)</button>
         <button data-action="dev-3d">Playground</button>
-        <button data-action="dev-colours">Colours (muscles, levels, skin)</button>
+        <button data-action="dev-colours">Colours on the anatomy, full screen</button>
         <button data-action="dev-push-list" aria-expanded="${Boolean(view.devPush)}">Test notification</button>
         ${view.devPush ? `<div class="leftDevTo">${[{ handle: '', name: 'You' }, ...(view.social?.friends || [])].map((person) => `<button data-action="dev-push" data-handle="${esc(person.handle || '')}">${esc(person.name)}</button>`).join('')}</div>` : ''}
         ${view.devHit ? '<button data-action="dev-normal">Back to normal colors</button>' : ''}

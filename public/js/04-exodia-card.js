@@ -270,6 +270,15 @@ const setLook = (change) => {
   readTierColours();
   if (!lookFrame) lookFrame = requestAnimationFrame(() => { lookFrame = 0; render(); });
 };
+// From the Developer list: the anatomy full screen with the colours beside it (Marcus, 25 Dec). The panel stays when the body closes.
+const labColours = (tries = 0) => {
+  if (!tries) openLookPanel();
+  if (view.body3dOpen || !document.querySelector('.lookPanel')) return;
+  const open = body3d && document.querySelector('.body3dExpand');
+  if (open) { open.click(); return; }
+  if (!tries && !document.querySelector('[data-body3d]')) location.hash = '#/trends';
+  if (tries < 60) setTimeout(() => labColours(tries + 1), 150);
+};
 const openLookPanel = () => {
   document.querySelector('.lookPanel')?.remove();
   const panel = document.createElement('div');
@@ -362,7 +371,7 @@ const renderHome = () => {
   const hour = new Date().getHours();
   const greeting = hour < 5 ? 'Late session?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const sessions = sortedSessions().filter((session) => session.exercises.length > 0 || session.cardio > 0);
-  return `<main class="page homePage">${brainDev()}
+  return `<main class="page homePage">
     <p class="eyebrow">${todayLine()}</p>
     <h1 class="title${view.reveal ? ' reveal' : ''}">${exodiaHit() && !view.celebrating ? `${esc(state.name || 'You')} hit Exodia` : state.name ? greeting.replace(/\??$/, (mark) => `, ${esc(state.name.split(' ')[0])}${mark}`) : greeting}</h1>
     <section class="card exodiaCard${view.exodiaOpen ? ' open' : ''}${view.reveal ? ' reveal' : ''}${view.blue ? ' hit' : ''}" style="margin-top:20px">

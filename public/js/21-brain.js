@@ -293,7 +293,7 @@ const ownHead = () => ['trends', 'home'].includes(view.route) || (view.route ===
 const ownFigure = () => (view.route === 'together' ? Math.max(0, view.squadMe ?? 0) : 0);
 const brainTap = (hit) => {
   if (veilBusy || (view.brain && justOpened())) return;
-  if (hit === 'open') { if (!ownHead()) return false; brainOpen(); return true; }
+  if (hit === 'open') { if (!ownHead()) return false; nervesTap(); return true; }
   if (typeof hit === 'number' && !view.brain) { brainOpen(); return; }
   if (!view.brain) return;
   if (hit === 'close') { brainClose(); return; }
@@ -351,9 +351,14 @@ const brainPage = () => {
 };
 // The brain is one more row in the anatomy, picked, explained and let go by the same code as the muscles (Marcus, 22 Dec: one
 // anatomy, one set of mechanics). Only the way in to your notes is its own.
-const brainNotesCount = () => { const { length } = brainNotes().filter((note) => !note.under); return `${length} ${length === 1 ? 'note' : 'notes'}`; };
-const brainWhy = () => `<p class="b3iHead">Your notes live here, each in its own part. The spinal cord carries your training.</p>`;
-const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick === 'brain' ? ' picked' : ''}" style="--rowc:var(--clay)" data-brain-open data-muscle="brain" role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>Mind</span><span class="num">${brainNotesCount()}</span></div>`;
+// It is off on every page until you turn it on (Marcus, 25 Dec), in its row above Traps, with its tool or with a tap on the
+// head. On, the muscles step back; then a tap on the brain goes in, and a tap beside goes back to the page as it was.
+const brainWhy = () => `<p class="b3iHead">Your brain and spinal cord, and the nerves out to your body</p><p class="b3iNext">Tap the brain to go into your Mind. Tap beside it to go back.</p>`;
+const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick === 'brain' ? ' picked' : ''}" style="--rowc:var(--clay)" data-action="pick-muscle" data-muscle="brain" role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>CNS</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">On</span></span></div>`;
+const nervesRow = () => (brainOn() && view.route === 'trends' && !asFriend ? bodyBrainRow() : '');
+const nervesTap = () => { if (view.musclePick === 'brain' || (view.route === 'home' && !view.body3dOpen) || (view.route === 'together' && view.together?.picking)) brainOpen(); else pickMuscle('brain'); };
+const NERVES_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7.2a4 4 0 1 1 8 0c0 1.6-1.6 2.6-4 2.6s-4-1-4-2.6z"/><path d="M12 9.800v11.700M12 13l-4.500 2.500M12 13l4.500 2.500M12 17l-3.500 2.500M12 17l3.500 2.500"/></svg>';
+const nervesTool = () => (brainOn() && ownHead() && !view.brain ? `<button class="iconBtn b3dTool nervesTool${view.musclePick === 'brain' ? ' picked' : ''}" data-action="pick-muscle" data-muscle="brain" aria-label="CNS: brain and spinal cord, on or off">${NERVES_ICON}</button>` : '');
 let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');

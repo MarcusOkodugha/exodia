@@ -88,7 +88,7 @@ const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', CLAY_HEX), r
 const body3dOn = () => featureOn('body3d') && body3dState !== 'failed';
 const reducedData = () => Boolean(navigator.connection?.saveData);
 const body3dPick = (key, index = 0) => {
-  if (key === 'brain') { if (ownHead() && (view.route !== 'together' || index === Math.max(0, view.squadMe ?? 0))) brainOpen(); return; } /* only your own anatomy has the brain; a tap goes straight to your notes */
+  if (key === 'brain') { if (ownHead() && (view.route !== 'together' || index === Math.max(0, view.squadMe ?? 0))) nervesTap(); return; } /* only your own anatomy has the brain */
   if (view.brain && !view.brain.body) brainGo({ sel: null, note: null, body: true, stay: true }); /* tapped with the cord showing: the whole body, still in the dark, with that muscle and its info */
   if (view.route === 'together' && view.together?.picking && key) {
     const plan = togetherPlan();
@@ -170,7 +170,7 @@ const loadBody3d = () => {
   body3dState = 'loading'; if (typeof coldAt === 'function') coldAt('list');
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => viewBack(), onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; drawOver(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; drawOver(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready'; if (typeof coldAt === 'function') coldAt('figure');
@@ -403,7 +403,7 @@ const body3dInfo = (key, index) => {
   return friend?.shares?.strength ? asPerson(friendState(friend), () => muscleWhy(key)) : '';
 };
 // The anatomical names, shown greyed after the muscle's name in an opened row.
-const MUSCLE_LATIN = { traps: 'Trapezius', shoulders: 'Front and side deltoid', rearDelts: 'Posterior deltoid', chest: 'Pectoralis major', upperBack: 'Latissimus, rhomboids', biceps: 'Biceps brachii', triceps: 'Triceps brachii', forearms: 'Brachioradialis', abs: 'Rectus abdominis', lowerBack: 'Erector spinae', glutes: 'Gluteus maximus', quads: 'Quadriceps femoris', adductors: 'Adductor magnus', hamstrings: 'Biceps femoris', calves: 'Gastrocnemius' };
+const MUSCLE_LATIN = { brain: 'Central nervous system', traps: 'Trapezius', shoulders: 'Front and side deltoid', rearDelts: 'Posterior deltoid', chest: 'Pectoralis major', upperBack: 'Latissimus, rhomboids', biceps: 'Biceps brachii', triceps: 'Triceps brachii', forearms: 'Brachioradialis', abs: 'Rectus abdominis', lowerBack: 'Erector spinae', glutes: 'Gluteus maximus', quads: 'Quadriceps femoris', adductors: 'Adductor magnus', hamstrings: 'Biceps femoris', calves: 'Gastrocnemius' };
 // Computer, figure opened: the picked row in the list beside it opens downwards with the same explanation as the (i)
 // on the phone, pushing the rows below down; picking another row or tapping away closes it again.
 let b3dWhyKey = null;
@@ -434,7 +434,7 @@ const syncB3dWhy = () => {
   const why = document.createElement('div');
   why.className = `b3dWhy${wide ? ' wide' : ''}${fresh ? ' on' : ''}`;
   why.dataset.key = key;
-  const title = MUSCLES.find(([one]) => one === key)?.[1] || key;
+  const title = key === 'brain' ? 'CNS' : MUSCLES.find(([one]) => one === key)?.[1] || key;
   why.innerHTML = `<div class="b3dWhyIn">${wide ? `<p class="b3iTitle">${esc(title)}${MUSCLE_LATIN[key] ? ` <span>${MUSCLE_LATIN[key]}</span>` : ''}</p>` : ''}${html}</div>`;
   if (wide) wide.after(why); else row.after(why);
   if (!fresh) requestAnimationFrame(() => requestAnimationFrame(() => why.classList.add('on')));
@@ -466,7 +466,7 @@ const placeBody3d = () => {
     body3dWaited = false;
     slot.classList.add('b3dFade');
   }
-  body3d.attach(slot);
+  body3d.attach(slot, view.route);
   const lookSig = JSON.stringify(look);
   if (lookSig !== body3dLookSig) {
     body3dLookSig = lookSig;
@@ -512,7 +512,7 @@ const syncB3dList = () => {
   if (list) side.appendChild(list.cloneNode(true));
   else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
   else return;
-  if (brainOn() && ['home', 'trends'].includes(view.route)) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
+  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
   document.body.appendChild(side);
   syncB3dWhy();
 };
@@ -885,9 +885,15 @@ window.addEventListener('pointermove', (event) => {
 });
 window.addEventListener('pointerup', () => {
   /* a drag that moved is not a tap on the day it ends on */
-  if (growDrag?.moved) growDrag.scroll.addEventListener('click', (event) => event.stopPropagation(), { capture: true, once: true });
+  if (growDrag?.moved) { const { scroll } = growDrag, eat = (event) => { event.preventDefault(); event.stopPropagation(); }; scroll.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => scroll.removeEventListener('click', eat, true), 0); }
   growDrag = null;
 });
+// The row of friends in Train together is dragged with the mouse the same way (Marcus, 25 Dec: scrolling friends on the computer).
+document.addEventListener('pointerdown', (event) => {
+  const scroll = event.pointerType === 'mouse' && event.button === 0 && event.target.closest('.tgWho');
+  if (scroll) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false };
+});
+document.addEventListener('dragstart', (event) => { if (event.target.closest?.('.tgWho')) event.preventDefault(); });
 // After each redraw: the strip opens on the picked day under the line, and scrolling or dragging it picks the day.
 const placeGrow = () => {
   fitSum();
@@ -946,7 +952,7 @@ const growToggleInPlace = () => {
   document.querySelector('.grow')?.remove();
   (muscles.parentElement.querySelector(':scope > .anatomyFoot') || muscles).insertAdjacentHTML('afterend', growPanel());
   for (const button of document.querySelectorAll('[data-action="grow-open"]')) { button.classList.toggle('on', open); button.setAttribute('aria-pressed', String(open)); button.setAttribute('aria-label', open ? 'Back to today' : 'See how you grew'); }
-  list.innerHTML = strengthRows(open ? growLevels(growDate()) : muscleLevels());
+  list.innerHTML = nervesRow() + strengthRows(open ? growLevels(growDate()) : muscleLevels());
   const person = open ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel);
   if (body3d) { body3dSig = JSON.stringify([person]); body3d.setPeople([person], { fade: 500 }); }
   placeGrow();
@@ -971,7 +977,7 @@ const renderMuscles = () => {
     const me = growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel);
     return `${toggle}
     ${levels ? `<div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}${growing ? ' growing' : ''}">${body3dSlot('one', [me], '') || ''}${growing ? '' : levelUpNotice()}
-      <div class="muscleList">${strengthRows(shown)}${strengthCells(growing ? growNow(growDate()) : todayNow())}</div>
+      <div class="muscleList">${nervesRow()}${strengthRows(shown)}${strengthCells(growing ? growNow(growDate()) : todayNow())}</div>
     </div>
     <div class="anatomyFoot">${levelKey('body')}</div>
     ${growPanel()}`
@@ -981,7 +987,7 @@ const renderMuscles = () => {
   }
   return `${toggle}
     <div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}">${body3dSlot('one', [body3dPerson('me', state.name || '', state.body?.cm, recoveryColour(load), recoveryLabel)], '') || ''}
-      <div class="muscleList">${MUSCLES.map(([key, label]) => {
+      <div class="muscleList">${nervesRow()}${MUSCLES.map(([key, label]) => {
         const left = daysLeft(load, key);
         const last = lastTrained()[key];
         const step = recoveryStep(load, key);

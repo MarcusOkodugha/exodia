@@ -356,6 +356,7 @@ const render = () => {
   const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
   // The session calendar scrolls sideways back through the years; a redraw (tapping a day) keeps it where it was.
   const calLeft = [...document.querySelectorAll('.calScroll')].map((strip) => strip.scrollLeft);
+  const whoLeft = document.querySelector('.tgWho')?.scrollLeft; /* and the row of friends in Train together: it jumped back to the start when you picked someone */
   const pageHtml = `
     ${layout}
     ${buildBanner()}${view.toast && toastInline(view.toast) ? `<div class="toast ${view.toast.kind} inline${view.toast.shown ? ' still' : ''}" role="status">
@@ -377,6 +378,7 @@ const render = () => {
   const freshRight = document.querySelector('.right');
   if (freshRight && rightTop) freshRight.scrollTop = rightTop;
   for (const [sel, top] of keepScroll) { const box = top && document.querySelector(sel); if (box) box.scrollTop = top; }
+  if (whoLeft) { const who = document.querySelector('.tgWho'); if (who) who.scrollLeft = whoLeft; }
   document.querySelectorAll('.calScroll').forEach((strip, index) => {
     if (calLeft[index]) strip.scrollLeft = calLeft[index];
     calendarPlace(strip, calLeft[index] === undefined);

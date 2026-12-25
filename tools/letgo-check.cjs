@@ -1,0 +1,47 @@
+// Letting go of the 3D body (Marcus, 30 Nov and 25 Dec: "if you let go carefully, the spinning should stop, and then I can
+// make it spin again"). A careful let go stands still, also when the finger slips a little as it lifts, and stays so through
+// redraws, Strength / Recovery, scrolling, picks and taps. Only a flick, or another page, sets it turning again. Real taps, finger and mouse.
+// Needs three.js locally: THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/letgo-check.cjs
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const THREE = process.env.THREE_DIR;
+if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { console.log('Let go check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
+const sessions = Array.from({ length: 12 }, (_, i) => ({ date: new Date(Date.now() - (i * 2 + 1) * 86400000).toISOString().slice(0, 10), exercises: [['Bench Press', 100], ['Squat', 140], ['Deadlift', 180]].map(([name, kg]) => ({ name, sets: [{ kg: String(kg), reps: '5' }] })) }));
+const state = JSON.stringify({ version: 1, deviceId: 'letgo-check', name: 'Test', started: true, sessions, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 } });
+const TURN = Array(8).fill([10, 8]); /* px, ms: a flick, also when this machine sends the steps late */
+const SLOWING = [[3, 12], [2, 12], [2, 14], [1, 14], [1, 16], [1, 16], [1, 16]];
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const fails = []; let checked = 0;
+  await Promise.all(['finger', 'mouse'].map(async (by) => {
+    const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: by === 'finger', serviceWorkers: 'block' });
+    await context.addInitScript((saved) => { localStorage.setItem('exodia.v1', saved); localStorage.setItem('exodia.highlightsSeen', 'x'); for (const name of ['drawElements', 'drawArrays']) WebGL2RenderingContext.prototype[name] = () => {}; /* nothing painted: this is about time, not looks */ }, state);
+    await context.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true, cursor: 1, sessions: [], meta: null }) }));
+    await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, r.request().url().split('three@0.170.0/')[1])) }));
+    const page = await context.newPage(), wait = (ms) => page.waitForTimeout(ms), run = (what) => page.evaluate(what);
+    await page.goto(`${process.env.BASE}/#/trends`); await page.waitForSelector('.body3dSlot canvas', { state: 'attached', timeout: 60000 });
+    await page.waitForFunction("body3d?.brainState().ready", null, { timeout: 60000 }).catch(() => {}); await wait(1000);
+    const show = () => run(() => document.querySelector('.body3dSlot').scrollIntoView({ block: 'center' })); await show(); await wait(400);
+    const cdp = await context.newCDPSession(page), NAMES = { down: ['touchStart', 'mousePressed'], move: ['touchMove', 'mouseMoved'], up: ['touchEnd', 'mouseReleased'] };
+    /* each step carries its own time, so a busy machine measures the same finger */
+    const send = (what, x, y, timestamp) => (by === 'finger' ? cdp.send('Input.dispatchTouchEvent', { type: NAMES[what][0], touchPoints: what === 'up' ? [] : [{ x, y }], timestamp }) : cdp.send('Input.dispatchMouseEvent', { type: NAMES[what][1], x, y, button: 'left', buttons: what === 'up' ? 0 : 1, clickCount: 1, timestamp }));
+    const drag = async (...steps) => { const side = steps.length > 1 ? 30 : 4; /* a tap goes well beside the figure */ const box = await page.locator('.body3dSlot').boundingBox(), y = box.y + box.height / 2; let x = box.x + side; let at = Date.now() / 1000 - steps.reduce((sum, [, ms]) => sum + ms, 0) / 1000; await send('down', x, y, at); for (const [dx, ms] of steps) { x += dx; at += 0.001; if (dx) await send('move', x, y, at); await wait(ms); at += ms / 1000; } await send('up', x, y, at); };
+    const angle = () => run(() => body3d.debug.state().angle);
+    const see = async (what, wanted) => { await wait(500); const from = await angle(); await wait(400); const turns = Math.abs(await angle() - from) > 0.02; checked++; if (turns !== wanted) fails.push(`${by}: ${what}: it ${turns ? 'turns' : 'stands still'}`); };
+    const rest = () => drag(...TURN, [0, 200]);
+    await drag(...TURN); await see('a flick', true);
+    await rest(); await see('stop, then let go', false);
+    await drag(...TURN); await see('a flick after a rest', true);
+    await drag(...TURN, [0, 100], ...SLOWING); await see('slow down and let go', false);
+    await drag(...TURN); await wait(100); await drag(...TURN, [0, 150], [2, 8], [1, 8]); await see('a slip of 3 px while lifting', false);
+    for (const [what, act] of [['the page redraws', () => render()], ['Recovery', () => { view.muscleMode = 'recovery'; render(); }], ['Strength', () => { view.muscleMode = 'strength'; render(); }], ['a muscle picked and let go', () => { pickMuscle('chest'); setTimeout(() => pickMuscle(null), 200); }], ['CNS on and off', () => { pickMuscle('brain'); setTimeout(() => pickMuscle(null), 200); }], ['a scroll', () => { scrollBy(0, 60); setTimeout(() => scrollBy(0, -60), 150); }]]) { await rest(); await run(act); await see(`resting, then ${what}`, false); }
+    await show(); await drag(...TURN); await see('a flick at the end', true);
+    await drag([0, 60]); await run(() => pickMuscle(null)); await see('a tap beside', false); await run(() => render()); await see('a tap beside, then a redraw', false);
+    await rest(); await run(() => { location.hash = '#/'; }); await wait(700); await run(() => { location.hash = '#/trends'; }); await wait(1200); await show(); await see('another page and back', true);
+    await context.close();
+  }));
+  await browser.close();
+  if (fails.length) { console.log(`Let go check failed:\n  ${fails.join('\n  ')}`); process.exit(1); }
+  console.log(`Let go check passed: ${checked} ways, a careful let go stands still until a flick.`);
+})().catch((error) => { console.log(`Let go check failed: ${error.message}`); process.exit(1); });
