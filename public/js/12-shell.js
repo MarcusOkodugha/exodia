@@ -208,15 +208,16 @@ const reloadInPlace = () => {
   location.reload();
 };
 // Tapping Exodia 2.0 takes the newest version at once and comes back with its card open (Marcus, 8 Dec). Already the
-// newest: nothing reloads.
+// newest: nothing reloads. A recording is never cut off by it: that version then waits like any other.
 const updateFromPill = () => {
   if (view.updateReady) return reloadInPlace();
   navigator.serviceWorker?.getRegistration?.().then(async (registration) => {
     if (!registration) return;
     await registration.update().catch(() => {});
+    if (view.updateReady) return reloadInPlace(); /* it was in place before the check came back */
     if (!registration.installing && !registration.waiting) return;
     document.querySelectorAll('.appVer').forEach((item) => { item.textContent = 'Updating…'; });
-    navigator.serviceWorker.addEventListener('controllerchange', () => reloadInPlace(), { once: true });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recording && !view.listening) reloadInPlace(); }, { once: true });
   }).catch(() => {});
 };
 // Only what a reload would really lose waits: a recording, a note or change request sent in the last 2 minutes, a

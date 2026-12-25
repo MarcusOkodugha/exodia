@@ -969,7 +969,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'model-info') {
-    view.modelOpen = !view.modelOpen;
+    view.modelOpen = view.updateReady || !view.modelOpen; /* a newer one is ready: the tap takes it, also with the card already open */
     view.modelOpenAt = view.modelOpen ? Date.now() : 0;
     if (view.modelOpen) updateFromPill();
     render();

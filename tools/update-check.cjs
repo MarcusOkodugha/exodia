@@ -118,6 +118,29 @@ const checks = {
     await sleep(2000);
     return [looking.from === 'one' && looking.ready && (await seen()).from === 'two', looking, await seen()];
   },
+  'Tapping Exodia 2.0 takes a newer version that is ready, card closed or open, and "Update" shows without a redraw': async () => {
+    const saw = [];
+    for (const open of [false, true]) {
+      await start('one'); await inUse();
+      await page.evaluate((card) => { view.listening = false; view.modelOpen = card; render(); Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); }, open);
+      net.version = 'two'; await look(); await sleep(2500);
+      const word = await page.locator('.dock .modelVer').innerText(), before = (await seen()).from;
+      await page.click('.dock .modelTag'); await sleep(2500);
+      saw.push([before, word, (await seen()).from, await page.evaluate(() => Boolean(view.modelOpen))].join(' '));
+      await shut(); fs.rmSync(at('phone'), { recursive: true, force: true });
+    }
+    await open(500);
+    return [saw.every((one) => one === 'one Update two true'), saw];
+  },
+  'Tapping Exodia 2.0 fetches a version the phone has not seen yet; already the newest, nothing reloads': async () => {
+    await start('one');
+    await page.evaluate(() => { window.__same = true; });
+    await page.click('.dock .modelTag'); await sleep(1500);
+    const same = await page.evaluate(() => Boolean(window.__same));
+    await page.click('.dock .modelTag'); net.version = 'two';
+    await page.click('.dock .modelTag'); await sleep(3500);
+    return [same && (await seen()).from === 'two', same, await seen()];
+  },
   'Saved copies thrown away come back whole, for offline': async () => {
     await start('one');
     await page.evaluate(async () => { for (const name of await caches.keys()) await caches.delete(name); });

@@ -205,8 +205,11 @@ html.brainDark .dock .hint::before { color: var(--softOnDark); }
 
 /* The dark page, a first try (Dev, on top of Home). Only what theme.css can't reach by name. */
 html.night .prompt { background: var(--card); border-color: var(--line); }
-html.night .prompt .promptBar button:not(.send):not(.mic) { color: var(--text); }
-html.night .roundBtn:not(.send, .mic, .stopBtn, :last-child) { background: var(--field); color: var(--text); }
+html.night .prompt .promptBar button:not(.send, .mic, .door, .modelVer) { color: var(--text); }
+html.night .roundBtn:not(.send, .mic, .stopBtn, .door, :last-child) { background: var(--field); color: var(--text); }
+/* The Exodia 2.0 pill and Legacy step off the dark box as they do off the white one (Marcus, 25 Dec). */
+html.night .modelTag { background: var(--field); }
+html.brainDark .dock .prompt .modelLegacy { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
 html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 /* On the brain card the picture melts into the card on every side but the right, so nothing ends in a straight cut. */
 .brainCard .ideaFig { overflow: hidden; width: 196px; margin-left: -50px; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); -webkit-mask-composite: source-in; mask-composite: intersect; }

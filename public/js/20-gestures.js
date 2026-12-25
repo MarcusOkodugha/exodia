@@ -262,7 +262,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV
     if (!hadVersion) { hadVersion = true; return; } /* the very first copy on this phone, not a newer one */
     if (view.updateReady) return;
     view.updateReady = true;
-    updateQuietly();
+    if (!updateQuietly()) document.querySelectorAll('.dock span.modelVer').forEach((word) => { word.outerHTML = modelVer(); }); /* "Update" at once, in the number's own place */
   });
 }
 
