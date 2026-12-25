@@ -138,11 +138,30 @@ const insideHit = (x, y) => {
   if (name) return name;
   return near.filter((one) => one.note).map((one) => ({ one, far: Math.hypot(one.spot.x - x, one.spot.y - y) })).filter(({ far }) => far < 26).sort((a, b) => a.far - b.far)[0]?.one || null;
 };
+// No name or note under the finger: the part it landed on (Marcus, 25 Dec: the section itself, not only its text). It is the part whose
+// dust you see there, most of it and brightest. The dots lie in an order where the first third is spread as evenly as all of them.
+const TAP_REACH = 44;
+const insideSection = (x, y) => {
+  const { art, made } = inside, { geometry } = made.grain, at = geometry.getAttribute('position').array, kinds = geometry.getAttribute('aR').array, open = geometry.getAttribute('aO'), sum = new Array(8).fill(0);
+  for (let i = 0, end = Math.ceil(kinds.length / 3); i < end; i++) {
+    const spot = art.spot(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]);
+    if (!spot || Math.abs(spot.x - x) > TAP_REACH || Math.abs(spot.y - y) > TAP_REACH) continue;
+    const part = Math.floor(kinds[i]) % 8, far = Math.hypot(spot.x - x, spot.y - y);
+    if (far < TAP_REACH) sum[part] += Math.exp(-((far / 18) ** 2)) * (0.3 + open.getX(i)) * (part === 5 ? 0.62 : 1) * Math.min(1, 0.066 / spot.far);
+  }
+  sum[6] += sum[7]; sum[7] = 0;
+  const most = Math.max(...sum);
+  return most > 0 ? sum.indexOf(most) : null;
+};
 const insideTap = (x, y) => {
   const { activeElement: at } = document;
   if (at?.matches?.('#draft, .bnText')) { at.blur(); if (!desktopQuery.matches) return; }
   const hit = insideHit(x, y);
-  if (!hit) { if (view.brain.sel !== null) brainGo({ sel: null, note: null }); return; }
+  if (!hit) { /* the part itself: the view stays where it is. Tapped again it closes, there is no beside in here */
+    const { sel, note } = view.brain, part = insideSection(x, y);
+    if (part !== null && (part !== sel || note)) brainGo({ sel: part, note: null }); else if (sel !== null) brainGo({ sel: null, note: null });
+    return;
+  }
   brainGo({ sel: hit.part, note: hit.note || null });
   if (!inside.sense.raw) { const [a, b, c] = hit.at.map((v, i) => v - inside.eye[i]); inside.spin = [0, 0]; inside.face = { turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) }; }
 };
