@@ -30,8 +30,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Writing in a note: check on a real iPhone (25 Dec).** The keyboard is made up in the tests: the row of buttons on top of it, and the line you write on staying above it.
 - [ ] **One place for every kind of note in the brain (25 Dec): waits for Marcus's yes on the map.** Left: Projects (prefrontal), To do (motor, parietal), Finds (temporal, occipital). Right: Ideas (frontal, parietal), People (temporal, occipital). Inside: Thoughts. By the spine: Body (training, sleep, food, pain), instead of Movement. An unsorted note, first yes wins: must do = To do, an idea = Ideas, my body = Body, a project = Projects, someone = People, a thing or place = Finds, else Thoughts.
 - [ ] **Memories in the brain (25 Dec): their place waits for Marcus's answer.** The hippocampus, deep inside at temple height. A picture or an old date in a note makes it a memory; AI understands it (only Cloudflare's, never a locked note; needs his word, since pictures meet no AI today).
-- [ ] **Memories come back now and then (25 Dec),** like the recap in Google Photos.
-- [ ] **Zoom into a memory and its picture in the brain (25 Dec).**
+- [x] **Memories come back now and then (25 Dec, yes on 26 Dec), v805, betas `brain` and `notes`.** Every third day at most, one picture or note at least 30 days old at the top of Mind (`31-memory.js`, held by `tools/memory-check.cjs`). Cloudflare's AI reads what and when a picture is from, never a locked note's; the camera's own day is read on the phone.
+- [ ] **Reading pictures: check it on the real AI (26 Dec).** The tests make up its answer: add an old picture to a note and see that the words fit.
+- [x] **Zoom into a memory and its picture in the brain (25 Dec), v805.** Tap its words: you fly to its place. Tap the picture: it opens large, two fingers zoom.
 - [ ] **Pictures: how many fit (25 Dec).** Workers KV free: 1 GB in all, 1,000 saves a day, shared by everyone. A smaller size would fit about three times as many.
 - [ ] **Later: a morning brief (25 Dec).** One button: what to do, some memories, music not heard in a while, with the sand moving to it. Songs come later than pictures.
 

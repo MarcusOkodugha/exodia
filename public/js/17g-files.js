@@ -1,10 +1,11 @@
 'use strict';
 // Pictures and files in a note, as in iPhone Notes (Marcus, 23 Dec): chosen, pasted or dropped, in a new note or one you
 // have. The file is kept on the phone first (IndexedDB), so it lands at once and opens without internet; a copy goes to
-// Exodia's own storage at Cloudflare for your other devices (/api/note-file). It never meets an AI, and never a locked
-// note's: locking takes the copy away again, once this phone holds the file itself.
+// Exodia's own storage at Cloudflare for your other devices (/api/note-file). Never a locked
+// note's: locking takes the copy away again, once this phone holds the file itself. A picture is read once by the AI at
+// Cloudflare, so it can come back as a memory (Marcus's yes, 26 Dec; 31-memory.js); any other file never meets an AI.
 //
-// On the note: files [{ id, name, type, size, w, h }]. A picture keeps its place on the page from the first frame.
+// On the note: files [{ id, name, type, size, w, h, and for a picture what 31-memory.js adds }]. A picture keeps its place on the page from the first frame.
 
 const FILE_LIMIT = 24 * 1048576, FILE_KEEP = 7 * DAY;
 const PIC_TALL = 148; /* px, as in notes.css */
@@ -62,6 +63,7 @@ const fileMet = async (picked) => {
   return { image, meta: { id: newFile(), name: String(picked.name || 'Picture').slice(0, 120), type, size: picked.size, ...(image ? { w: image.naturalWidth, h: image.naturalHeight } : {}) } };
 };
 const fileMade = async (picked, { image, meta }) => {
+  const taken = image ? await takenOf(picked) : ''; /* before it is made smaller: that takes the camera's day away */
   let blob = picked, { type, w, h } = meta;
   if (image && type !== 'image/gif' && (picked.size > 700000 || picked.type !== type)) {
     const scale = Math.min(1, 2800 / Math.max(w, h)), smaller = await drawn(image, [0, 0, w, h], w * scale, h * scale, 0.86);
@@ -70,7 +72,7 @@ const fileMade = async (picked, { image, meta }) => {
   if (blob.size > FILE_LIMIT) throw new Error(`${meta.name} is ${Math.round(blob.size / 1048576)} MB. A note takes files up to 24 MB.`);
   try { await filePut({ id: meta.id, type, name: meta.name, bytes: await blob.arrayBuffer(), small: image ? await smallOf(image) : null }); } catch { throw new Error('This phone has no room for the file, so it is not in the note.'); }
   filesKeep((kept) => { kept.have[meta.id] = 1; });
-  return { type, size: blob.size, ...(image ? { w, h } : {}) };
+  return { type, size: blob.size, ...(image ? { w, h } : {}), ...(taken ? { taken } : {}) };
 };
 
 /* ---------- into a note ---------- */
@@ -114,7 +116,7 @@ const filesTake = async (picked, id = '') => {
       view.status = error.message; if (!editing() && !writing) filesDraw(); else if (id) filesUnder(id);
     }
   }
-  if (met.length && from === NOTES_KEY()) saveNotes();
+  if (met.length && from === NOTES_KEY()) { saveNotes(); picsSoon(); }
 };
 // Called by addNote (17b-notes.js) with the note the box just made.
 const filesInto = (note) => {

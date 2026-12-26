@@ -266,7 +266,7 @@ const brainEnter = (into = { sel: null, note: null }) => {
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
   }
   if (view.musclePick) pickMuscle(null);
-  view.brain = into; frontId = null; brainListWas = null; notesWere = notesNow();
+  view.brain = into; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow();
   brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn();
 };
 const brainLeave = () => {
@@ -358,10 +358,11 @@ const brainPage = () => {
   const { sel } = view.brain, live = brainLive && brainNotes().filter((note) => brainLive.goes.includes(note.id));
   const at = brainLive ? partOf(brainLive.place) : sel, part = at === null ? null : BRAIN_PARTS[at];
   const list = brainLive ? live : sel === null ? brainNotes().filter((note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id))).slice(0, 12) : notesIn(sel);
+  const memory = at === null && !brainLive ? memoryCard() : '', twice = memory ? list.findIndex((note) => note.id === view.memory.note.id) : -1; if (twice >= 0) list.splice(twice, 1); /* back as a memory: not a second time under it */
   const quiet = brainLive ? 'Nothing it goes with yet' : sel === null ? 'Write or say what is on your mind. It finds its own place' : 'Nothing here yet';
   return `<header><h2>${part ? part.name : brainNotes().length ? 'Newest' : 'Mind'}</h2><p>${brainLive ? (live.length ? 'Goes with' : part.latin) : part ? part.latin : ((count) => (count ? `${count} ${count === 1 ? 'note' : 'notes'}` : '&nbsp;'))(brainNotes().filter((note) => !note.under || note.own).length)}</p>
     <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i></button>`).join('')}</nav></header>
-    <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>`}</div>`;
+    <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${memory}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>`}</div>`;
 };
 // The brain is one more row in the anatomy, picked, explained and let go by the same code as the muscles (Marcus, 22 Dec: one
 // anatomy, one set of mechanics). Only the way in to your notes is its own.
@@ -410,7 +411,7 @@ const syncBrainList = () => {
   brainListWas = sel;
   const side = old?.classList.contains('brainList') ? old : document.createElement('div');
   side.className = `b3dList brainList${old?.classList.contains('brainList') ? ' still' : ''}`;
-  side.innerHTML = `<div class="muscleList">${BRAIN_PARTS.map((part, index) => brainRow(part, index, sel === index)).join('')}</div>`;
+  side.innerHTML = `<div class="muscleList">${BRAIN_PARTS.map((part, index) => brainRow(part, index, sel === index)).join('')}</div>${memoryCard()}`;
   if (side !== old) { old?.remove(); document.body.appendChild(side); }
   side.scrollTop = top;
   if (were) peekGrow(side, were);

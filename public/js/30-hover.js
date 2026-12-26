@@ -50,6 +50,8 @@ document.addEventListener('pointerover', (event) => {
   clearTimeout(peekGone); clearTimeout(peekTimer); peekIn = true;
   const { target } = event, block = target.closest('.b3dWhy'), row = target.closest('[data-brain-part]') || block?.previousElementSibling;
   const line = target.closest('[data-brain-note]')?.dataset.brainNote || target.closest('.bnNote')?.dataset.line, part = Number(row?.dataset.brainPart ?? NaN);
+  const memory = target.closest('[data-memory], .bnMemoryPic'), remembered = memory && view.brainNotes.find((one) => one.id === (memory.dataset.memory || memory.dataset.note));
+  if (remembered) { peekTimer = setTimeout(() => { if (view.brain && !view.brain.body && !veilBusy && !peekWriting()) peekShow({ part: partOf(remembered.place), note: remembered.id }); }, PEEK_REST); return; } /* a memory: you fly to it, no row unfolds above it */
   if (Number.isNaN(part)) return;
   peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; peekOpen(part); peekShow({ part, note: line && line !== 'new' ? line : null }); }, PEEK_REST);
 }, { passive: true });

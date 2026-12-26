@@ -58,7 +58,7 @@ const noteMerged = (mine, theirs, had) => {
     if (had?.t && fingerprint(mine.text) === had.t) { merged.text = theirs.text; for (const key of ['said', 'due', 'timed', 'until', 'timedTo', 'from', 'to', 'dated', 'tags', 'topic', 'look']) { delete merged[key]; if (theirs[key] !== undefined) merged[key] = theirs[key]; } }
     else if (fingerprint(theirs.text) !== had?.t && ![...lines.values()].some((line) => line.text === theirs.text)) lines.set(Date.now() + lines.size, { at: Date.now() + lines.size, text: theirs.text });
   }
-  if (mine.files || theirs.files) merged.files = [...new Map([...(theirs.files || []), ...(mine.files || [])].map((file) => [file.id, file])).values()];
+  if (mine.files || theirs.files) { const read = new Map((theirs.files || []).map((file) => [file.id, file])); for (const file of mine.files || []) read.set(file.id, { ...read.get(file.id), ...file }); merged.files = [...read.values()]; } /* what one device read in a picture stays */
   if (lines.size) merged.lines = [...lines.values()].sort((one, two) => one.at - two.at);
   return merged;
 };

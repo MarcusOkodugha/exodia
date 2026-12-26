@@ -282,3 +282,19 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 html.brainDark .bnLink { color: var(--softOnDark); }
 /* The box in the dark has no panel behind it: the open dock's hairline and shadow drew a pale line above the box when it was selected (Marcus, 24 Dec). */
 html.brainDark .dock.open { box-shadow: none !important; }
+
+/* ----- A memory that comes back (js/31-memory.js): the picture melts into the dark, its words beside it ----- */
+.bnMemory { position: relative; display: flex; align-items: stretch; height: 84px; margin: 0 0 12px; overflow: hidden; scroll-snap-align: start; }
+.bnMemory.pic { height: 132px; }
+.bnMemoryPic { flex: none; width: 46%; max-width: 190px; padding: 0; border: 0; background: color-mix(in srgb, var(--rowc) 14%, transparent); cursor: pointer; -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent); mask-image: linear-gradient(90deg, #000 62%, transparent); }
+.bnMemoryPic img { object-position: center; }
+.bnMemoryGo { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 44px 0 0; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 21px; text-align: left; cursor: pointer; }
+.bnMemory.pic .bnMemoryGo { padding-left: 4px; }
+.bnMemoryGo b { font-size: 13px; line-height: 18px; font-weight: 600; color: color-mix(in srgb, var(--rowc) 45%, var(--onRoom)); }
+.bnMemoryGo span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bnMemory.pic .bnMemoryGo span { -webkit-line-clamp: 3; }
+.bnMemoryGo em { font-style: normal; font-size: 13px; line-height: 18px; color: var(--text2); }
+.bnMemoryX { position: absolute; top: 0; right: 0; display: grid; place-items: center end; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--text2); cursor: pointer; }
+.bnMemoryX svg { width: 14px; height: 14px; }
+@media (min-width: 1024px) { .brainList > .bnMemory { margin: 18px 10px 4px; } }
+@media (max-width: 1023px) { html.brainInside .bnMemory { display: none; } }
