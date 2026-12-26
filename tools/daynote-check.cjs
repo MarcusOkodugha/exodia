@@ -29,7 +29,7 @@ const run = async (desk, beta) => {
   await page.waitForTimeout(250);
   let is = await page.evaluate((one) => { const box = writingIn(); return { at: box && picked(box, boxRead(box))[0], top: document.querySelector(one).getBoundingClientRect().top, chip: document.querySelector('.dock .noteNow')?.textContent, tools: document.querySelectorAll('.dock [data-write]').length }; }, words(TODAY));
   ok('a tap puts the cursor at that letter, the words stay', is.at === 11 && Math.abs(is.top - spot.top) < 1, [spot, is]);
-  ok('the box says what you are in, with the same buttons', /Editing.*Note · Today/.test(is.chip) && is.tools === 4, is);
+  ok('the box says what you are in, with the same buttons', /Editing.*Note · Today/.test(is.chip) && is.tools === 5, is);
   await page.keyboard.type(' really'); await page.keyboard.press('End'); await page.keyboard.press('Enter'); await page.keyboard.type('- wide grip'); await page.keyboard.press('Enter'); await page.keyboard.type('belt');
   await page.waitForTimeout(1100); ok('saved while you write', (await day(TODAY)).note.endsWith('- belt'), await day(TODAY));
   await page.click('.dock [data-write="bold"]'); await page.keyboard.type(' on'); await leave();
