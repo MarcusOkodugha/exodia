@@ -366,7 +366,7 @@ const brainPage = () => {
   const list = brainLive ? live : sel === null ? mindList().slice(0, mindShown) : notesIn(sel);
   const { find } = view.brain, memory = at === null && !brainLive && !find ? memoryCard() : '', twice = memory ? list.findIndex((note) => note.id === view.memory.note.id) : -1; if (twice >= 0) list.splice(twice, 1); /* back as a memory: not a second time under it */
   const quiet = find && !brainLive ? 'Nothing about that yet' : brainLive ? 'Nothing it goes with yet' : sel === null ? 'Write or say what is on your mind. It finds its own place' : 'Nothing here yet';
-  return `<header><h2${!part && find?.query.length > 24 ? ' class="cut"' : ''}>${part ? part.name : find ? esc(find.query) : brainNotes().length ? 'Newest' : 'Mind'}</h2><p>${brainLive ? (live.length ? 'Goes with' : part.latin) : part ? part.latin : brainNotes().length ? mindSaid() : '&nbsp;'}</p>${at === null && !brainLive ? mindTool() : ''}
+  return `${grabLine('mind')}<header><h2${!part && find?.query.length > 24 ? ' class="cut"' : ''}>${part ? part.name : find ? esc(find.query) : brainNotes().length ? 'Newest' : 'Mind'}</h2><p>${brainLive ? (live.length ? 'Goes with' : part.latin) : part ? part.latin : brainNotes().length ? mindSaid() : '&nbsp;'}</p>${at === null && !brainLive ? mindTool() : ''}
     <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at && !(index === null && find)}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i></button>`).join('')}</nav></header>
     <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${memory}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>`}${part && !brainLive ? doneFold(at) : ''}</div>`;
 };
@@ -463,7 +463,7 @@ document.addEventListener('scroll', ({ target }) => {
 // Swiping the page under the brain: it follows the finger, and lands on the next part or goes back.
 let partSwipe = null;
 const pageTo = (step) => { const at = Math.max(-1, Math.min(BRAIN_PARTS.length - 1, (view.brain.sel ?? -1) + step)); brainGo({ sel: at < 0 ? null : at, note: null }); if (inside && at >= 0) insideFly(at); };
-document.addEventListener('pointerdown', (event) => { const one = event.target.closest?.('.brainOne'); if (one && !writingIn() && view.brain) partSwipe = { x: event.clientX, y: event.clientY, id: event.pointerId, at: performance.now(), one, on: false }; }, { passive: true });
+document.addEventListener('pointerdown', (event) => { const one = event.target.closest?.('.brainOne'); if (one && !writingIn() && view.brain && !event.target.closest('.grabber')) partSwipe = { x: event.clientX, y: event.clientY, id: event.pointerId, at: performance.now(), one, on: false }; }, { passive: true });
 document.addEventListener('pointermove', (event) => {
   if (!partSwipe || event.pointerId !== partSwipe.id) return;
   const dx = event.clientX - partSwipe.x, dy = event.clientY - partSwipe.y;

@@ -1,21 +1,61 @@
 'use strict';
 // Swipes and drags: the panel, rows, banners.
 
+/* One line to drag for more or less, wherever text is cut off (Marcus, 26 Dec: "you can bring that up or down"): the panel over
+   the box, the notes in Mind, a note while the keyboard is up, and a long text in the box. It moves only what it stands on, and
+   each stays where you left it. A tap or a flick goes to the usual size or all the way, as it always did on the panel. */
+const GRAB_LEAST = 150, GRAB_TOP = 72, BOX_USUAL = 136; /* Mind's title and one note; under the cross; the box as in .promptInput */
+const grabLeft = Object.fromEntries(['mindTop', 'writeTop', 'draftMax'].map((name) => [name, parseFloat(kept(`exodia.${name}`)) || null])); /* px; null is the usual */
+const grabKeep = (name, value) => { grabLeft[name] = value; setVar(`--${name}`, value === null ? '' : `${value}px`); };
+const grabSave = () => { for (const [name, value] of Object.entries(grabLeft)) keep(`exodia.${name}`, value === null ? '' : String(value)); }; /* once you let go */
+const mindBack = () => { const top = grabLeft.mindTop; setVar('--mindBack', String(top ? Math.max(0, Math.min(1, (window.innerHeight * 0.43 - top) / 60)).toFixed(2) : 0)); };
+const mindGrab = () => {
+  const list = document.querySelector('.brainOne'), pad = document.documentElement.classList.contains('notePad'), room = pad ? 0 : 28; /* the line's own strip over the title */
+  const name = pad ? 'writeTop' : 'mindTop', bottom = list.getBoundingClientRect().bottom, usual = Math.round(bottom - window.innerHeight * (pad ? 0.3 : 0.43) + room);
+  return {
+    size: () => list.offsetHeight, usual, least: GRAB_LEAST, most: Math.round(bottom - GRAB_TOP + room),
+    set: (height, animate) => {
+      list.style.transition = animate && !reducedMotion.matches ? 'top 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
+      grabKeep(name, height === usual ? null : Math.round(bottom - height + room)); mindBack(); mindLines(); frontAt = null;
+    }
+  };
+};
+/* An opened note shows eight lines; with the list pulled up, as many as there is room for. */
+const mindLines = () => { const top = grabLeft.mindTop; setVar('--mindLines', String(top ? Math.max(8, Math.floor((window.innerHeight - top - 290) / 20)) : 8)); };
+const boxGrab = () => {
+  const draft = document.getElementById('draft'), box = draft.closest('.prompt').getBoundingClientRect(), whole = draft.scrollHeight;
+  const most = Math.max(BOX_USUAL, Math.round(Math.min((window.visualViewport?.height || window.innerHeight) - 240, view.brain ? window.innerHeight * 0.57 - 270 : Infinity))); /* as --draftHigh */
+  return {
+    size: () => draft.offsetHeight, usual: Math.min(BOX_USUAL, whole), least: 66, most: Math.min(most, whole),
+    /* pulled to the end of the text: all of it, also when you write on */
+    set: (height) => { grabKeep('draftMax', height === BOX_USUAL ? null : height >= whole - 2 ? 2000 : height); fitDraft(draft); tuckCards(); }
+  };
+};
+const sheetGrab = (grab) => {
+  const dockBox = document.querySelector('.dock .prompt')?.getBoundingClientRect();
+  return { size: () => (grab.isConnected ? grab.closest('.sheet') : document.querySelector('.dock .sheet'))?.offsetHeight || SHEET_PEEK, usual: Math.round(preferredSheet()), least: SHEET_PEEK, most: Math.max(SHEET_PEEK, (dockBox ? dockBox.top : window.innerHeight) - 72), set: setSheet };
+};
+const grabOf = (grab) => ({ mind: mindGrab, box: boxGrab }[grab.dataset.grab] || sheetGrab)(grab);
+const grabTap = (grab) => { const it = grabOf(grab); it.set(Math.abs(it.size() - it.usual) > 4 ? it.usual : it.most, true); grabSave(); };
+mindBack(); mindLines();
+for (const [name, value] of Object.entries(grabLeft)) if (value) grabKeep(name, value);
+document.addEventListener('mousedown', (event) => { if (event.target.closest?.('.grabber[data-grab]')) event.preventDefault(); }, true); /* the cursor and the keyboard stay */
+
 let sheetDrag = null;
 document.addEventListener('pointerdown', (event) => {
-  const grab = event.target.closest('.dock .grabber');
+  const grab = event.target.closest('.grabber');
   if (!grab) return;
-  sheetDrag = { y: event.clientY, h: grab.closest('.sheet').offsetHeight, moved: false, samples: [[event.timeStamp, event.clientY]] };
+  const it = grabOf(grab);
+  sheetDrag = { it, own: Boolean(grab.dataset.grab), y: event.clientY, h: it.size(), moved: false, samples: [[event.timeStamp, event.clientY]] };
   grab.setPointerCapture?.(event.pointerId);
 });
 document.addEventListener('pointermove', (event) => {
   if (!sheetDrag) return;
-  const pulled = sheetDrag.y - event.clientY;
+  const pulled = sheetDrag.y - event.clientY, { it } = sheetDrag;
   if (Math.abs(pulled) > 5) sheetDrag.moved = true;
   if (!sheetDrag.moved) return;
-  const dockBox = document.querySelector('.dock .prompt')?.getBoundingClientRect();
-  const most = Math.max(SHEET_PEEK, (dockBox ? dockBox.top : window.innerHeight) - 72);
-  setSheet(Math.round(Math.max(SHEET_PEEK, Math.min(most, sheetDrag.h + pulled))));
+  const most = sheetDrag.own ? it.most : sheetGrab(event.target).most;
+  it.set(Math.round(Math.max(it.least, Math.min(most, sheetDrag.h + pulled))));
   sheetDrag.samples = [...sheetDrag.samples.slice(-5), [event.timeStamp, event.clientY]];
 });
 for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => {
@@ -25,7 +65,12 @@ for (const type of ['pointerup', 'pointercancel']) document.addEventListener(typ
   view.sheetDragged = Date.now();
   const [first, last] = [drag.samples[0], drag.samples.at(-1)];
   const speed = (first[1] - last[1]) / Math.max(1, last[0] - first[0]);
-  const now = document.querySelector('.dock .sheet')?.offsetHeight || SHEET_PEEK;
+  const { it } = drag, now = it.size();
+  if (drag.own) {
+    if (speed > 0.5) it.set(it.most, true); else if (speed < -0.5) it.set(now > it.usual + 24 ? it.usual : it.least, true);
+    grabSave();
+    return;
+  }
   const usual = Math.round(preferredSheet());
   if (speed > 0.5) setSheet(Math.max(now, usual), true);
   else if (speed < -0.5) {
