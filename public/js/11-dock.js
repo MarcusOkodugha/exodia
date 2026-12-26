@@ -438,7 +438,7 @@ const adminDockLine = () => {
 };
 /* When it shipped (Marcus, 26 Dec: "when I enter Exodia, just show the version and time, and it goes away"): the time in Stockholm, or the
    day when that was not today. It lies under the number without taking room, lit for a few seconds as you come in (verShow in 12-shell). */
-const shippedAt = () => { const built = view.appBuilt || ''; return !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(built) ? '' : built.slice(0, 10) === todayIso() ? built.slice(11, 16) : new Date(`${built.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+const shippedAt = () => remember(`shippedAt|${view.appBuilt || ''}|${todayIso()}`, () => { const built = view.appBuilt || ''; return !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(built) ? '' : built.slice(0, 10) === todayIso() ? built.slice(11, 16) : new Date(`${built.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }); /* worked out once, not in every redraw */
 /* The version this phone runs, quiet beside the name; the pill itself says Update when a newer one is ready, never a word or button beside it (Marcus, 26 Dec). From the first frame the number is the one kept on the phone, so nothing shifts when it is confirmed. */
 const modelVer = () => { const version = view.appVersion || installedVersion(); return !version ? '' : `<span class="modelVer num" aria-hidden="true" data-shipped="${shippedAt()}">v${version}</span>`; };
 /* The one word in the pill: what a tap on it is doing (updateSay in 12-shell), else Update when a newer one is ready. */
@@ -826,12 +826,13 @@ const tuckCards = (corner = true) => {
   if (!dock) return;
   const sheet = dock.querySelector('.sheet');
   const box = dock.offsetHeight - (sheet ? sheet.offsetHeight + 8 : 0);
-  if (!document.documentElement.classList.contains('notePad')) setVar('--dock-h', `${box}px`);
-  const tall = turn ? window.innerWidth : window.visualViewport?.height || window.innerHeight;
+  /* the page's sizes are read before anything is written, and the three are written together: each on its own made the browser work out every style once more (26 Dec, Edit a day) */
+  const wide = desktopQuery.matches, quick = quickShown(), tall = turn ? window.innerWidth : window.visualViewport?.height || window.innerHeight;
   // Never taller than the room under the top bar: on a small phone with the keyboard up, Import from a file stays in sight.
   const room = tall - box - 64;
+  if (!document.documentElement.classList.contains('notePad')) setVar('--dock-h', `${box}px`);
   setVar('--sheet-room', `${Math.max(60, Math.round(room))}px`);
-  setVar('--sheet-h', `${Math.round(Math.max(Math.min(180, room), Math.min(720, tall - box - (desktopQuery.matches ? 64 : quickShown() ? 80 : Math.max(120, tall * 0.24)))))}px`);
+  setVar('--sheet-h', `${Math.round(Math.max(Math.min(180, room), Math.min(720, tall - box - (wide ? 64 : quick ? 80 : Math.max(120, tall * 0.24)))))}px`);
   const line = uiBox(dock).bottom - box;
   // The Exodia card is never tucked: measured at a bad moment (keyboard opening, a turn, a redraw mid-scroll) it was
   // marked as under the box and stayed invisible at the top of Home.
