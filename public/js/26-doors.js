@@ -29,6 +29,7 @@ const doorGo = (place) => {
   if (veilBusy) { doorSoon = setTimeout(() => doorGo(place), 40); return; } /* the dark is still on its way: the tap waits for it */
   const here = placeNow();
   if (here === place) return;
+  if (view.menu && place === 'brain') { mindGo(brainLeft || undefined); return; } /* from the menu: it closes behind you */
   document.activeElement?.blur?.();
   if (here === 'brain') brainLeft = { ...view.brain, body: false };
   if (here === 'earth') earthLeft = earthKept();

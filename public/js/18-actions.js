@@ -452,7 +452,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'start-fresh') return startFresh();
   if (action === 'split-pick' && view.splitAsk) return pickSplit(target.dataset.name);
-  if (action === 'undo-change' && view.toast?.noteBack) { notes = [view.goneNote, ...notes].sort((one, two) => two.at - one.at); saveNotes(); view.toast = null; noteMap.changed(); render(); return; }
+  if (action === 'undo-change' && view.toast?.noteBack) { notes = [view.goneNote, ...notes].sort((one, two) => two.at - one.at); saveNotes(); view.toast = null; render(); return; }
   if (action === 'lift-guess') { takeGuess(); return; }
   if (action === 'sit-up-angle') {
     const box = document.getElementById('draft');
@@ -1650,6 +1650,7 @@ document.addEventListener('click', (event) => {
     return stopMic();
   } else if (action === 'cancel-mic') {
     return stopRecording().then(() => {
+      placeForget(); view.heardSoFar = ''; if (!view.draft.trim()) view.noteForce = null; /* where it would have gone goes with it */
       view.live = '';
       view.voiceBlob = null;
       render();

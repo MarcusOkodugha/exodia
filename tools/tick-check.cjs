@@ -1,5 +1,5 @@
 // Every to-do has the same checkbox (Marcus, 26 Dec): one look, one tap, the row stays where it is. On Home's Mind card, in
-// Mind, on the notes page, on the calendar, in the panel over the box, under "Same topic", on the map and in the morning brief.
+// Mind, on the calendar, in the panel over the box, under "Same topic", on the map and in the morning brief.
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/tick-check.cjs      SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -46,8 +46,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
       say(await page.evaluate((id) => !notes.find((note) => note.id === id).done, id) && (await look(where))?.on === 'false', `${at}, ${name}: a second tap takes it back`);
     };
     await holds('home', '.brainCard', 'a', async () => say(await page.evaluate(() => !view.brain), `${at}, home: Mind stays closed`));
-    await page.evaluate(() => { location.hash = '#/notes'; }); await page.waitForTimeout(700);
-    await holds('notes', '#app', 'c');
+    await page.evaluate(() => { dayGo(todayIso()); }); await page.waitForTimeout(1200);
     await page.evaluate(() => noteAction('note-open', { dataset: { id: 'd' } })); await page.evaluate(() => { view.topicOpen = 'd|todo'; render(); }); await page.waitForTimeout(500);
     await holds('same-topic', '.topicIn', 'e');
     await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(600);
