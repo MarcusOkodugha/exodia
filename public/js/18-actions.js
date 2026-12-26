@@ -255,8 +255,20 @@ function pickMuscle(key) {
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
   syncB3dWhy();
+  if (asideRoute() && key !== 'brain') { if (key) asideOpen('muscle', key); else if (view.aside?.kind === 'muscle') asideGone(); } /* the computer's right side */
   if (view.squadFull) { view.pickAt = Date.now(); render(); } // the info beside the full screen squad follows the muscle
 }
+
+const dayTraining = (date) => { const session = sessionFor(date); return Boolean(session && (session.exercises.length || session.cardio > 0)); };
+// Opens a day on Home and brings it into the middle at the next redraw.
+const homeDay = (date) => {
+  view.open.add(date);
+  view.menu = false;
+  view.scrollTarget = date;
+  // Home draws the newest days first; an older day asks it to draw down to that day.
+  const index = sortedSessions().filter((item) => item.exercises.length > 0 || item.cardio > 0).findIndex((item) => item.date === date);
+  if (index >= 0) view.homeCount = Math.max(view.homeCount || HOME_PAGE, index + 5);
+};
 
 // Exodia builder fixes a friend's message that didn't go through; extra is what Marcus added in its box.
 const fixFor = (who, said, did, at, extra = '') => {
@@ -271,7 +283,7 @@ document.addEventListener('click', (event) => {
   if (view.squadFull && (event.target.matches('[data-stage]') || event.target.matches('.tgStage.full .tgHead, .tgStage.full .tgNames'))) { view.squadFull = false; viewBack(); render(); return; }
   // A tap beside the figures (not on them, not a control) puts the view back to normal size and level (Marcus, 29 Nov).
   if ((view.route === 'trends' || view.route === 'together') && !event.target.closest('.body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, button, a, input, textarea, select, label, [data-action]')) viewBack();
-  if (view.musclePick && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, .muscles, .b3dWhy')) pickMuscle(null); /* a tap on the open info, while reading it, keeps it open */
+  if (view.musclePick && !(view.aside?.kind === 'muscle' && asideFits()) && !event.target.closest('[data-action="pick-muscle"], .body3dSlot, .body3dOver, .b3dList, .body3dInfo, .tgInfo, .muscles, .b3dWhy')) pickMuscle(null); /* a tap on the open info, while reading it, keeps it open */
   if (view.editDay && !event.target.closest(`#session-${view.editDay}`) && !event.target.closest('.dock')) {
     if (view.editContext?.date === view.editDay) view.editContext = null;
     view.editDay = null;
@@ -396,19 +408,22 @@ document.addEventListener('click', (event) => {
   // card with the gym, time and how long. Tap it again (or the ×) to close it.
   if (action === 'visit-day') {
     view.visitOpen = view.visitOpen === target.dataset.date ? null : target.dataset.date;
+    /* on the computer's right side: what you trained opens on Home, in the middle, the rest of the day under the calendar */
+    if (view.visitOpen && target.closest('.right') && dayTraining(date)) { homeDay(date); if (view.route !== 'home') { location.hash = '#/'; return; } }
     render();
     // Fully in view, above the box at the bottom (scrollIntoView doesn't know about the box).
     requestAnimationFrame(() => {
       const card = document.querySelector('.dayAll, .visitCard, .calDayCard');
       if (!card) return;
       const box = card.getBoundingClientRect();
-      const floor = (document.querySelector('.dock')?.getBoundingClientRect().top || window.innerHeight) - 16;
+      const floor = card.closest('.right') ? window.innerHeight - 16 : (document.querySelector('.dock')?.getBoundingClientRect().top || window.innerHeight) - 16;
       // Its bottom comes into view, but never so far that its own top (the date) goes under the bar.
       const shift = box.bottom > floor ? Math.min(box.bottom - floor, box.top - 110) : 0;
       if (shift > 0) (scrollerOf(card) || window).scrollBy({ top: shift, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     });
     return;
   }
+  if (action === 'aside-close') { asideShut(); return; }
   if (action === 'visit-close') {
     view.visitOpen = null;
     render();
@@ -452,7 +467,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'start-fresh') return startFresh();
   if (action === 'split-pick' && view.splitAsk) return pickSplit(target.dataset.name);
-  if (action === 'undo-change' && view.toast?.noteBack) { notes = [view.goneNote, ...notes].sort((one, two) => two.at - one.at); saveNotes(); view.toast = null; noteMap.changed(); render(); return; }
+  if (action === 'undo-change' && view.toast?.noteBack) { notes = [view.goneNote, ...notes].sort((one, two) => two.at - one.at); saveNotes(); view.toast = null; render(); return; }
   if (action === 'lift-guess') { takeGuess(); return; }
   if (action === 'sit-up-angle') {
     const box = document.getElementById('draft');
@@ -1481,10 +1496,13 @@ document.addEventListener('click', (event) => {
       view.opening = date;
     }
   }
-  else if (action === 'focus-lift') view.focusLift = target.dataset.name;
   else if (action === 'pick-week') view.weekPick = { ...view.weekPick, [target.dataset.chart]: Number(target.dataset.index) };
   else if (action === 'open-trend') {
     view.trendOpen = target.dataset.name;
+    if (view.route !== 'trends' && asideFits()) { /* the computer: Trends stands beside it already */
+      if (view.aside) { view.aside = null; view.musclePick = null; asideDraw(0); } else { render(); document.querySelector('.right')?.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' }); }
+      return;
+    }
     view.trendScroll = target.dataset.name;
     view.menu = false;
     if (view.route !== 'trends') {
@@ -1513,12 +1531,7 @@ document.addEventListener('click', (event) => {
     view.adminBuilder = Number(target.dataset.slot);
     fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ builder: view.adminBuilder }) }).catch(() => {});
   } else if (action === 'jump-session') {
-    view.open.add(date);
-    view.menu = false;
-    view.scrollTarget = date;
-    // Home draws the newest days first; an older day asks it to draw down to that day.
-    const index = sortedSessions().filter((item) => item.exercises.length > 0 || item.cardio > 0).findIndex((item) => item.date === date);
-    if (index >= 0) view.homeCount = Math.max(view.homeCount || HOME_PAGE, index + 5);
+    homeDay(date);
     if (view.route !== 'home') {
       location.hash = '#/';
       return;
@@ -1650,6 +1663,7 @@ document.addEventListener('click', (event) => {
     return stopMic();
   } else if (action === 'cancel-mic') {
     return stopRecording().then(() => {
+      placeForget(); view.heardSoFar = ''; if (!view.draft.trim()) view.noteForce = null; /* where it would have gone goes with it */
       view.live = '';
       view.voiceBlob = null;
       render();

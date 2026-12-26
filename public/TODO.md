@@ -18,6 +18,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).
 - **Lift to pick**: `pickButton` (11). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
 - **Calendar**: `renderCalendar` (08); go to a day on it with `data-day-go="2026-12-26"` or `dayGo` (24). **Row of days to choose from**: `whenStrip` (13).
+- **Details beside the page on the computer**: `asideOpen`, `asideShut`, drawn by `asideHtml` (09); with nothing open the right side is `renderTrends(true)` (06).
 - **Quiet line when a list is empty**: `<p class="empty">`.
 
 ### Buttons and choices
@@ -25,7 +26,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
-- **Small choice chips**: `.chip` with `.chipFace`; where a note goes: `placeChips` (17b).
+- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25).
@@ -46,6 +47,8 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
 - **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
+- **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page.
+- **What you can do with a note**: `noteActs` (17b), the same under every note. **Which place the words suggest**: `placeGoes` (33).
 - **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
 - **An old note or picture that comes back**: `memoryToday` (31).
 - **Mic**: `startListening`, `stopRecording` (15).
@@ -87,6 +90,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Second Brain.** Inside Exodia (21 Dec): notes go in through the normal box; tap the head and the brain and spinal cord show, notes stored by real brain region. A zoomable universe for thoughts, notes and what you consume; one box files a note in the right place, search finds it faster than Notes. Full spec: `docs/second-brain.md`.
 - [x] **Everything looked through in dark mode (26 Dec), v827, dark mode in Dev.** Light colours written straight into the stylesheets have names with a dark twin in `theme.css`; the dark page starts dark (`index.html`). The light page is the same to the pixel. Held by `tools/dark-check.cjs` (light beside dark, from the pictures).
 - [ ] **A slow start can throw "auraNameFit is not defined" (26 Dec, found while testing).** `fitNames` in `11-dock.js` can run before `13-friends.js` is there. Not touched yet.
+- [x] **The Notes page goes, all it did is in the brain (26 Dec), v829, betas `brain` and `notes`.** `33-mind.js`, held by `tools/mind-check.cjs`: every note newest first, finding, everything about someone or somewhere, lines between notes, done, watching them grow; the old address, the menu, a tapped note, a question and the brief all open the brain.
+- [x] **Writing a note works the same on a training day, in the brain and everywhere (26 Dec), v829.** `noteActs()` under every note; a day's note is in the brain too, under Body.
+- [x] **While you write or speak, it suggests where the note goes; a tap picks another place (26 Dec), v829.** `placeGoes()` and `placePicks()`.
+- [ ] **The suggestion while you speak: check on a real iPhone (26 Dec).** The tests make up the recording; the iPhone must let Exodia hear the first part while it still records.
 - [x] **The body turns with far less work for the phone (26 Dec), v823.** Muscle parts hidden behind others are no longer worked out; the same to the pixel (`stillMats` in `body3d.js`, held by `tools/still-check.cjs`). Only his iPhone shows how smooth it feels.
 - [x] **Scrolling beside the body no longer stops its spin (yes on 26 Dec), v823.** Letting go carefully still does (`tools/letgo-check.cjs`).
 - [x] **The Exodia 2.0 pill itself says Update, nothing beside it (26 Dec), v823.** `modelButton` in `11-dock.js`.
@@ -266,7 +273,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Calendar "Show every year" (8 Nov):** each year looks whole but scrolls sideways.
 - [ ] **Experiment: pill choice on the first screen (Marcus to judge, 8 Nov):** red pill = start fresh, blue pill = bring your history (Marcus, 8 Nov).
 - [ ] **Vibe-coded audit (8 Nov), still open:** fewer eyebrow labels (#2), first screen shows the product with a specific headline (#6/#9), contrast of small grey text (#15), e1RM column lines (#17).
-- [ ] **Computer right panel (Marcus to pick, 8 Nov):** Home = the phone Trends page, narrow, scrolls; Trends = something else (5 options sent in chat).
 - [ ] **Three big epics (Marcus, 7 Nov 2026: execute perfectly when the time comes; keep through every session switch):**
 - [ ] **Health + brain (Marcus's idea, 7 Nov 2026, keep until done).** Behind an **Experimental** switch in Settings, Marcus only at first, nothing loads for others:
 - [ ]  Share to Exodia: Android share sheet, and the clearest way on iPhone.
@@ -277,6 +283,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- [x] **Brief button, checkboxes, dots (26 Dec), v833.** Morning brief right after the date, as "Get your own"; every checkbox and time in one column (`tick-check` holds it); no dot on a linked note from the part you are in.
+- [x] **Trends beside Home on the computer (Marcus, 26 Dec; open since 8 Nov), v832.** Menu, Home, Trends side by side; a muscle or note opens on the right, × brings Trends back. He says later if he doesn't like it; the way back: revert that version's commits. Held by `tools/beside-check.cjs`.
 - Pictures and files in a note, chosen with +, pasted or dropped, on all your devices; a locked note's stay on the phone (beta notes) (v787)
 - A picture can come with a note put in for you (beta notes) (v788)
 - [x] **Nothing goes live untested (Marcus, 23 Dec), done v785.** `sh tools/check.sh` taps every button on every page like a finger, times the common taps against v780, tries Safari's engine, and a version that hasn't passed is refused at the deploy. Found and fixed with it: the arrow on a day opened in Trends didn't close it, and a number marked to type over lost its mark when a note landed (100 became 1001025).

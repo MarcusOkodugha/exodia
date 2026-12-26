@@ -7,7 +7,8 @@
 // gesture, a row or a button of its own. Its own are only the sand, and what is on it: decided when you open it, so a to-do you
 // tick stays where it is.
 const briefOn = () => featureOn('morning') && notesOn();
-const briefButton = () => (briefOn() ? '<button class="briefBtn" data-brief-open>Morning brief</button>' : '');
+/* Right after the date, as "Get your own" is (todayLine in 12-shell.js): never alone at the other edge (Marcus, 26 Dec: "it looks out of place"). */
+const briefButton = () => (briefOn() ? ' · <button class="eyebrowLink briefBtn" data-brief-open>Morning brief</button>' : '');
 
 /* ---------- today ---------- */
 // Dated today by the hour, then what should have been done, then the to-dos without a day, newest first.
@@ -58,7 +59,7 @@ const renderBrief = () => {
   const list = briefList(), { more } = view.brief;
   return `<main class="page briefPage">
     <p class="eyebrow">${todayLine()}</p><h1 class="title">${greetingNow()}</h1>
-    ${briefPart('Today', `${list.map((note) => noteRow(note, [], true)).join('') || '<p class="briefNone">Nothing to do today</p>'}${more ? `<a class="briefMore" href="#/notes" data-brief-all>${more} more to do${ICONS.chevRight}</a>` : ''}`)}
+    ${briefPart('Today', `${list.map((note) => noteRow(note, [], true)).join('') || '<p class="briefNone">Nothing to do today</p>'}${more ? `<button class="briefMore" data-brief-all>${more} more to do${ICONS.chevRight}</button>` : ''}`)}
     ${briefMemory()}
   </main>`;
 };
@@ -111,10 +112,10 @@ const briefLeave = (hash) => {
 };
 document.addEventListener('click', (event) => {
   if (event.defaultPrevented) return;
+  if (event.target.closest?.('[data-brief-all]')) { event.preventDefault(); event.stopImmediatePropagation(); mindGo({ sel: partOf('todo'), note: null }); return; } /* the rest is where your to-dos live */
   const link = view.route === 'brief' && !event.metaKey && !event.ctrlKey && event.target.closest?.('a[href^="#/"]');
   if (!link && !event.target.closest?.('[data-brief-open]')) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (!link) { if (briefOn() && !veilBusy) { document.activeElement?.blur?.(); throughDark('in', () => { location.hash = '#/brief'; }); } return; }
-  if (link.matches('[data-brief-all]')) { view.query = ''; view.notePlace = 'todo'; }
   if (link.getAttribute('href') !== '#/brief') briefLeave(link.getAttribute('href'));
 }, true);

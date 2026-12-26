@@ -264,12 +264,12 @@ document.addEventListener('click', (event) => {
 
 // ----- Notes Claude put on your user because you asked (Marcus only) -----
 // A list, read as a pasted one is. Fetched once a while after the start and added once a device, when nothing you look at
-// moves: not while you write, not on the notes page or in the brain. A note you already have is not added again; one named
+// moves: not while you write, not in the brain. A note you already have is not added again; one named
 // in `again` (it came with an earlier list) is replaced. Take a note away and it stays away.
 const LETTERS_KEY = () => `exodia.letters.${syncState?.profile || 'new'}`;
 let letters = [];
 const lettersPut = () => {
-  if (!letters.length || view.brain || veilBusy || earth || view.route === 'notes' || view.draft || view.meeting || view.noteAdd || view.noteFiles?.length || editing()) return;
+  if (!letters.length || view.brain || veilBusy || earth || view.draft || view.meeting || view.noteAdd || view.noteFiles?.length || editing()) return;
   const taken = letters, key = LETTERS_KEY(), headers = { 'x-exodia-key': syncState.profile };
   letters = [];
   if (key !== taken.key) return;

@@ -127,7 +127,7 @@ const filesInto = (note) => {
   note.files = [...(note.files || []), ...files]; view.noteFiles = null; view.notePics = null;
 };
 // Where a picture goes when no note was pointed at: a new note, except training files and the gym's own recordings on Home.
-const noteTakesAll = () => notesOn() && (Boolean(view.brain) || view.route === 'notes' || Boolean(view.noteFiles?.length) || destination() === 'note');
+const noteTakesAll = () => notesOn() && (Boolean(view.brain) || Boolean(view.noteFiles?.length) || destination() === 'note');
 const TRAINING_FILE = /\.(csv|tsv|txt|json|xlsx?|ods|numbers|zip|md)$/i;
 const filesToNotes = (files) => {
   if (!notesOn() || view.onboard || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return files;

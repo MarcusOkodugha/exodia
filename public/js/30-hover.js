@@ -3,14 +3,15 @@
 // newest notes while the brain turns and lights that part; rest on a note and you go to its dot; rest on a part of the brain and
 // its row unfolds. Inside the brain it is the same, and you fly there. A click picks it, as before. Computer only. Beta `brain`.
 //
-// Nothing slides away under the mouse: a row that unfolded stays so for as long as the mouse is in the list.
+// Nothing slides away under the mouse: a row that unfolded stays so for as long as the mouse is in the list. There is nothing to
+// click for the rest (Marcus, 26 Dec: "Just scroll down would suffice"): scroll on over it and the part opens, all its notes in it.
 const PEEK_NOTES = 3, PEEK_REST = 130, PEEK_AWAY = 240, PEEK_FOLD = 280; /* ms: resting on a row, gone from the list, folding (0.26 s in styles.css) */
 let peek = null; /* { part, note }: what the brain shows while the mouse rests on it. Nothing is picked by it */
 const peeked = new Set(); /* the rows the mouse unfolded */
 let peekTimer = 0, peekGone = 0, peekIn = false;
 const peekBlock = (index, on) => {
-  const notes = notesIn(index), more = notes.length - PEEK_NOTES;
-  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? notes.slice(0, PEEK_NOTES).map(noteTap).join('') : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}${more > 0 ? `<button class="peekMore" data-brain-part="${index}">${more} more</button>` : ''}</div></div>`;
+  const notes = notesIn(index);
+  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? notes.slice(0, PEEK_NOTES).map(noteTap).join('') : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
 };
 const peekRow = (index) => document.querySelector(`.brainList .muscleRow[data-brain-part="${index}"]`);
 const peekWriting = () => { const { activeElement: at } = document; return Boolean(at?.closest?.('.brainList') && (at.isContentEditable || at.matches('input'))); };
@@ -56,6 +57,7 @@ document.addEventListener('pointerover', (event) => {
   peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; peekOpen(part); peekShow({ part, note: line && line !== 'new' ? line : null }); }, PEEK_REST);
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => peekLeft());
+document.addEventListener('wheel', ({ target, deltaY }) => { if (peek && deltaY > 3 && mindKey() === null && !veilBusy && target.closest?.('.brainList .muscleList > :not(.mindRow)')) brainGo({ sel: peek.part, note: null }); }, { passive: true });
 document.addEventListener('pointerdown', () => clearTimeout(peekTimer), { capture: true, passive: true }); /* nothing unfolds between press and release */
 // The mouse is on a part of the brain itself (-1: beside it): its row lights up and unfolds. It stays unfolded on the way to the
 // list, until you rest on another part.
