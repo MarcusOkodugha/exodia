@@ -31,13 +31,13 @@ export function makeInside(THREE, made, canvas, room) {
       float flash = 0.5 + 0.5 * sin(uTime * (1.1 + 2.3 * r2) + r1 * 628.0); flash *= flash; flash *= flash; flash *= flash; flash *= flash; flash *= step(0.62 - 0.35 * sel, r3);
       vec3 c = uCol[s]; float grey = dot(c, vec3(0.30, 0.55, 0.15)); c = max(vec3(0.0), grey + (c - grey) * 1.35);
       float a = (mix(0.26, 0.80, high) + 0.36 * big + 0.2 * shore + thread * (0.12 + 0.8 * wave) + 0.35 * wave * high + 0.5 * star) * (1.0 + 0.7 * sel) + flash * 0.9;
-      a *= mix(1.0, mix(0.16, 1.0, sel), uAny) * smoothstep(0.006, 0.026, far) * (s == 7 ? 0.62 : 1.0) * mix(0.55, 1.0, clamp(near, 0.0, 1.0)); a = a * (1.0 - 0.28 * uParis[s]) + 3.0 * glint;
+      a *= mix(1.0, mix(0.16, 1.0, sel), uAny) * smoothstep(0.006, 0.026, far) * mix(0.55, 1.0, clamp(near, 0.0, 1.0)); a = a * (1.0 - 0.28 * uParis[s]) + 3.0 * glint;
       vC = vec4(mix(c, vec3(1.0, 0.98, 0.95), min(0.95, 0.04 + 0.16 * wave * high + 0.3 * thread * wave + 0.4 * star + 0.85 * flash + 1.6 * glint)), clamp(a, 0.0, 1.0));
-      gl_PointSize = clamp(uDpr * uGrain * ((1.25 + 0.9 * r2 + 2.3 * big + 1.1 * star + 1.2 * flash) * clamp(near, 0.55, 2.4) * (1.0 + 0.2 * sel) + glint * (3.0 + 4.6 * r2)), uDpr, uDpr * uGrain * 11.0); }`, ROUND, 2);
+      gl_PointSize = clamp(uDpr * uGrain * ((1.25 + 0.9 * r2 + 2.3 * big + 1.1 * star + 1.2 * flash) * clamp(near, 0.55, 2.4) * (1.0 + 0.2 * sel) + glint * (3.0 + 4.6 * r2)) * (s == 7 ? 1.0 + 0.35 * sel : 1.0), uDpr, uDpr * uGrain * 11.0); }`, ROUND, 2);
 
   // The soft glow each part has around it.
   add(share(made.haze.geometry, ['position', 'aR']), `${SEE} uniform vec3 uCol[9]; uniform float uSel[9], uAny, uTime, uDpr; attribute float aR; varying vec4 vC;
-    void main(){ int s = int(aR); float r1 = fract(aR); gl_Position = see(position); vC = vec4(uCol[s], (0.030 + 0.014 * sin(uTime * 0.5 + r1 * 40.0)) * mix(1.0, mix(0.2, 1.6, uSel[s]), uAny) * smoothstep(0.012, 0.04, far)); gl_PointSize = clamp(uDpr * (4.6 + 3.0 * r1) / far, 8.0, 190.0 * uDpr); }`,
+    void main(){ int s = int(aR); float r1 = fract(aR); gl_Position = see(position); vC = vec4(uCol[s], (0.030 + 0.014 * sin(uTime * 0.5 + r1 * 40.0)) * mix(1.0, mix(0.2, s == 7 ? 3.2 : 1.6, uSel[s]), uAny) * smoothstep(0.012, 0.04, far)); gl_PointSize = clamp(uDpr * (4.6 + 3.0 * r1) / far, 8.0, 190.0 * uDpr); }`,
   `varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = (exp(-r * r * 3.2) - 0.04) * vC.a; if (a < 0.0) discard; gl_FragColor = vec4(vC.rgb, 1.0);
     #include <colorspace_fragment>
     gl_FragColor = vec4(gl_FragColor.rgb * a, 1.0); }`, 1);
