@@ -199,7 +199,7 @@ const brainCard = () => {
   // Whatever is missing, the card stays and says what it needs (22 Dec: it must never just be gone).
   const measured = state.body?.kg && state.body?.sex;
   const growing = view.body3dOpen && growOn(); /* the clock's strip under the whole body, as on Trends */
-  const slot = body3d && measured ? body3dSlot('one', [growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body.cm, strengthColour, strengthLabel)], '') : '';
+  const slot = body3d && measured ? body3dSlot('one', [timePerson() || (growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body.cm, strengthColour, strengthLabel))], '') : '';
   coldAt('card');
   const needs = !measured ? '<a class="inNote brainEmpty" href="#/you">Add your weight and sex in Settings to see your own head here</a>' : body3dState === 'failed' ? '<button class="inNote brainEmpty" data-brain-open>Your head did not load. Tap to try again</button>' : '';
   const own = brainNotes().filter((note) => !note.under), notes = notesOn() ? byDay(own) : own;

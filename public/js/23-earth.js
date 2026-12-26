@@ -68,7 +68,7 @@ const earthWords = () => {
     say('long', `${hoursMinutes(sun.minutes)} of sun`);
     say('span', `${earthTime(Math.round(earthClock(sun.up).minutes))} to ${earthTime(Math.round(earthClock(sun.down).minutes))}`);
     say('than', iso === today ? (gap ? `${size} ${apart < 0 ? 'more' : 'less'} tomorrow` : 'Same tomorrow') : gap ? `${size} ${apart > 0 ? 'more' : 'less'} than today` : 'Same as today');
-    earthLit();
+    earthLit(); timeEarth(iso);
     const things = dayWords(iso), open = box.querySelector('.earthThings');
     say('things', things); open.classList.toggle('on', Boolean(things)); open.inert = !things;
     const chart = box.querySelector('.earthYear');
@@ -477,6 +477,7 @@ const earthShow = (at, live, intro, trip = '', cam = null) => {
   earth.watch.observe(box); addEventListener('keydown', earthKey, true);
   box.focus({ preventScroll: true });
   earth.frame = requestAnimationFrame(earthFrame);
+  timeSync();
 };
 // The drawing can arrive after the page (the first time, on slow internet): its place is already there.
 const earthGlobe = () => {
@@ -505,7 +506,7 @@ const earthGone = () => {
   box.querySelector('.earthGlobe').getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
   box.remove(); earth = null;
   document.getElementById('app').inert = false;
-  barTint(); body3d?.pause?.(false); syncDock();
+  barTint(); body3d?.pause?.(false); syncDock(); timeSync();
   if (back?.isConnected && back.id !== 'draft') back.focus?.({ preventScroll: true });
 };
 // Closed while the smoke is still lifting: it closes as soon as that is done, the tap is never lost.
