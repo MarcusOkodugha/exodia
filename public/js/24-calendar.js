@@ -53,6 +53,7 @@ const dayCard = (date) => {
 // To a day on the calendar, from a note or the Earth. note: the one you came from, so the Earth opens on its minute.
 // From the computer's right side the calendar there opens that day, and Home its training: no other page.
 const dayGo = (date, note = null, side = false) => {
+  if (view.brain) { if (!veilBusy) throughDark('out', () => { brainLeave(); dayGo(date, note); }); return; } /* out of the brain, through its dark */
   view.dayNote = note; view.visitOpen = date;
   if (note) view.dayFolds.sun = true;
   view.calAll = view.calAll && date <= todayIso();

@@ -431,7 +431,7 @@ const rightTotal = () => {
 // tap takes the right side with its details; its × (or Escape, or the same tap again) brings Trends back where it stood.
 // The Trends page itself keeps the wide charts in the middle, so there the right side holds what the phone shows under them.
 // view.aside: { kind: 'muscle' | 'note', key }, or null for Trends.
-const asideRoute = () => desktopQuery.matches && !['friend', 'together', 'notes'].includes(view.route);
+const asideRoute = () => desktopQuery.matches && !['friend', 'together'].includes(view.route);
 const asideFits = () => asideRoute() && !view.body3dOpen && !view.brain;
 const asideDraw = (top) => {
   view.rightTo = top;

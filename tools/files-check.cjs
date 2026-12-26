@@ -29,8 +29,8 @@ const problems = [], says = (name, right, found) => { console.log(`${right ? 'ok
   says('sent without words they are a note', await until(() => notes[0]?.files?.length === 2 && notes[0].text === '2 files'), await first());
   for (let wait = 0; wait < 10 && kept.size < 2; wait += 1) await page.waitForTimeout(1000);
   says('a copy for the other devices', kept.size === 2, [...kept.keys()]);
-  await page.evaluate(() => { closeComposer(); render(); location.hash = '#/notes'; });
-  await page.locator('.notesPage .notePic').click();
+  await page.evaluate(() => { closeComposer(); render(); dayGo(todayIso()); });
+  await page.locator('.dayAll .notePic').click();
   says('opens large', await until(() => document.querySelector('.fileView.on img')?.naturalWidth === 600));
   await page.locator('[data-file-do="out"]').click(); says('removed', (await first()).files.length === 1, await first());
   await page.locator('[data-file-do="out"]').click(); says('and put back', (await first()).files.length === 2, await first());
@@ -46,8 +46,8 @@ const problems = [], says = (name, right, found) => { console.log(`${right ? 'ok
   for (let wait = 0; wait < 10 && kept.size < 3; wait += 1) await page.waitForTimeout(1000);
   says('unlocked: copied again', kept.size === 3, [...kept.keys()]);
   await page.evaluate(async () => { for (const file of notes[0].files) await fileForget(file.id); smallUrls.clear(); localStorage.removeItem(FILES_KEY()); location.hash = '#/'; });
-  await page.waitForTimeout(400); await page.evaluate(() => { location.hash = '#/notes'; });
-  says('fetched on another device', await until(() => document.querySelectorAll('.notesPage note-pic img').length === 2));
+  await page.waitForTimeout(400); await page.evaluate(() => { dayGo(todayIso()); });
+  says('fetched on another device', await until(() => document.querySelectorAll('.dayAll note-pic img').length === 2));
   says('too big says so', await page.evaluate(async () => { await filesTake([new File([new Uint8Array(25 * 1048576)], 'film.bin')]); const right = /24 MB/.test(view.status) && !view.noteFiles; view.status = ''; return right; }));
   letters = [{ id: 'abcdef123456', text: 'Notes\nFinds: A list of questions', lines: { 1: ['First part', '1. One?'] }, files: { 1: [{ id: 'letter-abcdef123456', name: 'List.png', type: 'image/png', size: 9, w: 600, h: 1300 }] } }];
   kept.set('letter-abcdef123456', [...kept.values()][0]);

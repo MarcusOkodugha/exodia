@@ -1,0 +1,164 @@
+'use strict';
+// Your notes live in one place, the brain (Marcus, 26 Dec: the Notes page is gone, "it is supposed to be inside the brain view and be
+// easy to use"). What that page could do and the brain could not is here, with the brain's own list, dots, lines and gestures: every
+// note newest first, finding one, everything about a person, place or topic, the notes growing day by day, what is done. Never build a
+// page or a map of its own for notes again.
+//
+// view.brain.find: { query, tag }: only those notes are in the list and lit in the brain. view.brain.all: every note, on the computer.
+
+Object.assign(view, { notePick: null, placeOpen: false, heardSoFar: '' });
+
+/* ---------- the way in, from anywhere ---------- */
+let mindSoon = 0;
+const mindGo = (into = { sel: null, note: null }) => {
+  clearTimeout(mindSoon);
+  if (veilBusy) { mindSoon = setTimeout(() => mindGo(into), 40); return; } /* the dark is still on its way: the tap waits for it */
+  if (!brainOn() || body3dState === 'failed') { mindMissed(into); return; }
+  document.activeElement?.blur?.();
+  if (view.brain) { brainGo(into); return; }
+  const drawn = view.composer || view.menu;
+  view.composer = false; view.menu = false;
+  if (drawn) render();
+  brainOpen(into);
+};
+// The brain can't be drawn on this phone right now: the note is still one tap away, on its day in the calendar.
+const mindMissed = ({ note: id }) => { const note = notes.find((one) => one.id === id); if (note) dayGo(isoOf(note.at), note.id); else if (location.hash !== '#/') location.hash = '#/'; };
+const mindNote = (note) => { if (view.brain) brainTo(note); else mindGo({ sel: partOf(note.place), note: note.id }); };
+const askNotes = (query, tag = '') => {
+  view.lastFind = { query, key: findKey(query), at: Date.now() };
+  Object.assign(view, { draft: '', noteForce: null, notePick: null, afterNote: null });
+  const box = document.getElementById('draft'); if (box) { box.value = ''; fitDraft(box); }
+  mindGo({ sel: null, note: null, find: { query, tag } });
+  syncDock(); paintSlash();
+};
+
+/* ---------- what is in the list ---------- */
+const hasTag = (note, tag) => (tag.startsWith('t-') ? note.topic === tag.slice(2) : note.tags?.some((one) => one.id === tag));
+let foundWere = { key: '', list: [] };
+const mindFound = () => {
+  const { query, tag } = view.brain.find, key = `${query}|${tag}|${notesStamp}|${view.unlocked}|${brainNotes().length}`;
+  if (foundWere.key !== key) foundWere = { key, list: tag ? brainNotes().filter((note) => hasTag(note, tag)).sort((one, two) => two.at - one.at) : matchNotes(query, brainNotes()) };
+  return foundWere.list;
+};
+// Newest: every note, a page at a time as you scroll, so the first ones are there at once.
+const MIND_FIRST = 12, MIND_MORE = 40;
+let mindShown = MIND_FIRST;
+const mindNewest = () => brainNotes().filter(listed);
+const mindList = () => (view.brain.find ? mindFound() : mindNewest());
+const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
+const countSaid = (many) => `${many} ${many === 1 ? 'note' : 'notes'}`;
+const mindSaid = () => (growing ? growing.said : countSaid(mindList().length));
+const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : brainNotes().length > 1 ? `<button class="mindTool" data-mind="grow" aria-pressed="${Boolean(growing)}" aria-label="Watch your notes grow">${growing ? ICONS.stop : PLAY}</button>` : '');
+// The computer has room for the parts under each other; this row stands above them.
+const mindRow = () => {
+  const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindList().slice(0, mindShown) : [];
+  return `<div class="muscleRow mindRow${open ? ' picked open' : ''}" style="--rowc:var(--onRoom)" data-mind="${find ? 'clear' : 'all'}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch bnSwatch"></i><span class="mindName">${find ? esc(find.query) : 'Newest'}</span><span class="mindEnd">${open ? mindTool() : ''}<span class="num mindCount">${growing ? esc(growing.said) : mindList().length}</span></span></div>${open ? `<div class="b3dWhy on" data-block="mind"><div class="b3dWhyIn mindAll">${list.map(noteLine).join('') || '<p class="bnQuiet">Nothing about that yet</p>'}</div></div>` : ''}`;
+};
+const mindMore = () => {
+  if (!view.brain || view.brain.body || brainLive || writingIn() || !(desktopQuery.matches ? view.brain.find || view.brain.all : view.brain.sel === null)) return;
+  const list = mindList();
+  if (mindShown >= list.length) return;
+  const lines = document.querySelectorAll('.brainList :is(.bnPage, .mindAll) .bnNote'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
+  if (!last || last.getBoundingClientRect().top > box.getBoundingClientRect().bottom + 900) return;
+  const from = mindShown; mindShown += MIND_MORE;
+  const shown = new Set([...lines].map((line) => line.dataset.line));
+  last.insertAdjacentHTML('afterend', list.slice(from, mindShown).filter((note) => !shown.has(note.id)).map(noteLine).join(''));
+  const one = last.closest('.brainOne'); if (one) { one.dataset.html = brainPage(); frontAt = null; }
+};
+let moreAsked = false;
+const mindMoreSoon = () => { if (moreAsked) return; moreAsked = true; requestAnimationFrame(() => { moreAsked = false; mindMore(); }); };
+document.addEventListener('scroll', ({ target }) => { if (target.classList?.contains('bnPage') || target.classList?.contains('brainList')) mindMoreSoon(); }, { capture: true, passive: true });
+
+/* ---------- done, folded at the end of its part ---------- */
+const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
+const doneFold = (part) => {
+  const done = doneIn(part), open = view.mindDone === part;
+  return done.length ? `<div class="topicFold mindDone${open ? ' open' : ''}"><button class="topicHead" data-mind="done" data-part="${part}" aria-expanded="${open}"><span>Done</span><span class="topicCount num">${done.length}</span>${ICONS.chevRight}</button>${open ? `<div class="mindDoneIn">${done.slice(0, 200).map(noteLine).join('')}</div>` : ''}</div>` : '';
+};
+
+/* ---------- everything about someone, somewhere or something ---------- */
+// Under an open note: Sara, Hornstull, Food, when more than one note is about it. A tap shows them all, in the list and in the brain.
+const aboutLinks = (note) => {
+  const about = [...(note.tags || []).map((tag) => [tag.id, tag.name]), ...(note.topic && TOPICS[note.topic] ? [[`t-${note.topic}`, TOPICS[note.topic][0]]] : [])];
+  return about.map(([tag, name]) => { const many = brainNotes().filter((one) => hasTag(one, tag)).length; return many > 1 ? `<button class="bnLink more about" data-mind="about" data-tag="${esc(tag)}" data-name="${esc(name)}"><span>${esc(name)}</span><em>${many} notes</em></button>` : ''; }).join('');
+};
+
+/* ---------- your notes grow, day by day ---------- */
+const GROW_MS = 7000, GROW_STEP = 120, GROW_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
+let growing = null; /* { from, list, shown, at, said } */
+const growSaid = () => { const said = mindSaid(); document.querySelectorAll('.brainOne header p, .mindRow .mindCount').forEach((line) => { line.textContent = line.matches('.mindCount') && !growing ? mindList().length : said; }); };
+const mindGrowEnd = () => { if (!growing) return; cancelAnimationFrame(growing.frame); growing = null; if (view.brain) { beadsNow(); syncBrainList(); } };
+const mindGrow = () => {
+  if (growing) { mindGrowEnd(); return; }
+  const list = [...brainNotes()].sort((one, two) => one.at - two.at);
+  if (list.length < 2) return;
+  if (view.brain.sel !== null || view.brain.note) brainGo({ sel: null, note: null, all: view.brain.all });
+  const run = growing = { from: performance.now(), list, shown: 0, at: -GROW_STEP, frame: 0, said: '' }, first = list[0].at, span = Date.now() - first, pairs = notePairs();
+  const step = (now) => {
+    if (growing !== run || !view.brain) return;
+    const share = Math.min(1, (now - run.from) / GROW_MS), day = first + span * share;
+    let shown = run.shown; while (shown < list.length && list[shown].at <= day) shown += 1;
+    if (share === 1) { mindGrowEnd(); return; }
+    if (shown !== run.shown && now - run.at >= GROW_STEP) { run.shown = shown; run.at = now; body3d.brainNotes(list.slice(0, shown).map((note) => ({ id: note.id, section: partOf(note.place) })), pairs, list[shown - 1].id, true); }
+    run.said = GROW_DAY.format(new Date(day)); growSaid();
+    run.frame = requestAnimationFrame(step);
+  };
+  run.said = GROW_DAY.format(new Date(first)); syncBrainList();
+  run.frame = requestAnimationFrame(step);
+};
+
+document.addEventListener('click', (event) => {
+  const hit = view.brain && event.target.closest?.('[data-mind]');
+  if (!hit) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (performance.now() - swipedAt < 60) return;
+  const { mind, tag, name, part } = hit.dataset, { element } = writing || {};
+  if (element) { leaveNote(); element.blur(); }
+  if (mind === 'grow') mindGrow();
+  else if (mind === 'clear') brainGo({ sel: null, note: null });
+  else if (mind === 'all') brainGo({ sel: null, note: null, all: !view.brain.all });
+  else if (mind === 'about') brainGo({ sel: null, note: null, find: { query: name, tag } });
+  else if (mind === 'done') { view.mindDone = view.mindDone === Number(part) ? null : Number(part); syncBrainList(); if (view.mindDone !== null) growIn(document.querySelector('.mindDoneIn')); }
+}, true);
+
+/* ---------- where a note goes: suggested while you write or speak, yours to choose ---------- */
+// One pill in the box, everywhere: it says where the note will land and follows your words. A tap shows every place; what you pick
+// stays until the note is sent (Marcus, 26 Dec). view.notePick: the place you picked. view.placeOpen: the places are out.
+const placeGoes = (text) => {
+  if (view.notePick) return view.notePick;
+  if (saysTodo(text)) return 'todo';
+  if (typeof view.brain?.sel === 'number') return BRAIN_PARTS[view.brain.sel].id;
+  if (earthOn() && flightLine(text)) return 'finds';
+  const { place } = sortNote(text);
+  return PROJECT_SAID.test(text) ? projectPlace(place) : view.noteFiles?.some(isPic) && place === 'thoughts' ? 'memories' : place;
+};
+const placePill = (id, name, says) => `<button class="modelTag destTag" data-action="note-pick-open" aria-expanded="${Boolean(view.placeOpen)}" aria-label="${says}. Tap to choose where it goes">${id ? dot(id) : ''}${name}${ICONS.chev}</button>`;
+const placePicks = () => {
+  if (!view.placeOpen) return '';
+  const speaking = view.listening || Boolean(view.voiceBlob), where = speaking ? (view.noteForce === 'training' ? null : 'note') : destination(), text = speaking ? view.heardSoFar || '' : stripped(view.draft).text;
+  const now = where !== 'note' ? 'training log' : view.notePick || (text.length > 2 ? placeGoes(text) : '');
+  return `<div class="placePicks" role="group" aria-label="Where it goes">${PLACES.map((place) => `<button class="chip" data-action="note-pick" data-place="${place.id}" aria-pressed="${now === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}<button class="chip" data-action="note-pick" data-place="log" aria-pressed="${now === 'training log'}"><span class="chipFace">Training log</span></button></div>`;
+};
+const placeForget = () => { view.notePick = null; view.placeOpen = false; };
+document.addEventListener('input', (event) => { if (event.target.id === 'draft' && !event.target.value.trim() && (view.notePick || view.placeOpen)) placeForget(); }, true);
+
+// While you speak, Whisper hears what you have said so far when you pause, so the pill can say where it is going before you
+// are done. Only that: the words themselves come from the whole recording, as always. A few times a recording at most.
+const HEAR_FIRST = 1800, HEAR_AGAIN = 5000, HEAR_MOST = 3;
+let hearRun = null; /* { recorder, times, at } */
+const hearSoFar = async () => {
+  if (!recording || !notesOn() || !navigator.onLine || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return;
+  const { recorder, chunks } = recording, now = Date.now();
+  if (hearRun?.recorder !== recorder) hearRun = { recorder, times: 0, at: 0, busy: false };
+  const run = hearRun;
+  if (run.busy || run.times >= HEAR_MOST || now - (view.listeningAt || now) < HEAR_FIRST || now - run.at < HEAR_AGAIN) return;
+  Object.assign(run, { busy: true, at: now, times: run.times + 1 });
+  try {
+    await new Promise((done) => { recorder.addEventListener('dataavailable', () => setTimeout(done, 0), { once: true }); recorder.requestData(); setTimeout(done, 600); });
+    const audio = await wavBase64(new Blob(chunks, { type: recorder.mimeType }));
+    const response = await timedFetch('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ audio, notes: true, names: voiceNames() }) }, 8000);
+    const { text = '' } = response.ok ? await response.json() : {};
+    if (recording?.recorder !== recorder || !text.trim()) return;
+    view.heardSoFar = text.trim(); syncDock(); paintSlash(); if (view.brain) brainDraft();
+  } catch { /* no suggestion this time; the recording is not touched */ } finally { run.busy = false; }
+};

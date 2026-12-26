@@ -462,7 +462,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writing
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
     ${view.modelOpen && !view.listening ? modelInfo() : ''}
-    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}${notesOn() ? `<span class="destSlot">${writingIn() ? writeTools() : destShows() ? destTag() : modelButton()}</span>` : `<span class="destSlot">${writingIn() ? writeTools() : modelButton()}</span>`}${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button>${notesOn() ? `<span class="destSlot">${destHtml()}</span>` : ''}<span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<span class="destSlot">${destHtml()}</span>${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
 
@@ -483,7 +483,7 @@ const syncDockNow = () => {
   prompt.classList.toggle('hasText', view.draft.trim().length > 0);
   const buttons = prompt.querySelector('.promptButtons'); // the first screen's box has none
   const dest = prompt.querySelector('.destSlot');
-  if (dest) { const html = writingIn() ? writeTools() : destShows() ? destTag() : modelButton(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; } }
+  if (dest) { const html = destHtml(); if (dest.dataset.html !== html) { dest.innerHTML = html; dest.dataset.html = html; } }
   if (buttons) { const html = promptButtons(); if (buttons.shownHtml !== html) { buttons.outerHTML = html; prompt.querySelector('.promptButtons').shownHtml = html; } }
   const sheet = dock.querySelector('.sheet');
   if (showSheet() && (!sheet || sheet.classList.contains('leaving'))) {
@@ -687,7 +687,7 @@ const SHORTER = [[/\bExtensions?\b/, 'Ext.'], [/\b(Single|One)[ -]Arm\b/i, '1-Ar
    is set only on a line that really is too long. Names of exercises are shortened first. */
 const CUTS = '.dayLift, .exName, .liftName, .liftItemText, .tgName, .tgAddedName, .dayNoteText';
 /* A row that scrolls sideways fades the same way on the side where there is more, as much as is hidden there (28 px at most). */
-const SIDE_ROWS = '.tgWho, .dayActions, .noteKeys, .days, .calScroll, .wnScroll';
+const SIDE_ROWS = '.tgWho, .dayActions, .placePicks, .days, .calScroll, .wnScroll';
 const sidesOf = (row) => {
   const room = row.scrollWidth - row.clientWidth, at = Math.abs(row.scrollLeft), far = Math.max(0, room - at);
   const [left, right] = (row.classList.contains('calScroll') ? [far, at] : [at, far]).map((hidden) => (room > 1 ? Math.min(28, Math.round(hidden)) : 0));

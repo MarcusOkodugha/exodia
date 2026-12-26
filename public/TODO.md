@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**Next in line to ship (26 Dec, 13:10):** v827 is live (everything looked through in dark mode; it carried B, the lock and the line of speed for the calendar's fade; v814 is dropped). Ready after that: add yourself here and take v829. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship (26 Dec, 13:35):** v828 is live. v829 = the notes move: the Notes page goes, all of it is in the brain, the box's pill picks the place (branch `claude/project-thread-75c8me`, until about 14:45; deletes `17c-notemap.js`, new `33-mind.js`, changes `styles.css`, `notes.css`, `brain.css`). v830 = the styling cleaned up: `styles.css` split by feature into `public/css/`, dead rules out, nothing looks different (branch `claude/project-thread-h5znti`), on top of v829. After that: add yourself here and take v831. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
@@ -85,6 +85,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Second Brain.** Inside Exodia (21 Dec): notes go in through the normal box; tap the head and the brain and spinal cord show, notes stored by real brain region. A zoomable universe for thoughts, notes and what you consume; one box files a note in the right place, search finds it faster than Notes. Full spec: `docs/second-brain.md`.
 - [x] **Everything looked through in dark mode (26 Dec), v827, dark mode in Dev.** Light colours written straight into the stylesheets have names with a dark twin in `theme.css`; the dark page starts dark (`index.html`). The light page is the same to the pixel. Held by `tools/dark-check.cjs` (light beside dark, from the pictures).
 - [ ] **A slow start can throw "auraNameFit is not defined" (26 Dec, found while testing).** `fitNames` in `11-dock.js` can run before `13-friends.js` is there. Not touched yet.
+- [x] **The Notes page goes, all it did is in the brain (26 Dec), v829, betas `brain` and `notes`.** `33-mind.js`, held by `tools/mind-check.cjs`: every note newest first, finding, everything about someone or somewhere, lines between notes, done, watching them grow; the old address, the menu, a tapped note, a question and the brief all open the brain.
+- [x] **Writing a note works the same on a training day, in the brain and everywhere (26 Dec), v829.** `noteActs()` under every note; a day's note is in the brain too, under Body.
+- [x] **While you write or speak, it suggests where the note goes; a tap picks another place (26 Dec), v829.** `placeGoes()` and `placePicks()`.
+- [ ] **The suggestion while you speak: check on a real iPhone (26 Dec).** The tests make up the recording; the iPhone must let Exodia hear the first part while it still records.
 - [x] **The body turns with far less work for the phone (26 Dec), v823.** Muscle parts hidden behind others are no longer worked out; the same to the pixel (`stillMats` in `body3d.js`, held by `tools/still-check.cjs`). Only his iPhone shows how smooth it feels.
 - [x] **Scrolling beside the body no longer stops its spin (yes on 26 Dec), v823.** Letting go carefully still does (`tools/letgo-check.cjs`).
 - [x] **The Exodia 2.0 pill itself says Update, nothing beside it (26 Dec), v823.** `modelButton` in `11-dock.js`.

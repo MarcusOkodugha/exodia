@@ -1,6 +1,6 @@
 'use strict';
 // Writing in a note, as in Apple's Notes (Marcus, 25 Dec): Enter is a new line, a list goes on by itself, words can be bold
-// and a line bigger, and a picture goes in from the same row. One way of writing for the notes page, the calendar, the map,
+// and a line bigger, and a picture goes in from the same row. One way of writing for the calendar, the map,
 // the brain and the note on a training day. The box shows which note you are in, as it does for a training day; on a phone only its row of buttons
 // stays, on top of the keyboard.
 //
@@ -157,7 +157,7 @@ const writeKeep = () => {
   const words = boxWords(box), [note, part] = partOfBox(box);
   if (!note) { /* a new one is a note once you leave it; until then its words wait here */
     const locked = stripped(words.text).locked;
-    try { if (words.text && !locked) localStorage.setItem(HALF_KEY(), JSON.stringify({ ...words, place: box.dataset.new || '', at: Date.now() })); else localStorage.removeItem(HALF_KEY()); } catch { /* it is still on the page */ }
+    try { if (words.text && !locked) localStorage.setItem(HALF_KEY(), JSON.stringify({ ...words, at: Date.now() })); else localStorage.removeItem(HALF_KEY()); } catch { /* it is still on the page */ }
     return;
   }
   if (!part || !words.text || (words.text === part.text && lookSame(part, words))) return;
@@ -177,7 +177,7 @@ const halfBack = () => {
   const was = halfNote; halfNote = null;
   halfGone(); openNotes();
   const { noteAdd, meeting, noteFiles } = view; Object.assign(view, { noteAdd: null, meeting: null, noteFiles: null });
-  const note = addNote(was.text, { forced: was.place, onDay: false });
+  const note = addNote(was.text, { onDay: false });
   note.text = was.text; delete note.said; keepLook(note, was);
   Object.assign(view, { noteAdd, meeting, noteFiles }); saveNotes(); renderSoon();
 };
@@ -196,7 +196,7 @@ const writeEnd = (box) => {
   return changed || styled;
 };
 const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part?.day) box.innerHTML = lookShown(part, part.text, noteWords)(0, part.text.length); else if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : madeWords(note, part.text, { show: noteWords, line: box.dataset.line || '' }); };
-const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.day) { box.blur(); return; } if (box.dataset.new !== undefined) writeHere(box); else keepEdit(true); box.blur(); };
+const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.day) { box.blur(); return; } keepEdit(true); box.blur(); };
 document.addEventListener('focusin', (event) => {
   const box = event.target.closest?.(WRITES);
   if (box && writeFrom?.box !== box) { const [, part] = partOfBox(box); writeFrom = { box, text: part?.text || '', look: JSON.stringify(part?.look) }; }
@@ -249,7 +249,7 @@ const writePlus = () => {
   if (!box) { if (view.noteAdd && !view.draft.trim()) { filePick(view.noteAdd); return true; } return false; }
   let [note] = partOfBox(box);
   if (note?.day) { filePick(`day-${note.day}`); return true; }
-  if (!note && boxWords(box).text) note = box.matches('.bnText') ? leaveNote() : writeHere(box, false);
+  if (!note && boxWords(box).text) note = leaveNote();
   filePick(note?.id || '');
   return true;
 };
@@ -319,6 +319,9 @@ const dayHome = (date) => {
   notes.unshift(note); saveNotes();
   return note.id;
 };
+// Taken away with its day's note, and back with it when you tap Undo.
+let dayGone = null; /* { date, note } */
+const dayBack = () => { const words = dayGone && sessionFor(dayGone.date)?.note; if (!words) return; const { date, note } = dayGone; dayGone = null; if (dayNotesOf(date).length) return; if (!words.includes(note.text)) note.text = words; notes.unshift(note); saveNotes(); };
 // The page is drawn when you leave the words, but never between a press and its release: the button would be gone under it.
 let pressOn = false;
 const dayDrawn = () => { if (!pressOn) { render(); return; } addEventListener('pointerup', () => setTimeout(render, 0), { once: true }); };
@@ -331,9 +334,11 @@ document.addEventListener('focusout', (event) => {
   if (view.noteNew === date) view.noteNew = null;
   if (!words) {
     writeFrom = null; clearTimeout(writeTimer); writeTimer = 0;
+    if (session?.note) { const same = dayNotesOf(date).find((note) => note.text === session.note && !note.files?.length && !note.lines?.length); if (same) { dayGone = { date, note: same }; notes = notes.filter((note) => note !== same); saveNotes(); } }
     if (session?.note) changeWithUndo(`Removed the note ${onDay(date)}`, () => { delete session.note; delete session.noteLook; }, 'Remove note');
   } else {
     if (writeEnd(box)) { save(); if (words !== had) addLog('Note', [`Note ${onDay(date)}: ${words.length > 60 ? `${words.slice(0, 60)}…` : words}`], { manual: true, tap: true, merge: `note:${date}` }); }
+    if (words !== had && notesOn() && brainOn() && !view.sandbox) dayHome(date); /* it is in the brain too, like every note (Marcus, 26 Dec: one way) */
     writeDraw(box);
   }
   setTimeout(() => { if (!writingIn()) dayDrawn(); }, 0);

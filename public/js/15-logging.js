@@ -75,6 +75,7 @@ const renamePicks = () => {
   return `${list.map(button).join('')}${custom}`;
 };
 const closeComposer = () => {
+  placeForget();
   stopRename();
   view.fixing = null;
   if (!view.draft.trim()) view.asked = null;
@@ -208,6 +209,7 @@ const watchLevel = (stream, context) => {
     if (level > 0.03) lastLoud = performance.now();
     voiceLevel(document.querySelector('.prompt .wave'), level); /* the bars follow how loud you speak */
     const speaking = performance.now() - lastLoud < 500;
+    if (lastLoud && performance.now() - lastLoud > 450) hearSoFar(); /* a pause: where is this going? (33-mind.js) */
     if (speaking !== view.speaking) {
       view.speaking = speaking;
       document.querySelector('.prompt .wave')?.classList.toggle('speaking', speaking);
@@ -232,7 +234,7 @@ const startListening = async () => {
   // microphone (the first time it asks for it). A refusal puts it back; Stop or ✕ before it was ready ends it.
   const attempt = {};
   view.micAttempt = attempt;
-  view.live = '';
+  view.live = ''; view.heardSoFar = '';
   view.listening = true;
   view.listeningAt = Date.now();
   view.status = '';

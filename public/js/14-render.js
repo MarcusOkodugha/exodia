@@ -122,7 +122,6 @@ const pillNow = () => {
   return null;
 };
 const anatomyPill = () => {
-  if (view.route === 'notes') return '';
   const pill = pillNow();
   if (!pill) return '';
   if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); if (pill.key === 'news') setTimeout(() => { if (view.pillKey === 'news' && !view.newsOpen) render(); }, NEWS_MS + 50); }
@@ -271,7 +270,7 @@ const drawHome = (app, pageHtml) => {
 };
 const render = () => {
   keepDraft();
-  if (notesOn()) openNotes();
+  if (notesOn()) { openNotes(); dayBack(); }
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
   if (editing() || document.activeElement?.matches?.('.madeSay input, .dayWords')) return; /* writing in a note: its words stay under the caret; leaving it draws the page */
   wakeSync();
@@ -332,13 +331,13 @@ const render = () => {
   const nameFocus = focused?.matches?.('input[data-rename]') ? { from: focused.dataset.rename, date: focused.dataset.renameDate, value: focused.value, caret: [focused.selectionStart, focused.selectionEnd] } : null;
   const oldBody = document.querySelector('.sheetBody');
   const chatScroll = oldBody && (view.showQuick || oldBody.scrollHeight - oldBody.scrollTop - oldBody.clientHeight > 40) ? oldBody.scrollTop : null;
-  const page = view.route === 'feedback' ? renderFeedback() : view.route === 'trends' ? renderTrends() : view.route === 'you' ? renderYou() : view.route === 'log' ? renderLog() : view.route === 'admin' && view.isAdmin ? renderAdmin() : view.route === 'import' ? renderImport() : view.route === 'notes' ? renderNotes() : view.route === 'brief' ? renderBrief() : view.route === 'help' ? renderHelp() : view.route === 'friends' ? renderFriends() : view.route === 'notifications' ? renderNotifications() : view.route === 'together' ? renderTogether() : view.route === 'friend' ? renderFriend() : renderHome();
+  const page = view.route === 'feedback' ? renderFeedback() : view.route === 'trends' ? renderTrends() : view.route === 'you' ? renderYou() : view.route === 'log' ? renderLog() : view.route === 'admin' && view.isAdmin ? renderAdmin() : view.route === 'import' ? renderImport() : view.route === 'brief' ? renderBrief() : view.route === 'help' ? renderHelp() : view.route === 'friends' ? renderFriends() : view.route === 'notifications' ? renderNotifications() : view.route === 'together' ? renderTogether() : view.route === 'friend' ? renderFriend() : renderHome();
   const dock = view.route === 'friend' && featureOn('friends') ? backDock() : `${showSheet() ? '<div class="chatScrim"></div>' : ''}${renderDock()}`;
   const layout = desktopQuery.matches
     ? `<div class="desk">
         <nav class="side" aria-label="Exodia"><div class="sideTop"><a class="sideBrand" href="#/"><span class="logo${view.blue ? ' blue' : ''}" aria-hidden="true"></span>Exodia</a>${bellButton()}</div>${drawerContent()}</nav>
         <div class="center">${page}${dock}</div>
-        <aside class="right${view.route === 'notes' ? ' mapRight' : ''}" aria-label="${view.route === 'notes' ? 'Map of notes' : view.aside ? 'Details' : 'Trends'}">${view.route === 'notes' ? notesSide() : rightHtml()}</aside>
+        <aside class="right" aria-label="${view.aside ? 'Details' : 'Trends'}">${rightHtml()}</aside>
       </div>`
     : `<header class="topbar"><div class="topbarInner">
         <button class="iconBtn" data-action="open-menu" aria-label="Open menu">${ICONS.menu}</button>
@@ -388,7 +387,6 @@ const render = () => {
   placeBody3d();
   brainStart();
   if (brainOn()) filmHere();
-  if (notesOn()) noteMap.place();
   growHere(placeGrow);
   /* Strength and Recovery keep the taller of the two once switched on this page (set in muscle-mode), through every redraw */
   if (view.anatomyMin) { const box = document.querySelector('.anatomySwitch')?.parentElement; if (box) box.style.minHeight = `${Math.round(view.anatomyMin)}px`; }
