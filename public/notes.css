@@ -189,6 +189,9 @@ html.notePad .dock.noteWriting .writeDone { padding-right: 0; }
 html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0px); }
 
 /* the pill says where it goes; a tap on it brings the places out in the row over the box */
-.destTag .chev { width: 12px; height: 12px; margin: 0 0 0 4px; opacity: 0.55; }
+/* the pill in balance (Marcus, 26 Dec, "make sure it's visually balanced"): as much room left of the dot as right of the arrow, the same step from dot to word as from word to arrow, and the lock as far from the pill as the + is */
+.destTag .chev { width: 12px; height: 12px; margin: 0 -3px 0 0; opacity: 0.7; }
+.destTag + .lockBtn { margin-left: 8px; }
+@media (max-width: 374px) { .destTag + .lockBtn { margin-left: 0; } }
 .destTag[aria-expanded="true"] .chev { transform: rotate(180deg); }
 @media (min-width: 900px) { .placePicks { justify-content: safe center; } }
