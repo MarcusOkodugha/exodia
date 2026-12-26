@@ -48,6 +48,20 @@ const server = async () => {
   ok('server: taken off after the invite went out: they are told', heard('ann').length === 2, heard('ann').join());
   await go({ action: 'add', handle: handles.me }, 'bo'); await settle();
   ok('server: someone who joins your sent plan is in it', members() === 'me romi bo', members());
+  /* past days: who you trained with, from the plan and the logs */
+  const today = new Date().toISOString().slice(0, 10), past = async (who = 'me') => ((await call(who, 'friends', { action: 'list', today })).data.past || []).map((one) => `${one.date === plus(today, -40) ? 'old' : -Math.round((new Date(today) - new Date(one.date)) / 86400000)}:${one.names.join('+')}`).join(' ');
+  const planned = (back, owner, members, rsvp, sent = 1) => db.prepare("INSERT INTO plans (id, date, kind, owner, by, members, version, updated, sent, rsvp) VALUES (?, ?, 'Push', ?, ?, ?, 1, 1, ?, ?)").run(`past${back}`, plus(today, -back), people[owner], people[owner], JSON.stringify(members.map((name) => people[name])), sent, JSON.stringify(Object.fromEntries(Object.entries(rsvp).map(([name, say]) => [people[name], say]))));
+  const logs = (who, back) => db.prepare('INSERT INTO sessions (profile, date, data, updated, seq) VALUES (?, ?, ?, 1, 1)').run(people[who], plus(today, -back), JSON.stringify({ exercises: [{ name: 'Squat', sets: [{ kg: '100', reps: '5' }] }] }));
+  planned(1, 'me', ['me', 'romi', 'ann'], { me: 'yes', romi: 'yes' }); /* Ann never answered and logged nothing */
+  planned(2, 'me', ['me', 'romi', 'ann'], { me: 'yes', romi: 'no' }); logs('romi', 2); logs('ann', 2); /* Romi took Going back */
+  planned(3, 'me', ['me', 'romi', 'bo'], {}, 0); logs('bo', 3); /* never sent: only who has a log */
+  planned(4, 'romi', ['romi', 'me'], { romi: 'yes', me: 'no' }); /* you said no */
+  planned(40, 'romi', ['romi', 'me'], { romi: 'yes' });
+  const mine = await past();
+  ok('server: past days, who said Going or logged that day', mine === '-1:romi -2:ann -3:bo old:romi', mine);
+  ok('server: a plan never sent is not shown to the friend in it', !(await past('bo')).includes('-3'), await past('bo'));
+  db.prepare('UPDATE sharing SET workouts = 0 WHERE profile = ?').run(people.ann);
+  ok('server: a friend who does not share workouts is not given away by their log', !(await past()).includes('ann'), await past());
   globalThis.setTimeout = real;
 };
 
@@ -102,6 +116,20 @@ const phone = async () => {
     await page.evaluate((date) => { document.querySelector(`.wnDay[data-date="${date}"]`).click(); }, plus(today, -1)); await page.waitForTimeout(500);
     ok(`${width}: a logged day opens under the days`, await page.locator('.wnScroll + .calDayCard').count() === 1);
     if (shots) await page.screenshot({ path: `${shots}/past-${width}.png` });
+    /* a past day you trained together: a face on the closed day, the names on the open one, and nothing moves when they arrive */
+    const heights = () => page.evaluate(() => [...document.querySelectorAll('.homePage .session')].map((one) => { const box = one.getBoundingClientRect(); return `${Math.round(box.top + scrollY)}/${Math.round(box.height)}`; }).join());
+    await page.evaluate((date) => { view.open.clear(); view.open.add(date); location.hash = '#/'; }, plus(today, -4)); await page.waitForTimeout(900);
+    const bare = await heights();
+    await page.evaluate(([data, days]) => { keepSocial({ ...data, past: days }); render(); }, [social, [{ date: plus(today, -1), names: ['Romi'] }, { date: plus(today, -3), names: ['Romi', 'Ann'] }, { date: plus(today, -4), names: ['Romi', 'Ann', 'Bo'] }, { date: plus(today, -5), names: ['Romi'] }]]); await page.waitForTimeout(500);
+    ok(`${width}: names that arrive move nothing`, bare === await heights(), `${bare} ${await heights()}`);
+    const faces = await page.evaluate(() => [...document.querySelectorAll('.homePage .dayWith')].map((one) => one.title).join('|'));
+    ok(`${width}: the face of who you trained with on closed past days`, faces === 'Trained with Romi|Trained with Romi and Ann', faces);
+    if (shots) await page.screenshot({ path: `${shots}/with-${width}.png` });
+    await page.evaluate((date) => { view.open.clear(); render(); view.open.add(date); render(); }, plus(today, -4)); await page.waitForTimeout(300);
+    const line = () => page.evaluate(() => document.querySelector('.homePage .session.open .dayVisit')?.textContent);
+    ok(`${width}: opened, it says with whom`, await line() === 'With Romi and 2 others', await line());
+    const calm = await heights(); await page.evaluate((date) => { view.editDay = date; render(); }, plus(today, -4)); await page.waitForTimeout(300);
+    ok(`${width}: also while you edit`, await line() === 'With Romi and 2 others', `${await line()} ${calm}`);
     await page.close();
   }
   await browser.close();
