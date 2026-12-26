@@ -51,8 +51,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **The lock beside a note is an empty white circle on the dark page (26 Dec, his screenshot).**
-- [ ] **No separate Update text beside Exodia 2.0 (26 Dec).** Tapping Exodia 2.0 updates the app, the pill itself shows when it can, and says when it has.
+- [ ] **Exodia 2.0 says when it has updated (26 Dec).** The Update in the pill itself is live (v823); Updating… and Updated come with v825.
 - [x] **Nothing changes without Marcus knowing (26 Dec).** Rule 2 in CLAUDE.md (the old one from November was thrown out in a tidy-up on 28 Nov), `rules` in check.sh holds what the numbers mean, and from v815 every version says in `tools/asked.json` what he asked for and what else changed, or Cloudflare refuses it.
 - [x] **The % is in `tools/rules-check.cjs` (26 Dec), v812.**
 - [x] **Strength levels count reps, as now (his answer "Now", 26 Dec, read as option B).** Stays as it has been since v488.
