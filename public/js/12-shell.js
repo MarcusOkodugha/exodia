@@ -259,7 +259,11 @@ const updateFromPill = async (fresh = false) => {
   try {
     const registration = await navigator.serviceWorker.getRegistration();
     let found = 'newest';
-    do { lookAgain = false; if (registration) found = await fetchNewer(registration); } while (lookAgain && found === 'newest');
+    do {
+      lookAgain = false;
+      if (registration) found = await fetchNewer(registration);
+      if (found !== 'ready' && !fresh) await pause(400 - (Date.now() - began)); /* never a flicker */
+    } while (lookAgain && found === 'newest');
     if (found === 'ready' || (found === 'newest' && fresh)) {
       updateSay('Updating…');
       /* A note on its way or a file being read goes first; a recording is never cut off: the version then waits like any other. */
@@ -268,7 +272,6 @@ const updateFromPill = async (fresh = false) => {
       await pause(60); /* the word is on screen before the page goes */
       return reloadInPlace(true);
     }
-    await pause(400 - (Date.now() - began)); /* never a flicker */
     updateSay(found === 'newest' ? 'Newest' : navigator.onLine ? 'Try again' : 'Offline', 2500);
   } catch {
     updateSay('Try again', 2500);

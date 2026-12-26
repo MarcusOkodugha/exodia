@@ -2983,12 +2983,11 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 
 /* The version beside Exodia 2.0: small and grey. Not on the narrowest phones. */
 .modelVer { flex: none; align-self: center; margin-left: 8px; min-width: 40px; font-size: 11px; line-height: 16px; color: var(--text2); opacity: 0.65; white-space: nowrap; text-align: left; pointer-events: none; }
-.modelTag.ready { position: relative; color: transparent; } /* the name keeps its room, so the pill never changes size */
+.modelTag.ready { position: relative; -webkit-text-fill-color: transparent; } /* the name keeps its room, so the pill never changes size; by fill, since each page colours its buttons (in the dark both words stood on top of each other) */
 .modelTag.ready .modelVersion { visibility: hidden; }
-.modelTag.ready::after { content: attr(data-word); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--clayText); }
+.modelTag.ready::after { content: attr(data-word); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; -webkit-text-fill-color: var(--clayText); }
 @media (max-width: 389px) { .modelVer { display: none; } }
-html.brainDark .dock .prompt .promptBar .modelTag.ready { color: transparent !important; }
-html.brainDark .dock .prompt .promptBar .modelTag.ready::after { color: var(--clay); }
+html.brainDark .dock .prompt .promptBar .modelTag.ready::after { -webkit-text-fill-color: var(--clay); }
 
 /* The soft cut, one way for the whole app (Marcus, 25 Dec; 11-dock fitNames): a line too long for its place and a row
    that scrolls sideways fade out where they are cut. */

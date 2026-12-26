@@ -151,8 +151,10 @@ const checks = {
     Object.assign(net, { version: 'two', wait: 150, kbps: 3000 });
     await page.evaluate(() => { view.modelOpen = true; render(); });
     await tap(); said.push(await page.evaluate(() => Boolean(view.modelOpen)), await until('Updating…'));
+    /* one word at a time in the pill, on the light page, the dark page and in the dark brain (26 Dec: the name showed through in the dark) */
+    said.push(await page.evaluate(() => ['', 'night', 'brainDark'].map((page) => { const root = document.documentElement, was = root.className, pill = document.querySelector('.dock .modelTag'); if (page) root.classList.add('brainOn', page); const clear = (part, pseudo) => /, 0\)$/.test(getComputedStyle(part, pseudo).webkitTextFillColor), one = clear(pill) && !clear(pill, '::after'); root.className = was; return one; }).join('+')));
     await page.evaluate(() => render()); said.push(await word(), await until('Updated'), (await seen()).from, await until(`v${first + 1}`));
-    return [said.join() === ['Checking…', 'Newest', true, 'Try again', false, 'Updating…', 'Updating…', 'Updated', 'two', `v${first + 1}`].join(), said];
+    return [said.join() === ['Checking…', 'Newest', true, 'Try again', false, 'Updating…', 'true+true+true', 'Updating…', 'Updated', 'two', `v${first + 1}`].join(), said];
   },
   'A version that took over while the phone slept, unheard by the page, still comes with a tap': async () => {
     await start('one'); await inUse();
