@@ -2,10 +2,13 @@
   "836": [
     "In the mind you pick a part and scroll, that is all: no \"more\" to click, and what is done stands at the end of its part (beta)"
   ],
-  "833": [
+  "834": [
     "Morning brief stands right after the date on Home (beta)",
     "Checkboxes stand in one straight column, and so do dates and times; Map lies on the line under the time in the list over the box (beta)",
     "In a part of the mind, a linked note from that same part has no dot any more (beta)"
+  ],
+  "833": [
+    "Say a date in a note and the note is on that date, in the calendar and in every list: \"Flight to Rome 5 Sep 2025\", \"sick 20 Dec\", \"yesterday\". Without a date it is on the day you wrote it. Your old notes too; a to-do stays where it was (beta)"
   ],
   "832": [
     "Computer: Trends stands beside Home. A muscle or a note you tap shows its details there; the × brings Trends back"
@@ -68,7 +71,9 @@
     "+ puts a picture in a training day's note, and the same note in the mind follows when you change either (beta)",
     "In the mind a note can be moved to another part and have its spelling fixed right under it (beta)"
   ],
-  "806": ["While Exodia is blue, the card says how many days are left before a piece runs out"],
+  "806": [
+    "While Exodia is blue, the card says how many days are left before a piece runs out"
+  ],
   "805": [
     "An old picture or note comes back in Mind now and then, with how long ago it was; tap its words to go to its place, tap the picture to see it large (beta)",
     "A picture in a note is read once by Cloudflare's AI for what it shows and when it is from, never a locked note's (beta)"

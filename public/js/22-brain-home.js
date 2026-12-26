@@ -202,7 +202,7 @@ const brainCard = () => {
   const slot = body3d && measured ? body3dSlot('one', [growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body.cm, strengthColour, strengthLabel)], '') : '';
   coldAt('card');
   const needs = !measured ? '<a class="inNote brainEmpty" href="#/you">Add your weight and sex in Settings to see your own head here</a>' : body3dState === 'failed' ? '<button class="inNote brainEmpty" data-brain-open>Your head did not load. Tap to try again</button>' : '';
-  const notes = brainNotes().filter((note) => !note.under);
+  const own = brainNotes().filter((note) => !note.under), notes = notesOn() ? byDay(own) : own;
   if (measured && !headLive && !headFilm) setTimeout(filmStart, 0);
   return `<section class="card brainCard${view.cardNight || view.night ? ' night' : ''}">
     <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Mind</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done || doneHere.has(note.id)).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
@@ -210,7 +210,7 @@ const brainCard = () => {
   </section>${growing ? growPanel() : ''}`;
 };
 nightNow();
-addEventListener('hashchange', () => { if (!view.brain) doneHere.clear(); setTimeout(nightNow, 0); });
+addEventListener('hashchange', () => { if (!view.brain) { doneHere.clear(); orderHere.clear(); } setTimeout(nightNow, 0); });
 
 // A line cut off at the edge fades there; with the mouse resting on it the rest slides into view, and back (Marcus, 23 Dec).
 document.addEventListener('pointerover', (event) => {

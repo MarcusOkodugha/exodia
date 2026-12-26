@@ -22,7 +22,7 @@ const mindGo = (into = { sel: null, note: null }) => {
   brainOpen(into);
 };
 // The brain can't be drawn on this phone right now: the note is still one tap away, on its day in the calendar.
-const mindMissed = ({ note: id }) => { const note = notes.find((one) => one.id === id); if (note) dayGo(isoOf(note.at), note.id); else if (location.hash !== '#/') location.hash = '#/'; };
+const mindMissed = ({ note: id }) => { const note = notes.find((one) => one.id === id); if (note) dayGo(noteOn(note).iso, note.id); else if (location.hash !== '#/') location.hash = '#/'; };
 const mindNote = (note) => { if (view.brain) brainTo(note); else mindGo({ sel: partOf(note.place), note: note.id }); };
 const askNotes = (query, tag = '') => {
   view.lastFind = { query, key: findKey(query), at: Date.now() };
@@ -37,14 +37,14 @@ const hasTag = (note, tag) => (tag.startsWith('t-') ? note.topic === tag.slice(2
 let foundWere = { key: '', list: [] };
 const mindFound = () => {
   const { query, tag } = view.brain.find, key = `${query}|${tag}|${notesStamp}|${view.unlocked}|${brainNotes().length}`;
-  if (foundWere.key !== key) foundWere = { key, list: tag ? brainNotes().filter((note) => hasTag(note, tag)).sort((one, two) => two.at - one.at) : matchNotes(query, brainNotes()) };
+  if (foundWere.key !== key) foundWere = { key, list: tag ? byDay(brainNotes().filter((note) => hasTag(note, tag))) : matchNotes(query, brainNotes()) };
   return foundWere.list;
 };
 // Newest, or one part with what is done at its end: a page at a time as you scroll, so the first ones are there at once. Nothing
 // to unfold (Marcus, 26 Dec: minimum clicks).
 const MIND_FIRST = 12, MIND_MORE = 40;
 let mindShown = MIND_FIRST;
-const mindNewest = () => brainNotes().filter(listed);
+const mindNewest = () => byDay(brainNotes().filter(listed));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
 const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
 const mindPart = (part) => [...notesIn(part).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)];

@@ -31,7 +31,7 @@ const pastSaid = (text) => {
   return right(text.match(PAST_YEAR)?.[1] || '');
 };
 // What a note's words say comes first, then what the picture shows, the camera's day, and the day of the note.
-const memoryWhen = (note, file = null) => pastSaid(fullText(note)) || file?.when || file?.taken || (note.due && note.due < Date.now() ? isoDate(new Date(note.due)) : isoDate(new Date(note.at)));
+const memoryWhen = (note, file = null) => pastSaid(fullText(note)) || file?.when || file?.taken || (noteOn(note).iso <= todayIso() ? noteOn(note).iso : isoOf(note.at));
 const memoryDays = (when) => { const [year, month = 12, day = 28] = when.split('-').map(Number); return Math.round((parseIso(todayIso()) - new Date(year, month - 1, day)) / 86400000); }; /* counted from the end of what is said, never more than it is */
 const agoSaid = (when) => {
   const [year, month, day] = when.split('-').map(Number), [thisYear, thisMonth, thisDay] = todayIso().split('-').map(Number), many = (count, word) => `${count} ${word}${count === 1 ? '' : 's'} ago`;

@@ -45,6 +45,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **The box**: one, on every page: `openChat`, `syncDock`, `contextChip` for the line that says what you write in (11).
 - **Words you can write in**: `editable` (17b) on `.noteText`, `.bnText` or `.dayWords`; keys, bold, saving and Done come from 17h.
 - **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
+- **The day a note belongs to**: `noteOn` (17a), never `note.at`; newest first by it: `byDay`; the words beside it: `noteStamp`.
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
 - **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
 - **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page.
