@@ -2174,7 +2174,7 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
   // the most but showed last, ordered by when you became friends). The time itself never leaves the server.
   friends.sort((one, two) => (active.get(two) || 0) - (active.get(one) || 0));
   const fresh = await env.DB.prepare('SELECT * FROM sharing WHERE profile = ?').bind(key).first();
-  return json({ me: { handle: fresh.handle, name: myName, shares: Object.fromEntries(SHARE_KEYS.map((name) => [name, Boolean(fresh[name])])) }, friends, requests, asked, plans: await plansFor(env, key, today), notices: await noticesFor(env, key) });
+  return json({ me: { handle: fresh.handle, name: myName, shares: Object.fromEntries(SHARE_KEYS.map((name) => [name, Boolean(fresh[name])])) }, friends, requests, asked, plans: await plansFor(env, key, today), past: await pastWith(env, key, today), notices: await noticesFor(env, key) });
 };
 // The Notifications page's Recent list: what friends did that concerns you, last two weeks, newest first.
 const noticesFor = async (env, key) => {
@@ -2184,6 +2184,24 @@ const noticesFor = async (env, key) => {
 const plansFor = async (env, key, today) => {
   const { results } = await env.DB.prepare('SELECT * FROM plans WHERE date >= ?1 AND EXISTS (SELECT 1 FROM json_each(plans.members) WHERE value = ?2) AND (sent = 1 OR owner = ?2) ORDER BY date').bind(dayPlus(today, -1), key).all();
   return Promise.all(results.map((plan) => planOut(env, plan, key)));
+};
+// Past days you trained together (Marcus, 26 Dec: "to see in the past that you trained, when you had trained together"):
+// your plans before today, each with who was there: they said Going (making the plan counts as that), or they logged that
+// day and share their workouts. A plan never sent only counts for its maker, and only with the friend's log to show for it.
+// The app shows it on days you logged yourself.
+const pastWith = async (env, key, today) => {
+  const { results } = await env.DB.prepare(`SELECT p.date, p.sent, p.rsvp, m.value AS member, f.meta, s.workouts AS shares, d.date AS logged
+    FROM (SELECT * FROM plans WHERE date < ?1 AND EXISTS (SELECT 1 FROM json_each(plans.members) WHERE value = ?2) AND (sent = 1 OR owner = ?2)) p, json_each(p.members) m
+    JOIN profiles f ON f.id = m.value LEFT JOIN sharing s ON s.profile = m.value LEFT JOIN sessions d ON d.profile = m.value AND d.date = p.date AND d.data IS NOT NULL
+    WHERE m.value != ?2 ORDER BY p.date DESC, m.key`).bind(today, key).all().catch(() => ({ results: [] }));
+  const days = new Map();
+  for (const row of results) {
+    const rsvp = planRsvp(row), theirs = rsvp[row.member], logged = Boolean(row.logged && row.shares);
+    if (rsvp[key] === 'no' || theirs === 'no' || !(logged || (row.sent !== 0 && theirs === 'yes'))) continue;
+    const name = metaName(row.meta), names = days.get(row.date) || days.set(row.date, []).get(row.date);
+    if (name && !names.includes(name)) names.push(name);
+  }
+  return [...days].filter(([, names]) => names.length).map(([date, names]) => ({ date, names }));
 };
 // Train together. Adding and removing people are small steps the server applies to the plan as it is now, so two
 // people tapping at once never undo each other. Changing what to train needs the plan's version: if someone else
