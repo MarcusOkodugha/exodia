@@ -445,7 +445,8 @@ const strengthColour = (key, level) => (level ? TIER_COLOURS[tierOf(level)?.[2]]
 const recoveryColour = (load) => (key) => RECOVERY_HEX[recoveryStep(load, key)] || null;
 // The place in the page: the flat figures stay inside until the 3D body is ready, at the same size, so nothing moves.
 const body3dSlot = (kind, people, flat, mode = null) => {
-  if (!body3dOn() || body3dWant) return null;
+  if (!body3dOn()) return null;
+  if (body3dWant) return besideSlot(kind, people);
   loadBody3d();
   body3dWant = { people, mode, selected: view.route === 'together' && view.together?.picking ? null : view.musclePick || null };
   // Train together: fewer people stand taller; seven still fit side by side on a phone. The height never changes with a
@@ -456,10 +457,70 @@ const body3dSlot = (kind, people, flat, mode = null) => {
   if (body3dState !== 'ready') body3dWaited = true;
   return `<div class="body3dSlot ${kind}" data-body3d="${kind}"${tall ? ` style="height:${tall}px"` : ''}>${kind === 'one' ? `<button class="iconBtn body3dExpand" data-action="body3d-expand" data-index="0" aria-label="Full screen">${ICONS.expand}</button><div class="b3dTools">${growTool()}${steerTools()}</div>` : ''}</div>`;
 };
+// The computer: your head stands on Home's Mind card and your whole body beside it, under Trends (Marcus, 26 Dec: "I like to
+// be able to look at that without going somewhere else"; v832 left it out, as one figure can stand in one place only). So the
+// right side has a figure of its own, from the same body3d.js. It only stands and turns there: opened full screen, the one
+// figure that can do everything takes over in its place, and goes back to the card after.
+let bodyBeside = null, besideState = 'idle', besideWant = null, besideSig = ['', '', ''], besideHead = null;
+const besideSlot = (kind, people) => {
+  if (kind !== 'one' || !asideRoute()) return null;
+  besideWant = { people, selected: view.musclePick || null };
+  return `<div class="body3dSlot one" data-beside><button class="iconBtn body3dExpand" data-action="beside-open" aria-label="Full screen">${ICONS.expand}</button></div>`;
+};
+/* built at a quiet moment after the head stands there, never while you are in Mind */
+const besideBuild = () => {
+  if (besideState !== 'idle' || body3dState !== 'ready') return;
+  besideState = 'waiting';
+  const later = (ms) => setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(make, { timeout: 2000 }), ms);
+  const make = () => {
+    if (view.brain || view.body3dOpen || document.hidden || (!headLive && !view.cardOff)) { later(700); return; }
+    import('/body3d.js').then(({ createBodyView }) => createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES), onPick: body3dPick, onOpen: besideOpen, covered: () => Boolean(view.brain || view.body3dOpen || earth), onLost: () => { try { bodyBeside?.destroy(); } catch { /* it was gone already */ } bodyBeside = null; besideState = 'idle'; besideSig = ['', '', '']; render(); } }))
+      .then((made) => { bodyBeside = made; besideState = 'ready'; document.querySelector('[data-beside]')?.classList.add('b3dFade'); render(); })
+      .catch(() => { besideState = 'failed'; }); /* the list beside it says the same */
+  };
+  later(600);
+};
+const placeBeside = (want, glide) => {
+  const slot = document.querySelector('[data-beside]');
+  if (!slot || !want) return;
+  if (!bodyBeside) { besideBuild(); return; }
+  bodyBeside.attach(slot, view.route);
+  const signs = [JSON.stringify(look), JSON.stringify(want.people), String(document.documentElement.classList.contains('night'))], was = besideSig;
+  besideSig = signs;
+  if (signs[0] !== was[0]) bodyBeside.setLook(lookNow());
+  if (signs[1] !== was[1]) bodyBeside.setPeople(want.people, glide ? { fade: 420 } : undefined);
+  if (signs[2] !== was[2]) bodyBeside.brainNight(false, signs[2] === 'true', false);
+  bodyBeside.setMode({ pick: true, spin: true });
+  bodyBeside.setSelected(want.selected);
+};
+const besideOpen = () => {
+  const slot = document.querySelector('[data-beside]');
+  if (!body3d || !bodyBeside || !slot || view.body3dOpen || view.besideOpen) return;
+  view.besideOpen = view.body3dOpen = true; besideHead = body3d.stance();
+  document.documentElement.classList.add('besideOpen');
+  nightNow(); lastPageHtml = ''; render(); /* the figure that opens now stands where the other one stood */
+  body3d.stance(bodyBeside.stance());
+  view.body3dOpen = body3d.expand(0);
+  syncB3dList();
+};
+/* closed: once it has shrunk back into the right side, the figure there takes over as you left it, and your head is on the card again */
+const besideBack = () => {
+  if (!view.besideOpen) return;
+  if (view.body3dOpen || body3d?.debug.state().inOver) { requestAnimationFrame(besideBack); return; }
+  view.besideOpen = false;
+  if (body3d) bodyBeside?.stance(body3d.stance());
+  document.documentElement.classList.remove('besideOpen');
+  nightNow(); lastPageHtml = ''; render();
+  if (besideHead) body3d?.stance(besideHead);
+};
+const lookNow = () => ({ plain: themeColour('--bodyPlain'), skin: themeColour('--bodySkin'), plainFin: look.finish?.['--bodyPlain'] || 0, skinFin: look.finish?.['--bodySkin'] || 0 });
 const placeBody3d = () => {
-  const want = body3dWant;
-  body3dWant = null;
-  const slot = document.querySelector('[data-body3d]');
+  if (view.besideOpen && !document.querySelector('[data-beside]')) { view.besideOpen = false; document.documentElement.classList.remove('besideOpen'); nightNow(); } /* another page */
+  if (view.besideOpen && !view.body3dOpen) requestAnimationFrame(besideBack);
+  const want = view.besideOpen ? besideWant : body3dWant, beside = besideWant;
+  body3dWant = besideWant = null;
+  if (!view.besideOpen) placeBeside(beside, view.body3dGlide);
+  const slot = document.querySelector(view.besideOpen ? '[data-beside]' : '[data-body3d]');
   if (!body3d || !want || !slot) return;
   slot.querySelectorAll('.bodyFig').forEach((figure) => figure.remove());
   if (body3dWaited) {
@@ -470,7 +531,7 @@ const placeBody3d = () => {
   const lookSig = JSON.stringify(look);
   if (lookSig !== body3dLookSig) {
     body3dLookSig = lookSig;
-    body3d.setLook({ plain: themeColour('--bodyPlain'), skin: themeColour('--bodySkin'), plainFin: look.finish?.['--bodyPlain'] || 0, skinFin: look.finish?.['--bodySkin'] || 0 });
+    body3d.setLook(lookNow());
   }
   const sig = JSON.stringify(want.people);
   if (sig !== body3dSig) {
@@ -488,6 +549,7 @@ const placeBody3d = () => {
     body3dModeSig = modeSig;
     body3d.setMode(mode);
   }
+  if (beside) view.body3dGlide = false;
   body3d.setSelected(want.selected);
   // A level-up waiting: it plays by itself on your Strength figure, once.
   const next = view.route === 'trends' && slot.dataset.body3d === 'one' ? levelUps().at(-1) : null;

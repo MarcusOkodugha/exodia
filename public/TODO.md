@@ -77,7 +77,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`).
-- **3D body**: `body3dSlot` (06). **As a friend's log**: `asPerson` with `friendState` (13).
+- **3D body**: `body3dSlot` (06); a second one on the same page of the computer stands and turns only (`bodyBeside`, opened with `besideOpen`). **As a friend's log**: `asPerson` with `friendState` (13).
 
 ### What a change can break
 Which files use a piece besides the one that makes it. Written by `node tools/used.cjs --list`; one piece, with its stylesheet: `node tools/used.cjs noteTick .toast`.
@@ -94,6 +94,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Elite as metal (27 Nov).** Elite muscles as metal, other levels keep their colours.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it.
 - [ ] **(Optional, told in chat) Let Google Maps keep recording gym visits (optional).** Exodia filled the calendar from your Timeline; with location on "Always" it keeps a record, so later gym days can be filled the same way.
+- [x] **Your whole body beside Home on the computer again (26 Dec), v873.** Since v832 the head on the Mind card had the only 3D figure; the right side now has one of its own (`bodyBeside` in 06-body.js, held by `tools/beside-check.cjs`).
+- [x] **Checkboxes of to-dos on the left, in line with the square or dot (26 Dec), v873, beta `notes`.** The styles beside `.noteTick` in notes.css, held by `tools/tick-check.cjs`.
 - [x] **Grey sets: only the next one, only its numbers; the morning brief goes into Mind (26 Dec, both his yes), v866.** `liftRows` in 03-days.js, held by `tools/last-check.cjs`. The page `#/brief` and its button are gone; `public/sand.js` stays for songs.
 - [x] **Travel between linked notes, everywhere (26 Dec), v837.** A link only travelled from a note that was already open; now from under any note, from a day, on the computer and inside, through the head and out again. Held by `tools/travel-check.cjs`.
 - [x] **A Strength switch in Train together's squad view** (14 Nov; in the app since v622) Next to recovery, show everyone's strength levels on the figures.

@@ -10,7 +10,7 @@ html.inBrain .nervesTool { display: none; }
 .bnSwatch { background: conic-gradient(from 210deg, var(--clay), var(--mindIdeas), var(--avatar4), var(--mindFinds), var(--mindThoughts), var(--mindPeople), var(--clay)); }
 .brainList .muscleRow { cursor: pointer; transition: background 0.3s ease; }
 .brainList.still { animation: none; }
-.brainList .bnNote { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 8px; margin: 0 -12px 0 -23px; padding: 7px 12px 7px 23px; font-size: 15px; line-height: 20px; cursor: text; }
+.brainList .bnNote { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 8px; margin: 0 -12px 0 -23px; padding: 7px 12px 7px 31px; font-size: 15px; line-height: 20px; cursor: text; }
 .bnText { min-width: 0; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; caret-color: var(--clay); }
 .bnText:empty::before { content: attr(data-empty); color: var(--text2); opacity: 0.8; }
 /* What stands under a note's first line is laid at the top of its own row, never on the baseline: Safari's engine then measures a line
@@ -130,7 +130,8 @@ html.brainDark .overlay::before { background: var(--room); }
 .brainOne .bnPage:has(.bnNote)::after { content: ""; display: block; height: calc(100% - 44px); }
 .brainOne .bnNote { scroll-snap-align: start; }
 .brainOne:has(:focus) .bnPage { scroll-snap-type: none; }
-.brainOne .bnPage.all .bnNote { padding-left: 18px; background: radial-gradient(circle at 4px 20px, var(--rowc) 3.5px, transparent 4px) no-repeat; }
+.brainOne .bnPage.all .bnNote { padding-left: 31px; background: radial-gradient(circle at 11px 20px, var(--rowc) 3.5px, transparent 4px) no-repeat; }
+.brainOne .bnPage.all .bnNote:has(> .noteTick) { background: none; }
 .brainOne .bnQuiet { max-width: 260px; margin: 6px auto 0; text-align: center; font-size: 15px; line-height: 21px; color: var(--softOnDark, var(--text2)); }
 .bnProject { grid-column: 2; font-style: normal; font-size: 13px; color: var(--text2); }
 html.brainDark .bnProject { color: var(--softOnDark); }
@@ -217,7 +218,7 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 .bnMore { display: none; grid-column: 1 / -1; }
 .bnNote.on .bnMore { display: block; }
 .bnNote.done .bnText { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
-.bnMore [data-note-done] { margin-right: 14px; }
+.bnMore > [data-note-done] { margin-right: 14px; }
 .bnMore p { margin: 0; }
 .bnWhen { padding-top: 2px; font-size: 14px; line-height: 20px; color: var(--text2); }
 .bnAsk { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 14px; line-height: 19px; }
@@ -259,6 +260,7 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 /* Until the figure lives, its picture: exactly where the figure will stand. The figure waits behind it, unseen. */
 .headStill { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-select: none; transition: opacity 0.35s linear; }
 .headLive .headStill { opacity: 0; }
+.besideOpen .brainCard .headStill { opacity: 1; transition: none; } /* your body beside Home is open full screen: the figure of the card is over there */
 .headFilm { position: absolute; top: 0; overflow: hidden; pointer-events: none; transition: opacity 0.25s linear; }
 .headFilm img { display: block; max-width: none; will-change: transform; }
 .ideaFig:has(> .headFilm) .headStill { opacity: 0; transition: none; }
@@ -312,14 +314,13 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 
 /* What a note is tied to: a short name each, in its part's colour; a tap goes there. */
 .bnLinks { grid-column: 1 / -1; padding-top: 2px; }
-.bnLinkRow { display: flex; align-items: center; gap: 12px; }
 .bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 2px 0; border: 0; background: none; color: color-mix(in srgb, var(--place, var(--onRoom)) 55%, var(--onRoom)); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
 .bnLink .exChev { margin-left: -2px; color: inherit; opacity: 0.85; transition: transform 0.2s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
 .bnLink span { min-width: 0; overflow: hidden; white-space: nowrap; }
 .bnLink em { flex: none; font-style: normal; font-size: 13px; font-weight: 400; color: var(--softOnDark); }
-/* its checkbox stands in the column of the others (8 + 66 px for the time beside them, notes.css) and says To do by itself */
-.bnLinkRow > .noteTick { margin-right: 74px; } .bnLinkRow:has(> .noteTick) em { display: none; }
+/* its checkbox says To do by itself */
+.bnLinkRow:has(> .noteTick) em { display: none; }
 .bnLinkRow.done .bnLink span { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
 @media (hover: none) { .bnLink { min-height: 36px; } }
 @media (hover: hover) { .bnLink:hover span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } .bnLink:hover .exChev { transform: translateX(3px); opacity: 1; } }

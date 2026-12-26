@@ -41,6 +41,15 @@ let fails = 0; const say = (ok, what, got = '') => { if (!ok) fails += 1; consol
     now = await page.evaluate((date) => { const card = document.querySelectorAll(`[id="session-${date}"]`), box = card[0]?.getBoundingClientRect(); return { cards: card.length, seen: Boolean(box && box.top < innerHeight && box.bottom > 0), home: Boolean(card[0]?.closest('.homePage')) }; }, past);
     say(now.cards === 1 && now.seen && now.home, `${who}: a training day in the calendar opens in the middle, once`, now);
     if (admin) {
+      /* your head on the Mind card and your whole body beside it (Marcus, 26 Dec: "scroll down to see yourself in the right sidebar") */
+      await page.evaluate(() => { if (view.aside) asideGone(); }); await page.waitForFunction(() => bodyBeside && document.querySelector('.right [data-beside] canvas'), null, { timeout: 60000 }).catch(() => {});
+      const both = () => page.evaluate(() => ({ head: Boolean(document.querySelector('.brainCard canvas')), body: Boolean(document.querySelector('.right [data-beside] canvas')), open: Boolean(view.body3dOpen), way: Boolean(view.besideOpen), title: document.querySelector('.right .title')?.textContent }));
+      now = await both(); say(now.head && now.body, 'Marcus: the head on the card, the whole body on the right', now);
+      await page.locator('.right [data-beside]').scrollIntoViewIfNeeded(); const stands = await page.evaluate(() => { bodyBeside.stance({ angle: 2, speed: 0, rest: true }); return document.querySelector('.right').scrollTop; });
+      await page.click('[data-action="beside-open"]'); await page.waitForTimeout(1500); now = { ...await both(), over: await page.evaluate(() => Boolean(document.querySelector('.body3dOver.on canvas'))) }; say(now.open && now.over, 'Marcus: its arrow opens it full screen', now);
+      await page.keyboard.press('Escape'); await page.waitForFunction(() => !view.besideOpen, null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(300);
+      now = { ...await both(), top: await page.evaluate(() => document.querySelector('.right').scrollTop), angle: await page.evaluate(() => bodyBeside.stance().angle) }; say(now.head && now.body && !now.open && !now.way && now.top === stands && Math.abs(now.angle - 2) < 0.3, 'Marcus: closed, both stand where they stood', { ...now, stands });
+      await page.click('.right .muscleRow[data-muscle="chest"]'); now = await both(); say(now.title === 'Chest' && now.body && now.head, 'Marcus: a picked muscle brings the body along', now); await page.click('.asideClose');
       await page.evaluate(() => { openNotes(); Object.assign(addNote('Buy chalk', { forced: 'todo', onDay: false }), { id: 'chalk' }); saveNotes(); render(); scrollTo(0, 0); });
       await scroll(300); const note = '.brainCard [data-brain-note="chalk"]';
       await page.click(note); now = { ...await at(), brain: await page.evaluate(() => Boolean(view.brain)) }; say(now.aside === 'chalk' && !now.brain, 'Marcus: a note on the card opens on the right', now);

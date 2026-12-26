@@ -190,6 +190,7 @@ const drawOver = () => {
     lastOver = html;
   }
   syncB3dList();
+  if (view.besideOpen && !view.body3dOpen) requestAnimationFrame(besideBack);
   timeSync();
 };
 // Never stuck: any finger lifted anywhere, or leaving the window, ends the hold.

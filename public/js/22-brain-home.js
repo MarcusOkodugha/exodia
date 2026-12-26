@@ -43,7 +43,7 @@ const HEAD_POSE = 1.2, STILLS = 'exodia-still-8';
 const stillKind = () => (view.cardNight || view.night ? 'dark' : 'light');
 const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills8') || '{}'); } catch { return {}; } };
 const stillGeneral = (kind) => `/head-${kind}.webp`;
-const headStill = () => { const kind = stillKind(), kept = stillKept()[kind]; return headLive ? '' : `<img class="headStill" src="${kept ? `/still/${kind}?k=${kept}` : stillGeneral(kind)}" data-general="${stillGeneral(kind)}" onerror="this.onerror=null;this.src=this.dataset.general" alt="" decoding="sync" draggable="false">`; };
+const headStill = () => { const kind = stillKind(), kept = stillKept()[kind]; return headLive && !view.besideOpen ? '' : `<img class="headStill" src="${kept ? `/still/${kind}?k=${kept}` : stillGeneral(kind)}" data-general="${stillGeneral(kind)}" onerror="this.onerror=null;this.src=this.dataset.general" alt="" decoding="sync" draggable="false">`; };
 // How much of a picture is drawn at all, in percent: 0 is an empty one. An iPhone can hand over an empty copy (22 Dec: the
 // card stood empty), and an empty picture must never be kept or shown.
 const headShare = (picture) => {
@@ -175,7 +175,7 @@ const brainDev = () => (brainOn() ? `<div class="devTopIn">
     ${devPace()}
   </div>` : '');
 const nightNow = () => {
-  const night = view.night && brainOn(), card = brainOn() && view.route === 'home' && !view.cardOff;
+  const night = view.night && brainOn(), card = brainOn() && view.route === 'home' && !view.cardOff && !view.besideOpen;
   if (night !== document.documentElement.classList.contains('night')) {
     document.documentElement.classList.toggle('night', night);
     barTint();
@@ -190,7 +190,7 @@ document.addEventListener('click', (event) => {
   if (name === 'dark') { keep('night', value === 'all'); keep('cardNight', value !== 'off'); } else keep('cardOff', value === 'hidden');
   nightNow(); render();
 }, true);
-const noteTap = (note) => { const tick = notesOn() ? noteTick(note) : ''; return `${tick && `<div class="inNoteRow${note.done ? ' done' : ''}">`}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${placeOf(note.place).colour})"><i></i><span>${esc(note.text)}</span></button>${tick && `${tick}</div>`}`; };
+const noteTap = (note) => { const tick = notesOn() ? noteTick(note) : ''; return `${tick && `<div class="inNoteRow${note.done ? ' done' : ''}">`}${tick}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${placeOf(note.place).colour})">${tick ? '' : '<i></i>'}<span>${esc(note.text)}</span></button>${tick && '</div>'}`; };
 // A twin of the Exodia card for the brain: your newest notes, and your own head. Tap the head to go in.
 const brainCard = () => {
   if (!brainOn() || view.cardOff) return '';

@@ -70,8 +70,11 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
       saveNotes(); render(); brainGo({ sel: null, note: null, all: true });
     }); await page.waitForTimeout(900);
     const straight = async (name, box, least) => {
-      const found = await page.evaluate((box) => { const edge = (list) => [...new Set([...document.querySelectorAll(list)].filter((one) => one.getBoundingClientRect().width).map((one) => Math.round(one.getBoundingClientRect().right)))]; return { many: document.querySelectorAll(`${box} .noteTick`).length, ticks: edge(`${box} .noteTick`), times: edge(`${box} :is(.bnNote > time, .noteSide > .noteTime, .searchKind)`) }; }, box);
-      say(found.many >= least && found.ticks.length === 1 && found.times.length === 1, `${at}, ${name}: the checkboxes stand in one column, the times too`, JSON.stringify(found));
+      const found = await page.evaluate((box) => { const edge = (list) => [...new Set([...document.querySelectorAll(list)].filter((one) => one.getBoundingClientRect().width).map((one) => Math.round(one.getBoundingClientRect().right)))]; return { many: document.querySelectorAll(`${box} .noteTick`).length, ticks: edge(`${box} .noteTick:not(.bnLinkRow > *)`), times: edge(`${box} :is(.bnNote > time, .noteSide > .noteTime, .searchKind)`) }; }, box);
+      /* left of the words, 9 px from them, the words of every row on one line and its square or dot under or over the ring's middle (Marcus, 26 Dec) */
+      const left = await page.evaluate((box) => { const seen = (list) => [...document.querySelectorAll(list)].map((one) => one.getBoundingClientRect()).filter((one) => one.width), uniq = (list) => [...new Set(list.map((one) => Math.round(one)))]; return { words: uniq(seen(`${box} :is(.bnNote:not(.bnNew) > .bnText, .noteMiniText, .inNote > span)`).map((one) => one.left)), rings: uniq(seen(`${box} :is(.bnNote, .noteMini, .inNoteRow) > .noteTick`).map((one) => one.right + 9)), dots: uniq(seen(`${box} :is(.noteMini .noteDot, .inNote > i)`).map((one) => one.left + one.width / 2 + 20)), links: uniq(seen(`${box} .bnLinks:has(.noteTick) .bnLink:not(.about) > span:not(:empty)`).map((one) => one.left)) }; }, box);
+      say(left.words.length === 1 && left.rings.join() === left.words.join() && (!left.dots.length || left.dots.every((x) => Math.abs(x - left.words[0]) <= 1)) && left.links.length <= 1, `${at}, ${name}: checkboxes left, words and dots in line with them`, JSON.stringify(left));
+      say(found.many >= least && found.ticks.length === 1 && found.times.length <= 1, `${at}, ${name}: the checkboxes stand in one column, the times too`, JSON.stringify(found));
     };
     await straight('newest', '.brainList', 6); await shot('newest-straight');
     await page.evaluate(() => brainGo({ sel: partOf('todo'), note: null })); await page.waitForTimeout(900); await straight('to do', '.brainList', 6);
@@ -79,8 +82,8 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     await page.evaluate(() => brainGo({ sel: partOf('work'), note: null })); await page.waitForTimeout(900);
     const dots = await page.evaluate(() => [...document.querySelectorAll('.brainList .bnLink:not(.about)')].map((link) => `${link.querySelector('em').textContent} ${Boolean(link.querySelector('i'))}`).sort().filter((one, index, all) => all.indexOf(one) === index).join());
     say(dots === 'Projects false,To do true', `${at}, Projects: a dot only on what lives somewhere else`, dots);
-    await page.evaluate(() => brainClose()); await page.waitForFunction(() => !view.brain && !veilBusy, null, { timeout: 15000 });
-    await page.evaluate(() => { view.composer = true; view.noteForce = 'note'; render(); }); await page.waitForTimeout(700); await straight('box', '.notePanel', 5); await shot('box-straight');
+    await shot('projects-straight'); await page.evaluate(() => brainClose()); await page.waitForFunction(() => !view.brain && !veilBusy, null, { timeout: 15000 });
+    await page.evaluate(() => { view.composer = true; view.noteForce = 'note'; render(); }); await page.waitForTimeout(700); await straight('home', '.brainCard', 2); await shot('home-straight'); await straight('box', '.notePanel', 5); await shot('box-straight');
     await context.close();
   }));
   await browser.close();

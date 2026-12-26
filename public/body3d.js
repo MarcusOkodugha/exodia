@@ -17,6 +17,10 @@
 //   view.throwSpin(speed)                    a push to the spin that settles back to the idle turn
 //   view.expand(index) / view.collapse()
 //   view.destroy()
+//   view.stance(from)          how it stands (angle, speed, at rest); given another view's stance it takes that over
+//
+// onOpen(index), optional: a figure that never opens itself; what would open it calls this instead (the one beside Home).
+// covered(), optional: true while something lies over it, so nothing is drawn.
 //
 // Who does what:
 // - A tap on a muscle calls onPick(key, personIndex). The view never changes the selection itself: the app calls
@@ -558,7 +562,7 @@ const breastGeo = (THREE) => { const g = new THREE.SphereGeometry(1, 40, 28), p 
 // something changes. Animations you started (a build, Aura) still play to the end.
 const calm = { on: false };
 if (typeof document !== 'undefined') document.addEventListener('exodiacalm', (event) => { calm.on = Boolean(event.detail); });
-export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info } = {}) {
+export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info, onOpen, covered } = {}) {
   const strong = sizing === 'strong';
   const avgOf = (p, keys) => { const ls = keys.map((g) => (p.muscles || {})[g]?.level).filter((l) => l > 0); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : 0; };
   // Which shape someone stands in (see SHAPES), in quarter steps so only a few shapes are ever built.
@@ -894,7 +898,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   let full = DPR, low = null, lowTimer = 0;
   const gl = renderer.getContext(), lowQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: null }, uCut: { value: new THREE.Vector2(1, 1) } }, vertexShader: 'uniform vec2 uCut; varying vec2 vUv; void main(){ vUv = uv * uCut; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }' })), lowScene = new THREE.Scene(); lowQuad.frustumCulled = false; lowScene.add(lowQuad);
   const lowFits = (w, h) => Boolean(low && low.width >= Math.floor(w * movePr()) && low.height >= Math.floor(h * movePr()));
-  const lowMake = () => { if (dead || inOver || DPR_OPEN <= movePr() || document.hidden) return; const w = Math.floor(window.innerWidth * movePr()), h = Math.floor(window.innerHeight * movePr()); if (low && low.width === w && low.height === h) return;
+  const lowMake = () => { if (dead || onOpen || inOver || DPR_OPEN <= movePr() || document.hidden) return; const w = Math.floor(window.innerWidth * movePr()), h = Math.floor(window.innerHeight * movePr()); if (low && low.width === w && low.height === h) return;
     try { low?.dispose(); low = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: true, generateMipmaps: false }); renderer.initRenderTarget(low); lowQuad.material.uniforms.t.value = low.texture; if (!renderer.properties.get(low).__webglMultisampledFramebuffer) { low.dispose(); low = null; return; }
       /* used once, one point large, so the first real use is not the slow one */
       renderer.setScissor(0, 0, 1, 1); renderer.render(lowScene, veilCam); dirty = true; kick(); } catch { low = null; } };
@@ -1036,7 +1040,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn, brain.on, cardN, glow);
     /* the brain with its cord is drawn where it lives (the card on Home, in the brain) and where it was turned on; anywhere else it is off (Marcus, 25 Dec) */
     const seen = brain.made && mineAt(i) ? (brain.thin || brain.on > 0 || brain.onTo ? 1 : glow) : 0;
-    const dk = nightOf(r), onDark = brain.pageNight ? (1 - cardN) * (1 - brain.dark) : 0; if (brain.made) { BARE.value = sm(Math.min(1, dk * 1.6)) * seen; const lineN = NIGHT.copy(INK.night).lerp(INK.room, 1 - Math.max(brain.line, cardN * 0.22, PAGE_LINE * onDark)); LU.uInk.value.copy(INK.day).lerp(lineN, dk); hullMat.uniforms.uInk.value.copy(INK.hull).lerp(lineN, dk); } U.uBook.value = book;
+    const dk = nightOf(r), onDark = brain.pageNight ? (1 - cardN) * (1 - brain.dark) : 0; if (brain.made || onOpen) { BARE.value = sm(Math.min(1, dk * 1.6)) * seen; const lineN = NIGHT.copy(INK.night).lerp(INK.room, 1 - Math.max(brain.line, cardN * 0.22, PAGE_LINE * onDark)); LU.uInk.value.copy(INK.day).lerp(lineN, dk); hullMat.uniforms.uInk.value.copy(INK.hull).lerp(lineN, dk); } U.uBook.value = book;
     /* in the brain with no muscle lit: no muscle to draw; and dark, with only the brain and its cord in view: no body at all */
     const unlit = brain.made && brain.on > 0.999 && f > 0.998 && !sel.y && !sel.w && !brain.litW.some((v) => v > 0.004) && !people.some((q) => q.appear < 1), alone = unlit && brain.dark >= 0.98 && brain.line < 0.02;
     brain.unlit = unlit;
@@ -1144,7 +1148,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
 
   // The loop only runs while there is something to draw: on screen, page visible, and something moving.
   let paused = false;
-  const live = () => !dead && !paused && !document.hidden && (onScreen || inOver);
+  const live = () => !dead && !paused && !covered?.() && !document.hidden && (onScreen || inOver);
   // A picked muscle holds the figure still to look at it, until you spin it yourself: then it keeps turning your way.
   let spunSincePick = false;
   // Turned by hand and let go without a throw (Marcus, 30 Nov and 25 Dec): everyone rests where you left them until you flick
@@ -1350,6 +1354,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const userCollapse = () => { if (brain.onTo && onBrain) { onBrain('close'); return; } if (doCollapse() && onCollapse) onCollapse(); };
   const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.onTo && onBrain) { if (brain.whole && selGroup && onPick) onPick(null, open); else onBrain('close'); } else if (e.key === 'Escape' && open >= 0) userCollapse(); };
   function mineAt(i) { const me = people.findIndex((p) => p.id === 'me'); return i === (me >= 0 ? me : 0); } /* your own figure: in Train together it can stand anywhere in the row */
+  const openUp = (i) => { if (onOpen) onOpen(i); else if (doExpand(i) && onExpand) onExpand(i); };
   const tap = (e) => {
     const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
     if (open >= 0) {
@@ -1368,8 +1373,8 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
     const g = twice ? 0 : pick(i, x, y), lit = brain.glowTo; /* the nervous system was on: a tap beside only turns it off, and it turns as before */
-    if (typeof g === 'string') { if ((!mineAt(i) || !onBrain || onBrain('open') === false) && doExpand(i) && onExpand) onExpand(i); return; } /* the head opens your notes; where the brain is not yours to open, the figure */
-    if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) { if (doExpand(i) && onExpand) onExpand(i); }
+    if (typeof g === 'string') { if ((!mineAt(i) || !onBrain || onBrain('open') === false)) openUp(i); return; } /* the head opens your notes; where the brain is not yours to open, the figure */
+    if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) openUp(i);
     else if (g === null && onMiss) onMiss();
     if (g === null && !lit && !(pickTo > 0 && !pickSpin)) { hold = rest = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
   };
@@ -1745,6 +1750,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
     calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
+    stance(from) { if (from && !dead) { ({ angle, speed, rest } = from); dirty = true; kick(); } return { angle, speed, rest }; },
     expand(index) { doExpand(index); return inOver; }, // is it open? no: nobody to show yet
     collapse() { doCollapse(); },
     // Which side of the figures faces you right now: 'front' or 'back'.
