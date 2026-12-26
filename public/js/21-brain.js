@@ -121,7 +121,7 @@ const brainShow = () => {
   root.classList.toggle('inBrain', Boolean(brain));
   barTint();
   insideLook();
-  if (!brain) { insideGone(); guideClose(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d?.brainSet?.({ on: false }); return; }
+  if (!brain) { namesOut(); pageBack(); insideGone(); guideClose(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d?.brainSet?.({ on: false }); return; }
   brainHint();
   const at = peek || brain, note = view.brainNotes.find((one) => one.id === at.note); /* peek: what the mouse rests on (30-hover.js) */
   const lit = (!peek && note?.muscles) || [];
@@ -271,7 +271,7 @@ let veilSkip = null;
 // page comes back whole. Looked at after every dark and whenever Exodia comes back on the screen.
 const placeCheck = (again = false) => {
   if (veilBusy) return;
-  if (view.brain && !document.querySelector('.body3dOver.on')) { namesOut(); view.brain = null; view.body3dOpen = false; brainShow(); render(); }
+  if (view.brain && !document.querySelector('.body3dOver.on')) { view.brain = null; view.body3dOpen = false; brainShow(); render(); }
   barTint(); if (again && !document.documentElement.classList.contains('menuOpen')) barPaint(barColour(), true);
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && brainOn()) setTimeout(placeCheck, 60, true); });
@@ -279,10 +279,16 @@ const brainReady = () => Boolean(body3d?.brainState?.().ready);
 let brainWaits = []; /* taps that came before the brain was built */
 const brainComing = () => new Promise((done) => { brainWaits.push(done); setTimeout(done, 9000); });
 let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view.unlocked, view.musclePick]);
+// Out of Mind you are where you were before it (Marcus, 26 Dec: "after exiting Mind I always find myself scrolled down"): a scroll over
+// the brain, or past the end of its list, moved the page behind it too. Every way out goes through brainShow, which puts it back.
+let pageStood = null, mindFrom = null; /* mindFrom: the page Mind left for Home, for the browser's Back */
+const pageBack = () => { if (pageStood === null) return; const top = pageStood; pageStood = null; if (scroller().scrollTop !== top) scrollPage(top); };
 // What changes behind the dark, in and out (26-doors.js goes here from the Earth too).
 const brainEnter = (into = { sel: null, note: null }) => {
   brainOpenedAt = performance.now();
-  if (!ownHead()) { history.pushState(null, '', '#/'); route(); } /* the brief and the other pages have no figure, and without one Mind is empty: it is Home's, behind the dark, and Home is the way back */
+  mindFrom = null;
+  if (!ownHead()) { mindFrom = { hash: location.hash, top: scroller().scrollTop }; history.pushState(null, '', '#/'); route(); } /* the brief and the other pages have no figure, and without one Mind is empty: it is Home's, behind the dark, and Home is the way back */
+  pageStood = scroller().scrollTop;
   if (!view.body3dOpen || !document.querySelector('.body3dOver.on')) {
     view.body3dOpen = true; body3d.brainSoon?.();
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
@@ -295,7 +301,7 @@ const brainEnter = (into = { sel: null, note: null }) => {
   guideFirst(into);
 };
 const brainLeave = () => {
-  mindGrowEnd(); namesOut(); doneHere.clear(); orderHere.clear();
+  mindGrowEnd(); doneHere.clear(); orderHere.clear();
   if (view.musclePick) pickMuscle(null);
   view.brain = null; brainLive = null;
   beadsNow(); brainShow();
