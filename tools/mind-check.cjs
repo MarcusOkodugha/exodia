@@ -41,6 +41,31 @@ const run = async (desk) => {
   for (let step = 0; step < 12; step += 1) { await ev(() => (document.querySelector('.bnPage') || document.querySelector('.brainList')).scrollBy(0, 900)); await page.waitForTimeout(80); }
   const after = await lines(); say(before <= 52 && after >= 60 && after > before, 'Newest goes on as you scroll, to the oldest', [before, after]);
   say(!(await ev(() => document.querySelector('.brainList').textContent.includes('locked thing'))), 'a locked note stays out of the list');
+  /* going through all of them: by when you last touched them, the head follows calmly, its part lit, the rest still read (Marcus, 26 Dec) */
+  const again = async () => { await ev(() => brainGo({ sel: 2, note: null })); await calm(200); await ev((wide) => brainGo({ sel: null, note: null, all: wide }), desk); await calm(300); };
+  const order = () => ev(() => mindList().map((note) => note.id));
+  const were = await order(); await ev(() => { const note = notes.find((one) => one.id === 'z20'); note.text += ' more'; note.edited = Date.now(); saveNotes(); });
+  say((await order()).join() === were.join(), 'a note you change stays where it is while you look'); await again();
+  say((await order())[0] === 'z20' && (await order())[1] === 'd', 'and is on top the next time, before the one you added a line to', (await order()).slice(0, 3));
+  await ev(() => { const places = ['work', 'people', 'finds', 'training']; notes.filter((note) => note.id[0] === 'z').forEach((note, index) => { note.place = places[index % 4]; }); delete notes.find((note) => note.id === 'z20').edited; saveNotes(); }); await again();
+  say(await ev(() => !frontId && body3d.brainState().tour === null), 'nothing is picked until you scroll');
+  if (desk) { const box = await page.locator('.brainList').boundingBox(); await page.mouse.move(box.x + 90, box.y + 330); await page.mouse.wheel(0, 40); }
+  const tour = await ev(async (desk) => {
+    const list = document.querySelector(desk ? '.brainList' : '.bnPage'), wait = () => new Promise((done) => requestAnimationFrame(done)); frontHand = true;
+    let most = 0, near = 0, far = 99, was = body3d.brainState(); const parts = new Set(), look = () => { const now = body3d.brainState(); most = Math.max(most, Math.abs(now.turnV)); near = Math.max(near, now.zoom); far = Math.min(far, now.zoom); if (now.tour !== null) parts.add(now.tour); was = now; };
+    for (let step = 0; step < 5; step += 1) { list.scrollTop += 90; const from = performance.now(); while (performance.now() - from < 1400) { await wait(); look(); } }
+    const mark = document.querySelector('.bnNote.here'), other = [...document.querySelectorAll('.brainList .bnNote:not(.here)')].find((line) => line.offsetHeight), shown = [mark, other].map((line) => line && Number(getComputedStyle(line.querySelector('.bnText')).opacity));
+    const lit = was.tour === partOf(notes.find((note) => note.id === frontId)?.place), first = parts.size;
+    for (let step = 0; step < 90 && (list.scrollTop + list.clientHeight < list.scrollHeight - 2 || mindShown < mindList().length); step += 1) { list.scrollTop += 700; await wait(); look(); }
+    await new Promise((done) => setTimeout(done, 400)); look();
+    return { most, near, far, first, lit, shown, last: [...document.querySelectorAll('.brainList :is(.bnPage, .mindAll) .bnNote')].at(-1).dataset.line, end: mindList().at(-1).id, front: frontId };
+  }, desk);
+  say(tour.first >= 2 && tour.lit, 'the head goes from part to part with the note you are at, and that part is lit', tour);
+  say(tour.most > 0.2 && tour.most <= 2.11, 'however fast you scroll, it never turns faster than a third of a turn a second', tour.most);
+  say(tour.near / tour.far > 1.04 && tour.near / tour.far < 1.3, 'it comes a little closer and back', [tour.far, tour.near]);
+  say(tour.shown[0] === 1 && tour.shown[1] >= 0.7 && tour.shown[1] < 0.9, 'the note you are at is clear, the others still read', tour.shown);
+  say(tour.last === tour.end && (desk || tour.front === tour.end), 'down to the very last note', tour); await shot('tour');
+  await ev(() => { const kinds = notes.filter((note) => note.id[0] === 'z'); kinds.forEach((note) => { note.place = 'thoughts'; }); saveNotes(); });
   /* watch them grow */
   await ev(() => brainGo({ sel: null, note: null, all: innerWidth > 1000 })); await calm(300); await press('[data-mind="grow"]'); await page.waitForTimeout(1500);
   say(/^\d+ \w+$/.test(await ev(() => growing?.said || '')), 'the notes grow, with the day', await ev(() => growing?.said)); await shot('grow');

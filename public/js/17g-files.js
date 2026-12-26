@@ -99,7 +99,7 @@ const filesTake = async (picked, id = '') => {
     if (from !== NOTES_KEY()) return;
     met.push([one, file]); making.add(file.meta.id);
     const note = id && notes.find((each) => each.id === id);
-    if (note) (note.files ||= []).push(file.meta);
+    if (note) { (note.files ||= []).push(file.meta); note.edited = Date.now(); }
     else { view.noteFiles = [...(view.noteFiles || []), file.meta]; if (!view.noteAdd && !view.meeting) view.noteForce = 'note'; }
   }
   if (picked.length > FILE_MAX) failed = `The first ${FILE_MAX} are in. Add the rest after these.`;
@@ -124,7 +124,7 @@ const filesTake = async (picked, id = '') => {
 const filesInto = (note) => {
   const files = view.noteFiles;
   if (!files?.length) return;
-  note.files = [...(note.files || []), ...files]; view.noteFiles = null; view.notePics = null;
+  note.files = [...(note.files || []), ...files]; note.edited = Date.now(); view.noteFiles = null; view.notePics = null;
 };
 // Where a picture goes when no note was pointed at: a new note, except training files and the gym's own recordings on Home.
 const noteTakesAll = () => notesOn() && (Boolean(view.brain) || Boolean(view.noteFiles?.length) || destination() === 'note');
