@@ -13,7 +13,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Elite as metal (27 Nov).** Elite muscles as metal, other levels keep their colours.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it.
 - [ ] **(Optional, told in chat) Let Google Maps keep recording gym visits (optional).** Exodia filled the calendar from your Timeline; with location on "Always" it keeps a record, so later gym days can be filled the same way.
-- [ ] **Decide: a Strength switch in Train together's squad view?** (14 Nov) Next to recovery, show everyone's strength levels on the figures.
+- [x] **A Strength switch in Train together's squad view** (14 Nov; in the app since v622) Next to recovery, show everyone's strength levels on the figures.
 - [ ] **Decide: turn on paid Google AI?** The free tier runs out on the strong models (3.8/3.5/3.7 Flash all answer "429 too many requests"), so notes fall to Flash-Lite, which lost "Football" for Isabella.
 - [ ] **Decide: Claude for imports?** Imports use Gemini (free); Claude Sonnet 5.5 reads hard files better but needs an Anthropic API key with billing (a few cents per file).
 
@@ -169,14 +169,14 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Easier logging, rest of 6A (Marcus decided 16 Nov):** + lays out last time's sets as grey placeholders (warm-ups marked W) that only count once ticked; one steady "+ Add set" row under every lift (copies the next set from last time); Undo bar by the…
 - [ ] **Check on Marcus's phone (16 Nov):** level-up now plays by itself on Trends once (v502); Aura switch (v501) with the song once uploaded; window resizing on the Mac app (v499).
 - [ ] **Settings redo (14 Nov, Marcus).** Clear sections with space and a soft fade between them, no divider lines (CLAUDE.md).
-- [ ] **Toggles as an orange underline (14 Nov):** send Marcus a picture example only (switches with just a clay line under the picked option); don't change the app until he says.
+- [x] **Toggles as an orange underline (14 Nov; Marcus saw the picture 26 Dec: stay as they are):** send Marcus a picture example only (switches with just a clay line under the picked option); don't change the app until he says.
 - [ ] **Invite by SMS (14 Nov).** In Add friends, after a search: share a link (the phone's share sheet / SMS) that opens Exodia and sends a friend request to the one who shared it.
 - [ ] **Home logging, easier at the gym (14 Nov, proposal sent, build when Marcus says go).** Today + on Bench copies every set of last time (140, 130… even when he stopped at 130).
 - [ ] **Train together, picking and title (14 Nov, Marcus).** Picking itself is done (v493: your figure opens, muscles as a list, Done).
 - [ ] **Train together flow (14 Nov, proposals for Marcus):** 1) move When (a one-week strip with today) up under the headline so the order is who, when, what; 2) tapping a friend's circle on a planned day adds them to the plan at once, say so ("Romi added"…
 - [ ] **3D body follow-ups (14 Nov).** Live in v465: the approved look (G + strength on shoulders, arms, chest, quads, back, by level), picking on the Book drawing, a woman's figure for female profiles, colour to each muscle's edge, desktop layout fixed, no…
 - [ ] **Adam not on People on Exodia (13 Nov):** check in D1 why (list needs a name, at least one logged day, findable, not in "Friends: private names").
-- [ ] **Show when Exodia runs out (8 Nov, Marcus to pick A–D):** A days left in the top line, B thin draining line, C bars drain together, D only when opened (date + bar + what to do).
+- [x] **Show when Exodia runs out (8 Nov; Marcus picked A on 26 Dec), v806:** A days left in the top line, B thin draining line, C bars drain together, D only when opened (date + bar + what to do).
 - [ ] **Gym visits (8 Nov):** fill the calendar with every day Marcus was at the gym: Nordic Wellness first (app → Statistik → Senaste aktiviteter: date + gym per visit, monthly counts 2025/2026), then Nordic Performance Center, later Gymet.
 - [ ] **Calendar "Show every year" (8 Nov):** each year looks whole but scrolls sideways.
 - [ ] **Experiment: pill choice on the first screen (Marcus to judge, 8 Nov):** red pill = start fresh, blue pill = bring your history (Marcus, 8 Nov).

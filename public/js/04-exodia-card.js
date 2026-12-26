@@ -355,6 +355,7 @@ const HOME_PAGE = 30;
 const renderHome = () => {
   const pieces = pieceProgress(todayIso());
   const complete = pieces.filter((piece) => piece.complete).length;
+  const { left } = exodiaHistory(); /* while blue: the days until the first piece runs out (Marcus, 26 Dec: on top of the card) */
   const hits = exodiaHistory().hits + (view.devHit && complete < 5 ? 1 : 0) - (view.celebrating ? 1 : 0);
   const weekVolume = state.sessions.filter((session) => session.date >= addDays(todayIso(), -(EXODIA_DAYS - 1))).reduce((sum, session) => sum + sessionVolume(session), 0);
   const hour = new Date().getHours();
@@ -367,7 +368,7 @@ const renderHome = () => {
       <button class="head" data-action="toggle-exodia" aria-expanded="${view.exodiaOpen}">
         <span class="headName">Exodia</span>
         <span class="exodiaHits num" aria-label="Exodia hit ${hits} times">${hits}</span>
-        <span class="meta num">${complete === 5 ? 'Complete' : complete + ' of 5'} · ${tonnes(weekVolume)}</span>
+        <span class="meta num">${complete < 5 ? `${complete} of 5` : left ? `${left} ${left === 1 ? 'day' : 'days'} left` : 'Complete'} · ${tonnes(weekVolume)}</span>
         ${ICONS.chev}
       </button>
       <button class="bars" data-action="toggle-exodia" tabindex="-1" aria-hidden="true">${renderBars(pieces)}</button>
