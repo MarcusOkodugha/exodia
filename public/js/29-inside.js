@@ -108,15 +108,13 @@ const insideTick = (now) => {
   const { art, sense, view: at, glide, eye, push } = inside, gap = inside.was ? now - inside.was : 16, ms = Math.min(50, gap), soft = (to) => 1 - Math.exp(-ms / to); inside.was = now;
   if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) { insidePace.slow++; inside.late++; } else inside.late = Math.max(0, inside.late - 0.2); }
   if (inside.late > 10 && inside.sharp > 1.25) { inside.late = 0; inside.sharp = Math.max(1.25, inside.sharp - 0.5); insideSize(); } /* a slow phone gets fewer pixels, never a slow turn */
-  if (inside.go) insideGoing(ms); else inside.lit = view.brain.sel;
+  if (inside.go) insideGoing(ms); inside.lit = insideLit();
   inside.made.tripLight(ms, Boolean(inside.go?.way));
   if (sense.raw) {
     const { swiped } = inside; insideCoast(ms);
-    if (!inside.aimed) { sense.base = sense.raw.way; swiped[1] = HOME_UP - insideTilt(); } /* what is in front of you is the front, however you hold the phone */
-    if (inside.joins) { inside.joins = false; sense.base = sense.raw.way; swiped[0] = at.turn; swiped[1] = at.up - insideTilt(); } /* switched on in here: it goes on from what you see */
+    if (!inside.aimed) { inside.aimed = true; sense.base = sense.raw.way; swiped[0] = at.turn; swiped[1] = at.up - insideTilt(); } /* what is in front of you is the front, however you hold the phone, and what you see stays: as you come in Projects, switched on later (insideMotion) that */
     if (inside.home) { const left = Math.exp(-ms / 190), over = swiped[1] - (HOME_UP - insideTilt()); swiped[0] *= left; swiped[1] -= over * (1 - left); if (Math.abs(swiped[0]) + Math.abs(over) < 0.004) inside.home = false; }
     const turn = TURN * turnGap(sense.raw.way, sense.base) + swiped[0], up = within(insideTilt() + swiped[1], 1.54);
-    if (!inside.aimed) { inside.aimed = true; at.turn = turn; at.up = up; at.roll = sense.raw.lean; }
     at.turn += turnGap(turn, at.turn) * soft(45); at.up += (up - at.up) * soft(45); at.roll += (sense.raw.lean - at.roll) * soft(70);
   } else {
     if (inside.face) { const { turn, up } = inside.face, k = soft(260); at.turn += turnGap(turn, at.turn) * k; at.up += (up - at.up) * k; if (Math.abs(turnGap(turn, at.turn)) + Math.abs(up - at.up) < 0.004) inside.face = null; }
@@ -161,7 +159,7 @@ const insideHit = (x, y) => {
 // Where a trip ends, in one place: a little closer to it, looking at it.
 const insideLit = () => (inside.go && inside.go.e < 0.5 ? inside.go.home : peek ? peek.part : view.brain.sel); /* the part that is lit: on the way the one you leave, then the one you come to */
 const insideSeat = (at) => { const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3), [a, b, c] = at.map((v, i) => v - eye[i]); return { eye, turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) }; };
-const insideStop = () => { const was = Boolean(inside.go); inside.go = inside.fly = inside.face = null; inside.home = false; return was; };
+const insideStop = () => { inside.go = inside.fly = inside.face = null; inside.home = false; };
 const insideTrip = (seat, line = null) => {
   const { view: at, made } = inside, { Vector3 } = body3d.brainMade().THREE; insideStop(); inside.spin = [0, 0]; inside.glide = [0, 0, 0];
   let by = turnGap(seat.turn, at.turn); const rise = seat.up - at.up;
@@ -212,11 +210,10 @@ const insideSection = (x, y) => {
   const most = Math.max(...sum);
   return most > 0 ? sum.indexOf(most) : null;
 };
-const insideTap = (x, y, stops) => {
+const insideTap = (x, y) => {
   const { activeElement: at } = document;
   if (at?.matches?.('#draft, .bnText')) { at.blur(); if (!desktopQuery.matches) return; }
   const hit = insideHit(x, y);
-  if (!hit && stops) return; /* it ended the trip; a dot or a name counts at once */
   if (!hit) { /* the part itself: the view stays where it is. Tapped again it closes, there is no beside in here */
     const { sel, note } = view.brain, part = insideSection(x, y);
     if (part !== null && (part !== sel || note)) brainGo({ sel: part, note: null }); else if (sel !== null) brainGo({ sel: null, note: null });
@@ -251,8 +248,8 @@ const insideFinger = (event) => {
   const { type, pointerId: id, timeStamp: at } = event, [x, y] = earthPoint(event), { fingers } = inside; event.stopPropagation();
   if (type === 'pointerdown') {
     if (event.button > 0) return;
-    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); const stops = insideStop(); inside.spin = [0, 0];
-    if (fingers.size === 1) inside.push = { stops, id, x0: x, y0: y, x, y, at, moved: false, walks: false }; else { if (inside.push) { inside.push.moved = true; inside.push.walks = false; } inside.apart = 0; }
+    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); insideStop(); inside.spin = [0, 0];
+    if (fingers.size === 1) inside.push = { id, x0: x, y0: y, x, y, at, moved: false, walks: false }; else { if (inside.push) { inside.push.moved = true; inside.push.walks = false; } inside.apart = 0; }
     return;
   }
   const finger = fingers.get(id), { push } = inside; if (!finger) { if (type === 'pointermove') insideOver(event, [x, y]); return; }
@@ -269,7 +266,7 @@ const insideFinger = (event) => {
   if (push?.id !== id) return;
   inside.push = null;
   if (push.walks || at - (push.last || 0) > 90) inside.spin = [0, 0]; /* put down, not thrown */
-  if (type === 'pointerup' && !push.moved && !veilBusy) insideTap(x, y, push.stops);
+  if (type === 'pointerup' && !push.moved && !veilBusy) insideTap(x, y);
 };
 const insideWheel = (event) => { event.preventDefault(); event.stopPropagation(); insideStop(); insideMove(within(-event.deltaY * (event.ctrlKey ? 6 : 1), 90) * 0.00012, 0); insideHintOff(); };
 const insideKey = (event) => {
@@ -322,7 +319,7 @@ const insideMotion = async () => {
   if (on && !await insideAsks()) { if (inside === mine) insideSays('Motion access is off for Exodia'); return; }
   if (inside !== mine || mine.moves === on) return;
   mine.moves = on; mine.still = !on; try { localStorage.setItem(INSIDE_STILL, on ? '0' : '1'); } catch { /* private mode: until you leave */ }
-  mine.sense.raw = null; mine.home = false; if (on) mine.joins = mine.aimed = true; insideListen(on, true);
+  mine.sense.raw = null; mine.home = false; mine.aimed = false; insideListen(on, true);
   insideToolNow(); insideSays(on ? 'Moving the phone looks around' : 'Only your finger looks around');
 };
 const insideOpen = async () => {

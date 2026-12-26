@@ -13,6 +13,9 @@ html.inBrain .nervesTool { display: none; }
 .brainList .bnNote { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 8px; margin: 0 -12px 0 -23px; padding: 7px 12px 7px 23px; font-size: 15px; line-height: 20px; cursor: text; }
 .bnText { min-width: 0; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; caret-color: var(--clay); }
 .bnText:empty::before { content: attr(data-empty); color: var(--text2); opacity: 0.8; }
+/* What stands under a note's first line is laid at the top of its own row, never on the baseline: Safari's engine then measures a line
+   you added as one line high, and long ones were printed over each other (Marcus, 26 Dec: "this can not happen"; tools/safari-check.cjs). */
+.brainList .bnNote > :is(.bnLines, .bnLinks, .bnTools, .bnMore, .bnSaid, .noteSaid, .needRow, .nextRow, .madePanel, .noteFiles) { align-self: start; }
 .brainList .bnNote time { grid-column: 3; font-size: 13px; color: var(--text2); white-space: nowrap; }
 .brainList .bnNote { transition: opacity 0.2s ease; }
 .brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front) { opacity: 0.5; }
