@@ -39,7 +39,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     const list = await page.locator('.earthPlaces b').allInnerTexts();
     hold('and in the list, newest first', list.join() === 'Stockholm,Stockholm to Gdańsk,Lisbon,Stockholm to Rome,Berlin', list);
     await row(page, 'Gdańsk'); await shot(page, 'computer-trip');
-    hold('a trip and the sun of its day are both there', await seen(page, '.tripList .tripFlight') && await seen(page, '.earthYear') && /14 November/.test(await page.innerText('.earthSays')));
+    hold('a trip and the sun of its day are both there', await seen(page, '.tripList .tripFlight') && await seen(page, '.earthDays') && /14 November/.test(await page.textContent('.earthSays h2')));
     const trip = await cam(page), at = await page.evaluate(() => { const spot = earthPut(earthBall(earth.places.find((one) => one.name === 'Rome'))); return [spot.x, spot.y]; });
     await page.mouse.move(...at); hold('the mouse shows what you can click', await page.evaluate(() => earth.box.classList.contains('over')));
     await page.mouse.click(...at); await rest(page);
@@ -51,14 +51,15 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('the way back says where to', await page.innerText('.earthBack') === 'Stockholm to Gdańsk', await page.innerText('.earthBack'));
     const kept = await page.evaluate(() => JSON.parse(JSON.stringify(earthKept()))); await page.evaluate((one) => { earthGone(); earthBack(one); }, kept); await rest(page);
     hold('a reload keeps the place and the way back', near(await cam(page), rome) && await page.innerText('.tripHead h2') === 'Rome, Italy' && await page.innerText('.earthBack') === 'Stockholm to Gdańsk');
-    await page.click('.earthBack'); await rest(page); hold('Back: the trip you came from, on its day', near(await cam(page), trip) && await page.innerText('.tripHead h2') === 'Stockholm to Gdańsk' && /14 November/.test(await page.innerText('.earthSays')));
+    await page.click('.earthBack'); await rest(page); hold('Back: the trip you came from, on its day', near(await cam(page), trip) && await page.innerText('.tripHead h2') === 'Stockholm to Gdańsk' && /14 November/.test(await page.textContent('.earthSays h2')));
     await page.click('.tripClose'); await page.waitForTimeout(500); hold('the cross closes the words and you stay where you are', near(await cam(page), trip) && await seen(page, '.earthPlaces'));
     await page.click('.earthFar'); await rest(page); hold('Whole Earth starts over', (await cam(page)).s === 0 && await page.evaluate(() => !earth.steps.length && !earth.pick));
     await page.click('.earthNow'); await page.waitForTimeout(500); await page.click('.earthWeek'); await rest(page); await page.click('[data-week="-7"]'); await rest(page); await page.click('.earthBack'); await rest(page);
     hold('back from another week', await page.innerText('.tripHead h2') === 'This week');
+    await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(400); hold('a small computer window: every word fits', await page.evaluate(() => [...document.querySelectorAll('.earthSays > *')].every((one) => one.getBoundingClientRect().right <= innerWidth - 20))); await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(400);
     await page.keyboard.press('Escape'); await rest(page); hold('Escape goes the same way back', await page.evaluate(() => !earth.pick && earth.cam.s === 0 && earth.live));
-    await page.click('.earth [data-time="open"]'); await page.waitForTimeout(700); const strip = await page.evaluate(() => document.querySelector('.timeline.onEarth .timeIn').getBoundingClientRect().right <= document.querySelector('.earthSun').getBoundingClientRect().left);
-    hold('the timeline stands beside the words, never over them', strip);
+    const tall = async () => (await page.evaluate(() => document.querySelector('.earthStage').getBoundingClientRect().height)), high = await tall(); await page.click('.earth [data-time="open"]'); await page.waitForTimeout(600);
+    hold('the timeline stands in the words and closing it never moves the globe', await tall() === high && await seen(page, '.earthPlaces .weekGo'));
     hold('computer: no errors', !page.errors.length, page.errors);
   };
   const phone = async () => {
@@ -68,13 +69,13 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('phone: the globe keeps its room when a trip opens', JSON.stringify(await stage()) === JSON.stringify(was));
     hold('phone: the trip is on top', await seen(page, '.tripList .tripWhen'));
     const roll = await page.evaluate(() => { const one = document.querySelector('.earthRoll'); return [one.scrollHeight - one.clientHeight, getComputedStyle(one).touchAction]; });
-    const day = await page.innerText('[data-earth-say="date"]'), touch = await page.context().newCDPSession(page), swipe = async (from, to) => { await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from[0], y: from[1] }] }); for (let step = 1; step <= 8; step += 1) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from[0] + (to[0] - from[0]) * step / 8, y: from[1] + (to[1] - from[1]) * step / 8 }] }); await page.waitForTimeout(16); } await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(700); };
+    const day = await page.textContent('[data-earth-say="date"]'), touch = await page.context().newCDPSession(page), swipe = async (from, to) => { await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from[0], y: from[1] }] }); for (let step = 1; step <= 8; step += 1) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from[0] + (to[0] - from[0]) * step / 8, y: from[1] + (to[1] - from[1]) * step / 8 }] }); await page.waitForTimeout(16); } await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(700); };
     await swipe([200, 770], [200, 520]); await swipe([200, 740], [200, 480]); await shot(page, 'phone-sun');
-    hold('phone: one scroll down is the sun of that day, the trip still open', roll[0] > 100 && await seen(page, '.earthYear') && await page.innerText('[data-earth-say="date"]') === day && await page.evaluate(() => Boolean(earth.pick)), [roll, day]);
-    const year = await page.evaluate(() => { const box = document.querySelector('.earthYear').getBoundingClientRect(); return [box.left + box.width * 0.7, box.top + 40]; });
-    await swipe(year, [year[0], year[1] + 90]); hold('phone: scrolling over the year never changes the day', await page.innerText('[data-earth-say="date"]') === day, await page.innerText('[data-earth-say="date"]'));
-    await swipe([200, 740], [200, 480]); const again = await page.evaluate(() => { const box = document.querySelector('.earthYear').getBoundingClientRect(); return [box.left + box.width * 0.7, box.top + 40]; });
-    await swipe(again, [again[0] - 120, again[1]]); hold('phone: a finger along the year still does', await page.innerText('[data-earth-say="date"]') !== day);
+    hold('phone: one scroll down is the sun of that day, the trip still open', roll[0] > 100 && await seen(page, '.earthDays') && await page.textContent('[data-earth-say="date"]') === day && await page.evaluate(() => Boolean(earth.pick)), [roll, day]);
+    const year = await page.evaluate(() => { const box = document.querySelector('.earthDays').getBoundingClientRect(); return [box.left + box.width * 0.7, box.top + 130]; });
+    await swipe(year, [year[0], year[1] + 90]); hold('phone: scrolling over the timeline never changes the day', await page.textContent('[data-earth-say="date"]') === day, await page.textContent('[data-earth-say="date"]'));
+    await swipe([200, 740], [200, 480]); const again = await page.evaluate(() => { const box = document.querySelector('.earthDays').getBoundingClientRect(); return [box.left + box.width * 0.7, box.top + 130]; });
+    await swipe(again, [again[0] - 120, again[1]]); hold('phone: a finger along the timeline still does', await page.textContent('[data-earth-say="date"]') !== day);
     await page.tap('.earthBack'); await rest(page); hold('phone: back to the whole Earth, now', await page.evaluate(() => !earth.pick && earth.cam.s === 0 && earth.live) && JSON.stringify(await stage()) === JSON.stringify(was));
     hold('phone: no errors', !page.errors.length, page.errors);
   };

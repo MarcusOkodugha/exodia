@@ -869,6 +869,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'grow-open' && view.brain && !view.brain.body && !growHere(growOn)) brainBody(); /* the muscles are what grew: out to the whole body first */
+  if (action === 'grow-open' && doorsOn()) { if (time) timeClose(); else timeOpen(); return; } /* the one timeline (35-timeline.js) */
   if (action === 'grow-open' && growHere(growToggleInPlace)) return;
   /* Total and Symmetry's (i): opens in place under them, like a muscle row; nothing else redraws */
   if (action === 'sum-why') {

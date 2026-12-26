@@ -133,6 +133,9 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
   await page.locator('.sumCell').first().click();
   await page.waitForTimeout(400);
   const why = await page.evaluate(() => Boolean(document.querySelector('.sumWhy.on')));
+  /* the clock's own strip is there for friends only; with the betas it opens the one timeline (timeline-check) */
+  await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: false, cursor: 1, sessions: [], meta: null }) }));
+  await page.goto('about:blank'); await page.goto(`${process.env.BASE}/#/trends`); await page.waitForSelector('.sumCell b', { timeout: 60000 }); await page.waitForTimeout(1500);
   const clock = await page.evaluate(async () => { const before = document.querySelector('.sumCell b')?.textContent; view.growOpen = growKey(); render(); await new Promise((r) => setTimeout(r, 600)); const days = growDays(); growShow(days[0]); return [before, document.querySelector('.sumCell b')?.textContent, document.querySelectorAll('.sumCells').length]; });
   console.log(`Total cells: tap opens info ${why}, clock ${clock[0]} -> ${clock[1]} (${clock[2]} set)`);
   if (!why) fails.push('a tap on Total opened nothing');
