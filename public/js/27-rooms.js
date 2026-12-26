@@ -21,6 +21,12 @@ const parisFor = (part, wait = 420) => {
 };
 const parisNow = (part) => (inside ? insideParis(part) : reducedMotion.matches ? body3d?.brainFile?.(part) : body3d?.brainParis?.(part, PARIS_MS));
 const parisOff = (part) => { if (landing?.paris && landing.part === part) landing = null; }; /* it wasn't done after all */
+// A part's name on the card, over the count: nothing moves for it.
+const partNamed = (row, count, part) => {
+  const name = document.createElement('span');
+  name.className = 'landName'; name.textContent = BRAIN_PARTS[part].name; name.style.setProperty('--place', `var(${BRAIN_PARTS[part].color})`); name.style.left = `${count.offsetLeft}px`;
+  row.appendChild(name); return name;
+};
 // The box may cover the head while you write: it waits until you can see it, and no longer than two minutes.
 const landSoon = () => {
   clearTimeout(landTimer);
@@ -34,9 +40,7 @@ const landSoon = () => {
   if (paris && !reducedMotion.matches) body3d.brainParis?.(part, PARIS_MS);
   const row = seen.querySelector('.oneHead'), count = row?.querySelector('.brainCount');
   if (!count) return;
-  const name = document.createElement('span');
-  name.className = 'landName'; name.textContent = BRAIN_PARTS[part].name; name.style.setProperty('--place', `var(${BRAIN_PARTS[part].color})`); name.style.left = `${count.offsetLeft}px`;
-  row.appendChild(name);
+  const name = partNamed(row, count, part);
   const soft = { duration: long + 500, easing: 'ease', fill: 'both' };
   count.animate([{ opacity: 1 }, { opacity: 0, offset: 0.14 }, { opacity: 0, offset: 0.84 }, { opacity: 1 }], { ...soft, fill: 'none' });
   name.animate([{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], soft).onfinish = () => name.remove();
@@ -97,7 +101,7 @@ const namesIn = () => {
   names = { box, list, laid: false };
   body3d.brainNames(list.map((one) => one.id), namesPut);
 };
-const namesOut = () => { stepList = null; if (!names) return; body3d?.brainNames?.([], null); names.box.remove(); names = null; };
+const namesOut = () => { stepList = null; partSays(); if (!names) return; body3d?.brainNames?.([], null); names.box.remove(); names = null; };
 // Each name goes to the side of its dot where nothing else is; one that has no room is left out this time.
 const NAME_TALL = 20, NAME_GAP = 9;
 const namesLaid = (spots) => {
@@ -119,7 +123,7 @@ const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names.laid) namesLaid(spots);
   const { sel, body } = view.brain, quiet = body || Boolean(brainLive);
   names.list.forEach((one, index) => {
-    const at = spots[index], on = !one.out && at && !quiet && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
+    const at = spots[index], under = partArea && at && at.x + one.dx < partArea[2] && at.x + one.dx + one.wide > partArea[0] && at.y + one.dy < partArea[3] && at.y + one.dy + NAME_TALL > partArea[1], on = !one.out && at && !quiet && !under && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
     if (one.far !== far) { one.far = far; one.tag.classList.toggle('far', far); }
     if (one.shown !== shown) { one.shown = shown; one.tag.style.opacity = shown; }
     if (on && at) { one.x = at.x + one.dx; one.y = at.y + one.dy; one.tag.style.transform = `translate3d(${one.x.toFixed(1)}px,${one.y.toFixed(1)}px,0)`; }

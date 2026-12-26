@@ -1,11 +1,11 @@
 // The brain, the spinal cord and the nerves inside Exodia's 3D body. body3d.js loads this only when the app asks for a
 // brain; it is drawn with the body's own camera, spin and light, so the two are one figure.
 //
-// Three zones on each side, the same shapes left and right, each side with its own kind of note and colour (Marcus's yes, 26 Dec);
-// Memories lies deep inside both halves, Movement underneath (theme.css names, never a hex here). SECTIONS says which part of a
+// Every kind of note lies in one direction (Marcus, 26 Dec): Projects in front, Thoughts at the back and Movement underneath are in the
+// middle, on both sides; To do, Finds and Memories are left, Ideas and People right (theme.css names, never a hex here). SECTIONS says which part of a
 // real brain holds which notes and why; `face` is how far the figure turns to show it: below 0 its left side, above 0 its right,
-// `both` when it is on either side. Movement has the cerebellum and the cord, which starts in it (Marcus, 26 Dec): its nerves run to
-// the muscles, in the muscles' own level colours.
+// `both` when it is in the middle, on either side. Movement has the cerebellum and the cord, which starts in it (Marcus, 26 Dec): its nerves run to the muscles, in the muscles' own
+// level colours.
 //
 // Model: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. Thinned out, folds shaded and
 // placed in Exodia's figure (models/brain-dust.bin, made by tools/brain-dots.cjs). The cord and nerves are drawn here in code.
@@ -14,14 +14,14 @@
 const brainFile = () => fetch('/models/brain-dust.bin').then((answer) => { if (!answer.ok) throw new Error('brain ' + answer.status); return answer.arrayBuffer(); });
 const early = brainFile().catch(() => null);
 export const SECTIONS = [
-  { id: 'work', color: '--clay', face: -0.55 }, // the names, the real parts and what they do: BRAIN_PARTS in js/21-brain.js, in the same order
+  { id: 'work', color: '--clay', face: 0.55, both: true }, // the names, the real parts and what they do: BRAIN_PARTS in js/21-brain.js, in the same order
   { id: 'todo', color: '--exodiaInk', face: -1.6 },
-  { id: 'ideas', color: '--mindIdeas', face: 0.55 },
+  { id: 'ideas', color: '--mindIdeas', face: 1.6 },
   { id: 'finds', color: '--mindFinds', face: -1.7 },
   { id: 'people', color: '--mindPeople', face: 1.7 },
-  { id: 'thoughts', color: '--mindThoughts', face: 1.6 },
+  { id: 'thoughts', color: '--mindThoughts', face: 2.6, both: true },
   { id: 'training', color: '--avatar4', face: 2.6, both: true },
-  { id: 'memories', color: '--mindMemories', face: 1.3, both: true },
+  { id: 'memories', color: '--mindMemories', face: -1.3 },
   { id: 'cord', color: '--avatar4', face: 2.6, both: true }, // the same place as Movement: picked together
 ];
 const CORD = [[0.735, -0.0255], [0.70, -0.029], [0.66, -0.0305], [0.62, -0.036], [0.56, -0.060], [0.50, -0.073], [0.44, -0.073], [0.38, -0.064], [0.32, -0.049], [0.26, -0.031], [0.205, -0.023]];
@@ -40,6 +40,26 @@ const HOT = `float hot(vec3 p, float t){ p *= 34.0; float a = sin(p.x * 1.0 + 1.
 // The body's own light (body3d.js: a hemisphere and one sun), so the brain sits in the same room.
 const LIGHT = `vec3 bodyLight(vec3 n){ return mix(vec3(0.68, 0.64, 0.54), vec3(1.0), n.y * 0.5 + 0.5) * 0.70 + 0.35 * max(dot(n, normalize(vec3(2.0, 3.0, 4.0))), 0.0); }`;
 
+/* how bright a part is before you have put anything in it (Marcus, 26 Dec: "more dim until you've actually added something in that zone") */
+export const EMPTY = 0.34;
+// The light on the line you travel along, the same outside and inside (Marcus, 26 Dec: "make that line blast twice as clearly so you
+// really see it light up"): a spark runs ahead (comet), the stretch behind it stays lit (tail) and you see where the rest goes (road).
+// uGo: how far along, uGoK: how much light, it ebbs away once you are there. t, aE and vC as in both shaders.
+export const TRIP = `float ahead = 1.0 - step(0.5, abs(aE.x - uGoE.x) + abs(aE.y - uGoE.y)), back = 1.0 - step(0.5, abs(aE.x - uGoE.y) + abs(aE.y - uGoE.x)), way = mix(t, 1.0 - t, back), on = max(ahead, back) * uGoK, comet = on * exp(-pow((way - uGo) / 0.026, 2.0)), tail = on * step(way, uGo) * exp((way - uGo) / 0.42), road = on * step(uGo, way);`;
+// The blast on that line (Marcus, 26 Dec: "you should really feel it. It should be like a blast on that line where the connection is"): a
+// thick beam behind the light, a glow round its front, sparks it throws off, and a burst where it starts and where it lands. The same outside
+// and inside. aB: how far along the line, which kind of dot (0 beam, 1 glow, 2 spark, 3 start, 4 landing), its own number; aV: the way it flies.
+export const BLAST = `attribute vec3 aB, aV; attribute vec2 aP; uniform float uGo, uGoK;
+  float blastOn, blastBig, blastWhite;
+  vec3 blast(vec3 p){ float gone = uGo - aB.x, kind = aB.y, r = aB.z, lit = step(0.0, gone) * uGoK * uGoK, late = 1.0 - uGoK, front = exp(-pow(gone / (gone > 0.0 ? 0.09 : 0.02), 2.0));
+    blastOn = blastBig = blastWhite = 0.0;
+    if (kind < 0.5) { blastOn = uGoK * front + lit * exp(-gone / 0.8) * (0.35 + 0.35 * r); blastBig = 2.4 + 3.4 * r + 2.6 * front; blastWhite = 0.8 * front + 0.35 * exp(-gone / 0.3); return p + aV * (0.0008 + 0.0014 * front); }
+    if (kind < 1.5) { front = exp(-pow(gone / 0.075, 2.0)); blastOn = 0.055 * uGoK * front; blastBig = 30.0 + 34.0 * r; blastWhite = 0.12; return p; }
+    if (kind < 2.5) { float age = max(0.0, gone) + 0.6 * late; blastOn = lit * exp(-age * (3.4 + 3.0 * r)); blastBig = 1.8 + 3.4 * r * r; blastWhite = 0.7 * exp(-age * 5.0); return p + aV * (0.006 + 0.012 * r) * (1.0 - exp(-age * 7.0)); }
+    float out2 = kind < 3.5 ? min(1.0, uGo * 3.2) : late; blastOn = (kind < 3.5 ? step(0.001, uGo) * uGoK : step(0.995, uGo)) * (1.0 - out2) * (1.0 - out2); blastBig = 2.0 + 4.0 * r * r + 5.0 * (1.0 - out2) * (1.0 - r); blastWhite = 0.8 * (1.0 - out2);
+    return p + aV * (0.008 + 0.016 * r) * (1.0 - pow(1.0 - out2, 3.0)); }`;
+// The light also falls on the dust it passes. uLamp: where it is, and how strong.
+export const LAMP = `uniform vec4 uLamp; float lamp(vec3 p){ if (uLamp.w < 0.01) return 0.0; vec3 d = p - uLamp.xyz; return uLamp.w * exp(-dot(d, d) / 0.00042); }`;
 // Lets the page draw and answer the finger between two pieces of setup.
 const rest = () => new Promise((done) => setTimeout(done, 0));
 
@@ -53,9 +73,9 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 
   await rest();
-  const sum3 = SECTIONS.map(() => [0, 0, 0, 0]); for (let i = 0; i < nv; i++) { const m = sum3[sec[i]]; m[0] += SECTIONS[sec[i]].both ? Math.abs(pos[i * 3]) : pos[i * 3]; m[1] += pos[i * 3 + 1]; m[2] += pos[i * 3 + 2]; m[3]++; }
+  const sum3 = SECTIONS.map(() => [0, 0, 0, 0]); for (let i = 0; i < nv; i++) { const m = sum3[sec[i]]; m[0] += SECTIONS[sec[i]].both ? 0 : pos[i * 3]; m[1] += pos[i * 3 + 1]; m[2] += pos[i * 3 + 2]; m[3]++; }
   const centre = sum3.map((m) => new THREE.Vector3(m[0], m[1], m[2]).divideScalar(m[3] || 1));
-  centre[8].set(0, 0.45, -0.07);
+  centre[8].set(0, 0.45, -0.07); for (const low of [3, 4]) centre[low].y += 0.012; centre[7].set(0.026, 0.785, 0.014); /* where their names stand inside: Memories lies in front of the lower half of Finds */
 
   // What a finger meets when it lands on the brain. It is never drawn: the dust lies only on the outside, so what turns away from
   // you fades by itself, and the phone is spared 65 000 triangles in every picture (22 Dec).
@@ -63,7 +83,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, visible: false })); mesh.visible = false; /* both: when the phone took the graphics away in the middle of getting ready, it stayed on and the brain was one white shape (Marcus, 23 Dec) */
 
   const col = SECTIONS.map((s) => new THREE.Color(theme(s.color, '#C96442')));
-  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uIn: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) }, uDive: { value: new THREE.Vector4() }, uHole: { value: 1 } };
+  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uIn: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uFull: { value: new Array(9).fill(1) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) }, uDive: { value: new THREE.Vector4() }, uHole: { value: 1 }, uLamp: { value: new THREE.Vector4() } };
   // Day and night colours: at night each part is a light, so its colour is lifted until it glows on black.
   const day = SECTIONS.map(() => new THREE.Color()), night = SECTIONS.map(() => new THREE.Color()), hsl = {};
   const recolour = () => SECTIONS.forEach((part, i) => { day[i].set(theme(part.color, '#C96442')); day[i].getHSL(hsl, THREE.SRGBColorSpace); const pale = hsl.l > 0.72; if (pale) night[i].setHSL((hsl.h + 0.97) % 1, Math.min(1, hsl.s * 1.05), 0.80, THREE.SRGBColorSpace); else night[i].setHSL(hsl.h, Math.min(0.86, hsl.s * 1.25 + 0.12), Math.min(0.84, 0.5 + (hsl.l - 0.35) * 0.76), THREE.SRGBColorSpace); }); /* a pale colour stays light, never brown; the others get clean and bright; dark blue stays the darkest */
@@ -83,7 +103,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.BufferAttribute(gp, 3)); dots.setAttribute('normal', new THREE.BufferAttribute(gn, 3, true)); dots.setAttribute('aR', new THREE.BufferAttribute(gr, 1)); dots.setAttribute('aO', new THREE.BufferAttribute(go, 1, true));
   U.uGrain = { value: 1 };
   const grain = new THREE.Points(dots, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${HOT} ${PARIS} uniform float uNear, uDeep, uIn, uTime, uDpr, uGrain, uWake, uSeen, uHole, uSel[9], uParis[9]; uniform vec4 uStem, uDive; attribute float aR, aO; varying vec4 vC;
+    vertexShader: `${FADE} ${HOT} ${PARIS} ${LAMP} uniform float uNear, uDeep, uIn, uTime, uDpr, uGrain, uWake, uSeen, uHole, uSel[9], uParis[9], uFull[9]; uniform vec4 uStem, uDive; attribute float aR, aO; varying vec4 vC;
       void main(){ int code = int(aR), kind = code / 16, s = code - kind * 16; float r1 = fract(aR) / 0.98, r2 = fract(r1 * 91.7), r3 = fract(r1 * 437.3), heat = hot(position, uTime), sel = uSel[s], shore = kind == 1 ? 1.0 : 0.0, thread = kind == 2 ? 1.0 : 0.0;
         vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0012, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0004 * gl_Position.w;
         float face = smoothstep(-0.05, 0.75, n.z);
@@ -92,6 +112,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         float high = s >= 6 ? 0.6 + 0.4 * aO : smoothstep(0.36, 0.85, aO), keep = mix(1.0, mix(mix(0.13, 0.05, uDeep), 1.0, sel), uAny);
         float lights = uParis[s], glint = paris(r1, lights, uTime) * smoothstep(-0.2, 0.3, n.z);
         float deep = s == 7 ? 1.0 : 0.0; if (s == 7) keep *= max(max(sel, lights), 0.8 * uIn); /* deep inside: in the brain it glows through the part before it (Marcus, 26 Dec), on Home it is seen when you pick it */
+        keep *= mix(1.0, mix(${EMPTY}, 1.0, max(uFull[s], sel)), uIn); /* nothing in it yet: dim, only in the brain itself, never on Home */
         float big = r2 * r2 * r2 * r2, star = step(0.985, r3), key = 0.42 + 0.8 * max(dot(n, normalize(vec3(-0.25, 0.62, 0.74))), 0.0);
         float along = 0.5 + 0.5 * sin(uTime * 1.1 - position.z * 74.0 + position.y * 52.0 + 2.0 * sin(position.x * 46.0 + uTime * 0.31)), wave = along * along * along * along; /* thought, running through */
         float flash = 0.5 + 0.5 * sin(uTime * (1.1 + 2.3 * r2) + r1 * 628.0); flash *= flash; flash *= flash; flash *= flash; flash *= flash; flash *= step(0.62 - 0.35 * sel, r3); /* glitter */
@@ -101,6 +122,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         float woke = exp(-pow((distance(position, uStem.xyz) / uStem.w - uWake * 1.5) / 0.16, 2.0)) * (1.0 - uWake) * step(uWake, 1.0) * face; /* one wave of light from the stem out, as it wakes on Home */
         day = min(1.0, day + 0.5 * woke); night += 0.6 * woke;
         night = night * (1.0 - 0.28 * lights) + 3.4 * glint; day = min(1.0, day + 0.25 * lights + glint); keep = max(keep, min(1.0, 0.7 * lights * uAny + glint)); cn = mix(cn, vec3(1.0, 0.985, 0.96), min(1.0, 1.6 * glint));
+        float near2 = lamp(position); night += 1.5 * near2; keep = max(keep, min(1.0, near2)); cn = mix(cn, vec3(1.0, 0.97, 0.92), 0.4 * min(1.0, near2));
         float a = clamp(mix(day, night * mix(0.75, 1.0, uNear), uDark) * keep, 0.0, 1.0) * uSeen * open; vC = vec4(mix(cd, cn, uDark) * (1.0 + uHit[s] * 1.5), a);
         gl_PointSize = a < 0.02 ? 0.0 : clamp(uDpr * uGrain * mix(0.7, 1.0, face) * (0.86 + 0.55 * r2 + 1.75 * big + 0.9 * star + 1.1 * flash - 0.15 * thread + 0.5 * wave * thread) * (1.0 + (0.30 + 0.35 * deep) * sel) * (1.0 + 0.75 * woke) + uDpr * glint * (3.0 + 4.6 * r2) * mix(0.7, 1.0, uNear), uDpr * 0.9, 20.0); }`,
     fragmentShader: `uniform float uDark, uAny; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vC.a * smoothstep(1.0, 0.45, r); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, 1.0);
@@ -110,8 +132,8 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   // The light around the dust: large, very faint puffs, a few hundred, so each part has a soft glow of its own colour.
   const HZ = 420, hazeGeo = new THREE.BufferGeometry(); hazeGeo.setAttribute('position', new THREE.BufferAttribute(gp.slice(0, HZ * 3), 3)); hazeGeo.setAttribute('aR', new THREE.BufferAttribute(gr.slice(0, HZ), 1));
   const haze = new THREE.Points(hazeGeo, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${HOT} uniform float uPx, uTime, uSeen, uSel[9]; attribute float aR; varying vec4 vC;
-      void main(){ int s = int(aR); float r1 = fract(aR); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float keep = mix(1.0, mix(0.10, s == 7 ? 6.0 : 1.5, uSel[s]), uAny); /* Memories is small: its light reaches further */
+    vertexShader: `${FADE} ${HOT} uniform float uPx, uTime, uSeen, uIn, uSel[9], uFull[9]; attribute float aR; varying vec4 vC;
+      void main(){ int s = int(aR); float r1 = fract(aR); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float keep = mix(1.0, mix(0.10, s == 7 ? 6.0 : 1.5, uSel[s]), uAny); /* Memories is small: its light reaches further */ keep *= mix(1.0, mix(0.2, 1.0, max(uFull[s], uSel[s])), uIn);
         vC = vec4(uCol[s], keep * mix(0.022, 0.003 + 0.014 * hot(position, uTime), uDark) * uSeen); gl_PointSize = clamp(uPx * (0.030 + 0.020 * r1), 2.0, 220.0); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = (exp(-r * r * 3.2) - 0.04) * vC.a; if (a < 0.0) discard; gl_FragColor = vec4(vC.rgb, 1.0);
         #include <colorspace_fragment>
@@ -123,7 +145,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   await rest();
   /* the picked dot swells as the one before it goes back: nothing jumps while you go through your notes */
   const PICKED = 'uniform float uPickBead, uPickWas, uPickK; float picked(float i) { return max((1.0 - step(0.5, abs(i - uPickBead))) * uPickK, (1.0 - step(0.5, abs(i - uPickWas))) * (1.0 - uPickK)); }';
-  const beadGeo = new THREE.BufferGeometry(), BU = { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 }, uPickWas: { value: -1 }, uPickK: { value: 1 }, uGrow: { value: 1 }, uLive: { value: -1 }, uGo: { value: 0 }, uGoE: { value: new THREE.Vector2(-9, -9) } };
+  const beadGeo = new THREE.BufferGeometry(), BU = { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 }, uPickWas: { value: -1 }, uPickK: { value: 1 }, uGrow: { value: 1 }, uLive: { value: -1 }, uGo: { value: 0 }, uGoK: { value: 0 }, uGoE: { value: new THREE.Vector2(-9, -9) } };
   const beads = new THREE.Points(beadGeo, new THREE.ShaderMaterial({ uniforms: BU, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uSel[9], uBeads, uTime, uGrow, uLive; attribute float aS, aI; varying vec4 vC; varying float vP;
       void main(){ int s = int(aS + 0.5); float live = 1.0 - step(0.5, abs(aI - uLive)); vP = max(picked(aI), live); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0016, 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
@@ -135,33 +157,70 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
       }` })); beads.renderOrder = 8; beads.frustumCulled = false; beads.visible = false;
   // Notes that belong together: a thin stream of light from dot to dot, from the one part's colour into the other's.
   const linkGeo = new THREE.BufferGeometry(), STREAM = 110, links = new THREE.Points(linkGeo, new THREE.ShaderMaterial({ uniforms: BU, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uBeads, uTime, uGrow, uLive, uGo, uSel[9]; uniform vec2 uGoE; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
+    vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uBeads, uTime, uGrow, uLive, uGo, uGoK, uSel[9]; uniform vec2 uGoE; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
       void main(){ float t = aL.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float live = max(1.0 - step(0.5, abs(aE.x - uLive)), 1.0 - step(0.5, abs(aE.y - uLive))), mine = max(live, max(picked(aE.x), picked(aE.y)));
         float part = max(uSel[int(aL.y + 0.5)], uSel[int(aL.z + 0.5)]), rest = mix(0.42, mix(0.10, 0.55, part), uAny), pulse = exp(-pow((t - fract(uTime * 0.28 + aL.w) * 1.4 + 0.2) / 0.07, 2.0));
         float a = mix(mix(rest, 0.12, uLive > -0.5 ? 1.0 : max(uPickBead < -0.5 ? 0.0 : uPickK, uPickWas < -0.5 ? 0.0 : 1.0 - uPickK)), 0.95, mine) * (0.55 + 1.3 * pulse) * uBeads; a *= mix(1.0, step(t, uGrow) * (1.0 + 3.0 * exp(-pow((t - uGrow) / 0.05, 2.0)) * step(uGrow, 0.999)), live);
         vec3 c = mix(uCol[int(aL.y + 0.5)], uCol[int(aL.z + 0.5)], smoothstep(0.25, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.93), uDark * (0.18 + 0.4 * pulse));
         /* you go along this one to the note at its other end: a light runs ahead with a tail behind it */
-        float ahead = 1.0 - step(0.5, abs(aE.x - uGoE.x) + abs(aE.y - uGoE.y)), back = 1.0 - step(0.5, abs(aE.x - uGoE.y) + abs(aE.y - uGoE.x)), way = mix(t, 1.0 - t, back), comet = max(ahead, back) * exp(-pow((way - uGo) / 0.022, 2.0)), tail = max(ahead, back) * step(way, uGo) * exp((way - uGo) / 0.20) * (1.0 - smoothstep(0.86, 1.0, uGo) * 0.6);
-        a += comet + 0.7 * tail; c = mix(c, vec3(1.0, 0.985, 0.955), min(1.0, comet + 0.35 * tail)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine) + 7.0 * comet + 2.4 * tail); }`,
+        ${TRIP}
+        a += comet + tail + 0.5 * road; c = mix(c, vec3(1.0, 0.985, 0.955), min(1.0, comet + 0.35 * tail)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine) + 12.0 * comet + 5.0 * tail + 1.0 * road); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = vC.a * smoothstep(1.0, 0.3, r); if (a < 0.008) discard; gl_FragColor = vec4(vC.rgb * a, a * (1.0 - uDark));
         #include <colorspace_fragment>
       }` })); links.renderOrder = 7; links.frustumCulled = false; links.visible = false;
+  // The blast's own dots, laid along the lines it runs over the moment it starts. Nothing of it is drawn in between.
+  const EACH = 620, MOST = 8, blastGeo = new THREE.BufferGeometry(); for (const [name, size] of [['position', 3], ['aB', 3], ['aV', 3], ['aP', 2]]) blastGeo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(EACH * MOST * size), size)); blastGeo.setDrawRange(0, 0);
+  const blast = new THREE.Points(blastGeo, new THREE.ShaderMaterial({ uniforms: BU, ...GLOW, depthWrite: false, depthTest: false,
+    vertexShader: `${FADE} ${BLAST} uniform float uPx, uDpr, uBeads; varying vec4 vC;
+      void main(){ vec3 p = blast(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); vec3 c = mix(uCol[int(aP.x + 0.5)], uCol[int(aP.y + 0.5)], smoothstep(0.25, 0.75, aB.x));
+        float a = clamp(blastOn, 0.0, 1.0) * uBeads; vC = vec4(mix(c, vec3(1.0, 0.985, 0.955), min(1.0, blastWhite)), a); gl_PointSize = a < 0.01 ? 0.0 : blastBig * clamp(uPx * 0.19 / 250.0, uDpr, 2.0 * uDpr); }`,
+    fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = vC.a * (exp(-r * r * 3.4) - 0.033); if (a < 0.004) discard; gl_FragColor = vec4(vC.rgb * a, a * (1.0 - uDark));
+        #include <colorspace_fragment>
+      }` })); blast.renderOrder = 7; blast.frustumCulled = false; blast.visible = false;
   let beadIds = [], spots = null, ways = [];
+  // The lines stay inside the skull (Marcus, 26 Dec: they "don't need to go outside"). The brain fills the skull, so its own outline,
+  // drawn tight all round, is the wall: HULL says how far it reaches each way. A line bows out as it always did and leans along the wall
+  // where it would have gone through it; a bow to the side, up towards the crown, keeps it an arc from every side.
+  const HULL = 200, ROOM = 0.93, SOFT = 0.76; let hull = null; const arcs = new Map(), heart = new THREE.Vector3(BRAIN_AT.x, BRAIN_AT.y, BRAIN_AT.z);
+  const reach = (p) => { if (!hull) { hull = []; for (let i = 0; i < HULL; i++) { const y = 1 - 2 * (i + 0.5) / HULL, r = Math.sqrt(1 - y * y), a = i * 2.39996323, n = [r * Math.cos(a), y, r * Math.sin(a)]; let far = 0; for (let v = 0; v < nv; v += 5) far = Math.max(far, (pos[v * 3] - heart.x) * n[0] + (pos[v * 3 + 1] - heart.y) * n[1] + (pos[v * 3 + 2] - heart.z) * n[2]); hull.push(n[0] / far, n[1] / far, n[2] / far); } }
+    let most = 0; const x = p.x - heart.x, y = p.y - heart.y, z = p.z - heart.z; for (let i = 0; i < hull.length; i += 3) most = Math.max(most, x * hull[i] + y * hull[i + 1] + z * hull[i + 2]); return most; };
+  const press = (s) => (s < SOFT ? s : ROOM - (ROOM - SOFT) * Math.exp(-(s - SOFT) / (ROOM - SOFT)));
+  // The line between two dots (their places in the model): at(t, into). Worked out once, as the dots never move.
+  const arcOf = (i, j) => { const key = i * nv + j; if (arcs.has(key)) return arcs.get(key);
+    const A = new THREE.Vector3().fromArray(pos, i * 3), B = new THREE.Vector3().fromArray(pos, j * 3), M = new THREE.Vector3().addVectors(A, B).multiplyScalar(0.5).sub(heart), P = new THREE.Vector3(), far = A.distanceTo(B), out = M.length() || 1, side = new THREE.Vector3().subVectors(B, A).cross(M).normalize(); if (side.y < 0) side.negate();
+    M.multiplyScalar((out + 0.018 + far * 0.38) / out).add(heart).addScaledVector(side, far * 0.22);
+    const N = 48, list = new Float32Array((N + 1) * 3), [sA, sB] = [reach(A), reach(B)], [oA, oB] = [sA - press(sA), sB - press(sB)];
+    for (let k = 0; k <= N; k++) { const t = k / N, u = 1 - t; P.set(0, 0, 0).addScaledVector(A, u * u).addScaledVector(M, 2 * u * t).addScaledVector(B, t * t); const s = reach(P); P.sub(heart).multiplyScalar(s > 0 ? (press(s) + oA * u ** 5 + oB * t ** 5) / s : 1).add(heart).toArray(list, k * 3); }
+    for (let pass = 0; pass < 40; pass++) for (let q = 0; q < 3; q++) { let was = list[q]; for (let k = 1; k < N; k++) { const i = k * 3 + q, now = list[i]; list[i] = (was + 2 * now + list[i + 3]) / 4; was = now; } } /* no corners */
+    const at = (t, into) => { const f = Math.min(1, Math.max(0, t)) * N, k = Math.min(N - 1, Math.floor(f)), g = f - k; return into.set(list[k * 3] + (list[k * 3 + 3] - list[k * 3]) * g, list[k * 3 + 1] + (list[k * 3 + 4] - list[k * 3 + 1]) * g, list[k * 3 + 2] + (list[k * 3 + 5] - list[k * 3 + 2]) * g); };
+    arcs.set(key, at); arcs.set(j * nv + i, (t, into) => at(1 - t, into)); return at; };
   const spotOf = (note) => { spots ||= SECTIONS.map((_, p) => { const mine = []; for (let i = 0; i < nv; i++) if (sec[i] === p && aO[i] > 0.62) mine.push(i); return mine; }); const list = spots[note.section]; if (!list?.length || note.section === 8) return -1; let h = 2166136261; for (const ch of String(note.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; return list[((h ^ (h >>> 13)) >>> 0) % list.length]; };
   // notes: [{ id, section }], pairs: [[id, id]], live: the id of the note being written (its lines grow out of it).
   const setNotes = (notes, pairs = [], live = null) => {
     const at = new Map(), three = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]], p = [], n = [], s = [], ii = []; beadIds = []; ways = []; BU.uGoE.value.set(-9, -9);
     for (const note of notes) { const i = spotOf(note); if (i < 0) continue; at.set(note.id, [i, beadIds.length]); p.push(...three(pos, i)); n.push(...three(nor, i)); s.push(sec[i]); ii.push(beadIds.length); beadIds.push(note.id); }
     for (const [name, arr, size] of [['position', p, 3], ['normal', n, 3], ['aS', s, 1], ['aI', ii, 1]]) beadGeo.setAttribute(name, new THREE.Float32BufferAttribute(arr, size));
-    const lp2 = [], ll = [], le = [], A = new THREE.Vector3(), B = new THREE.Vector3(), M = new THREE.Vector3(), mid2 = new THREE.Vector3(BRAIN_AT.x, BRAIN_AT.y, BRAIN_AT.z), P = new THREE.Vector3();
+    const lp2 = [], ll = [], le = [], P = new THREE.Vector3();
     for (const [one, two] of pairs) { let a = at.get(one), b = at.get(two); if (!a || !b || a === b) continue; if (two === live) [a, b] = [b, a]; /* it grows out of the note being written */
-      A.fromArray(three(pos, a[0])); B.fromArray(three(pos, b[0])); M.addVectors(A, B).multiplyScalar(0.5).sub(mid2); const far = A.distanceTo(B), out = M.length() || 1; M.multiplyScalar((out + 0.018 + far * 0.38) / out).add(mid2); const phase = rnd(); ways.push([a[1], b[1], A.clone(), M.clone(), B.clone()]);
-      for (let k = 0; k < STREAM; k++) { const t = k / (STREAM - 1), u = 1 - t; P.set(0, 0, 0).addScaledVector(A, u * u).addScaledVector(M, 2 * u * t).addScaledVector(B, t * t); lp2.push(P.x, P.y, P.z); ll.push(t, sec[a[0]], sec[b[0]], phase); le.push(a[1], b[1]); } }
+      const arc = arcOf(a[0], b[0]), phase = rnd(); ways.push([a[1], b[1], arc, sec[a[0]], sec[b[0]]]);
+      for (let k = 0; k < STREAM; k++) { const t = k / (STREAM - 1); arc(t, P); lp2.push(P.x, P.y, P.z); ll.push(t, sec[a[0]], sec[b[0]], phase); le.push(a[1], b[1]); } }
     for (const [name, arr, size] of [['position', lp2, 3], ['aL', ll, 4], ['aE', le, 2]]) linkGeo.setAttribute(name, new THREE.Float32BufferAttribute(arr, size));
     BU.uLive.value = live && at.has(live) ? at.get(live)[1] : -1; };
   // The line from one note to another, in the direction you go: { a, b, at(t, into) }, or null when none is drawn between them.
-  const wayOf = (one, two) => { const a = beadIds.indexOf(one), b = beadIds.indexOf(two); if (a < 0 || b < 0) return null; const way = ways.find(([x, y]) => (x === a && y === b) || (x === b && y === a)); if (!way) return null; const [x, , A, M, B] = way, [P, Q] = x === a ? [A, B] : [B, A];
-    return { a, b, at: (t, into) => into.set(0, 0, 0).addScaledVector(P, (1 - t) ** 2).addScaledVector(M, 2 * t * (1 - t)).addScaledVector(Q, t * t) }; };
+  const wayOf = (one, two) => { const a = beadIds.indexOf(one), b = beadIds.indexOf(two); if (a < 0 || b < 0) return null; const way = ways.find(([x, y]) => (x === a && y === b) || (x === b && y === a)); if (!way) return null; const [x, , arc, p, q] = way; return x === a ? { a, b, parts: [p, q], at: arc } : { a, b, parts: [q, p], at: (t, into) => arc(1 - t, into) }; };
+  // Lays the blast along these ways (each as wayOf gives it) and starts it.
+  let lampWay = null, fan = null, fanOf = null;
+  const blastOff = (list) => { const [at, b3, v3, p2] = ['position', 'aB', 'aV', 'aP'].map((name) => blastGeo.getAttribute(name)), P = new THREE.Vector3(), V = new THREE.Vector3(); let i = 0;
+    for (const way of list.slice(0, MOST)) for (let k = 0; k < EACH; k++, i++) { const kind = k < 330 ? 0 : k < 370 ? 1 : k < 530 ? 2 : k < 570 ? 3 : 4, t = kind === 0 ? k / 329 : kind === 1 ? (k - 330) / 39 : kind === 2 ? Math.random() : kind - 3; way.at(t, P);
+      V.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(); const x = P.clone().sub(heart).normalize(), up = V.dot(x); if (up > 0 && kind > 1) V.addScaledVector(x, -1.6 * up); /* what flies, flies in or along, never out of the head */
+      at.setXYZ(i, P.x, P.y, P.z); b3.setXYZ(i, t, kind, Math.random()); v3.setXYZ(i, V.x, V.y, V.z); p2.setXY(i, ...way.parts); }
+    for (const one of [at, b3, v3, p2]) one.needsUpdate = true; blastGeo.setDrawRange(0, i); BU.uGo.value = 0; BU.uGoK.value = 1; };
+  // You go along this line. again: the same trip, its dots have new numbers since a note was saved.
+  const tripOn = (way, again = false) => { BU.uGoE.value.set(way.a, way.b); if (!again) { fan = null; lampWay = way; fanOf = beadIds[way.b]; blastOff([way]); } };
+  // The note you are at, however you came to it (scrolling, the mouse, a tap): when it is another one, light shoots out of it along all its
+  // lines, so you see what it is tied to (Marcus, 26 Dec: "It's not in every view"). Called with every picture; quiet: only remember it.
+  const landed = (k, quiet = false) => { const id = k < 0 ? null : beadIds[k] ?? null; if (id === fanOf) return; fanOf = id; if (id === null || quiet) return;
+    const list = ways.filter(([a, b]) => a === k || b === k).map(([a, b]) => wayOf(id, beadIds[a === k ? b : a])).filter(Boolean); if (!list.length) return; BU.uGoE.value.set(-9, -9); lampWay = null; fan = { u: 0 }; blastOff(list); };
 
   // The cord: a soft tube with its two swellings (arms and legs), then a horse's tail of nerves.
   const spine = new THREE.CatmullRomCurve3(CORD.map(([y, z]) => new THREE.Vector3(0, y, z)));
@@ -258,12 +317,19 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         #include <colorspace_fragment>
       }` })); glass.renderOrder = 6; glass.frustumCulled = false;
 
-  const parts = [mesh, grain, beads, cord, nerves, sparks, glass, haze, flow, links];
+  const parts = [mesh, grain, beads, cord, nerves, sparks, glass, haze, flow, links, blast];
   /* how many grains: as many as the size on screen can show (share 0 to 1) */
   dots.computeBoundingBox(); { const { min, max } = dots.boundingBox; U.uStem.value.set((min.x + max.x) / 2, min.y, (min.z + max.z) / 2, Math.hypot(max.y - min.y, (max.z - min.z) / 2)); }
   let wakeAt = -9; const wake = () => { wakeAt = performance.now() / 1000; };
   const crowd = (share) => { U.uWake.value = Math.min(9, (performance.now() / 1000 - wakeAt) / 1.5); const css = U.uPx.value / U.uDpr.value; /* how many CSS pixels a metre is */ U.uGrain.value = Math.max(0.72, Math.min(1.7, 0.45 + css / 3200)); dots.setDrawRange(0, Math.round(G * Math.max(0.12, Math.min(1, (css / 1450) ** 2)))); /* the same fine grain at any size, and fewer of them on a small brain */ skullGeo.setDrawRange(0, Math.round(HEAD_DUST * Math.max(0.4, share))); flowGeo.setDrawRange(0, Math.round(F * share)); };
+  // Which parts have something in them (0 or 1 each). One that gets its first note lights up in front of you; the first time it is just so.
+  let fullTo = null, fullAt = 0; const setFull = (list) => { const first = !fullTo; fullTo = [...list, 1]; if (first) U.uFull.value = [...fullTo]; }, fullStep = (now) => { const k = 1 - Math.exp(-Math.min(60, Math.max(0, now - fullAt)) / 450); fullAt = now; if (fullTo) fullTo.forEach((to, i) => { U.uFull.value[i] += (to - U.uFull.value[i]) * k; }); };
   const faceOf = (part, angle) => { const { face, both } = SECTIONS[part] || SECTIONS[0], off = (a) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))); return both && off(-face) < off(face) ? -face : face; };
-  return { faceOf, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
+  /* going: the light is on. After that it ebbs away in under half a second; true as long as there is some */
+  const FAN = 900, EBB = 640; /* ms */
+  const tripLight = (ms, going) => { const k = BU.uGoK; if (fan && !going) { fan.u = Math.min(1, fan.u + Math.min(ms, 50) / FAN); BU.uGo.value = 1 - (1 - fan.u) ** 2; if (fan.u >= 1) fan = null; going = true; }
+    if (going) k.value = 1; else if (k.value > 0) { k.value = Math.max(0, k.value - ms / EBB); if (!k.value) { BU.uGoE.value.set(-9, -9); lampWay = null; blastGeo.setDrawRange(0, 0); } }
+    const { value: L } = U.uLamp; if (lampWay && k.value > 0) { lampWay.at(BU.uGo.value, lampSpot); L.set(lampSpot.x, lampSpot.y, lampSpot.z, k.value * k.value); } else L.w = 0; blast.visible = k.value > 0; return k.value > 0; }, lampSpot = new THREE.Vector3();
+  return { tripLight, tripOn, landed, blast, faceOf, setFull, fullStep, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
     dispose() { for (const p of parts) { p.material.dispose(); p.geometry.dispose(); } pathTex.dispose(); } };
 }

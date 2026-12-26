@@ -4,21 +4,33 @@
 // its row unfolds. Inside the brain it is the same, and you fly there. A click picks it, as before. Computer only. Beta `brain`.
 //
 // Nothing slides away under the mouse: a row that unfolded stays so for as long as the mouse is in the list. There is nothing to
-// click for the rest (Marcus, 26 Dec: "Just scroll down would suffice"): scroll on over it and the part opens, all its notes in it.
-const PEEK_NOTES = 3, PEEK_REST = 130, PEEK_AWAY = 240, PEEK_FOLD = 280; /* ms: resting on a row, gone from the list, folding (0.26 s in styles.css) */
+// click for the rest (Marcus, 26 Dec: "Just scroll down would suffice"): all its notes are in it, from six on with the fifth half in sight,
+// so you see that it goes on, and it scrolls right there ("you think there's only 3 things. There are 6", 26 Dec).
+const PEEK_MORE = 30, PEEK_REST = 130, PEEK_AWAY = 240, PEEK_FOLD = 280; /* ms: resting on a row, gone from the list, folding (0.26 s in styles.css) */
 let peek = null; /* { part, note }: what the brain shows while the mouse rests on it. Nothing is picked by it */
 const peeked = new Set(); /* the rows the mouse unfolded */
 let peekTimer = 0, peekGone = 0, peekIn = false;
 const peekBlock = (index, on) => {
-  const notes = notesIn(index);
-  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? notes.slice(0, PEEK_NOTES).map(noteTap).join('') : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
+  const notes = notesIn(index), { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
+  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? `<div class="peekList${notes.length > 5 ? ' long more' : ''}${top > 1 ? ' up' : ''}">${notes.slice(0, shown).map(noteTap).join('')}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
 };
+const peekAt = new Map(); /* part: { top, shown }: how far down its notes you are, also after the list is drawn again */
+const peekKept = (side) => { for (const [index, { top }] of peekAt) { const list = side.querySelector(`.peekWhy[data-block="${index}"] .peekList`); if (list) { list.scrollTop = top; peekEdge(list); } } };
+const peekEdge = (list) => { list.classList.toggle('up', list.scrollTop > 1); list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 1); };
+document.addEventListener('scroll', ({ target: list }) => {
+  if (!list.classList?.contains('peekList')) return;
+  const index = Number(list.closest('.peekWhy').dataset.block), was = peekAt.get(index)?.shown || PEEK_MORE, near = list.scrollTop + list.clientHeight > list.scrollHeight - 300, notes = near ? notesIn(index) : [], shown = notes.length > was ? was + PEEK_MORE : was;
+  if (shown > was) list.insertAdjacentHTML('beforeend', notes.slice(was, shown).map(noteTap).join(''));
+  peekAt.set(index, { top: list.scrollTop, shown }); peekEdge(list);
+}, { capture: true, passive: true });
+// The wheel over the part's own row turns its notes too.
+document.addEventListener('wheel', ({ target, deltaY, deltaMode }) => { const row = target.closest?.('.brainList .muscleRow.peek'), list = row?.nextElementSibling?.querySelector('.peekList.more, .peekList.up'); if (list) list.scrollTop += deltaY * (deltaMode ? 30 : 1); }, { passive: true });
 const peekRow = (index) => document.querySelector(`.brainList .muscleRow[data-brain-part="${index}"]`);
 const peekWriting = () => { const { activeElement: at } = document; return Boolean(at?.closest?.('.brainList') && (at.isContentEditable || at.matches('input'))); };
 const peekOpen = (index) => {
   const row = peekRow(index);
   if (!row || peeked.has(index) || view.brain.sel === index) return;
-  peeked.add(index); row.classList.add('peek');
+  peeked.add(index); peekAt.delete(index); row.classList.add('peek');
   let block = row.nextElementSibling?.matches('.peekWhy') ? row.nextElementSibling : null; /* still folding: it turns around */
   if (block) { clearTimeout(block.folded); block.classList.add('on'); return; }
   row.insertAdjacentHTML('afterend', peekBlock(index, false)); block = row.nextElementSibling;
@@ -33,13 +45,13 @@ const peekShut = (keep = null) => {
     if (block?.matches('.peekWhy')) { block.classList.remove('on'); block.folded = setTimeout(() => block.remove(), PEEK_FOLD); }
   }
 };
-const peekEnd = () => { clearTimeout(peekTimer); clearTimeout(peekGone); peek = null; peekIn = false; peeked.clear(); };
+const peekEnd = () => { clearTimeout(peekTimer); clearTimeout(peekGone); peek = null; peekIn = false; peeked.clear(); overPart = -1; partSays(); };
 // Shows it in the brain. Gone from the list: the light goes back to what is picked, and the head stays the way it turned.
 const peekShow = (next) => {
   if (next?.part === peek?.part && next?.note === peek?.note) return;
   const was = peek; peek = next;
-  brainShow();
-  if (next) { if (inside) insideFly(next.part, next.note); else if (next.note) body3d?.brainAt?.(next.note); }
+  brainShow(); partSays();
+  if (next) { if (inside) insideFly(next.part, next.note, true); else if (next.note) body3d?.brainAt?.(next.note); }
   else if (was && view.brain.sel === null && !inside) body3d?.brainLook?.(was.part);
 };
 const peekable = (event) => event.pointerType === 'mouse' && !event.buttons && view.brain && !view.brain.body && desktopQuery.matches && !veilBusy;
@@ -58,11 +70,11 @@ document.addEventListener('pointerover', (event) => {
   peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; peekOpen(part); peekShow({ part, note: line && line !== 'new' ? line : null }); }, PEEK_REST);
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => peekLeft());
-document.addEventListener('wheel', ({ target, deltaY }) => { if (peek && deltaY > 3 && mindKey() === null && !veilBusy && target.closest?.('.brainList .muscleList > :not(.mindRow)')) brainGo({ sel: peek.part, note: null }); }, { passive: true });
 document.addEventListener('pointerdown', () => clearTimeout(peekTimer), { capture: true, passive: true }); /* nothing unfolds between press and release */
 // The mouse is on a part of the brain itself (-1: beside it): its row lights up and unfolds. It stays unfolded on the way to the
 // list, until you rest on another part.
 const brainOver = (part) => {
+  overPart = view.brain && !view.brain.body ? part : -1; partSays();
   if (!desktopQuery.matches || !view.brain || view.brain.body || peekIn) return;
   clearTimeout(peekTimer);
   document.querySelectorAll('.brainList .muscleRow.over').forEach((row) => row.classList.remove('over'));
@@ -70,6 +82,64 @@ const brainOver = (part) => {
   peekRow(part)?.classList.add('over');
   peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekIn || peekWriting()) return; peekShut(part); peekOpen(part); }, PEEK_REST);
 };
+// What the part under the mouse is called, on the head itself (Marcus, 26 Dec: "hard to see what things are called, motor cortex and
+// those. On hover, you should still be able to see them. Also on the actual head"): its name and the brain's own name for it, on the
+// part, as the names inside the brain look. From a row in the list or from the head; inside, the name that hangs there says it too.
+let overPart = -1, partSaying = null, partTags = null;
+const partTag = (part) => {
+  if (!partTags?.box.isConnected) { const box = document.createElement('div'); box.className = 'brainNames partNames'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box); partTags = { box, of: new Map() }; }
+  let one = partTags.of.get(part);
+  if (!one) { const { name, latin, color } = BRAIN_PARTS[part], tag = document.createElement('span'); tag.className = 'part'; tag.style.setProperty('--place', `var(${color})`); tag.innerHTML = `${name}<em>${latin}</em>`; partTags.box.appendChild(tag); one = { tag, wide: tag.offsetWidth, tall: tag.offsetHeight }; partTags.of.set(part, one); }
+  return one;
+};
+const partSays = () => {
+  pointSays();
+  const at = !view.brain || view.brain.body || !desktopQuery.matches ? null : peek ? (peek.note ? null : peek.part) : overPart >= 0 ? overPart : null;
+  if (inside) for (const one of inside.list || []) if (one.tag && !one.note) one.tag.classList.toggle('said', one.part === at);
+  const part = inside ? null : at;
+  if (!view.brain && partTags) { partTags.box.remove(); partTags = null; partSaying = null; body3d?.brainPart?.(null, partPut); return; } /* out of the mind nothing of it stays (tools/leave-check.cjs) */
+  if (part === partSaying) return;
+  if (partSaying !== null) partTag(partSaying).tag.style.opacity = '0';
+  partSaying = part;
+  body3d?.brainPart?.(part, partPut);
+};
+let partArea = null; /* where it lies: a note's name under it steps aside (27-rooms.js) */
+const partPut = (spot) => {
+  partArea = null;
+  if (partSaying === null) return;
+  const { tag, wide, tall } = partTag(partSaying);
+  tag.style.opacity = spot ? '1' : '0'; if (!spot) return;
+  const x = Math.max(8, Math.min(innerWidth - wide - 8, spot.x - wide / 2)), y = Math.max(8, spot.y - tall / 2);
+  tag.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; partArea = [x, y, x + wide, y + tall];
+};
+// The hand says it can be clicked: over a part, a dot or a note's name on the head. The name under it lights up.
+let overHead = false, overName = null; /* the mouse is on the picture; on this note's name */
+const pointSays = () => document.documentElement.classList.toggle('brainPoint', Boolean(view.brain && overHead && (overName || overPart >= 0)));
+document.addEventListener('pointermove', (event) => {
+  if (event.pointerType !== 'mouse' || !view.brain) return;
+  overHead = !event.buttons && !view.brain.body && Boolean(event.target.closest?.('.body3dOver canvas, .insideBox')); overName = overHead && !inside ? nameUnder(event) : null; pointSays();
+  for (const one of names?.list || []) one.tag.classList.toggle('under', one.id === overName);
+}, { capture: true, passive: true });
 // A row that was unfolded and is now opened, or the other way round, grows from the height it had.
 const peekHeights = (list) => new Map([...list.querySelectorAll('.b3dWhy[data-block]')].map((block) => [block.dataset.block, block.offsetHeight]));
 const peekGrow = (list, were) => { if (!reducedMotion.matches) for (const block of list.querySelectorAll('.b3dWhy.on[data-block]')) { const was = were.get(block.dataset.block), now = block.offsetHeight; if (was && Math.abs(was - now) > 1) block.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: 260, easing: 'ease' }); } };
+// On Home's Mind card the same (Marcus, 26 Dec: "when I hover on the Mind card … reuse that functionality even there"): rest on a note
+// and its part of your head lights up, turns to you and says its name where the count stands. Away from it all is as it was.
+let cardPeek = null, cardTimer = 0;
+const cardShow = (part) => {
+  cardPeek = part; body3d?.brainPeek?.(part);
+  const row = document.querySelector('.brainCard .oneHead'), count = row?.querySelector('.brainCount'), was = row?.querySelector('.landName.rests');
+  if (!count) return;
+  if (was) was.remove();
+  count.classList.toggle('under', part !== null);
+  if (part !== null) partNamed(row, count, part).classList.add('rests');
+};
+document.addEventListener('pointerover', (event) => {
+  if (event.pointerType !== 'mouse' || event.buttons || (view.route !== 'home' && cardPeek === null)) return;
+  const line = !view.brain && !veilBusy && headLive && event.target.closest?.('.brainCard :is(.inNoteRow, .inNote)'), id = line && (line.dataset.brainNote || line.querySelector('[data-brain-note]')?.dataset.brainNote);
+  const note = id && view.brainNotes.find((one) => one.id === id), part = note ? partOf(note.place) : null;
+  clearTimeout(cardTimer);
+  if (part === cardPeek && (part === null || document.querySelector('.landName.rests'))) return;
+  cardTimer = setTimeout(() => cardShow(view.brain ? null : part), part === null ? PEEK_AWAY : PEEK_REST);
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { clearTimeout(cardTimer); if (cardPeek !== null) cardTimer = setTimeout(() => cardShow(null), PEEK_AWAY); });

@@ -71,10 +71,12 @@ const NEWS_MS = 10000;
 // Swiped away (Marcus, 30 Nov: "when someone clearly wants it gone, it goes"): each pill is done for good, the way its
 // own end would be. A tap beside the Copy pill only steps it aside until the next time you're on Home.
 const pillGone = (key) => {
-  if (key === 'news') keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+  if (key === 'log') { if (view.changeLog) logShut(); }
+  else if (key === 'news') keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
   else if (key === 'anatomy') keep(ANATOMY_KEY, 'done');
   else if (key === 'body') keep('exodia.bodyPill', 'done');
   else if (key === 'visits') keep('exodia.visitsPill', '');
+  else if (key === 'cut') view.cutHidden = true; /* the text itself still waits */
   else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), `${key.slice(5).split(':')[0]}:${todayIso()}`].slice(-20).join('|')); /* that friend, for the day */
   else if (key.startsWith('up-')) { const muscle = key.slice(3), level = muscleLevels()?.[muscle] || 0; state.levelsSeen = { ...(state.levelsSeen || {}), [muscle]: Math.max(Number(state.levelsSeen?.[muscle]) || 0, TIER_RANK[tierOf(level)?.[2]] || 0) }; save(); }
 };
@@ -101,6 +103,8 @@ const pillNow = () => {
   /* A friend's lift to copy goes first: it only matters during the workout (8 Dec: a waiting pill could hide it) */
   const copy = copyPillNow();
   if (copy) return copy;
+  const text = cutPill(); /* a long text that waits to be saved (17i-ideas.js) */
+  if (text) return text;
   if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
@@ -121,7 +125,22 @@ const pillNow = () => {
   if (visits && view.route !== 'together') return { key: 'visits', label: `See your ${visits} gym ${visits === 1 ? 'visit' : 'visits'}`, action: 'visits-go', dir: view.route === 'trends' ? 'down' : 'right' };
   return null;
 };
+/* What's new after an update (Marcus, 26 Dec: "when I click update, I should be able to see the change log with that orange glow"; it
+   was there from v204 and went with the quiet updates of v515). The card What's new already had, with the versions since you last saw it:
+   after a tap on Exodia 2.0, never by itself. It stays until you close it: its head, a tap beside it, or a swipe. Held by tools/update-check.cjs. */
+const LOG_KEY = 'exodia.logSeen';
+const logSince = () => Object.keys(view.changes || {}).map(Number).filter((version) => version > view.changeLog.from && version <= view.changeLog.to).sort((one, two) => two - one).slice(0, 30);
+const logOpen = () => { const to = view.appVersion, from = Number(kept(LOG_KEY)); if (!to || !from || from >= to || view.changeLog) return; view.changeLog = { from, to, at: Date.now() }; loadChanges(); if (view.changes) render(); };
+const logShut = () => { keep(LOG_KEY, String(view.changeLog.to)); view.changeLog = null; };
+const logCard = () => {
+  if (!view.changeLog || !view.changes || showSheet() || view.listening || view.composer) return '';
+  const since = logSince();
+  if (!since.length) return '';
+  return `<div class="newsCard newsLog anatomyGo" data-pill="log" style="--since:-${Math.min(3000, Date.now() - view.changeLog.at)}ms"><button class="newsHead" data-action="log-shut">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button><div class="newsList">${since.map((version) => `<p class="newsItem"><b class="num">v${version}</b> ${view.changes[version].map(esc).join('<br>')}</p>`).join('')}</div><button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
+};
 const anatomyPill = () => {
+  const log = logCard();
+  if (log) return log;
   const pill = pillNow();
   if (!pill) return '';
   if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); if (pill.key === 'news') setTimeout(() => { if (view.pillKey === 'news' && !view.newsOpen) render(); }, NEWS_MS + 50); }
@@ -171,6 +190,7 @@ const drawOver = () => {
     lastOver = html;
   }
   syncB3dList();
+  timeSync();
 };
 // Never stuck: any finger lifted anywhere, or leaving the window, ends the hold.
 for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => setTimeout(() => { if (document.documentElement.classList.contains('b3dDrag')) { document.documentElement.classList.remove('b3dDrag'); document.dispatchEvent(new Event('b3ddragend')); } }, 0));
@@ -331,7 +351,7 @@ const render = () => {
   const nameFocus = focused?.matches?.('input[data-rename]') ? { from: focused.dataset.rename, date: focused.dataset.renameDate, value: focused.value, caret: [focused.selectionStart, focused.selectionEnd] } : null;
   const oldBody = document.querySelector('.sheetBody');
   const chatScroll = oldBody && (view.showQuick || oldBody.scrollHeight - oldBody.scrollTop - oldBody.clientHeight > 40) ? oldBody.scrollTop : null;
-  const page = view.route === 'feedback' ? renderFeedback() : view.route === 'trends' ? renderTrends() : view.route === 'you' ? renderYou() : view.route === 'log' ? renderLog() : view.route === 'admin' && view.isAdmin ? renderAdmin() : view.route === 'import' ? renderImport() : view.route === 'brief' ? renderBrief() : view.route === 'help' ? renderHelp() : view.route === 'friends' ? renderFriends() : view.route === 'notifications' ? renderNotifications() : view.route === 'together' ? renderTogether() : view.route === 'friend' ? renderFriend() : renderHome();
+  const page = view.route === 'feedback' ? renderFeedback() : view.route === 'trends' ? renderTrends() : view.route === 'you' ? renderYou() : view.route === 'log' ? renderLog() : view.route === 'admin' && view.isAdmin ? renderAdmin() : view.route === 'import' ? renderImport() : view.route === 'brief' ? renderBrief() : view.route === 'ideas' ? renderIdeas() : view.route === 'help' ? renderHelp() : view.route === 'friends' ? renderFriends() : view.route === 'notifications' ? renderNotifications() : view.route === 'together' ? renderTogether() : view.route === 'friend' ? renderFriend() : renderHome();
   const dock = view.route === 'friend' && featureOn('friends') ? backDock() : `${showSheet() ? '<div class="chatScrim"></div>' : ''}${renderDock()}`;
   const layout = desktopQuery.matches
     ? `<div class="desk">
@@ -353,7 +373,7 @@ const render = () => {
   view.rightTo = null; view.asideLate = false;
   // The menu, the computer's sidebar and their lists keep their place too: a redraw (a sync, a friend) used to throw the
   // menu to the top, then the search field's focus pulled it back down: the jump up and down while searching (29 Nov).
-  const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
+  const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll', '.newsList'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
   // The session calendar scrolls sideways back through the years; a redraw (tapping a day) keeps it where it was.
   const calLeft = [...document.querySelectorAll('.calScroll')].map((strip) => strip.scrollLeft);
   const whoLeft = document.querySelector('.tgWho')?.scrollLeft; /* and the row of friends in Train together: it jumped back to the start when you picked someone */
@@ -490,5 +510,6 @@ const render = () => {
     view.focusLanded = false;
     requestAnimationFrame(() => (landed ? focusLanded(date, landed) : centreDay(date)));
   }
+  timeSync();
 };
 

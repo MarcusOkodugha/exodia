@@ -1227,6 +1227,7 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .grabber { flex: none; display: block; width: 100%; position: relative; height: 28px; margin-top: -12px; touch-action: none; cursor: grab; }
 /* The panel above the box: a bigger bar to grab, a small bounce while it's a peek, no dimming until it's pulled up. */
 .grabber::after { content: ""; position: absolute; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--grab); top: 12px; }
+.grabber[data-grab]::after { width: 28px; height: 4px; margin-left: -14px; opacity: 0.45; } /* on the words themselves: small, the finger's room stays (Marcus, 26 Dec: "a bit in the way") */
 
 .scrollGlow { position: fixed; z-index: 3; left: 0; right: 0; top: calc(var(--top) + 52px); height: 90px; background: radial-gradient(ellipse 70% 100% at 50% 0%, rgb(var(--clayRgb) / 0.12), rgb(var(--clayRgb) / 0) 70%); opacity: 0; pointer-events: none; }
 .scrollGlow:not(.up) { top: auto; bottom: calc(var(--dock-h, 120px) + var(--kb, 0px)); background: radial-gradient(ellipse 70% 100% at 50% 100%, rgb(var(--clayRgb) / 0.12), rgb(var(--clayRgb) / 0) 70%); }
@@ -1484,7 +1485,9 @@ button.modelTag { font-family: inherit; border: 0; cursor: pointer; }
 .modelLegacy { padding: 1px 7px; border-radius: 999px; background: var(--field); font-size: 11.5px; font-weight: 600; }
 
 /* The version beside Exodia 2.0: small and grey. Not on the narrowest phones. */
-.modelVer { flex: none; align-self: center; margin-left: 8px; min-width: 40px; font-size: 11px; line-height: 16px; color: var(--text2); opacity: 0.65; white-space: nowrap; text-align: left; pointer-events: none; }
+.modelVer { flex: none; align-self: center; margin-left: 8px; min-width: 40px; font-size: 11px; line-height: 16px; color: var(--text2); opacity: 0.65; white-space: nowrap; text-align: left; pointer-events: none; position: relative; transition: opacity 0.6s ease; }
+.modelVer::after { content: attr(data-shipped); position: absolute; left: 0; top: 13px; opacity: 0; transition: opacity 0.6s ease; } /* when it shipped, as you come in: under the number, so nothing makes room for it */
+html[data-came-in] .modelVer, html[data-came-in] .modelVer::after { opacity: 1; }
 .modelTag.ready { position: relative; -webkit-text-fill-color: transparent; } /* the name keeps its room, so the pill never changes size; by fill, since each page colours its buttons (in the dark both words stood on top of each other) */
 .modelTag.ready .modelVersion { visibility: hidden; }
 .modelTag.ready::after { content: attr(data-word); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; -webkit-text-fill-color: var(--clayText); }
@@ -1828,7 +1831,7 @@ html.turned .grabber[data-grab] { display: none; }
 .dock .anatomyGo { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; border: 0; animation: pillIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--since, 0ms); }
 @keyframes pillIn { from { opacity: 0; transform: translate(-50%, 10px); } }
 .anatomyGo .exChev { transition: transform 0.25s ease; }
-body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo { display: none; } /* typing a set: the keyboard lifts the box, the pill would sit on the day */
+body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo:not(.newsLog) { display: none; } /* typing a set: the keyboard lifts the box, the pill would sit on the day */
 .anatomyGo .exChev.down { transform: rotate(90deg); }
 .anatomyGo .exChev.up { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .dock .anatomyGo { animation: none; } }
@@ -1849,7 +1852,13 @@ body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo { disp
 body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hidden; opacity: 0 !important; pointer-events: none !important; }
 
 /* What's new, opened out of its pill: the same clay, the big things in white, the way to Settings at the bottom. */
-.dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--since, 0ms) both; }
+/* The versions since you last looked: they scroll inside, and the card glows once as it comes. */
+.newsLog::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: newsFlash 1.8s ease calc(var(--since, 0ms) + 0.3s) both; }
+.newsList { max-height: min(34vh, 280px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 12px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
+.newsList::-webkit-scrollbar { display: none; }
+.newsList .newsItem:last-child { margin-bottom: 0; }
+.newsLog .newsAll { padding-top: 0; }
 .newsHead, .newsAll { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px 0; font-size: 16px; font-weight: 600; color: #fff; }
 .newsHead .exChev.down { transform: rotate(90deg); }
 .newsItem { margin: 0 0 10px; font-size: 14px; line-height: 19px; color: rgb(255 255 255 / 0.85); }
@@ -2282,7 +2291,8 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .whatsNew ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 20px; }
 .whatsNew li + li { margin-top: 4px; }
 
-.whatsNewHead { scroll-margin-top: calc(var(--top) + 72px); }
+.whatsNewGlow { border-radius: 16px; } /* the glow lies round the list, whose own edge fades */
+.whatsNewHead, .whatsNewGlow { scroll-margin-top: calc(var(--top) + 72px); }
 
 .card.whatsNew { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
 .card.whatsNew::-webkit-scrollbar { display: none; }
@@ -2305,7 +2315,7 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .highlight { padding: 10px 0; }
 .highlightTitle { margin: 0; font-size: 16px; line-height: 21px; font-weight: 600; }
 
-.card.highlights.flash { animation: newsFlash 1.8s ease 0.4s both; }
+:is(.card.highlights, .whatsNewGlow).flash { animation: newsFlash 1.8s ease 0.4s both; }
 
 .highlightText { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--text2); }
 
@@ -3171,6 +3181,52 @@ html.growFull .body3dName { opacity: 0; }
 /* the (i) sits just left of the hand button, in a fixed place: it never pushes a button and never moves (Marcus, 2 Dec) */
 .b3dHandPair { position: relative; display: flex; }
 .b3dHandPair [data-action="hand-guide"] { position: absolute; right: 100%; top: 0; }
+
+/* The one timeline (js/35-timeline.js): a strip of days over the box, the same in the log, Mind and on the Earth. Only the colours it
+   stands on differ. What is above it stays in sight; it fades up from the page's own colour, no box round it. */
+.timeline { --ground: var(--bg); --timeSun: var(--avatar2); position: fixed; z-index: 85; left: 0; right: 0; bottom: 130px; padding: 56px 16px 0; color: var(--text); font-size: 15px; line-height: 20px; background: linear-gradient(transparent, var(--ground) 50px); pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.timeline::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: var(--ground); z-index: -1; }
+.timeline:is(.inMind, .onEarth) { --ground: var(--room); color: var(--onRoom); }
+.earth > .timeline.onEarth { position: absolute; z-index: 1; }
+.timeline.in { animation: timeIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes timeIn { from { opacity: 0; transform: translateY(14px); } }
+.timeIn { max-width: 1080px; margin: 0 auto; pointer-events: auto; }
+.timeline button { position: relative; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.timeline button:disabled { cursor: default; }
+.timeHead { display: flex; justify-content: space-between; align-items: baseline; height: 24px; }
+.timeline .timeDay { display: flex; align-items: center; gap: 4px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.timeKind, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
+.timeline .timeNote { display: flex; align-items: center; gap: 2px; width: 100%; height: 24px; }
+.timeNote > .cut { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.timeStrip { position: relative; margin: 6px 0 8px; }
+.timeScroll { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; cursor: grab; outline: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.timeScroll::-webkit-scrollbar { display: none; }
+.timeScroll:active { cursor: grabbing; }
+.timeDays { position: relative; height: 100%; }
+.timeDays canvas { position: absolute; top: 0; display: block; }
+.timeLine { position: absolute; left: 50%; top: 0; bottom: 18px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--clay); pointer-events: none; }
+.timeDot { position: absolute; left: 50%; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--clay); pointer-events: none; will-change: transform; }
+.timeScroll:focus-visible ~ .timeLine { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px currentColor; }
+.timeFoot { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 8px; height: 20px; font-size: 13px; white-space: nowrap; }
+.timeLevel { text-align: right; }
+.timeKg::after, .timeDay::after { content: ""; position: absolute; inset: -12px -10px; }
+.timeline .timeKg { color: var(--text); font-weight: 600; }
+.timeline:is(.inMind, .onEarth) .timeKg { color: var(--onRoom); }
+html.keyboard .timeline { visibility: hidden; }
+/* In the log your whole body stands above it, and the box stays in reach under it, as in Mind. */
+html.timeBody .body3dOver { bottom: var(--timeH); }
+html.timeDock .dock { z-index: 86; } /* also while the body still flies back */
+html.timeDock .dock::before, html.timeDock .dock .anatomyGo, html.timeDock .dock .newsCard { display: none; }
+html.timeBody .b3dList, html.timeBody [data-action="grow-open"] { display: none; }
+html.timeBody .b3dTools.openTools { z-index: 86; bottom: calc(var(--timeH) + 12px); }
+/* In Mind it takes the place of the list; on the Earth that of the day's words and the year. */
+html.timeOn.inBrain :is(.brainList, .brainAll) { visibility: hidden !important; }
+html.timeOn.inBrain:not(.brainBody) .b3dTools.openTools { z-index: 91; bottom: calc(var(--timeH) + 6px); }
+html.timeOn .earth > :is(.earthSays, .earthYear, .earthThings) { visibility: hidden; }
+.earth.picked > .timeline.onEarth { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .timeline.in { animation: none; } }
+@media (max-width: 419px) { .promptBar:has(.doors) .modelVer { display: none; } } /* three icons: a narrow phone has no room for the version beside the pill */
+@media (min-width: 1024px) { html.timeOn.inBrain:not(.brainBody) .body3dOver { bottom: var(--timeH); } } /* the computer's bigger head stands above it whole */
 
 /* Last on purpose: these must win over every file before them. Text that is cut off ends in a soft fade. */
 

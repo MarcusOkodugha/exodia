@@ -61,8 +61,8 @@ const renderYou = () => {
     </section>
     <p class="note">${view.isAdmin ? 'Only for your own phone or computer: open it there once and your lifts are there. Don’t send it to anyone, it opens your log.' : 'Your lifts are saved online as you log them.'}</p>
     <p class="section whatsNewHead">What's new</p>
-    <section class="card highlights${view.flashNews ? ' flash' : ''}">${HIGHLIGHTS.map(([id, title, text]) => `<div class="highlight"><p class="highlightTitle">${esc(title)}</p><p class="highlightText">${esc(text)}</p>${id === 'hands' ? `<div class="highlightHow">${HAND_HOW()}</div>` : ''}</div>`).join('')}</section>
-    <section class="card whatsNew" aria-label="Every version">${view.changes ? Object.keys(view.changes).map(Number).sort((first, second) => second - first).map((version) => `<div class="whatsNewItem"><p class="whatsNewVersion num">v${version}${version === (view.appVersion || installedVersion()) ? '<span class="muted"> · this device</span>' : ''}</p><ul>${view.changes[version].map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>`).join('') : '<p class="empty">Loading…</p>'}</section>
+    <section class="card highlights${view.flashNews === 'big' ? ' flash' : ''}">${HIGHLIGHTS.map(([id, title, text]) => `<div class="highlight"><p class="highlightTitle">${esc(title)}</p><p class="highlightText">${esc(text)}</p>${id === 'hands' ? `<div class="highlightHow">${HAND_HOW()}</div>` : ''}</div>`).join('')}</section>
+    <div class="whatsNewGlow${view.flashNews === 'log' ? ' flash' : ''}"><section class="card whatsNew" aria-label="Every version">${view.changes ? Object.keys(view.changes).map(Number).sort((first, second) => second - first).map((version) => `<div class="whatsNewItem"><p class="whatsNewVersion num">v${version}${version === (view.appVersion || installedVersion()) ? '<span class="muted"> · this device</span>' : ''}</p><ul>${view.changes[version].map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>`).join('') : '<p class="empty">Loading…</p>'}</section></div>
     <p class="section">Backup</p>
     <section class="card">
       <div class="row"><button class="textBtn" data-action="export">Download a backup</button></div>
@@ -154,7 +154,7 @@ const warmPrs = () => {
     const list = state.sessions;
     if (prWarmAt < 0 || prWarmAt >= list.length) prWarmAt = list.length - 1;
     while (prWarmAt >= 0 && idle.timeRemaining() > 8) { const session = list[prWarmAt]; for (const exercise of session.exercises) hasPr(session, exercise.name); prWarmAt -= 1; }
-    if (prWarmAt >= 0) setTimeout(warmPrs, 30);
+    if (prWarmAt >= 0) setTimeout(warmPrs, 30); else timeWarm();
   });
 };
 setTimeout(warmPrs, 3500);

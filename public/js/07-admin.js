@@ -739,7 +739,7 @@ const loadChanges = () => {
   view.changesLoading = true;
   fetch('/changes.json').then((response) => response.json()).then((all) => {
     view.changes = all;
-    if (view.route === 'you') renderSoon();
+    if (view.route === 'you' || view.changeLog) renderSoon();
   }).catch(() => {
     view.changes = {};
   }).finally(() => {

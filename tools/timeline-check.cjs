@@ -1,0 +1,117 @@
+// The one timeline (public/js/35-timeline.js; Marcus, 26 Dec: "I can see the sun, the chart, the strength level going up and down. It
+// needs to work the same", closed until you tap the calendar icon in the box). Holds: never open by itself, one icon as big and as light
+// as the other two in the log, Mind and on the Earth, the same day in all three, what is above it follows, closing leaves the page as it
+// was, and it scrolls evenly at a phone's speed. Run: THREE_DIR=… sh tools/with-server.sh node tools/timeline-check.cjs
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR || '/tmp/exodia-tools/node_modules/three';
+if (!fs.existsSync(THREE)) { console.log('Timeline check skipped: no three.js in THREE_DIR'); process.exit(0); }
+const T0 = Date.parse('2026-12-26T12:00:00Z'), iso = (back, from = T0) => new Date(from - back * 86400000).toISOString().slice(0, 10);
+const LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Overhead Press', 50], ['Barbell Row', 70], ['Leg Press', 150], ['Barbell Curl', 35], ['Lat Pulldown', 60], ['Triceps Pushdown', 30], ['Seated Leg Curl', 40]];
+const logOf = (days, from = T0) => { const sessions = []; for (let back = 1; back <= days; back += 2) { const grown = 1 + (1 - back / days) * 0.5; sessions.push({ date: iso(back, from), exercises: LIFTS.filter((_, at) => (at + (back >> 1)) % 3 === 0).map(([name, kg]) => ({ name, sets: [8, 6, 5].map((reps) => ({ kg: String(Math.round(kg * grown)), reps: String(reps) })) })) }); } return JSON.stringify({ version: 1, deviceId: 'time', name: 'Alex', started: true, bests: {}, log: [], sessions, body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } }); };
+const NOTES = [['Sick, fever and no training 2-7 Nov', 'training', 40], ['Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 'finds', 120], ['Good ramen at Odenplan', 'finds', 30], ['Sara likes tulips', 'people', 12], ['Buy chalk', 'todo', 3]];
+const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && more !== '' ? `: ${typeof more === 'string' ? more : JSON.stringify(more)}` : ''}`); if (!ok) failed.push(name); };
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  const open = async ({ admin = true, days = 300, notes = NOTES, figure = true, wide = 393, tall = 852, clock = true } = {}) => {
+    const context = await browser.newContext({ viewport: { width: wide, height: tall }, hasTouch: wide < 1000, isMobile: wide < 1000, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm' }), page = await context.newPage();
+    page.errors = []; page.on('pageerror', (error) => page.errors.push(error.message));
+    if (clock) await page.clock.setFixedTime(new Date(T0));
+    await context.addInitScript((log) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', log); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, logOf(days, clock ? T0 : Date.now()));
+    await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
+    if (figure) await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+    await context.route('**/api/**', (route) => { const url = route.request().url(); route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : { admin, cursor: 1, sessions: [], meta: null }) }); });
+    await page.goto(`${process.env.BASE}/#/`);
+    if (admin) await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && doorsOn()", null, { timeout: 60000 }); else await page.waitForFunction('window.__exodiaBooted');
+    if (admin && figure) await page.waitForFunction('body3d?.brainState?.().ready', null, { timeout: 60000 });
+    if (admin) await page.evaluate((list) => { openNotes(); notes = list.map(([text, place, back], at) => { const note = wholeNote({ id: `m${at}`, text, place, at: Date.now() - back * DAY, moved: true }); if (place !== 'todo') dateNote(note); return note; }); saveNotes(); beadsNow(); render(); }, notes);
+    return page;
+  };
+  const icons = (page) => page.evaluate(() => [...document.querySelectorAll(earth ? '.earth .door' : '.dock .door')].map((one) => { const box = one.querySelector('svg').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height), Math.round(box.top), getComputedStyle(one).color].join(); }));
+  const tap = async (page, what, wait = 900) => { await page.click(`${await page.evaluate(() => (earth ? '.earth' : '.dock'))} ${what}`); await page.waitForTimeout(wait); };
+  const to = async (page, day, wait = 1400) => { await page.evaluate((iso) => { time.scroll.scrollLeft = daysBetween(time.from, iso) * time.per + 1; }, day); await page.waitForTimeout(wait); };
+
+  const everyone = async () => {
+    const page = await open({ admin: false, figure: false });
+    hold('a friend has no timeline', await page.evaluate(() => !document.querySelector('[data-time]') && !time));
+    await page.context().close();
+  };
+  const phone = async () => {
+    const page = await open();
+    hold('it is never open by itself', await page.evaluate(() => !time && !document.querySelector('.timeline')));
+    let look = await icons(page); hold('the log: three icons, same size, height and colour', look.length === 3 && new Set(look).size === 1, look);
+    await page.evaluate(() => { location.hash = '#/trends'; }); await page.waitForTimeout(1200); await page.click('.body3dExpand'); await page.waitForTimeout(900);
+    hold('the big body opens without it', await page.evaluate(() => view.body3dOpen && !time)); await page.click('.body3dClose'); await page.waitForTimeout(900);
+    const was = await page.evaluate(() => { scrollPage(120); return [document.querySelector('.dock .prompt').getBoundingClientRect().bottom, scroller().scrollTop, body3dSig]; });
+    await tap(page, '[data-time="open"]');
+    hold('the icon opens it on today, your body above it and the box in reach', await page.evaluate(() => time?.host === 'log' && time.body && view.time === todayIso() && document.elementFromPoint(60, document.querySelector('.dock .prompt').getBoundingClientRect().top + 20).closest('.dock') !== null));
+    hold('the box did not move', await page.evaluate((top) => document.querySelector('.dock .prompt').getBoundingClientRect().bottom === top, was[0]), await page.evaluate((top) => [top, document.querySelector('.dock .prompt').getBoundingClientRect().bottom], was[0]));
+    await to(page, '2026-11-05');
+    let said = await page.evaluate(() => ({ day: time.says.day.innerText.trim(), note: time.says.note.innerText.trim(), sun: time.says.sun.innerText, kg: time.says.kg.innerText, level: time.says.level.innerText, bands: time.bands.map((one) => one.word).join(), sig: body3dSig }));
+    hold('5 Nov: the day, the sick note, the sun, the lift and the level', /5 Nov/.test(said.day) && /^Sick/.test(said.note) && /^Sun 8 h/.test(said.sun) && /^Bench \d+ kg$/.test(said.kg) && /\d\.\d$/.test(said.level), said);
+    hold('sick days and the trip lie over it', said.bands === 'Rome,Sick', said.bands);
+    hold('the body is the one of that day', said.sig !== was[2]);
+    await page.evaluate(() => render()); await page.waitForTimeout(400);
+    hold('a redraw leaves it as it is', await page.evaluate((sig) => view.time === '2026-11-05' && body3dSig === sig && document.querySelectorAll('.timeline').length === 1, said.sig));
+    await page.click('.timeKg'); hold('a tap changes the lift', /^Squat/.test(await page.innerText('.timeKg')));
+    await tap(page, '[data-time="open"]', 1400);
+    await page.waitForFunction("!document.querySelector('.body3dOver.on')", null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(200);
+    hold('the same icon closes it, and the page is as it was', await page.evaluate(([top, scroll]) => !time && !view.body3dOpen && !document.querySelector('.timeline, .body3dOver.on') && !/time(On|Body|Dock)/.test(document.documentElement.className) && document.querySelector('.dock .prompt').getBoundingClientRect().bottom === top && scroller().scrollTop === scroll, was), [was.slice(0, 2), await page.evaluate(() => [document.documentElement.className, Boolean(time), view.body3dOpen, document.querySelector('.dock .prompt').getBoundingClientRect().bottom, scroller().scrollTop])]);
+    hold('today\'s body is back', await page.evaluate((sig) => body3dSig === sig, was[2]));
+    await tap(page, '[data-time="open"]'); await page.click('.body3dClose'); await page.waitForTimeout(1200);
+    hold('the cross of the body closes both', await page.evaluate(() => !time && !view.body3dOpen && !document.querySelector('.timeline')));
+    await tap(page, '[data-time="open"]'); await page.click('.timeDay', { timeout: 1500 }).catch(() => {}); await to(page, '2026-12-23'); await page.click('.timeDay'); await page.waitForTimeout(1500);
+    hold('a tap on the day opens that day', await page.evaluate(() => !time && view.route === 'trends' && view.visitOpen === '2026-12-23'));
+    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(800); await tap(page, '[data-time="open"]'); await to(page, '2026-11-05');
+    await page.evaluate(() => { window.before = true; history.replaceState(null, '', '/#/'); reloadInPlace(); }).catch(() => {}); await page.waitForTimeout(1500); await page.waitForFunction('!window.before && window.__exodiaBooted', null, { timeout: 30000 }); await page.waitForFunction("typeof time !== 'undefined' && time?.body", null, { timeout: 30000 }).catch(() => {});
+    hold('a new version loading leaves it open on the same day', await page.evaluate(() => Boolean(time?.body) && view.time === '2026-11-05' && time.x > 0 && timeAt() === '2026-11-05'), await page.evaluate(() => [view.time, Boolean(time?.body)]));
+    await tap(page, '[data-time="open"]', 1500); await tap(page, '[data-time="open"]'); await page.evaluate(() => { location.hash = '#/you'; }); await page.waitForTimeout(1200);
+    hold('another page closes it', await page.evaluate(() => !time && !view.time && !document.querySelector('.timeline, .body3dOver.on')));
+    hold('no errors in the log', !page.errors.length, page.errors);
+    await page.context().close();
+  };
+  const places = async () => {
+    const page = await open();
+    await page.evaluate(() => mindGo()); await page.waitForFunction('view.brain && !veilBusy'); await page.waitForTimeout(900);
+    let look = await icons(page); hold('Mind: three icons, all the same', look.length === 3 && new Set(look).size === 1, look);
+    await tap(page, '[data-time="open"]');
+    hold('Mind: every note is still there when it opens', await page.evaluate(() => time?.host === 'brain' && beadList().length === brainNotes().length));
+    await to(page, '2026-11-05'); hold('Mind: the notes you had by that day', await page.evaluate(() => beadList().map(({ id }) => id).sort().join() === 'm0,m1'), await page.evaluate(() => beadList()));
+    await tap(page, '[data-door="earth"]', 0); await page.waitForFunction('earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(1200);
+    hold('it goes along to the Earth, on the same day', await page.evaluate(() => time?.host === 'earth' && view.time === '2026-11-05' && earthClock(earth.at).iso === '2026-11-05'), await page.evaluate(() => [view.time, earthClock(earth.at).iso]));
+    look = await icons(page); hold('the Earth: three icons, all the same', look.length === 3 && new Set(look).size === 1, look);
+    await to(page, '2026-06-21'); hold('the Earth turns to the day you scroll to', await page.evaluate(() => earthClock(earth.at).iso === '2026-06-21'));
+    await page.click('.earthNow'); await page.waitForTimeout(600); hold('Back to now takes the strip along', await page.evaluate(() => view.time === todayIso() && timeAt() === todayIso()), await page.evaluate(() => [view.time, timeAt()]));
+    await tap(page, '[data-time="open"]'); hold('the Earth: closed, its own words are back', await page.evaluate(() => !time && getComputedStyle(document.querySelector('.earthSays')).visibility === 'visible'));
+    await tap(page, '[data-time="open"]'); await to(page, '2026-11-05'); await page.click('.timeNote'); await page.waitForFunction('!earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(900);
+    hold('a tap on the note opens it in Mind', await page.evaluate(() => !time && view.brain?.note === 'm0'), await page.evaluate(() => view.brain));
+    hold('no errors in Mind or on the Earth', !page.errors.length, page.errors);
+    await page.context().close();
+  };
+  // A 3-year log and 300 notes at a phone's speed (4x slower), without the figure: its drawing is the graphics' work on a phone.
+  const even = async () => {
+    const page = await open({ days: 1100, figure: false, clock: false, notes: Array.from({ length: 300 }, (_, at) => [`A thought about day ${at}`, ['thoughts', 'finds', 'people', 'ideas'][at % 4], 1 + at * 3.4]) });
+    await page.waitForFunction('prWarmAt > 0', null, { timeout: 20000 }).catch(() => {}); await page.waitForFunction('prWarmAt < 0', null, { timeout: 30000 }); await page.waitForTimeout(1500); /* Home has worked out the PRs in its quiet moments, as it does for Trends */
+    const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const opened = await page.evaluate(() => { const from = performance.now(); timeOpen(); void time.box.offsetHeight; return performance.now() - from; });
+    await page.waitForTimeout(2500);
+    /* Without a graphics card here every frame is painted by the processor, so frames are only counted beside See how you grew, which runs well on his phone. What the page itself does is measured as it is. */
+    const run = (what) => page.evaluate((name) => new Promise((done) => {
+      const long = [], eye = new PerformanceObserver((list) => long.push(...list.getEntries().map((one) => Math.round(one.duration)))); eye.observe({ entryTypes: ['longtask'] });
+      const scroll = document.querySelector(name); let from = 0, frames = 0;
+      const step = (now) => { from ||= now; frames += 1; if (now - from > 4000) { eye.disconnect(); done({ long, frames }); return; } scroll.scrollLeft -= 9; requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }), what);
+    const strip = await run('.timeScroll');
+    await page.evaluate(() => { timeClose(); location.hash = '#/trends'; }); await page.waitForTimeout(1500); await page.evaluate(() => { view.muscleMode = 'strength'; view.growOpen = growKey(); render(); }); await page.waitForTimeout(1500);
+    const grow = await run('.growScroll');
+    console.log(`     opens in ${Math.round(opened)} ms; ${strip.frames} frames in 4 s, See how you grew ${grow.frames}`);
+    hold('it opens at once on a slow phone', opened < 300, Math.round(opened));
+    const held = (one) => one.long.reduce((sum, ms) => sum + ms, 0); hold('it keeps the page busy less than See how you grew does', held(strip) < held(grow), [held(strip), held(grow)]);
+    hold('it runs at least as evenly as See how you grew', strip.frames >= grow.frames * 0.9, [strip.frames, grow.frames]);
+    await page.context().close();
+  };
+  const wanted = process.argv.slice(2), jobs = { everyone, phone, places, even };
+  for (const [name, job] of Object.entries(jobs)) if (!wanted.length || wanted.includes(name)) await job().catch((error) => hold(name, false, error.message.split('\n').slice(0, 3).join(' ')));
+  await browser.close();
+  console.log(failed.length ? `Timeline check: ${failed.length} failed` : 'Timeline check passed'); process.exit(failed.length ? 1 : 0);
+})();

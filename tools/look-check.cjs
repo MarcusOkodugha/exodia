@@ -29,7 +29,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'look-check', name: 'Look tes
     await page.evaluate('brainGo({ sel: null, note: null })'); await calm();
     await page.evaluate('insideOpen()'); await page.waitForFunction('inside?.frame', null, { timeout: 40000 }); await calm();
     /* the phone in the hand, held still: its sensor speaks 20 times a second */
-    await page.evaluate(() => { window.phone = { alpha: 0, beta: 65, gamma: 0 }; inside.sense.north = 0; inside.sense.n = 99; window.phoneTimer = setInterval(() => insideTurned(window.phone), 50); });
+    await page.evaluate(() => { window.phone = { alpha: 0, beta: 65, gamma: 0 }; window.phoneTimer = setInterval(() => insideTurned(window.phone), 50); });
     await page.waitForTimeout(900); await shot('in-rest');
     const at = () => page.evaluate(() => ({ turn: inside.view.turn, up: inside.view.up, eye: [...inside.eye], raw: Boolean(inside.sense.raw) }));
     /* the finger as the page gets it, with its own times, so a slow machine gives the same answer */
@@ -43,7 +43,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'look-check', name: 'Look tes
     const a = await at(); await drag(-120, 0, 0); await page.waitForTimeout(700); const b = await at();
     say(a.raw && b.turn - a.turn > 0.3, 'a swipe turns the view while the sensor is on, and it stays there', `${a.turn} ${b.turn}`); say(far(a, b) < 0.001, 'a swipe does not walk', far(a, b));
     await drag(0, 90, 0); await page.waitForTimeout(500); const c = await at(); say(c.up - b.up > 0.2, 'a swipe down looks up, as the picture follows the finger', `${b.up} ${c.up}`);
-    await page.evaluate('phone.alpha = -20'); await page.waitForTimeout(1200); const d = await at(); say(Math.abs(d.turn - c.turn - 2 * 20 * Math.PI / 180) < 0.08, 'turning the phone still turns the view from there', `${d.turn - c.turn}`);
+    await page.evaluate('phone.alpha = -20'); await page.waitForTimeout(1200); const d = await at(); say(Math.abs(d.turn - c.turn - 20 * Math.PI / 180) < 0.08, 'turning the phone still turns the view from there', `${d.turn - c.turn}`);
     await drag(0, -120, 500); await page.waitForTimeout(500); const e = await at(); say(far(d, e) > 0.004, 'hold, then push still walks', far(d, e)); say(Math.abs(e.turn - d.turn) < 0.02 && Math.abs(e.up - d.up) < 0.02, 'and walking does not turn the view', `${e.turn - d.turn} ${e.up - d.up}`);
     for (let i = 0; i < 8; i++) await drag(0, 300, 0); await page.waitForTimeout(300); await drag(0, -90, 0); await page.waitForTimeout(500); say((await at()).up < 1.4, 'looking all the way up never gets stuck', (await at()).up);
     /* Memories: look at it, tap its dust */

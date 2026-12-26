@@ -47,6 +47,7 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .grabber { flex: none; display: block; width: 100%; position: relative; height: 28px; margin-top: -12px; touch-action: none; cursor: grab; }
 /* The panel above the box: a bigger bar to grab, a small bounce while it's a peek, no dimming until it's pulled up. */
 .grabber::after { content: ""; position: absolute; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--grab); top: 12px; }
+.grabber[data-grab]::after { width: 28px; height: 4px; margin-left: -14px; opacity: 0.45; } /* on the words themselves: small, the finger's room stays (Marcus, 26 Dec: "a bit in the way") */
 
 .scrollGlow { position: fixed; z-index: 3; left: 0; right: 0; top: calc(var(--top) + 52px); height: 90px; background: radial-gradient(ellipse 70% 100% at 50% 0%, rgb(var(--clayRgb) / 0.12), rgb(var(--clayRgb) / 0) 70%); opacity: 0; pointer-events: none; }
 .scrollGlow:not(.up) { top: auto; bottom: calc(var(--dock-h, 120px) + var(--kb, 0px)); background: radial-gradient(ellipse 70% 100% at 50% 100%, rgb(var(--clayRgb) / 0.12), rgb(var(--clayRgb) / 0) 70%); }

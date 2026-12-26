@@ -20,6 +20,7 @@
   "Holds (plank, L-sit…) are logged in seconds; bodyweight work shows BW, \"+10\" when weighted.",
   "Exercise names in one list are always one size and weight; never a mix of big and small names (Marcus, 30 Nov:",
   "Warm-ups are sparing: only the big lifts, only sets under 80% of your e1RM at the start (markWarmups); W in th",
+  "**A tap on Exodia 2.0 that updates shows the change log**",
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
@@ -151,7 +152,114 @@
    "asked": "\"There's some kind of glitch. I always, like after exiting Mind, I always find myself scroll down in the notes.\" and \"I hit back when I was in the mine and this happened\" (a picture of note names lying over Admin), 26 Dec",
    "also": []
   },
-  "857": {
+  "854": {
+   "asked": "\"in the bottom, like when I enter Exodia, just show the version and time, and it goes away wherever we already show the version. That way, sometimes I don't have to just instantly click Exodia 2.0 to know if I'm on the latest.\", 26 Dec",
+   "also": []
+  },
+  "856": {
+   "asked": "\"Swiping. left and right on these. They don't show fully and stuff moves up and down. Make this work better. Like you see everything\", 26 Dec",
+   "also": [
+    {
+     "what": "Inside the brain only: the parts around the one you are in are a bit brighter, and a swipe back past Projects brings the first view",
+     "yes": "Part of the same ask, \"Like you see everything\", 26 Dec; told him in the thread it was built in"
+    }
+   ]
+  },
+  "858": {
+   "asked": "I need the timeline to become more central thing. Like I can scroll on the timeline left and right. I can see the sun, the chart, the strength level going up and down. It needs to work the same ... It should be easy to bring it up, 26 Dec. On the pictures: \"It don't need to be open by default on anatomy chart, and just fix the icon so it's consistent with like the home and the earth ... find a calendar icon ... have it white and the correct size. And you can always, like from the prompt box, open it up. Looks beautiful\", 26 Dec",
+   "also": [
+    {
+     "what": "A third icon in the box's row; on a phone narrower than his the small version number beside Exodia 2.0 gives way to it",
+     "yes": "Picked A, one strip everywhere, on a card that said the row makes room for the icon: \"Looks beautiful. Great job\", 26 Dec"
+    }
+   ]
+  },
+  "859": {
+   "asked": "it's hard to see like what things are called, motor cortex and those. On hover, you should still be able to see them. Also on the actual head, on computer, and for example, to do, you hover it, you think there's only 3 things. There are 6 things. I should be able to start scrolling in there … when you are in training or movement and you see arm exercises, that there is something to do that you can click. That looks like the least clickable thing when it's the one I want them to click the most, 26 Dec",
+   "also": [
+    {
+     "what": "Scrolling over a part you rest on turns its notes right there; before, scrolling opened the whole part. A click still opens it",
+     "yes": "Part of the ask: \"I should be able to start scrolling in there\", 26 Dec"
+    },
+    {
+     "what": "Linked notes stand on a row each instead of beside each other, so a note with two links is a line taller",
+     "yes": "Part of the ask: \"it's the one I want them to click the most\", 26 Dec"
+    }
+   ]
+  },
+  "860": {
+   "asked": "\"I want to have my to-dos in only one place. One side ... you only need to look in one direction to find all the things about that category. Only the symmetrical one, like maybe projects can be big in the center like that. Fix it. Go.\" and \"there should be a button to center or return ... the first thing you should see is like straight ahead. You see projects\", 26 Dec · \"it can be more dim until you've actually added something in that zone. And you need to help the new users to add stuff about that and give them examples ... Always have a little button for help in the bottom right, close to the hand ... step-by-step explanation ... And when stuff changes, it needs to update\", 26 Dec",
+   "also": [
+    {
+     "what": "Inside the brain, turning the phone once turns the brain once, no longer twice",
+     "yes": "\"Why would you look a little bit on the right side to find people and a little bit on the left side to find people? ... you only need to look in one direction\", 26 Dec"
+    },
+    {
+     "what": "Inside you always start at Projects, whichever way you stand; a note no longer has a compass direction (v774)",
+     "yes": "\"that is the first view you should get, where the first thing you should see is like straight ahead. You see projects\", 26 Dec"
+    },
+    {
+     "what": "Thoughts is at the back, Ideas on the right, Memories only on the left; the dots of notes stand in their zone's new place",
+     "yes": "\"you only need to look in one direction to find all the things about that category\", 26 Dec"
+    },
+    {
+     "what": "From outside the head rests turned a little more to the front, so Projects is seen first",
+     "yes": "\"the first thing you should see is like straight ahead. You see projects\", 26 Dec"
+    },
+    {
+     "what": "Ideas is green-blue, in the brain and on its dots in the lists",
+     "yes": "Chose \"2: Green-blue\" on the picture of the new map, 26 Dec 19:36"
+    },
+    {
+     "what": "Thoughts is a smaller zone at the back, so it gives about 5% less light when picked",
+     "yes": "Chose \"2: Green-blue\" on the picture of the new map, 26 Dec 19:36, after asking for every category in one direction"
+    }
+   ]
+  },
+  "861": {
+   "asked": "\"when flying around inside the mind, make it really more clear, like, or even outside, like make that line blast twice as clearly so you really see it light up. And that when inside the mind, you travel from, let's say, the movement area, the green one, to do, make it turn around clearly. You can also be inside the mind, but moving the phone does not move it. You can like toggle that off.\", 26 Dec",
+   "also": [
+    {
+     "what": "Inside with the phone steering the view, a zone you swipe to or a dot or name you tap turns the view there; before, you had to turn yourself",
+     "yes": "\"when inside the mind, you travel from, let's say, the movement area, the green one, to do, make it turn around clearly\", 26 Dec"
+    },
+    {
+     "what": "Inside, Tilt's button shows under the way out and says whether moving the phone moves the view; it was hidden in there",
+     "yes": "\"You can also be inside the mind, but moving the phone does not move it. You can like toggle that off\", 26 Dec"
+    }
+   ]
+  },
+  "862": {
+   "asked": "\"Good that you made like traveling between stuff that is connected. It's quite good, but I really emphasize that it should be super. You should really feel it. You should see it. It's not in every view, especially when viewing from the outside. It should be like a blast on that line where the connection is. And also, I would like the connections, the arcs, not to really go outside the skull. They need to still look as beautiful as they do\", 26 Dec",
+   "also": [
+    {
+     "what": "Land on a note by scrolling, with the mouse or by a tap, and light shoots out along its lines too; before, only a tap on a linked note lit a line",
+     "yes": "\"You should really feel it. You should see it. It's not in every view\", 26 Dec"
+    }
+   ]
+  },
+  "863": {
+   "asked": "you did not think about to add that thing that expands what you see more of notes first time … And then in the next view literally in notes that looks exactly the same, it's gone. / don't waste so much space where you put newest and then under that 22 nodes … Maybe those dots can expand and they can say the left frontal cortex or whatever. Something short / I still feel that expanding thing plus that text is a bit in the way / When I hover on the mine card on the computer … reuse that functionality even there in there, 26 Dec",
+   "also": [
+    {
+     "what": "Inside the brain the notes stand at the same height as outside, a little higher than before, with the same row of dots; Newest counts '16', no longer '16 notes'",
+     "yes": "Part of the ask: \"looks exactly the same\" and \"less stuff in the most expensive place\", 26 Dec"
+    },
+    {
+     "what": "The same small line on a long text in the box, where it is the same piece",
+     "yes": "Part of the ask: \"we can make it just a little more and less in the way\", 26 Dec"
+    }
+   ]
+  },
+  "864": {
+   "asked": "when I click update, I should be able to see the change log with that orange glow. I asked for it before and it gets deleted, 26 Dec",
+   "also": []
+  },
+  "855": {
+   "asked": "\"Rhis can not happen and are youbredy for big ide input\" (a pasted list, cut into a note a line); \"I'm gonna dump all of my ideas at the same time. Do you think Exodia can handle it? ... It's probably, I don't know, 2000 word file split into sections, but not super clear\", 26 Dec",
+   "also": []
+  },
+  "865": {
    "asked": "\"this decision making tree note, it got super fucked up with the timestamp on everything. I sent a screenshot and this is what I got.\" and \"how do you even edit that? Like, I want to delete the whole thing. Oh, there's no easy way to do that.\" and \"It would be good if it visualized it somehow or something.\", then chose \"B: Branches\", 26 Dec",
    "also": [
     {

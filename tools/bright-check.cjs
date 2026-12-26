@@ -17,6 +17,8 @@ const run = async (browser, kind) => {
   await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
   await page.goto(`${process.env.BASE}/#/`);
   await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
+  /* a note in every zone: an empty one is dim on purpose (34-guide.js) */
+  await page.evaluate(() => { openNotes(); notes.splice(0, notes.length, ...BRAIN_PARTS.map((part, i) => ({ id: `bright${i}`, place: part.id, text: `Example ${i}`, date: '2026-01-05', time: '10:00', at: 1767600000000 - i }))); view.brainNotes = notes; saveBrainNotes(); beadsNow(); });
   await page.waitForTimeout(3500);
   const look = async (name, angle, home) => {
     const got = await page.evaluate(([at, card, dark]) => {
@@ -38,7 +40,7 @@ const run = async (browser, kind) => {
   if (kind === 'dark' && !STILLS) {
     await page.evaluate('brainOpen()'); await page.waitForTimeout(300); await page.waitForFunction('!veilBusy', null, { timeout: 30000 }); await page.waitForTimeout(3000);
     for (const [name, angle] of [['right', 1.2], ['left', -1.2], ['front right', 0.55], ['front left', -0.55]]) await look(name, angle);
-    for (const [name, part, angle] of [['Projects picked', 0, -0.55], ['Thoughts picked', 5, 1.6]]) { await page.evaluate((sel) => brainGo({ sel, note: null }), part); await page.waitForTimeout(2200); await look(name, angle); }
+    for (const [name, part, angle] of [['Projects picked', 0, -0.55], ['Thoughts picked', 5, 2.6]]) { await page.evaluate((sel) => brainGo({ sel, note: null }), part); await page.waitForTimeout(2200); await look(name, angle); }
   }
   await context.close();
 };

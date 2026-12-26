@@ -874,7 +874,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   let selGroup = 0; const sel = U.uSel.value;
   /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
      closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
-  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, beadWas: -1, beadK: 1, w: new Float32Array(9), hov: -1, hovW: new Float32Array(9), hovK: 0, any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(9), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, paris: null, tour: null, tourAt: 0, tallTo: 0.3, turnV: 0, near: 0, dive: 0, at3: null };
+  const brain = { made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, beadWas: -1, beadK: 1, w: new Float32Array(9), hov: -1, hovW: new Float32Array(9), hovK: 0, any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(9), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, said: null, paris: null, tour: null, tourAt: 0, tallTo: 0.3, turnV: 0, near: 0, dive: 0, at3: null };
   /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
      three. A phone that still drops frames on the way in goes one step lower and remembers it. */
   /* how far to turn to see a part: its own side, or the nearer one when it is on both */
@@ -1090,10 +1090,11 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const nightOf = (r) => Math.max(brain.dark, brain.home ? (brain.pageNight ? 1 : 1 - sm(Math.min(1, r.e * 2))) : 0);
   const drawOnce = async (list) => { for (const [what, eye] of list) { await new Promise((done) => setTimeout(done, 30)); if (dead || brain.on > 0) return; const seen = []; what.traverse((x) => { if (!x.visible) { seen.push(x); x.visible = true; } }); try { renderer.setScissor(0, 0, 1, 1); renderer.render(what, eye); } finally { for (const x of seen) x.visible = false; } dirty = true; kick(); } };
   // The head's dust follows the shape of the body. A new shape is worked out between two pictures, long before the dark.
-  const SIDE = () => [1.2, -1.2].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
+  /* The first view of the brain: Projects towards you, as inside (Marcus, 26 Dec). From a part you go back to it on the side you are. */
+  const FIRST = 0.55, SIDE = () => [FIRST, -FIRST].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
   let headTimer = 0; const headSoon = (geo, dk) => { if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
   const drawBrain = (r, p, seen) => { brain.made.U.uSeen.value = seen; const dk = nightOf(r); const { made } = brain, U2 = made.U, N2 = made.NU, px = r.ppu * handZoom / diveZoom() * pr /* going in, the dust stays as fine and as much as it was: closer costs the phone nothing more */, wide = Math.min(1, Math.max(0, (px * 0.19 - 70 * pr) / (130 * pr)));
-    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w, (v, k) => Math.max(v, brain.hovW[k] * 0.55)); U2.uSel.value[8] = Math.max(brain.w[8], lit, brain.hovW[8] * 0.55); U2.uAny.value = Math.max(brain.any, brain.hovK * 0.3); /* the part under the mouse lifts a little, the rest steps back a little (Marcus, 23 Dec) */ U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[7]; U2.uIn.value = sm(brain.on); U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
+    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w, (v, k) => Math.max(v, brain.hovW[k] * 0.55)); U2.uSel.value[8] = Math.max(brain.w[8], lit, brain.hovW[8] * 0.55); U2.uAny.value = Math.max(brain.any, brain.hovK * 0.3); /* the part under the mouse lifts a little, the rest steps back a little (Marcus, 23 Dec) */ U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[7]; U2.uIn.value = sm(brain.on); made.fullStep(performance.now()); U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
     if (brain.dive > 0.001 && brain.at3) { const at = diveAt(); U2.uDive.value.set(at.x - cam.position.x, at.y - cam.position.y, at.z - cam.position.z, brain.dive); U2.uHole.value = 0.062 * handZoom; } else U2.uDive.value.w = 0;
     const B2 = made.BU, show2 = Math.max(sm(brain.on), brain.thin ? 1 - sm(Math.min(1, r.e * 2)) : 0, lit), body = Math.max(brain.w[7], lit, ...brain.litW, brain.line * 4);
     B2.uBeads.value = brain.on; B2.uPickBead.value = brain.bead; B2.uPickWas.value = brain.beadWas; B2.uPickK.value = sm(brain.beadK); B2.uGrow.value = brain.grow;
@@ -1101,14 +1102,16 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const cord = show2 > 0.01, night = dk > 0.01, inside = brain.on > 0.01;
     for (const [part, on] of [['glass', night], ['flow', true], ['cord', cord], ['nerves', cord && body > 0.02], ['sparks', cord && body > 0.02], ['beads', inside && made.beadIds().length > 0], ['links', inside && made.links.geometry.getAttribute('position')?.count > 0]]) made[part].visible = on;
     brain.solid.visible = !brain.unlit && (night || cord || inside); /* only the cord, the nerves and the glass can be covered: by day on the page none is drawn, and this was a sixth of the whole picture for nothing */ brain.solid.geometry = muscle.geometry; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); renderer.clearDepth(); renderer.render(brain.scene, cam);
+    if (brain.said && brain.on > 0.5) brain.said.put(brain.dive > 0.04 ? null : placeOn(beadV.copy(made.centre[brain.said.part]), r));
     if (brain.named && brain.on > 0.5) brain.named.put(brain.dive > 0.04 ? null : brain.named.ids.map((id) => beadOn(made.beadIds().indexOf(id), r))); };
   // Where a note's dot is on the screen, and how much it faces you.
   const beadV = new THREE.Vector3(), beadN = new THREE.Vector3();
-  const beadOn = (k, r) => { if (k < 0) return null; const { geometry } = brain.made.beads; beadV.fromBufferAttribute(geometry.getAttribute('position'), k); brain.fig.localToWorld(beadV).project(cam); return { x: (beadV.x + 1) / 2 * r.w + r.x, y: (1 - beadV.y) / 2 * (r.h + bleedAt(r)) + r.y, front: beadN.fromBufferAttribute(geometry.getAttribute('normal'), k).transformDirection(brain.fig.matrixWorld).z }; };
+  const placeOn = (v, r) => { brain.fig.localToWorld(v).project(cam); return { x: (v.x + 1) / 2 * r.w + r.x, y: (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y }; };
+  const beadOn = (k, r) => { if (k < 0) return null; const { geometry } = brain.made.beads; beadV.fromBufferAttribute(geometry.getAttribute('position'), k); return { ...placeOn(beadV, r), front: beadN.fromBufferAttribute(geometry.getAttribute('normal'), k).transformDirection(brain.fig.matrixWorld).z }; };
   const beadTo = (k, now = false) => { if (k === brain.bead) return; brain.beadWas = now ? -1 : brain.beadK > 0.5 ? brain.bead : brain.beadWas; brain.bead = k; brain.beadK = now ? 1 : 0; };
   // On the way from one note to another that it is tied to (brainTravel). Whatever comes between ends it: the head still turns to
   // the note you asked for, unless you turned it yourself on the way.
-  const goEnd = () => { const { go } = brain; if (!go) return; brain.go = null; brain.beadK = 1; brain.made?.BU.uGoE.value.set(-9, -9); if (go.turn && go.u < 1) face = go.to; };
+  const goEnd = () => { const { go } = brain; if (!go) return; brain.go = null; brain.beadK = 1; if (go.turn && go.u < 1) face = go.to; };
   const goOn = (ms) => { const { go } = brain; go.u = Math.min(1, go.u + ms / go.ms); const e = sm(Math.max(0, go.u)); go.way.at(e, go.spot);
     if ((drag && !drag.held) || steered || aimA !== null) go.turn = false; /* your own turn wins */
     if (go.turn) { angle = go.from + go.by * e; speed = 0; face = null; }
@@ -1211,7 +1214,9 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       else if (brain.on > 0) { handZoom = 1 + (brain.cz - 1) * e; }
       else if (brain.cz) { brain.cz = 0; handZoom = 1; }
       if (brain.go) { goOn(ms); anim = true; }
-      else if (brain.beadK < 1) { brain.beadK = Math.min(1, brain.beadK + ms / (reduced.matches ? 1 : 200)); anim = true; }
+      if (brain.onTo) brain.made.landed(brain.live === null ? brain.bead : -1, Boolean(brain.go) || reduced.matches || calm.on);
+      if (brain.made.tripLight(ms, Boolean(brain.go))) anim = true; /* the line lights up as you go along it, and ebbs away when you are there */
+      if (!brain.go && brain.beadK < 1) { brain.beadK = Math.min(1, brain.beadK + ms / (reduced.matches ? 1 : 200)); anim = true; }
       /* in along the line and out again at the other note; a tap or your own hand on the way lets go softly from wherever it is */
       { const { go } = brain, mine = drag && !drag.held || steered || aimZ !== null, to = go && !mine && go.u > 0 ? sm(Math.sin(go.u * Math.PI)) : 0; if (to > 0 || brain.dive > 0) { anim = true;
         if (go) { if (!brain.at3 || brain.dive < 0.01) (brain.at3 ||= new THREE.Vector3()).copy(go.spot); else brain.at3.lerp(go.spot, 1 - Math.exp(-ms / 60)); }
@@ -1372,7 +1377,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // to the page (touch-action: pan-y), which then cancels the pointer.
   // While a body is turned the page knows (html.b3dDrag): it holds its redraws and still decorations until you let go.
   const dragging = (on) => { document.documentElement.classList.toggle('b3dDrag', on); if (!on) document.dispatchEvent(new Event('b3ddragend')); };
-  const down = (e) => { if (e.button || (e.target !== canvas && e.target !== hostEl)) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angle, last: e.clientX, lt: e.timeStamp, far: 0, side: 0, was: speed, spun: spunSincePick, held: Boolean(brain.onTo), path: [[e.timeStamp, e.clientX]] }; dragging(true); if (!drag.held) { speed = 0; hold = pickTo > 0 && !pickSpin; } try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} kick(); };
+  const down = (e) => { if (e.button || (e.target !== canvas && e.target !== hostEl)) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angle, last: e.clientX, lt: e.timeStamp, far: 0, side: 0, was: speed, spun: spunSincePick, held: Boolean(brain.onTo), path: [[e.timeStamp, e.clientX]] }; if (brain.go) { brain.go.turn = false; goEnd(); } /* a finger on the way ends the trip there */ dragging(true); if (!drag.held) { speed = 0; hold = pickTo > 0 && !pickSpin; } try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} kick(); };
   /* In the dark a finger that only taps changes nothing at all: no turn, no stop (Marcus, 22 Dec: every tap beside the body
      nudged it, and its thin lines shimmered). It turns from 6 px on, what a tap may be, from where the finger is by then, so nothing jumps. */
   const HELD = 6;
@@ -1453,17 +1458,27 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     paces: () => { const out = { ...paces, sharp: { move: movePr(), spin: Math.min(DPR_OPEN, spinMost) } }; for (const what in paces) delete paces[what]; return out; },
     pause(on) { paused = Boolean(on); if (!on) { dirty = true; kick(); } }, // something covers the page (the Earth): nothing is drawn under it
     brainNight(card, page, thin) { brain.thin = Boolean(thin); brain.home = card || page ? 1 : 0; brain.card = Boolean(card); brain.pageNight = Boolean(page); dirty = true; kick(); },
-    brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; const { go } = brain; if (!go || live !== null) goEnd(); if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); if (brain.go) { /* a note saved while you are on your way: you go on */ const way = brain.made.wayOf(...brain.go.ids); if (way) { brain.go.way = way; brain.beadWas = way.a; brain.bead = way.b; brain.made.BU.uGoE.value.set(way.a, way.b); } else goEnd(); } dirty = true; kick(); },
+    brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; const { go } = brain; if (!go || live !== null) goEnd(); if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); if (brain.go) { /* a note saved while you are on your way: you go on */ const way = brain.made.wayOf(...brain.go.ids); if (way) { brain.go.way = way; brain.beadWas = way.a; brain.bead = way.b; brain.made.tripOn(way, true); } else goEnd(); } dirty = true; kick(); },
+    brainFull(list) { brain.made?.setFull(list); }, // which parts have notes: the others are dim
     brainWake() { brain.made?.wake(); },
+    // The mouse rests on a note on the page (30-hover.js): its part glows and turns to you; null: it goes on as it was. A figure you stopped stays where you left it.
+    brainPeek(part) {
+      if (dead || !brain.made || brain.onTo) { brain.peekWas = null; return; }
+      if (part === null) { const was = brain.peekWas; brain.peekWas = null; if (!was) return; brain.show = null; if (!was.hold) { face = was.face; hold = false; if (!drag && Math.abs(speed) < 0.0001) speed = reduced.matches ? 0 : 0.0001; } dirty = true; kick(); return; }
+      brain.peekWas ||= { face, hold }; brain.show = part; brain.showTo = Infinity;
+      if (!brain.peekWas.hold && !drag && !steered && !reduced.matches) { face = partFace(part); hold = true; speed = 0; }
+      dirty = true; kick();
+    },
     brainLand(part, ms = 1300) { if (!brain.made || brain.onTo) return; brain.show = part; brain.showTo = performance.now() + ms; dirty = true; kick(); }, // a part glows for a moment, on the page
     brainParis(part, ms = 5200) { if (!brain.made || dead) return; brain.made.U.uParis.value.fill(0); brain.paris = { part, from: performance.now(), ms }; dirty = true; kick(); }, // a part sparkles like the Eiffel Tower on the hour
     brainNames(ids, put) { brain.named = put && ids.length ? { ids, put } : null; dirty = true; kick(); }, // put gets where these notes' dots are, with every picture
+    brainPart(part, put) { brain.said = part === null ? null : { part, put }; if (part === null) put(null); dirty = true; kick(); }, // where the middle of this part is, with every picture: its name stands there (30-hover.js)
     film(each) { filming = each; kick(); }, // each picture as it is drawn, or null: no more
     pose(at, then, going = 0) { if (dead || inOver) return; angle = at; speed = going; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
     brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5, whole = false, turn = true } = {}) { if (!brain.made || dead) return; goEnd();
       const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18)), first = on && !brain.onTo, out = on === false && brain.onTo;
-      if (on !== undefined) { brain.onTo = on ? 1 : 0; brain.darkTo = on ? 1 : 0; if (first) { brain.glow = brain.glowTo = 0; pace.n = pace.slow = pace.worst = 0; pace.last = null; if (inOver) setPr(brainPr()); brain.rest = SIDE(); brain.restT = performance.now(); hold = true; speed = 0; face = null; spunSincePick = false; if (selGroup) handle.setSelected(null); if (brain.on === 0) { brain.cz = handZoom; brain.cy = center.y; brain.cfx = 0.5; brain.cfy = 0.5; } } if (!on) { brain.sel = null; brain.lit = []; brain.dive = 0; beadTo(-1, true); hold = false; face = null; if (!rest) speed = reduced.matches ? 0 : 0.0001; } }
+      if (on !== undefined) { brain.onTo = on ? 1 : 0; brain.darkTo = on ? 1 : 0; if (first) { brain.glow = brain.glowTo = 0; pace.n = pace.slow = pace.worst = 0; pace.last = null; if (inOver) setPr(brainPr()); brain.rest = FIRST; brain.restT = performance.now(); hold = true; speed = 0; face = null; spunSincePick = false; if (selGroup) handle.setSelected(null); if (brain.on === 0) { brain.cz = handZoom; brain.cy = center.y; brain.cfx = 0.5; brain.cfy = 0.5; } } if (!on) { brain.sel = null; brain.lit = []; brain.dive = 0; beadTo(-1, true); hold = false; face = null; if (!rest) speed = reduced.matches ? 0 : 0.0001; } }
       if (selGroup && !whole) handle.setSelected(null); { const was = brain.whole; brain.whole = Boolean(on && whole); if (brain.whole && !was) brain.fresh = true; } if (bead !== undefined) beadTo(bead, first); if (lit !== undefined) brain.lit = lit;
       if (s !== null || bead === -1 || first) { brain.tour = null; brain.turnV = 0; } brain.tallTo = tall;
       if (s !== undefined && s !== brain.sel) { brain.sel = s; spunSincePick = false; if (s === null) { hold = true; face = null; speed = 0; brain.rest = SIDE(); brain.restT = performance.now(); } else { face = partFace(s); hold = true; speed = 0; } }
@@ -1494,7 +1509,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       if (brain.lit.length && face !== null) by = near(face); else if (Math.hypot(at.x, z) > 0.012) { const front = near(Math.atan2(-at.x, z)); by = front - Math.max(-0.3, Math.min(0.3, front)); }
       brain.beadWas = way.a; brain.bead = way.b; brain.beadK = 0; face = null; speed = 0; hold = true; spunSincePick = false;
       const ms = 1450 + 110 * Math.abs(by); brain.go = { way, ids: [one, two], spot: way.at(0, new THREE.Vector3()), u: -wait / ms, ms, from: angle, by, to: angle + by, turn: !steered && eye.to === 0, home, part: brain.sel ?? home };
-      brain.made.BU.uGo.value = 0; brain.made.BU.uGoE.value.set(way.a, way.b); dirty = true; kick(); return true; },
+      brain.made.tripOn(way); dirty = true; kick(); return true; },
     brainBead: (id) => (brain.made ? brain.made.beadIds().indexOf(id) : -1),
     brainFace(key) { if (dead) return; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; spunSincePick = false; kick(); },
     brainFile(s) { if (!brain.made) return; brain.hits[s] = 0.7; brain.wave = 1; brain.landing = [s]; dirty = true; kick(); },
@@ -1724,7 +1739,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     // Both fists (Marcus, 2 Dec): everything back as it started, in one glide: facing you, normal size, centred,
     // level, every muscle shown; then the slow turn again.
     reset(ms = 700) { if (dead) return; aimA = null; vA = 0; aimZ = null; steered = false;
-      if (brain.onTo) { const fromT = tiltX; brain.reach = 1; brain.rest = brain.whole ? 0.5 : SIDE(); brain.restT = performance.now(); rest = false; hold = true; speed = 0; face = null; run(ms, (u) => { tiltX = fromT * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); return; }
+      if (brain.onTo) { const fromT = tiltX; brain.reach = 1; brain.rest = brain.whole ? 0.5 : FIRST; brain.restT = performance.now(); rest = false; hold = true; speed = 0; face = null; run(ms, (u) => { tiltX = fromT * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); return; }
       const fromZ = handZoom, fromPan = panY, fromT = tiltX, fromA = angle, toA = Math.round((angle - 0.5) / (2 * Math.PI)) * 2 * Math.PI + 0.5;
       face = null; hold = true; speed = 0; handle.setSelected(null);
       run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },

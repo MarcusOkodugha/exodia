@@ -582,7 +582,7 @@ const route = () => {
   }
   const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
   const wasRoute = view.route;
-  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(briefOn() ? ['brief'] : [])].includes(name) ? name : 'home';
+  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(briefOn() ? ['brief'] : []), ...(notesOn() ? ['ideas'] : [])].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
   /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
   if (wasRoute !== view.route && (view.aside || wasRoute === 'trends' || view.route === 'trends')) view.rightTo = wasRoute === 'trends' || view.route === 'trends' ? 0 : view.asideFrom || 0; /* the computer's right side: Trends where it stood, another content from its top */
@@ -712,7 +712,8 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}), updateTapped: Boolean(resume.tapped) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}), ...(resume.log ? { changeLog: { ...resume.log, at: 0 } } : {}), updateTapped: Boolean(resume.tapped) });
+if (view.changeLog) loadChanges(); /* it was open when a newer version came: still there */
 if (!view.draft) {
   try {
     const kept = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
@@ -728,6 +729,7 @@ if (resume?.menu && !desktopQuery.matches) { Object.assign(view, { menu: true, m
 if (resume?.aside && asideFits()) { Object.assign(view, { aside: resume.aside, asideFrom: resume.asideFrom || 0, musclePick: resume.aside.kind === 'muscle' ? resume.aside.key : null }); render(); } /* the computer: the same details on the right */
 if (resume) { putBack(); requestAnimationFrame(putBack); }
 if (resume?.earth) earthBack(resume.earth);
+if (resume?.time) timeOpen(earth ? null : resume.time);
 // Back from loading a new version: fade in once the page is drawn and in place.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('resuming')));
 // The 3D body takes a moment to build (three.js, the model, then the figure), so it starts as soon as the first

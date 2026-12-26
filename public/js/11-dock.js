@@ -436,8 +436,11 @@ const adminDockLine = () => {
   if (run && Date.now() - (run.doneAt || run.at) < 10 * 60000) return runStatus(run);
   return 'Exodia builds whatever you write or say here';
 };
+/* When it shipped (Marcus, 26 Dec: "when I enter Exodia, just show the version and time, and it goes away"): the time in Stockholm, or the
+   day when that was not today. It lies under the number without taking room, lit for a few seconds as you come in (verShow in 12-shell). */
+const shippedAt = () => { const built = view.appBuilt || ''; return !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(built) ? '' : built.slice(0, 10) === todayIso() ? built.slice(11, 16) : new Date(`${built.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 /* The version this phone runs, quiet beside the name; the pill itself says Update when a newer one is ready, never a word or button beside it (Marcus, 26 Dec). From the first frame the number is the one kept on the phone, so nothing shifts when it is confirmed. */
-const modelVer = () => { const version = view.appVersion || installedVersion(); return !version ? '' : `<span class="modelVer num" aria-hidden="true">v${version}</span>`; };
+const modelVer = () => { const version = view.appVersion || installedVersion(); return !version ? '' : `<span class="modelVer num" aria-hidden="true" data-shipped="${shippedAt()}">v${version}</span>`; };
 /* The one word in the pill: what a tap on it is doing (updateSay in 12-shell), else Update when a newer one is ready. */
 const pillWord = () => view.updateSays || (view.updateReady ? 'Update' : '');
 const pillLabel = () => (view.updateSays ? `Exodia 2.0, ${view.updateSays}` : 'Exodia 2.0, update now');
