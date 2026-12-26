@@ -1,0 +1,60 @@
+// The brain's zones (Marcus's yes, 26 Dec): three on each side in the same shapes, every kind of note in one place, new notes where the
+// rule says (something to do, an idea, my body, a project, a person, a thing or a place, else a thought), older notes moved once and
+// never one you placed yourself.
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/zones-check.cjs      SHOTS=<folder> keeps pictures
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
+let fails = 0;
+const say = (ok, what, more = '') => { if (!ok) fails++; if (!ok || process.env.SAY) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, more); };
+// The model itself: each zone on its own side, its twin on the other, equally large.
+{ const buf = fs.readFileSync(path.join(__dirname, '../public/models/brain-dust.bin')), [nv, ni, nd] = [4, 8, 12].map((o) => buf.readUInt32LE(o)), size = buf.readFloatLE(28), midX = buf.readFloatLE(16), kinds = 32 + nv * 6 + nd * 6 + ni * 2 + nv * 3 + nd * 3 + nv * 2, count = {}, wrong = {};
+  for (let i = 0; i < nd; i++) { const part = buf[kinds + i] % 16, x = buf.readInt16LE(32 + nv * 6 + i * 6) / 32767 * size + midX; count[part] = (count[part] || 0) + 1; if (([0, 1, 3].includes(part) && x < 0) || ([2, 4, 5].includes(part) && x > 0)) wrong[part] = 1; }
+  say(!Object.keys(wrong).length, 'every zone keeps to its own side', JSON.stringify(wrong));
+  for (const [one, two] of [[0, 2], [1, 5], [3, 4]]) say(Math.abs(count[one] / count[two] - 1) < 0.05, `zones ${one} and ${two} are equally large`, JSON.stringify(count));
+  say(count[6] > 1000 && count[7] > 1000, 'Body and Memories are there', JSON.stringify(count)); }
+const CASES = [['Fix the login in Exodia', 'todo'], ['Buy milk', 'todo'], ['Exodia: fix the login', 'todo'], ['Idea for Exodia, a quiet Sunday page', 'ideas'], ['What if Exodia had music', 'ideas'], ['Exodia: the colours look good now', 'work'], ['Client meeting about the budget', 'work'],
+  ['Slept badly', 'training'], ['Sov dåligt i natt', 'training'], ['Ate two eggs and bread', 'training'], ['Knees sore after squats', 'training'], ['Sara loves tulips', 'people'], ['Good ramen place', 'finds'], ['Ate the best ramen at Odenplan', 'finds'],
+  ['Remember when we swam in the lake', 'memories'], ['När jag var liten bodde vi vid havet', 'memories'], ['The house by the sea, summer 2009', 'memories'], ['Remember to call the bank', 'todo'], ['Worried about the move', 'thoughts'], ['The light was nice today', 'thoughts']];
+const OLD = [{ id: 'a', text: 'Fix the lamp', place: 'work' }, { id: 'b', text: 'Fix the bike', place: 'work', moved: true }, { id: 'c', text: 'Slept nine hours', place: 'thoughts' }, { id: 'd', text: 'Something quiet', place: 'finds' }, { id: 'e', text: 'Picture', place: 'finds', files: [{ id: 'f1', name: 'x.jpg', type: 'image/jpeg', w: 10, h: 10 }] }, { id: 'f', text: 'Slept well', place: 'thoughts', locked: true }, { id: 'letter-1', text: 'Buy a lamp', place: 'finds' }];
+const WANT = { a: 'todo', b: 'work', c: 'training', d: 'finds', e: 'memories', f: 'training', 'letter-1': 'finds' };
+const LOG = JSON.stringify({ version: 1, deviceId: 'zones-check', name: 'Zones test', started: true, bests: {}, log: [], sessions: [{ date: '2026-01-05', exercises: [{ name: 'Bench Press', sets: [{ kg: '90', reps: '5' }] }] }], body: { kg: 82, cm: 180, sex: 'male', birth: 1990 } });
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  for (const wide of SHOTS ? [393, 1440] : [393]) {
+    const context = await browser.newContext({ viewport: { width: wide, height: wide === 393 ? 852 : 900 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: wide === 393, isMobile: wide === 393, serviceWorkers: 'block' }), page = await context.newPage();
+    page.on('pageerror', (error) => say(false, `error: ${error.message}`));
+    await context.addInitScript(([data]) => { localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); }, [LOG]);
+    await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
+    if (THREE) await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+    await page.goto(`${process.env.BASE}/#/`);
+    await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 40000 });
+    const places = await page.evaluate((old) => { localStorage.setItem(NOTES_KEY(), old); localStorage.removeItem(ZONES_KEY()); openedFor = null; openNotes(); return Object.fromEntries(notes.map((note) => [note.id, note.place])); }, JSON.stringify(OLD.map((note, i) => ({ date: '2026-01-05', time: '10:00', at: 1767600000000 - i, ...note }))));
+    for (const [id, place] of Object.entries(WANT)) say(places[id] === place, `older note ${id} is in ${place}`, places[id]);
+    const kept = await page.evaluate(() => { const one = notes.find((note) => note.id === 'a'); one.place = 'work'; saveNotes(); openedFor = null; openNotes(); return notes.find((note) => note.id === 'a').place; });
+    say(kept === 'work', 'it is done once: a note moved later stays');
+    const sorted = await page.evaluate((cases) => cases.map(([text]) => { const note = addNote(text, { onDay: false }); return note.place; }), CASES);
+    CASES.forEach(([text, place], i) => say(sorted[i] === place, `"${text}" goes to ${place}`, sorted[i]));
+    const trip = await page.evaluate(() => { const sent = noteToSend({ id: 'zone1', place: 'memories', text: 'Example' }); return [sent.place, noteArrived(sent).place, 'zone' in noteArrived(sent), noteToSend({ ...sent, place: 'finds' }).zone, noteArrived({ place: 'thoughts' }).place]; });
+    say(JSON.stringify(trip) === JSON.stringify(['thoughts', 'memories', false, null, 'thoughts']), 'a memory travels so an older version still shows it', JSON.stringify(trip));
+    const calm = async (ms = 1500) => { await page.waitForTimeout(200); await page.waitForFunction('!veilBusy', null, { timeout: 30000 }); await page.waitForTimeout(ms); };
+    await page.evaluate(() => { notes.forEach((note) => { note.locked = false; }); saveNotes(); });
+    if (SHOTS) { await page.waitForTimeout(3000); await page.screenshot({ path: `${SHOTS}/${wide}-home.png` }); }
+    await page.evaluate('brainOpen()'); await calm(2500);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${wide}-all.png` });
+    for (let part = 0; part < 8; part++) {
+      await page.evaluate((sel) => brainGo({ sel, note: null }), part); await calm(SHOTS ? 2200 : 500);
+      const { sel, count, head } = await page.evaluate(() => ({ sel: body3d.brainState().sel, count: BRAIN_PARTS.length, head: document.querySelector('.brainList').textContent.includes(BRAIN_PARTS[view.brain.sel].latin) }));
+      say(sel === part && count === 8 && head, `part ${part} lights up with its name`);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${wide}-part${part}.png` });
+    }
+    await page.evaluate('brainGo({ sel: null, note: null }); insideOpen()'); await page.waitForFunction('inside?.frame', null, { timeout: 40000 }); await calm();
+    const names = await page.evaluate(() => { const out = {}; for (const one of inside.list) if (!one.note) (out[one.name] ||= []).push(Math.sign(Math.round(one.at[0] * 1000))); return out; });
+    say(JSON.stringify(names) === JSON.stringify({ Projects: [1], 'To do': [1], Ideas: [-1], Finds: [1], People: [-1], Thoughts: [-1], Body: [0], Memories: [1, -1] }), 'inside: each name on its own side', JSON.stringify(names));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${wide}-inside.png` });
+    await context.close();
+  }
+  await browser.close();
+  console.log(fails ? `Zones check: ${fails} problem(s)` : 'Zones check passed.');
+  process.exit(fails ? 1 : 0);
+})().catch((error) => { console.log(`Zones check: ${error.message}`); process.exit(1); });

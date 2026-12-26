@@ -10,7 +10,9 @@ const noteSyncOn = () => notesOn() && Boolean(view.isAdmin || (view.launched || 
 const noteSyncRead = () => { try { const kept = JSON.parse(localStorage.getItem(NOTESYNC_KEY()) || '{}'); return { cursor: kept.cursor || 0, met: kept.met || 0, had: kept.had || {}, gone: kept.gone || {} }; } catch { return { cursor: 0, met: 0, had: {}, gone: {} }; } };
 const noteSyncWrite = (kept) => { try { localStorage.setItem(NOTESYNC_KEY(), JSON.stringify(kept)); return true; } catch { return false; } };
 // Each device reads flights and places out of the words by itself, so those stay out.
-const noteToSend = (note) => { const { trip, tripNo, ...rest } = note; return rest; };
+// Memories came on 26 Dec: a device still on an older version doesn't know the place, so it travels as a thought with its zone beside it.
+const noteToSend = (note) => { const { trip, tripNo, zone, ...rest } = note; return rest.place === 'memories' ? { ...rest, place: 'thoughts', zone: 'memories' } : rest; };
+const noteArrived = ({ zone, ...rest }) => (zone === 'memories' && rest.place === 'thoughts' ? { ...rest, place: 'memories' } : rest);
 // How a note looks, whatever order its fields came in; days and hours are written from `due` and `at` on every device.
 const notePrint = (note) => { const { date, time, ...rest } = noteToSend(note); if (rest.due) { delete rest.from; delete rest.to; } return fingerprint(JSON.stringify(Object.keys(rest).sort().filter((key) => rest[key] !== undefined).map((key) => [key, rest[key]]))); };
 // A list Claude sends has the same ids on every device: one that was changed, locked or deleted elsewhere never comes twice.
@@ -84,7 +86,7 @@ const takeNoteRows = (rows, cursor) => {
       continue;
     }
     if (typeof data.text !== 'string') continue;
-    const theirs = { ...data, id };
+    const theirs = noteArrived({ ...data, id });
     if (mine?.locked && had?.f !== 'locked') { kept.had[id] = { u: seq, f: 'words' }; continue; } /* locked here just now: the words there go next */
     if (mine) {
       const locked = mine.locked;

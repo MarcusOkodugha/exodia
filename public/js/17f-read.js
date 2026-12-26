@@ -51,7 +51,7 @@ const readQuiet = (note, { out }) => {
   const leaves = view.brain && !view.brain.body && typeof view.brain.sel === 'number' && readPlace(note, out) && partOf(note.place) === view.brain.sel;
   return !leaves;
 };
-const readPlace = (note, { place }) => (place && place !== note.place && place !== 'training' && note.place !== 'training' && !note.moved && !note.meeting && !note.project && !note.until && !/(?<!\p{L})exodia(?!\p{L})/iu.test(note.text) && !TODO_START.test(note.text) && !taughtPlace(note.text) ? place : '');
+const readPlace = (note, { place }) => (place && place !== note.place && note.place !== 'training' && !note.moved && !note.meeting && !note.project && !note.until && !/(?<!\p{L})exodia(?!\p{L})/iu.test(note.text) && !plainPlace(note.text) && !onlyPictures(note) && !taughtPlace(note.text) ? place : '');
 // Only a word that sounds like the one it replaces: a slip or two, never another word.
 const soundsLike = (from, to) => { const bare = (word) => fold(word).replace(/[^\p{L}\p{N}]/gu, ''), one = bare(from), two = bare(to), far = slips(one, two); return far < 3 && far <= Math.max(one.length, two.length) / 2; };
 const readTake = (note, { out, spoken }) => {

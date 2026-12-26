@@ -11,12 +11,13 @@ const notesOn = () => featureOn('notes') && !state.demo;
 const HOUR = 3600000, DAY = 24 * HOUR;
 const PLACES = [
   { id: 'todo', name: 'To do', colour: '--exodiaInk' },
-  { id: 'finds', name: 'Finds', colour: '--exodiaBlue' },
+  { id: 'finds', name: 'Finds', colour: '--mindFinds' },
   { id: 'work', name: 'Projects', colour: '--clay' }, /* work, and what you are building: Exodia first */
-  { id: 'people', name: 'People', colour: '--avatar6' },
+  { id: 'people', name: 'People', colour: '--mindPeople' },
   { id: 'ideas', name: 'Ideas', colour: '--avatar2' },
-  { id: 'thoughts', name: 'Thoughts', colour: '--levelIntermediate' },
-  { id: 'training', name: 'Movement', colour: '--avatar4' }
+  { id: 'thoughts', name: 'Thoughts', colour: '--mindThoughts' },
+  { id: 'memories', name: 'Memories', colour: '--mindMemories' }, /* what you have lived: a picture, or something from long ago */
+  { id: 'training', name: 'Body', colour: '--avatar4' }
 ];
 const placeOf = (id) => PLACES.find((place) => place.id === id) || PLACES[5];
 const LOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path class="shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
@@ -46,7 +47,7 @@ const openNotes = () => {
   if (openedFor !== NOTES_KEY()) {
     openedFor = NOTES_KEY(); view.unlocked = false; view.meeting = null; view.afterNote = null;
     try { notes = JSON.parse(localStorage.getItem(openedFor) || '[]'); if (!Array.isArray(notes)) notes = []; } catch { notes = []; }
-    notes.forEach(wholeNote); view.brainNotes = notes; notesStamp += 1;
+    notes.forEach(wholeNote); view.brainNotes = notes; notesStamp += 1; notesToZones();
   } else if (view.brainNotes && view.brainNotes !== notes) { notes = view.brainNotes; notes.forEach(wholeNote); notesStamp += 1; }
   else if (notes.some((note) => !note.tags || !note.at)) { notes.forEach(wholeNote); notesStamp += 1; }
   if (!wordsAsked) { wordsAsked = true; setTimeout(() => { const script = document.createElement('script'); script.src = '/js/notes-words.js'; script.onload = () => (window.requestIdleCallback || setTimeout)(() => { wordRank(); respell(); }, { timeout: 3000 }); script.onerror = () => { wordsAsked = false; }; document.head.append(script); }, 1200); }
@@ -267,6 +268,33 @@ const learn = (note, place) => {
 const COMMON = new Set('that this with from have about what when your they them then than just very really some more been were will would could should there their here into over also need want like good great next best make made said says told tell time today tomorrow after before again still much many most only even back down morning evening night days week weeks last starts start ends january february march april june july august september october november december januari februari mars juni juli augusti oktober det som och att inte ett den har för med till var men när vad ska kan bra'.split(' '));
 // The session a training note belongs to: today's, else your latest from the last days (as /note always did).
 const noteSession = () => sortedSessions().find((session) => session.date <= todayIso() && session.date >= addDays(todayIso(), -3) && (session.exercises.length || session.cardio));
+// The rule for the brain's zones (Marcus, 25 Dec), the first yes wins: something you have to do, an idea, your body. What you have
+// lived goes to Memories. '' when none of them says it plainly: then the words together decide (sortNote).
+const MEMORY_SAID = /(?<!\p{L})(?:remember (?:when|that time|the time|how (?:we|i))|when i was (?:a (?:kid|child)|little|young|small|\d)|(?:\d+|two|three|four|five|ten|many|some) years ago|minns (?:när|du när|hur)|kommer ihåg när|när jag var (?:liten|ung|\d)|för (?:\d+|två|tre|fyra|fem|tio|många|några) år sedan)(?!\p{L})/iu;
+const IDEA_SAID = /^(?:(?:an? |my )?(?:new )?(?:idea|idé|ide)|what if|tänk om)(?!\p{L})/iu;
+const BODY_SAID = /(?<!\p{L})(?:slept|sov (?:bra|dåligt|gott|\d)|(?:bad|good|poor|little|no) sleep|sömn|(?:my|mitt|min) (?:sleep|weight|vikt|knees?|back|shoulders?|hips?|elbows?|knä|rygg|axel|höft)|headache|huvudvärk|migraine|fever|feber|calories|kalorier|kcal|sore|ont i|träningsvärk)(?!\p{L})/iu;
+const ATE_SAID = /(?<!\p{L})(?:[Aa]te|[Åå]t|[Dd]rank|[Dd]rack)(?!\p{L})(?!.*(?<!\p{L})(?:at|på|hos)\s+\p{Lu})/u; /* what you ate; with the name of a place it is a find */
+const LONG_AGO = /(?<!\p{L})(?:in|from|back in|since|summer|winter|spring|autumn|christmas|sommaren|vintern|våren|hösten|julen|från|(?:jan|feb|mar|apr|maj|may|jun|jul|aug|sep|okt|oct|nov|dec)\p{L}*)\s+((?:19|20)\d\d)(?!\d)/iu;
+const longAgo = (text) => { const year = Number(text.match(LONG_AGO)?.[1]); return Boolean(year) && year < new Date().getFullYear(); };
+const plainPlace = (text) => (MEMORY_SAID.test(text) ? 'memories' : saysTodo(text) || TODO_START.test(text) ? 'todo' : IDEA_SAID.test(text) ? 'ideas' : BODY_SAID.test(text) || ATE_SAID.test(text) ? 'training' : longAgo(text) ? 'memories' : '');
+/* Exodia is a project, but what to do in it is a to-do and an idea for it is an idea */
+const projectPlace = (place) => (['todo', 'ideas'].includes(place) ? place : 'work');
+const onlyPictures = (note) => Boolean(note.files?.length) && note.files.every(isPic) && !note.lines?.length && /^(?:Picture|\d+ pictures)$/.test(note.text);
+// Once on every device: older notes go to the zone the rule plainly gives them. Never one you placed, a meeting, a trip, something
+// planned, a note under another or a list put in for you. Every device comes to the same answer, so it is no matter who is first.
+const ZONES_KEY = () => `exodia.notes.zones.${syncState?.profile || 'new'}`;
+const notesToZones = () => {
+  try { if (localStorage.getItem(ZONES_KEY())) return; } catch { return; }
+  let changed = 0;
+  for (const note of notes) {
+    const own = note.moved && !(note.project && note.place === 'work'); /* a note for Exodia was marked as placed by itself */
+    if (own || note.meeting || note.trip || note.until || note.under || note.id.startsWith('letter-') || taughtPlace(note.text)) continue;
+    const place = onlyPictures(note) ? 'memories' : plainPlace(note.text);
+    if (place && place !== note.place) { note.place = place; note.topic = topicAt(fullText(note), place); changed += 1; }
+  }
+  try { localStorage.setItem(ZONES_KEY(), '1'); if (changed) localStorage.setItem(NOTES_KEY(), JSON.stringify(notes)); } catch { return; }
+  if (changed) setTimeout(noteSaved, 0);
+};
 const sortNote = (text) => {
   const words = wordsIn(text), score = Object.fromEntries(PLACES.map((place) => [place.id, 0]));
   const topic = topicIn(text), tags = tagsIn(text), taught = learned();
@@ -276,6 +304,7 @@ const sortNote = (text) => {
   }
   if (saysTodo(text)) score.todo += 20;
   if (TODO_START.test(text)) score.todo += 3;
+  const plain = plainPlace(text); if (plain) score[plain] += 12;
   if (spanIn(text)) score.todo += 6; else if (dueIn(text)) score.todo += 0.8;
   if (/^\d+(?:[.,]\d+)?\s*(kg|g|hg|l|dl|st|pcs|x)\s+\p{L}/iu.test(text)) score.todo += 2;
   if (/\bfor (my )?(mum|mom|dad|[A-Z][a-z]+)$/.test(text.trim())) score.todo += 1;
@@ -552,7 +581,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
     }
   }
   const fresh = onDay ? view.noteFiles : null, bareFiles = Boolean(fresh?.length) && !raw.trim();
-  if (bareFiles && !view.meeting) { raw = filesName(fresh); forced ||= 'finds'; }
+  if (bareFiles && !view.meeting) { raw = filesName(fresh); forced ||= fresh.every(isPic) ? 'memories' : 'finds'; } /* a picture alone is something you lived */
   const todo = !bareFiles && saysTodo(raw);
   if (todo) { raw = withoutTodo(raw); forced = 'todo'; } /* you said where: it wins over the part you stand in */
   const project = PROJECT_SAID.test(raw.trim()) ? 'Exodia' : '', bare = raw.trim().replace(PROJECT_SAID, '');
@@ -569,7 +598,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
       return meeting;
     }
   }
-  const sorted = sortNote(text), place = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? 'work' : sorted.place);
+  const sorted = sortNote(text), place = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? projectPlace(sorted.place) : fresh?.some(isPic) && sorted.place === 'thoughts' ? 'memories' : sorted.place);
   const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...((project && !id) || todo ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
   if (!locked && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
@@ -582,9 +611,11 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
   if (!id.startsWith('letter-')) noteHere(note); /* the town you are in (25-travels.js) */
   if (onDay && !id.startsWith('letter-')) readSoon(note, aloud); /* read once more by the AI, quietly (17f-read.js) */
   /* a note about training also shows on today's session, where /note always put it */
-  if (place === 'training' && !locked && onDay) { const session = noteSession(); if (session) { session.note = session.note ? `${session.note}\n${text}` : text; note.onDay = session.date; save(); } }
+  if (place === 'training' && !locked && onDay && aboutTraining(text)) { const session = noteSession(); if (session) { session.note = session.note ? `${session.note}\n${text}` : text; note.onDay = session.date; save(); } }
   return note;
 };
+/* sleep and food are notes about the body, not about the session */
+const aboutTraining = (text) => musclesIn(text).length > 0 || wordsIn(text).some((word) => SEED.get(word) === 'training') || /\b(strong|heavy|weak|light|stark|tung|tungt|svag)\b/i.test(text);
 // Said out loud: true when it was a note (or a question about one) and it's done.
 const sendSpoken = (said) => {
   const kind = spokenKind(said);
