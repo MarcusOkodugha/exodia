@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**Next in line to ship (26 Dec, 13:05):** v827 is live (everything looked through in dark mode; it carried B, the lock and the line of speed for the calendar's fade; v814 is dropped). Ready after that: add yourself here and take v828. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship (26 Dec, 13:10):** v827 is live (everything looked through in dark mode; it carried B, the lock and the line of speed for the calendar's fade; v814 is dropped). v828 = one word at a time in the Exodia 2.0 pill on the dark page (the name shows through since v823): branch `claude/project-thread-wgo2ys`, on top of v827, its checks are running, pushed the moment v827 is live. Ready after that: add yourself here and take v829. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Waiting on Marcus
 
