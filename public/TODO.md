@@ -47,6 +47,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
 - **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
 - **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page.
+- **A long text into whole notes**: `takeLong`, its page `renderIdeas`, its pieces `cutUnits` and `cutParts` (17i).
 - **What you can do with a note**: `noteActs` (17b), the same under every note. **Which place the words suggest**: `placeGoes` (33).
 - **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
 - **An old note or picture that comes back**: `memoryToday` (31).

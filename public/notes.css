@@ -190,3 +190,16 @@ html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0
 @media (max-width: 374px) { .destTag + .lockBtn { margin-left: 0; } }
 .destTag[aria-expanded="true"] .chev { transform: rotate(180deg); }
 @media (min-width: 900px) { .placePicks { justify-content: safe center; } }
+
+/* A long text as whole notes, before they are saved (js/17i-ideas.js): the rows of the lists of notes, with what you can do under them. */
+.cutRow .noteText { cursor: pointer; }
+.cutRow.old :is(.noteText, .noteMeta) { opacity: 0.55; }
+.cutRow .noteOpened { margin: 0 -10px; padding: 6px 10px 0; overflow: hidden; }
+.cutRow .notePlaces { margin-top: 0; }
+.cutRow .noteMeta::after { inset: 0 0 -10px; }
+.cutAsk { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; min-height: 44px; font-size: 15px; line-height: 20px; }
+.cutAsk .textBtn { color: var(--clayText); }
+.cutSpot { cursor: pointer; text-decoration: underline; text-decoration-color: var(--clay); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+body .dock .anatomyGo[data-pill="cut-save"] { display: inline-flex; } /* also while the box has the cursor, as it always does on a computer */
+.cutEnd { margin-top: 14px; padding-bottom: 72px; } /* the pill that saves lies over the end of the page */
+.brainList .cutSaid { margin: 0 0 14px !important; font-size: 15px; line-height: 20px; scroll-snap-align: start; }

@@ -352,7 +352,7 @@ let pageSwipedAt = 0;
 const PAGE_SWIPE_SKIP = '.earth, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .wnScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
 document.addEventListener('pointerdown', (event) => {
   pageSwipe = null;
-  if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || event.target.closest('[contenteditable]:focus') || !['home', 'trends', 'brief'].includes(view.route)) return;
+  if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || event.target.closest('[contenteditable]:focus') || !['home', 'trends', 'brief', 'ideas'].includes(view.route)) return;
   // A body opened full screen is spun sideways; the page under it never moves (it used to slide away to Home).
   if (event.target.closest(PAGE_SWIPE_SKIP) || document.querySelector('.body3dOver.on')) return;
   const page = document.querySelector('main.page');

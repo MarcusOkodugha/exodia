@@ -32,6 +32,7 @@ const TOGETHER = [
   ['write', 'writing in a note works as in Apple\'s Notes, phone and computer', page('write-check')],
   ['day-note', 'a training day\'s note is written like any other note', page('daynote-check')],
   ['dark', 'the dark page: every icon, word and surface you see in the light is there in the dark', page('dark-check')],
+  ['ideas', 'a long text of ideas becomes whole notes: every word once, seen before saved, one tap, one Undo', page('ideas-check')],
   ['percent', 'the % beside a set is of your heaviest real single', page('percent-check')],
   ['twice', 'no name defined twice', plain('dupes')]
 ];

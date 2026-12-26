@@ -838,7 +838,7 @@ const noteActs = (note, mind = false) => {
 // What there is to know about a note, over what you can do with it: your own words, how long, what it leads to, what it takes.
 const noteTold = (note) => {
   const needs = view.brain ? needsOf(note) : [];
-  return `${note.said ? `<p class="noteSaid">${note.said.length > 90 ? 'Exodia tidied what you said.' : `You wrote: ${esc(note.said)}`} <button class="noteBack" data-action="note-back" data-id="${note.id}">Put back</button></p>` : ''}${note.until ? `<p class="noteSaid">${daysApart(note.due, note.until) + 1} days. ${awayText(note.due)}.</p>` : ''}${nextRow(note, true)}${needs.map((one) => `<p class="needRow"><span>${one.name}</span><span class="noteTime num">${one.mark ? `${one.mark[1]} km ${one.mark[2] ? 'under' : 'in'} ${one.mark[3]} min` : one.hard ? '<b class="noteDue">Hardest</b>' : ''}</span></p>`).join('')}`;
+  return `${note.said ? `<p class="noteSaid">${note.said.length > 90 ? 'Exodia tidied what you said.' : `You wrote: ${esc(note.said)}`} <button class="noteBack" data-action="note-back" data-id="${note.id}">Put back</button></p>` : ''}${note.until ? `<p class="noteSaid">${daysApart(note.due, note.until) + 1} days. ${awayText(note.due)}.</p>` : ''}${cutTold(note)}${nextRow(note, true)}${needs.map((one) => `<p class="needRow"><span>${one.name}</span><span class="noteTime num">${one.mark ? `${one.mark[1]} km ${one.mark[2] ? 'under' : 'in'} ${one.mark[3]} min` : one.hard ? '<b class="noteDue">Hardest</b>' : ''}</span></p>`).join('')}`;
 };
 // What opens under a note when you tap it.
 const noteOpened = (note) => {
