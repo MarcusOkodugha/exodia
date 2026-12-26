@@ -68,7 +68,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Into the dark or out of it**: `throughDark` (21).
 
 ### Numbers, days, saving
-- **Colours**: names in `public/theme.css`, in JS `themeColour` (01).
+- **Colours**: names in `public/theme.css`, in JS `themeColour` (01). **Elite's square**: the class `tierElite`, metal by itself (strength.css), never a flat colour.
 - **Days**: `todayIso`, `addDays`, `dayLabel`, `onDay` inside a sentence (01); time of day `clock` (17b).
 - **A set in words**: `setWords`; **sets that count**: `validSets`; **e1RM**: `estimate` (01); **your best**: `bestOverall`; **PR**: `prKind` (the rest in 02).
 - **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
@@ -91,7 +91,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
-- [ ] **Elite as metal (27 Nov).** Elite muscles as metal, other levels keep their colours.
+- [x] **Elite as metal (27 Nov, his colour 26 Dec), v868.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it.
 - [ ] **(Optional, told in chat) Let Google Maps keep recording gym visits (optional).** Exodia filled the calendar from your Timeline; with location on "Always" it keeps a record, so later gym days can be filled the same way.
 - [x] **Grey sets: only the next one, only its numbers; the morning brief goes into Mind (26 Dec, both his yes), v866.** `liftRows` in 03-days.js, held by `tools/last-check.cjs`. The page `#/brief` and its button are gone; `public/sand.js` stays for songs.
@@ -259,7 +259,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Hand turning still choppy after v688 (2 Dec), v691:** camera read moved to a worker (page thread never waits on it); Train together turning fixed; flick easier; cells match rows in full screen.
 - [x] **Hand controls the Apple Vision Pro way (2 Dec, asked 4 times), done v692.** Pinch-drag locks to turn or scroll; let go throws it (spin / glide), pinch catches; two-hand pinch zoom; pinch twice resets (Apple: double tap); peace sign kept. Point, fist and open-hand poses removed.
 - [x] **Hand mode broke again (2 Dec, late), fixed v693.** Quick turns went 15 degrees, stopped, 15 more: the glide stood still between slow camera frames (32 % of frames in the new test), now a spring that keeps moving (0 %). A pinch lost for 1-2 camera frames no longer lets go. Peace sign works in Train together (it clicked a button that only exists on Trends). Flick works with the other hand in view. Palm tracked instead of fingertips. Pinch picture = the pinching-hand emoji, white.
-- [ ] **Maybe: Elite colour #EAEAEC with the Silver Surfer finish (2 Dec, his Colours panel try).** Not decided; today Elite is Exodia blue everywhere (lists, web, keys, 3D). Note: in his screenshot the light swatch nearly vanishes on the cream page (Elite rows and the key look empty), so it needs an outline or darker text there if chosen.
+- [x] **Maybe: Elite colour #EAEAEC with the Silver Surfer finish (2 Dec, his Colours panel try).** He picked #E6D1A3 instead (26 Dec), v868.
 - [x] **Hand mode changes (2 Dec, late), done v694.** One finger up scrolls the muscles (v690 way), two open hands stop; pinch up/down does nothing; no auto zoom on picking; zoom centres the body, then the torso; guide all white emoji; Train together row centred with hands on and names above it in full screen (tools/together-check.cjs).
 - [ ] **TikTok idea (2 Dec): "make it ultra fast".** The link is blocked from cloud sessions; needs what it shows.
 - [x] **Switch, swap, zoom (2 Dec, late), done v695.** Pinch and pull down flips Strength/Recovery (peace kept, also with the other hand in view); Train together swap slides everyone round with ease in/out, the one going round the end dips smaller, names fade and come back; zoomed past the whole body the camera eases to the picked muscle (torso if none).
