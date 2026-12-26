@@ -61,7 +61,8 @@ const notePairs = () => {
   return pairsWere.pairs;
 };
 const beadList = () => (view.brain?.find ? mindFound() : brainNotes()).map((note) => ({ id: note.id, section: partOf(note.place) }));
-const beadsNow = () => { brainLive = null; if (growing) return; /* they are coming one by one (33-mind.js) */ body3d?.brainNotes?.(beadList(), notePairs()); };
+let tied = null; /* the two notes you went between that have no line of their own */
+const beadsNow = () => { brainLive = null; if (growing) return; /* they are coming one by one (33-mind.js) */ body3d?.brainNotes?.(beadList(), tied ? [...notePairs(), tied] : notePairs()); };
 // While you write, the note's dot is already there, in the part it will land in, and its lines grow to the notes it goes
 // with. The dot keeps its place when you send: the note gets the same id.
 let brainLive = null, liveTimer = 0;
@@ -132,13 +133,27 @@ const brainShow = () => {
 const brainGo = (brain) => { const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) mindShown = MIND_FIRST; const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); syncBrainList(); if (brain && !brain.body && (brain.sel !== part || again)) namesIn(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
 // To another note, by a link, its dot or its name. Tied to the one you are at: you travel along the line between them, so you
 // see how they belong together (Marcus, 25 Dec). Your words are there at once, the figure follows. The way back stays first in its links.
+// at: the note whose link was tapped, also when it isn't the open one (Marcus, 26 Dec: "it should be easy to travel between them").
 let cameFrom = null; /* { id, from } */
-const brainTo = (note) => {
-  const from = view.brain.note || frontId, was = view.brainNotes.find((one) => one.id === from), sel = partOf(note.place);
+const brainTo = (note, at = null) => {
+  const from = at || view.brain.note || frontId, was = view.brainNotes.find((one) => one.id === from), sel = partOf(note.place);
   if (was && was !== note) cameFrom = { id: note.id, from };
   brainGo({ sel, note: note.id });
-  if (was && was !== note) { const home = partOf(was.place); if (inside) insideTravel(from, note.id); else body3d?.brainTravel?.(from, note.id, home); }
+  if (was && was !== note) { const home = partOf(was.place); tieFor(was, note, Boolean(at)); if (inside) insideTravel(from, note.id); else body3d?.brainTravel?.(from, note.id, home); }
   if (desktopQuery.matches) setTimeout(() => { if (view.brain?.note === note.id && !writing) brainStepNote(); }, 380); /* its part has folded out by then */
+};
+// Only the strongest ties have a line in the brain (notePairs). One you go along gets its line too, until you go along another.
+const tieFor = (one, two, linked) => {
+  const made = body3d?.brainMade?.()?.made;
+  if (!made || made.wayOf(one.id, two.id) || !(linked || (notesOn() && one.tags && relatedTo(one, 8).includes(two)))) return;
+  tied = [one.id, two.id]; beadsNow();
+};
+// From a note on a page to one it is tied to: the dark opens at the first and you go along the line to the other.
+const brainArrive = (note, from) => {
+  const was = brainNotes().find((one) => one.id === from);
+  if (!was || was === note || view.brain?.note !== note.id) return;
+  cameFrom = { id: note.id, from }; tieFor(was, note, true); syncBrainList();
+  body3d.brainTravel?.(from, note.id, partOf(was.place), 420);
 };
 // A second tap that lands on what the first one just opened is not meant for it.
 let brainOpenedAt = 0;
@@ -271,9 +286,10 @@ const brainEnter = (into = { sel: null, note: null }) => {
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
   }
   if (view.musclePick) pickMuscle(null);
-  orderHere.clear(); view.brain = into; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST;
+  orderHere.clear(); const { from = null, ...to } = into; view.brain = to; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST;
   if (into.find) { beadsNow(); if (mindFound().length) body3d.brainLook?.(partOf(mindFound()[0].place)); }
   brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn();
+  if (from) brainArrive(brainNotes().find((one) => one.id === to.note), from);
 };
 const brainLeave = () => {
   mindGrowEnd(); namesOut(); doneHere.clear(); orderHere.clear();
@@ -697,7 +713,7 @@ document.addEventListener('click', (event) => {
     event.preventDefault(); event.stopImmediatePropagation();
     const other = view.brainNotes.find((one) => one.id === jump.dataset.noteLink);
     const { element } = writing || {}; if (element) { leaveNote(); element.blur(); }
-    if (other && view.brain) brainTo(other);
+    if (other && view.brain) brainTo(other, jump.closest('.bnNote')?.dataset.line || null);
     return;
   }
   const ask = target.closest?.('[data-note-yes], [data-note-no], [data-note-topic], [data-note-done]');

@@ -23,7 +23,8 @@ const mindGo = (into = { sel: null, note: null }) => {
 };
 // The brain can't be drawn on this phone right now: the note is still one tap away, on its day in the calendar.
 const mindMissed = ({ note: id }) => { const note = notes.find((one) => one.id === id); if (note) dayGo(noteOn(note).iso, note.id); else if (location.hash !== '#/') location.hash = '#/'; };
-const mindNote = (note) => { if (view.brain) brainTo(note); else mindGo({ sel: partOf(note.place), note: note.id }); };
+// from: the note it was tapped under.
+const mindNote = (note, from = null) => { if (view.brain) brainTo(note, from); else mindGo({ sel: partOf(note.place), note: note.id, from }); };
 const askNotes = (query, tag = '') => {
   view.lastFind = { query, key: findKey(query), at: Date.now() };
   Object.assign(view, { draft: '', noteForce: null, notePick: null, afterNote: null });

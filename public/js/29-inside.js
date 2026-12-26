@@ -151,24 +151,27 @@ const insideHit = (x, y) => {
   if (name) return name;
   return near.filter((one) => one.note).map((one) => ({ one, far: Math.hypot(one.spot.x - x, one.spot.y - y) })).filter(({ far }) => far < 26).sort((a, b) => a.far - b.far)[0]?.one || null;
 };
-// To another note along the line between them, seen from the middle: you look after the light that runs ahead (with the phone
-// in the room you turn yourself) and end up a little closer to where it goes.
+// To another note along the line between them, seen from the middle: you follow the light that runs ahead, through the brain, and end
+// up a little closer to where it goes. With the phone in the room too: the way turns the view as a swipe does (Marcus, 26 Dec).
 const insideTravel = (from, to) => {
   const { made } = inside, way = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : made.wayOf(from, to);
   if (!way) return;
-  inside.go = { way, ids: made.beadIds(), u: 0, spot: new (body3d.brainMade().THREE.Vector3)() }; inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = null;
+  inside.go = { way, from, to, behind: new (body3d.brainMade().THREE.Vector3)(), ids: made.beadIds(), u: 0, spot: new (body3d.brainMade().THREE.Vector3)() }; inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = null;
   made.BU.uGo.value = 0; made.BU.uGoE.value.set(way.a, way.b);
 };
 const insideGoing = (ms) => {
-  const { go, made, eye } = inside, mine = go.ids === made.beadIds();
-  if (mine) go.u = Math.min(1, go.u + ms / 1150);
+  const { go, made, eye } = inside; if (go.ids !== made.beadIds()) { const way = made.wayOf(go.from, go.to); if (way) { Object.assign(go, { way, ids: made.beadIds() }); made.BU.uGoE.value.set(way.a, way.b); } } /* a note saved while you are on your way: you go on */
+  const mine = go.ids === made.beadIds();
+  if (mine) go.u = Math.min(1, go.u + ms / 1700);
   if (!mine || go.u >= 1) { inside.go = null; made.BU.uGoE.value.set(-9, -9); if (!mine) return; }
   const e = go.u * go.u * (3 - 2 * go.u), { x, y, z } = go.way.at(e, go.spot), aim = [x, y, z].map((v, i) => v - eye[i]);
   made.BU.uGo.value = e;
   if (inside.push || inside.keyTurn) go.own = true; /* your own finger wins */
-  if (!inside.sense.raw && !go.own) inside.face = { turn: Math.atan2(-aim[0], aim[2]), up: within(Math.atan2(aim[1], Math.hypot(aim[0], aim[2])), 1.5) };
+  const look = { turn: Math.atan2(-aim[0], aim[2]), up: within(Math.atan2(aim[1], Math.hypot(aim[0], aim[2])), 1.5) };
   if (go.own) return;
-  const end = go.way.at(1, go.spot).toArray(); for (let i = 0; i < 3; i++) eye[i] += (ROOM_AT[i] + (end[i] - ROOM_AT[i]) * 0.3 - eye[i]) * (1 - Math.exp(-ms / 420));
+  if (!inside.sense.raw) inside.face = look; else { const k = 1 - Math.exp(-ms / 150), { swiped } = inside; swiped[0] += turnGap(look.turn, inside.view.turn) * k; swiped[1] = within(insideTilt() + swiped[1] + (look.up - inside.view.up) * k, 1.54) - insideTilt(); }
+  /* you run a little behind the light, most of the way out to the line in the middle of the trip */
+  const late = go.way.at(Math.max(0, e - 0.2), go.behind).toArray(), out = 0.3 + 0.5 * Math.sin(Math.PI * go.u); for (let i = 0; i < 3; i++) eye[i] += (ROOM_AT[i] + (late[i] - ROOM_AT[i]) * out - eye[i]) * (1 - Math.exp(-ms / 180));
 };
 // No name or note under the finger: the part it landed on (Marcus, 25 Dec: the section itself, not only its text). It is the part whose
 // dust you see there, most of it and brightest. Memories stands in front of
