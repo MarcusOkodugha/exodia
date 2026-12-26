@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**Next in line to ship (26 Dec, 13:35):** v828 is live. v829 = the notes move: the Notes page goes, all of it is in the brain, the box's pill picks the place (branch `claude/project-thread-75c8me`, until about 14:45; deletes `17c-notemap.js`, new `33-mind.js`, changes `styles.css`, `notes.css`, `brain.css`). v830 = the styling cleaned up: `styles.css` split by feature into `public/css/`, dead rules out, nothing looks different (branch `claude/project-thread-h5znti`), on top of v829. After that: add yourself here and take v831. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship (26 Dec, 13:35):** v828 is live. v829 = the notes move: the Notes page goes, all of it is in the brain, the box's pill picks the place (branch `claude/project-thread-75c8me`, until about 14:45; deletes `17c-notemap.js`, new `33-mind.js`, changes `styles.css`, `notes.css`, `brain.css`). **v830 = the To do dot lighter on the dark page** (branch `claude/project-thread-e5haom`, five small lines, built and checked on top of v829, goes out right after it; v829 may also just take it along). v831 = the styling cleaned up: `styles.css` split by feature into `public/css/`, dead rules out, nothing looks different (branch `claude/project-thread-h5znti`), on top of v830. **v832 = Trends beside Home on the computer** (branch `claude/project-thread-vzjvy1`, built on top of v829, about 35 lines of CSS at the end of `styles.css`, `09-strength.js`, `06-body.js`); it goes before v831 if that one isn't ready when v830 is live. After that: add yourself here and take v833. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
@@ -16,6 +16,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).
 - **Lift to pick**: `pickButton` (11). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
 - **Calendar**: `renderCalendar` (08); go to a day on it with `data-day-go="2026-12-26"` or `dayGo` (24). **Row of days to choose from**: `whenStrip` (13).
+- **Details beside the page on the computer**: `asideOpen`, `asideShut`, drawn by `asideHtml` (09); with nothing open the right side is `renderTrends(true)` (06).
 - **Quiet line when a list is empty**: `<p class="empty">`.
 
 ### Buttons and choices
@@ -23,7 +24,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
-- **Small choice chips**: `.chip` with `.chipFace`; where a note goes: `placeChips` (17b).
+- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25).
@@ -44,6 +45,8 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
 - **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
+- **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page.
+- **What you can do with a note**: `noteActs` (17b), the same under every note. **Which place the words suggest**: `placeGoes` (33).
 - **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
 - **An old note or picture that comes back**: `memoryToday` (31).
 - **Mic**: `startListening`, `stopRecording` (15).
@@ -268,7 +271,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Calendar "Show every year" (8 Nov):** each year looks whole but scrolls sideways.
 - [ ] **Experiment: pill choice on the first screen (Marcus to judge, 8 Nov):** red pill = start fresh, blue pill = bring your history (Marcus, 8 Nov).
 - [ ] **Vibe-coded audit (8 Nov), still open:** fewer eyebrow labels (#2), first screen shows the product with a specific headline (#6/#9), contrast of small grey text (#15), e1RM column lines (#17).
-- [ ] **Computer right panel (Marcus to pick, 8 Nov):** Home = the phone Trends page, narrow, scrolls; Trends = something else (5 options sent in chat).
 - [ ] **Three big epics (Marcus, 7 Nov 2026: execute perfectly when the time comes; keep through every session switch):**
 - [ ] **Health + brain (Marcus's idea, 7 Nov 2026, keep until done).** Behind an **Experimental** switch in Settings, Marcus only at first, nothing loads for others:
 - [ ]  Share to Exodia: Android share sheet, and the clearest way on iPhone.
@@ -279,6 +281,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Trends beside Home on the computer (Marcus, 26 Dec; open since 8 Nov), v832.** Menu, Home, Trends side by side; a muscle or note opens on the right, × brings Trends back. He says later if he doesn't like it; the way back: revert that version's commits. Held by `tools/beside-check.cjs`.
 - Pictures and files in a note, chosen with +, pasted or dropped, on all your devices; a locked note's stay on the phone (beta notes) (v787)
 - A picture can come with a note put in for you (beta notes) (v788)
 - [x] **Nothing goes live untested (Marcus, 23 Dec), done v785.** `sh tools/check.sh` taps every button on every page like a finger, times the common taps against v780, tries Safari's engine, and a version that hasn't passed is refused at the deploy. Found and fixed with it: the arrow on a day opened in Trends didn't close it, and a number marked to type over lost its mark when a note landed (100 became 1001025).
