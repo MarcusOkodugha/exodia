@@ -137,10 +137,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **Every kind of note in one direction in the brain (Marcus, 26 Dec), v851, beta `brain`.** Inside, one turn of the phone was two of the brain, so To do and People came by twice; now one is one. Projects straight ahead, To do, Finds and Memories left, Ideas and People right, Thoughts behind, Movement below. Only a real iPhone shows how turning feels.
-- [ ] **You come in looking at Projects, and a button goes back there (Marcus, 26 Dec), v851.**
-- [ ] **Someone without notes: zones dim until something is in them, examples to tap (Marcus, 26 Dec), v851.**
-- [ ] **The mind explained step by step, the ? above the hand (Marcus, 26 Dec), v851.** Follows the app by itself.
+- [x] **Every kind of note in one direction in the brain (Marcus, 26 Dec), v851, beta `brain`.** Inside, one turn of the phone was two of the brain, so To do and People came by twice; now one is one. Projects straight ahead, To do, Finds and Memories left, Ideas and People right, Thoughts behind, Movement below. Only a real iPhone shows how turning feels.
+- [x] **You come in looking at Projects, and a button goes back there (Marcus, 26 Dec), v851.**
+- [x] **Someone without notes: zones dim until something is in them, examples to tap (Marcus, 26 Dec), v851.**
+- [x] **The mind explained step by step, the ? above the hand (Marcus, 26 Dec), v851.** Follows the app by itself.
 - [ ] **Thoughts never get their names by their dots (found 26 Dec, not asked).** `27-rooms.js` still skips part 5, which was the body before v809.
 
 - [x] **Exodia 2.0 says when it has updated (26 Dec), v825.** Updating… and Updated stand in the pill itself.
