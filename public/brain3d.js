@@ -149,7 +149,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         vec3 c = mix(uCol[int(aL.y + 0.5)], uCol[int(aL.z + 0.5)], smoothstep(0.25, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.93), uDark * (0.18 + 0.4 * pulse));
         /* you go along this one to the note at its other end: a light runs ahead with a tail behind it */
         ${TRIP}
-        a += comet + tail + 0.5 * road; c = mix(c, vec3(1.0, 0.985, 0.955), min(1.0, comet + 0.35 * tail)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine) + 9.0 * comet + 3.0 * tail + 0.6 * road); }`,
+        a += comet + tail + 0.5 * road; c = mix(c, vec3(1.0, 0.985, 0.955), min(1.0, comet + 0.35 * tail)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine) + 12.0 * comet + 5.0 * tail + 1.0 * road); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = vC.a * smoothstep(1.0, 0.3, r); if (a < 0.008) discard; gl_FragColor = vec4(vC.rgb * a, a * (1.0 - uDark));
         #include <colorspace_fragment>
       }` })); links.renderOrder = 7; links.frustumCulled = false; links.visible = false;
