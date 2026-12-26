@@ -175,7 +175,7 @@ const brainDev = () => (brainOn() ? `<div class="devTopIn">
     ${devPace()}
   </div>` : '');
 const nightNow = () => {
-  const night = view.night && brainOn(), card = brainOn() && view.route === 'home' && !view.cardOff;
+  const night = (view.night && brainOn()) || view.route === 'brief', card = brainOn() && view.route === 'home' && !view.cardOff;
   if (night !== document.documentElement.classList.contains('night')) {
     document.documentElement.classList.toggle('night', night);
     barTint();

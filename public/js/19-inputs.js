@@ -580,7 +580,7 @@ const route = () => {
   }
   const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
   const wasRoute = view.route;
-  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(notesOn() ? ['notes'] : [])].includes(name) ? name : 'home';
+  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(notesOn() ? ['notes'] : []), ...(briefOn() ? ['brief'] : [])].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
   /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
   if (wasRoute !== view.route || friendPage) { view.musclePick = null; view.sumWhy = false; view.levelInfo = null; view.anatomyMin = 0; }
@@ -604,7 +604,7 @@ const route = () => {
   if (view.route === 'admin') view.adminRows = null;
   view.menu = false;
   scrollPage(0);
-  render();
+  render(); briefNow();
   // Arrived by a swipe: the new page slides in from that side.
   if (view.pageEnter) {
     document.querySelector('main.page')?.classList.add(`enter-${view.pageEnter}`);
@@ -708,7 +708,7 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}) });
 if (!view.draft) {
   try {
     const kept = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
@@ -723,7 +723,6 @@ const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#d
 if (resume?.menu && !desktopQuery.matches) { Object.assign(view, { menu: true, menuShown: true }); render(); } /* route() closes the menu: open it again, already in place, no slide */
 if (resume) { putBack(); requestAnimationFrame(putBack); }
 if (resume?.earth) earthBack(resume.earth);
-if (resume?.brief) briefBack(resume.brief);
 // Back from loading a new version: fade in once the page is drawn and in place.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('resuming')));
 // The 3D body takes a moment to build (three.js, the model, then the figure), so it starts as soon as the first

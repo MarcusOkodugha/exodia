@@ -100,3 +100,5 @@ html.night {
   --bodySkin: #F1EEE7;
   --nightCard: #0E0E0D;
 }
+/* The morning brief: the same dark, as deep as the room, with the sand behind the page. */
+html.night.sandy { --bg: var(--room); --bgRgb: 7 7 7; }

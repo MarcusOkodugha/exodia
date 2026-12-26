@@ -87,7 +87,7 @@ const memoryCard = () => {
   const one = view.memory && memoryOf(notes.find((note) => note.id === view.memory.note.id));
   if (!one || view.brain?.note === one.note.id) return '';
   const { note, file, ago, said } = one, part = BRAIN_PARTS[partOf(note.place)] || BRAIN_PARTS[0];
-  return `<div class="bnMemory${file ? ' pic' : ''}" style="--rowc:var(${part.color})">${file ? `<button class="bnMemoryPic" data-file-open="${esc(file.id)}" data-note="${esc(note.id)}" aria-label="Open the picture"><note-pic data-file="${esc(file.id)}"></note-pic></button>` : ''}<button class="bnMemoryGo" data-memory="${esc(note.id)}"><b>${ago}</b><span>${esc(memoryWords(one))}</span><em class="num">${said}</em></button><button class="bnMemoryX" data-memory-away aria-label="Put this memory away">${ICONS.close}</button></div>`;
+  return `<div class="bnMemory${file ? ' pic' : ''}" style="--rowc:var(${part.color})">${file ? `<button class="bnMemoryPic" data-file-open="${esc(file.id)}" data-note="${esc(note.id)}" aria-label="Open the picture"><note-pic data-file="${esc(file.id)}"></note-pic></button>` : ''}<button class="bnMemoryGo" data-memory="${esc(note.id)}"><b>${ago}</b><span>${esc(memoryWords(one))}</span><em class="num">${said}</em></button>${noteSpot(note)}<button class="bnMemoryX" data-memory-away aria-label="Put this memory away">${ICONS.close}</button></div>`;
 };
 document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-memory], [data-memory-away]');
