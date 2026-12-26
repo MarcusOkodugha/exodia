@@ -420,7 +420,7 @@ const renderImpressive = () => {
   return `<p class="section">Your most impressive lift</p>
     <div class="feat">
       ${found.map(({ lift, tiles, rare, sentence }) => `<div class="featItem">
-        <p class="featTop"><span class="featLift">${esc(BIG_KEYS.includes(lift.key) ? lift.best.name : lift.label)} <span class="featKg num">${setText(lift)}</span></span><span class="featLevel"><i class="muscleSwatch ${tierOf(lift.best.score)?.[2] || 'tierBeg'}"></i>${levelWord(lift.best.score)} <span class="num">${levelNumber(lift.best.score)}</span></span></p>
+        <p class="featTop"><span class="featLift">${esc(BIG_KEYS.includes(lift.key) ? lift.best.name : lift.label)} <span class="featKg num">${setText(lift)}</span></span><span class="featLevel${lift.best.score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(lift.best.score)?.[2] || 'tierBeg'}"></i>${levelWord(lift.best.score)} <span class="num">${levelNumber(lift.best.score)}</span></span></p>
         <p class="featRare num">${rare}</p>
         <p class="featFact">${sentence}</p>
         ${tiles.length ? `<div class="tiles featTiles">${tiles.map((tile) => `<div class="tile"><p class="tileLabel featCaption">${tile.label}</p><p class="tileValue num">${tile.value}</p><p class="tileSub">${tile.sub}</p></div>`).join('')}</div>` : ''}

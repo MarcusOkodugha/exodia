@@ -112,8 +112,8 @@ b.tierElite::after { z-index: -1; }
 .body3dName .muscleSwatch.tierElite { margin: -0.5px; }
 @keyframes eliteGlint { 0%, 62% { transform: translateX(-130%); } 78%, 100% { transform: translateX(130%); } }
 @media (prefers-reduced-motion: reduce) { .muscleSwatch.tierElite::after, b.tierElite::after { animation: none; } }
-.tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .featLevel:has(> .tierElite), .b3iLevel:has(> .tierElite), .lvlUp .tierElite + span, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.tierElite ~ .tierWord .tierNum, .featLevel > .tierElite ~ .num { color: transparent; opacity: 1; }
+.tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .eliteWords, .lvlUp .tierElite + span, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tierElite ~ .tierWord .tierNum, .eliteWords.featLevel .num { color: transparent; opacity: 1; }
 
 /* Strength card: intro and legend left, like every other card, on one line above the web. */
 .webTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px 8px 0; }

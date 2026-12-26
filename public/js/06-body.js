@@ -350,7 +350,7 @@ const muscleWhy = (key) => {
   if (!parts.length) return '';
   const nameOf = (part) => part.result.best?.name || libraryEntry(part.lift.label)?.name || part.lift.label;
   const when = (date) => parseIso(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: 'numeric' }) });
-  const tierBox = (score) => `<span class="b3iLevel"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${levelWord(score)} ${levelNumber(score)}</span>`;
+  const tierBox = (score) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${levelWord(score)} ${levelNumber(score)}</span>`;
   const setLine = (part) => {
     const { best } = part.result;
     const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
