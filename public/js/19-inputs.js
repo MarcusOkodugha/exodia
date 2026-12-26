@@ -582,7 +582,7 @@ const route = () => {
   }
   const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
   const wasRoute = view.route;
-  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(briefOn() ? ['brief'] : []), ...(notesOn() ? ['ideas'] : [])].includes(name) ? name : 'home';
+  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(briefOn() ? ['brief'] : [])].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
   /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
   if (wasRoute !== view.route && (view.aside || wasRoute === 'trends' || view.route === 'trends')) view.rightTo = wasRoute === 'trends' || view.route === 'trends' ? 0 : view.asideFrom || 0; /* the computer's right side: Trends where it stood, another content from its top */

@@ -1,11 +1,6 @@
 {
-<<<<<<< HEAD
- "version": 845,
- "at": "2026-12-26T18:36:23.232Z",
-=======
  "version": 852,
  "at": "2026-12-26T18:47:44.520Z",
->>>>>>> origin/main
  "checks": [
   {
    "name": "Every lift on the right muscles",
@@ -30,7 +25,7 @@
   {
    "name": "No lag on a 3-year log at phone speed",
    "ok": true,
-   "out": "Lag check passed."
+   "out": "Lag check passed. (v843)"
   }
  ]
 }

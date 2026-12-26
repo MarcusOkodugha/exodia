@@ -37,7 +37,6 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'hover-check', name: 'Inside 
       await page.mouse.move(400, 860); await page.waitForTimeout(700); is = await now(); say(is.peek === null && is.open === '' && is.sel === null, `${where}: away from the list it folds`, JSON.stringify(is));
       await rest(row(0), 500); await page.mouse.wheel(0, 120); await page.waitForTimeout(500); is = await now(); say(is.sel === 0 && await page.locator('.brainList .bnNote:not(.bnNew)').count() === 5, `${where}: scrolling on opens all its notes, no click`, JSON.stringify(is));
       await page.evaluate('brainGo({ sel: null, note: null })'); await page.mouse.move(400, 860); await page.waitForTimeout(1200);
-      await page.waitForFunction("!document.querySelector('.brainList .peekWhy')", null, { timeout: 5000 }); /* folded for good, also on a slow computer: only then is a row's place its own */
       await rest(row(1), 400); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(400); is = await now(); say(is.sel === 1, `${where}: a click picks it`, JSON.stringify(is));
       await page.mouse.move(400, 860); await page.waitForTimeout(600);
     }
