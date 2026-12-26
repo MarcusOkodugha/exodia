@@ -4,7 +4,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
-**Next in line to ship:** **v868** (the brain easier on the computer, branch claude/project-thread-sztc2i, checks running from 27 Dec 00:35), **v869** (Elite as metal, branch claude/project-thread-v6a3k7, checks running from 27 Dec 00:40). Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship:** **v868** (the brain easier on the computer, branch claude/project-thread-sztc2i, checks running from 27 Dec 00:35), **v869** (the hand on every page on the computer, branch claude/project-thread-gg4ipv), **v870** (Elite as metal, branch claude/project-thread-v6a3k7, checks running from 27 Dec 00:42). Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
@@ -91,7 +91,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
-- [x] **Elite as metal (27 Nov, his colour 26 Dec), v869.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.
+- [x] **Elite as metal (27 Nov, his colour 26 Dec), v870.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it.
 - [ ] **(Optional, told in chat) Let Google Maps keep recording gym visits (optional).** Exodia filled the calendar from your Timeline; with location on "Always" it keeps a record, so later gym days can be filled the same way.
 - [x] **Grey sets: only the next one, only its numbers; the morning brief goes into Mind (26 Dec, both his yes), v866.** `liftRows` in 03-days.js, held by `tools/last-check.cjs`. The page `#/brief` and its button are gone; `public/sand.js` stays for songs.
@@ -259,7 +259,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Hand turning still choppy after v688 (2 Dec), v691:** camera read moved to a worker (page thread never waits on it); Train together turning fixed; flick easier; cells match rows in full screen.
 - [x] **Hand controls the Apple Vision Pro way (2 Dec, asked 4 times), done v692.** Pinch-drag locks to turn or scroll; let go throws it (spin / glide), pinch catches; two-hand pinch zoom; pinch twice resets (Apple: double tap); peace sign kept. Point, fist and open-hand poses removed.
 - [x] **Hand mode broke again (2 Dec, late), fixed v693.** Quick turns went 15 degrees, stopped, 15 more: the glide stood still between slow camera frames (32 % of frames in the new test), now a spring that keeps moving (0 %). A pinch lost for 1-2 camera frames no longer lets go. Peace sign works in Train together (it clicked a button that only exists on Trends). Flick works with the other hand in view. Palm tracked instead of fingertips. Pinch picture = the pinching-hand emoji, white.
-- [x] **Maybe: Elite colour #EAEAEC with the Silver Surfer finish (2 Dec, his Colours panel try).** He picked #E6D1A3 instead (26 Dec), v869.
+- [x] **Maybe: Elite colour #EAEAEC with the Silver Surfer finish (2 Dec, his Colours panel try).** He picked #E6D1A3 instead (26 Dec), v870.
 - [x] **Hand mode changes (2 Dec, late), done v694.** One finger up scrolls the muscles (v690 way), two open hands stop; pinch up/down does nothing; no auto zoom on picking; zoom centres the body, then the torso; guide all white emoji; Train together row centred with hands on and names above it in full screen (tools/together-check.cjs).
 - [ ] **TikTok idea (2 Dec): "make it ultra fast".** The link is blocked from cloud sessions; needs what it shows.
 - [x] **Switch, swap, zoom (2 Dec, late), done v695.** Pinch and pull down flips Strength/Recovery (peace kept, also with the other hand in view); Train together swap slides everyone round with ease in/out, the one going round the end dips smaller, names fade and come back; zoomed past the whole body the camera eases to the picked muscle (torso if none).
