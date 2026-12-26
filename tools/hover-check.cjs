@@ -40,6 +40,11 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'hover-check', name: 'Inside 
     }
     const over = await page.evaluate(() => { for (let x = 200; x < 900; x += 60) { const part = insideHit(x, 400) ? null : insideSection(x, 400); if (part !== null && part !== 1) return { x, part }; } return null; });
     say(over, 'a part to rest on'); if (over) { await page.mouse.move(over.x, 400); await page.waitForTimeout(150); await page.mouse.move(over.x + 1, 400); await page.waitForTimeout(500); const is = await now(); say(is.open === String(over.part) && is.sel === 1, 'inside: resting on a part unfolds its row', JSON.stringify([over, is])); }
+    /* a note is moved to another part without leaving the brain; the cursor stays while you choose */
+    await page.evaluate(() => { const note = notes.find((one) => one.id === 'n6hover'); brainGo({ sel: partOf(note.place), note: null }); }); await calm();
+    const words = await page.locator('.bnText[data-text="n6hover"]').boundingBox(); await page.mouse.click(words.x + 20, words.y + 8); await page.waitForTimeout(300);
+    await page.click('[data-note-move="n6hover"]'); await page.waitForTimeout(300); say(await page.evaluate("writingIn()?.dataset.text") === 'n6hover', 'Move: the cursor stays in the note');
+    await page.click('[data-note-to="n6hover"][data-place="ideas"]'); await calm(); const went = await page.evaluate(() => [notes.find((one) => one.id === 'n6hover').place, BRAIN_PARTS[view.brain?.sel]?.id, document.querySelectorAll('.bnTools').length]); say(went[0] === 'ideas' && went[1] === 'ideas' && !went[2], 'Move: the note is there and so are you', JSON.stringify(went));
     if (process.env.SAY) console.log('one look under the mouse, ms:', await page.evaluate(() => { const from = performance.now(); for (let i = 0; i < 20; i++) insideSection(300 + i * 10, 400); return (performance.now() - from) / 20; }));
   } catch (error) { say(false, `stopped: ${error.message.slice(0, 200)}`); }
   await browser.close();

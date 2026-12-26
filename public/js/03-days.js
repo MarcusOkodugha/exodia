@@ -384,12 +384,12 @@ const exodiaDaySet = () => {
   if (exodiaDayCache.from !== history) exodiaDayCache = { from: history, set: new Set(history.days || []) };
   return exodiaDayCache.set;
 };
-// A session's note: one quiet line that opens to the whole note when tapped. Editing the day (the pencil) makes it a
-// text box; leaving it empty removes the note.
+// A session's note on an opened day: tap the words and write, the same way as in any note (17h-write.js). + Note while editing
+// puts the cursor in an empty one; left empty it is gone.
 const dayNote = (session, editing) => {
-  if (!session.note) return '';
-  const open = view.noteOpen === session.date;
-  return `<button class="dayNote${open ? ' open' : ''}" data-action="toggle-note" data-date="${session.date}" aria-expanded="${open}"><span class="dayNoteLabel">Note</span><span class="dayNoteText">${esc(session.note)}</span></button>`;
+  if (!session.note && !(editing && view.noteNew === session.date)) return '';
+  const part = dayPart(session.date);
+  return `<div class="dayNote"><span class="dayNoteLabel">Note</span><p class="dayWords" ${editable} role="textbox" aria-label="Note on ${dayLabel(session.date)}" data-day="${session.date}" data-ph="Write a note">${session.note ? lookShown(part, part.text, noteWords)(0, part.text.length) : ''}</p></div>${notesOn() ? dayPictures(session.date) : ''}`;
 };
 // An opened day says where you trained and for how long, when your gym app or Google Maps knows:
 // "Gymmet Stockholm · in at 08:32 · 1 hour and 53 minutes".

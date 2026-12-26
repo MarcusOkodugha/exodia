@@ -27,6 +27,7 @@ const TOGETHER = [
   ['notes', 'bodyweight in a note is read', plain('note-check')],
   ['files', 'pictures and files in a note, on another device, never a locked note\'s', page('files-check')],
   ['write', 'writing in a note works as in Apple\'s Notes, phone and computer', page('write-check')],
+  ['day-note', 'a training day\'s note is written like any other note', page('daynote-check')],
   ['twice', 'no name defined twice', plain('dupes')]
 ];
 const ALONE = [

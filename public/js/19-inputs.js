@@ -241,20 +241,6 @@ document.addEventListener('input', (event) => {
 
 document.addEventListener('change', (event) => {
   const target = event.target;
-  if (target.dataset.dayNote) {
-    const session = sessionFor(target.dataset.dayNote);
-    if (session) {
-      const note = target.value.trim().slice(0, 600);
-      if (note === (session.note || '')) return;
-      if (note) session.note = note;
-      else delete session.note;
-      view.noteEdit = null;
-      addLog('Note', [note ? `Note ${onDay(session.date)}` : `Removed the note ${onDay(session.date)}`], { manual: true, tap: true });
-      save();
-      render();
-    }
-    return;
-  }
   if (target.dataset.cardioDate && target.dataset.cardioField) {
     const session = sessionFor(target.dataset.cardioDate);
     const parts = session ? cardioParts(session) : [];

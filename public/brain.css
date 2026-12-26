@@ -17,10 +17,11 @@ html.inBrain .nervesTool { display: none; }
 .brainList .bnNote { transition: opacity 0.2s ease; }
 .brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front) { opacity: 0.5; }
 .brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front) { opacity: 0.5; }
-.bnTools, .bnSaid { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; margin: 6px 0 0 !important; font-size: 13px; line-height: 18px; color: var(--text2); }
+.bnTools, .bnSaid { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0 0 !important; font-size: 13px; line-height: 18px; color: var(--text2); }
 .bnSaid { display: block; }
+.bnTools .notePlaces { flex: 1 0 100%; margin: -6px 0 -4px -5px; }
 .bnTools button, .bnSaid button { padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-weight: 600; cursor: pointer; }
-.bnTools button { position: relative; } .bnTools button::after { content: ""; position: absolute; inset: -10px -8px; }
+.bnTools button { position: relative; } .bnTools > button::after { content: ""; position: absolute; inset: -10px -8px; }
 @media (hover: none) { .brainList .bnNote { padding-top: 10px; padding-bottom: 10px; font-size: 16px; } }
 /* Straight corners on the highlighted row and what opens under it (Marcus, 21 Dec), in every list that has them. */
 html.brainOn :is(.b3dList .muscleRow, .b3dList .muscleRow.open, .b3dList .sumCell, .b3dWhy, .b3dWhy.wide, .pickList .muscleRow) { border-radius: 0 !important; }

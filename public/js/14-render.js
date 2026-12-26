@@ -273,7 +273,7 @@ const render = () => {
   keepDraft();
   if (notesOn()) openNotes();
   if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
-  if (editing() || document.activeElement?.matches?.('.madeSay input')) return; /* writing in a note: its words stay under the caret; leaving it draws the page */
+  if (editing() || document.activeElement?.matches?.('.madeSay input, .dayWords')) return; /* writing in a note: its words stay under the caret; leaving it draws the page */
   wakeSync();
   keepPrivateUrl();
   showAnatomyOnce(); /* before the page is drawn, so the pill shows in this same draw */

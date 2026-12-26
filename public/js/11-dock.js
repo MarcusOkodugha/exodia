@@ -200,7 +200,7 @@ const animateChat = (opening) => {
 };
 
 /* The note you are writing in, and what counts as one (17h-write.js). */
-const WRITES = '.noteText[contenteditable], .bnText';
+const WRITES = '.noteText[contenteditable], .bnText, .dayWords';
 const writingIn = () => document.activeElement?.closest?.(WRITES) || null;
 const promptButtons = () => {
   if (writingIn()) return writeEnds();
@@ -458,7 +458,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writing
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
       : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
     ${view.modelOpen && !view.listening ? modelInfo() : ''}
-    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}${notesOn() ? `<span class="destSlot">${writingIn() ? writeTools() : destShows() ? destTag() : modelButton()}</span>` : modelButton()}${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
+    <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button><span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}${notesOn() ? `<span class="destSlot">${writingIn() ? writeTools() : destShows() ? destTag() : modelButton()}</span>` : `<span class="destSlot">${writingIn() ? writeTools() : modelButton()}</span>`}${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
 
@@ -833,7 +833,7 @@ window.addEventListener('resize', tuckCards);
 let padHeight = 0; /* the number pad as last seen on this phone */
 const typingSet = () => Boolean(document.activeElement?.matches?.('.page input[data-field]'));
 /* Writing in a note, only the box's row of buttons comes up on the keyboard (17h-write.js). */
-const typingNote = () => Boolean(document.activeElement?.matches?.('.noteText[contenteditable], .bnText, .madePanel input'));
+const typingNote = () => Boolean(document.activeElement?.matches?.('.noteText[contenteditable], .bnText, .dayWords, .madePanel input'));
 const padUp = () => Boolean(window.visualViewport && window.innerHeight - window.visualViewport.height > 80);
 /* Where the number pad starts, or will start once it opens (an iPhone's with its bar is about 336 px until one was seen). */
 const padTop = () => { const vv = window.visualViewport; return padUp() ? vv.offsetTop + vv.height : window.innerHeight - (padHeight || Math.min(336, window.innerHeight * 0.45)); };

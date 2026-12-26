@@ -1396,14 +1396,12 @@ main.page { overflow-x: clip; }
 .axisNote { color: var(--text3, var(--text2)); opacity: 0.8; }
 
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
-.dayNote { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 8px 0 6px; text-align: left; font: inherit; color: var(--text2); }
+.dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
+.dayWords { flex: 1; min-width: 0; min-height: 22px; margin: 0; outline: none; font-size: 15px; line-height: 22px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; caret-color: var(--clay); }
+.dayWords:empty::before { content: attr(data-ph); color: var(--text2); }
+/* a closed day shows its note's words on one line, not just a NOTE tag (21 Dec: "I don't see the notes") */
 .dayNoteLabel { flex: none; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--clayText, var(--clay)); }
 .dayNoteText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; }
-.dayNote.open .dayNoteText { white-space: pre-wrap; overflow: visible; }
-.dayNoteEdit { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; }
-.dayNoteInput { flex: 1; min-width: 0; resize: none; border: 0; border-radius: 8px; background: rgb(var(--clayRgb) / 0.05); font: inherit; font-size: 14px; line-height: 19px; color: var(--text); padding: 6px 8px; }
-.dayNoteInput:focus { outline: none; background: rgb(var(--clayRgb) / 0.09); }
-/* a closed day shows its note's words on one line, not just a NOTE tag (21 Dec: "I don't see the notes") */
 .dayNoteMark { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-top: 4px; color: var(--text2); }
 
 /* + : Quick add lights up softly and Import from a file glows twice in clay, then both settle. */
@@ -2986,5 +2984,4 @@ html.brainDark .dock .prompt .promptBar button.modelVer.ready { background: none
    that scrolls sideways fade out where they are cut. */
 .cut { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
 .tgName.cut { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); }
-.dayNote.open .dayNoteText { -webkit-mask-image: none; mask-image: none; }
 [data-sides]:not([data-sides="0 0"]) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); }

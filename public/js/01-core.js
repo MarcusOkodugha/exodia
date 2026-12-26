@@ -428,7 +428,7 @@ const scheduleSync = (delay = 800) => {
 
 /* The day whose numbers are being typed right now: another device's change to it waits until you leave the box. Its lifts
    could move under the open box, and the digits then landed in another lift (22 Dec). */
-const typingDay = () => { const box = document.activeElement; return (box?.matches?.('.page input[data-field]') && box.dataset.date) || ''; };
+const typingDay = () => { const box = document.activeElement; return (box?.matches?.('.page input[data-field]') && box.dataset.date) || (box?.matches?.('.dayWords') && box.dataset.day) || ''; };
 const applyIncoming = (result) => {
   let changed = false;
   const busyDay = typingDay();

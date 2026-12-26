@@ -1,7 +1,7 @@
 'use strict';
 // Writing in a note, as in Apple's Notes (Marcus, 25 Dec): Enter is a new line, a list goes on by itself, words can be bold
-// and a line bigger, and a picture goes in from the same row. One way of writing for the notes page, the calendar, the map
-// and the brain. The box shows which note you are in, as it does for a training day; on a phone only its row of buttons
+// and a line bigger, and a picture goes in from the same row. One way of writing for the notes page, the calendar, the map,
+// the brain and the note on a training day. The box shows which note you are in, as it does for a training day; on a phone only its row of buttons
 // stays, on top of the keyboard.
 //
 // The words are the browser's own to edit (the cursor, picking, undo, the iPhone's menu), so nothing here moves the cursor.
@@ -23,7 +23,7 @@ const lookOf = (part) => {
   const moved = (list) => (list || []).map(([from, until]) => [to(from), to(until, true)]).filter(([from, until]) => until > from);
   return { b: moved(look.b), h: moved(look.h) };
 };
-const keepLook = (part, { b, h }) => { if (b.length || h.length) part.look = { ...(b.length ? { b } : {}), ...(h.length ? { h } : {}), of: part.text }; else delete part.look; };
+const keepLook = (part, { b, h }) => { if (b.length || h.length) part.look = { ...(b.length ? { b } : {}), ...(h.length ? { h } : {}), of: part.text }; else { part.look = undefined; delete part.look; } };
 // The words from one place to another, as `show` draws them, with their look around them. A link is never cut in two.
 const lookShown = (part, text, show) => {
   if (!part?.look || part.text !== text) return (from, to) => show(text.slice(from, to));
@@ -148,7 +148,7 @@ const writeKey = (event, box) => {
 // Saved while you write, so nothing is lost if the phone closes Exodia; what follows from the words waits until you leave.
 let writeFrom = null, writeTimer = 0;
 const HALF_KEY = () => `exodia.notes.half.${syncState?.profile || 'new'}`;
-const partOfBox = (box) => { const id = box.dataset.id || box.dataset.text, note = (view.brainNotes || notes).find((one) => one.id === id); return [note, note && (box.dataset.line ? note.lines?.find((line) => String(line.at) === box.dataset.line) : note)]; };
+const partOfBox = (box) => { if (box.dataset.day) { const part = dayPart(box.dataset.day); return [part, part]; } const id = box.dataset.id || box.dataset.text, note = (view.brainNotes || notes).find((one) => one.id === id); return [note, note && (box.dataset.line ? note.lines?.find((line) => String(line.at) === box.dataset.line) : note)]; };
 const lookSame = (part, words) => { const now = lookOf(part); return JSON.stringify([now.b, now.h]) === JSON.stringify([words.b, words.h]); };
 const writeKeep = () => {
   clearTimeout(writeTimer); writeTimer = 0;
@@ -161,7 +161,10 @@ const writeKeep = () => {
     return;
   }
   if (!part || !words.text || (words.text === part.text && lookSame(part, words))) return;
+  const was = part.text;
   part.text = words.text; keepLook(part, words);
+  if (part.day) { save(); return; }
+  if (part === note) dayFollows(note, was);
   if (view.brain && box.matches('.bnText')) saveBrainNotes(); else saveNotes();
 };
 const halfGone = () => { try { localStorage.removeItem(HALF_KEY()); } catch { /* nothing kept */ } };
@@ -186,13 +189,14 @@ const writeEnd = (box) => {
   if (from) writeFrom = null;
   if (!part || !words.text) return false;
   const was = from ? from.text : part.text, changed = words.text !== was, styled = !lookSame(part, words) || (from && from.look !== JSON.stringify(part.look));
-  if (changed) { part.text = was; wroteOver(note, part, words.text); part.text = words.text; }
+  if (changed && part.day) part.text = words.text;
+  else if (changed) { const kept = part.text; part.text = was; wroteOver(note, part, words.text); part.text = words.text; if (part === note) dayFollows(note, kept); }
   if (changed || styled) keepLook(part, words);
-  if (changed && notesOn()) { note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); }
+  if (changed && notesOn() && !part.day) { note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); }
   return changed || styled;
 };
-const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : madeWords(note, part.text, { show: noteWords, line: box.dataset.line || '' }); };
-const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.new !== undefined) writeHere(box); else keepEdit(true); box.blur(); };
+const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part?.day) box.innerHTML = lookShown(part, part.text, noteWords)(0, part.text.length); else if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : madeWords(note, part.text, { show: noteWords, line: box.dataset.line || '' }); };
+const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.day) { box.blur(); return; } if (box.dataset.new !== undefined) writeHere(box); else keepEdit(true); box.blur(); };
 document.addEventListener('focusin', (event) => {
   const box = event.target.closest?.(WRITES);
   if (box && writeFrom?.box !== box) { const [, part] = partOfBox(box); writeFrom = { box, text: part?.text || '', look: JSON.stringify(part?.look) }; }
@@ -206,7 +210,13 @@ addEventListener('pagehide', writeKeep);
 /* ---------- the row of buttons, in the box ---------- */
 const writeTools = () => '<button class="roundBtn soft writeBtn" data-write="big" aria-pressed="false" aria-label="Bigger">Aa</button><button class="roundBtn soft writeBtn" data-write="bold" aria-pressed="false" aria-label="Bold"><b>B</b></button>';
 const writeEnds = () => '<div class="promptButtons"><button class="textBtn writeDone" data-write="done">Done</button></div>';
-const writeNow = () => { const box = writingIn(), [note] = box ? partOfBox(box) : []; return box ? `<span class="noteNow" aria-hidden="true">${note ? 'Editing' : 'New note'}${note ? ` <b>${esc(note.text.split('\n')[0].slice(0, 120))}</b>` : ''}</span>` : ''; };
+/* the same chip as for a training day being edited (otherChip in 11-dock.js); its × leaves the note */
+const writeNow = () => {
+  const box = writingIn(), [note] = box ? partOfBox(box) : [];
+  if (!box) return '';
+  const [kind, label] = note?.day ? ['Editing', `Note · ${dayLabel(note.day)}`] : note ? ['Editing', note.text.split('\n')[0].slice(0, 120)] : ['New note', ''];
+  return `<div class="contextChip noteNow"><span class="contextKind">${kind}</span><span class="contextLabel">${esc(label)}</span><button class="contextX" data-write="done" aria-label="Stop editing">${ICONS.close}</button></div>`;
+};
 let writeShown = false;
 const writeRow = () => {
   const box = writingIn(), dock = document.querySelector('.dock'), prompt = dock?.querySelector('.prompt');
@@ -214,7 +224,7 @@ const writeRow = () => {
   writeShown = Boolean(box);
   dock.classList.toggle('noteWriting', writeShown);
   prompt.querySelector('.noteNow')?.remove();
-  if (box) { prompt.querySelector('.hint')?.insertAdjacentHTML('beforebegin', writeNow()); const now = prompt.querySelector('.noteNow'); now?.classList.toggle('cut', now.scrollWidth > now.clientWidth + 1); }
+  if (box) { prompt.querySelector('.hint')?.insertAdjacentHTML('beforebegin', writeNow()); const now = prompt.querySelector('.noteNow .contextLabel'); now?.classList.toggle('cut', now.scrollWidth > now.clientWidth + 1); }
   syncDock(); fitKeyboard(); writeState();
 };
 const writeState = () => {
@@ -238,11 +248,12 @@ const writePlus = () => {
   const box = writingIn();
   if (!box) { if (view.noteAdd && !view.draft.trim()) { filePick(view.noteAdd); return true; } return false; }
   let [note] = partOfBox(box);
+  if (note?.day) { filePick(`day-${note.day}`); return true; }
   if (!note && boxWords(box).text) note = box.matches('.bnText') ? leaveNote() : writeHere(box, false);
   filePick(note?.id || '');
   return true;
 };
-document.addEventListener('mousedown', (event) => { if (writingIn() && event.target.closest?.('.dock .plusBtn, .dock [data-write], .dock .promptBar')) event.preventDefault(); }, true); /* the cursor and the keyboard stay */
+document.addEventListener('mousedown', (event) => { if (writingIn() && event.target.closest?.('.dock .plusBtn, .dock [data-write], .dock .promptBar, .bnTools')) event.preventDefault(); }, true); /* the cursor and the keyboard stay */
 document.addEventListener('click', (event) => {
   const tool = event.target.closest?.('[data-write]'), box = writingIn();
   if (tool) {
@@ -254,7 +265,7 @@ document.addEventListener('click', (event) => {
 // From a note straight to the box: what you type there is added to it, unless it is a set. Left empty, it is let go again.
 document.addEventListener('pointerdown', (event) => {
   const box = event.target.id === 'draft' && notesOn() && writingIn(), [note] = box ? partOfBox(box) : [];
-  if (note && !view.draft.trim() && !view.editContext) { view.noteAdd = note.id; view.noteAddAuto = true; }
+  if (note && !note.day && !view.draft.trim() && !view.editContext) { view.noteAdd = note.id; view.noteAddAuto = true; }
 }, true);
 const addLetGo = () => { if (view.noteAddAuto) { view.noteAdd = null; view.noteAddAuto = false; return true; } return false; };
 document.addEventListener('focusout', (event) => { if (event.target.id === 'draft' && view.noteAddAuto) setTimeout(() => { if (document.activeElement?.id !== 'draft' && !view.draft.trim() && !document.hidden && document.hasFocus() && addLetGo()) render(); }, 250); });
@@ -272,7 +283,66 @@ const writeAt = (box, x, y) => {
 const BESIDE = 'button, a, input, [contenteditable], [data-action], .noteFiles, .madePanel, .bnTools, .bnMore, .bnLinks';
 const wordsBeside = (event) => {
   if (event.defaultPrevented || event.button || event.target.closest?.(BESIDE) || getSelection()?.isCollapsed === false) return null;
-  return event.target.closest?.('.noteFace, .noteLineRow')?.querySelector('.noteText') || (writingIn() && event.target.closest?.('.brainList .bnNote')?.querySelector('.bnText')) || null;
+  return event.target.closest?.('.noteFace, .noteLineRow')?.querySelector('.noteText') || event.target.closest?.('.dayNote')?.querySelector('.dayWords') || (writingIn() && event.target.closest?.('.brainList .bnNote')?.querySelector('.bnText')) || null;
 };
 /* at the press: leaving the note you were in draws the page, and the click would find nothing left to land on */
 for (const kind of ['mousedown', 'click']) document.addEventListener(kind, (event) => { const words = wordsBeside(event); if (!words || (kind === 'click' && words === writingIn())) return; if (kind === 'mousedown') event.preventDefault(); writeAt(words, event.clientX, event.clientY); });
+
+/* ---------- the note on a training day ---------- */
+// It lives on the day itself (session.note, and noteLook for bold and bigger). The same words in the mind (a note with onDay)
+// follow when they change here, and the other way round. Its pictures are that note's.
+const dayPart = (date) => (sessionFor(date) ? {
+  day: date,
+  get text() { return sessionFor(date)?.note || ''; },
+  set text(words) { const session = sessionFor(date); if (!session) return; dayTold(date, session.note || '', words); if (words) session.note = words; else delete session.note; },
+  get look() { return sessionFor(date)?.noteLook; },
+  set look(look) { const session = sessionFor(date); if (!session) return; if (look) session.noteLook = look; else delete session.noteLook; }
+} : null);
+const dayNotesOf = (date) => (notesOn() ? notes.filter((note) => note.onDay === date && !note.locked) : []);
+const dayTold = (date, was, now) => {
+  const note = was !== now && dayNotesOf(date).find((one) => one.text && was.includes(one.text));
+  if (!note) return;
+  const from = was.indexOf(note.text), before = was.slice(0, from), after = was.slice(from + note.text.length);
+  const words = now.startsWith(before) && now.endsWith(after) && now.length > before.length + after.length ? now.slice(before.length, now.length - after.length).trim() : '';
+  if (words && words !== note.text) { note.text = words; delete note.said; saveNotes(); }
+};
+const dayFollows = (note, was) => {
+  const session = !note.locked && was && note.text !== was && note.onDay && sessionFor(note.onDay);
+  if (session && session.note?.includes(was)) { session.note = session.note.replace(was, () => note.text); save(); }
+};
+const dayPictures = (date) => dayNotesOf(date).map(noteFiles).join('');
+// The note its pictures lie in: the one with these words, else one made for them.
+const dayHome = (date) => {
+  const words = sessionFor(date)?.note || '', was = dayNotesOf(date).find((note) => note.files?.length || (note.text && words.includes(note.text)));
+  if (was) return was.id;
+  const note = wholeNote({ id: newId(), at: date === todayIso() ? Date.now() : new Date(`${date}T12:00`).getTime(), text: words || `Pictures from ${dayLabel(date)}`, place: 'training', topic: topicAt(words, 'training'), tags: tagsIn(words), moved: true, onDay: date });
+  notes.unshift(note); saveNotes();
+  return note.id;
+};
+// The page is drawn when you leave the words, but never between a press and its release: the button would be gone under it.
+let pressOn = false;
+const dayDrawn = () => { if (!pressOn) { render(); return; } addEventListener('pointerup', () => setTimeout(render, 0), { once: true }); };
+document.addEventListener('pointerdown', () => { pressOn = true; }, true);
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { pressOn = false; }, true);
+document.addEventListener('focusout', (event) => {
+  const box = event.target.closest?.('.dayWords');
+  if (!box || !box.isConnected) return;
+  const date = box.dataset.day, session = sessionFor(date), words = boxWords(box).text, had = writeFrom?.box === box ? writeFrom.text : session?.note || '';
+  if (view.noteNew === date) view.noteNew = null;
+  if (!words) {
+    writeFrom = null; clearTimeout(writeTimer); writeTimer = 0;
+    if (session?.note) changeWithUndo(`Removed the note ${onDay(date)}`, () => { delete session.note; delete session.noteLook; }, 'Remove note');
+  } else {
+    if (writeEnd(box)) { save(); if (words !== had) addLog('Note', [`Note ${onDay(date)}: ${words.length > 60 ? `${words.slice(0, 60)}…` : words}`], { manual: true, tap: true, merge: `note:${date}` }); }
+    writeDraw(box);
+  }
+  setTimeout(() => { if (!writingIn()) dayDrawn(); }, 0);
+});
+document.addEventListener('keydown', (event) => { const box = event.target.closest?.('.dayWords'); if (box) { event.stopPropagation(); writeKey(event, box); } }, true);
+// + Note on a day you edit: the cursor in its note.
+const dayWrite = (date) => {
+  const find = () => document.querySelector(`#session-${date} .dayWords, .dayWords[data-day="${date}"]`);
+  if (!find()) { view.noteNew = date; view.open.add(date); render(); }
+  const box = find();
+  if (box) { writeAtEnd(box); if (!padUp()) box.scrollIntoView({ block: 'nearest' }); }
+};

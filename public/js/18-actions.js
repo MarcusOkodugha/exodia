@@ -322,26 +322,7 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
-  if (action === 'toggle-note') {
-    view.noteOpen = view.noteOpen === target.dataset.date ? null : target.dataset.date;
-    render();
-    return;
-  }
-  // + Note: the box opens with /note, on this day ("Editing … · day"), so the note lands right here.
-  if (action === 'add-note') {
-    const day = target.dataset.date;
-    const session = sessionFor(day);
-    openChat();
-    view.composerDate = day;
-    view.dayPicked = true;
-    if (session) view.editContext = { date: day, names: session.exercises.map((exercise) => exercise.name), label: dayKind(session) };
-    if (!/^\/note(\s|$)/i.test(view.draft)) view.draft = `/note ${view.draft.trim()}`.trimEnd() + ' ';
-    view.focusDraft = true;
-    view.sheetH = SHEET_PEEK;
-    view.open.add(day);
-    render();
-    return;
-  }
+  if (action === 'add-note') { dayWrite(target.dataset.date); return; }
   if (action === 'dash-filter') {
     view.dashFilter = target.dataset.filter;
     render();

@@ -58,7 +58,7 @@ document.addEventListener('pointerdown', (event) => {
     return;
   }
   const section = event.target.closest('.homePage .session:not(.editing)');
-  if (!section || event.target.closest('.dayLift, input, .dayActions, .swipeDel')) return;
+  if (!section || event.target.closest('.dayLift, input, .dayActions, .swipeDel, .dayNote')) return;
   const date = section.id.replace('session-', '');
   hold = { ...uiPoint(event), timer: setTimeout(() => {
     hold = null;

@@ -41,7 +41,7 @@ view.brainNotes = [];
 const SHORT_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }), LONG_DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const spanText = ({ from, to }) => [from, to].filter(Boolean).map((at) => `${LONG_DAY.format(new Date(at)).replace(',', '')} ${at.slice(11, 16)}`).join(' to ');
 const topicNotes = (note) => brainNotes().filter((one) => one.id !== note.id && one.under && (one.under === note.id || one.under === note.under));
-const noteWhen = (note) => (note.from ? SHORT_DAY.format(new Date(note.from)) : note.date === todayIso() || note.date === addDays(todayIso(), -1) ? `${note.date === todayIso() ? 'Today' : 'Yesterday'}${note.time ? ` ${note.time}` : ''}` : dayLabel(note.date));
+const noteWhen = (note) => (note.from ? SHORT_DAY.format(new Date(note.from)) : note.date === todayIso() ? note.time || 'Today' : dayLabel(note.date));
 const brainNotes = () => (loadBrainNotes(), view.brainNotes).filter((note) => view.unlocked || !note.locked);
 const notesIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (note.id === view.brain?.note || listed(note)));
 const listed = (note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id)); /* a note folded into another shows in its part only while it is open: you came to it by a link */
@@ -624,7 +624,7 @@ document.addEventListener('focusin', (event) => {
   line.classList.add('on');
   document.querySelector('.bnTools')?.remove();
   const locked = view.brainNotes.find((one) => one.id === id)?.locked;
-  if (id !== 'new') line.insertAdjacentHTML('beforeend', `<div class="bnTools"><button data-note-lock="${id}">${locked ? 'Unlock' : 'Lock'}</button>${notesOn() ? `<button data-note-file="${id}">Picture or file</button>` : ''}<button data-note-delete="${id}">Delete</button></div>`);
+  if (id !== 'new') line.insertAdjacentHTML('beforeend', `<div class="bnTools">${notesOn() ? `<button data-note-fix="${id}">Fix spelling</button><button data-note-file="${id}">Picture</button>` : ''}<button data-note-lock="${id}">${locked ? 'Unlock' : 'Lock'}</button>${notesOn() ? `<button data-note-move="${id}" aria-expanded="false">Move</button>` : ''}<button data-note-delete="${id}">Delete</button></div>`);
   if (view.brain && id !== 'new') { view.brain = { ...view.brain, note: id }; brainShow(); }
 });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnText') && writing) { leaveNote(); setTimeout(() => { if (!writing) syncBrainList(); }, 0); } });
@@ -664,6 +664,21 @@ document.addEventListener('click', (event) => {
     if (noteDelete) { if (view.brain) view.brain = { ...view.brain, note: null }; brainShow(); syncBrainList(); setTimeout(() => { saveBrainNotes(); beadsNow(); }, 0); return; }
     saveBrainNotes(); beadsNow();
     if (view.brain) view.brain = { ...view.brain, note: null };
+    brainShow(); syncBrainList(); return;
+  }
+  /* the same as under a note on the notes page (noteOpened in 17b-notes.js), without leaving the brain */
+  const more = target.closest?.('[data-note-fix], [data-note-move], [data-note-to]');
+  if (more) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const { noteFix, noteMove, noteTo } = more.dataset, note = view.brainNotes.find((one) => one.id === (noteFix || noteMove || noteTo)), tools = more.closest('.bnTools');
+    if (!note) return;
+    if (noteMove) { /* the cursor stays in the words */
+      const shown = tools.querySelector('.notePlaces'); more.setAttribute('aria-expanded', String(!shown));
+      if (shown) shown.remove(); else { tools.insertAdjacentHTML('beforeend', placeChips(note, `data-note-to="${note.id}"`)); growIn(tools.querySelector('.notePlaces')); }
+      return;
+    }
+    const { element } = writing || {}; if (element) { leaveNote(); element.blur(); }
+    if (noteTo) { movedTo(note, more.dataset.place); beadsNow(); if (view.brain) brainTo(note); } else fixNote(note);
     brainShow(); syncBrainList(); return;
   }
   const jump = target.closest?.('[data-note-link]');

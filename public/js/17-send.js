@@ -216,7 +216,6 @@ const send = async () => {
       view.sentAt = Date.now();
       target.note = target.note ? `${target.note}\n${note}` : note;
       view.open.add(day);
-      view.noteOpen = day;
       view.draft = '';
       save();
       const did = [`Note ${onDay(day)}: ${note.length > 60 ? `${note.slice(0, 60)}…` : note}`];
