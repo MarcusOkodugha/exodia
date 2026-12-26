@@ -73,3 +73,23 @@ const brainOver = (part) => {
 // A row that was unfolded and is now opened, or the other way round, grows from the height it had.
 const peekHeights = (list) => new Map([...list.querySelectorAll('.b3dWhy[data-block]')].map((block) => [block.dataset.block, block.offsetHeight]));
 const peekGrow = (list, were) => { if (!reducedMotion.matches) for (const block of list.querySelectorAll('.b3dWhy.on[data-block]')) { const was = were.get(block.dataset.block), now = block.offsetHeight; if (was && Math.abs(was - now) > 1) block.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: 260, easing: 'ease' }); } };
+// On Home's Mind card the same (Marcus, 26 Dec: "when I hover on the Mind card … reuse that functionality even there"): rest on a note
+// and its part of your head lights up, turns to you and says its name where the count stands. Away from it all is as it was.
+let cardPeek = null, cardTimer = 0;
+const cardShow = (part) => {
+  cardPeek = part; body3d?.brainPeek?.(part);
+  const row = document.querySelector('.brainCard .oneHead'), count = row?.querySelector('.brainCount'), was = row?.querySelector('.landName.rests');
+  if (!count) return;
+  if (was) was.remove();
+  count.classList.toggle('under', part !== null);
+  if (part !== null) partNamed(row, count, part).classList.add('rests');
+};
+document.addEventListener('pointerover', (event) => {
+  if (event.pointerType !== 'mouse' || event.buttons || (view.route !== 'home' && cardPeek === null)) return;
+  const line = !view.brain && !veilBusy && headLive && event.target.closest?.('.brainCard :is(.inNoteRow, .inNote)'), id = line && (line.dataset.brainNote || line.querySelector('[data-brain-note]')?.dataset.brainNote);
+  const note = id && view.brainNotes.find((one) => one.id === id), part = note ? partOf(note.place) : null;
+  clearTimeout(cardTimer);
+  if (part === cardPeek && (part === null || document.querySelector('.landName.rests'))) return;
+  cardTimer = setTimeout(() => cardShow(view.brain ? null : part), part === null ? PEEK_AWAY : PEEK_REST);
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { clearTimeout(cardTimer); if (cardPeek !== null) cardTimer = setTimeout(() => cardShow(null), PEEK_AWAY); });

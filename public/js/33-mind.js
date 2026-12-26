@@ -52,8 +52,7 @@ const mindPart = (part) => [...notesIn(part).filter((note) => !note.done || done
 const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.brain.sel));
 const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
-const countSaid = (many) => `${many} ${many === 1 ? 'note' : 'notes'}`;
-const mindSaid = () => (growing ? growing.said : countSaid(mindList().length));
+const mindSaid = () => (growing ? growing.said : String((view.brain.find ? mindFound() : mindNewest()).length));
 const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : brainNotes().length > 1 ? `<button class="mindTool" data-mind="grow" aria-pressed="${Boolean(growing)}" aria-label="Watch your notes grow">${growing ? ICONS.stop : PLAY}</button>` : '');
 // The computer has room for the parts under each other; this row stands above them.
 const mindRow = () => {
@@ -88,7 +87,7 @@ const aboutLinks = (note) => {
 /* ---------- your notes grow, day by day ---------- */
 const GROW_MS = 7000, GROW_STEP = 120, GROW_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
 let growing = null; /* { from, list, shown, at, said } */
-const growSaid = () => { const said = mindSaid(); document.querySelectorAll('.brainOne header p, .mindRow .mindCount').forEach((line) => { line.textContent = line.matches('.mindCount') && !growing ? mindList().length : said; }); };
+const growSaid = () => { const said = mindSaid(); document.querySelectorAll('.brainOne nav .num, .mindRow .mindCount').forEach((line) => { line.textContent = said; }); const list = document.querySelector('.brainOne'); if (list) dotsMeasure(list); };
 const mindGrowEnd = () => { if (!growing) return; cancelAnimationFrame(growing.frame); growing = null; if (view.brain) { beadsNow(); syncBrainList(); } };
 const mindGrow = () => {
   if (growing) { mindGrowEnd(); return; }

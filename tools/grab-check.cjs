@@ -30,7 +30,7 @@ const LONG = `The long one about the house. ${'We talked about the roof, the kit
   };
   /* made in the page: this machine draws too slowly to flick through the browser's own touch */
   const flick = async (where, dy) => { await ev(([what, dy]) => { const line = document.querySelector(what), box = line.getBoundingClientRect(), send = (type, y) => line.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: 215, clientY: y, pointerId: 77 })); line.setPointerCapture = () => {}; send('pointerdown', box.top + 14); for (const part of [0.5, 1]) send('pointermove', box.top + 14 + dy * part); send('pointerup', box.top + 14 + dy); }, [where, dy]); await still(); };
-  const MIND = '.brainOne > .grabber', BOX = '.prompt > .grabber', top = (where) => ev((what) => Math.round(document.querySelector(what).getBoundingClientRect().top), where), title = () => top('.brainOne h2'), high = () => ev(() => document.getElementById('draft').offsetHeight);
+  const MIND = '.brainOne > .grabber', BOX = '.prompt > .grabber', top = (where) => ev((what) => Math.round(document.querySelector(what).getBoundingClientRect().top), where), title = () => top('.brainOne header'), high = () => ev(() => document.getElementById('draft').offsetHeight);
   await boot();
   await ev((long) => { const now = Date.now(), one = (id, place, text, back) => wholeNote({ id, place, text, at: now - back * 3600000, moved: true }); openNotes(); notes = [one('long', 'ideas', long, 1), ...Array.from({ length: 20 }, (_, index) => one(`z${index}`, 'thoughts', `Small thought number ${index}`, 5 + index))]; saveNotes(); beadsNow(); render(); }, LONG);
   /* the notes in Mind */

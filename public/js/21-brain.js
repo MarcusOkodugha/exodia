@@ -387,14 +387,31 @@ const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class
 const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : peeked.has(index) ? ' peek' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name}${open ? ` <span class="muscleLatin">${part.latin}</span>` : ''}</span><span class="num">${notesIn(index).filter(listed).length}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" data-block="${index}" style="--rowc:var(${part.color})"><div class="b3dWhyIn"><p class="b3iHead">${part.why}</p>${newLine(part)}${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${mindSeen().map(noteLine).join('')}${mindSeen().length ? '' : tryRows(index)}</div></div>` : peeked.has(index) ? peekBlock(index, true) : ''}`;
 // On a phone: one thing at a time under the brain. First your newest notes from everywhere; swipe, tap a part of the brain or
 // a dot in the row to see one part. While you write: where the note is going and what it goes with.
+// The row of dots is the heading too (Marcus, 26 Dec: "maybe those dots can expand", "less stuff in the most expensive place"): the dot of
+// where you are is open and says its name and, in short, the part of the brain. The row itself stays in the page from one part to the
+// next, so the dots open and close under your finger as you swipe.
+const partSaid = (index) => { const said = BRAIN_PARTS[index].latin.split(',')[0].replace(/^(?:Left|Right) /, ''); return said[0].toUpperCase() + said.slice(1); };
+const dotsMeasure = (list) => { const dots = [...list.querySelectorAll('.mindDot > span')], wide = dots.map((dot) => dot.offsetWidth); dots.forEach((dot, at) => dot.parentElement.style.setProperty('--wide', `${wide[at]}px`)); };
+const dotsTake = (list, next) => {
+  const were = list.querySelectorAll('nav button');
+  next.querySelectorAll('nav button').forEach((dot, at) => { const was = were[at]; for (const name of ['aria-pressed', 'aria-label']) was.setAttribute(name, dot.getAttribute(name)); const said = was.querySelector('.mindDot > span'), now = dot.querySelector('.mindDot > span'); if (said.innerHTML !== now.innerHTML) said.replaceWith(now); });
+  list.querySelector('header .mindTool')?.remove(); const tool = next.querySelector('header .mindTool'); if (tool) list.querySelector('header').append(tool);
+  list.querySelector('.bnPage').replaceWith(next.querySelector('.bnPage')); dotsMeasure(list);
+};
+/* on the way to the next part: how far open the two dots are, 0 to 1 */
+const dotsSlide = (list, dx) => {
+  const dots = [...list.querySelectorAll('nav button')], at = dots.findIndex((dot) => dot.getAttribute('aria-pressed') === 'true'), to = dots[at + (dx < 0 ? 1 : -1)], open = to ? Math.min(1, Math.abs(dx) / 240) : 0;
+  list.classList.toggle('sliding', Boolean(dx)); dots.forEach((dot) => dot.style.removeProperty('--open'));
+  if (dx && at >= 0) { dots[at].style.setProperty('--open', (1 - open).toFixed(3)); to?.style.setProperty('--open', open.toFixed(3)); }
+};
 const brainPage = () => {
   const { sel } = view.brain, live = brainLive && brainNotes().filter((note) => brainLive.goes.includes(note.id));
   const at = brainLive ? partOf(brainLive.place) : sel, part = at === null ? null : BRAIN_PARTS[at];
   const list = brainLive ? live : mindSeen();
   const { find } = view.brain, memory = at === null && !brainLive && !find ? memoryCard() : '', twice = memory ? list.findIndex((note) => note.id === view.memory.note.id) : -1; if (twice >= 0) list.splice(twice, 1); /* back as a memory: not a second time under it */
   const quiet = find && !brainLive ? 'Nothing about that yet' : brainLive ? 'Nothing it goes with yet' : sel === null ? 'Write or say what is on your mind. It finds its own place' : part.why;
-  return `${grabLine('mind')}<header><h2${!part && find?.query.length > 24 ? ' class="cut"' : ''}>${part ? part.name : find ? esc(find.query) : brainNotes().length ? 'Newest' : 'Mind'}</h2><p>${brainLive ? (live.length ? 'Goes with' : part.latin) : part ? part.latin : brainNotes().length ? mindSaid() : '&nbsp;'}</p>${at === null && !brainLive ? mindTool() : ''}
-    <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at && !(index === null && find)}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i></button>`).join('')}</nav></header>
+  return `${grabLine('mind')}<header>
+    <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i><span class="mindDot"><span>${index === null ? `<b>${find ? esc(find.query) : brainNotes().length ? 'Newest' : 'Mind'}</b>${brainNotes().length ? `<em class="num">${mindSaid()}</em>` : ''}` : `<b>${BRAIN_PARTS[index].name}</b><em>${live?.length ? 'Goes with' : partSaid(index)}</em>`}</span></span></button>`).join('')}</nav>${at === null && !brainLive ? mindTool() : ''}</header>
     <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${memory}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>${brainLive || find ? '' : tryRows(at)}`}</div>`;
 };
 // The brain is one more row in the anatomy, picked, explained and let go by the same code as the muscles (Marcus, 22 Dec: one
@@ -429,10 +446,11 @@ const syncBrainList = () => {
     if (made !== old) { old?.remove(); document.body.appendChild(made); if (brainListWas === null && !veilBusy) made.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); }
     if (made.page !== html) {
       const keep = was === now ? made.querySelector('.bnPage')?.scrollTop || 0 : 0;
-      made.innerHTML = html; made.page = html;
+      if (made.querySelector('nav')) { const next = document.createElement('div'); next.innerHTML = html; dotsTake(made, next); } else { made.innerHTML = html; dotsMeasure(made); }
+      made.page = html;
       const page = made.querySelector('.bnPage'); page.scrollTop = keep; frontAt = null; if (was !== now) frontHand = false;
       if (view.brain.note) page.querySelector('.bnNote.on')?.scrollIntoView({ block: was === now ? 'nearest' : 'start' });
-      if (was !== now && made === old) { const from = (was ?? -1) < (now ?? -1) ? 28 : -28; for (const piece of [made.querySelector('h2'), made.querySelector('header p'), page]) piece.animate?.([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }); }
+      if (was !== now && made === old) { const from = (was ?? -1) < (now ?? -1) ? 28 : -28; page.animate?.([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }); }
     }
     brainListWas = now;
     noteFront(); mindMoreSoon();
@@ -503,7 +521,7 @@ document.addEventListener('pointermove', (event) => {
   const dx = event.clientX - partSwipe.x, dy = event.clientY - partSwipe.y;
   if (!partSwipe.on) { if (heldWords(event, partSwipe.at)) { partSwipe = null; return; } if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { partSwipe = null; return; } if (Math.abs(dx) < 10) return; partSwipe.on = true; }
   const end = (dx > 0 && view.brain?.sel === null) || (dx < 0 && view.brain?.sel === BRAIN_PARTS.length - 1);
-  partSwipe.one.style.setProperty('--slide', `${end ? dx * 0.25 : dx}px`);
+  partSwipe.one.style.setProperty('--slide', `${end ? dx * 0.25 : dx}px`); dotsSlide(partSwipe.one, dx);
 }, { passive: true });
 for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, (event) => {
   if (!partSwipe || event.pointerId !== partSwipe.id) return;
@@ -511,7 +529,7 @@ for (const type of ['pointerup', 'pointercancel']) document.addEventListener(typ
   partSwipe = null;
   if (!on) return;
   swipedAt = performance.now();
-  one.style.removeProperty('--slide');
+  one.style.removeProperty('--slide'); dotsSlide(one, 0);
   if (type === 'pointerup' && view.brain && (Math.abs(dx) > 70 || (quick && Math.abs(dx) > 24))) pageTo(dx < 0 ? 1 : -1);
 }, { passive: true });
 let swipedAt = -1000;

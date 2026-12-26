@@ -10,6 +10,8 @@ This repo is **public**. Never commit keys, tokens, profile keys, `/me/<key>` li
 
 **Rule 2: nothing changes without Marcus knowing.** Change only what he asked for: never how something else works, looks or counts, also not as a side effect of a fix (26 Dec: "stuff becoming worse and changed for no reason without my knowledge", the biggest problem with how we work). Fixing one lift is not a new rule for every lift. Before you change how something behaves, find out why it is that way: `git log -S"the code"`, the comments with his name and date, `tools/rules-check.cjs`. If his ask can't be done without changing something else, show him before and after and wait for his yes. Every version says in `tools/asked.json` what he asked for and what else changed (`tools/asked.cjs`), and every reply about a version ends with "Also changed: nothing" or exactly what. Never take a decision of his out of this file or a comment to make it shorter.
 
+**What looks the same is the same.** Example of what not to do (Marcus, 26 Dec: "This makes me lose hope in this whole project"): the line to drag for more text was added to the notes in Mind and left out inside the brain, where the same list stands. Before you add something, ask where else he sees the same thing (`node tools/pick.cjs --who brainPage`), and put it in the shared piece, never in one place of it. Never hide a piece in one place with a style. `tools/same-check.cjs` counts the pieces in both places and fails on a difference.
+
 Logging must be fast and never fail: a note should land in a second or two, and anything typed should either log or go somewhere useful. That beats new extras (labs, Aura, looks). When a change trades logging speed or reliability for polish, say so.
 
 ## How it's built

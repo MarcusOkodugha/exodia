@@ -148,8 +148,13 @@
    ]
   },
   "852": {
-   "asked": "\"There's some kind of glitch. I always, like after exiting Mind, I always find myself scroll down in the notes.\" and \"I hit back when I was in the mine and this happened\" (a picture of note names lying over Admin), 26 Dec",
-   "also": []
+   "asked": "\"Good that you made like traveling between stuff that is connected. It's quite good, but I really emphasize that it should be super. You should really feel it. You should see it. It's not in every view, especially when viewing from the outside. It should be like a blast on that line where the connection is. And also, I would like the connections, the arcs, not to really go outside the skull. They need to still look as beautiful as they do\", 26 Dec",
+   "also": [
+    {
+     "what": "Land on a note by scrolling, with the mouse or by a tap, and light shoots out along its lines too; before, only a tap on a linked note lit a line",
+     "yes": "\"You should really feel it. You should see it. It's not in every view\", 26 Dec"
+    }
+   ]
   },
   "854": {
    "asked": "\"in the bottom, like when I enter Exodia, just show the version and time, and it goes away wherever we already show the version. That way, sometimes I don't have to just instantly click Exodia 2.0 to know if I'm on the latest.\", 26 Dec",
@@ -206,12 +211,16 @@
     }
    ]
   },
-  "852": {
-   "asked": "\"Good that you made like traveling between stuff that is connected. It's quite good, but I really emphasize that it should be super. You should really feel it. You should see it. It's not in every view, especially when viewing from the outside. It should be like a blast on that line where the connection is. And also, I would like the connections, the arcs, not to really go outside the skull. They need to still look as beautiful as they do\", 26 Dec",
+  "850": {
+   "asked": "you did not think about to add that thing that expands what you see more of notes first time … And then in the next view literally in notes that looks exactly the same, it's gone. / don't waste so much space where you put newest and then under that 22 nodes … Maybe those dots can expand and they can say the left frontal cortex or whatever. Something short / I still feel that expanding thing plus that text is a bit in the way / When I hover on the mine card on the computer … reuse that functionality even there in there, 26 Dec",
    "also": [
     {
-     "what": "Land on a note by scrolling, with the mouse or by a tap, and light shoots out along its lines too; before, only a tap on a linked note lit a line",
-     "yes": "\"You should really feel it. You should see it. It's not in every view\", 26 Dec"
+     "what": "Inside the brain the notes stand at the same height as outside, a little higher than before, with the same row of dots; Newest counts '16', no longer '16 notes'",
+     "yes": "Part of the ask: \"looks exactly the same\" and \"less stuff in the most expensive place\", 26 Dec"
+    },
+    {
+     "what": "The same small line on a long text in the box, where it is the same piece",
+     "yes": "Part of the ask: \"we can make it just a little more and less in the way\", 26 Dec"
     }
    ]
   }

@@ -43,15 +43,22 @@ document.addEventListener('mousedown', (event) => { if (event.target.closest?.('
 
 let sheetDrag = null;
 document.addEventListener('pointerdown', (event) => {
-  const grab = event.target.closest('.grabber');
-  if (!grab) return;
+  /* the small line, and the whole row of dots under it: up and down there is the same drag (Marcus, 26 Dec: "a little less in the way") */
+  const row = event.target.closest('.brainOne header'), grab = event.target.closest('.grabber') || row?.parentElement.querySelector('.grabber');
+  if (!grab || (row && !grab.getClientRects().length)) return;
   const it = grabOf(grab);
-  sheetDrag = { it, own: Boolean(grab.dataset.grab), y: event.clientY, h: it.size(), moved: false, samples: [[event.timeStamp, event.clientY]] };
-  grab.setPointerCapture?.(event.pointerId);
+  sheetDrag = { it, row, x: event.clientX, own: Boolean(grab.dataset.grab), y: event.clientY, h: it.size(), moved: false, samples: [[event.timeStamp, event.clientY]] };
+  if (!row) grab.setPointerCapture?.(event.pointerId);
 });
 document.addEventListener('pointermove', (event) => {
   if (!sheetDrag) return;
   const pulled = sheetDrag.y - event.clientY, { it } = sheetDrag;
+  if (sheetDrag.row && !sheetDrag.moved) { /* sideways it is a swipe to the next part */
+    const aside = Math.abs(event.clientX - sheetDrag.x);
+    if (Math.max(aside, Math.abs(pulled)) <= 8) return;
+    if (aside >= Math.abs(pulled)) { sheetDrag = null; return; }
+    sheetDrag.y = event.clientY; sheetDrag.moved = true; sheetDrag.row.setPointerCapture?.(event.pointerId); return;
+  }
   if (Math.abs(pulled) > 5) sheetDrag.moved = true;
   if (!sheetDrag.moved) return;
   const most = sheetDrag.own ? it.most : sheetGrab(event.target).most;
@@ -62,7 +69,7 @@ for (const type of ['pointerup', 'pointercancel']) document.addEventListener(typ
   const drag = sheetDrag;
   sheetDrag = null;
   if (!drag?.moved) return;
-  view.sheetDragged = Date.now();
+  view.sheetDragged = Date.now(); if (drag.row) swipedAt = performance.now(); /* no dot is tapped by it */
   const [first, last] = [drag.samples[0], drag.samples.at(-1)];
   const speed = (first[1] - last[1]) / Math.max(1, last[0] - first[0]);
   const { it } = drag, now = it.size();

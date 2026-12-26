@@ -232,7 +232,7 @@ const insideTap = (x, y) => {
 const insideToward = ([a, b, c]) => ({ turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) });
 /* the room for a part: under the cross's top edge, over the name in the list, clear of the sides */
 const insideRoom = () => {
-  const name = document.querySelector('.mindGuide h2, .brainOne h2'), top = insideTop(document.querySelector('.body3dOver .body3dClose')) + 8, end = insideTop(name) - 10;
+  const name = document.querySelector('.mindGuide h2, .brainOne header'), top = insideTop(document.querySelector('.body3dOver .body3dClose')) + 8, end = insideTop(name) - 10;
   return { wide: inside.wide - 20, high: Math.max(90, end - top), lift: inside.high / 2 - (top + end) / 2 };
 };
 /* a few hundred of a part's dots stand for all of it (they lie in an order that is even all over) */
