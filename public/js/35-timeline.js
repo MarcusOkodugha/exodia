@@ -120,7 +120,7 @@ const timeShow = (iso) => {
   view.time = iso;
   const session = sessionFor(iso), said = time.notesOn.get(iso) || [], has = dayHas(iso), kg = timeKg(iso);
   timeSay('day', `${dayLabel(iso)}${has.trained || has.notes ? ICONS.chevRight : ''}`); time.says.day.disabled = !(has.trained || has.notes);
-  timeSay('kind', session ? esc(dayKind(session) || 'Trained') : said.length || iso > time.today ? '' : 'Rest');
+  timeSay('kind', session ? esc(`${dayKind(session) || 'Trained'}${withWords(iso)}`) : said.length || iso > time.today ? '' : 'Rest');
   timeSay('note', said[0] ? `${dot(said[0].place)}<span class="cut">${esc(said[0].text)}</span>` : ''); time.says.note.disabled = !said[0]; time.note = said[0]?.id || null;
   timeSay('sun', `Sun ${hoursMinutes(sunDay(iso).minutes)}`);
   timeSay('kg', time.lift ? `${esc(time.lift.replace(' Press', ''))} ${kg ? `${Math.round(kg)} kg` : '–'}` : '');
