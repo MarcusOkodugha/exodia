@@ -131,7 +131,7 @@ html.brainDark .bnNote .earthSpot.soft { color: var(--softOnDark); }
 .calDay.noted { position: relative; }
 .calDay.noted::before { content: ""; position: absolute; left: 50%; top: 50%; width: 36%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: var(--text); }
 .calDay.noted:is(.shade3, .shade4, .pr:not(.exodia))::before { background: var(--card); }
-.calDay.ahead { background: rgb(20 20 19 / 0.03); }
+.calDay.ahead { background: var(--tintAhead); }
 .dayAll { margin: 8px 0 4px; }
 .dayAllHead { align-items: center; min-height: 44px; }
 .dayAll .visitCard { margin-bottom: 0; }

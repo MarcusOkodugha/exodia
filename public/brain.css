@@ -213,8 +213,7 @@ html.inBrain .dock .hint::before { content: var(--bnHint, "Write a note"); font-
 html.brainDark .dock .hint::before { color: var(--softOnDark); }
 
 /* The dark page, a first try (Dev, on top of Home). Only what theme.css can't reach by name. */
-html.night .prompt { background: var(--card); border-color: var(--line); }
-html.night .prompt .promptBar button:not(.send, .mic, .door, .modelVer) { color: var(--text); }
+html.night .prompt .promptBar button:not(.send, .mic, .stopBtn, .door, .modelVer) { color: var(--text); }
 html.night .roundBtn:not(.send, .mic, .stopBtn, .door, :last-child) { background: var(--field); color: var(--text); }
 /* The Exodia 2.0 pill and Legacy step off the dark box as they do off the white one (Marcus, 25 Dec). */
 html.night .modelTag { background: var(--field); }

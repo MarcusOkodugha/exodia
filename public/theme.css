@@ -54,6 +54,34 @@
   --switchOn: var(--card); /* the choice that is on */
   --scrim: rgba(20, 20, 19, 0.2);
 
+  /* Faint surfaces and lines that have a dark twin below. Never write such a colour in a stylesheet: on the dark page it
+     is an empty white circle or nothing at all (Marcus, 26 Dec; held by tools/dark-check.cjs). */
+  --underScrim: color-mix(in srgb, var(--bg) 80%, rgb(20 20 19)); /* the page as it looks under --scrim: the phone's top bar with the menu open */
+  --tint: rgb(20 20 19 / 0.06); /* the place you are, a chip in the box, search, an empty day */
+  --tintAhead: rgb(20 20 19 / 0.03); /* days that haven't come yet */
+  --tintRow: rgb(20 20 19 / 0.022); /* every other row of a list */
+  --soft: #F0EEE6; /* a quiet round button */
+  --onText: #FFFFFF; /* an icon on a button in the text's own colour (stop) */
+  --code: #F1EFE8;
+  --infoRing: #D6D3C8; /* the ring around an i */
+  --stackPlain: #D9D6CC; /* a friend without a picture yet */
+  --boxLine: #E3E1D7; /* the edge of the box */
+  --boxLineOn: #E2B49C; /* the same while you write */
+  --grab: rgb(20 20 19 / 0.16);
+  --grabHint: rgb(20 20 19 / 0.28);
+  --failed: #FBEDE5; /* a note that didn't log */
+  --failedLine: #EBC3AE;
+  --webNow: #5B4A3F; /* the dashed line on the strength web */
+  --danger: #B4412B;
+  --strike: rgb(20 20 19 / 0.3); /* through a to-do that is done */
+  --maybe: var(--exodiaInk); /* a word offered instead of yours */
+  --glassTop: rgb(255 255 255 / 0.62); /* the see-through card over the 3D body */
+  --glassLow: rgb(255 255 255 / 0.46);
+  --glassLine: rgb(255 255 255 / 0.7);
+  --glassShine: rgb(255 255 255 / 0.85);
+  --glassEdge: rgb(255 255 255 / 0.4);
+  --glassBtn: rgb(255 255 255 / 0.6);
+
   /* 3D body */
   --bodyPlain: #E9E5DC; /* a muscle with no level yet */
   --bodySkin: #F1EEE7; /* head, hands and feet */
@@ -99,6 +127,32 @@ html.night {
   --bodyPlain: #57544D;
   --bodySkin: #F1EEE7;
   --nightCard: #0E0E0D;
+  --underScrim: color-mix(in srgb, var(--bg) 50%, rgb(0 0 0));
+  --tint: rgb(241 238 231 / 0.075);
+  --tintAhead: rgb(241 238 231 / 0.04);
+  --tintRow: rgb(241 238 231 / 0.028);
+  --soft: #2A2926;
+  --onText: #161614;
+  --code: #2A2926;
+  --infoRing: #55534C;
+  --stackPlain: #45433D;
+  --boxLine: #34332F;
+  --boxLineOn: #8A5138;
+  --grab: rgb(241 238 231 / 0.2);
+  --grabHint: rgb(241 238 231 / 0.34);
+  --failed: #33211A;
+  --failedLine: #7A4630;
+  --webNow: #C9B6A8;
+  --danger: #E07A62;
+  --strike: rgb(241 238 231 / 0.4);
+  --maybe: #8FB3E8;
+  --glassTop: rgb(42 41 38 / 0.92);
+  --glassLow: rgb(34 34 31 / 0.88);
+  --glassLine: rgb(255 255 255 / 0.1);
+  --glassShine: rgb(255 255 255 / 0.1);
+  --glassEdge: rgb(255 255 255 / 0.05);
+  --glassBtn: rgb(255 255 255 / 0.12);
 }
 /* The morning brief: the same dark, as deep as the room, with the sand behind the page. */
+html.night.brainDark { --tintRow: transparent; } /* in the brain the rows lie on black without stripes, as on the light page */
 html.night.sandy { --bg: var(--room); --bgRgb: 7 7 7; }
