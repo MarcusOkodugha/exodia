@@ -47,6 +47,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
 - **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
 - **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page.
+- **Back to the first view of the brain, outside and inside**: `brainCentre` (29). **A zone's name, place, what it is for, examples**: `BRAIN_PARTS` (21), nowhere else. **The guide in the mind**: `guideOpen` (34).
 - **What you can do with a note**: `noteActs` (17b), the same under every note. **Which place the words suggest**: `placeGoes` (33).
 - **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
 - **An old note or picture that comes back**: `memoryToday` (31).
@@ -122,6 +123,12 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Morning brief: check on a real iPhone (26 Dec).** How smooth the sand runs on the phone's own graphics chip only a phone shows.
 
 ## To do (Claude)
+
+- [ ] **Every kind of note in one direction in the brain (Marcus, 26 Dec), v839, beta `brain`.** Inside, one turn of the phone was two of the brain, so To do and People came by twice; now one is one. Projects straight ahead, To do, Finds and Memories left, Ideas and People right, Thoughts behind, Body below. Only a real iPhone shows how turning feels.
+- [ ] **You come in looking at Projects, and a button goes back there (Marcus, 26 Dec), v839.**
+- [ ] **Someone without notes: zones dim until something is in them, examples to tap (Marcus, 26 Dec), v840.**
+- [ ] **The mind explained step by step, the ? above the hand (Marcus, 26 Dec), v840.** Follows the app by itself.
+- [ ] **Thoughts never get their names by their dots (found 26 Dec, not asked).** `27-rooms.js` still skips part 5, which was the body before v809.
 
 - [x] **Exodia 2.0 says when it has updated (26 Dec), v825.** Updating… and Updated stand in the pill itself.
 - [x] **Nothing changes without Marcus knowing (26 Dec).** Rule 2 in CLAUDE.md (the old one from November was thrown out in a tidy-up on 28 Nov), `rules` in check.sh holds what the numbers mean, and from v815 every version says in `tools/asked.json` what he asked for and what else changed, or Cloudflare refuses it.

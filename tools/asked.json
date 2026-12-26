@@ -88,6 +88,31 @@
      "yes": "\"Yes, four, do after.\" and chose \"Yes, while I speak\", 26 Dec"
     }
    ]
+  },
+  "839": {
+   "asked": "\"I want to have my to-dos in only one place. One side ... you only need to look in one direction to find all the things about that category. Only the symmetrical one, like maybe projects can be big in the center like that. Fix it. Go.\" and \"there should be a button to center or return ... the first thing you should see is like straight ahead. You see projects\", 26 Dec",
+   "also": [
+    {
+     "what": "Inside the brain, turning the phone once turns the brain once, no longer twice",
+     "yes": "\"Why would you look a little bit on the right side to find people and a little bit on the left side to find people? ... you only need to look in one direction\", 26 Dec"
+    },
+    {
+     "what": "Inside you always start at Projects, whichever way you stand; a note no longer has a compass direction (v774)",
+     "yes": "\"that is the first view you should get, where the first thing you should see is like straight ahead. You see projects\", 26 Dec"
+    },
+    {
+     "what": "Thoughts is at the back, Ideas on the right, Memories only on the left; the dots of notes stand in their zone's new place",
+     "yes": "\"you only need to look in one direction to find all the things about that category\", 26 Dec"
+    },
+    {
+     "what": "From outside the head rests turned a little more to the front, so Projects is seen first",
+     "yes": "\"the first thing you should see is like straight ahead. You see projects\", 26 Dec"
+    }
+   ]
+  },
+  "840": {
+   "asked": "\"it can be more dim until you've actually added something in that zone. And you need to help the new users to add stuff about that and give them examples ... Always have a little button for help in the bottom right, close to the hand ... step-by-step explanation ... And when stuff changes, it needs to update\", 26 Dec",
+   "also": []
   }
  }
 }
