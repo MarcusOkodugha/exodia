@@ -52,6 +52,7 @@ const dayCard = (date) => {
 };
 // To a day on the calendar, from a note or the Earth. note: the one you came from, so the Earth opens on its minute.
 const dayGo = (date, note = null) => {
+  if (view.brain) { if (!veilBusy) throughDark('out', () => { brainLeave(); dayGo(date, note); }); return; } /* out of the brain, through its dark */
   view.dayNote = note; view.visitOpen = date;
   if (note) view.dayFolds.sun = true;
   view.calAll = view.calAll && date <= todayIso();

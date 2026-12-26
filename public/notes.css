@@ -1,4 +1,4 @@
-/* Notes: the page, the panel over the box, the map */
+/* Notes: the panel over the box, a note in a list */
 .destSlot { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .destTag { padding: 0 14px 0 12px; }
 .promptBar .plusBtn + .destSlot .modelTag { margin-left: 0; }
@@ -25,29 +25,10 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteMini mark, .noteText mark, .noteLineRow mark { background: none; color: var(--clayText); font-weight: 600; }
 .noteDue { color: var(--clayText); font-weight: 600; }
 .noteKeep { min-height: 44px; padding: 0 12px; color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
-.notesPage .titleRow { align-items: center; }
-.notesPage .title { min-width: 0; overflow-wrap: anywhere; }
-.noteTools { display: flex; gap: 8px; flex: none; }
-.noteMapSlot { height: 270px; margin: 6px -16px 0; }
-.noteMap { position: relative; width: 100%; height: 100%; }
-.noteMap canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
-.noteMap.full canvas, .noteMapSlot.side canvas { touch-action: none; }
-.noteMap.full { position: fixed; z-index: 40; inset: 0; background: var(--bg); }
-.mapTools { position: absolute; right: 8px; bottom: 0; display: flex; }
-.mapBtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
-.noteMap.full .mapTools { top: calc(var(--top, 0px) + 8px); bottom: auto; }
-.mapDate { position: absolute; left: 16px; bottom: 12px; margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text); pointer-events: none; }
-.mapCard { display: none; }
-.noteMap.full .mapCard { display: block; position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); max-width: 528px; margin: 0 auto; padding: 0 8px; background: var(--bg); }
-.mapCard .section { margin: 0 12px 2px; }
-.right.mapRight { padding: 0; overflow: hidden; }
-.noteMapSlot.side { height: 100vh; margin: 0; }
-.noteMapSlot.side .mapTools { right: 12px; bottom: 16px; }
-.noteMapSlot.side .mapDate { left: 24px; bottom: 28px; }
-.noteKeys { display: flex; gap: 2px; margin: 4px -16px 0; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
-.noteKeys::-webkit-scrollbar { display: none; }
-.noteKeys .chip, .notePlaces .chip { flex: none; }
-.noteKeys .chipFace, .notePlaces .chipFace { white-space: nowrap; }
+.placePicks { display: flex; gap: 2px; padding: 2px 6px; overflow-x: auto; scrollbar-width: none; }
+.placePicks::-webkit-scrollbar { display: none; }
+.placePicks .chip, .notePlaces .chip { flex: none; }
+.placePicks .chipFace, .notePlaces .chipFace { white-space: nowrap; }
 .noteDay { margin: 26px 0 2px; font-size: 20px; line-height: 26px; font-weight: 600; }
 .noteRow { padding: 10px 0; }
 .noteFace, .noteLineRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
@@ -57,8 +38,6 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteText.strong { font-weight: 600; }
 .noteText:focus { outline: none; }
 .noteText { min-height: 23px; cursor: text; caret-color: var(--clay); white-space: pre-wrap; }
-.noteNew { padding: 12px 0 4px; }
-.noteNew .noteText:empty::before { content: attr(data-ph); color: var(--text2); }
 .noteBack { color: var(--clayText); font-weight: 600; }
 .noteMeta { position: relative; width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
 .noteMeta span + span::before { content: '·'; margin: 0 5px; color: var(--text2); font-weight: 400; }
@@ -94,11 +73,6 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .notePlaces { display: flex; flex-wrap: wrap; margin: -4px 0 0 -10px; }
 .notePlaces .chip { height: 36px; }
 .noteFoundRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.noteAnswer { min-height: 66px; display: flex; flex-direction: column; justify-content: center; }
-.noteAnswer p { margin: 0; font-size: 17px; line-height: 24px; }
-.noteAnswer .textBtn { align-self: flex-start; color: var(--clayText); }
-.notesPage > .section { margin: 14px 0 0; }
-html.mapFull { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .noteMini.justIn, .noteRow.justIn .noteFace { animation: none; } }
 .noteMeta::after { content: ''; position: absolute; inset: 0 0 -12px; } /* never up over the words: a tap there writes */
 
@@ -208,3 +182,8 @@ html.notePad .dock.noteWriting .prompt::before, html.notePad .dock.noteWriting .
 html.notePad .dock.noteWriting .plusBtn { margin-left: 0; }
 html.notePad .dock.noteWriting .writeDone { padding-right: 0; }
 html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0px); }
+
+/* the pill says where it goes; a tap on it brings the places out in the row over the box */
+.destTag .chev { width: 12px; height: 12px; margin: 0 0 0 4px; opacity: 0.55; }
+.destTag[aria-expanded="true"] .chev { transform: rotate(180deg); }
+@media (min-width: 900px) { .placePicks { justify-content: safe center; } }

@@ -548,13 +548,13 @@ document.addEventListener('keydown', (event) => {
 });
 
 const route = () => {
-  if (noteMap.full) return;
   // A body opened full screen belongs to the page it was opened on; leaving the page closes it.
   if (view.brain) leaveBrain();
   body3d?.collapse();
   view.body3dOpen = false;
   document.querySelector('.b3dList')?.remove();
   const name = location.hash.replace(/^#\/?/, '');
+  if (name === 'notes') { history.replaceState(null, '', '#/'); route(); if (notesOn()) { if (typeof mindGo === 'undefined') addEventListener('DOMContentLoaded', () => mindGo(), { once: true }); else mindGo(); } return; } /* the Notes page of before 26 Dec: your notes live in the brain */
   const profile = name.match(/^me\/([a-f0-9]{32})$/);
   if (profile) {
     history.replaceState(null, '', '#/');
@@ -580,7 +580,7 @@ const route = () => {
   }
   const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
   const wasRoute = view.route;
-  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(notesOn() ? ['notes'] : []), ...(briefOn() ? ['brief'] : [])].includes(name) ? name : 'home';
+  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(briefOn() ? ['brief'] : [])].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
   /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
   if (wasRoute !== view.route || friendPage) { view.musclePick = null; view.sumWhy = false; view.levelInfo = null; view.anatomyMin = 0; }

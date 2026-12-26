@@ -58,7 +58,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
       }],
       ['Trends range: every tap counts', async () => { await open('Test one', '#/trends'); const days = await js(function () { return [...document.querySelectorAll('[data-action="range"][data-days]')].filter((one) => one.getClientRects().length).map((one) => one.dataset.days); }); for (const day of [...new Set(days)]) { await tap(`[data-action="range"][data-days="${day}"]`); is('range', await js(function () { return String(view.range); }), day); } }],
       ['Writing in a note: Enter, a list, bigger, bold, back out (17h-write.js)', async () => {
-        await open('Test one', '#/'); await js(function () { view.isAdmin = true; openNotes(); notes = [wholeNote({ id: 'w1', text: 'Groceries', place: 'todo', at: Date.now() - 9e6 })]; saveNotes(); location.hash = '#/notes'; }); await wait(900);
+        await open('Test one', '#/'); await js(function () { view.isAdmin = true; openNotes(); notes = [wholeNote({ id: 'w1', text: 'Groceries', place: 'todo', at: Date.now() - 9e6 })]; saveNotes(); dayGo(isoOf(notes[0].at)); }); await wait(900);
         await tap('#note-w1 .noteText'); is('in the note', await js(function () { return Boolean(writingIn()); }), true);
         await js(function () { pick(writingIn(), 9); }); await tap('.dock [data-write="big"]'); await type('\uE007milk\uE007- a\uE007b\uE007\uE007end'); await wait(200);
         await js(function () { pick(writingIn(), 10, 14); }); await tap('.dock [data-write="bold"]');

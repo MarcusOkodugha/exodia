@@ -115,7 +115,7 @@ const madeChange = (note, change, done) => {
   change(note);
   if (done && JSON.stringify(note) === was) return false;
   view.madeFor = done ? { id: note.id, done, was } : null;
-  saveNotes(); noteMap?.changed(); madeDraw();
+  saveNotes(); madeDraw();
   return true;
 };
 const putWord = (note, line, from, to) => {
@@ -204,7 +204,7 @@ const takeMaybe = (note, line, word, to) => {
   putWord(note, line, word, to);
   view.madeSwap = { id: note.id, line: String(line), word, to, was };
   view.madeFor = null;
-  saveNotes(); noteMap?.changed();
+  saveNotes();
   if (view.brain || earth?.pick) madeDraw(); else redraw();
 };
 const leaveWords = () => { const at = document.activeElement; if (at?.isContentEditable || at?.matches?.('.madeSay input')) { const open = view.madeFor; at.blur(); view.madeFor = open; } };
