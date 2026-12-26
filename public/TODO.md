@@ -4,6 +4,64 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **Next in line to ship (26 Dec, 13:10):** v827 is live (everything looked through in dark mode; it carried B, the lock and the line of speed for the calendar's fade; v814 is dropped). v828 = one word at a time in the Exodia 2.0 pill on the dark page (the name shows through since v823): branch `claude/project-thread-wgo2ys`, on top of v827, its checks are running, pushed the moment v827 is live. Ready after that: add yourself here and take v829. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
+## Shared pieces (read before you build anything)
+
+What Exodia already has. Use the piece; never build a second one. If nothing here or in the code fits, ask Marcus first ("maximum reuse", 25 and 26 Dec). One line each: what it is, its name in the code, its file in `public/js/` by number. Open the code only when you need the piece: `grep -n "const noteTick" public/js/*.js`. Read only this section: `sed -n '/^## Shared pieces/,/^## Waiting/p' public/TODO.md`.
+
+Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
+
+### Pages and lists
+- **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderBrief` (32). Never an overlay with its own scroll.
+- **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
+- **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).
+- **Lift to pick**: `pickButton` (11). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
+- **Calendar**: `renderCalendar` (08); go to a day on it with `data-day-go="2026-12-26"` or `dayGo` (24). **Row of days to choose from**: `whenStrip` (13).
+- **Quiet line when a list is empty**: `<p class="empty">`.
+
+### Buttons and choices
+- **Every tap**: `data-action="…"`, handled in 18. **Icons**: `ICONS` (01), never a new drawing of one that is there.
+- **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
+- **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
+- **Checkbox of a to-do**: `noteTick` (17b), everywhere.
+- **Small choice chips**: `.chip` with `.chipFace`; where a note goes: `placeChips` (17b).
+- **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
+- **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
+- **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25).
+- **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22).
+
+### Swipe, scroll, close
+- **Swipe a row left to delete**: `.swipe` holding `.swipeDel` and `.swipeFace` (20).
+- **Swipe between pages**: `pageSwipe` (20); a new page joins its list of routes. Things that slide sideways themselves go in `PAGE_SWIPE_SKIP`.
+- **Hold**: `hold` (20). **Swipe a pill away**: `pillSwipe` (20). **Drag the panel over the box**: `setSheet` (11).
+- **Scroll the page**: `scrollPage` and `scroller` (11), also right when the phone lies sideways. **Keep what you tapped under the finger**: `KEEP_STILL` (17).
+- **Where the finger is**: `uiPoint` (11), the same.
+- **Close**: `ICONS.close` in an `.iconBtn`. The panel closes with `closeTray` (20).
+- **Picture or file opened large, with zoom and pull down to close**: `fileOpen` (17g).
+
+### Writing and notes
+- **The box**: one, on every page: `openChat`, `syncDock`, `contextChip` for the line that says what you write in (11).
+- **Words you can write in**: `editable` (17b) on `.noteText`, `.bnText` or `.dayWords`; keys, bold, saving and Done come from 17h.
+- **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
+- **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
+- **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
+- **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
+- **An old note or picture that comes back**: `memoryToday` (31).
+- **Mic**: `startListening`, `stopRecording` (15).
+
+### Messages and movement
+- **Banner**: `note` (15). **A change you can undo**: `changeWithUndo` (15). **A one-time tip in the box**: `tipOnce` (14).
+- **Tick under the finger**: `buzz` (01). **Something new grows in**: `growIn` (18), with the one curve `GLIDE` (17). **Less movement asked for**: `reducedMotion` (01).
+- **Into the dark or out of it**: `throughDark` (21).
+
+### Numbers, days, saving
+- **Colours**: names in `public/theme.css`, in JS `themeColour` (01).
+- **Days**: `todayIso`, `addDays`, `dayLabel`, `onDay` inside a sentence (01); time of day `clock` (17b).
+- **A set in words**: `setWords`; **sets that count**: `validSets`; **e1RM**: `estimate` (01); **your best**: `bestOverall`; **PR**: `prKind` (the rest in 02).
+- **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
+- **Ask the server**: `timedFetch` (02). **Heavy answers worked out once**: `remember` (02).
+- **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`, `briefOn`. **Computer or phone**: `desktopQuery` (08).
+- **3D body**: `body3dSlot` (06). **As a friend's log**: `asPerson` with `friendState` (13).
+
 ## Waiting on Marcus
 
 (Empty on purpose: his decisions go on the Exodia decisions page, his to-dos in the chat.)
