@@ -63,7 +63,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'zones-check', name: 'Zones t
       const facing = () => { const away = inside.list.filter((one) => !one.note).map((one) => [one.name, Math.abs(turnGap(Math.atan2(-(one.at[0] - inside.eye[0]), one.at[2] - inside.eye[2]), inside.view.turn))]); return away.filter(([, off]) => off < 0.4).map(([name]) => name); };
       const start = facing(); let was = start;
       for (let deg = 15; deg < 360; deg += 15) { look(deg); await wait(); const now = facing(); for (const name of now) if (!was.includes(name)) seen[name] = (seen[name] || 0) + 1; was = now; }
-      const end = { turn: inside.view.turn }; look(200); await wait(); document.querySelector('.centreTool').click(); await new Promise((done) => setTimeout(done, 1600)); return { first, start, seen, end, back: [inside.view.turn, facing()] };
+      const end = { turn: inside.view.turn }; look(200); await wait(); document.querySelector('.centreTool').click(); for (let i = 0; i < 40 && (i < 8 || Math.abs(turnGap(inside.view.turn, 0)) > 0.02); i++) await new Promise((done) => setTimeout(done, 200)); return { first, start, seen, end, back: [inside.view.turn, facing()] };
     });
     say(Math.abs(round.first) < 0.01 && round.start.join() === 'Projects', 'you come in looking at Projects, however the phone points', JSON.stringify(round));
     say(['To do', 'Ideas', 'Finds', 'People', 'Thoughts', 'Body', 'Memories', 'Projects'].every((name) => round.seen[name] === 1), 'one turn of the phone and every zone comes by once', JSON.stringify(round.seen));

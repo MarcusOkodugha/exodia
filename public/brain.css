@@ -352,3 +352,4 @@ button.guideRow { cursor: pointer; }
   .mindGuide .guideShut { right: 0; }
   .guidePage { padding-right: 0; }
 }
+html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */

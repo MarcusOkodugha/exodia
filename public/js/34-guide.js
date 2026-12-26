@@ -50,7 +50,9 @@ const guideFirst = (into) => {
   try { localStorage.setItem('exodia.tips', JSON.stringify([...tipsSeen(), 'mind'])); } catch { return; } /* it would come back every time */
   guideOpen();
 };
-document.addEventListener('focusin', ({ target }) => { if (guide && target.id === 'draft') guideClose(); }); /* you write: the list says where it is going */
+/* you write: the list says where it is going. On the computer the box has the cursor by itself, so there it is the first letter */
+document.addEventListener('focusin', ({ target }) => { if (guide && target.id === 'draft' && !desktopQuery.matches) guideClose(); });
+document.addEventListener('input', ({ target }) => { if (guide && target.id === 'draft') guideClose(); });
 document.addEventListener('click', (event) => {
   const hit = view.brain && event.target.closest?.('[data-guide]');
   if (!hit) return;
