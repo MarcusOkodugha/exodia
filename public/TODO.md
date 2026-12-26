@@ -2,6 +2,8 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
+**Next in line to ship (26 Dec, 09:45):** v812 = % of your heaviest real single (the bench 98% fix), its checks are running. Then v813 = a house in place of the weight icon on the way back from Mind and the map (one line in `26-doors.js`), its checks start the moment v812 is live. Ready after that: add yourself here and take v814. Take your own part away when you ship.
+
 ## Waiting on Marcus
 
 (Empty on purpose: his decisions go on the Exodia decisions page, his to-dos in the chat.)
