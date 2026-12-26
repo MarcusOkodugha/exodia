@@ -31,6 +31,7 @@ const TOGETHER = [
   ['files', 'pictures and files in a note, on another device, never a locked note\'s', page('files-check')],
   ['write', 'writing in a note works as in Apple\'s Notes, phone and computer', page('write-check')],
   ['day-note', 'a training day\'s note is written like any other note', page('daynote-check')],
+  ['percent', 'the % beside a set is of your heaviest real single', page('percent-check')],
   ['twice', 'no name defined twice', plain('dupes')]
 ];
 const ALONE = [

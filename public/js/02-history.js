@@ -964,18 +964,25 @@ const setCells = (session, exercise) => {
   // 290 × 3 counts as 307 (Brzycki), so 102%. Lifts never done for a single fall back to your best estimate.
   const single = singleBefore(exercise.name, session.date) || singleBefore(exercise.name, '9999-12-31');
   const actualMax = single > 0 ? bodyLoad(exercise.name, single) : 0;
-  /* ...but never of less than your best estimate (Marcus, 5 Dec: Machine Chest Press 120 x 8 read 248% with no PR, because
-     an old light single sat far under sets you'd done for reps). So over 100% only ever means above every best: a PR. */
-  /* ...and never of less than a high-rep set you've done before (Marcus, 6 Dec: a friend's Chin-Up 11 reps read 102% though
-     he'd done 11 before: sets over 10 reps never make the best, so the 10-rep set was the bar). Same reps again is 100%. */
-  const highRep = remember(`anyBest|${exercise.name}|${session.date}`, () => Math.max(0, ...state.sessions.filter((day) => day.date < session.date).flatMap((day) => day.exercises.filter((one) => countsFor(exercise.name).includes(one.name)).flatMap((one) => validSets(one).filter((set) => !set.warmup).map((set) => setValue(one.name, set))))), session.date);
-  const ref = Math.max(actualMax, best || 0, highRep);
+  /* The single stands as it is: no estimate and no RPE goes above it (Marcus, 8 Nov and 26 Dec: 145 x 1, his best single, read
+     98% because an estimate of 148 was the bar). Only when sets for reps show far more (the single under 90% of them) is it an
+     old light one, and they are the bar (Marcus, 5 Dec: Machine Chest Press 120 x 8 read 248%). Held by tools/percent-check.cjs. */
+  /* Sets over 10 reps count here too (Marcus, 6 Dec: Chin-Up 11 reps read 102% though 11 was done before). */
+  const byReps = remember(`anyBest|${exercise.name}|${session.date}|${actualMax > 0}`, () => Math.max(0, ...state.sessions.filter((day) => day.date < session.date).flatMap((day) => day.exercises.filter((one) => countsFor(exercise.name).includes(one.name)).flatMap((one) => validSets(one).filter((set) => !set.warmup).map((set) => (actualMax ? estimate(bodyLoad(one.name, set.kg), Number(set.reps)) : setValue(one.name, set)))))), session.date);
+  const bySingle = actualMax > 0 && actualMax >= byReps * 0.9;
+  const ref = bySingle ? actualMax : Math.max(actualMax, byReps, actualMax ? 0 : best || 0);
   const ofMaxBefore = (set) => (set.kg === '' || !(Number(set.reps) > 0) || !ref ? 0 : (actualMax ? estimate(bodyLoad(exercise.name, set.kg), Number(set.reps)) : setValue(exercise.name, set)) / ref);
   /* A set that beats your best (the PR) raises the bar for the rest of the day (Marcus, 4 Dec: the PR set's twin showed
-     119% of a best it had just passed). Later sets are a share of the higher of the two, so they never read over 100%. */
+     119% of a best it had just passed). Later sets are a share of the higher of the two, so they never read over 100%.
+     Against a real single only a heavier single raises it, and a set for reps that is no PR stops at 100%. */
   /* Worked out once per exercise, not once per set: each set's share and the running best before it. */
   const shares = new Map(); let top = 1;
-  for (const one of exercise.sets || []) { if (isHold(one)) continue; const share = ofMaxBefore(one); shares.set(one, share / top); top = Math.max(top, share); }
+  for (const one of exercise.sets || []) {
+    if (isHold(one)) continue;
+    const share = ofMaxBefore(one), now = share / top;
+    shares.set(one, bySingle && now > 1 && !prKind(exercise.name, session.date, one) ? 1 : now);
+    if (!bySingle || Number(one.reps) === 1) top = Math.max(top, share);
+  }
   const ofMax = (set) => (shares.has(set) ? shares.get(set) : ofMaxBefore(set));
   return (set) => {
     if (isHold(set)) return `<span class="setPct holdTime">${holdTime(set.sec)}</span>`;
