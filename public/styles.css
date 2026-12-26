@@ -2994,4 +2994,7 @@ html.brainDark .dock .prompt .promptBar .modelTag.ready::after { color: var(--cl
    that scrolls sideways fade out where they are cut. */
 .cut { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
 .tgName.cut { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); }
+/* the row's own: handed down, every new value restyled all the days in it and a tap on Trends took a second layout */
+@property --cutLeft { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --cutRight { syntax: '<length>'; inherits: false; initial-value: 0px; }
 [data-sides]:not([data-sides="0 0"]) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); }
