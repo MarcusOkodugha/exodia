@@ -4,6 +4,8 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
+**After v809 (26 Dec):** v810 = the morning brief, its checks start the moment v809 is live and take about 20 minutes; please take v811 after it.
+
 ## Waiting on Marcus
 
 (Empty on purpose: his decisions go on the Exodia decisions page, his to-dos in the chat.)
