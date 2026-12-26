@@ -55,7 +55,7 @@ const noteChanges = (kept) => {
 // and the other version becomes a line under it.
 const noteMerged = (mine, theirs, had) => {
   const lines = new Map([...(theirs.lines || []), ...(mine.lines || [])].map((line) => [line.at, line]));
-  const merged = { ...theirs, ...mine, at: Math.min(mine.at || theirs.at, theirs.at || mine.at) };
+  const merged = { ...theirs, ...mine, at: Math.min(mine.at || theirs.at, theirs.at || mine.at), ...(mine.edited || theirs.edited ? { edited: Math.max(mine.edited || 0, theirs.edited || 0) } : {}) };
   if (mine.text !== theirs.text) {
     if (had?.t && fingerprint(mine.text) === had.t) { merged.text = theirs.text; for (const key of ['said', 'due', 'timed', 'until', 'timedTo', 'from', 'to', 'dated', 'tags', 'topic', 'look']) { delete merged[key]; if (theirs[key] !== undefined) merged[key] = theirs[key]; } }
     else if (fingerprint(theirs.text) !== had?.t && ![...lines.values()].some((line) => line.text === theirs.text)) lines.set(Date.now() + lines.size, { at: Date.now() + lines.size, text: theirs.text });

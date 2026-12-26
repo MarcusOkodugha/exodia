@@ -1,0 +1,73 @@
+/* The first screens of a new Exodia, and the example data's pill. */
+
+.onboardLogo { display: block; width: 56px; height: 56px; margin: 0 0 18px; }
+.onboardLead { margin: 8px 0 28px; font-size: 17px; line-height: 24px; color: var(--text2); }
+.onboardField { display: block; width: 100%; padding: 8px 0 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; line-height: 24px; -webkit-appearance: none; appearance: none; }
+.onboardField:focus { outline: none; border-bottom-color: var(--clay); }
+.onboardStatus { margin: 12px 2px 0; font-size: 15px; line-height: 20px; color: var(--clayText); }
+.onboardMove { margin: 28px 0 0; font-size: 15px; line-height: 22px; color: var(--text2); }
+.onboardMove b { color: var(--text); font-weight: 600; }
+.onboardChoices { margin-top: 18px; }
+.onboardOr { margin: 0 0 4px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.onboardChoice { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 9px 24px 9px 0; border-top: 1px solid var(--sep); text-align: left; position: relative; }
+.onboardChoice:last-child { border-bottom: 1px solid var(--sep); }
+.onboardChoice b { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--text); }
+.onboardChoice span { font-size: 13px; line-height: 18px; color: var(--text2); }
+.onboardChoice::after { content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--text2); }
+.onboardChoice:disabled { opacity: 0.5; }
+.onboardPrompt .onboardData { min-height: 66px; max-height: 40vh; }
+.onboardHint { white-space: pre-line; overflow: visible; text-overflow: clip; transition: opacity 0.6s ease; }
+.onboardFile { margin-left: -8px; cursor: pointer; }
+.onboardFile svg { width: 16px; height: 16px; }
+.onboardTag { margin-left: 8px; }
+html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
+
+.onboardHow { margin: -4px 0 18px; color: var(--text2); font-size: 15px; line-height: 21px; }
+.onboardHow summary { cursor: pointer; color: var(--text); font-weight: 600; list-style: none; min-height: 32px; display: flex; align-items: center; }
+.onboardHow summary::-webkit-details-marker { display: none; }
+.onboardHow summary::after { content: '›'; margin-left: 6px; transition: transform 0.2s ease; }
+.onboardHow[open] summary::after { transform: rotate(90deg); }
+.onboardHow ul { margin: 6px 0 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.onboardHow li { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 8px; }
+.onboardHow b { color: var(--text); font-weight: 600; }
+.onboardHow p { margin: 0; }
+
+/* Like Claude: a soft fade above the box on every screen (the welcome screen too), and room under the page for the
+   box's real height, so the last line can always scroll up into view instead of being cut. */
+.onboardDock::before { display: block; }
+@keyframes bootIn { from { opacity: 0; } }
+
+/* New first screen (preview): two equal choices side by side, the name on one line, example data far below. */
+.onboardNames { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.onboardNames .onboardField { width: 100%; min-width: 0; }
+
+/* Onboarding in one go (28 Nov): names, body and best lifts, then the clay Done pill (the same as "Back to …"). The
+   fields that must be filled glow until they are. */
+.onboardTwo .onboardBody { display: grid; gap: 12px; margin-top: 22px; }
+.onboardTwo .onboardBestHead { margin: 10px 0 -2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+.onboardTwo .onboardBestHead span { font-weight: 400; }
+.onboardTwo .bodyFields.onboardBest { grid-template-columns: 1fr 1fr 1fr; }
+.onboardTwo .onboardChoices { margin-top: 22px; }
+.onboardTwo .onboardChoice.on b { color: var(--clayText); }
+.onboardField.needs { box-shadow: 0 1px 0 rgb(var(--clayRgb) / 0.5); animation: needsLine 2.4s ease-in-out infinite; }
+.onboardField.needs:focus { animation: none; }
+
+@media (prefers-reduced-motion: reduce) { .onboardField.needs { animation: none; border-bottom-color: var(--clay); } }
+.onboardInline { margin: 14px 0 0; max-width: none; }
+.onboardTwo { padding-bottom: calc(var(--bottom) + 120px); }
+.onboardDone, .desk .onboardDone { left: 0; right: 0; }
+
+/* Example data: a slim pill on every page until the person starts their own log. */
+.demoPill { position: fixed; z-index: 6; top: calc(var(--top) + 54px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: 0 6px 18px rgba(20, 20, 19, 0.16); }
+.demoPill button { padding: 7px 14px; border-radius: 999px; background: var(--clay); color: #FFFFFF; font-size: 14px; font-weight: 600; }
+.eyebrowLink { color: var(--clayText); font-weight: 600; text-decoration: none; }
+
+/* One line under the hand, only once the open takes longer than ~0.35 s; placed apart so the hand stays centred. */
+.bootTip { position: absolute; top: calc(50% + 46px); left: 16px; right: 16px; margin: 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--text2); animation: bootIn 0.4s ease 0.35s both; }
+
+/* After the first choice: one calm card at the top of Settings, Done to go home. */
+.setupNote { display: flex; align-items: center; gap: 12px; margin: 4px 0 18px; padding: 14px 16px; border-radius: 14px; background: rgb(var(--clayRgb) / 0.08); }
+.setupNote p { margin: 0; flex: 1; font-size: 15px; line-height: 21px; color: var(--text); }
+.setupNote b { font-weight: 600; }
+
+@keyframes needsLine { 0%, 100% { border-bottom-color: rgb(var(--clayRgb) / 0.35); } 50% { border-bottom-color: rgb(var(--clayRgb) / 0.95); } }

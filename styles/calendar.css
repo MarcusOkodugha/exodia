@@ -1,0 +1,115 @@
+/* The calendar: months, days and their shades, a visit, the numbers of a year, cardio. */
+
+/* Every session: a GitHub-style calendar. Scrolls sideways; starts at the newest week (right-to-left box, left-to-right grid). */
+.calHead { display: flex; align-items: baseline; justify-content: space-between; }
+.calCount { font-weight: 400; }
+.calCard { padding: 12px 12px 10px; }
+
+.calWrap { display: flex; gap: 6px; }
+
+.calWeekdays { display: grid; grid-template-rows: 14px repeat(7, 12px); row-gap: 3px; font-size: 10px; line-height: 12px; color: var(--text2); flex: none; }
+
+.calScroll { direction: rtl; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; flex: 1; min-width: 0; }
+.calScroll::-webkit-scrollbar { display: none; }
+
+@media (pointer: coarse) { .calScroll, .wnScroll, .days, .dayActions, .growScroll { touch-action: pan-x pan-y; } } /* the See how you grew days scroll sideways (1 Dec: they didn't on the phone) */
+
+.calGrid { direction: ltr; display: grid; grid-template-rows: 14px repeat(7, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; width: max-content; padding-right: 18px; }
+
+.calMonth { font-size: 10px; line-height: 12px; color: var(--text2); white-space: nowrap; overflow: visible; }
+
+.calDay { display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--tint); padding: 0; border: 0; }
+.calDay.future { background: none; }
+button.calDay { cursor: pointer; transition: transform 0.15s ease; }
+button.calDay:active { transform: scale(0.85); }
+.calDay.shade1 { background: rgb(var(--clayRgb) / 0.28); }
+.calDay.shade2 { background: rgb(var(--clayRgb) / 0.5); }
+.calDay.shade3 { background: rgb(var(--clayRgb) / 0.75); }
+.calDay.shade4 { background: var(--clay); }
+
+/* Every session: clay by tonnage, a PR day filled Exodia blue, a day you hit Exodia outlined in Exodia blue (with a
+   white line inside it on a PR day, so the outline still shows). A year row sits above the months. */
+.calDay.pr { background: var(--exodiaBlue); }
+
+/* An Exodia day: the empty grey of a day with nothing, outlined in Exodia blue. */
+.calDay.exodia { background: var(--tint); box-shadow: inset 0 0 0 2px var(--exodiaBlue); }
+
+.calKey { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin: 10px 0 0; font-size: 11.5px; color: var(--text2); }
+.calKey span { margin: 0 4px; }
+.calKey .calKeyPr { margin-left: 10px; }
+.calKey .calDay { width: 10px; height: 10px; border-radius: 2.5px; }
+
+/* Every year: one block per year, fitted to the width, newest first. */
+.calYears.enter { animation: levelInfoIn 0.25s ease-out; }
+.calYearBlock + .calYearBlock { margin-top: 14px; }
+.calYearHead { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text); gap: 10px; }
+.calYearHead .calCount { font-weight: 400; color: var(--text2); text-align: right; }
+.calMore { margin-top: 2px; border-top: 0; }
+
+/* Every year: sessions against the year before, clay when it went up. */
+.calChange { color: var(--text2); }
+.calChange.up { color: var(--clayText); font-weight: 600; }
+
+/* A small gap between years in the scrolling calendar: one empty column spanning the month row and all seven days. */
+.calYearGap { grid-row: 1 / -1; }
+
+/* + : Quick add lights up softly and Import from a file glows twice in clay, then both settle. */
+.quickAdd.callout { animation: quickLift 2.4s ease-out; border-radius: 16px; }
+@keyframes quickLift { 0% { background: rgba(201, 100, 66, 0.07); } 100% { background: transparent; } }
+
+/* A gym visit, opened from Every session: date, gym, time and length when known. */
+.visitCard { margin: 10px 0 12px; padding: 12px 0 2px; }
+.visitHead { display: flex; align-items: baseline; justify-content: space-between; }
+.visitDate { font-size: 17px; line-height: 22px; font-weight: 600; }
+.visitClose { width: 32px; height: 32px; margin: -6px -8px 0 0; font-size: 20px; line-height: 1; color: var(--text2); }
+.visitPlace { margin: 2px 0 0; font-size: 16px; line-height: 21px; }
+.visitFacts { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
+.visitAdd { margin-top: 2px; }
+
+/* Both totals on one row; they only wrap on the narrowest phones. */
+.calStats p { flex-direction: column; display: block; margin: 0; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+.calStats b { line-height: 26px; color: var(--text); font-size: 14px; font-weight: 600; }
+/* Totals up top: two quiet lines, same size as the text around them. */
+.calStats span { color: var(--text2); font-size: 14px; }
+
+/* Every session: the all-time numbers before you expand. */
+.calStats { row-gap: 8px; margin: 2px 0 10px; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; }
+
+/* "Show every year": each stretch fits the width, no sideways scroll; the dots size themselves to it. */
+.calFit { margin: 0 0 6px; }
+.calFit .calGrid { width: 100%; padding: 0; grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); grid-auto-columns: minmax(0, 1fr); grid-template-rows: 13px repeat(7, auto); gap: 2px; }
+.calFit .calDay { width: 100%; height: auto; aspect-ratio: 1; border-radius: 22%; }
+.calFit .calMonth { font-size: 9.5px; overflow: hidden; text-overflow: clip; }
+.calFit .calGrid > .calMonth { overflow: visible; }
+
+/* The picked day: outlined and pulsing gently, so it's clear which one the card below is about; no line above the card. */
+.calDay.picked { outline: 2px solid var(--text); outline-offset: 1px; animation: calPick 1.2s ease-in-out 3; position: relative; z-index: 1; }
+@keyframes calPick { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .calDay.picked { animation: none; } }
+.visitCard { border-top: 0; margin-top: 4px; padding-top: 6px; }
+.calCard .calMore { margin: 6px auto 0; }
+
+/* A day opened from the calendar sits under it like the cards on Home. */
+.calDayCard { margin: 8px 0 4px; animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.trendsPage .calHead { scroll-margin-top: calc(var(--top) + 72px); }
+.wnDay .calDay { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; }
+.wnDay .calDay.exodia { box-shadow: inset 0 0 0 1.5px var(--exodiaBlue); }
+
+/* Cardio on Trends: each activity under the minutes-per-week bars, parted by space, never lines. */
+.cardioStats { margin-top: 20px; }
+.cardioStat + .cardioStat { margin-top: 14px; }
+.cardioTop { display: flex; align-items: baseline; gap: 12px; margin: 0; font-size: 17px; line-height: 22px; }
+.cardioTop .meta { margin-left: auto; font-size: 15px; color: var(--text2); white-space: nowrap; }
+.cardioLine { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trendsSide .calHead { display: block; }
+.trendsSide .calHead .calName { display: flex; }
+.trendsSide .calHead .calCount { display: block; margin-top: 2px; white-space: nowrap; }
+
+/* See how you grew: PR blue and Exodia as in Every session, and a small light dot on days your anatomy changed. */
+.growGrid .calDay, .growKey .calDay { position: relative; }
+.calDay.grew { overflow: hidden; } /* days your anatomy changed shimmer (Marcus, 1 Dec: not a hole) */
+.calDay.grew::after { content: ""; position: absolute; inset: -2px; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%); transform: translateX(-110%); animation: grewShine 3.2s ease-in-out infinite; animation-delay: var(--shineDelay, 0s); pointer-events: none; }
+@keyframes grewShine { 0%, 55% { transform: translateX(-110%); } 85%, 100% { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) { .calDay.grew::after { animation: none; transform: none; background: rgb(255 255 255 / 0.35); } }
+.growGrid .calMonth { scroll-snap-align: center; }
+.growGrid .calDay.ahead { background: var(--tintAhead); }

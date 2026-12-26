@@ -528,7 +528,7 @@ const spokenAsTyped = (said) => String(said || '').toLowerCase()
 
 // Taps that change what's shown keep the thing you tapped under your finger: its place on screen is noted before the
 // redraw and the page (or the panel it sits in) is shifted back by however much it moved.
-const KEEP_STILL = new Set(['pick-trend', 'trend-more', 'cal-all', 'range', 'toggle-line', 'muscle-mode', 'web-now', 'level-info', 'pick-week', 'focus-lift', 'toggle-exodia', 'accessories', 'toggle-info', 'pick-point', 'toggle-session', 'home-more']);
+const KEEP_STILL = new Set(['pick-trend', 'trend-more', 'cal-all', 'range', 'toggle-line', 'muscle-mode', 'web-now', 'level-info', 'pick-week', 'toggle-exodia', 'accessories', 'toggle-info', 'pick-point', 'toggle-session', 'home-more']);
 const scrollerOf = (element) => {
   for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);

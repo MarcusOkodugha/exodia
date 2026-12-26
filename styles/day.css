@@ -1,0 +1,415 @@
+/* A training day: its row, lifts, sets, swipe, the day's note, last time's sets in grey, a note on its way in. */
+
+.summary { margin: -10px 0 14px; font-size: 15px; line-height: 20px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%; text-align: left; cursor: pointer; }
+
+.exercise { padding: 10px 0 2px; border-top: 0; padding-top: 6px; }
+
+.exercise.landing { animation: land 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+.landing { animation: land 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+.ghostIn { animation: fadeIn 0.3s ease-out both; }
+
+.ghost { border-top: 1px solid var(--sep); padding: 12px 0 14px; display: flex; flex-direction: column; gap: 8px; }
+.ghostText { font-size: 15px; line-height: 20px; color: var(--clayText); background: linear-gradient(90deg, var(--clayText) 30%, #E9B9A2 50%, var(--clayText) 70%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ghostText { animation: none; -webkit-text-fill-color: currentColor; } }
+
+/* Writing skeleton: a name bar and set rows on the real set grid, appearing one by one and shimmering softly. */
+.ghostRows { display: grid; gap: 0; padding: 2px 0; }
+.ghostName, .ghostRow { opacity: 0; animation: ghostRowIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--at) forwards; }
+.ghostName { display: block; padding: 6px 0 4px; }
+.ghostRow.setRow { min-height: 32px; margin: 3px 0; border-radius: 6px; background: linear-gradient(90deg, var(--sep) 0%, rgb(var(--clayRgb) / 0.16) 45%, var(--sep) 90%); background-size: 220% 100%; animation: ghostRowIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--at) forwards, ghostSweep 1.6s ease-in-out var(--at) infinite; }
+/* Waiting rows: numbers counting up in the real kg, reps and e1RM columns; skeleton bars a little thicker. */
+.ghostRow i:first-child { grid-column: 1; width: 18px; height: 16px; border-radius: 8px; display: none; }
+.ghostName i, .ghostRow i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--sep) 0%, rgb(var(--clayRgb) / 0.22) 45%, var(--sep) 90%); background-size: 220% 100%; animation: ghostSweep 1.6s ease-in-out var(--at) infinite; }
+.ghostHint { color: var(--text2); font-size: 13px; line-height: 18px; }
+.ghostHint a { color: var(--clayText); font-weight: 500; text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ghostName, .ghostRow { animation: none; opacity: 1; }
+  .ghostName i, .ghostRow i { animation: none; }
+}
+
+/* The Exodia loader: the hand breathes while a clay line runs round it, growing and shrinking like a snake. */
+/* Thinking lines: an Exodia line or a Marcus Aurelius quote, fading to the next; room for two lines so nothing jumps. */
+.ghostHead { display: inline-flex; gap: 10px; align-items: center; min-height: 40px; }
+.bubbleOut .ghostHead { vertical-align: middle; }
+
+.thinkLine { display: block; transition: opacity 0.22s ease, transform 0.22s ease; }
+.thinkWho { margin-left: 4px; font-size: 13px; font-style: normal; -webkit-text-fill-color: var(--text2); color: var(--text2); white-space: nowrap; }
+
+/* A progress note ("Reading the file…") with a small tip under it, so a long read still teaches something. */
+.ghostStack { display: flex; flex-direction: column; min-width: 0; }
+.thinkSub { font-size: 13px; line-height: 18px; }
+@media (prefers-reduced-motion: reduce) { .thinkLine { transition: none; } }
+
+/* The counting e1RM keeps one width (99 to 100 never nudges it), and a card drawn again keeps its rows as they are. */
+.ghostRow .tickE1 { min-width: 3.4ch; grid-column: 7; justify-self: end; color: var(--clayText, var(--clay)); }
+.ghost.still .ghostName, .ghost.still .ghostRow { animation: none; opacity: 1; }
+
+/* Loading bars as tall as what they stand in for: the name bar like a lift name, the row dot like a set number.
+   Last in the file on purpose: an earlier shared rule sets every bar to 10px. */
+.ghostName i { width: 46%; height: 18px; border-radius: 6px; }
+
+/* Loading rows: one soft bar behind each row's numbers, small corners, no dots; the name bar the same shape. */
+@media (prefers-reduced-motion: reduce) { .ghostRow.setRow { animation: none; opacity: 1; } }
+
+/* What you said, quoted on the day it's about to land on, while Exodia reads it. */
+.ghostSaid { display: block; margin: 0 0 6px; font-size: 14px; line-height: 1.4; color: var(--text2); overflow-wrap: anywhere; }
+
+@keyframes land { from { opacity: 0; transform: translateY(10px); } }
+
+.session.opening .exercise, .session.opening > .textBtn, .session.opening .cardio, .dayMenu.enter, .rules.enter { animation: rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+.session { scroll-margin-top: calc(var(--top) + 64px); }
+.desk .session { scroll-margin-top: 24px; }
+
+.homePage .session.card { background: none; border: 0; border-radius: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+
+.homePage .session .swipeFace { background: var(--bg); }
+.homePage .session .head { min-height: 54px; }
+
+.homePage .session:not(.open) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+.homePage .session .exercise, .homePage .session .ghost, .homePage .session .deleteDay, .homePage .session .dayMenu, .homePage .session .cardio, .homePage .session .dayActions { border-top: 0; }
+.homePage .session .exercise { padding-top: 14px; }
+.homePage .session .headRow + .exercise { padding-top: 2px; }
+
+.session .head .dayKind { flex: 1; }
+
+/* Long press must not start iOS text selection or the magnifier on a day card; fields stay selectable. */
+.homePage .session { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.homePage .session input { -webkit-user-select: text; user-select: text; }
+
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Holding a lift's name renames it: no text selection or iPhone callout while you hold. */
+.exName { margin: 0 0 2px; font-size: 17px; line-height: 22px; font-weight: 600; display: block; text-align: left; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+.setRow { display: grid; grid-template-columns: 26px 56px 24px 12px 42px 52px minmax(0, 1fr) 24px; column-gap: 4px; align-items: center; min-height: 40px; }
+
+.setNo, .unit { font-size: 15px; line-height: 20px; color: var(--text2); }
+
+.setSwipe::after { content: ""; position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 76px; border-top: var(--hair) solid rgb(var(--clayRgb) / 0.36); border-right: var(--hair) solid rgb(var(--clayRgb) / 0.36); pointer-events: none; }
+.setSwipe.open::after { display: none; }
+
+/* Last time's sets, not logged yet: the same row and columns in grey, no lines to type on. A tap logs it. */
+.setRow.lastRow { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; }
+.lastNum { font-variant-numeric: normal; height: 34px; line-height: 34px; font-size: 17px; text-align: center; }
+.lastNum, .lastRow .unit, .lastRow .rpeText, .lastTag { color: var(--lastTime); }
+
+.setRow .pct { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; justify-self: stretch; min-width: 0; overflow: hidden; }
+.setPct { flex: none; min-width: 44px; text-align: right; font-size: 15px; color: var(--text2); font-weight: 400; }
+.setRow .e1rm, .setRow .prPill { min-width: 3ch; text-align: right; }
+.setRow .pct .prPill { margin-right: auto; margin-left: 6px; }
+.setRow .e1rm { display: inline-block; flex: none; min-width: 32px; white-space: nowrap; text-align: right; }
+
+.pill.rpe { font-size: 13px; font-weight: 400; color: var(--text2); }
+
+.pill { width: 100%; height: 34px; border: 0; border-radius: 0; padding: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; font-weight: 600; text-align: center; box-shadow: inset 0 -1px 0 #D6D3C8; }
+.pill:focus { outline: none; box-shadow: inset 0 -2px 0 var(--clay); }
+.pill::placeholder { color: #8F8C81; font-weight: 400; font-size: 15px; }
+
+/* Bodyweight sets: BW is already entered (your bodyweight), so it reads as a value in full black, not as a hint. */
+.pill.bwField::placeholder { color: var(--text); opacity: 1; }
+
+.swipe { position: relative; overflow: hidden; }
+.swipeFace { position: relative; z-index: 1; background: var(--card); transition: transform 0.2s ease; touch-action: pan-y; }
+.swipe.open .swipeFace { transform: translateX(-76px); }
+.swipeDel { position: absolute; top: 0; right: 0; bottom: 0; width: 76px; background: var(--clay); color: #FFFFFF; font-size: 15px; font-weight: 500; }
+
+@media (hover: hover) and (pointer: fine) { .swipeFace:hover .rowX, .rowX:focus-visible { visibility: visible; } }
+
+html.turned .swipeFace { touch-action: pan-x; }
+
+.rowX { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--text2); font-size: 16px; visibility: hidden; }
+.rowX:hover { background: var(--claySoft); color: var(--clayText); }
+
+/* Small buttons get a 44 × 44 tap area from an invisible layer centred on them; nothing they sit in moves. */
+.rowX, .rowPlus, .editBtn, .chevBtn { position: relative; }
+.rowX::before, .rowPlus::before, .editBtn::before, .chevBtn::before { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+.pill.noLine { box-shadow: none; }
+
+.exHead { display: flex; align-items: center; }
+
+.exHead .minus { margin-right: 10px; }
+
+.exHead .colHead { margin-right: 4px; }
+
+/* Exercise names read as a quiet link to the lift's trend, not as a second day heading. */
+/* Only the exercise name opens its trend, not the whole row; Edit keeps a gap from the collapse arrow. */
+.exHead .exName { min-width: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 16px; font-weight: 500; flex: 0 1 auto; margin-right: auto; }
+.exNameText { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.editBtn { margin-right: 12px; flex: none; height: 32px; margin-left: 14px; padding: 0 6px; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; min-width: 32px; color: var(--text2); }
+
+/* Editing a day: each lift's name is a field like the numbers (same underline); tap it to rename. */
+.exHead .exName.exNameEdit { box-shadow: inset 0 -1px 0 #D6D3C8; border-radius: 0; padding-right: 2px; }
+
+/* Undo beside a lift just added from Quick add: right after its name, in the row it already has. */
+.exHead .exName:has(+ .addedUndo) { margin-right: 0; }
+
+/* Editing a day: the lift's name is typed right on the lift; it looks like the name, with the editing underline. */
+.exHead input.exNameInput { flex: 1 1 auto; min-width: 0; width: 100%; margin-right: 8px; padding: 0 2px 0 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; line-height: 22px; -webkit-user-select: text; user-select: text; outline: none; }
+.exHead input.exNameInput:focus { box-shadow: inset 0 -1.5px 0 var(--clay); }
+
+.headRow { display: flex; align-items: center; }
+.headRow .head { flex: 1; min-width: 0; }
+
+/* Entering Edit: everything you can change glows softly twice, then settles. */
+.editHint { display: none; }
+.session:has(.editHint) .pill { animation: editGlow 1.3s ease-in-out 2; }
+
+/* Edit is a quiet pencil; while editing, the day row stays pinned under the top bar so Done (clay) is always in reach. */
+.editBtn.done { margin-left: 8px; padding: 0 2px; color: var(--clayText); font-weight: 600; }
+.session.editing .headRow { position: sticky; z-index: 3; top: calc(var(--top) + 52px); background: var(--bg); }
+.desk .session.editing .headRow { top: 0; }
+
+/* Done, once you've changed something: a warm clay glow that breathes until you tap it. */
+/* Done, once you've changed something: a solid clay pill with white text and one soft halo that breathes slowly.
+   Drawn behind the word, so the button keeps its size and nothing in the row moves. */
+.editBtn.done.changed { isolation: isolate; color: #FFFFFF; background: none; border-radius: 0; box-shadow: none; animation: none; transform: translateX(9px); }
+.editBtn.done.changed::after { content: ""; position: absolute; inset: 2px -8px; z-index: -1; border-radius: 999px; background: var(--clay); box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); animation: doneHalo 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+@keyframes doneHalo { 0%, 100% { box-shadow: 0 2px 8px rgb(var(--clayRgb) / 0.22); } 50% { box-shadow: 0 2px 18px rgb(var(--clayRgb) / 0.45); } }
+@media (prefers-reduced-motion: reduce) { .editBtn.done.changed::after { animation: none; box-shadow: 0 2px 10px rgb(var(--clayRgb) / 0.3); } }
+
+.deleteDay { display: block; width: 100%; min-height: 44px; margin: 4px 0; border-top: 1px solid var(--sep); color: var(--clay); font-size: 15px; font-weight: 600; text-align: center; }
+
+.chevBtn { flex: none; width: 32px; height: 44px; margin-right: -6px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+
+.minus { width: 20px; height: 20px; border-radius: 50%; background: var(--clay); flex: none; }
+.minus::after { content: ""; position: absolute; left: 5px; right: 5px; top: 9px; height: 2px; border-radius: 1px; background: #FFFFFF; }
+
+/* Bigger tap areas, same look: the edit delete dot and the prompt's ✕ answer a finger, not just their tiny circle. */
+.minus, .contextX { position: relative; }
+.minus::before, .contextX::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+
+.dayNow { margin-top: 22px; padding: 12px 16px; }
+.dayNowTitle { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.dayNowRow { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--sep); font-size: 14px; line-height: 19px; }
+.dayNowName { flex: none; width: 34%; font-weight: 500; }
+.dayNowSets { flex: 1; color: var(--text2); }
+.dayNowHint { margin: 6px 0 0; font-size: 12px; color: var(--clayText); }
+
+/* Open day: + after the last set, one footer row, a thin line holding each lift's sets. */
+/* The @ value gets a fixed slot and the plus always follows it, so every plus lines up. */
+.rpeTag { font-size: 13px; color: var(--text2); display: grid; grid-template-columns: 34px 18px; align-items: center; white-space: nowrap; }
+
+.rowPlus { width: 18px; height: 30px; display: inline-flex; align-items: center; justify-content: center; color: var(--text2); flex: none; }
+.dayAdd { display: flex; margin-right: auto; gap: 14px; }
+/* The day's action row never lets "+ Exercise" touch "Accessories"; on narrow phones the label goes. */
+.dayActions { align-items: center; display: flex; justify-content: space-between; border-top: 1px solid var(--sep); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; gap: 14px; flex-wrap: nowrap; white-space: nowrap; }
+
+.dayMenu { border-top: 1px solid var(--sep); padding: 8px 0 6px; }
+
+.dayMenuLabel { margin: 0 0 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.dayMenu .days { margin: 0 -16px 4px; padding: 0 12px; }
+
+.drawerRow .dayName { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+
+.pct { justify-self: end; font-size: 15px; line-height: 20px; color: var(--text2); white-space: nowrap; }
+.pct.pr { padding: 1px 8px; border-radius: 10px; background: var(--clay); color: #FFFFFF; font-size: 13px; line-height: 18px; font-weight: 600; }
+
+.titleInput { width: 100%; border: 0; padding: 0; margin: 0; background: transparent; color: var(--text); font: inherit; }
+.titleInput::placeholder { color: var(--text); }
+.titleInput:focus { outline: none; box-shadow: inset 0 -2px 0 var(--clay); }
+
+/* Trends: the SBD total sits in the corner beside the title, two short lines no taller than the title, so nothing moves down. */
+.titleRow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+
+.cardio { border-top: 1px solid var(--sep); min-height: 48px; display: flex; align-items: center; gap: 8px; font-size: 17px; }
+
+/* Cardio sits in a row like a set: swipe it away, or Edit → minus; × on a computer. */
+.cardio .meta { margin-left: auto; }
+.nameTitle .titleInput { flex: 1; min-width: 0; }
+
+/* Cardio time: tap it to change it; in edit mode it's a small number field. */
+button.cardioTime { border: 0; background: none; padding: 0; font: inherit; color: var(--text2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cardioEdit { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.calDayCard .session { margin: 0; }
+
+/* Editing a cardio row: minutes, distance and effort wrap under the name when the row is narrow. */
+.cardio:has(.cardioEdit) { flex-wrap: wrap; row-gap: 6px; padding: 6px 0; }
+.cardioEdit .pill { width: 58px; }
+
+.tick { position: absolute; left: -40px; right: 0; height: 0; border-top: 1px solid var(--sep); }
+.tick b { position: absolute; left: 0; width: 32px; top: -8px; text-align: right; font-size: 11px; line-height: 16px; font-weight: 400; color: var(--text2); }
+
+.homePage .list > .session:first-child { border-top: 0; }
+
+.dayDate { flex: none; min-width: 110px; font-variant-numeric: tabular-nums; }
+
+.dayKind { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+.dayKindInput { flex: 1; min-width: 0; height: 32px; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: 500; caret-color: var(--clay); }
+.dayKindInput::placeholder { color: var(--text2); }
+.dayKindInput:focus { outline: none; }
+
+.daySummary { display: block; width: 100%; margin: -6px 0 16px; padding-right: 28px; text-align: left; font-size: 15px; line-height: 22px; color: var(--text2); cursor: pointer; font-variant-numeric: tabular-nums; }
+
+.daySummary:empty { display: none; }
+
+.dayRow { display: grid; grid-template-columns: minmax(0, 1fr) auto 48px 20px 26px 76px; align-items: center; }
+.dayRow + .dayRow { margin-top: 2px; }
+
+.dayLift { display: block; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.dayPr { padding: 0 10px 0 6px; }
+
+.dayKg { text-align: right; color: var(--text); white-space: nowrap; }
+
+.dayX { text-align: center; color: var(--text2); }
+
+.dayReps { text-align: left; color: var(--text); white-space: nowrap; }
+
+.dayOthers { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: #7A7973; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 75%, transparent); mask-image: linear-gradient(90deg, #000 75%, transparent); }
+
+.lastTag { font-size: 13px; line-height: 18px; white-space: nowrap; }
+.lastSwipe::after { display: none; }
+.lastSwipe { contain: content; } /* the glow on the boxes while a day opens for editing skips these rows, so they cost next to nothing */
+
+/* The day's action row (+ Set, + Exercise, Accessories) scrolls sideways inside its card instead of widening the page. */
+.dayActions::-webkit-scrollbar { display: none; }
+
+/* Accessories time in a day: the chosen one is dark text with a short clay line under it, no black pill. */
+.dayActions .chipFace { position: relative; border-radius: 0; background: none; padding: 0 7px; }
+.dayActions .chip[aria-pressed="true"] .chipFace { background: none; color: var(--text); }
+.dayActions .chipFace::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: 4px; height: 2px; border-radius: 1px; background: var(--clay); transform: scaleX(0); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dayActions .chip[aria-pressed="true"] .chipFace::after { transform: none; }
+@media (prefers-reduced-motion: reduce) { .dayActions .chipFace::after { transition: none; } }
+.bannerThink .ghostText { font-size: 13px; line-height: 18px; }
+.bubbleOut .ghostHint { margin: 4px 0 0 38px; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+@media (max-width: 480px) { .dayAccLabel { display: none; } }
+.ghostRow .roll { font-weight: 500; font-size: 17px; color: var(--clayText, var(--clay)); opacity: 0.65; filter: blur(1.6px); text-shadow: 0 0 8px rgb(var(--clayRgb) / 0.45); text-align: right; font-variant-numeric: tabular-nums; }
+.ghostRow .tickKg { grid-column: 2; }
+.ghostRow .tickReps { grid-column: 5; text-align: center; }
+.ghostRow .tickX { grid-column: 4; color: var(--text2); opacity: 0.4; font-size: 14px; }
+
+.dayE1rm { display: flex; justify-content: flex-end; }
+
+.e1rm { color: var(--clayText); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.colHead { margin-left: auto; font-size: 12px; line-height: 18px; font-weight: 500; color: var(--text2); white-space: nowrap; }
+
+.liftHead .colHead { margin-left: 0; }
+
+.glow .pill, .glow .e1rm, .glow .setPct, .glow .exName, .glow .dayLift, .glow .dayKg, .glow .dayReps, .glow .dayX { animation: shine 2.6s cubic-bezier(0.37, 0, 0.63, 1) both; }
+
+@media (prefers-reduced-motion: reduce) { .glow .pill, .glow .e1rm, .glow .setPct, .glow .exName, .glow .dayLift, .glow .dayKg, .glow .dayReps, .glow .dayX { animation: none; } }
+
+@keyframes shine { 0%, 20% { color: var(--clay); text-shadow: 0 0 12px rgb(var(--clayRgb) / 0.55); } 100% { text-shadow: 0 0 0 rgb(var(--clayRgb) / 0); } }
+
+.dayAdd .textBtn { color: var(--text2); white-space: nowrap; }
+.dayAccLabel { margin-right: 4px; color: var(--text2); flex: none; font-size: 13px; }
+.dayActions .chip { flex: none; }
+
+/* The minus buttons pop in quickly, solid clay from the first frame. */
+.session:has(.editHint) .minus { animation: minusIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) both; box-shadow: none; }
+@keyframes minusIn { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes editGlow { 0%, 100% { box-shadow: inset 0 -1px 0 #D6D3C8; background-color: transparent; } 50% { box-shadow: inset 0 -2px 0 var(--clay); background-color: rgb(var(--clayRgb) / 0.07); } }
+@media (prefers-reduced-motion: reduce) { .session:has(.editHint) .pill, .session:has(.editHint) .minus { animation: none; } }
+
+/* Editing: "Add set" sits close to its lift, so the next lift follows without a gap. */
+.session.editing .exercise > .textBtn[data-action="add-set"] { min-height: 32px; display: block; }
+
+/* A note on its way whose day isn't known yet: at the top, under no day. */
+.session.incoming { padding-top: 6px; }
+
+/* A day opening or closing glides between its two heights (app.js glideDay); closing, a still copy of the open day
+   stays inside it and fades while the day folds up over it. Its head is the real one's. */
+.session.gliding { position: relative; overflow: hidden; }
+.dayGhost { position: absolute; top: 0; left: 0; right: 0; padding: inherit; pointer-events: none; }
+.dayGhost > .headRow { visibility: hidden; }
+.cardioName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Now vs best: one line and a thin clay bar under a lift's numbers. */
+.nowBest { margin: 2px 0 14px; }
+.nowBest p { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
+.nowBar { height: 4px; border-radius: 2px; background: var(--sep); overflow: hidden; }
+.nowBar i { display: block; height: 100%; border-radius: 2px; background: var(--clay); }
+.right .nowBest { margin: 0 0 10px; }
+
+/* A set row never lets the PR badge or the % column cover the + or the reps: with a PR the % steps aside, and on
+   narrow phones (320) the columns tighten and the % is left out. */
+.setRow .pct:has(.prPill) .setPct { display: none; }
+@media (max-width: 369px) {
+  .setRow { grid-template-columns: 22px 50px 18px 10px 36px 46px minmax(0, 1fr) 20px; column-gap: 3px; }
+  .rpeTag { grid-template-columns: 28px 18px; }
+  .setPct { display: none; }
+  .setRow .pct { gap: 4px; }
+  .setRow .pct .prPill { padding: 1px 5px; margin-left: 0; }
+}
+
+/* A hold's time sits where % and e1RM go. */
+.setPct.holdTime { color: var(--text2); }
+
+/* Trends: a range with nothing in it keeps the chart's frame, faint, with a calm note in the middle. */
+.trendEmpty .tick { opacity: 0.5; }
+
+@keyframes ghostRowIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* A day you hit Exodia: the small blue Exodia hand after the date, inside the date's own space so nothing moves. */
+.dayHand { width: 16px; height: 16px; margin: 0 -21px 0 5px; vertical-align: -2px; object-fit: contain; }
+.homePage .session .dayDate { min-width: 120px; }
+
+/* A session's note: one quiet line in small letters, the whole note when tapped. */
+.dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
+.dayWords { flex: 1; min-width: 0; min-height: 22px; margin: 0; outline: none; font-size: 15px; line-height: 22px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; caret-color: var(--clay); }
+.dayWords:empty::before { content: attr(data-ph); color: var(--text2); }
+
+/* a closed day shows its note's words on one line, not just a NOTE tag (21 Dec: "I don't see the notes") */
+.dayNoteLabel { flex: none; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--clayText, var(--clay)); }
+.dayNoteText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; }
+.dayNoteMark { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-top: 4px; color: var(--text2); }
+
+/* What a note just added: a soft clay light behind those lifts (or the day), holds a moment, then fades.
+   Blurred, so it has no hard edge anywhere. */
+.exercise.glow, .session.glow { position: relative; }
+.exercise.glow::after, .session.glow::after { content: ""; position: absolute; inset: 2px -2px; z-index: 2; border-radius: 16px; pointer-events: none; background: rgb(var(--clayRgb) / 0.1); filter: blur(10px); opacity: 0; animation: landFlash 5s cubic-bezier(0.37, 0, 0.63, 1) both; }
+@keyframes landFlash { 0% { opacity: 0; } 8%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .exercise.glow::after, .session.glow::after { animation: none; opacity: 0; }
+  .ghostRow .roll { filter: none; }
+}
+
+/* Lifts copied from a friend (Marcus, 30 Nov): a clay bar and tint that stay until you make each set yours, a
+   "From Romi" line with Remove, and the Copy pill opening into each lift with its own +. */
+/* Copied from a friend, cleaner (Marcus, 1 Dec): no tint or bar, the same thin clay bracket as the e1RM column, mirrored
+   on the left of each copied set, and a small "From Romi · Remove" line. Numbers are ordinary until you change them. */
+.exercise.fromFriend { position: relative; margin-inline: 0; padding-inline: 0; border-radius: 0; background: none; box-shadow: none; }
+.fromRow { display: flex; align-items: center; line-height: 18px; gap: 4px; margin: 0 0 4px; font-size: 13px; }
+.fromTag { border-radius: 999px; white-space: nowrap; padding: 0; background: none; color: var(--clayText); font-weight: 500; }
+.fromDel { border-radius: 999px; font-size: 13px; padding: 4px 6px; font-weight: 500; color: var(--text2); }
+.fromDel:active { background: rgb(var(--clayRgb) / 0.14); }
+.rowPlus svg { width: 18px; height: 18px; display: block; }
+
+.setSwipe.copied::before { content: ""; position: absolute; z-index: 2; top: 0; left: 0; bottom: 0; width: 30px; border-left: 1px solid rgb(var(--clayRgb) / 0.4); background: linear-gradient(rgb(var(--clayRgb) / 0.4), rgb(var(--clayRgb) / 0.4)) 0 calc(100% - 3px) / 100% 1px no-repeat; pointer-events: none; } /* the tick runs on the grey underline's line, into it; the side line is unbroken (1 Dec) */
+.setSwipe.copiedEnd::before { bottom: 3px; background-position: 0 100%; } /* the last copied set: the side line stops at its tick */
+.fromTag::after { content: "·"; margin-left: 4px; color: var(--text2); }
+
+/* Where and how long you trained, under an opened day's date. */
+.dayVisit { margin: -4px 0 8px; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+/* Same day card as on Home (it is the same card), so it reads the same in both places. */
+.calDayCard .session.card { background: none; border: 0; border-radius: 0; padding: 8px 0; }
+.calDayCard .session .swipeFace { background: var(--bg); }
+.calDayCard .session .head { min-height: 54px; }
+.calDayCard .session .exercise, .calDayCard .session .ghost, .calDayCard .session .deleteDay, .calDayCard .session .dayMenu, .calDayCard .session .cardio, .calDayCard .session .dayActions { border-top: 0; }
+.calDayCard .session .exercise { padding-top: 14px; }
+.calDayCard .session .headRow + .exercise { padding-top: 2px; }
+.calDayCard .session .dayDate { min-width: 120px; }
+
+/* The land bounce and the glow keep their place across redraws (03-days animSince): they play once. */
+.landing, .exercise.landing { animation-delay: var(--landSince, 0ms); }
+.exercise.glow::after, .session.glow::after { animation-delay: var(--glowSince, 0ms); }
+.glow .pill, .glow .e1rm, .glow .setPct, .glow .exName, .glow .dayLift, .glow .dayKg, .glow .dayReps, .glow .dayX { animation-delay: var(--glowSince, 0ms); }
+
+/* Undo in the day's top bar (30 Nov): a clean clay word between the day and its pencil, the pencil's height. */
+.dayUndo { flex: none; height: 32px; margin-left: 12px; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--clayText); animation: fadeIn 0.25s ease-out; }
+.headRow:has(> .dayUndo) .dayKind { display: none; } /* for the minute Undo shows: no cut-off day name beside it */
+.right .titleRow { margin-top: 5px; align-items: center; }
+.right .titleRow .title { margin: 0; min-width: 0; }
+
+/* Open in Log and Move to another day share one quiet row at the end of an edited day. */
+.dayMore { display: flex; gap: 20px; }

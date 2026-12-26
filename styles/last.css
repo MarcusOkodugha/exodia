@@ -1,0 +1,7 @@
+/* Last on purpose: these must win over every file before them. Text that is cut off ends in a soft fade. */
+
+/* The soft cut, one way for the whole app (Marcus, 25 Dec; 11-dock fitNames): a line too long for its place and a row
+   that scrolls sideways fade out where they are cut. */
+.cut { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+.tgName.cut { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); }
+[data-sides]:not([data-sides="0 0"]) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--cutLeft), #000 calc(100% - var(--cutRight)), transparent); }

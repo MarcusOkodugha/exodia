@@ -2,7 +2,8 @@
 // you open under them shows it all: training, notes, to-dos and the sun, each folded or open as you left it.
 // Here: what a day holds, that day's folds, and the way there from a note. Only with the notes or the Earth on (betas).
 const sharedOn = () => notesOn() || earthOn();
-// Notes by day: a note on the day it was written, and with a date in it also on that day (every day of a longer plan).
+// Notes by day: a note on the day it belongs to (noteOn in 17a-plans.js), every day of a longer one. A to-do on the day it was
+// written and on its day.
 let dayNotesWere = { key: '', days: new Map() };
 const dayNotes = () => {
   if (!notesOn()) return new Map();
@@ -11,8 +12,9 @@ const dayNotes = () => {
   if (dayNotesWere.key === key) return dayNotesWere.days;
   const days = new Map(), put = (iso, note) => { if (!days.has(iso)) days.set(iso, new Set()); days.get(iso).add(note); };
   for (const note of seenNotes()) {
-    put(isoOf(note.at), note);
-    if (!note.due) continue;
+    const on = noteOn(note);
+    for (let day = on.iso, left = 62; day <= on.to && left; day = addDays(day, 1), left -= 1) put(day, note);
+    if (!note.due || note.place !== 'todo') continue;
     const from = isoOf(note.due), to = note.until ? isoOf(note.until) : from;
     for (let day = from, left = 62; day <= to && left; day = addDays(day, 1), left -= 1) put(day, note);
   }
@@ -40,9 +42,9 @@ const sunBefore = (date, moment) => {
     <p class="sunSaid"><span>${size} ${apart < 0 ? 'less' : 'more'} than six weeks before</span><span class="sunKey"><i></i>Trained</span></p>
     <button class="textBtn sunEarth" data-earth="${date}"${moment ? ` data-moment="${moment}"` : ''}>See it on the Earth</button>`;
 };
-const dayCard = (date) => {
-  const logged = visitCard(), notes = [...(dayNotes().get(date) || [])].sort((one, two) => one.at - two.at);
-  const row = (note) => noteRow(note, [], isoOf(note.at) !== date), todo = notes.filter((note) => note.place === 'todo'), rest = notes.filter((note) => note.place !== 'todo');
+const dayCard = (date, side = false) => {
+  const logged = visitCard(side), notes = [...(dayNotes().get(date) || [])].sort((one, two) => noteOn(one).at - noteOn(two).at);
+  const row = (note) => noteRow(note, [], !noteOnDay(note, date)), todo = notes.filter((note) => note.place === 'todo'), rest = notes.filter((note) => note.place !== 'todo');
   const written = notes.find((note) => note.id === view.dayNote && isoOf(note.at) === date) || notes.find((note) => isoOf(note.at) === date);
   return `<div class="dayAll">${logged || `<div class="visitHead dayAllHead"><span class="visitDate">${dayLabel(date)}</span><button class="visitClose" data-action="visit-close" aria-label="Close">×</button></div>${daySpots(date)}`}
     ${rest.length ? dayFold('notes', 'Notes', rest.length, () => rest.map(row).join('')) : ''}
@@ -51,11 +53,13 @@ const dayCard = (date) => {
   </div>`;
 };
 // To a day on the calendar, from a note or the Earth. note: the one you came from, so the Earth opens on its minute.
-const dayGo = (date, note = null) => {
+// From the computer's right side the calendar there opens that day, and Home its training: no other page.
+const dayGo = (date, note = null, side = false) => {
   if (view.brain) { if (!veilBusy) throughDark('out', () => { brainLeave(); dayGo(date, note); }); return; } /* out of the brain, through its dark */
   view.dayNote = note; view.visitOpen = date;
   if (note) view.dayFolds.sun = true;
   view.calAll = view.calAll && date <= todayIso();
+  if (side) { if (view.route === 'home' && dayTraining(date)) homeDay(date); view.aside = null; view.musclePick = null; asideDraw(0); const right = document.querySelector('.right'), head = right?.querySelector('.calHead'); if (head) right.scrollTop = head.getBoundingClientRect().top - right.getBoundingClientRect().top - 24; return; }
   view.scrollTo = { route: 'trends', sel: '.trendsPage .calHead' };
   if (view.route === 'trends') render(); else location.hash = '#/trends';
 };
@@ -77,7 +81,7 @@ document.addEventListener('click', (event) => {
   const fold = event.target.closest?.('[data-day-fold]'), day = event.target.closest?.('[data-day-go]');
   if (!fold && !day) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  if (day) { dayGo(day.dataset.dayGo, day.dataset.note || null); return; }
+  if (day) { dayGo(day.dataset.dayGo, day.dataset.note || null, Boolean(view.route !== 'trends' && asideFits() && day.closest('.right'))); return; }
   const part = fold.dataset.dayFold;
   view.dayFolds[part] = !view.dayFolds[part];
   render();

@@ -1,0 +1,278 @@
+/* Strength levels and the strength web: level colours on rows and keys, the levels sheet, the best lifts, your body form. */
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; align-items: start; padding: 4px 0 16px; }
+
+.tile { padding: 4px 0 2px; display: block; width: 100%; text-align: left; cursor: pointer; }
+.tileValue { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; white-space: nowrap; }
+.tileValue small { font-size: 13px; font-weight: 500; color: var(--text2); }
+.tileLabel { margin: 4px 0 0; height: 16px; display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--text); font-weight: 500; white-space: nowrap; }
+.tileSub { margin: 0; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tileLabel .infoBtn { width: 15px; height: 15px; font-size: 9px; vertical-align: 0; }
+
+.muscleSwatch { width: 8px; height: 8px; border-radius: 2px; background: var(--clay); }
+.muscleRow.muted .muscleSwatch { background: var(--line); }
+
+/* Anatomy: Recovery (sets, red = still recovering) or Strength (each muscle's level from your lifts). Two greys for
+   Beginner and Novice, light and full clay for Intermediate and Advanced, Exodia blue for Elite. */
+.muscleSwatch.tierNone { background: var(--line); }
+.tierWord { font-size: 12px; color: var(--text2); }
+
+.muscleSwatch.recov1, .muscleSwatch.recov2, .muscleSwatch.recov3, .muscleSwatch.recov4, .muscleSwatch.recovStone { background: var(--recov); opacity: 1; }
+
+/* The computer's side panel uses a smaller font, so "Int. 3.7" fits in its narrower rows. */
+@container (min-width: 129px) { .right .muscleList .tierShort { display: inline !important; } }
+
+/* Strength level spider web: rings per level (Elite solid), clay shape for you, quiet labels at the corners. */
+.webCard { padding: 10px 8px 12px; }
+/* Strength web, bigger and in the anatomy's colours: Advanced ring orange, Elite ring Exodia blue, dots and level
+   words coloured by tier, level names lined up on the vertical line to Squat. */
+.web { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; max-width: 360px; }
+
+.webCard.empty .web { opacity: 0.55; }
+
+/* Phone: the web is centred on the screen (same room both sides) and may use 10px of each side margin, so balancing it
+   doesn't make it smaller. */
+@media (max-width: 1023px) { .trendsPage .webCard .web { width: calc(100% + 20px); max-width: none !important; margin: 0 -10px; } }
+
+/* Bodyweight, height and sex: the same parts as elsewhere. Male/Female is the Strength/Recovery switch, the numbers
+   are the Friends search field, Save is the clay Add button. No lines inside the card. */
+.webCard .bodyForm { border-bottom: 0; margin-bottom: 4px; }
+.bodyForm .segment.bodySex { margin: 4px 0 10px; }
+/* Body form: Male / Female, then bodyweight and height side by side at full width, and one full-width Save under them,
+   the same height as the fields so nothing sits out of proportion. */
+.bodyFields { display: grid; align-items: center; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); } /* kg, cm, age: the same size on one row */
+.bodyFields .bodyField { margin: 0; height: 46px; }
+.bodyFields .bodyField input { width: 100%; font-size: 17px; text-align: left; }
+.bodyFields .bodyField span { font-size: 15px; color: var(--text2); }
+
+.webRing.past { stroke-dasharray: 2 5; opacity: 0.8; }
+
+.webSpoke { stroke-width: 1; stroke: var(--line); }
+
+/* Strength web in the anatomy's colours: the outline blends per corner, level words carry a swatch, ring names are pills. */
+.webShape { stroke-width: 2.6; stroke-linejoin: round; stroke: none; fill: rgb(var(--clayRgb) / 0.08); }
+
+.webEdge { stroke-width: 3; stroke-linecap: round; fill: none; }
+.webLevel, .webLevel.tierInt, .webLevel.tierNov, .webLevel.tierBeg, .webLevel.tierAdv, .webLevel.tierElite { fill: var(--text); font-weight: 500; font-size: 18px; }
+
+.webDot { fill: var(--clay); r: 5; stroke-width: 2; stroke: var(--card); }
+
+.webDot.tierBeg { fill: var(--tierBeg); }
+.webDot.tierNov { fill: var(--tierNov); }
+.webDot.tierInt { fill: var(--tierInt); }
+
+/* Strength web text a third bigger, so it reads without squinting on a phone and in the computer's side panel: the set
+   and its date get a line each and the web itself is a little smaller to make room. */
+.webLift { font-weight: 600; fill: var(--text); font-size: 21px; }
+
+/* Strength web corners: the set each level comes from, tap to open that day. */
+.webSet { font-size: 16px; fill: var(--text2); }
+.webRingNumber { font-size: 14px; font-weight: 600; fill: var(--text2); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+
+.section:has(.bodyEdit) { display: flex; align-items: baseline; justify-content: space-between; }
+
+.bodyEdit { font-weight: 500; font-size: 13px; color: var(--text2); }
+.bodyTitle { margin: 0; font-size: 15px; font-weight: 600; }
+.bodyText { margin: 2px 0 10px; font-size: 13px; color: var(--text2); }
+.bodyKg { width: 72px; }
+
+/* Bodyweight form: shown on the empty Strength level web and the anatomy's empty Strength view, so it's clear what to
+   fill in instead of the section vanishing. */
+.bodyForm { padding: 4px 8px 12px; }
+.segment + .bodyForm { padding: 0 0 14px; }
+.bodyForm .bodyTitle { font-size: 16px; color: var(--text); }
+.bodyForm .chip .chipFace { height: 40px; padding: 0 16px; font-size: 15px; background: var(--switch); border-radius: 999px; }
+.bodyError { margin: 8px 0 0; font-size: 13px; color: var(--clayText); }
+
+.bodyForm .chip[aria-pressed="true"] .chipFace { background: var(--clay); color: #FFFFFF; }
+
+/* All time sits behind now: a dashed clay outline, so you see how far now is from your best. */
+.webEverShape { stroke: var(--webNow); stroke-width: 1.8; stroke-dasharray: 5 4; stroke-linejoin: round; fill: none; }
+.webLegend { display: flex; justify-content: center; gap: 18px; margin: 2px 0 0; color: var(--text2); margin-top: 6px; font-size: 13px; }
+.webLegend span { display: inline-flex; align-items: center; gap: 6px; }
+.webLegend i { width: 14px; height: 10px; border-radius: 3px; }
+.webLegend i.now { background: rgb(var(--clayRgb) / 0.22); border: 1.5px solid var(--clay); }
+
+.webIntro { margin: 4px 8px 0; font-size: 13px; color: var(--text2); text-align: center; }
+.webNum { fill: var(--text2); font-weight: 400; opacity: 0.8; }
+.tierBeg { fill: var(--tierBeg); background: var(--tierBeg); }
+.tierNov { fill: var(--tierNov); background: var(--tierNov); }
+.tierInt { fill: var(--tierInt); background: var(--tierInt); }
+.tierAdv { fill: var(--levelAdvanced); background: var(--levelAdvanced); }
+.tierElite { fill: var(--levelElite); background: var(--levelElite); }
+
+/* Strength card: intro and legend left, like every other card, on one line above the web. */
+.webTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px 8px 0; }
+.webTop .webIntro { margin: 0; text-align: left; flex: 1 1 180px; font-size: 14px; }
+.webTop .webLegend { margin: 0; justify-content: flex-start; gap: 12px; font-size: 14px; }
+
+.webDot.tierAdv { fill: var(--levelAdvanced); }
+.webDot.tierElite { fill: var(--levelElite); }
+
+.webSwatch { font-size: 12px; }
+.webSwatch.tierBeg { fill: var(--tierBeg); }
+.webSwatch.tierNov { fill: var(--tierNov); }
+.webSwatch.tierInt { fill: var(--tierInt); }
+.webSwatch.tierAdv { fill: var(--levelAdvanced); }
+.webSwatch.tierElite { fill: var(--levelElite); }
+
+/* Strength web v260: rings in the level colours (Novice → Elite), no names inside; legend for the rings under it. */
+.webRing { stroke: var(--line); fill: none; stroke-width: 1.4; }
+.webRing.tierNov { stroke: var(--tierNov); }
+.webRing.tierInt { stroke: var(--tierInt); }
+.webRing.tierAdv { stroke: rgb(var(--clayRgb) / 0.55); }
+.webRing.tierElite { stroke: var(--levelElite); stroke-width: 2; }
+
+/* Ring key: squares in the level colours (easier to see than thin lines), centred under the web. */
+.webRing.tierBeg { stroke: var(--tierBeg); }
+
+.tierLong { display: none; }
+.tierNum { color: var(--text2); opacity: 0.8; }
+@container (max-width: 179px) { .tierNum { display: none; } }
+@container (min-width: 200px) {
+  .tierLong { display: inline; }
+  .tierShort { display: none; }
+}
+@media (max-width: 379px) { .tierWord { display: inline; } }
+
+/* Phones: the list is narrow, so each muscle shows its level number in the level colour (the swatch says which
+   level); the level word comes back where there's room. */
+@container (max-width: 199px) {
+  .tierShort { display: none; }
+  .tierNum { display: inline; opacity: 1; color: var(--text); font-weight: 600; }
+}
+.muscleList .tierLong { display: none !important; }
+.muscleList .tierShort { display: inline !important; }
+.muscleList .tierNum { display: inline !important; opacity: 1; color: var(--text); font-weight: 600; }
+@container (max-width: 174px) { .muscleList .tierShort { display: none !important; } }
+
+.webNone { fill: var(--text2); font-weight: 400; }
+
+/* Level key, one line, the same under the anatomy and the strength web: the number in a small badge of the level's
+   colour, then the name. Shrinks a little on narrow phones so it never wraps. */
+.levelKey { display: flex; flex-wrap: nowrap; justify-content: center; margin: 10px 0 0; line-height: 16px; color: var(--text2); white-space: nowrap; gap: 0 clamp(3px, 1.2cqw, 12px); font-size: clamp(8.5px, 3.05cqw, 12.5px); }
+.levelKey span { display: inline-flex; align-items: center; gap: 3px; }
+.levelKey b { display: inline-grid; place-items: center; border-radius: 4px; font-weight: 700; color: #FFFFFF; font-size: clamp(8px, 2.6cqw, 10px); width: clamp(11px, 3.6cqw, 15px); height: clamp(11px, 3.6cqw, 15px); }
+.levelKey b.tierBeg { color: #4A4740; }
+.levelKey b.tierNov { color: #2F4A33; }
+.webCard .levelKey { margin: 8px 0 4px; }
+
+/* Sized to its own box (phone page, card, the computer's narrow side panel), so it always stays one line. */
+.levelKeyBox { container-type: inline-size; }
+
+/* Level key: each level is a button that opens what the levels mean right under the key; an i does the same. */
+.levelKeyItem { display: inline-flex; align-items: center; gap: 3px; padding: 6px 0; margin: -6px 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.levelKeyItem[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.levelKey .infoBtn { width: clamp(12px, 3.9cqw, 16px); height: clamp(12px, 3.9cqw, 16px); font-size: clamp(8px, 2.5cqw, 10px); align-self: center; }
+
+/* The key holds an i too, so it runs a touch smaller to stay on one line at 375. */
+.levelInfo { margin: 12px 4px 4px; text-align: left; font-size: 13px; line-height: 18px; color: var(--text2); }
+.levelInfo.enter { animation: levelInfoIn 0.22s ease-out; }
+.levelInfo p { margin: 0; }
+.levelRows { display: grid; row-gap: 8px; margin: 10px 0; }
+.levelRow { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; }
+.levelRow b { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #FFFFFF; align-self: center; }
+.levelRow b.tierBeg { color: #4A4740; }
+.levelRow b.tierNov { color: #2F4A33; }
+.levelName { color: var(--text); font-weight: 500; }
+.levelBeats { color: var(--text); text-align: right; }
+.levelRow.on .levelName, .levelRow.on .levelBeats { font-weight: 650; }
+.levelRow.on .levelBeats { color: var(--clayText); }
+.levelInfoNote { font-size: 12px; line-height: 17px; }
+.levelInfoNote + .levelInfoNote { margin-top: 6px; }
+
+/* Level numbers sit in the optical middle of their squares (a 16px line made them sit low). */
+.levelKey b, .levelRow b { line-height: 1; padding-top: 0.5px; box-sizing: border-box; }
+
+/* Your most impressive lift, at the bottom of Trends (the computer: bottom of the right panel). No box. */
+.feat { margin: 0 4px; }
+.feat p { margin: 0; }
+.featTop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; line-height: 20px; }
+
+/* Trends sections sit flush with the page edge, so the lift's first letter lines up with the heading's. */
+.trendsPage .feat { margin: 8px 0 0; }
+.featTiles .tileValue { font-size: 20px; letter-spacing: -0.01em; }
+.featTiles .tileValue small { font-size: 12px; letter-spacing: 0; }
+
+.featLift { font-weight: 600; color: var(--text); }
+
+.featKg { font-weight: 400; color: var(--text2); white-space: nowrap; margin-left: 0; }
+
+.featLevel { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 14px; color: var(--text); }
+.featLevel .num { color: var(--text2); }
+
+/* Most impressive lift: the world number in plain full-size type, one sentence that says it in words, then tiles. */
+.featRare { margin-top: 8px !important; color: var(--text); font-family: inherit; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.01em; }
+
+.featFact { margin-top: 4px !important; font-size: 14px; line-height: 20px; color: var(--text2); }
+
+.featSource { margin-top: 10px !important; font-size: 12px; line-height: 17px; color: var(--text2); }
+
+.rightTrends > .section:first-child { margin-top: 0; }
+
+/* Computer: the total sits in the right panel's top margin and scrolls away with it. Trends' own copy beside the
+   title is the phone's. */
+.rightTotal { position: absolute; top: 10px; left: auto; right: 24px; }
+.rightTotal .sbdTotal { margin: 0; align-items: baseline; display: grid; gap: 0; justify-items: end; }
+.desk .titleRow .sbdTotal { display: none; }
+
+/* Installed app with its own title strip: the panel's top margin is under the strip, so the total gets its own line. */
+/* Computer: the total top right of the right panel, two short lines. */
+.rightTotal .sbdTotal b { font-size: 15px; line-height: 19px; }
+.rightTotal .sbdEst { order: 0; font-size: 11px; line-height: 14px; }
+
+.featItem + .featItem { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--sep); }
+.featTiles .tile { cursor: default; }
+
+/* Strength web: All time (solid, the default) or Last 3 months; the other one is the dotted line. */
+.webPick { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; margin: -6px 0; border: 0; background: none; font: inherit; color: var(--text2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.webPick[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.webPick i { width: 14px; height: 10px; border-radius: 3px; flex: none; }
+.webPick[aria-pressed="true"] i { background: rgb(var(--clayRgb) / 0.22); border: 1.5px solid var(--clay); }
+.webPick[aria-pressed="false"] i { border: 1.8px dashed var(--webNow); }
+.trendsPage .card.open > .tiles { padding-top: 0; }
+
+/* The computer's right panel is narrow: its impressive-lift tiles run a size smaller so every number fits. */
+.right .featTiles { column-gap: 8px; }
+.right .featTiles .tileValue { font-size: 17px; }
+.right .featTiles .tileLabel, .right .featTiles .tileSub { font-size: 11px; }
+
+/* Most impressive lift: the numbers as tiles on the same grid as the lift tiles above the chart. */
+.featTiles { padding: 12px 0 0; }
+.right .featRare { font-size: 21px; line-height: 27px; }
+
+/* Impressive-lift tiles read top-down: what it is ("Next level"), the number, then what the number is. */
+.featTiles .featCaption { margin: 0 0 2px; color: var(--text2); font-weight: 500; }
+.sbdTotal { margin: 0 0 3px; display: grid; justify-items: end; text-align: right; white-space: nowrap; }
+.sbdTotal b { grid-row: 1; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--text); }
+.sbdLabel { grid-row: 1; display: none; }
+.sbdTotal b::before { content: "SBD "; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--clayText, var(--clay)); }
+.sbdEst { font-size: 12px; line-height: 16px; color: var(--text2); }
+
+.webCorner { cursor: pointer; }
+.webCorner:active .webLift { opacity: 0.6; }
+
+.recovKey { align-items: center; gap: 0 5px; }
+.recovKey .muscleSwatch { display: inline-block; width: 10px; height: 10px; border-radius: 2.5px; }
+.recovKey span:first-child { margin-right: 3px; }
+.recovKey span:last-child { margin-left: 3px; }
+
+/* Body form: an empty field (or no sex picked) glows softly until it's filled. */
+@keyframes needsGlow { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 50% { box-shadow: 0 0 0 5px rgb(var(--clayRgb) / 0.16), 0 0 14px rgb(var(--clayRgb) / 0.22); } }
+.bodyField.needs, .segment.bodySex.needs { animation: needsGlow 2.4s ease-in-out infinite; }
+.bodyField.needs:focus-within { animation: none; box-shadow: 0 0 0 2px rgb(var(--clayRgb) / 0.35); }
+
+@media (prefers-reduced-motion: reduce) { .bodyField.needs, .segment.bodySex.needs { animation: none; box-shadow: 0 0 0 2px rgb(var(--clayRgb) / 0.3); } }
+
+@media (display-mode: window-controls-overlay) {
+  .rightTotal { top: calc(env(titlebar-area-height, 32px) + 16px); left: auto; right: 24px; } /* right, just under Chrome's buttons (30 Nov) */
+  .rightTotal .sbdTotal { justify-items: end; }
+}
+
+.lvlUp { position: absolute; top: 0; left: 0; z-index: 4; display: inline-flex; align-items: center; gap: 6px; max-width: 60%; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease; }
+.lvlUp span { overflow: hidden; text-overflow: ellipsis; }
+.lvlUp .muscleSwatch { flex: none; }
+.lvlUp.enter { animation: lvlIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.lvlUp.out { opacity: 0; transform: translateY(-4px); }
+
+@keyframes lvlIn { from { opacity: 0; transform: translateY(4px); } }

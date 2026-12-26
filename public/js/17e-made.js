@@ -114,6 +114,7 @@ const madeChange = (note, change, done) => {
   const was = JSON.stringify(note);
   change(note);
   if (done && JSON.stringify(note) === was) return false;
+  if (done) note.edited = Date.now();
   view.madeFor = done ? { id: note.id, done, was } : null;
   saveNotes(); madeDraw();
   return true;

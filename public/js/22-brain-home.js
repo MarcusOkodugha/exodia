@@ -39,9 +39,9 @@ const coldSend = ({ tap = 0 } = {}) => {
 // brain is frozen and then it starts to move"). The living figure starts behind it in the same pose at the same speed, and
 // takes over in a quarter of a second. The very first time there is only the general still picture.
 let headLive = false;
-const HEAD_POSE = 1.2, STILLS = 'exodia-still-6';
+const HEAD_POSE = 1.2, STILLS = 'exodia-still-8';
 const stillKind = () => (view.cardNight || view.night ? 'dark' : 'light');
-const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills7') || '{}'); } catch { return {}; } };
+const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills8') || '{}'); } catch { return {}; } };
 const stillGeneral = (kind) => `/head-${kind}.webp`;
 const headStill = () => { const kind = stillKind(), kept = stillKept()[kind]; return headLive ? '' : `<img class="headStill" src="${kept ? `/still/${kind}?k=${kept}` : stillGeneral(kind)}" data-general="${stillGeneral(kind)}" onerror="this.onerror=null;this.src=this.dataset.general" alt="" decoding="sync" draggable="false">`; };
 // How much of a picture is drawn at all, in percent: 0 is an empty one. An iPhone can hand over an empty copy (22 Dec: the
@@ -56,7 +56,7 @@ const headShare = (picture) => {
 const HEAD_DRAWN = 12;
 // The film: FILM_COUNT pictures on one sheet, a little under two and a half seconds of the slow turn, from HEAD_POSE on. Then it
 // goes back the same way, softly, for as long as it takes. Only the part of the card that is seen (its left is faded out).
-const FILM_COUNT = 56, FILM_COLS = 8, FILM_LEFT = 43, FILM_KEY = 'exodia.film5';
+const FILM_COUNT = 56, FILM_COLS = 8, FILM_LEFT = 43, FILM_KEY = 'exodia.film6';
 const SPIN = 0.006; // the figure's own slow turn, for each sixtieth of a second (idleSpeed in body3d.js)
 const filmsKept = () => { try { return JSON.parse(localStorage.getItem(FILM_KEY) || '{}'); } catch { return {}; } };
 const lookName = (canvas) => { let sum = 0; for (const letter of body3dSig) sum = (sum * 31 + letter.charCodeAt(0)) | 0; return [canvas.width, installedVersion(), sum].join('-'); };
@@ -145,7 +145,7 @@ const headCopy = (canvas, box, kind) => {
   if (copy.width && copy.height) pen.drawImage(canvas, Math.round((to.left - from.left) * k), Math.round((to.top - from.top) * k), copy.width, copy.height, 0, 0, copy.width, copy.height);
   return copy;
 };
-const stillKeep = (copy, kind, name) => { if (!copy?.width || headShare(copy) < HEAD_DRAWN || !window.caches) return; copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills7', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92); };
+const stillKeep = (copy, kind, name) => { if (!copy?.width || headShare(copy) < HEAD_DRAWN || !window.caches) return; copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills8', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92); };
 const headArrives = (tries = 0) => {
   if (headLive) return;
   coldAt('brain');
@@ -202,7 +202,7 @@ const brainCard = () => {
   const slot = body3d && measured ? body3dSlot('one', [growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body.cm, strengthColour, strengthLabel)], '') : '';
   coldAt('card');
   const needs = !measured ? '<a class="inNote brainEmpty" href="#/you">Add your weight and sex in Settings to see your own head here</a>' : body3dState === 'failed' ? '<button class="inNote brainEmpty" data-brain-open>Your head did not load. Tap to try again</button>' : '';
-  const notes = brainNotes().filter((note) => !note.under);
+  const own = brainNotes().filter((note) => !note.under), notes = notesOn() ? byDay(own) : own;
   if (measured && !headLive && !headFilm) setTimeout(filmStart, 0);
   return `<section class="card brainCard${view.cardNight || view.night ? ' night' : ''}">
     <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Mind</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done || doneHere.has(note.id)).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
@@ -210,7 +210,7 @@ const brainCard = () => {
   </section>${growing ? growPanel() : ''}`;
 };
 nightNow();
-addEventListener('hashchange', () => { if (!view.brain) doneHere.clear(); setTimeout(nightNow, 0); });
+addEventListener('hashchange', () => { if (!view.brain) { doneHere.clear(); orderHere.clear(); } setTimeout(nightNow, 0); });
 
 // A line cut off at the edge fades there; with the mouse resting on it the rest slides into view, and back (Marcus, 23 Dec).
 document.addEventListener('pointerover', (event) => {

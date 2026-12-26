@@ -1,0 +1,249 @@
+/* What the whole app stands on: fonts, page, headings, cards, buttons, switches, chips, faces. Change with care: used everywhere. */
+
+:root {
+  /* Always light, also when the computer or phone is set to dark: the browser never paints a dark page or frame. */
+  color-scheme: light only;
+  /* Colours live in theme.css. */
+  --serif: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --top: env(safe-area-inset-top, 0px);
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --hair: 1px;
+  --handW: clamp(48px, 5vw, 96px);
+}
+
+@media (min-resolution: 2dppx) { :root {
+  --hair: 0.5px;
+} }
+@media (min-resolution: 3dppx) { :root {
+  --hair: 0.34px;
+} }
+
+/* Exodia mode: the round view of what the camera sees of your hands (bottom left, above the box), and the two
+   pictures of the moves for the first seconds. */
+/* The hand dots' size: 48 px on a phone up to 96 px on a TV; half as big again on a computer (Marcus, 29 Nov) */
+@media (min-width: 1024px) { :root {
+  --handW: clamp(72px, 7.5vw, 144px);
+} }
+.asideWhy, .asideNote { margin-top: 20px; }
+@media (display-mode: window-controls-overlay) { .asideIn > .eyebrow { margin-top: -28px; } }
+
+* { box-sizing: border-box; }
+
+/* Exodia never shows a scroll bar, anywhere (also on a Mac set to "always show scroll bars"); scrolling still works. */
+*, *::before, *::after { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* The bundled look-alikes (Inter for the sans, Source Serif 4 for the serif, both OFL), for devices without Apple's
+   fonts and for Bold Text phones. "optional": never swapped in under your eyes; the next open has them from the cache. */
+@font-face { font-family: 'Exo Sans'; src: url('/fonts/sans.woff2') format('woff2'); font-weight: 100 900; font-display: optional; }
+@font-face { font-family: 'Exo Serif'; src: url('/fonts/serif.woff2') format('woff2'); font-weight: 200 900; font-display: optional; }
+html.ownFont { --sans: 'Exo Sans', system-ui, sans-serif; --serif: 'Exo Serif', Georgia, serif; }
+
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+/* No zooming: no double-tap zoom anywhere (pinch is blocked in app.js, focus zoom by the viewport). */
+html { scrollbar-width: none; touch-action: manipulation; }
+
+html::-webkit-scrollbar, body::-webkit-scrollbar, .scroll::-webkit-scrollbar { display: none; }
+
+.scroll { scrollbar-width: none; }
+
+button { border: 0; margin: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+textarea::placeholder, input::placeholder { color: var(--text2); }
+
+.num { font-variant-numeric: tabular-nums; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.page { max-width: 560px; margin: 0 auto; padding: calc(var(--top) + 64px) 16px calc(var(--dock-h, 150px) + 12px); }
+.iconBtn { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 22px; }
+
+.page .card { transition: opacity 0.3s ease; }
+
+.eyebrow { margin: 0; font-size: 15px; line-height: 20px; color: var(--text2); }
+
+.title { margin: 2px 0 0; font-family: var(--serif); font-size: 34px; line-height: 41px; font-weight: 400; letter-spacing: -0.3px; }
+
+.section { margin: 24px 4px 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 2px 16px; }
+
+.page .card.tucked { opacity: 0; pointer-events: none; }
+
+.head { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 8px; text-align: left; }
+.headName { font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.2px; }
+
+.meta { margin-left: auto; font-size: 15px; line-height: 20px; color: var(--text2); white-space: nowrap; }
+
+.chev { flex: none; color: var(--text2); transition: transform 0.2s ease; }
+
+.open > .head .chev, .open .chevBtn .chev { transform: rotate(180deg); }
+
+.empty { margin: 0 0 16px; font-size: 15px; line-height: 20px; color: var(--text2); }
+
+.muted { color: var(--text2); }
+
+@keyframes sink { to { opacity: 0; transform: translateY(6px); } }
+
+@keyframes flash { 0%, 35% { background: var(--claySoft); box-shadow: 0 0 0 8px var(--claySoft); } 100% { background: transparent; box-shadow: 0 0 0 8px transparent; } }
+
+.raw { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--bg); font: 12px/16px ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+.textBtn.danger { color: var(--clay); }
+
+/* Phone: the page sits still like an app. No sideways drag, no rubber-band bounce, no zoom; only the parts meant to
+   scroll sideways (calendar, day chips) do. Swiping between Home and Trends is handled by the app. */
+@media (pointer: coarse) {
+  html { overscroll-behavior: none; overflow-x: hidden; }
+  body { overscroll-behavior: none; touch-action: pan-y; }
+}
+.page.enter-right { animation: pageFromRight 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.page.enter-left { animation: pageFromLeft 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes pageFromRight { from { transform: translateX(32%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pageFromLeft { from { transform: translateX(-32%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .page.enter-right, .page.enter-left { animation: none; } }
+
+.days { flex: none; display: flex; gap: 2px; overflow-x: auto; margin: -4px -16px 10px; padding: 0 12px; }
+.days .chip { flex: none; }
+
+.infoBtn { width: 18px; height: 18px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--infoRing); color: var(--text2); font: italic 600 11px/1 Georgia, serif; vertical-align: 1px; }
+.infoBtn[aria-expanded="true"] { border-color: var(--clay); color: var(--clayText); }
+.info { padding: 4px 0 12px; font-size: 13px; line-height: 19px; color: var(--text2); }
+.info p { margin: 0 0 6px; }
+.info a { color: var(--clayText); font-weight: 600; }
+
+.textBtn { min-height: 44px; font-size: 15px; font-weight: 600; color: var(--text); }
+
+.chip { height: 44px; display: flex; align-items: center; }
+.chipFace { height: 30px; padding: 0 10px; border-radius: 15px; display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--text2); }
+.chip[aria-pressed="true"] .chipFace { background: var(--text); color: var(--bg); }
+
+/* Picked = a clay underline on chips that are choices (aria-pressed). Buttons that do something (Save, Yes/No, Build it)
+   keep their own look, and the two-way switches keep their sliding knob (it reads as something to tap). */
+html body .chip[aria-pressed] .chipFace { position: relative; height: 32px; padding: 0 8px; border-radius: 0; border: 0; background: none; color: var(--text2); }
+html body .chip[aria-pressed="true"] .chipFace { background: none; color: var(--text); }
+html body .chip[aria-pressed] .chipFace::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 2px; border-radius: 1px; background: var(--clay); transform: scaleX(0); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+html body .chip[aria-pressed="true"] .chipFace::after { transform: none; }
+@keyframes donePulse { 0%, 100% { box-shadow: 0 0 0 6px rgb(var(--clayRgb) / 0.12), 0 0 0 6px rgb(var(--clayRgb) / 0.3); } 60% { box-shadow: 0 0 0 6px rgb(var(--clayRgb) / 0.18), 0 0 0 14px rgb(var(--clayRgb) / 0); } }
+
+.picks { margin-bottom: 8px; }
+
+.pick { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 10px; text-align: left; border-top: 1px solid var(--sep); }
+.pick:first-child { border-top: 0; }
+
+.dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--clay); }
+.dot.pr { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 2px var(--card); }
+.dot.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--clay); }
+
+.dot::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
+
+.row { min-height: 52px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--sep); font-size: 17px; line-height: 22px; }
+.row:first-child { border-top: 0; }
+.row input { width: 64px; }
+
+.note { margin: 8px 16px 0; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+.prPill { padding: 1px 8px; border-radius: 10px; background: var(--clay); color: #FFFFFF; font-weight: 600; font-size: 13px; line-height: 18px; white-space: nowrap; }
+
+.prPill.est, .pct.pr.est { background: none; box-shadow: inset 0 0 0 1.5px var(--clay); color: var(--clayText); }
+
+.onboard { padding-top: calc(var(--top) + 56px); padding-bottom: calc(var(--dock-h, 180px) + 48px); }
+
+/* Phone held sideways: the page turns back so it stays upright on the phone. */
+html.turned, html.turned body { height: 100%; overflow: hidden; }
+html.turned body { position: fixed; top: 0; left: 0; width: var(--vh); height: var(--vw); transform-origin: 0 0; }
+html.turned[data-turn="-90"] body { transform: translateY(var(--vh)) rotate(-90deg); }
+html.turned[data-turn="90"] body { transform: translateX(var(--vw)) rotate(90deg); }
+html.turned #app { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+html.turned #app::-webkit-scrollbar { display: none; }
+html.turned[data-turn="-90"] { --top: env(safe-area-inset-left, 0px); --bottom: 12px; }
+html.turned[data-turn="90"] { --top: env(safe-area-inset-right, 0px); --bottom: 12px; }
+
+/* Its own name: called "land" it replaced the days' landing (a fade up) with this 1.5× pop on every landing card. */
+@keyframes logoLand { 0% { transform: scale(1.5); } 100% { transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fadeIn { from { opacity: 0; } }
+
+/* Settings: a quiet pencil after your name shows it can be changed. */
+.nameTitle { display: flex; align-items: center; gap: 8px; }
+
+/* Every page scrolls far enough that its last card clears the fade above the box. */
+.page { padding-bottom: calc(var(--dock-h, 150px) + 76px); }
+
+/* Nothing may make the page wider than the screen (a chart dot's touch area at the right edge did, by 1px), or Safari lets
+   the whole page sit a little to one side. */
+main.page { overflow-x: clip; }
+@keyframes ghostSweep { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+@keyframes levelInfoIn { from { opacity: 0; transform: translateY(-4px); } }
+
+/* Anatomy: a real two-part switch, easy to see and tap. */
+.segment { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: var(--switch); }
+.segmentOption { position: relative; z-index: 1; height: 32px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text2); transition: color 0.2s ease; }
+.segmentOption[aria-pressed="true"] { color: var(--text); }
+.segmentKnob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--switchOn); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.segmentKnob.on { transform: translateX(100%); }
+
+/* Anatomy switch: across the whole card width, right under the heading, so it reads as the main control. */
+.segment.full { display: grid; width: 100%; margin: 10px 0 18px; padding: 3px; border-radius: 10px; background: var(--switchFull); box-shadow: inset 0 0 0 0.5px rgb(20 20 19 / 0.08); }
+
+/* Anatomy switch, calmer: room under the heading, soft 10px corners, a hairline edge. */
+.segment.full .segmentOption { height: 36px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+.segment.full .segmentOption[aria-pressed="true"] { font-weight: 600; }
+.segment.full .segmentKnob { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; box-shadow: 0 1px 2px rgb(20 20 19 / 0.1), 0 0 0 0.5px rgb(20 20 19 / 0.08); }
+
+/* While Exodia opens: the hand, breathing softly in the middle, drawn by the page itself before any script runs (the
+   app's first draw replaces it). Pure CSS on opacity and transform, so it costs the opening nothing; it fades in only
+   after a fifth of a second, so a quick open never flashes it. */
+/* 14 Dec: shown from the very first frame (it faded in late, so a slow open looked blank). */
+.boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); }
+.boot img { width: 56px; height: 56px; object-fit: contain; animation: bootBreathe 1.8s ease-in-out infinite; }
+@keyframes bootBreathe { 50% { transform: scale(1.07); filter: drop-shadow(0 0 10px rgb(var(--clayRgb) / 0.35)); } }
+@media (prefers-reduced-motion: reduce) { .boot img { animation: none; } }
+
+/* Friends: a soft two-hue circle from the name, the Exodia logo while they have Exodia. */
+.fav { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 600; line-height: 1; }
+.fav b { font-weight: 600; transform: translateY(0.5px); text-shadow: 0 1px 2px rgb(0 0 0 / 0.12); letter-spacing: -0.02em; position: relative; z-index: 1; }
+.fav.exo { background: none; }
+.fav.exo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translateY(1px); }
+.fav.add { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text2); font-size: 18px; font-weight: 400; display: grid; place-items: center; }
+
+/* Add friends: a drawn plus, centred in its circle. */
+.fav.add svg { width: 14px; height: 14px; display: block; }
+
+/* Aurora avatars: a fine grain and a slow light that drifts across, from the page, no motion permission needed. */
+.favFx { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E"); background-size: 64px 64px; mix-blend-mode: overlay; opacity: 1; }
+.favFx::after { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.5) 50%, transparent 60%); transform: translateX(-60%); animation: none; opacity: 0; will-change: transform; }
+@keyframes favLight { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+
+/* Pictures: more grain, no shine sitting still; it shines once when someone joins Train together (Marcus, 30 Nov). */
+.fav.shine .favFx::after { opacity: 1; animation: favOnce 1.2s ease-in-out var(--shineSince, 0ms) both; } /* a redraw never plays it twice */
+@keyframes favOnce { 0% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+
+/* A calm rounded box in the app's colours: an outline when off, clay with a white tick when on. */
+.textBtn.clay { color: var(--clayText); font-weight: 600; }
+
+/* The plan itself reads first: the day in clay, bigger, with who's coming under it. */
+@keyframes planText { 50% { text-shadow: 0 0 14px rgb(var(--clayRgb) / 0.45); } }
+@keyframes fadeUp { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* A new version loads while Exodia is out of sight; coming back, the page is simply there (no loading hand, no fade). */
+html.resuming .boot { display: none; }
+
+/* Calm (20-gestures.js): nobody's using the app, so looping glows hold still instead of drawing every frame. */
+html.calm *, html.calm *::before, html.calm *::after { animation-play-state: paused !important; }
+
+/* 3D view (Marcus, 19 Dec): the page as a window too. Cards float nearest, so they slide against the head the most and
+   turn a little to face it; titles float half as near. Only transforms, so the head moves the page without a repaint. */
+html.looking main.page .card, html.looking main.page .title, html.looking main.page .eyebrow, html.looking main.page .section { will-change: transform; }
+html.looking main.page .card { transform: perspective(900px) translate3d(calc(var(--lookX, 0) * -16px), calc(var(--lookY, 0) * 12px), 0) rotateY(calc(var(--lookX, 0) * -7deg)) rotateX(calc(var(--lookY, 0) * 6deg)); }
+html.looking main.page .title, html.looking main.page .eyebrow, html.looking main.page .section { transform: translate3d(calc(var(--lookX, 0) * -7px), calc(var(--lookY, 0) * 5px), 0); }
+
+/* the row's own: handed down, every new value restyled all the days in it and a tap on Trends took a second layout */
+@property --cutLeft { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --cutRight { syntax: '<length>'; inherits: false; initial-value: 0px; }

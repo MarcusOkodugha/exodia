@@ -1,0 +1,73 @@
+/* Settings, your name, What's new and the weeks bar. */
+
+.weekBars { height: 90px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; position: relative; }
+.weekBar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; border-radius: 0; overflow: hidden; border: 0; padding: 0; cursor: pointer; }
+.weekBar:focus { outline: none; }
+.weekBar div { width: 100%; background: var(--clay); border-radius: 6px 6px 2px 2px; opacity: 0.55; }
+.weekLabels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 4px; font-size: 11px; line-height: 14px; color: var(--text2); text-align: center; }
+.weekLabels .on { color: var(--text); font-weight: 600; }
+.avgLine { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgb(var(--clayRgb) / 0.45); pointer-events: none; }
+
+/* The chart keeps a right gutter for the average label, so no bar or bar value can ever cover it. */
+.weekChart { --gutter: 40px; }
+.weekChart .weekBars { border-bottom: 1px solid var(--sep); }
+.weekChart .weekBars, .weekChart .weekLabels, .weekChart .axis { margin-right: var(--gutter); }
+
+.weekBar[aria-pressed="true"] div { opacity: 1; }
+
+.avgLine span { position: absolute; right: calc(var(--gutter) * -1); top: -8px; width: calc(var(--gutter) - 4px); font-size: 10px; line-height: 14px; color: var(--text2); text-align: right; white-space: nowrap; }
+
+.youPage .card { background: none; border: 0; border-radius: 0; padding: 0; }
+
+.youPage .card > .row:first-child { border-top: 0; }
+
+.youPage .section { margin-left: 0; margin-right: 0; }
+
+.youPage .note { margin: 8px 0 0; }
+
+.nameEdit { flex: none; display: flex; color: var(--text2); cursor: text; }
+
+.titleInput:focus + .nameEdit { color: var(--clay); }
+
+/* Settings → What's new: the last updates, newest first. */
+/* hundreds of versions: only the ones in sight are laid out (it was most of the time Settings took to open) */
+.whatsNew { padding: 6px 16px 10px; }
+.whatsNewItem { margin-top: 10px; content-visibility: auto; contain-intrinsic-size: auto 64px; }
+.whatsNewItem:last-child { margin-bottom: 8px; }
+.whatsNewVersion { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.whatsNew ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 20px; }
+.whatsNew li + li { margin-top: 4px; }
+
+.whatsNewHead { scroll-margin-top: calc(var(--top) + 72px); }
+
+.card.whatsNew { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.card.whatsNew::-webkit-scrollbar { display: none; }
+
+/* Settings: Danger zone. */
+.dangerBtn { color: var(--danger); }
+
+/* Settings reaches everything: Friends, Help & feedback, Add your data. */
+.setLinks .setLink { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+.setLinks .setLink span:first-child { flex: none; }
+.setLinks .setLink .muted { flex: 1; text-align: right; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Settings: each section (heading and everything under it) has one clay bracket on its right, the same hairline as the
+   hooks on set rows, starting level with the heading. Every bracket is the same width; no line per switch. */
+.youPage .setGroup { position: relative; display: flow-root; padding-right: 16px; }
+.youPage .setGroup::after { content: ""; position: absolute; top: 33px; right: 0; bottom: 2px; width: 76px; border-top: var(--hair) solid rgb(var(--clayRgb) / 0.36); border-right: var(--hair) solid rgb(var(--clayRgb) / 0.36); pointer-events: none; }
+
+/* What's new: every version, newest first, in a box of its own height that scrolls inside (the page doesn't grow). */
+.highlights { padding: 4px 16px; margin-bottom: 12px; }
+.highlight { padding: 10px 0; }
+.highlightTitle { margin: 0; font-size: 16px; line-height: 21px; font-weight: 600; }
+
+.card.highlights.flash { animation: newsFlash 1.8s ease 0.4s both; }
+
+.highlightText { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--text2); }
+
+.highlightHow { margin-top: 8px; display: grid; gap: 6px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.highlightHow p { display: flex; align-items: center; gap: 10px; margin: 0; }
+.highlightHow svg { flex: none; width: 40px; height: 27px; color: var(--text); }
+.highlightHow b { font-weight: 600; color: var(--text); margin-right: 4px; }
+
+@keyframes newsFlash { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 35% { box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.45), 0 0 22px rgb(var(--clayRgb) / 0.3); } }
