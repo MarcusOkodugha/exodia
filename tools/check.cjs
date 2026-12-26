@@ -30,6 +30,7 @@ const TOGETHER = [
   ['notes', 'bodyweight in a note is read', plain('note-check')],
   ['files', 'pictures and files in a note, on another device, never a locked note\'s', page('files-check')],
   ['write', 'writing in a note works as in Apple\'s Notes, phone and computer', page('write-check')],
+  ['dates', 'a note with a date in it is on that date everywhere, a to-do stays for now', page('dates-check')],
   ['day-note', 'a training day\'s note is written like any other note', page('daynote-check')],
   ['dark', 'the dark page: every icon, word and surface you see in the light is there in the dark', page('dark-check')],
   ['percent', 'the % beside a set is of your heaviest real single', page('percent-check')],

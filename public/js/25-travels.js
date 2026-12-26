@@ -158,7 +158,7 @@ const allTrips = () => {
   /* where notes were written, a day and town at a time: away from home they are places you have been */
   const homes = [], about = [];
   if (notesOn()) for (const note of seenNotes()) {
-    const spot = hereOf(note), iso = isoOf(note.at), into = spot && (isHome(spot) ? homes : note.trip?.named || spot.by === 'you' ? about : list), id = spot && hereId(note, spot);
+    const spot = hereOf(note), iso = spot && hereDay(note, spot), into = spot && (isHome(spot) ? homes : note.trip?.named || spot.by === 'you' ? about : list), id = spot && hereId(note, spot);
     if (!spot) continue;
     let day = into.find((trip) => trip.id === id);
     if (!day) into.push(day = { id, from: iso, to: iso, legs: [], stops: [spot], here: [] });
@@ -235,8 +235,9 @@ const hereOf = (note) => { const named = noteNames(note); return note.trip?.stop
 // Where a note belongs and who said so: you in its words or by hand, your phone, or Exodia when it filled the word in.
 const whereOfNote = (note) => { const spot = note.trip?.stops?.[0] || hereOf(note), filled = Object.keys(note.filled || {}); return spot ? { spot, by: filled.some((word) => placeKey(word) === placeKey(spot.name)) ? 'exodia' : spot === note.spot ? spot.by || 'phone' : 'you' } : null; };
 const noteSetPlace = async (note, name) => { await worldLoad(); const place = world?.names.get(placeKey(name)); if (!place) return false; note.spot = { ...placeKept(isHome(place) ? { ...EARTH_PLACE, land: 'SE' } : place), by: 'you' }; saveNotes(); return true; };
-const hereId = (note, spot) => `here-${isoOf(note.at)}-${spot.name}`;
-const hereSpot = (note, words = null) => { const spot = earthOn() && hereOf(note); return spot ? earthSpot(`${spotSays(spot)} on the map`, { iso: isoOf(note.at), trip: spotExact(spot) ? weekId(isoOf(note.at), note.id) : hereId(note, spot), words: words ?? spotSays(spot), kind: words === null ? '' : 'soft' }) : ''; };
+const hereDay = (note, spot) => (spot === note.spot && spot.by !== 'you' ? isoOf(note.at) : noteOn(note).iso); /* where your phone was: the day you wrote. A place you named: the day of the note */
+const hereId = (note, spot) => `here-${hereDay(note, spot)}-${spot.name}`;
+const hereSpot = (note, words = null) => { const spot = earthOn() && hereOf(note); return spot ? earthSpot(`${spotSays(spot)} on the map`, { iso: hereDay(note, spot), trip: spotExact(spot) ? weekId(isoOf(note.at), note.id) : hereId(note, spot), words: words ?? spotSays(spot), kind: words === null ? '' : 'soft' }) : ''; };
 // Where you log, and where you open Exodia when the phone already lets it (it never asks then): kept on this device alone.
 // Still in the same place: the one row gets a later time instead of a new one.
 let spotAt = 0;

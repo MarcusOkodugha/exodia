@@ -44,9 +44,9 @@ view.brainNotes = [];
 const SHORT_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }), LONG_DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const spanText = ({ from, to }) => [from, to].filter(Boolean).map((at) => `${LONG_DAY.format(new Date(at)).replace(',', '')} ${at.slice(11, 16)}`).join(' to ');
 const topicNotes = (note) => brainNotes().filter((one) => one.id !== note.id && one.under && (one.under === note.id || one.under === note.under));
-const noteWhen = (note) => (note.from ? SHORT_DAY.format(new Date(note.from)) : note.date === todayIso() ? note.time || 'Today' : dayLabel(note.date));
+const noteWhen = (note) => (notesOn() && note.place !== 'todo' && noteOn(note).iso !== isoOf(note.at) ? noteStamp(note) : note.from ? SHORT_DAY.format(new Date(note.from)) : note.date === todayIso() ? note.time || 'Today' : dayLabel(note.date));
 const brainNotes = () => (loadBrainNotes(), view.brainNotes).filter((note) => view.unlocked || !note.locked);
-const notesIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (note.id === view.brain?.note || listed(note)));
+const notesIn = (part) => { const list = brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (note.id === view.brain?.note || listed(note))); return notesOn() ? byDay(list) : list; };
 const listed = (note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id)); /* a note folded into another shows in its part only while it is open: you came to it by a link */
 const doneHere = new Set(); /* done while you are in the brain: it stays in its list until you leave */
 // A dot for every note, and a line between two that belong together: the same person, place, topic or project, or one that
@@ -271,12 +271,12 @@ const brainEnter = (into = { sel: null, note: null }) => {
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
   }
   if (view.musclePick) pickMuscle(null);
-  view.brain = into; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST; view.mindDone = null;
+  orderHere.clear(); view.brain = into; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST; view.mindDone = null;
   if (into.find) { beadsNow(); if (mindFound().length) body3d.brainLook?.(partOf(mindFound()[0].place)); }
   brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn();
 };
 const brainLeave = () => {
-  mindGrowEnd(); namesOut(); doneHere.clear();
+  mindGrowEnd(); namesOut(); doneHere.clear(); orderHere.clear();
   if (view.musclePick) pickMuscle(null);
   view.brain = null; brainLive = null;
   beadsNow(); brainShow();

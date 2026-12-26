@@ -2,7 +2,8 @@
 // you open under them shows it all: training, notes, to-dos and the sun, each folded or open as you left it.
 // Here: what a day holds, that day's folds, and the way there from a note. Only with the notes or the Earth on (betas).
 const sharedOn = () => notesOn() || earthOn();
-// Notes by day: a note on the day it was written, and with a date in it also on that day (every day of a longer plan).
+// Notes by day: a note on the day it belongs to (noteOn in 17a-plans.js), every day of a longer one. A to-do on the day it was
+// written and on its day.
 let dayNotesWere = { key: '', days: new Map() };
 const dayNotes = () => {
   if (!notesOn()) return new Map();
@@ -11,8 +12,9 @@ const dayNotes = () => {
   if (dayNotesWere.key === key) return dayNotesWere.days;
   const days = new Map(), put = (iso, note) => { if (!days.has(iso)) days.set(iso, new Set()); days.get(iso).add(note); };
   for (const note of seenNotes()) {
-    put(isoOf(note.at), note);
-    if (!note.due) continue;
+    const on = noteOn(note);
+    for (let day = on.iso, left = 62; day <= on.to && left; day = addDays(day, 1), left -= 1) put(day, note);
+    if (!note.due || note.place !== 'todo') continue;
     const from = isoOf(note.due), to = note.until ? isoOf(note.until) : from;
     for (let day = from, left = 62; day <= to && left; day = addDays(day, 1), left -= 1) put(day, note);
   }
@@ -41,8 +43,8 @@ const sunBefore = (date, moment) => {
     <button class="textBtn sunEarth" data-earth="${date}"${moment ? ` data-moment="${moment}"` : ''}>See it on the Earth</button>`;
 };
 const dayCard = (date, side = false) => {
-  const logged = visitCard(side), notes = [...(dayNotes().get(date) || [])].sort((one, two) => one.at - two.at);
-  const row = (note) => noteRow(note, [], isoOf(note.at) !== date), todo = notes.filter((note) => note.place === 'todo'), rest = notes.filter((note) => note.place !== 'todo');
+  const logged = visitCard(side), notes = [...(dayNotes().get(date) || [])].sort((one, two) => noteOn(one).at - noteOn(two).at);
+  const row = (note) => noteRow(note, [], !noteOnDay(note, date)), todo = notes.filter((note) => note.place === 'todo'), rest = notes.filter((note) => note.place !== 'todo');
   const written = notes.find((note) => note.id === view.dayNote && isoOf(note.at) === date) || notes.find((note) => isoOf(note.at) === date);
   return `<div class="dayAll">${logged || `<div class="visitHead dayAllHead"><span class="visitDate">${dayLabel(date)}</span><button class="visitClose" data-action="visit-close" aria-label="Close">×</button></div>${daySpots(date)}`}
     ${rest.length ? dayFold('notes', 'Notes', rest.length, () => rest.map(row).join('')) : ''}
