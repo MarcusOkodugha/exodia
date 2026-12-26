@@ -2,7 +2,8 @@
 // page never waits for it. A round plate that rings in one or a few of its own shapes; every grain is thrown where the plate
 // moves and walks to where it stands still, so the shapes draw themselves. There is no sound yet: the plate changes its tune
 // slowly by itself. Gets { canvas, colours, day } once, then { wide, high, x, y, size, top, clear, still } in pixels of
-// the page, and { top, clear } alone when the words scroll.
+// the page, { top, clear } alone when the words scroll, and { rest } while
+// something lies over it.
 //
 // besselJ and the walking sand come from https://github.com/evoluteur/cymatics, MIT License:
 // Copyright (c) 2026 Olivier Giulieri. Permission is hereby granted, free of charge, to any person obtaining a copy of this
@@ -85,7 +86,7 @@ const VERT = `attribute vec2 a; attribute vec3 c; uniform vec2 uPage, uAt; unifo
 void main() { vec2 p = uAt + (a - 0.5) * uSize; gl_Position = vec4(p.x / uPage.x * 2.0 - 1.0, 1.0 - p.y / uPage.y * 2.0, 0.0, 1.0); gl_PointSize = uGrain;
   float much = mix(0.9, 0.2, max(smoothstep(uClear - 90.0, uClear + 30.0, p.y), 1.0 - smoothstep(uTop - 20.0, uTop + 60.0, p.y))); v = vec4(c * much, much); }`;
 const FRAG = 'precision mediump float; varying vec4 v; void main() { gl_FragColor = v; }';
-let gl = null, at = {}, still = false, going = false, last = 0, slow = 0, seen = false;
+let gl = null, at = {}, resting = false, still = false, going = false, last = 0, slow = 0, seen = false;
 const start = (canvas, colours) => {
   gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
   if (!gl) return false;
@@ -109,7 +110,7 @@ const draw = () => {
 };
 const next = self.requestAnimationFrame ? (run) => self.requestAnimationFrame(run) : (run) => setTimeout(() => run(performance.now()), 16);
 const frame = () => {
-  if (gl.isContextLost()) { going = false; return; }
+  if (resting || gl.isContextLost()) { going = false; return; }
   const now = performance.now(), gone = Math.min(50, now - last); last = now;
   if (now - changed > HOLD) tune(figure + 1, now);
   shake(Math.min(1, ringAt(now)) * gone / 16.7);
@@ -121,11 +122,12 @@ const frame = () => {
 self.onmessage = ({ data }) => {
   if (data.canvas) { let ok = false; try { ok = start(data.canvas, data.colours); } catch { /* the plain dark does it */ } if (!ok) { gl = null; self.postMessage({ ok }); return; } tune(data.day || 0, performance.now()); return; }
   if (!gl) return;
+  if ('rest' in data) { resting = data.rest; if (!resting && !still && !going) { going = true; last = performance.now(); next(frame); } return; }
   if (data.wide) {
     const k = data.sharp; gl.canvas.width = Math.round(data.wide * k); gl.canvas.height = Math.round(data.high * k); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.uniform2f(at.uPage, data.wide, data.high); gl.uniform2f(at.uAt, data.x, data.y); gl.uniform1f(at.uSize, data.size); gl.uniform1f(at.uGrain, Math.max(1, Math.round(k * 0.75))); still = data.still;
   }
   gl.uniform1f(at.uClear, data.clear); gl.uniform1f(at.uTop, data.top);
   if (still) { if (!seen) { ringAt(changed + 5000); for (let i = 0; i < SETTLED; i++) shake(0.8 * (1 - i / SETTLED) + 0.1); } draw(); return; }
-  if (!going) { going = true; last = performance.now(); next(frame); }
+  if (!going && !resting) { going = true; last = performance.now(); next(frame); }
 };

@@ -100,7 +100,7 @@ const barPaint = (colour, again = false) => {
   if (meta && meta.getAttribute('content') !== colour) meta.setAttribute('content', colour);
   if (next) { next.style.backgroundColor = colour; strip.replaceWith(next); }
 };
-const inTheDark = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth) || (typeof brief !== 'undefined' && brief)); /* asked before 23-earth.js is there, too */
+const inTheDark = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth)); /* asked before 23-earth.js is there, too */
 const barColour = () => getComputedStyle(document.documentElement).getPropertyValue(inTheDark() ? '--room' : '--bg').trim();
 // Dark in the brain and on the Earth, the page's own colour everywhere else. While the smoke moves, the smoke colours the bar.
 const barTint = () => {
@@ -108,6 +108,7 @@ const barTint = () => {
   document.documentElement.classList.toggle('brainDark', dark);
   if (meta && !dark) meta.dataset.base = colour;
   if (!veilBusy) barPaint(colour);
+  if (typeof briefRest !== 'undefined') briefRest(dark); /* the sand rests while something lies over it */
 };
 /* On the hint itself: set on the whole page, the phone works out every element's look again. */
 const brainHint = () => { if (view.brain) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', `"${view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`}"`)); };
@@ -162,7 +163,7 @@ const veilMade = () => {
     if (!veil.classList.contains('lift')) { veilSkip?.(); return; }
     veil.style.pointerEvents = 'none'; const under = document.elementFromPoint(event.clientX, event.clientY); veil.style.pointerEvents = '';
     const door = under?.closest?.('[data-door]');
-    if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (under?.closest?.('.briefClose')) briefClose(); else if (under?.closest?.('.body3dClose')) brainClose();
+    if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (view.route === 'brief' && under?.closest?.('a[href="#/"]')) briefLeave('#/'); else if (under?.closest?.('.body3dClose')) brainClose();
   });
   try {
     const worker = new Worker('/smoke.js'), canvas = veil.firstChild.transferControlToOffscreen();
@@ -264,6 +265,7 @@ let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view
 // What changes behind the dark, in and out (26-doors.js goes here from the Earth too).
 const brainEnter = (into = { sel: null, note: null }) => {
   brainOpenedAt = performance.now();
+  if (view.route === 'brief') { history.pushState(null, '', '#/'); route(); } /* the brief has no figure, and without one Mind is empty: it is Home's, behind the dark, and Home is the way back */
   if (!view.body3dOpen || !document.querySelector('.body3dOver.on')) {
     view.body3dOpen = true; body3d.brainSoon?.();
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */

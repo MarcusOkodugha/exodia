@@ -343,16 +343,16 @@ document.addEventListener('scroll', pressOff, { capture: true, passive: true });
 })();
 
 // Phone: swipe between the three screens like an app. On Home, swipe left for Trends and right for the sidebar; on
-// Trends, swipe right back to Home. The page follows the finger and glides out; a short or slow swipe springs back.
+// Trends and the morning brief, swipe right back to Home. The page follows the finger and glides out; a short or slow swipe springs back.
 // Held on a note's words before it moved: that finger moves the cursor or picks words, it never swipes.
 const heldWords = (event, since) => Boolean(event.target.closest?.('[contenteditable]')) && (performance.now() - since > 280 || getSelection()?.isCollapsed === false);
 let pageSwipe = null;
 let pageSwipedAt = 0;
 // The anatomy (3D body and flat figures) is never a page swipe: a sideways drag there spins the body.
-const PAGE_SWIPE_SKIP = '.earth, .brief, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .wnScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
+const PAGE_SWIPE_SKIP = '.earth, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .wnScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
 document.addEventListener('pointerdown', (event) => {
   pageSwipe = null;
-  if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || event.target.closest('[contenteditable]:focus') || !['home', 'trends'].includes(view.route)) return;
+  if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || event.target.closest('[contenteditable]:focus') || !['home', 'trends', 'brief'].includes(view.route)) return;
   // A body opened full screen is spun sideways; the page under it never moves (it used to slide away to Home).
   if (event.target.closest(PAGE_SWIPE_SKIP) || document.querySelector('.body3dOver.on')) return;
   const page = document.querySelector('main.page');
@@ -387,7 +387,7 @@ const endPageSwipe = (event) => {
   const width = window.innerWidth;
   const speed = swipe.dx / Math.max(1, event.timeStamp - swipe.t);
   const far = Math.abs(swipe.dx) > width * 0.28 || Math.abs(speed) > 0.45;
-  const target = swipe.dx < 0 ? (view.route === 'home' ? 'trends' : null) : view.route === 'trends' ? 'home' : 'menu';
+  const target = swipe.dx < 0 ? (view.route === 'home' ? 'trends' : null) : view.route === 'home' ? 'menu' : 'home';
   const page = swipe.page;
   page.style.transition = 'transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s ease';
   if (!far || !target || event.type === 'pointercancel') {
@@ -406,6 +406,7 @@ const endPageSwipe = (event) => {
   page.style.opacity = '0';
   setTimeout(() => {
     view.pageEnter = swipe.dx < 0 ? 'right' : 'left';
+    if (view.route === 'brief') { briefLeave('#/'); return; } /* from its dark page into the light one */
     location.hash = target === 'trends' ? '#/trends' : '#/';
   }, 200);
 };

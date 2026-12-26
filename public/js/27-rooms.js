@@ -26,7 +26,7 @@ const landSoon = () => {
   clearTimeout(landTimer);
   if (!landing || Date.now() > landing.until || (view.brain && !landing.paris)) { landing = null; return; }
   if (view.brain && !veilBusy) { const { part } = landing; landing = null; parisNow(part); return; }
-  const head = view.route === 'home' && !earth && !brief && !veilBusy && !view.body3dOpen && headLive && !document.hidden ? document.querySelector('.brainCard .ideaFig')?.getBoundingClientRect() : null;
+  const head = view.route === 'home' && !earth && !veilBusy && !view.body3dOpen && headLive && !document.hidden ? document.querySelector('.brainCard .ideaFig')?.getBoundingClientRect() : null;
   const seen = head && head.top >= 0 && document.elementFromPoint(head.left + head.width / 2, head.top + head.height * 0.4)?.closest('.brainCard');
   if (!seen) { landTimer = setTimeout(landSoon, 400); return; }
   const { part, paris } = landing, long = paris ? PARIS_MS - 900 : LAND_MS; landing = null;

@@ -297,5 +297,7 @@ html.brainDark .dock.open { box-shadow: none !important; }
 .bnMemoryGo em { font-style: normal; font-size: 13px; line-height: 18px; color: var(--text2); }
 .bnMemoryX { position: absolute; top: 0; right: 0; display: grid; place-items: center end; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--text2); cursor: pointer; }
 .bnMemoryX svg { width: 14px; height: 14px; }
+.bnMemory > .earthSpot { position: absolute; right: 0; bottom: 2px; gap: 4px; font-weight: 600; color: var(--avatar2); } /* the Map button a trip has everywhere (Marcus, 26 Dec: it was missing on a memory) */
+.bnMemory > .earthSpot svg { width: 15px; height: 15px; }
 @media (min-width: 1024px) { .brainList > .bnMemory { margin: 18px 10px 4px; } }
 @media (max-width: 1023px) { html.brainInside .bnMemory { display: none; } }
