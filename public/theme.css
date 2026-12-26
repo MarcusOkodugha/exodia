@@ -34,6 +34,10 @@
   --avatar4: #6F9B6A; /* green */
   --avatar5: #7CA3DD; /* Exodia blue */
   --avatar6: #B98AA0; /* mauve */
+  /* Three places in the mind that lie side by side and must be told apart. */
+  --thoughts: #8E74D0;
+  --people: #D8699F;
+  --memories: #D9B64E;
   --bgRgb: 250 249 245; /* the same page colour as numbers, for a fade to it */
   --mapLine: #CFCBBF; /* the threads between notes on their map */
   --card: #FFFFFF;

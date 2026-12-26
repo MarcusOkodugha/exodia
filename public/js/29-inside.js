@@ -70,7 +70,7 @@ const insideMove = (ahead, aside, level = false) => { const way = insideAhead(le
 const insideNames = () => {
   const { box, made } = inside, names = box.querySelector('.insideNames'), spots = made.beads.geometry.getAttribute('position'), ids = made.beadIds(), known = new Map(brainNotes().map((note) => [note.id, note]));
   names.textContent = ''; inside.ids = ids; inside.list = [];
-  BRAIN_PARTS.forEach((part, index) => { const { x, y, z } = made.centre[index], sides = Math.abs(x) > 0.04 ? [x, -x] : [0]; for (const side of sides) inside.list.push({ part: index, name: part.name, at: [side, y, z] }); });
+  BRAIN_PARTS.forEach((part, index) => { const { x, y, z } = made.centre[index], sides = part.id === 'memories' ? [x, -x] : part.id === 'training' ? [0] : [x]; for (const side of sides) inside.list.push({ part: index, name: part.name, at: [side, y, z] }); });
   ids.forEach((id, i) => { const note = known.get(id); inside.list.push({ note: id, part: note ? partOf(note.place) : 0, name: note && !note.locked && !note.done ? shortName(note.text) : '', at: [spots.getX(i), spots.getY(i), spots.getZ(i)] }); });
   for (const one of inside.list) { if (!one.name) continue; one.tag = document.createElement('span'); one.tag.textContent = one.name; if (!one.note) { one.tag.className = 'part'; one.tag.style.setProperty('--place', `var(${BRAIN_PARTS[one.part].color})`); } names.appendChild(one.tag); }
   for (const one of inside.list) if (one.tag) { one.wide = one.tag.offsetWidth; one.tall = one.tag.offsetHeight; }
@@ -121,7 +121,7 @@ const insideTick = (now) => {
   const far = Math.hypot(...eye.map((v, i) => (v - ROOM_AT[i]) / ROOM[i])); if (far > 1) for (let i = 0; i < 3; i++) eye[i] = ROOM_AT[i] + (eye[i] - ROOM_AT[i]) / far;
   if (inside.fly) { let left = 0; for (let i = 0; i < 3; i++) { const to = inside.fly[i] - eye[i]; eye[i] += to * soft(320); left += Math.abs(to); } if (left < 0.0004) inside.fly = null; }
   const { note } = peek || view.brain, sel = peek ? peek.part : view.brain.sel, over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
-  for (let i = 0; i < 8; i++) light(U.uSel.value, i, sel === i || (i === 7 && sel === 6) ? 1 : over === i || (i === 7 && over === 6) ? 0.55 : 0);
+  for (let i = 0; i < 9; i++) light(U.uSel.value, i, sel === i || (i === 8 && sel === 6) ? 1 : over === i || (i === 8 && over === 6) ? 0.55 : 0);
   U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
   if (inside.paris) { const u = (now - inside.paris.from) / PARIS_MS; U.uParis.value[inside.paris.part] = u >= 1 ? 0 : Math.min(1, u * 9) * (1 - within(Math.max(0, (u - 0.72) / 0.28), 1)); if (u >= 1) inside.paris = null; }
   art.aim(at.turn, at.up, at.roll, eye); art.draw((now - inside.from) / 1000 % 3600 + 20);
@@ -168,9 +168,8 @@ const insideSection = (x, y) => {
     const spot = art.spot(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]);
     if (!spot || Math.abs(spot.x - x) > TAP_REACH || Math.abs(spot.y - y) > TAP_REACH) continue;
     const part = Math.floor(kinds[i]) % 8, far = Math.hypot(spot.x - x, spot.y - y);
-    if (far < TAP_REACH) sum[part] += Math.exp(-((far / 18) ** 2)) * (0.3 + open.getX(i)) * (part === 5 ? 0.62 : 1) * Math.min(1, 0.066 / spot.far);
+    if (far < TAP_REACH) sum[part] += Math.exp(-((far / 18) ** 2)) * (0.3 + open.getX(i)) * (part === 7 ? 0.62 : 1) * Math.min(1, 0.066 / spot.far);
   }
-  sum[6] += sum[7]; sum[7] = 0;
   const most = Math.max(...sum);
   return most > 0 ? sum.indexOf(most) : null;
 };

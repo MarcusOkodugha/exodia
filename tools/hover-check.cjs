@@ -34,12 +34,12 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'hover-check', name: 'Inside 
       await rest(row(4)); is = await now(); say(is.lit === 4 && is.open === '0,4', `${where}: the next part, the first stays unfolded`, JSON.stringify(is));
       if (from.face) say(is.face.some((v, i) => Math.abs(v - from.face[i]) > 0.005), 'inside: you fly there', JSON.stringify([from.face, is.face]));
       await rest('.inNote[data-brain-note="n1hover"]'); is = await now(); say(is.peek?.note === 'n1hover' && is.lit === 0, `${where}: resting on a note goes to it`, JSON.stringify(is));
-      await page.mouse.move(400, 860); await page.waitForTimeout(700); is = await now(); say(is.peek === null && is.open === '' && is.sel === null, `${where}: away from the list it folds`, JSON.stringify(is));
+      await page.mouse.move(400, 860); await page.waitForTimeout(700); is = await now(); say(is.peek === null && is.open === '' && is.sel === null, `${where}: away from the list it folds`, JSON.stringify(is)); await page.waitForFunction("!document.querySelector('.brainList .peekWhy')", null, { timeout: 4000 }); /* folded all the way, also on a busy computer */
       await rest(row(1), 400); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(400); is = await now(); say(is.sel === 1, `${where}: a click picks it`, JSON.stringify(is));
       await page.mouse.move(400, 860); await page.waitForTimeout(600);
     }
-    const over = await page.evaluate(() => { for (let x = 200; x < 900; x += 60) { const part = insideHit(x, 400) ? null : insideSection(x, 400); if (part !== null && part !== 1) return { x, part }; } return null; });
-    say(over, 'a part to rest on'); if (over) { await page.mouse.move(over.x, 400); await page.waitForTimeout(150); await page.mouse.move(over.x + 1, 400); await page.waitForTimeout(500); const is = await now(); say(is.open === String(over.part) && is.sel === 1, 'inside: resting on a part unfolds its row', JSON.stringify([over, is])); }
+    const over = await page.evaluate(() => { for (const y of [400, 600, 700, 200]) for (let x = 200; x < 900; x += 60) { const part = insideHit(x, y) ? null : insideSection(x, y); if (part !== null && part !== 1) return { x, y, part }; } return null; }); /* a zone fills most of what you see: look higher and lower too */
+    say(over, 'a part to rest on'); if (over) { await page.mouse.move(over.x, over.y); await page.waitForTimeout(150); await page.mouse.move(over.x + 1, over.y); await page.waitForTimeout(500); const is = await now(); say(is.open === String(over.part) && is.sel === 1, 'inside: resting on a part unfolds its row', JSON.stringify([over, is])); }
     if (process.env.SAY) console.log('one look under the mouse, ms:', await page.evaluate(() => { const from = performance.now(); for (let i = 0; i < 20; i++) insideSection(300 + i * 10, 400); return (performance.now() - from) / 20; }));
   } catch (error) { say(false, `stopped: ${error.message.slice(0, 200)}`); }
   await browser.close();

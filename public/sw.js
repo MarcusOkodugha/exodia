@@ -1,5 +1,5 @@
-const CACHE = 'exodia-v804';
-const BUILT = '2026-12-25T21:55'; // when this version shipped (Stockholm time): bump with CACHE
+const CACHE = 'exodia-v805';
+const BUILT = '2026-12-26T02:09'; // when this version shipped (Stockholm time): bump with CACHE
 const PIECES = ['palm', 'thumb-left', 'index', 'middle', 'ring', 'thumb-right'].flatMap((name) => [`/fist/${name}-line.png`, `/fist/${name}-fill.png`]);
 const SHELL = ['/', '/theme.css', '/styles.css', '/brain.css', '/notes.css', '/earth.css', '/fonts/sans.woff2', '/fonts/serif.woff2', '/js/01-core.js', '/js/02-history.js', '/js/03-days.js', '/js/04-exodia-card.js', '/js/05-recovery.js', '/js/06-body.js', '/js/07-admin.js', '/js/08-settings.js', '/js/09-strength.js', '/js/10-ask.js', '/js/11-dock.js', '/js/12-shell.js', '/js/13-friends.js', '/js/21-brain.js', '/js/22-brain-home.js', '/js/23-earth.js', '/js/24-calendar.js', '/js/25-travels.js', '/js/26-doors.js', '/js/27-rooms.js', '/js/28-week.js', '/js/29-inside.js', '/js/30-hover.js', '/inside3d.js', '/streets.js', '/js/14-render.js', '/js/15-logging.js', '/js/16-import.js', '/js/17-send.js', '/js/17a-plans.js', '/js/17b-notes.js', '/js/17c-notemap.js', '/js/17d-notesync.js', '/js/17e-made.js', '/js/17f-read.js', '/js/17g-files.js', '/js/17h-write.js', '/js/18-actions.js', '/js/19-inputs.js', '/js/20-gestures.js', '/manifest.webmanifest', '/changes.json', '/body3d.js', '/brain3d.js', '/earth3d.js', '/smoke.js', '/film.js', '/hands-worker.js', '/head-light.webp', '/head-dark.webp', '/favicon-64.png', '/logo.png', '/logo-blue.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/hamsa-512.png', '/hamsa-512-blue.png', '/hamsa-mask.png', '/hamsa-mask-back.png', ...PIECES];
 
@@ -73,7 +73,7 @@ const mendSet = async () => { if (!await caches.match('/', { cacheName: CACHE })
 // number here only when the model itself changes.
 const BIG = 'exodia-3d-1';
 const STREETS = 'exodia-streets-1'; // squares of the street map (streets.js)
-const STILLS = 'exodia-still-3'; // the still picture of this phone's own figure (js/22-brain-home.js), kept between versions
+const STILLS = 'exodia-still-4'; // the still picture of this phone's own figure (js/22-brain-home.js), kept between versions
 const big = (url) => url.pathname.startsWith('/models/') || url.href.startsWith('https://cdn.jsdelivr.net/npm/three@0.170.0/');
 
 // Takes over at once; old copies are cleared after, so the open app isn't kept waiting for that.

@@ -70,7 +70,7 @@ const shortName = (text) => {
 // At most two a part, five on a phone and eight on the computer. Until you have opened some, the notes most others belong with.
 const namedNotes = (sel = null) => {
   const used = usedNotes(), ties = new Map(), inPart = {};
-  if (typeof sel === 'number' && sel !== 5) { /* a part picked: its most useful notes, named on their dots (Marcus, 23 Dec: "Pressure washer", not the whole note) */
+  if (typeof sel === 'number' && sel !== partOf('thoughts')) { /* a part picked: its most useful notes, named on their dots (Marcus, 23 Dec: "Pressure washer", not the whole note) */
     for (const pair of notePairs()) for (const id of pair) ties.set(id, (ties.get(id) || 0) + 1);
     const mine = brainNotes().filter((note) => !note.locked && !note.done && (!note.under || note.own) && partOf(note.place) === sel);
     return mine.map((note, index) => ({ note, score: usedNow(used[note.id]) * 2 + Math.min(1.2, (ties.get(note.id) || 0) * 0.35) + (note.project ? 0.3 : 0) + 0.5 * 0.9 ** index }))
@@ -78,7 +78,7 @@ const namedNotes = (sel = null) => {
       .map(({ note }) => ({ id: note.id, part: sel, name: shortName(note.text) })).filter((one) => one.name);
   }
   for (const pair of notePairs()) for (const id of pair) ties.set(id, (ties.get(id) || 0) + 1);
-  return brainNotes().filter((note) => !note.locked && !note.done && !note.under && partOf(note.place) !== 5)
+  return brainNotes().filter((note) => !note.locked && !note.done && !note.under && note.place !== 'thoughts')
     .map((note) => ({ note, part: partOf(note.place), score: usedNow(used[note.id]) + Math.min(0.9, (ties.get(note.id) || 0) * 0.2) }))
     .filter((one) => one.score > 0.15).sort((one, two) => two.score - one.score)
     .filter((one) => (inPart[one.part] = (inPart[one.part] || 0) + 1) <= 2).slice(0, desktopQuery.matches ? 8 : 5)

@@ -12,7 +12,7 @@ const noteMap = (() => {
   const seed = (text) => { let value = 7; for (const letter of text) value = (value * 31 + letter.charCodeAt(0)) >>> 0; return () => { value = (value * 1664525 + 1013904223) >>> 0; return value / 4294967296; }; };
 
   // Every place has its own corner, always the same one, so you learn where things are.
-  const CORNER = { todo: [-0.95, -0.55], work: [-0.05, -0.95], ideas: [0.9, -0.65], finds: [0.95, 0.3], people: [0.3, 0.85], thoughts: [-0.45, 0.95], training: [-1, 0.35] };
+  const CORNER = { todo: [-0.95, -0.55], work: [-0.05, -0.95], ideas: [0.9, -0.65], finds: [0.95, 0.3], people: [0.3, 0.85], thoughts: [-0.45, 0.95], training: [-1, 0.35], memories: [0.1, 0.05] };
   const build = (fresh) => {
     const old = byId, list = seenNotes();
     shape = Math.max(0.5, Math.min(2, W / Math.max(1, H)));

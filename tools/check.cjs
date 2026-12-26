@@ -26,6 +26,7 @@ const TOGETHER = [
   ['muscles', 'every lift on the right muscles', plain('muscle-check')],
   ['notes', 'bodyweight in a note is read', plain('note-check')],
   ['files', 'pictures and files in a note, on another device, never a locked note\'s', page('files-check')],
+  ['zones', 'the mind: both halves the same shapes, a note lands where the rule says, yours stay', page('zones-check')],
   ['write', 'writing in a note works as in Apple\'s Notes, phone and computer', page('write-check')],
   ['twice', 'no name defined twice', plain('dupes')]
 ];

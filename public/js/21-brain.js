@@ -2,21 +2,22 @@
 // training notes light the muscles they are about. One figure and one opened page: the muscles, their list and the tools
 // are the anatomy page's own; tapping the brain adds its parts to that same page.
 //
-// view.brain: null (the body) or { sel, note }: in the brain, the open part (0 to 6) and the open note.
+// view.brain: null (the body) or { sel, note }: in the brain, the open part (0 to 7) and the open note.
 // view.unlocked: locked notes show. It hides them on screen for a demo; it is not encryption.
 // A beta (docs/OPERATIONS.md): brainOn() is false for everyone but Marcus until it is launched, and then nothing here is
 // loaded, drawn or listened to. Notes are kept on this device (NOTES_KEY, one list per profile) and on your other devices (17d-notesync.js); a locked one is never sent.
 const brainOn = () => featureOn('brain');
-const BRAIN_PARTS = [
-  { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', why: 'Plans what comes next', color: '--clay' },
-  { id: 'todo', name: 'To do', latin: 'Motor cortex', why: 'Turns a plan into action', color: '--exodiaInk' },
-  { id: 'ideas', name: 'Ideas', latin: 'Parietal lobe', why: 'Puts things together', color: '--avatar2' },
-  { id: 'finds', name: 'Finds', latin: 'Occipital lobe', why: 'What you saw and want again', color: '--exodiaBlue' },
-  { id: 'people', name: 'People', latin: 'Temporal lobe', why: 'Knows faces, names and voices', color: '--avatar6' },
-  { id: 'thoughts', name: 'Thoughts', latin: 'Limbic system', why: 'Feelings, deep inside', color: '--levelIntermediate' },
-  { id: 'training', name: 'Movement', latin: 'Cerebellum, spinal cord', why: 'Remembers a movement and carries it to the muscles', color: '--avatar4' }
+const BRAIN_PARTS = [ /* your left side, your right side with the same shapes, then what lies on both */
+  { id: 'work', name: 'Projects', latin: 'Left prefrontal cortex', why: 'Plans what comes next', color: '--clay' },
+  { id: 'todo', name: 'To do', latin: 'Left motor cortex', why: 'Turns a plan into action', color: '--exodiaInk' },
+  { id: 'finds', name: 'Finds', latin: 'Left temporal lobe', why: 'Knows things by their name', color: '--exodiaBlue' },
+  { id: 'ideas', name: 'Ideas', latin: 'Right prefrontal cortex', why: 'Puts things together', color: '--avatar2' },
+  { id: 'thoughts', name: 'Thoughts', latin: 'Right parietal lobe', why: 'Where the mind wanders', color: '--thoughts' },
+  { id: 'people', name: 'People', latin: 'Right temporal lobe', why: 'Knows faces', color: '--people' },
+  { id: 'training', name: 'Body', latin: 'Cerebellum, spinal cord', why: 'Keeps the body going: training, sleep, food', color: '--avatar4' },
+  { id: 'memories', name: 'Memories', latin: 'Hippocampus, both sides', why: 'Keeps what you lived through', color: '--memories' }
 ];
-const partOf = (id) => BRAIN_PARTS.findIndex((part) => part.id === id);
+const partOf = (id) => { const at = BRAIN_PARTS.findIndex((part) => part.id === id); return at < 0 ? BRAIN_PARTS.findIndex((part) => part.id === 'thoughts') : at; };
 const LOCK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
 const UNLOCK_ICON = LOCK_ICON.replace('M8 10.5V8a4 4 0 0 1 8 0v2.5', 'M8 10.5V8a4 4 0 0 1 7.7-1.5');
 
@@ -66,8 +67,8 @@ const brainDraft = () => {
   if (!view.brain || !body3d?.brainNotes) return;
   const text = (document.getElementById('draft')?.value || '').trim();
   if (text.length < 3 || forTheLog(text) || /\n/.test(text)) { if (brainLive) { beadsNow(); syncBrainList(); } return; }
-  const { sel } = view.brain, sorted = notesOn() ? sortNote(text) : { place: PLACE_RULES.find(([, rule]) => rule.test(text))?.[0] || 'thoughts', tags: [], topic: '' };
-  const project = PROJECT_SAID.test(text) ? 'Exodia' : '', place = notesOn() && saysTodo(text) ? 'todo' : sel !== null ? BRAIN_PARTS[sel].id : project ? 'work' : sorted.place;
+  const { sel } = view.brain, project = PROJECT_SAID.test(text) ? 'Exodia' : '', sorted = notesOn() ? sortNote(text.replace(PROJECT_SAID, ''), project) : { place: PLACE_RULES.find(([, rule]) => rule.test(text))?.[0] || 'thoughts', tags: [], topic: '' };
+  const place = notesOn() && saysTodo(text) ? 'todo' : sel !== null ? BRAIN_PARTS[sel].id : picturePlace(sorted.place, view.noteFiles);
   const note = { id: brainLive?.id || `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), text, place, tags: sorted.tags, topic: sorted.topic, project };
   const goes = notesOn() ? relatedTo(note, 3) : [], key = `${place}|${goes.map((one) => one.id).join()}`;
   if (brainLive?.key === key) return;
@@ -483,7 +484,7 @@ const NOTE_MUSCLES = [[/bench|push.?up/i, ['chest', 'triceps']], [/squat|leg pre
 const fileNote = (text) => {
   if (notesOn()) { // the box's own way of sorting, dating and spelling a note
     openNotes();
-    const { text: words, locked } = stripped(text), { sel } = view.brain || {}, note = addNote(words || text, { locked, id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '' });
+    const { text: words, locked } = stripped(text), { sel } = view.brain || {}, note = addNote(words || text, { locked, id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '', mine: typeof sel === 'number' });
     Object.assign(view, { noteForce: null, noteLock: false, brainGone: null });
     showFiled(note);
     return;
@@ -515,7 +516,7 @@ const listNotes = (text, ids = '') => {
   for (const line of text.replace(LIST_SAID, '').split('\n')) {
     const under = /^\s*[-•–]\s+/.test(line), bare = line.replace(/^\s*[-•–]\s+/, '').trim();
     if (!bare) continue;
-    const place = PLACES.find((one) => bare.toLowerCase().startsWith(`${one.name.toLowerCase()}:`) || (one.id === 'training' && /^training:/i.test(bare))), words = place ? bare.slice(bare.indexOf(':') + 1).trim() : bare; /* Movement was called Training until 25 Dec */
+    const place = PLACES.find((one) => bare.toLowerCase().startsWith(`${one.name.toLowerCase()}:`) || (one.id === 'training' && /^(?:training|movement):/i.test(bare))), words = place ? bare.slice(bare.indexOf(':') + 1).trim() : bare; /* Body was called Training and Movement until 26 Dec */
     if (under && rows.length) rows.at(-1).under.push([words, place?.id]); else rows.push({ words, place: place?.id, under: [] });
   }
   let added = 0, count = 0;
@@ -594,7 +595,7 @@ const leaveNote = () => {
   if (id === 'new') {
     element.textContent = ''; halfGone();
     if (!text) return null;
-    const place = BRAIN_PARTS[view.brain?.sel ?? 5].id;
+    const place = BRAIN_PARTS[view.brain?.sel ?? partOf('thoughts')].id;
     const muscles = place === 'training' ? NOTE_MUSCLES.find(([rule]) => rule.test(text))?.[1] : null;
     const made = { id: `n${Date.now()}`, place, text, date: todayIso(), time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), ...(muscles ? { muscles } : {}), ...(view.brain?.sel === null || !view.brain ? {} : { moved: true }) };
     keepLook(made, words);

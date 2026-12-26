@@ -20,8 +20,8 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'inside-check', name: 'Inside
     const calm = async () => { await page.waitForTimeout(200); await page.waitForFunction('!veilBusy', null, { timeout: 30000 }); await page.waitForTimeout(700); };
     await page.evaluate('brainOpen()'); await calm(); await page.evaluate('insideOpen()'); await page.waitForFunction('inside?.frame', null, { timeout: 40000 }); await calm();
     const sel = () => page.evaluate('view.brain.sel'), turn = () => page.evaluate('inside.view.turn'), tap = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(500); };
-    /* You look at the front: Projects high up, People low on both sides. No name is at these spots. */
-    const spots = [[60, 160, 0], [60, 500, 4], [330, 160, 0], [330, 500, 4]], from = await turn();
+    /* You look at the front: your left side to the left (Projects high up, Finds low), your right side to the right (Ideas, People). No name is at these spots. */
+    const spots = [[60, 160, 0], [60, 500, 2], [330, 160, 3], [330, 500, 5]], from = await turn();
     for (const [x, y, part] of spots) { say(await page.evaluate(([a, b]) => !insideHit(a, b), [x, y]), `no name at ${x},${y}`); await tap(x, y); say(await sel() === part, `a tap on the part at ${x},${y} picks it`, `got ${await sel()}`); }
     say(await turn() === from, 'the view stays where it is');
     await tap(330, 500); say(await sel() === null, 'tapped again it closes', `got ${await sel()}`);
