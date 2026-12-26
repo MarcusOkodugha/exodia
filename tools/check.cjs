@@ -49,6 +49,7 @@ const ALONE = [
   ['zones', 'the brain: every kind of note in one direction, Projects straight ahead, one button back there', page('zones-check')],
   ['guide', 'the guide in the mind says what the app has, empty zones are dim with examples that land there', page('guide-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
+  ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['brief', 'the morning brief: what is on it, and that it runs evenly', page('brief-check')],
   ['hand', 'turning by hand glides', page('hand-check')]

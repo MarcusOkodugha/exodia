@@ -16,7 +16,7 @@ const early = brainFile().catch(() => null);
 export const SECTIONS = [
   { id: 'work', color: '--clay', face: 0.55, both: true }, // the names, the real parts and what they do: BRAIN_PARTS in js/21-brain.js, in the same order
   { id: 'todo', color: '--exodiaInk', face: -1.6 },
-  { id: 'ideas', color: '--avatar2', face: 1.6 },
+  { id: 'ideas', color: '--mindIdeas', face: 1.6 },
   { id: 'finds', color: '--mindFinds', face: -1.7 },
   { id: 'people', color: '--mindPeople', face: 1.7 },
   { id: 'thoughts', color: '--mindThoughts', face: 2.6, both: true },

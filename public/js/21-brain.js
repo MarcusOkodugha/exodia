@@ -14,7 +14,7 @@ const brainOn = () => featureOn('brain');
 const BRAIN_PARTS = [
   { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', where: 'Straight ahead', why: 'Plans what comes next', color: '--clay', tries: ['New website, launch in March', 'Meeting with the client went well'] },
   { id: 'todo', name: 'To do', latin: 'Left motor cortex', where: 'Left', why: 'Turns a plan into action', color: '--exodiaInk', tries: ['Buy milk', 'Call the bank tomorrow'] },
-  { id: 'ideas', name: 'Ideas', latin: 'Right parietal lobe', where: 'Right', why: 'Puts things together in a new way', color: '--avatar2', tries: ['Idea: a table made of old doors', 'What if we cook outside all summer'] },
+  { id: 'ideas', name: 'Ideas', latin: 'Right parietal lobe', where: 'Right', why: 'Puts things together in a new way', color: '--mindIdeas', tries: ['Idea: a table made of old doors', 'What if we cook outside all summer'] },
   { id: 'finds', name: 'Finds', latin: 'Temporal lobe', where: 'Left, low', why: 'Knows what things are called', color: '--mindFinds', tries: ['Good ramen place in Hornstull', 'A podcast about sleep: https://…'] },
   { id: 'people', name: 'People', latin: 'Fusiform gyrus', where: 'Right, low', why: 'Knows faces', color: '--mindPeople', tries: ['Sara likes tulips', 'Dad is allergic to nuts'] },
   { id: 'thoughts', name: 'Thoughts', latin: 'Precuneus', where: 'Behind you', why: 'Where your mind wanders', color: '--mindThoughts', tries: ['The light was nice this morning', 'Happy about how today went'] },

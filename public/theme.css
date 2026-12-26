@@ -34,10 +34,11 @@
   --avatar4: #6F9B6A; /* green */
   --avatar5: #7CA3DD; /* Exodia blue */
   --avatar6: #B98AA0; /* mauve */
-  /* Mind: the zones that have a colour of their own (21-brain.js; the others are clay, Exodia ink, peach and green). */
-  --mindFinds: #6FB3D9; /* sky */
-  --mindPeople: #CF6C9E; /* pink */
-  --mindThoughts: #8B72CF; /* violet */
+  /* Mind: the zones that have a colour of their own (21-brain.js; the others are clay, Exodia ink and green). Strong on purpose: paler ones made the brain dull (Marcus, 26 Dec, held by tools/bright-check.cjs). */
+  --mindIdeas: #E9896A; /* coral */
+  --mindFinds: #2FB0E6; /* sky */
+  --mindPeople: #DE3F90; /* pink */
+  --mindThoughts: #8450E6; /* violet */
   --mindMemories: #D9A93A; /* gold */
   --bgRgb: 250 249 245; /* the same page colour as numbers, for a fade to it */
   --mapLine: #CFCBBF; /* the threads between notes on their map */
