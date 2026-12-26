@@ -274,14 +274,15 @@ html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool
 .insideNames .on { opacity: 1; }
 .insideHint { position: absolute; left: 24px; right: 24px; bottom: calc(var(--dock-h, 130px) + 44px); margin: 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--inkOnDark); text-shadow: 0 0 10px var(--room), 0 0 4px var(--room); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 .insideHint.on { opacity: 1; }
-html.brainDark.brainInside .openTools .insideTool { color: var(--onRoom); }
-html.brainInside .openTools > :not(.insideTool, .centreTool, .guideTool) { visibility: hidden; }
+html.brainDark.brainInside .openTools :is(.insideTool, .tiltTool.on) { color: var(--onRoom); }
+html.brainInside .openTools > :not(.insideTool, .centreTool, .guideTool, .tiltTool) { visibility: hidden; order: 1; } /* the phone's switch stands right under the way out */
 html.brainInside :is(.brainNames, .handView, .handGuide) { display: none; }
 @media (max-width: 1023px) { html.brainInside:not(.insideOpen) .brainList { opacity: 0; visibility: hidden; pointer-events: none; } }
 html.brainInside .brainList { transition: opacity 0.22s ease; }
 @media (max-width: 1023px) {
   /* One note at a time under the brain; a part on its own shows its list. */
-  html.brainInside .brainOne { top: auto; left: 0; right: 0; max-height: 40vh; padding: 44px 20px 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 64px); }
+  /* Its name stands at one height for every part, however long the list (Marcus, 26 Dec: "stuff moves up and down"); only the keyboard lifts it. */
+  html.brainInside .brainOne { top: max(72px, min(51vh - 44px, 100vh - var(--dock-h, 130px) - var(--kb, 0px) - 150px)); bottom: calc(var(--dock-h, 130px) + var(--kb, 0px) + 2px); left: 0; right: 0; padding: 44px 20px 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 64px); }
   html.brainInside .brainOne nav { display: none; }
   html.brainInside .brainOne:not(.whole):has(.bnNote.on) .bnNote:not(.on) { display: none; }
   html.brainInside .body3dOver::after { display: none; }

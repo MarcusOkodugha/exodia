@@ -69,6 +69,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
 - **Ask the server**: `timedFetch` (02). **Heavy answers worked out once**: `remember` (02).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`, `briefOn`. **Computer or phone**: `desktopQuery` (08).
+- **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`).
 - **3D body**: `body3dSlot` (06). **As a friend's log**: `asPerson` with `friendState` (13).
 
 ### What a change can break
