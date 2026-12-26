@@ -965,7 +965,7 @@ const noteAction = (action, target) => {
     }
     view.afterNote = null;
     saveNotes(); redraw();
-  } else if (action === 'note-go') { mindNote(note); return; }
+  } else if (action === 'note-go') { mindNote(note, target.closest('.noteRow')?.id.slice(5) || null); return; }
   else if (action === 'note-open') { view.noteOpen2 = view.noteOpen2 === note.id ? null : note.id; view.noteFresh = null; render(); if (view.noteOpen2) growIn(document.querySelector(`#note-${note.id} .noteOpened`)); }
   else if (action === 'note-done') {
     note.done = !note.done; if (note.done) doneHere.add(note.id); else doneHere.delete(note.id);
