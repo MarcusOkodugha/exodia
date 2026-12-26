@@ -101,7 +101,7 @@ const namesIn = () => {
   names = { box, list, laid: false };
   body3d.brainNames(list.map((one) => one.id), namesPut);
 };
-const namesOut = () => { stepList = null; if (!names) return; body3d?.brainNames?.([], null); names.box.remove(); names = null; };
+const namesOut = () => { stepList = null; partSays(); if (!names) return; body3d?.brainNames?.([], null); names.box.remove(); names = null; };
 // Each name goes to the side of its dot where nothing else is; one that has no room is left out this time.
 const NAME_TALL = 20, NAME_GAP = 9;
 const namesLaid = (spots) => {

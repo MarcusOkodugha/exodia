@@ -97,8 +97,9 @@ const partSays = () => {
   const at = !view.brain || view.brain.body || !desktopQuery.matches ? null : peek ? (peek.note ? null : peek.part) : overPart >= 0 ? overPart : null;
   if (inside) for (const one of inside.list || []) if (one.tag && !one.note) one.tag.classList.toggle('said', one.part === at);
   const part = inside ? null : at;
+  if (!view.brain && partTags) { partTags.box.remove(); partTags = null; partSaying = null; body3d?.brainPart?.(null, partPut); return; } /* out of the mind nothing of it stays (tools/leave-check.cjs) */
   if (part === partSaying) return;
-  if (partSaying !== null) partTags.of.get(partSaying).tag.style.opacity = '0';
+  if (partSaying !== null) partTag(partSaying).tag.style.opacity = '0';
   partSaying = part;
   body3d?.brainPart?.(part, partPut);
 };
