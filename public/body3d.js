@@ -1119,7 +1119,6 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (hostEl) hostEl.appendChild(canvas);
     size(); render();
   };
-  const holding = (now) => !inOver && (scrollHold || !brain.thin) && Math.abs(speed) < 0.008 && now - pageMoved < 220;
   const tick = (now) => {
     raf = 0; if (!live()) { seen = null; return; }
     const ms = Math.min(50, now - (lastT || now)), dt = ms / 16.7; lastT = now;
@@ -1150,7 +1149,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if (Math.abs(eye.to - eye.amt) < 0.002) eye.amt = eye.to;
       if (Math.abs(eye.x + eye.y + eye.z + eye.amt - was) > 1e-5) moving = true; }
     { const want = pickMid(); if (Math.abs(want - poi) > 1e-3) { poi += (want - poi) * Math.min(1, 0.12 * dt); if (handZoom > 1.001) moving = true; } else poi = want; }
-    if (!drag || drag.held) { const idle = idleSpeed(); if (idle && holding(now)) { speed = 0.0001 * Math.sign(idle); moving = true; } /* it stands still while the page moves and then sets off softly: the angle ran on unseen and the figure jumped up to 50 degrees after a scroll (Marcus, 25 Dec) */ else if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
+    if (!drag || drag.held) { const idle = idleSpeed(); if (Math.abs(speed - idle) > 1e-5 || idle) { speed += (idle - speed) * Math.min(1, 0.04 * dt); angle += speed * dt; moving = true; } else speed = idle; }
     else moving = true;
     let anim = false;
     const fast = Boolean(drag && !drag.held && drag.far >= 1) || gliding || Math.abs(speed) > 0.03 || ts.some((t, i) => t !== (open === i ? 1 : 0)) || (anims.length > 0 && inOver);
@@ -1195,9 +1194,8 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     else if (moving || anim) {
       // The slow turn by itself is drawn 60 times a second (Marcus, 25 Dec: at 30 it looked like lag), 30 on a phone that can't keep that up, with many people and on Home's card; anything the finger does gets every frame.
       const calm = (!drag || drag.held) && !anim && !dirty && !gliding && Math.abs(speed) < 0.008; /* gliding to the hands' aim gets every frame */
-      /* It turns on while the page scrolls (Marcus, 23 Dec). Only Home does; a whole body, and a phone that has shown it is too slow for both, holds the pose then. */
-      if (calm && holding(now)) { /* the next quiet frame draws */ }
-      else if (!calm || now - lastDraw >= (filming ? 40 : brain.thin || brain.onTo || people.length > 3 || idleSlow ? 30 : 12)) { size(); render(); lastDraw = now; if (filming) filming(canvas, angle, now, calm && !inOver ? speed : 0); if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
+      /* Scrolling the page never stops a figure, on any page (Marcus, 23 and 26 Dec): v757 to v817 held it still meanwhile. */
+      if (!calm || now - lastDraw >= (filming ? 40 : brain.thin || brain.onTo || people.length > 3 || idleSlow ? 30 : 12)) { size(); render(); lastDraw = now; if (filming) filming(canvas, angle, now, calm && !inOver ? speed : 0); if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
     }
     // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
     // turn) calls kick(), which already asked for the next frame; asking again here started a second loop, and they
@@ -1206,10 +1204,9 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   };
   /* The phone measures itself (22 Dec): gaps between frames while it opens, turns, rests, and how long from the finger's
      first movement to the first picture that shows it. Only times, for brainPace and the app's own 'pace' event. */
-  const paces = {}; let seen = null, quickPhone = false, scrollHold = false, idleSlow = false, filming = null; /* filming: gets every picture drawn on the page, with where the figure stood */
+  const paces = {}; let seen = null, quickPhone = false, idleSlow = false, filming = null; /* filming: gets every picture drawn on the page, with where the figure stood */
   const watch = (now, what) => { const gap = seen && seen.what === what ? now - seen.now : 0; seen = { now, what }; if (gap <= 0 || gap > 1000) return;
     const one = paces[what] ||= { n: 0, slow: 0, worst: 0, sum: 0, run: 0 }; one.n++; one.sum += gap; if (gap > 4 && gap < 21) quickPhone = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > one.worst) one.worst = gap; if (gap > 25) { one.slow++; one.run++; } else one.run = Math.max(0, one.run - 0.2);
-    if (what === 'scroll' && quickPhone && one.run >= 10) scrollHold = true;
     if ((what === 'page' || (what === 'rest' && spinMost <= 2)) && quickPhone && one.run >= 12) idleSlow = true;
     if (!inOver || !quickPhone) return;
     if (brain.onTo) { if (one.run >= 8 && calmPr > 1.5) { one.run = 0; calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } return; } /* the brain is points of light: a little less sharp is never seen, a slow turn is */
@@ -1330,7 +1327,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // to the page (touch-action: pan-y), which then cancels the pointer.
   // While a body is turned the page knows (html.b3dDrag): it holds its redraws and still decorations until you let go.
   const dragging = (on) => { document.documentElement.classList.toggle('b3dDrag', on); if (!on) document.dispatchEvent(new Event('b3ddragend')); };
-  const down = (e) => { if (e.button || (e.target !== canvas && e.target !== hostEl)) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angle, last: e.clientX, lt: e.timeStamp, far: 0, held: Boolean(brain.onTo), path: [[e.timeStamp, e.clientX]] }; dragging(true); if (!drag.held) { speed = 0; hold = pickTo > 0 && !pickSpin; } try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} kick(); };
+  const down = (e) => { if (e.button || (e.target !== canvas && e.target !== hostEl)) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angle, last: e.clientX, lt: e.timeStamp, far: 0, side: 0, was: speed, spun: spunSincePick, held: Boolean(brain.onTo), path: [[e.timeStamp, e.clientX]] }; dragging(true); if (!drag.held) { speed = 0; hold = pickTo > 0 && !pickSpin; } try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} kick(); };
   /* In the dark a finger that only taps changes nothing at all: no turn, no stop (Marcus, 22 Dec: every tap beside the body
      nudged it, and its thin lines shimmered). It turns from 6 px on, what a tap may be, from where the finger is by then, so nothing jumps. */
   const HELD = 6;
@@ -1344,13 +1341,22 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     hoverSet(typeof g !== 'string' ? -1 : g[0] === 'b' ? Number(g.slice(1)) : Math.round(brain.made.beads.geometry.getAttribute('aS').getX(Number(g.slice(1)))));
   };
   canvas.addEventListener('pointermove', hoverOver); canvas.addEventListener('pointerleave', () => { if (brain.hov !== -1) hoverSet(-1); });
-  const move = (e) => { if (!drag || drag.id !== e.pointerId) return; drag.far = Math.max(drag.far, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+  /* A finger that goes up or down beside the figure is scrolling, not turning (Marcus, 26 Dec): the figure takes no touch as a scroll (v458), so it
+     turns on by itself as it did, or stands still if it stood, until the finger really goes sideways. */
+  const scrolls = (e) => !inOver && !drag.held && e.pointerType !== 'mouse' && Math.abs(e.clientY - drag.y) >= 6 && Math.abs(e.clientY - drag.y) > 1.2 * drag.side; /* a thumb scrolls in a slant; side: the furthest it went sideways, so a turn that came back is still a turn */
+  const goOnAsBefore = (d) => { speed = d.was; spunSincePick = d.spun; };
+  const move = (e) => { if (!drag || drag.id !== e.pointerId) return;
+    drag.side = Math.max(drag.side, Math.abs(e.clientX - drag.x));
+    if (drag.page) { const gone = Math.abs(e.clientX - drag.x); if (gone < 12 || gone < Math.abs(e.clientY - drag.y)) return; Object.assign(drag, { page: false, turned: true, held: false, x: e.clientX, last: e.clientX, lt: e.timeStamp, a: angle }); speed = 0; }
+    else if (!drag.turned && scrolls(e)) { goOnAsBefore(drag); Object.assign(drag, { page: true, held: true, x: e.clientX, y: e.clientY, far: Math.max(drag.far, 6) }); kick(); return; }
+    drag.far = Math.max(drag.far, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
     if (drag.held) { if (drag.far < HELD) return; Object.assign(drag, { held: false, x: e.clientX, last: e.clientX, lt: e.timeStamp, a: angle }); speed = 0; hold = false; }
     face = null; if (drag.far >= 6) spunSincePick = true; /* from the first pixel: it waited for 6 and then jumped (22 Dec) */ const k = 0.012; /* the same turn per pixel everywhere: on a wide window the mouse turned it less than half as far and felt behind (Marcus, 29 Nov) */
     angle = drag.a + (e.clientX - drag.x) * k; speed = Math.max(-0.3, Math.min(0.3, (e.clientX - drag.last) * k / Math.max(1, e.timeStamp - drag.lt) * 16.7)); drag.last = e.clientX; drag.lt = e.timeStamp; drag.at ??= e.timeStamp; drag.path.push([e.timeStamp, e.clientX]); if (drag.path.length > 40) drag.path.shift(); kick(); };
   const up = (e) => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; dragging(false);
-    if (d.far < 6) { if (!d.held) speed = 0.0001 * Math.sign(d.a - angle || 1); tap(e); } else if (e.timeStamp - d.lt > 80 || reduced.matches || Math.abs(speed) < 0.004 || fling(d) < FLICK) { speed = 0; rest = true; } else rest = false; kick(); };
-  const cancel = () => { if (drag) dragging(false); drag = null; kick(); };
+    if (d.far < 6) { if (!d.held) speed = 0.0001 * Math.sign(d.a - angle || 1); tap(e); } else if (d.page) { /* it scrolled: nothing was put down */ } else if (e.timeStamp - d.lt > 80 || reduced.matches || Math.abs(speed) < 0.004 || fling(d) < FLICK) { speed = 0; rest = true; } else rest = false; kick(); };
+  /* The finger scrolled the page after all: it was never meant for the figure, which turns on as it did (Marcus, 26 Dec). One that stood still stays so. */
+  const cancel = () => { if (drag) { dragging(false); if (!drag.held) goOnAsBefore(drag); } drag = null; kick(); };
   const listen = (el, on) => { for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', cancel]]) el[on ? 'addEventListener' : 'removeEventListener'](n, f); };
   listen(canvas, true); // the opened figure; in its slot the slot itself listens (see attach)
   // A lost GPU context usually comes back; if it hasn't after 3 s (iOS after the app was in the background), the app
