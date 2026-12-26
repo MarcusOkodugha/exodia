@@ -114,6 +114,7 @@ const insideTick = (now) => {
   if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) { insidePace.slow++; inside.late++; } else inside.late = Math.max(0, inside.late - 0.2); }
   if (inside.late > 10 && inside.sharp > 1.25) { inside.late = 0; inside.sharp = Math.max(1.25, inside.sharp - 0.5); insideSize(); } /* a slow phone gets fewer pixels, never a slow turn */
   if (inside.go) insideGoing(ms); inside.lit = insideLit();
+  if (inside.made.BU.uLive.value < 0) inside.made.landed(inside.made.beadIds().indexOf((peek || view.brain).note), Boolean(inside.go?.way) || matchMedia('(prefers-reduced-motion: reduce)').matches);
   inside.made.tripLight(ms, Boolean(inside.go?.way));
   if (sense.raw) {
     const { swiped } = inside; insideCoast(ms);
@@ -174,7 +175,7 @@ const insideTrip = (seat, line = null) => {
   }
   const far = Math.hypot(by, rise);
   inside.go = { ...line, seat, by, rise, e: 0, u: 0, ms: line ? Math.min(2000, 1250 + 260 * far) : Math.min(1700, 560 + 380 * far), start: [...inside.eye], turn: at.turn, up: at.up, lean: [0, 0], off: [0, 0], home: inside.lit ?? null, sel: view.brain.sel, spot: new Vector3(), behind: new Vector3(), ids: made.beadIds() };
-  if (line) { made.BU.uGo.value = 0; made.BU.uGoE.value.set(line.way.a, line.way.b); }
+  if (line) { made.tripOn(line.way); }
 };
 const insideTravel = (from, to) => {
   const { made } = inside, way = made.wayOf(from, to), end = way?.at(1, new (body3d.brainMade().THREE.Vector3)()).toArray();
@@ -183,7 +184,7 @@ const insideTravel = (from, to) => {
 const insideGoing = (ms) => {
   const { go, made, eye } = inside;
   if (go.sel !== view.brain.sel || inside.push || inside.keyTurn || inside.keyWalk) { insideStop(); return; }
-  if (go.way && go.ids !== made.beadIds()) { const way = made.wayOf(go.from, go.to); go.ids = made.beadIds(); go.way = way; if (way) made.BU.uGoE.value.set(way.a, way.b); } /* a note saved while you are on your way: you go on */
+  if (go.way && go.ids !== made.beadIds()) { const way = made.wayOf(go.from, go.to); go.ids = made.beadIds(); go.way = way; if (way) made.tripOn(way, true); } /* a note saved while you are on your way: you go on */
   go.u = Math.min(1, go.u + ms / go.ms);
   const e = go.u * go.u * (3 - 2 * go.u); insideSwipe(go.by * (e - go.e), go.rise * (e - go.e)); go.e = e;
   const to = go.start.map((v, i) => v + (go.seat.eye[i] - v) * e);
