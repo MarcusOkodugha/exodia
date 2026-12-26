@@ -1484,7 +1484,9 @@ button.modelTag { font-family: inherit; border: 0; cursor: pointer; }
 .modelLegacy { padding: 1px 7px; border-radius: 999px; background: var(--field); font-size: 11.5px; font-weight: 600; }
 
 /* The version beside Exodia 2.0: small and grey. Not on the narrowest phones. */
-.modelVer { flex: none; align-self: center; margin-left: 8px; min-width: 40px; font-size: 11px; line-height: 16px; color: var(--text2); opacity: 0.65; white-space: nowrap; text-align: left; pointer-events: none; }
+.modelVer { flex: none; align-self: center; margin-left: 8px; min-width: 40px; font-size: 11px; line-height: 16px; color: var(--text2); opacity: 0.65; white-space: nowrap; text-align: left; pointer-events: none; position: relative; transition: opacity 0.6s ease; }
+.modelVer::after { content: attr(data-shipped); position: absolute; left: 0; top: 13px; opacity: 0; transition: opacity 0.6s ease; } /* when it shipped, as you come in: under the number, so nothing makes room for it */
+html[data-came-in] .modelVer, html[data-came-in] .modelVer::after { opacity: 1; }
 .modelTag.ready { position: relative; -webkit-text-fill-color: transparent; } /* the name keeps its room, so the pill never changes size; by fill, since each page colours its buttons (in the dark both words stood on top of each other) */
 .modelTag.ready .modelVersion { visibility: hidden; }
 .modelTag.ready::after { content: attr(data-word); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; -webkit-text-fill-color: var(--clayText); }

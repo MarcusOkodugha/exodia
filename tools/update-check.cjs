@@ -163,6 +163,16 @@ const checks = {
     await page.click('.dock .modelTag'); await sleep(2500);
     return [(await seen()).from === 'two', await seen()];
   },
+  'Coming in, the version beside the pill shows when it shipped for a few seconds, also after another app, and nothing moves': async () => {
+    await start('one');
+    const spot = () => page.evaluate(() => { const ver = document.querySelector('.dock .modelVer'), box = (sel) => { const { left, top, width } = document.querySelector(sel).getBoundingClientRect(); return [left, top, width].map(Math.round).join(); }; return { said: ver.innerText, time: ver.dataset.shipped, lit: Number(getComputedStyle(ver, '::after').opacity), at: [box('.dock .modelTag'), box('.dock .modelVer'), box('.dock .promptButtons')].join(' ') }; });
+    const away = (hidden) => page.evaluate((gone) => { Object.defineProperty(document, 'hidden', { value: gone, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+    const came = await spot(); await page.evaluate(() => render()); const redrawn = await spot();
+    await sleep(6000); const later = await spot();
+    await away(true); await sleep(100); await away(false); await sleep(900); const back = await spot();
+    const today = await page.evaluate(() => { const was = view.appBuilt; view.appBuilt = `${todayIso()}T07:05`; const now = shippedAt(); view.appBuilt = '2025-03-09T07:05'; const old = shippedAt(); view.appBuilt = was; return [now, old]; });
+    return [came.lit === 1 && redrawn.lit === 1 && later.lit === 0 && back.lit === 1 && Boolean(came.time) && new Set([came, redrawn, later, back].map((one) => one.at + one.said)).size === 1 && today.join() === '07:05,9 Mar', came, redrawn, later, back, today];
+  },
   'Saved copies thrown away come back whole, for offline': async () => {
     await start('one');
     await page.evaluate(async () => { for (const name of await caches.keys()) await caches.delete(name); });

@@ -297,6 +297,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- [x] **Version and time as you come in (Marcus, 26 Dec), v854.** Under the number beside Exodia 2.0, for 6 seconds at every opening and every return from another app: the time it shipped, or the day when that was not today. `verShow` in 12-shell.js, held by `tools/update-check.cjs`.
 - [x] **Out of Mind you are where you were, no note names over the page (Marcus, 26 Dec), v852.** Back, a link, the ×, Escape, from outside and inside the brain, phone and computer (`leave-check`).
 - [x] **Brief button, checkboxes, dots (26 Dec), v834.** Morning brief right after the date, as "Get your own"; every checkbox and time in one column (`tick-check` holds it); no dot on a linked note from the part you are in.
 - [x] **Trends beside Home on the computer (Marcus, 26 Dec; open since 8 Nov), v832.** Menu, Home, Trends side by side; a muscle or note opens on the right, × brings Trends back. He says later if he doesn't like it; the way back: revert that version's commits. Held by `tools/beside-check.cjs`.
