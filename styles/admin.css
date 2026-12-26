@@ -1,0 +1,136 @@
+/* Admin and the left panel: waiting, people, health, betas, feedback, QR. */
+
+.rawBox { margin: 6px 0 0; font-size: 13px; color: var(--text2); }
+.rawBox summary { cursor: pointer; }
+
+.feedbackLead { margin: 10px 0 0; font-size: 16px; line-height: 23px; color: var(--text2); }
+.feedbackRow { padding: 12px 0 14px; border-top: 1px solid var(--line); }
+.feedbackRow:first-of-type { border-top: 0; }
+.feedbackHead { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; line-height: 22px; }
+.feedbackDetails { margin: 6px 0 0; font-size: 15px; line-height: 21px; }
+.feedbackMeta { margin: 4px 0 0; font-size: 13px; color: var(--text2); }
+
+.feedbackMeta a { color: var(--clayText); font-weight: 600; }
+.feedbackStatus { display: flex; gap: 2px; margin: 4px -10px 0; }
+
+.runFailed { color: var(--clay); font-weight: 600; }
+
+.shareBtn { display: inline-flex; align-items: center; gap: 6px; color: var(--clay); }
+
+/* Share Exodia: the QR code last in the share section, small, one colour straight on the page (no white tile, no
+   orange corners), the hint beside it. */
+.shareNote { margin: 0; padding: 10px 0 12px; border-top: 1px solid var(--sep); font-size: 13px; line-height: 18px; color: var(--text2); }
+.qrRow { flex-direction: row; align-items: center; gap: 16px; padding: 14px 0 16px; display: flex; border-top: 1px solid var(--sep); }
+.qrCode { width: 104px; height: 104px; flex: none; background: none; border-radius: 0; display: block; }
+
+/* Marcus only: the red "what's left" pill, top right, and the list it opens. */
+.leftPill { position: fixed; z-index: 6; top: calc(var(--top) + 12px); display: flex; align-items: center; gap: 6px; border-radius: 14px; font-size: 13px; font-weight: 600; color: var(--text); left: auto; right: 56px; padding: 0; justify-content: center; border: 0; background: none; box-shadow: none; width: 44px; height: 44px; opacity: 0; }
+.leftDot { width: 8px; height: 8px; border-radius: 50%; background: var(--clay); }
+.leftScrim { position: fixed; z-index: 21; inset: 0; }
+.leftPanel { position: fixed; z-index: 22; top: calc(var(--top) + 48px); right: 12px; left: 12px; max-width: 400px; margin-left: auto; max-height: calc(100vh - var(--top) - 140px); overflow-y: auto; padding: 6px 16px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(20, 20, 19, 0.12); }
+.leftHead { margin: 8px 0 2px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.leftItem + .leftItem { border-top: 1px solid var(--sep); }
+.leftTitle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 0; font-size: 15px; line-height: 20px; font-weight: 600; text-align: left; color: var(--text); }
+.leftTag { flex: none; margin-left: auto; padding: 2px 8px; border-radius: 10px; background: var(--claySoft); color: var(--clayText); font-size: 12px; font-weight: 600; }
+.leftBody { padding: 0 0 12px; font-size: 14px; line-height: 20px; color: var(--text2); }
+.leftBody p { margin: 0 0 8px; }
+.leftBody ol { margin: 0; padding-left: 20px; }
+.leftBody li { margin: 4px 0; color: var(--text); }
+.leftBody a { color: var(--clayText); font-weight: 600; text-decoration: underline; }
+.leftBody code { font-size: 13px; background: var(--code); padding: 1px 4px; border-radius: 4px; }
+.leftAnswer { display: flex; gap: 8px; margin-top: 8px; }
+.leftAnswer .chipFace { height: 34px; padding: 0 18px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px; }
+
+/* The red pill sits next to the menu button on a phone, so the dev button top right is free. On a computer the dev
+   button sits top right, as on the phone, with the pill beside it. */
+/* Phone: just the dot and the number, right of the logo and left of the dev button; "left" shows on a computer. */
+.leftWhen { font-size: 12px; color: var(--text2); }
+@media (display-mode: window-controls-overlay) {
+  .leftPill { top: calc(env(titlebar-area-height, 32px) + 8px); -webkit-app-region: no-drag; app-region: no-drag; }
+  .leftPanel { top: calc(env(titlebar-area-height, 32px) + 52px); }
+}
+
+/* The red pill is a dot now: Marcus only, top right on a phone, beside the name in the computer's sidebar. */
+.leftPill .leftDot { width: 9px; height: 9px; background: #D94A2B; box-shadow: 0 0 0 3px rgb(217 74 43 / 0.14); }
+.leftPill.calm .leftDot { background: var(--sep); box-shadow: none; }
+/* The hidden button: invisible, 44px, always in the same spot, Marcus only. Visible on Admin as .adminLeftBtn. */
+@media (min-width: 1024px) {
+  .leftPill { position: fixed; right: auto; z-index: 7; top: 12px; left: 214px; }
+  .leftPanel { top: 52px; left: 24px; right: auto; width: 400px; }
+}
+.leftEmpty { margin: 6px 0 4px; font-size: 14px; color: var(--text2); }
+.leftDev { display: grid; margin: 2px -8px 4px; }
+.leftDev button { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 10px 8px; border-radius: 8px; font-size: 15px; font-weight: 500; color: var(--text); }
+.leftDev button:active { background: var(--field); }
+.leftDev button > svg { flex: none; color: var(--text2); transition: transform 0.2s ease; }
+.leftDev button[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.leftDev .leftDevTo { display: grid; padding-left: 16px; }
+.leftDev .leftDevTo button { color: var(--clay); }
+
+.adminLeftBtn { display: inline-flex; align-items: center; gap: 7px; height: 32px; margin-bottom: 4px; padding: 0 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.adminLeftBtn .leftDot { width: 8px; height: 8px; border-radius: 50%; background: #D94A2B; }
+.adminLeftBtn .leftDot.calm { background: var(--sep); }
+.adminBtns { display: inline-flex; gap: 8px; }
+@media (max-width: 1023px) { .leftPill { top: calc(var(--top) + 4px); } }
+
+/* Admin: which Claude account builds. Same calm switch as the anatomy one, buttons share the width. */
+.builderRow { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; }
+.builderLabel { flex: none; font-size: 13px; color: var(--text2); }
+.builderSwitch { margin: 0; display: flex; }
+.builderSwitch .segmentOption { flex: 1; }
+.builderSwitch .segmentOption:disabled { opacity: 0.45; }
+.builderSwitch .segmentOption[aria-pressed="true"] { background: var(--switchOn); box-shadow: 0 1px 2px rgb(20 20 19 / 0.1), 0 0 0 0.5px rgb(20 20 19 / 0.08); }
+
+/* The anatomy's head: Exodia blue when you've hit Exodia, else your average level (Strength view). */
+.handledBy { margin: 3px 0 0; font-size: 11.5px; line-height: 15px; color: var(--text2); opacity: 0.8; }
+.saidGhost { display: inline-grid; gap: 7px; width: 180px; max-width: 100%; vertical-align: middle; padding: 4px 0; }
+.saidGhost i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--sep) 0%, rgb(var(--clayRgb) / 0.22) 45%, var(--sep) 90%); background-size: 220% 100%; animation: ghostSweep 1.6s ease-in-out infinite; }
+.saidGhost i + i { width: 62%; }
+@media (prefers-reduced-motion: reduce) { .saidGhost i { animation: none; } }
+
+/* Admin overview and dashboard */
+.adminTiles { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
+.dashCard { padding: 4px 16px; }
+.dashPerson { padding: 10px 0; }
+
+.adminWorking { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 14px; color: var(--clayText); }
+
+/* Admin: Chat and Dashboard tabs, kept in view while scrolling. */
+.adminTabs { grid-template-columns: 1fr 1fr; position: sticky; top: calc(var(--top) + 56px); z-index: 3; box-shadow: 0 -16px 0 6px var(--bg), 0 0 0 6px var(--bg); }
+.desk .adminTabs { top: 12px; }
+.adminTabs .segmentOption[aria-pressed="true"] { background: var(--switchOn); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
+
+.adminHealth .row { justify-content: space-between; align-items: center; }
+
+.dashPerson + .dashPerson { border-top: 1px solid var(--sep); }
+.dashRow { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 6px 0; font-size: 15px; line-height: 20px; }
+.dashPerson .dashRow { padding: 0; }
+.dashRow > span:last-child { flex: none; font-size: 13px; }
+.dashSub { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
+.dashFilter { grid-template-columns: repeat(3, 1fr); }
+.dashFilter .segmentOption[aria-pressed="true"] { background: var(--switchOn); box-shadow: 0 1px 3px rgba(20, 20, 19, 0.12), 0 0 0 1px rgb(0 0 0 / 0.03); }
+
+.dashOpen { width: 100%; text-align: left; }
+
+/* Settings → Share Exodia: QR code for the invite link */
+.qrEyeRing { fill: none; stroke-width: 1; stroke: var(--clay); }
+.qrNote { margin: 0; color: var(--text2); text-align: left; font-size: 14px; line-height: 19px; }
+
+.qrDots, .qrEye { fill: var(--clay); }
+
+.wnScroll { position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; margin: 0 -16px 6px; padding: 0 16px; } /* the row of days: seven in view, the edges fade in the page's margin */
+.wnScroll.dragged { scroll-snap-type: none; }
+
+.wnScroll::-webkit-scrollbar { display: none; }
+
+.tgStage.full .wnScroll, .tgStage.full .visitCard, .tgStage.full .calDayCard { display: none; }
+
+/* Admin: features in beta, with Launch for everyone. */
+.betaList { margin: 2px 0 18px; }
+.betaRow { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.betaText { flex: 1; min-width: 0; }
+.betaText b { display: block; font-size: 15px; font-weight: 600; }
+.betaText small { display: block; font-size: 12.5px; color: var(--text2); }
+
+.healthOk { color: var(--recoveryRecovered); font-weight: 600; display: inline-flex; align-items: center; }
+.healthOk svg { width: 14px; height: 14px; }

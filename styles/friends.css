@@ -1,0 +1,151 @@
+/* Friends: the list, a friend's page, asking, notifications, push. */
+
+/* In the sidebar and the phone menu. */
+.fxSide { margin: 0 0 6px; } /* half the old gap under Settings (Marcus, 29 Nov) */
+.fxScroll { max-height: calc(48px * 4.5); overflow-y: auto; scrollbar-width: none; padding-bottom: 20px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+
+/* Scrolled down: the top fades too, so no friend is cut off hard at either edge (Marcus, 29 Nov). */
+.fxScroll.up { -webkit-mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.fxScroll::-webkit-scrollbar { display: none; }
+/* Every row in the sidebar has the menu rows' size and corners (Marcus, 28 Nov: Train together and Search were
+   different heights): 48 high, 12 round, the same inset, so their grey backgrounds match. */
+.fxRow { display: flex; align-items: center; gap: 10px; width: 100%; color: var(--text); text-decoration: none; -webkit-tap-highlight-color: transparent; min-height: 48px; padding: 0 12px; border-radius: 12px; }
+.fxRow.on { background: var(--tint); }
+
+.fxText { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.fxName { font-size: 15px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.fxSub { font-size: 12.5px; line-height: 16px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.fxAdd { color: var(--text2); }
+.fxAdd .fxName { flex: 1; }
+
+.fxStack { position: relative; flex: none; display: flex; align-items: center; width: 28px; }
+.fxStack i { width: 18px; height: 18px; border-radius: 50%; background: var(--stackPlain); box-shadow: 0 0 0 2px var(--drawer); }
+/* Train together's bubbles: the friend you train with next as a letter in the warm one (30 Nov). */
+.fxStack i + i { margin-left: -7px; background: linear-gradient(135deg, hsl(18 32% 60%), hsl(38 36% 71%)); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; line-height: 1; font-weight: 700; color: var(--card); }
+
+.fxErr { flex: none; font-size: 12px; font-weight: 600; color: var(--clayText); background: rgb(var(--clayRgb) / 0.1); padding: 2px 8px; border-radius: 999px; }
+
+.fxCount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--clay); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+
+/* The Friends page. */
+.fxSearch { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; margin: 4px 0 6px; border-radius: 12px; background: var(--field); color: var(--text2); }
+.fxSearch input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--text); outline: none; }
+.fxList { margin: 2px 0 14px; }
+
+.fxLine { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; }
+.fxLine .fav { width: 36px; height: 36px; font-size: 14px; }
+
+.fxLink { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; color: var(--text); text-decoration: none; }
+.fxLink .fav { width: 36px; height: 36px; font-size: 14px; }
+
+.fxBtn { flex: none; border: 0; border-radius: 999px; height: 34px; padding: 0 14px; background: var(--field); font: inherit; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fxBtn.clay { background: var(--clay); color: #fff; }
+.fxBtn.quiet { background: none; color: var(--text2); font-weight: 500; }
+.fxBtn:disabled { opacity: 0.5; }
+
+/* No pill buttons on Friends, Train together and Notifications: an action is clay text, like Save next to the note
+   (Accept, Add, Send invite, Going). Quiet ones (No, Remove, Leave plan) stay grey text. */
+.friendsPage .fxBtn.clay, .tgSendForm .fxBtn.clay, .tgLogged .fxBtn.clay { height: 44px; padding: 0 0 0 14px; background: none; color: var(--clayText); font-size: 15px; font-weight: 600; }
+.friendsPage .fxBtn.quiet { height: 44px; font-size: 15px; padding-right: 0; }
+
+.fxState { font-size: 14px; color: var(--text2); }
+
+.fxEmpty, .fxNote { margin: 8px 0 14px; font-size: 14px; color: var(--text2); }
+
+.fxSettings { margin: 2px 0 18px; }
+
+.fxSet { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 0; border: 0; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fxSet.still { cursor: default; }
+.fxSetText { flex: 1; min-width: 0; }
+.fxSetText b { display: block; font-size: 15px; font-weight: 500; }
+.fxSetText small { display: block; font-size: 12.5px; line-height: 16px; color: var(--text2); }
+
+.fxSet[aria-checked="true"] .fxSwitch { background: var(--clay); }
+.fxSet[aria-checked="true"] .fxSwitch::after { transform: translateX(18px); }
+
+.fxSwitch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background-color 0.2s ease; }
+.fxSwitch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.fxNever { flex: none; font-size: 13px; color: var(--text2); }
+
+/* A friend's page: read only, the way back where your box sits. */
+.fxTogether { display: inline-flex; align-items: center; gap: 2px; margin: -4px 0 16px; font-size: 15px; font-weight: 600; color: var(--clayText); text-decoration: none; }
+.friendPage { padding-bottom: 140px; }
+
+/* Friends: headings line up with the rows under them, and Remove ends where the switches end. */
+.friendsPage .section, .notificationsPage .section { margin-left: 0; margin-right: 0; }
+.bodyFields .fxBtn { padding: 0 18px; grid-column: 1 / -1; width: 100%; height: 48px; margin-top: 2px; font-size: 16px; font-weight: 600; border-radius: 14px; }
+
+/* After a paste, the send button pulses gently until you send. */
+.roundBtn.send.nudge { animation: sendNudge 1.6s ease-in-out infinite; }
+@keyframes sendNudge { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0.45); } 50% { box-shadow: 0 0 0 8px rgb(var(--clayRgb) / 0); } }
+@media (prefers-reduced-motion: reduce) { .roundBtn.send.nudge { animation: none; box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.35); } }
+
+/* Notifications bell, left of Trends. It sits on top of the bar (absolute), so the logo stays centred and nothing
+   moves when the count arrives. The count is a small clay badge; when something new waits, the bell glows warm once
+   and the badge springs in. */
+.topbarInner > .bellBtn { position: absolute; top: 4px; right: 42px; width: 40px; }
+.bellBtn { position: relative; border: 0; background: none; color: var(--text); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.25s ease; }
+.bellBtn.on { background: rgb(var(--clayRgb) / 0.1); color: var(--clayText); }
+
+.bellCount { position: absolute; top: 5px; right: 4px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--clay); color: #fff; font-size: 11px; line-height: 17px; font-weight: 700; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.bellBtn.glow { animation: bellGlow 2.6s ease-out var(--since, 0ms) both; }
+.bellBtn.glow .bellCount { animation: bellPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) var(--since, 0ms) both; }
+.bellBtn.glow svg { transform-origin: 50% 12%; animation: bellRing 0.9s ease-in-out calc(var(--since, 0ms) + 250ms) both; }
+
+@keyframes bellGlow { 0% { background-color: rgb(var(--clayRgb) / 0); box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 22% { background-color: rgb(var(--clayRgb) / 0.14); box-shadow: 0 0 22px 4px rgb(var(--clayRgb) / 0.32); } 100% { background-color: rgb(var(--clayRgb) / 0); box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } }
+
+@keyframes bellPop { from { transform: scale(0); } to { transform: none; } }
+
+@keyframes bellRing { 0%, 100% { transform: none; } 15% { transform: rotate(14deg); } 35% { transform: rotate(-11deg); } 55% { transform: rotate(6deg); } 75% { transform: rotate(-3deg); } }
+
+.sideTop .bellBtn { margin-right: 4px; }
+
+/* Notifications page: the Friends rows. The text and the chevron open the row's place; Going sits before the chevron. */
+.noteRow { gap: 10px; }
+.noteFrom { font-weight: 600; color: var(--clayText); }
+.noteChev { flex: none; display: flex; align-items: center; align-self: stretch; padding-left: 2px; color: var(--text2); }
+@media (prefers-reduced-motion: reduce) { .bellBtn.glow, .bellBtn.glow .bellCount, .bellBtn.glow svg { animation-duration: 0.01s; } }
+
+/* Train together in the menu with a workout lined up: the friends' own avatars, small, overlapping like the circles;
+   a clay dot top right while something about a plan is unseen (like the bell's count). */
+.fxDot { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--clay); box-shadow: 0 0 0 2px var(--drawer); }
+
+/* Admin, on a friend's page: what didn't go through, one quiet block each, parted by space. */
+.fxFails { display: grid; gap: 14px; margin: 0 0 24px; }
+.fxFail p { margin: 0; }
+.fxFailWhen { font-size: 13px; line-height: 18px; color: var(--text2); }
+.fxFailSaid { font-size: 15px; line-height: 21px; color: var(--text); }
+.fxFailHeard { display: block; font-size: 13px; line-height: 18px; color: var(--text2); }
+.fxFailDid { font-size: 13px; line-height: 18px; color: var(--clayText); }
+
+/* A message that didn't go through: Fix it as a quiet clay word under it; dashboard rows open to the message. */
+.fxFail .fxFailFix { min-height: 32px; margin-top: 2px; font-size: 14px; color: var(--clayText); }
+.fxFail p.fxFailFix { min-height: 0; margin-top: 4px; font-weight: 500; color: var(--text2); }
+.dashCard .fxFail { padding: 2px 0 12px; }
+.fxErr[data-action] { cursor: pointer; }
+.side .fxScroll { max-height: min(calc(48px * 4.5), 26vh); } /* fewer friend rows on short screens, so Recent sessions keeps room */
+
+/* A fixed message that didn't go through stays in the list, quieter, with when it was fixed and whether they saw it. */
+.fxFail.fixed .fxFailSaid, .fxFail.fixed .fxFailDid { color: var(--text2); }
+@media (min-width: 1024px) {
+  .side .fxSide { margin-bottom: 0; }
+  .side .fxSide > .drawerLabel { margin: 16px 12px 4px; }
+  .side .fxRow { min-height: 44px; }
+}
+
+/* A friend's message that didn't go through (Marcus only): a box for context, then Yes, build it or No, seen. */
+.fxFailNote { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--field); color: var(--text); font: inherit; font-size: 15px; line-height: 20px; }
+.fxFailNote:focus { outline: 2px solid rgb(var(--clayRgb) / 0.4); outline-offset: 0; }
+.fxFailActs { display: flex; gap: 8px; margin-top: 8px; }
+
+/* Friends get the room first (4.5 rows on a MacBook window), Recent sessions what's left (Marcus, 29 Nov: too tight) */
+/* Friends take the room a tall screen has (30 Nov): from 4.5 rows on a MacBook window up to every friend. */
+@media (min-width: 1024px) { .side .fxScroll { padding-bottom: 12px; max-height: max(88px, calc(100vh - 700px)); } }
+
+/* A friend's recent days as cards like Train together's (Marcus, 12 Dec): the day, its kind muted beside it. */
+.fxDayCards { margin: 2px 0 18px; }
+.fxDayCard + .fxDayCard { margin-top: 18px; }
+.fxDayKind { margin-left: 10px; font-weight: 400; color: var(--text2); }

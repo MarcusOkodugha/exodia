@@ -16,7 +16,8 @@ Exodia runs straight from `public/`: no build step. Edit a file, save, and the p
 
    The browser opens http://127.0.0.1:8765 with a log named **Test**: half a year of training, a body (88 kg, 182 cm,
    male, 30) so the anatomy and the strength levels show. It's only on this computer and never touches your real log.
-   Every save in VS Code reloads the page. Stop it with Ctrl+C.
+   Every save in VS Code reloads the page. For the styles
+   (`styles/`) also run this in a second Terminal window: `cd ~/code/exodia && node tools/css-join.cjs --watch`. Stop it with Ctrl+C.
 
 On localhost the app knows it's on your Mac:
 

@@ -32,7 +32,7 @@ const nameQueryNow = () => {
 
 const pendingChat = () => view.pending.map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div><div class="bubbleOut" role="status"><p>${writingLine(pending.progress || '')}</p>${pendingHint(pending, 'p')}</div></div>`).join('');
 
-// + says "here": Quick add lights up softly, then settles. Import from a file is always marked in clay (styles.css).
+// + says "here": Quick add lights up softly, then settles. Import from a file is always marked in clay (styles/box.css).
 const calloutQuick = () => requestAnimationFrame(() => {
   if (reducedMotion.matches) return;
   for (const element of [document.querySelector('.sheet .quickAdd')]) {
@@ -731,7 +731,7 @@ const fitNames = () => {
   const lines = [...document.querySelectorAll(CUTS)].map((el) => [el, el.scrollWidth > el.clientWidth + 1]), rows = [...document.querySelectorAll(SIDE_ROWS)].map(sidesOf);
   for (const [el, cut] of lines) if (el.classList.contains('cut') !== cut) el.classList.toggle('cut', cut);
   rows.forEach(drawSides);
-  auraNameFit();
+  if (typeof auraNameFit === 'function') auraNameFit(); /* a window that changes size while the app still starts: 13-friends.js isn't there yet */
 };
 
 // Top right, right to left: the Trends/Home icon, then the red pill, then the dev button, each tight against the
@@ -740,7 +740,7 @@ const placeTopRight = () => {
   const pill = document.querySelector('.leftPill');
   const devs = [...document.querySelectorAll('.devBtn')].filter((button) => !button.closest('.side'));
   let edge;
-  // Computer: the dot sits in the sidebar beside the name (styles.css), nothing to line up.
+  // Computer: the dot sits in the sidebar beside the name (styles/admin.css), nothing to line up.
   if (desktopQuery.matches) {
     if (pill) pill.style.right = '';
     return;
