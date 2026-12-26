@@ -9,6 +9,8 @@
 .lockBtn { color: var(--text2); }
 .lockBtn.on { background: var(--claySoft); color: var(--clayText); }
 html.brainDark .dock .prompt .promptBar button.lockBtn { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
+html.night .promptBar .lockBtn { background: var(--field); } /* the dark page: like the +, it was an empty white circle (Marcus, 26 Dec) */
+html.night .promptBar .lockBtn.on { background: var(--claySoft); }
 html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .prompt .promptBar button.lockBtn.on { color: var(--clay); }
 .sheet.noteMode .sheetBody > * { margin-top: 0; }
 .notePanel .section { margin: 0 12px 2px; padding-top: 14px; }
