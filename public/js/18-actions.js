@@ -919,15 +919,7 @@ document.addEventListener('click', (event) => {
   // Tap the version: fetch the newest one and load it now (Marcus, 29 Nov: handy while building; everyone else still
   // gets updates quietly while Exodia is out of sight).
   if (action === 'update-now') {
-    document.querySelectorAll('.drawerVersion, .appVer').forEach((item) => { item.textContent = 'Updating…'; });
-    const go = () => reloadInPlace(); /* same page, same scroll, menu still open: nothing moves (Marcus, 29 Nov) */
-    navigator.serviceWorker?.getRegistration?.().then(async (registration) => {
-      if (!registration) return go();
-      navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });
-      await registration.update().catch(() => {});
-      if (!registration.installing && !registration.waiting) go(); // already the newest: a fresh load anyway
-      setTimeout(go, 4000);
-    }).catch(go) ?? go();
+    updateFromPill(true); /* already the newest: a fresh load anyway, same page, same scroll, menu still open (Marcus, 29 Nov) */
     return;
   }
   if (action === 'hand-guide') {
@@ -1006,8 +998,8 @@ document.addEventListener('click', (event) => {
   if (action === 'model-info') {
     view.modelOpen = view.updateReady || !view.modelOpen; /* a newer one is ready: the tap takes it, also with the card already open */
     view.modelOpenAt = view.modelOpen ? Date.now() : 0;
-    if (view.modelOpen) updateFromPill();
     render();
+    updateFromPill(); /* every tap, also the one that closes the card (Marcus, 26 Dec) */
     return;
   }
   if (action === 'dev-colours') {

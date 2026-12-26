@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**Next in line to ship (26 Dec, 12:20):** v823 and v824 are live; v823 carried v817, v819, v821 and v822 too. v825 = tapping Exodia 2.0 always looks, updates at once and says so in the pill (was v816): branch `claude/project-thread-wgo2ys`, on top of v824, its checks are running, pushed the moment v824 is live. v827: everything looked through in dark mode (branch `claude/project-thread-6ni46k`, on top of v823; colours only, `theme.css` and the stylesheets; it fixes B and the lock too, so v814 is dropped, tested on that branch; please take its check along: `git checkout origin/claude/project-thread-e7jh13 -- tools/daynote-check.cjs`). Ready after that: add yourself here and take v828. Take your own part away when you ship. **Whoever ships next, please take this one line of speed along** (branch `claude/project-thread-cp9wwh-speed`, `styles.css`): the soft fade on the calendar no longer makes the phone lay out Trends twice; without it the speed check fails now and then on Home to Trends and Trends range.
+**Next in line to ship (26 Dec, 12:20):** v823 and v824 are live; v823 carried v817, v819, v821 and v822 too. v827: everything looked through in dark mode (branch `claude/project-thread-6ni46k`, on top of v823; colours only, `theme.css` and the stylesheets; it fixes B and the lock too, so v814 is dropped, tested on that branch; please take its check along: `git checkout origin/claude/project-thread-e7jh13 -- tools/daynote-check.cjs`). Ready after that: add yourself here and take v828. Take your own part away when you ship. **Whoever ships next, please take this one line of speed along** (branch `claude/project-thread-cp9wwh-speed`, `styles.css`): the soft fade on the calendar no longer makes the phone lay out Trends twice; without it the speed check fails now and then on Home to Trends and Trends range.
 
 ## Waiting on Marcus
 
@@ -32,6 +32,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **One checkbox on every to-do (26 Dec), v823, beta `notes`.** `noteTick()` in `17b-notes.js`, held by `tools/tick-check.cjs`.
 - [x] **The lock beside a note shows on the dark page (26 Dec), v823, beta `notes`.**
 - [x] **A house instead of the weight on the way back from Mind and the map (26 Dec), v813, betas `brain` and `earth`.** The same `ICONS.home` as at the top of the page, drawn as thin as the icons beside it (`26-doors.js`).
+- [x] **Tapping Exodia 2.0 updates at once and says so (26 Dec), v825.** With its card open a tap only closed the card and looked for nothing; while it looked or downloaded nothing showed. Now every tap looks and the pill itself says Checking, Updating, Updated, Newest, Offline or Try again (`updateFromPill` in 12-shell.js, held by `tools/update-check.cjs`).
+- [ ] **Tapping Exodia 2.0: check on a real iPhone (26 Dec).** The tests use Chrome's service worker, not Safari's.
 - [x] **Train together: who, when, what (14 Nov, yes on 26 Dec), v808.** The days are one row under the headline, today first (`whenStrip` in 13-friends.js; the big calendar at the bottom is gone). A tap on a friend says "added" with Undo in the headline's row (`addedStatus`); the server holds an invite to a sent plan for 10 s (`UNDO_WAIT`), so a wrong tap tells nobody. Held by `tools/plan-check.cjs`.
 - [x] **Swipe to look around inside the brain, and a clearer Memories (26 Dec), v824, beta `brain`.** The finger comes on top of where the phone points (`insideSwipe` in 29-inside.js); held still 0.3 s and then pushed it walks. Memories glows through the part before it (`uIn` in brain3d.js) and a tap on the glow picks it. Held by `tools/look-check.cjs`. The feel of it only a real iPhone shows.
 - [x] **Inside the brain a tap on the part itself picks it, not only its text (25 Dec), v800, beta `brain`.** `insideSection` in 29-inside.js, held by `tools/inside-check.cjs`.
@@ -51,7 +53,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **Exodia 2.0 says when it has updated (26 Dec).** The Update in the pill itself is live (v823); Updating… and Updated come with v825.
+- [x] **Exodia 2.0 says when it has updated (26 Dec), v825.** Updating… and Updated stand in the pill itself.
 - [x] **Nothing changes without Marcus knowing (26 Dec).** Rule 2 in CLAUDE.md (the old one from November was thrown out in a tidy-up on 28 Nov), `rules` in check.sh holds what the numbers mean, and from v815 every version says in `tools/asked.json` what he asked for and what else changed, or Cloudflare refuses it.
 - [x] **The % is in `tools/rules-check.cjs` (26 Dec), v812.**
 - [x] **Strength levels count reps, as now (his answer "Now", 26 Dec, read as option B).** Stays as it has been since v488.

@@ -113,6 +113,7 @@ const noteUpdate = async () => {
   if (!version || view.reloading) return;
   view.appVersion = version;
   view.appBuilt = runningBuilt;
+  if (view.updateTapped && before && version > before) updateSay('Updated', 2500);
   if (document.querySelector('.drawerVersion')) document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = versionText(); });
   // On a computer (mouse or trackpad), any window size: the version stays bottom left, always (under Undo and Redo with the sidebar).
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -196,40 +197,96 @@ const keepTyped = () => {
   const box = document.activeElement;
   if (box?.matches?.('input[data-day-label], input[data-cardio-date]')) box.dispatchEvent(new Event('change', { bubbles: true }));
 };
-const reloadInPlace = () => {
+const reloadInPlace = (tapped = false) => {
   if (view.reloading) return;
   keepTyped();
   view.reloading = true;
   try {
-    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), earth: earthKept(), brief: view.brief || null, scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), tapped, earth: earthKept(), brief: view.brief || null, scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
   } catch {
     // no session storage: reload anyway
   }
   location.reload();
 };
-// Tapping Exodia 2.0 takes the newest version at once and comes back with its card open (Marcus, 8 Dec). Already the
-// newest: nothing reloads. A recording is never cut off by it: that version then waits like any other.
-const updateFromPill = () => {
-  if (view.updateReady) return reloadInPlace();
-  navigator.serviceWorker?.getRegistration?.().then(async (registration) => {
-    if (!registration) return;
-    await registration.update().catch(() => {});
-    if (view.updateReady) return reloadInPlace(); /* it was in place before the check came back */
-    if (!registration.installing && !registration.waiting) return;
-    document.querySelectorAll('.appVer').forEach((item) => { item.textContent = 'Updating…'; });
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recording && !view.listening) reloadInPlace(); }, { once: true });
-  }).catch(() => {});
+// Tapping Exodia 2.0 takes the newest version at once (Marcus, 8 Dec, again 25 and 26 Dec) and always says what it does, in
+// the pill itself and in its card: Checking…, Updating…, then Updated once the new one runs, or
+// Newest, Offline, Try again. Every tap looks, also the one that closes the card. The word lives in view.updateSays, so a
+// redraw never loses it. Held by tools/update-check.cjs.
+let updateSaysTimer = 0;
+const pillPaint = () => document.querySelectorAll('.dock .modelTag[data-action="model-info"]').forEach((pill) => {
+  const word = pillWord(), slot = pill.closest('.destSlot'), beside = pill.parentElement.querySelector('.modelVer');
+  if (beside) beside.outerHTML = modelVer(); /* the number is the new one after an update */
+  pill.classList.toggle('ready', Boolean(word));
+  if (word) { pill.dataset.word = word; pill.setAttribute('aria-label', pillLabel()); } else { delete pill.dataset.word; pill.removeAttribute('aria-label'); }
+  if (slot) slot.dataset.html = modelButton();
+});
+const updateSay = (word, ms = 0) => {
+  clearTimeout(updateSaysTimer);
+  view.updateSays = word;
+  pillPaint();
+  document.querySelectorAll('.appVer').forEach((line) => { line.textContent = cardVersion(); });
+  document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = word || versionText(); });
+  if (ms) updateSaysTimer = setTimeout(() => updateSay(''), ms);
+};
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+/* A whole newer version already on this phone that this page wasn't told about (iPhone can let that message go while the app sleeps). */
+const newerKept = async () => {
+  const running = view.appVersion || installedVersion();
+  if (!window.caches || !running) return false;
+  for (const name of await caches.keys()) if (Number((/^exodia-v(\d+)$/.exec(name) || [])[1]) > running && await caches.match('/', { cacheName: name })) return true;
+  return false;
+};
+/* Looks for a newer version and waits until it is whole on this phone: 'ready', 'newest' or 'failed'. */
+const fetchNewer = async (registration) => {
+  if (view.updateReady) return 'ready';
+  const looked = registration.installing ? true : await Promise.race([registration.update().then(() => true, () => false), pause(12000)]);
+  const coming = registration.installing || registration.waiting;
+  if (coming) {
+    updateSay('Updating…');
+    for (const until = Date.now() + 90000; Date.now() < until && !view.updateReady && coming.state !== 'redundant' && coming.state !== 'activated';) await pause(100);
+    if (coming.state === 'activated') return 'ready';
+  }
+  if (view.updateReady || await newerKept().catch(() => false)) return 'ready';
+  return looked && !coming ? 'newest' : 'failed';
+};
+let updating = false, lookAgain = false;
+const updateFromPill = async (fresh = false) => {
+  if (updating || view.reloading) { lookAgain = true; return; } /* a tap while it looks: it looks once more before it says Newest */
+  if (!navigator.serviceWorker || LOCAL_DEV) { if (fresh) reloadInPlace(); return; }
+  updating = true;
+  const began = Date.now();
+  updateSay(view.updateReady ? 'Updating…' : 'Checking…');
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    let found = 'newest';
+    do { lookAgain = false; if (registration) found = await fetchNewer(registration); } while (lookAgain && found === 'newest');
+    if (found === 'ready' || (found === 'newest' && fresh)) {
+      updateSay('Updating…');
+      /* A note on its way or a file being read goes first; a recording is never cut off: the version then waits like any other. */
+      for (const until = Date.now() + 20000; Date.now() < until && wouldLose() && !recording && !view.listening;) await pause(200);
+      if (wouldLose()) return updateSay('');
+      await pause(60); /* the word is on screen before the page goes */
+      return reloadInPlace(true);
+    }
+    await pause(400 - (Date.now() - began)); /* never a flicker */
+    updateSay(found === 'newest' ? 'Newest' : navigator.onLine ? 'Try again' : 'Offline', 2500);
+  } catch {
+    updateSay('Try again', 2500);
+  } finally {
+    updating = false;
+  }
 };
 // Only what a reload would really lose waits: a recording, a note or change request sent in the last 2 minutes, a
 // file being read, the first screen working. Text in the box comes back after the reload. (Before 28 Nov a typed
 // draft, an open menu, a focused field or a request stuck on "sending" held the update back for good, so Marcus
 // only ever got new versions by closing the app; proven with a real update test.)
-const updateQuietly = () => {
-  if (!view.updateReady || !outOfSight() || recording || view.listening) return false;
+const wouldLose = () => {
   const recent = (at) => Date.now() - (Number(at) || 0) < 120000;
-  if (view.pending.length && recent(view.sentAt)) return false;
-  if ((state.claudeRuns || []).some((run) => run.status === 'sending' && recent(run.at))) return false;
-  if (view.files?.length || view.noteFiles?.length || view.onboard?.busy || view.onboard?.file) return false;
+  return Boolean(recording || view.listening || (view.pending.length && recent(view.sentAt)) || (state.claudeRuns || []).some((run) => run.status === 'sending' && recent(run.at))
+    || view.files?.length || view.noteFiles?.length || view.onboard?.busy || view.onboard?.file);
+};
+const updateQuietly = () => {
+  if (!view.updateReady || !outOfSight() || wouldLose()) return false;
   reloadInPlace();
   return true;
 };
