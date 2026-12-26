@@ -30,6 +30,28 @@ const SLOWING = [[3, 12], [2, 12], [2, 14], [1, 14], [1, 16], [1, 16], [1, 16]];
     const angle = () => run(() => body3d.debug.state().angle);
     const see = async (what, wanted) => { await wait(500); const from = await angle(); await wait(400); const turns = Math.abs(await angle() - from) > 0.02; checked++; if (turns !== wanted) fails.push(`${by}: ${what}: it ${turns ? 'turns' : 'stands still'}`); };
     const rest = () => drag(...TURN, [0, 200]);
+    /* Scrolling the page beside the figure never stops it, and never starts one that stands still (Marcus, 26 Dec). Up and down, a full second, on the figure's own strip and off it. */
+    const scroll = async (what, wanted, off = false) => {
+      await show(); await wait(400); const box = await page.locator('.body3dSlot').boundingBox(), x = box.x + 14, top = () => run(() => Math.max(scrollY, document.getElementById('app')?.scrollTop || 0));
+      let y = off ? box.y - 40 : box.y + box.height / 2; const start = await top(), seen = []; let moved = 0;
+      if (by === 'finger') await send('down', x, y, Date.now() / 1000);
+      for (let i = 0; i < 40; i++) { const step = Math.floor(i / 10) % 2 ? 7 : -7; y += step; if (by === 'finger') await send('move', x + i % 3, y, Date.now() / 1000); else await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y: box.y + box.height / 2, deltaX: 0, deltaY: -step * 2 }); await wait(16); if (i >= 8) seen.push(await angle()); moved = Math.max(moved, Math.abs(await top() - start)); }
+      if (by === 'finger') await send('up', x, y, Date.now() / 1000);
+      checked++; if (moved < 10 && (by === 'mouse' || off)) { /* a finger on the figure's own strip never moves the page (v458) */ fails.push(`${by}: ${what}: the page did not scroll`); return; }
+      const longest = seen.reduce((s, a, i) => (i && Math.abs(a - seen[i - 1]) < 1e-4 ? { run: s.run + 1, most: Math.max(s.most, s.run + 1) } : { run: 0, most: s.most }), { run: 0, most: 0 }).most, went = Math.abs(seen.at(-1) - seen[0]);
+      if (process.env.PRINT) console.log(by, what, `scrolled ${Math.round(moved)} px, turned ${went.toFixed(3)}, longest still ${longest} of ${seen.length}`);
+      if (wanted ? went < 0.05 || longest > 6 : went > 0.02) fails.push(`${by}: ${what}: ${wanted ? 'it stops' : 'it starts turning'} while the page scrolls (${went.toFixed(3)})`);
+    };
+    await scroll('scrolling beside it while it turns by itself', true); await scroll('scrolling above it', true, true);
+    await drag(...TURN); await scroll('scrolling beside it after a flick', true); await see('after that scroll', true);
+    /* one swipe as a thumb makes it, in a slant or very short (Marcus's yes, 26 Dec); a real turn, held and let go, still stops it */
+    if (by === 'finger') for (const [what, dx, dy, turns] of [['a slanted swipe', 65, -104, true], ['a slanted swipe back', 30, 90, true], ['a swipe of 7 px', 0, -7, true], ['a turn with some height, held', 120, -20, false], ['a turn there and back, held', 0, -14, false]]) {
+      await show(); await drag(...TURN); await wait(300); const box = await page.locator('.body3dSlot').boundingBox(), x = box.x + 30, y = box.y + box.height * 0.55, steps = Math.max(2, Math.round(Math.hypot(dx, dy) / 8)); await send('down', x, y, Date.now() / 1000);
+      if (!dx && !turns) for (const away of [20, 40, 60, 40, 20]) { await send('move', x + away, y, Date.now() / 1000); await wait(16); }
+      for (let i = 1; i <= steps; i++) { await send('move', x + dx * (i / steps) ** 1.4, y + dy * i / steps, Date.now() / 1000); await wait(16); }
+      if (!turns) await wait(200); await send('up', x + dx, y + dy, Date.now() / 1000); await see(what, turns);
+    }
+    await rest(); await scroll('scrolling beside one put down by hand', false); await see('put down, after a scroll', false);
     await drag(...TURN); await see('a flick', true);
     await rest(); await see('stop, then let go', false);
     await drag(...TURN); await see('a flick after a rest', true);
@@ -43,5 +65,5 @@ const SLOWING = [[3, 12], [2, 12], [2, 14], [1, 14], [1, 16], [1, 16], [1, 16]];
   }));
   await browser.close();
   if (fails.length) { console.log(`Let go check failed:\n  ${fails.join('\n  ')}`); process.exit(1); }
-  console.log(`Let go check passed: ${checked} ways, a careful let go stands still until a flick.`);
+  console.log(`Let go check passed: ${checked} ways, a careful let go stands still until a flick, and scrolling the page never stops one that turns.`);
 })().catch((error) => { console.log(`Let go check failed: ${error.message}`); process.exit(1); });
