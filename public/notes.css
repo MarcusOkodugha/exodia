@@ -170,11 +170,12 @@ html.brainDark .prompt .fileChip .contextLabel { color: var(--onRoom); }
 .dock.noteWriting .prompt .hint, .dock .prompt.hasText .noteNow { display: none; }
 .promptBar .writeBtn { font-size: 16px; line-height: 20px; font-weight: 500; }
 .promptBar .writeBtn[aria-pressed="true"] { background: var(--claySoft); color: var(--clayText); }
-.promptBar .writeDone { height: 44px; margin: -4px 0; padding: 0 10px; color: var(--clayText); font-size: 16px; font-weight: 600; text-decoration: none; }
+.promptBar :is(.writeDone, .writeOut) { height: 44px; margin: -4px 0; padding: 0 10px; color: var(--clayText); font-size: 16px; font-weight: 600; text-decoration: none; }
+.promptBar .writeOut { margin-right: 6px; font-weight: 500; }
 html.brainDark .dock .prompt .promptBar button.writeBtn { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
 html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-pressed="true"] { color: var(--clay) !important; }
-html .dock .prompt .promptBar button.writeDone { background: none !important; }
-html:is(.brainDark, .night) .dock .prompt .promptBar button.writeDone { color: var(--avatar2) !important; }
+html .dock .prompt .promptBar button:is(.writeDone, .writeOut) { background: none !important; }
+html:is(.brainDark, .night) .dock .prompt .promptBar button:is(.writeDone, .writeOut) { color: var(--avatar2) !important; }
 @media (max-width: 1023px) {
   html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: calc(var(--kb, 0px) + 56px); background: linear-gradient(180deg, transparent, var(--room) 48px); padding-top: 48px; }
   html.notePad .brainOne header { display: none; }
