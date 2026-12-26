@@ -420,36 +420,51 @@ const renderImpressive = () => {
       <p class="featSource">Strength Level: 6.4 million checked lifts, 2015–2026.${found.some((item) => item.meet) ? ` OpenPowerlifting: every raw meet result. UN World Population Prospects 2024: ${state.body.sex === 'male' ? '4.14 bn men' : '4.09 bn women'}.` : ''}</p>
     </div>`;
 };
-// The computer's right panel. On Trends the middle already has the lift chart, so the panel holds what the phone shows
-// under it instead (strength level, volume, most impressive lift); nothing appears twice.
 // Computer: your SBD total at the top of the right panel on every page, in its top margin (no room of its own); it
 // scrolls away with the panel.
 const rightTotal = () => {
   const total = sbdTotal();
   return total ? `<div class="rightTotal">${total}</div>` : '';
 };
-const renderProgress = () => {
-  if (view.route === 'trends') return `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>`;
-  const history = new Map();
-  for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
-    for (const exercise of session.exercises) {
-      if (validSets(exercise).length === 0) continue;
-      if (!history.has(exercise.name)) history.set(exercise.name, []);
-      history.get(exercise.name).push({ date: session.date, value: topEstimate(exercise), sets: validSets(exercise) });
-    }
-  }
-  const lifts = [...history.keys()].sort((first, second) => history.get(second).length - history.get(first).length || bestOverall(second) - bestOverall(first));
-  const focus = lifts.includes(view.focusLift) ? view.focusLift : lifts[0];
-  return `<p class="eyebrow">Progress</p>
-    <h2 class="title" style="font-size:28px;line-height:34px">${focus ? esc(focus) : 'Your lifts'}</h2>
-    <section class="card" style="margin-top:16px;padding:12px 16px 4px">
-      ${focus ? `<button class="chartLink" data-action="open-trend" data-name="${esc(focus)}"><span class="chartTitle">e1RM · ${Math.round(bestOverall(focus))} kg</span><span class="textBtn" style="min-height:0">Open in Trends</span></button>${nowLine(focus)}${chartFor(history.get(focus))}${view.info && view.route !== 'trends' ? ESTIMATE_INFO : ''}` : '<p class="empty">Your strongest lift shows up here once you log it.</p>'}
-    </section>
-    ${focus ? liftPicker(BIG_THREE.filter((name) => history.has(name)), lifts.filter((name) => !BIG_THREE.includes(name)), history, 'focus-lift', focus) : ''}
-    ${renderStrength()}
-    ${renderVolume()}
-    ${view.route === 'trends' || view.route === 'friend' ? '' : renderMuscles()}`; /* not on a friend's page: one anatomy (theirs), and one clock strip */
+// The computer lays the phone out side by side (Marcus, 26 Dec: "someone used to the phone feels at home on the computer"):
+// the menu left, Home in the middle, Trends right, the same Trends as a swipe away on the phone. A muscle or a note you
+// tap takes the right side with its details; its × (or Escape, or the same tap again) brings Trends back where it stood.
+// The Trends page itself keeps the wide charts in the middle, so there the right side holds what the phone shows under them.
+// view.aside: { kind: 'muscle' | 'note', key }, or null for Trends.
+const asideRoute = () => desktopQuery.matches && !['friend', 'together', 'notes'].includes(view.route);
+const asideFits = () => asideRoute() && !view.body3dOpen && !view.brain;
+const asideDraw = (top) => {
+  view.rightTo = top;
+  render();
+  if (!reducedMotion.matches) document.querySelector('.asideIn')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
 };
+const asideOpen = (kind, key) => {
+  if (!view.aside) view.asideFrom = document.querySelector('.right')?.scrollTop || 0;
+  view.aside = { kind, key };
+  if (asideFits()) asideDraw(0);
+};
+const asideGone = () => {
+  if (!view.aside) return;
+  view.aside = null;
+  if (asideFits()) asideDraw(view.asideFrom || 0);
+};
+const asideShut = () => { if (view.aside?.kind === 'muscle' && view.musclePick) pickMuscle(null); else asideGone(); };
+const asideHead = (small, title) => `<p class="eyebrow">${small}</p><div class="titleRow"><h2 class="title">${title}</h2><button class="iconBtn asideClose" data-action="aside-close" aria-label="Close, back to Trends">${ICONS.close}</button></div>`;
+const asideMuscle = (key) => {
+  const load = muscleLoad(), strength = view.muscleMode === 'strength', why = muscleWhy(key);
+  /* your figure comes along, unless it already stands in the middle */
+  const figure = view.route === 'trends' ? '' : body3dSlot('one', [body3dPerson('me', state.name || '', state.body?.cm, strength ? strengthColour : recoveryColour(load), strength ? strengthLabel : recoveryLabel)], '') || '';
+  return `${asideHead(MUSCLE_LATIN[key] || '', esc(MUSCLES.find(([one]) => one === key)[1]))}
+    ${figure ? `<div class="muscles has3d picking">${figure}</div>` : ''}
+    <div class="asideWhy">${why}<p class="b3iHead">Recovery</p><p class="b3iNext">${recoverySays(load, key)}</p>${lastTrained()[key] ? `<p class="b3iSet">Trained ${plainWhen(lastTrained()[key])} · ${setsSays(load, key)}</p>` : ''}</div>`;
+};
+const asideHtml = () => {
+  if (!view.aside || !asideRoute()) return '';
+  const { kind, key } = view.aside, note = kind === 'note' && notesOn() && seenNotes().find((one) => one.id === key);
+  if (kind === 'note' && !note) { view.aside = null; view.rightTo ??= view.asideFrom || 0; return ''; } /* deleted or locked: Trends is back */
+  return `<div class="asideIn">${note ? `${asideHead(dayLabel(isoOf(note.at)), placeOf(note.place).name)}<div class="asideNote">${noteRow(note)}</div>` : asideMuscle(key)}</div>`;
+};
+const rightHtml = () => asideHtml() || `${rightTotal()}<div class="asideIn">${view.route === 'trends' ? `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>` : renderTrends(true)}</div>`;
 
 const SHORT_NAMES = { 'Bench Press': 'Bench', 'Pause Bench Press': 'P.bench', 'Close-Grip Bench Press': 'CG bench', 'Dumbbell Bench Press': 'DB', 'Incline Bench Press': 'Inc', 'Incline Dumbbell Press': 'Inc DB', 'Overhead Press': 'OHP', 'Deadlift': 'DL', 'Stiff-Legged Deadlift': 'SLDL', 'Romanian Deadlift': 'RDL', 'Squat': 'SQ', 'Hack Squat': 'Hack', 'Leg Press': 'Leg press', 'Leg Extension': 'Leg ext', 'Lat Pulldown': 'Lat pull', 'Hip Thrust': 'Thrust', 'Barbell Curl': 'Curl' };
 

@@ -353,7 +353,6 @@ button.bubbleIn:active { filter: brightness(0.95); }
 .weekBar { border: 0; padding: 0; cursor: pointer; }
 .weekBar div { opacity: 0.55; }
 .weekBar[aria-pressed="true"] div { opacity: 1; }
-.chartLink { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; text-align: left; }
 .tile { text-align: left; cursor: pointer; }
 .repTable button { display: block; border-radius: 10px; padding: 4px 0; }
 .repTable button:active { background: var(--field); }
@@ -1946,15 +1945,15 @@ button.wnDay { cursor: pointer; }
 .body3dName .body3dInfoBtn::after { content: ""; position: absolute; inset: -13px; }
 .body3dInfo { position: fixed; z-index: 91; top: calc(env(safe-area-inset-top) + 52px); left: 50%; width: min(340px, calc(100% - 32px)); padding: 14px 16px 15px; border: 1px solid var(--glassLine); border-radius: 22px; background: linear-gradient(180deg, var(--glassTop), var(--glassLow)); -webkit-backdrop-filter: blur(28px) saturate(1.9); backdrop-filter: blur(28px) saturate(1.9); box-shadow: inset 0 1px 0 var(--glassShine), inset 0 0 0 0.5px var(--glassEdge), 0 0 0 0.5px rgb(20 20 19 / 0.08), 0 12px 32px rgba(20, 20, 19, 0.12); color: var(--text); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, -4px); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s; }
 .body3dInfo.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s; }
-:is(.body3dInfo, .b3dWhy, .tgInfo) p { margin: 0; }
-:is(.body3dInfo, .b3dWhy, .tgInfo) .b3iHead { margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
-:is(.body3dInfo, .b3dWhy, .tgInfo) * + .b3iHead { margin-top: 14px; }
-:is(.body3dInfo, .b3dWhy, .tgInfo) .b3iLift + .b3iLift { margin-top: 8px; }
-:is(.body3dInfo, .b3dWhy, .tgInfo) .b3iTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
-:is(.body3dInfo, .b3dWhy, .tgInfo) .b3iName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.body3dInfo, .b3dWhy, .tgInfo) .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-:is(.body3dInfo, .b3dWhy, .tgInfo) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
-:is(.body3dInfo, .b3dWhy, .tgInfo) .b3iNext { font-size: 14px; line-height: 19px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) p { margin: 0; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iHead { margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) * + .b3iHead { margin-top: 14px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iLift + .b3iLift { margin-top: 8px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iNext { font-size: 14px; line-height: 19px; }
 @media (max-width: 1023px) {
   .body3dName { left: 16px; right: 16px; top: auto; bottom: max(8px, calc(env(safe-area-inset-bottom) - 4px)); max-width: none; justify-content: center; transform: translateY(4px); }
   .body3dInfo { top: auto; bottom: max(36px, calc(env(safe-area-inset-bottom) + 28px)); transform: translate(-50%, 4px); }
@@ -2695,6 +2694,14 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 }
 /* Friends take the room a tall screen has (30 Nov): from 4.5 rows on a MacBook window up to every friend. */
 @media (min-width: 1024px) { .side .fxScroll { max-height: max(88px, calc(100vh - 700px)); } }
+/* The computer's right side (Marcus, 26 Dec): Trends beside Home, its title level with Home's; or the details of the
+   muscle or note you tapped, with the × at the end of its title. */
+.right .title { font-size: 28px; line-height: 34px; }
+.trendsSide > .title { margin-top: 27px; }
+.right .titleRow { margin-top: 5px; align-items: center; }
+.right .titleRow .title { margin: 0; min-width: 0; }
+.right .asideClose { margin-right: -11px; }
+.asideWhy, .asideNote { margin-top: 20px; }
 
 /* See how you grew in full screen (30 Nov): the date, level and days along the bottom over the big figure, no box, a
    soft fade from the page colour; the buttons and the name step up out of its way. */

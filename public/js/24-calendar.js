@@ -51,10 +51,12 @@ const dayCard = (date) => {
   </div>`;
 };
 // To a day on the calendar, from a note or the Earth. note: the one you came from, so the Earth opens on its minute.
-const dayGo = (date, note = null) => {
+// From the computer's right side the calendar there opens that day, and Home its training: no other page.
+const dayGo = (date, note = null, side = false) => {
   view.dayNote = note; view.visitOpen = date;
   if (note) view.dayFolds.sun = true;
   view.calAll = view.calAll && date <= todayIso();
+  if (side) { if (view.route === 'home' && dayTraining(date)) homeDay(date); view.aside = null; view.musclePick = null; asideDraw(0); const right = document.querySelector('.right'), head = right?.querySelector('.calHead'); if (head) right.scrollTop = head.getBoundingClientRect().top - right.getBoundingClientRect().top - 24; return; }
   view.scrollTo = { route: 'trends', sel: '.trendsPage .calHead' };
   if (view.route === 'trends') render(); else location.hash = '#/trends';
 };
@@ -76,7 +78,7 @@ document.addEventListener('click', (event) => {
   const fold = event.target.closest?.('[data-day-fold]'), day = event.target.closest?.('[data-day-go]');
   if (!fold && !day) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  if (day) { dayGo(day.dataset.dayGo, day.dataset.note || null); return; }
+  if (day) { dayGo(day.dataset.dayGo, day.dataset.note || null, Boolean(view.route !== 'trends' && asideFits() && day.closest('.right'))); return; }
   const part = fold.dataset.dayFold;
   view.dayFolds[part] = !view.dayFolds[part];
   render();

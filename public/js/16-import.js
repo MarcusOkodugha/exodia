@@ -541,6 +541,7 @@ const visitCard = () => {
   // A day you logged opens as the full day, the same card as on Home: sets, edit, gym and time.
   const logged = view.visitOpen && sessionFor(view.visitOpen);
   if (logged && (logged.exercises.length || logged.cardio)) {
+    if (view.route === 'home') return ''; /* the computer: it opens on Home, beside the calendar */
     view.open.add(logged.date);
     return `<div class="calDayCard">${renderSession(logged)}</div>`;
   }

@@ -509,6 +509,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && event.target.classList?.contains('fxFailNote')) { event.preventDefault(); event.target.closest('.fxFail')?.querySelector('[data-action="fail-build"]')?.click(); return; }
   if (event.key === 'Escape' && view.squadFull) { view.squadFull = false; viewBack(); render(); return; }
   if (event.key === 'Escape' && view.musclePick) pickMuscle(null);
+  else if (event.key === 'Escape' && view.aside && asideFits() && !view.composer && !editing()) asideShut();
   if (event.target.id === 'search' && event.key === 'Enter') {
     event.preventDefault();
     clearTimeout(searchTimer);
@@ -583,7 +584,8 @@ const route = () => {
   view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(notesOn() ? ['notes'] : []), ...(briefOn() ? ['brief'] : [])].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
   /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
-  if (wasRoute !== view.route || friendPage) { view.musclePick = null; view.sumWhy = false; view.levelInfo = null; view.anatomyMin = 0; }
+  if (wasRoute !== view.route && (view.aside || wasRoute === 'trends' || view.route === 'trends')) view.rightTo = wasRoute === 'trends' || view.route === 'trends' ? 0 : view.asideFrom || 0; /* the computer's right side: Trends where it stood, another content from its top */
+  if (wasRoute !== view.route || friendPage) { view.aside = null; view.musclePick = null; view.sumWhy = false; view.levelInfo = null; view.anatomyMin = 0; }
   if (view.route !== 'you') view.setupNote = false;
   if (view.toast?.undo && wasRoute && wasRoute !== view.route) view.toast = null;
   if (['friends', 'together', 'friend', 'notifications'].includes(view.route)) loadSocial();
@@ -719,8 +721,9 @@ if (!view.draft) {
 }
 route();
 // The page and the menu (its own scroll, the friends list) come back exactly where they were, in the first frame.
-const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#drawerList', '.fxScroll'].forEach((sel, index) => { const box = document.querySelector(sel); if (box && resume.menuTops?.[index]) box.scrollTop = resume.menuTops[index]; }); };
+const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].forEach((sel, index) => { const box = document.querySelector(sel); if (box && resume.menuTops?.[index]) box.scrollTop = resume.menuTops[index]; }); };
 if (resume?.menu && !desktopQuery.matches) { Object.assign(view, { menu: true, menuShown: true }); render(); } /* route() closes the menu: open it again, already in place, no slide */
+if (resume?.aside && asideFits()) { Object.assign(view, { aside: resume.aside, asideFrom: resume.asideFrom || 0, musclePick: resume.aside.kind === 'muscle' ? resume.aside.key : null }); render(); } /* the computer: the same details on the right */
 if (resume) { putBack(); requestAnimationFrame(putBack); }
 if (resume?.earth) earthBack(resume.earth);
 // Back from loading a new version: fade in once the page is drawn and in place.

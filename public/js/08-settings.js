@@ -201,7 +201,7 @@ const yearStrength = (year) => {
 // Days with a gym visit; a visit taken out stays as { removed: true } so syncing never brings it back.
 const visitDates = () => Object.keys(state.visits || {}).filter((date) => !state.visits[date]?.removed);
 const CAL_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-const renderCalendar = () => {
+const renderCalendar = (side = false) => {
   const shared = sharedOn(), notes = shared ? dayNotes() : null; /* notes and to-dos on the same squares (24-calendar.js) */
   if (!state.sessions.length && !visitDates().length && !notes?.size) return '';
   const { days, steps } = calendarDays();
@@ -277,7 +277,7 @@ const renderCalendar = () => {
       const versus = stronger ? ` · <span title="${SBD.map((lift, index) => `${lift} ${stronger.lifts[index]}${stronger.tested.includes(lift) ? '' : ' (from before)'}`).join(', ')}${stronger.change === null ? '' : `; against ${stronger.since}`}">SBD ${stronger.total} kg${stronger.change === null ? '' : `, <span class="calChange${stronger.change > 0 ? ' up' : ''}">${sign(stronger.change)}${Math.abs(stronger.change)}%</span>`}</span>` : '';
       // Phone: the year in two rows, newest on top like everything else (July–December, then January–June); computer:
       // one row. Every dot on screen.
-      const rows = desktopQuery.matches ? strip(from, `${year}-12-31`, `Training days in ${year}`, 53) : `${strip(`${year}-07-01`, `${year}-12-31`, `Training days in ${year}, July to December`, 27)}${strip(from, `${year}-06-30`, `Training days in ${year}, January to June`, 27)}`;
+      const rows = desktopQuery.matches && !side ? strip(from, `${year}-12-31`, `Training days in ${year}`, 53) : `${strip(`${year}-07-01`, `${year}-12-31`, `Training days in ${year}, July to December`, 27)}${strip(from, `${year}-06-30`, `Training days in ${year}, January to June`, 27)}`;
       return `<div class="calYearBlock"><p class="calYearHead"><span>${year}</span><span class="calCount num">${sessions} ${sessions === 1 ? 'session' : 'sessions'} · ${tonnes(lifted)} lifted${versus}</span></p>${rows}</div>${picked && picked.startsWith(String(year)) ? (shared ? dayCard(picked) : visitCard()) : ''}`;
     }).join('')}</div>`;
   }
