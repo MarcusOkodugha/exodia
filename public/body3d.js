@@ -593,11 +593,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // The x-ray copy draws the picked muscle where other muscles cover it, clearly, over the drawing, so turning the
   // body you still see all of it through the front (a back muscle from the front); only a touch lighter than where
   // it's in plain view, so you can tell which side it's on.
-  const mkMuscle = (xray) => { const m = new THREE.MeshLambertMaterial({ transparent: true }); m.forceSinglePass = true;
+  const mkMuscle = (xray, still, odd) => { const m = new THREE.MeshLambertMaterial({ transparent: true }); m.forceSinglePass = true;
     if (xray) { m.defines = { XRAY: '' }; m.depthFunc = THREE.GreaterDepth; m.depthWrite = false; m.side = THREE.FrontSide; } // only the side facing you: both sides broke into grey and colour patches
+    if (still) { m.defines = { ...m.defines, STILL: '' }; if (!xray) m.blending = THREE.NoBlending; } // see stillMats
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
     s.vertexShader = V_PARS + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + V_BODY);
-    s.fragmentShader = F_PARS + '\n' + s.fragmentShader
+    s.fragmentShader = `${odd ? '#undef DOUBLE_SIDED\n' : ''}#define GONE ${still ? 'diffuseColor.a = 0.0' : 'discard'}\n${F_PARS}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `diffuseColor.rgb = vCol;
         // Building up: only the slices under the edge exist yet; the newest ones are lit and their seams show.
         float growGlow = 0.0, growSeam = 0.0;
@@ -605,19 +606,25 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
         // level-up instead has nothing above the edge yet.
         bool keep = vPrev.w > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT; /* not reached yet by the strength paint: stays clay, solid */
         if (keep) diffuseColor.rgb = vPrev.rgb;
-        else if (vGrow.x > 1.5) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
-        else if (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else discard; }
+        else if (vGrow.x > 1.5) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else GONE; }
+        else if (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT) { if (uGrowPlain > 0.5) diffuseColor.rgb = uPlain; else GONE; }
         else if (vGrow.x > 0.5) {
           float gd = uGrowT - vGrow.y; growGlow = (1.0 - smoothstep(0.0, 0.09, gd)) * smoothstep(0.0, 0.12, 1.0 - uGrowT);
           growSeam = uGrowN > 100.0 ? 0.0 : smoothstep(0.36, 0.5, abs(fract(vGrow.y * uGrowN) - 0.5)) * (1.0 - smoothstep(0.05, 0.4, gd)); } // a whole-body sweep's 240 slices drew fine horizontal lines over the quads
         #ifdef XRAY
           float built = vGrow.x > 0.5 && vGrow.x < 1.5 && floor(vGrow.y * uGrowN) / uGrowN < uGrowT ? 1.0 : 0.0; /* the inner parts seen through the body fill in with the build, not at its end */
-          diffuseColor.a = 0.82 * uXr * max(step(0.5, vShade.z), max(built, keep ? 1.0 : 0.0)); if (diffuseColor.a < 0.01) discard;
+          diffuseColor.a = 0.82 * uXr * max(step(0.5, vShade.z), max(built, keep ? 1.0 : 0.0));
+          #ifndef STILL
+          if (diffuseColor.a < 0.01) discard;
           if (uAlpha < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uAlpha) discard; /* the inner parts go to dust and form with the body, grain by grain (Marcus, 30 Nov: the traps stood out in the dust) */
+          #endif
         #else
           bool ahead = vGrow.x > 0.5 && vGrow.x < 1.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT; /* above the edge of a build that leaves the rest plain */
-          diffuseColor.a = keep || (vGrow.x > 0.5 && vGrow.x < 1.5 && !(ahead && uGrowPlain > 0.5)) ? 1.0 : 1.0 - uBook * vFade; if (diffuseColor.a < 0.01) discard; /* solid only where built: the rest stays see-through like the body, never a white muscle under the orange */
+          diffuseColor.a = keep || (vGrow.x > 0.5 && vGrow.x < 1.5 && !(ahead && uGrowPlain > 0.5)) ? 1.0 : 1.0 - uBook * vFade;
+          #ifndef STILL
+          if (diffuseColor.a < 0.01) discard; /* solid only where built: the rest stays see-through like the body, never a white muscle under the orange */
           if (uAlpha < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uAlpha) discard; /* forming after the dust: a fine grain of pixels fills in, never a pale see-through flash */
+          #endif
         #endif
         // Where the model has a gap (the tendon diamond between the traps), the inside shows as pale tendon.
         #ifndef XRAY
@@ -644,7 +651,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
         outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + 0.6 * step(0.5, vFin) + 0.6 * step(1.5, vFin) - 1.6 * step(2.5, vFin)); /* stone: no shine */
         outgoingLight += mix(vec3(1.0, 0.97, 0.93), uClay, 0.7) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
         #include <opaque_fragment>`); };
-    m.customProgramCacheKey = () => 'body3dMuscle' + Boolean(xray); return m; };
+    m.customProgramCacheKey = () => 'body3dMuscle' + Boolean(xray) + Boolean(still) + Boolean(odd); return m; };
   const muscleMat = mkMuscle(false);
   const ctxMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true }); ctxMat.forceSinglePass = true;
   // The Exodia mark on the head (person.head: 'blue' with Exodia, 'clay' when all Advanced). The head takes the
@@ -802,16 +809,37 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     geo = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', pos, 3], ['normal', nor, 3], ['aR', rad, 1], ['aF', foot, 1]]) geo.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); geo.setIndex(idx); nerveGeos.set(key, geo); return geo; };
   /* The same picture for far less work (22 Dec: the opened figure lagged on the phone). A muscle that stands solid also got
      its see-through lines, at zero strength, so nobody could see them: only the lines of the others are drawn now
-     (restOf). Exact to the pixel. While something fades it is drawn as before. */
+     (partsOf). Exact to the pixel. While something fades it is drawn as before. */
   const [depthMesh, inkM, inkGhostM] = [dMeshes[0], dMeshes[7], ghosts[0]];
   const solidSet = () => { const v = sel.y === 1 && sel.w === 0 ? U.uPick.value.map((_, g) => (g === Math.round(sel.x) ? 1 : 0)) : sel.y === 0 && sel.w === 0 && U.uPickOn.value === 1 ? U.uPick.value : null; return v && v.every((k) => k === 0 || k === 1) ? v : null; };
-  /* one list of triangles per body, filled again when other muscles stand solid: the corners themselves are shared */
-  const rests = new WeakMap(), restOf = (geo, set) => { const key = set.join(''); let own = rests.get(geo);
-    if (!own) { own = { key: '', geo: new THREE.BufferGeometry() }; for (const name in geo.attributes) own.geo.setAttribute(name, geo.attributes[name]); own.geo.setIndex(new THREE.BufferAttribute(new geo.index.array.constructor(geo.index.array.length), 1).setUsage(THREE.DynamicDrawUsage)); rests.set(geo, own); }
-    if (own.key !== key) { own.key = key; const from = geo.index.array, group = geo.getAttribute('aGroup').array, { index } = own.geo; let n = 0;
-      for (let i = 0; i < from.length; i += 3) if (!set[Math.round(group[from[i]])] || !set[Math.round(group[from[i + 1]])] || !set[Math.round(group[from[i + 2]])]) { index.array[n++] = from[i]; index.array[n++] = from[i + 1]; index.array[n++] = from[i + 2]; }
-      own.geo.setDrawRange(0, n); index.clearUpdateRanges(); index.addUpdateRange(0, n); index.needsUpdate = true; }
-    return own.geo.drawRange.count ? own.geo : null; };
+  /* Two lists of triangles per body and set, in one row: first the ones that are lines (rest), then the ones that stand solid
+     (only). The corners themselves are shared. The last few sets are kept, so a row of people who share a body and train
+     different muscles doesn't fill them again for every picture. mixed: a triangle belongs to both, so the solid ones
+     can't be drawn alone. */
+  const parts = new WeakMap(), partsOf = (geo, set) => { const key = set.join(''); let own = parts.get(geo); if (!own) parts.set(geo, own = []);
+    let one = own.find((x) => x.key === key); if (one) { one.at = ++partsAt; return one; }
+    if (own.length < 6) { const index = new THREE.BufferAttribute(new geo.index.array.constructor(geo.index.array.length), 1).setUsage(THREE.DynamicDrawUsage), made = () => { const g = new THREE.BufferGeometry(); for (const name in geo.attributes) g.setAttribute(name, geo.attributes[name]); g.setIndex(index); g.boundingSphere = geo.boundingSphere; return g; }; own.push(one = { rest: made(), only: made(), index }); }
+    else one = own.reduce((a, x) => (x.at < a.at ? x : a));
+    one.key = key; one.at = ++partsAt; one.mixed = false;
+    const from = geo.index.array, to = one.index.array, group = geo.getAttribute('aGroup').array; let n = 0, end = from.length;
+    for (let i = 0; i < from.length; i += 3) { const k = (set[Math.round(group[from[i]])] ? 1 : 0) + (set[Math.round(group[from[i + 1]])] ? 1 : 0) + (set[Math.round(group[from[i + 2]])] ? 1 : 0);
+      if (k < 3) { if (k) one.mixed = true; to[n++] = from[i]; to[n++] = from[i + 1]; to[n++] = from[i + 2]; } }
+    for (let i = 0, at = n; i < from.length; i += 3) if (set[Math.round(group[from[i]])] && set[Math.round(group[from[i + 1]])] && set[Math.round(group[from[i + 2]])]) { to[at++] = from[i]; to[at++] = from[i + 1]; to[at++] = from[i + 2]; }
+    one.rest.setDrawRange(0, n); one.only.setDrawRange(n, end - n); one.index.needsUpdate = true; return one; };
+  let partsAt = 0;
+  /* Nothing on its way (no build, no dust, no fade): the solid muscles are drawn alone, with the same look written without
+     "discard" and without mixing. An iPhone can then skip every point that another muscle covers before it works out its
+     fibres and light; with them it works out all of them, front and back, for every picture (26 Dec, the turn lagged).
+     Exact to the pixel. tools/still-check.cjs holds it. */
+  const stillMats = [THREE.FrontSide, THREE.DoubleSide].map((side) => { const m = mkMuscle(false, true); m.side = side; return m; }), stillXray = mkMuscle(true, true);
+  /* A row of more than three makes muscleMat's program for front sides only, and it can keep that one when a single body
+     follows: the light on some edges is then a hair different. The quick way follows it, so nothing looks other than before. */
+  const stillOdd = mkMuscle(false, true, true), lightsBoth = new WeakMap(), stillFor = (side) => { if (side !== THREE.DoubleSide) return stillMats[0]; const { program, fragmentShader } = renderer.properties.get(muscleMat).currentProgram || {}; if (!program) return stillMats[1];
+    if (!lightsBoth.has(program)) lightsBoth.set(program, gl.getShaderSource(fragmentShader)?.includes('#define DOUBLE_SIDED') !== false); return lightsBoth.get(program) ? stillMats[1] : stillOdd; };
+  stillOdd.side = THREE.DoubleSide;
+  let stillOn = false; /* made ready in a quiet moment; until then it is drawn the long way */
+  const stillSoon = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(async () => { if (dead || stillOn) return; const own = new THREE.Scene(); own.add(new THREE.HemisphereLight(), new THREE.DirectionalLight(), ...[...stillMats, stillOdd, stillXray].map((m) => { const x = new THREE.Mesh(muscleGeo, m); x.frustumCulled = false; return x; }));
+    try { await renderer.compileAsync(own, cam); if (dead) return; await drawOnce([[own, cam]]); stillOn = !dead; } catch {} }, { timeout: 1500 }), 700);
   const useGeo = (p) => { const g = geoFor(p.shape, p.fem); if (!g) return false; muscle.geometry = g.muscleGeo; ctx.geometry = g.ctxGeo; for (const m of dMeshes) m.geometry = m.userData.ctx ? g.ctxGeo : g.muscleGeo; for (const b of breasts) b.visible = p.fem && WOMAN_CHEST; return true; };
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 2.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 3, 4); scene.add(sun);
   // The sheet that covers the page while a figure is open.
@@ -1023,6 +1051,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (wide) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); port(0, 0, W, H); if (!bust) cut(0, 0, W, H); }
     roomFor(r, people.length <= 3 || r.e > 0.5);
     if (wide) offAxis(r, -r.x, -r.y, W - r.x, H - r.y); else offAxis(r, 0, 0, r.w, r.h + bl);
+    let onlySolid = null; /* the solid muscles by themselves, see stillMats */
     if (!alone && f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
       const px = Math.max(0.8, Math.min(brain.thin ? 0.9 + 0.6 * r.e : 1.5, r.h * 0.0021)); HPX.value.set(2 * px / vw, 2 * px / vh); /* outlines one pixel-width whatever area it's drawn in (zoomed or tilted they doubled) */
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
@@ -1033,12 +1062,13 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       // into white gloves when this skipped them for everyone).
       const lean = people.length > 3 && r.e < 0.01 && !p.fx && sel.y < 0.01 && sel.w < 0.01 && pickTo > 0 && pickSpin;
       for (const g of ghosts) g.visible = !lean; xrayMesh.visible = !lean && !unlit;
-      const set = p.fx ? null : solidSet(), others = set && restOf(muscle.geometry, set);
-      if (set) for (const m of [depthMesh, inkM, inkGhostM]) { if (others) m.geometry = others; else m.visible = false; }
+      const set = p.fx ? null : solidSet(), cutUp = set && partsOf(muscle.geometry, set);
+      if (set) for (const m of [depthMesh, inkM, inkGhostM]) { if (cutUp.rest.drawRange.count) m.geometry = cutUp.rest; else m.visible = false; }
+      if (stillOn && set && f === 1 && !dusting && !cutUp.mixed) { onlySolid = cutUp.only; xrayMesh.material = stillXray; if (onlySolid.drawRange.count) xrayMesh.geometry = onlySolid; else xrayMesh.visible = false; }
       { const show3 = Math.max(onDark, seen * glow) * (1 - 0.45 * Math.max(sel.y, sel.w) * (selGroup === G_HAND || selGroup === G_FOOT ? 0 : 1)) * LU.uFade.value * solid, H3 = handMat.uniforms; nerveMesh.visible = show3 > 0.01;
         if (nerveMesh.visible) { const plain = p.fx?.plain; nerveMesh.geometry = nervesOf(p.shape, p.fem); H3.uA.value = 0.95 * show3; H3.uLit.value = glow; H3.uThin.value = 0.55 / (r.ppu * handZoom * pr); for (const [g, tone, k] of [[G_HAND, H3.uHand.value, 'x'], [G_FOOT, H3.uFoot.value, 'y']]) { const own = p.has[g] && !plain; tone.copy(own ? p.pal[g] : LU.uInk.value); H3.uOwn.value[k] = own ? 1 : 0.6; } } }
-      renderer.render(dScene, cam); depthMesh.visible = inkM.visible = true; }
-    if (!(unlit && !ctx.visible)) renderer.render(scene, cam);
+      renderer.render(dScene, cam); depthMesh.visible = inkM.visible = true; xrayMesh.material = xrayMat; }
+    if (!(unlit && !ctx.visible)) { const allOf = muscle.geometry; if (onlySolid) { muscle.material = stillFor(muscleMat.side); if (onlySolid.drawRange.count) muscle.geometry = onlySolid; else muscle.visible = false; } renderer.render(scene, cam); muscle.geometry = allOf; muscle.material = muscleMat; muscle.visible = solid > 0.002; }
     if (seen > 0.001 && solid > 0.99) drawBrain(r, p, seen); else if (brain.made && mineAt(i)) headSoon(ctx.geometry, 0); /* ready for when it is turned on */
     // The dust is drawn over the whole canvas with this person's camera, so it can come from anywhere and is never
     // cut off by their box (Marcus, 29 Nov: a box showed round each person as they formed).
@@ -1372,7 +1402,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (!coarse && pr > 1) { coarse = true; W = H = 0; pr = full; }
     clearTimeout(settleTimer); settleTimer = setTimeout(() => { if (dead) return; coarse = false; W = H = 0; size(); render(); kick(); lowSoon(); }, 200);
     dirty = true; if (live()) kick(); else { size(); render(); } };
-  lowSoon();
+  lowSoon(); stillSoon();
   const ro = 'ResizeObserver' in window ? new ResizeObserver(resized) : null;
   const onVis = () => { if (!document.hidden) { dirty = true; kick(); } };
   const onWin = resized;
@@ -1683,12 +1713,13 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onWin); document.removeEventListener('keydown', onKey);
       if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } canvas.remove(); over.remove(); infoEl.remove();
       clearTimeout(headTimer); if (brain.made) { brain.made.dispose(); brain.solid.material.dispose(); brain.made = brain.scene = brain.solid = brain.headOf = null; }
-      muscleMat.dispose(); xrayMat.dispose(); ctxMat.dispose(); breastMat.dispose(); bGeo.dispose(); hullMat.dispose(); handMat.dispose(); nerveGeos.forEach((geo) => geo.dispose()); depthM.dispose(); depthC.dispose(); clearTimeout(lowTimer); low?.dispose(); lowQuad.material.dispose(); for (const m of dMeshes) if (m.material.isShaderMaterial) m.material.dispose(); veilMat.dispose(); renderer.dispose(); renderer.forceContextLoss(); // the geometry is shared with other views and stays
+      muscleMat.dispose(); xrayMat.dispose(); for (const m of [...stillMats, stillOdd, stillXray]) m.dispose(); ctxMat.dispose(); breastMat.dispose(); bGeo.dispose(); hullMat.dispose(); handMat.dispose(); nerveGeos.forEach((geo) => geo.dispose()); depthM.dispose(); depthC.dispose(); clearTimeout(lowTimer); low?.dispose(); lowQuad.material.dispose(); for (const m of dMeshes) if (m.material.isShaderMaterial) m.material.dispose(); veilMat.dispose(); renderer.dispose(); renderer.forceContextLoss(); // the geometry is shared with other views and stays
     },
     // For tests and tuning only.
     debug: {
       setAngle(a) { aimA = null; vA = 0; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
       state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, pr, full, low: low ? [low.width, low.height] : null, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
+      still: (on) => { if (on !== undefined) stillOn = on; return stillOn; }, // the quicker way to draw solid muscles, on or off
       slides: () => people.map((p) => Math.round((p.slideX || 0) * (p.slideK ?? 1))),
       pick: (i, x, y) => { const g = pick(i, x, y); return typeof g === 'string' || !g ? g : GROUPS[g - 1]; },
     },
