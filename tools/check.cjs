@@ -63,6 +63,7 @@ const ALONE = [
   ['same', 'what looks the same is the same: every piece of the notes in Mind, outside and inside the brain; the dots; the Mind card under the mouse', page('same-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
+  ['map', 'the map: words beside the globe on the computer, a trip with its sun, everything with a place on it, always a way back', page('map-check')],
   ['hand', 'turning by hand glides', page('hand-check')]
 ];
 module.exports = { TOGETHER, ALONE };

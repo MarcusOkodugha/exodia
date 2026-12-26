@@ -38,8 +38,11 @@ html.timeBody .b3dTools.openTools { z-index: 86; bottom: calc(var(--timeH) + 12p
 /* In Mind it takes the place of the list; on the Earth that of the day's words and the year. */
 html.timeOn.inBrain :is(.brainList, .brainAll) { visibility: hidden !important; }
 html.timeOn.inBrain:not(.brainBody) .b3dTools.openTools { z-index: 91; bottom: calc(var(--timeH) + 6px); }
-html.timeOn .earth > :is(.earthSays, .earthYear, .earthThings) { visibility: hidden; }
-.earth.picked > .timeline.onEarth { visibility: hidden; }
+@media (max-width: 1023px) {
+  html.timeOn .earth:not(.picked) > .earthFoot, html.timeOn .earth > .earthThings { visibility: hidden; }
+  .earth.picked > .timeline.onEarth { visibility: hidden; }
+}
+@media (min-width: 1024px) { .earth > .timeline.onEarth { right: calc(var(--side) - 44px); } } /* there the words stand beside it */
 @media (prefers-reduced-motion: reduce) { .timeline.in { animation: none; } }
 @media (max-width: 419px) { .promptBar:has(.doors) .modelVer { display: none; } } /* three icons: a narrow phone has no room for the version beside the pill */
 @media (min-width: 1024px) { html.timeOn.inBrain:not(.brainBody) .body3dOver { bottom: var(--timeH); } } /* the computer's bigger head stands above it whole */
