@@ -708,7 +708,7 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}), updateTapped: Boolean(resume.tapped) });
 if (!view.draft) {
   try {
     const kept = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');

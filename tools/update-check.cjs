@@ -1,6 +1,6 @@
 // Updates, for real: an older version (origin/main, or a git ref as the argument) and this copy as two later ones, served over
 // https to Chrome with its real service worker. Run it after any change to sw.js, seal.cjs or how a page takes a new version.
-// Use: node tools/update-check.cjs [ref]      (needs playwright, git and openssl; about a minute)
+// Use: node tools/update-check.cjs [ref]      (needs playwright, git and openssl; about two minutes, or PART=1/3, 2/3 and 3/3 beside each other)
 const { chromium } = require('playwright');
 const { execFileSync, execSync } = require('child_process');
 const crypto = require('crypto');
@@ -141,6 +141,26 @@ const checks = {
     await page.click('.dock .modelTag'); await sleep(3500);
     return [same && (await seen()).from === 'two', same, await seen()];
   },
+  'Every tap on Exodia 2.0 looks, also the one that closes the card, and says so all the way, through a redraw': async () => {
+    await start('one');
+    await page.evaluate(() => { Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); view.modelOpen = true; render(); });
+    const word = () => page.evaluate(() => document.querySelector('.dock .modelTag').dataset.word || document.querySelector('.dock .modelVer').innerText), tap = () => page.click('.dock .modelTag'), until = async (want) => { for (let i = 0; i < 150; i += 1) { if (await word().catch(() => '') === want) return want; await sleep(40); } return `never ${want}`; };
+    const said = [];
+    await tap(); said.push(await word(), await until('Newest'), /^v\d+$/.test(await until(`v${first}`)));
+    net.off = true; await tap(); said.push(await until('Try again')); await until(`v${first}`); net.off = false;
+    Object.assign(net, { version: 'two', wait: 150, kbps: 3000 });
+    await page.evaluate(() => { view.modelOpen = true; render(); });
+    await tap(); said.push(await page.evaluate(() => Boolean(view.modelOpen)), await until('Updating…'));
+    await page.evaluate(() => render()); said.push(await word(), await until('Updated'), (await seen()).from, await until(`v${first + 1}`));
+    return [said.join() === ['Checking…', 'Newest', true, 'Try again', false, 'Updating…', 'Updating…', 'Updated', 'two', `v${first + 1}`].join(), said];
+  },
+  'A version that took over while the phone slept, unheard by the page, still comes with a tap': async () => {
+    await start('one'); await inUse();
+    net.version = 'two'; await look(); await sleep(2500);
+    await page.evaluate(() => { view.updateReady = false; view.listening = false; Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); render(); });
+    await page.click('.dock .modelTag'); await sleep(2500);
+    return [(await seen()).from === 'two', await seen()];
+  },
   'Saved copies thrown away come back whole, for offline': async () => {
     await start('one');
     await page.evaluate(async () => { for (const name of await caches.keys()) await caches.delete(name); });
@@ -149,11 +169,12 @@ const checks = {
     return [(await seen()).from === 'one' && (await seen()).started, await seen()];
   }
 };
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number);
 (async () => {
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   address = `https://exodia.test:${server.address().port}/`;
   let failed = 0;
-  for (const [what, check] of Object.entries(checks)) {
+  for (const [what, check] of Object.entries(checks).filter((_, index) => index % parts === part - 1)) {
     fs.rmSync(at('phone'), { recursive: true, force: true });
     Object.assign(net, { wait: 0, kbps: 0, off: false, free: 0 });
     const [ok, ...saw] = await check().catch((error) => [false, error.message]);
