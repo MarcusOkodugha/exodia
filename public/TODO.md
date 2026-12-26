@@ -50,6 +50,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
 - **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
 - **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page. Out of it: every way passes `brainShow` (21), which takes the note names away and puts the page back where it stood; `tools/leave-check.cjs` holds it.
+- **A long text into whole notes**: `takeLong`, its page `renderIdeas`, its pieces `cutUnits` and `cutParts` (17i).
 - **What you can do with a note**: `noteActs` (17b), the same under every note. **Which place the words suggest**: `placeGoes` (33).
 - **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
 - **To a linked note, along the line between them**: `brainTo(note, from)` in the brain, `mindNote(note, from)` from a page (21, 33).
@@ -297,6 +298,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
+- [x] A long pasted text becomes whole notes, seen before they are saved (Marcus, 26 Dec; v855, built as v845). Open: how well the real AI cuts, seen on `/api/note-check?split`.
 - [x] **Out of Mind you are where you were, no note names over the page (Marcus, 26 Dec), v852.** Back, a link, the ×, Escape, from outside and inside the brain, phone and computer (`leave-check`).
 - [x] **Brief button, checkboxes, dots (26 Dec), v834.** Morning brief right after the date, as "Get your own"; every checkbox and time in one column (`tick-check` holds it); no dot on a linked note from the part you are in.
 - [x] **Trends beside Home on the computer (Marcus, 26 Dec; open since 8 Nov), v832.** Menu, Home, Trends side by side; a muscle or note opens on the right, × brings Trends back. He says later if he doesn't like it; the way back: revert that version's commits. Held by `tools/beside-check.cjs`.

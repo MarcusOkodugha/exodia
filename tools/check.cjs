@@ -32,6 +32,7 @@ const TOGETHER = [
   ['dates', 'a note with a date in it is on that date everywhere, a to-do stays for now', page('dates-check')],
   ['day-note', 'a training day\'s note is written like any other note', page('daynote-check')],
   ['dark', 'the dark page: every icon, word and surface you see in the light is there in the dark', page('dark-check')],
+  ['ideas', 'a long text of ideas becomes whole notes: every word once, seen before saved, one tap, one Undo', page('ideas-check')],
   ['percent', 'the % beside a set is of your heaviest real single', page('percent-check')],
   ['beside', 'the computer: Trends beside Home, details on the right, × brings Trends back where it stood', page('beside-check')],
   ['css', 'the stylesheets: every bracket closed, every setting in one place', plain('css-check')],
