@@ -3,7 +3,7 @@
 //
 // The picture is very wide: about 100 degrees across a phone and nearly everything from floor to ceiling, bent like the
 // inside of a ball (a stereographic picture), so a small turn shows a lot and a round dot stays round out to the edges.
-import { EMPTY, TRIP, BLAST, LAMP } from '/brain3d.js';
+import { EMPTY, TRIP, BLAST, LAMP, makeRim, rimOf } from '/brain3d.js';
 export const EYE = [0, 0.812, -0.012];
 const WIDE = Math.tan(100 / 4 * Math.PI / 180); // half of the shorter side of the screen, on that ball
 
@@ -65,10 +65,12 @@ export function makeInside(THREE, made, canvas, room) {
     gl_FragColor = vec4(gl_FragColor.rgb * a, 1.0); }`, 7);
   add(made.beads.geometry, `${SEE} uniform vec3 uCol[9]; uniform float uSel[9], uAny, uTime, uDpr, uPick, uLive; attribute float aS, aI; varying vec4 vC; varying float vP;
     void main(){ int s = int(aS + 0.5); vP = max(1.0 - step(0.5, abs(aI - uPick)), 1.0 - step(0.5, abs(aI - uLive))); gl_Position = see(position); vC = vec4(uCol[s], max(mix(1.0, mix(0.4, 1.0, uSel[s]), uAny), vP)); gl_PointSize = uDpr * 23.0 * clamp(0.066 / far, 0.8, 2.0) * (1.0 + 0.6 * vP) * (1.0 + vP * 0.14 * sin(uTime * 4.0)); }`,
-  `varying vec4 vC; varying float vP; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float core = smoothstep(0.36, 0.27, r), glow = exp(-r * r * 3.6) - 0.028; if (glow < 0.0) discard; float a = max(core, glow * 0.95) * vC.a; gl_FragColor = vec4(mix(vC.rgb, vec3(1.0, 0.985, 0.955), core), 1.0);
+  `varying vec4 vC; varying float vP; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float core = smoothstep(0.36, 0.27, r), glow = exp(-r * r * 3.6) - 0.028; if (glow < 0.0) discard; float ring = vP * smoothstep(0.60, 0.66, r) * (1.0 - smoothstep(0.76, 0.82, r)), a = max(max(core, ring), glow * 0.95) * vC.a; gl_FragColor = vec4(mix(vC.rgb, vec3(1.0, 0.985, 0.955), max(core, ring)), 1.0);
     #include <colorspace_fragment>
     gl_FragColor = vec4(gl_FragColor.rgb * a, 1.0); }`, 8);
 
+  // The line round the part you are at, the same as outside.
+  const rim = makeRim(THREE, { pieces: made.rimPieces, uniforms: { uLook: U.uLook, uAt: U.uAt, uView: U.uView, uLift: U.uLift, uGrain: U.uGrain }, see: SEE.replace('v.z > 0.42', 'v.z > 0.9') /* a triangle over the edge of the picture stays whole */, add: true, calm: 6 });
   let wide = 1, high = 1, whole = 1, zoom = 1, lift = 0, scale = 1;
   const frame = () => { scale = whole * zoom; U.uView.value.set(scale / (wide / 2), scale / (high / 2)); U.uLift.value = lift / (high / 2); };
   const look = new Float32Array(9), at = EYE.slice();
@@ -89,8 +91,8 @@ export function makeInside(THREE, made, canvas, room) {
       const a = x - at[0], b = y - at[1], c = z - at[2], far = Math.hypot(a, b, c) || 1, vx = (look[0] * a + look[1] * b + look[2] * c) / far, vy = (look[3] * a + look[4] * b + look[5] * c) / far, vz = (look[6] * a + look[7] * b + look[8] * c) / far;
       return vz > 0.42 ? null : { x: wide / 2 + vx / (1 - vz) * scale, y: high / 2 - lift - vy / (1 - vz) * scale, off: (1 + vz) / 2, far };
     },
-    draw(time) { U.uTime.value = time; renderer.render(scene, camera); },
-    ready: () => renderer.compileAsync(scene, camera),
+    draw(time) { U.uTime.value = time; renderer.render(scene, camera); const { part, power } = rimOf(U.uSel.value); rim.draw(renderer, camera, { part, power, tone: U.uCol.value[part], wide, high, px: U.uDpr.value }); },
+    ready: () => Promise.all([renderer.compileAsync(scene, camera), rim.ready(renderer, camera)]),
     lost: () => renderer.getContext().isContextLost(), crowd(part) { dust.setDrawRange(0, Math.round(dots * part)); }, U,
   };
 }
