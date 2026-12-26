@@ -53,6 +53,7 @@ const ALONE = [
   ['zones', 'the brain: three matching zones a side, every kind of note in its one place', page('zones-check')],
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
+  ['leave', 'out of Mind by any way: nothing of it stays, the page stands where it was', page('leave-check')],
   ['grab', 'the one line to drag for more or less text: follows the finger, stays where you left it', page('grab-check')],
   ['same', 'what looks the same is the same: every piece of the notes in Mind, outside and inside the brain; the dots; the Mind card under the mouse', page('same-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
