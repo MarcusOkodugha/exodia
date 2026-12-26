@@ -1,5 +1,5 @@
 /* The morning brief (js/32-brief.js): the button beside the date on Home, and what its page has that no other has: the sand. */
-.briefBtn { position: relative; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.briefBtn { position: relative; margin: 0; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .briefBtn::after { content: ''; position: absolute; inset: -12px -12px -14px; }
 .briefBtn:active { opacity: 0.6; }
 
