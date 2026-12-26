@@ -207,6 +207,6 @@ html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0
 .cutAsk { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; min-height: 44px; font-size: 15px; line-height: 20px; }
 .cutAsk .textBtn { color: var(--clayText); }
 .cutSpot { cursor: pointer; text-decoration: underline; text-decoration-color: var(--clay); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-body .dock .anatomyGo[data-pill="cut-save"] { display: inline-flex; } /* also while the box has the cursor, as it always does on a computer */
+body .dock .anatomyGo[data-pill="cut-save"]:not(.newsLog) { display: inline-flex; } /* also while the box has the cursor, as it always does on a computer */
 .cutEnd { margin-top: 14px; padding-bottom: 72px; } /* the pill that saves lies over the end of the page */
 .brainList .cutSaid { margin: 0 0 14px !important; font-size: 15px; line-height: 20px; scroll-snap-align: start; }
