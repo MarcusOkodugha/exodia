@@ -10,7 +10,8 @@ const fs = require('fs'), path = require('path');
 const FILE = process.env.SIGNED || path.join(__dirname, 'rules-signed-off.json');
 
 /* Every rule: what Marcus decided, and when. */
-const DECIDED = { /* the % beside a set (8 Nov, again 26 Dec) joins with v812, which puts his rule back; until then tools/percent-check.cjs there holds it */
+const DECIDED = {
+  percent: 'The % beside a set is of your heaviest real single, never an estimate or RPE (8 Nov, again 26 Dec); over 100% only with a PR (4, 5 and 6 Dec)',
   e1rm: 'e1RM is the estimate, and only a real single is called 1RM (22 Dec)',
   pr: 'A PR is only a real lift: a heavier single, or more kg than ever for that many reps; never an estimate or RPE (8 Nov)',
   warmups: 'Warm-ups only on the big lifts, only at the start, only under 80% of your e1RM (30 Nov)',
