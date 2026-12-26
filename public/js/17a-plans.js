@@ -54,12 +54,88 @@ const dateNote = (note) => {
   if (!span && !due && note.from && !note.dated) return; /* the days came with the note, not from its words */
   for (const key of ['due', 'timed', 'until', 'timedTo', 'from', 'to', 'dated', 'dayBy']) delete note[key];
   if ((span || due) && tripDates(note.text).some((one) => one.iso < todayIso() && /\d{4}/.test(note.text.slice(one.index, one.end)))) return; /* a day with its year, already gone */
+  if ((span || due) && note.place !== 'todo' && saidDay(note.text, note.at)?.to < todayIso()) return; /* "Sick 20 Dec", written on the 26th: it was, not next year */
   if (span || due) note.dated = true;
   if (span) Object.assign(note, { due: span.from, until: span.to, timed: span.timed, timedTo: span.timedTo }); else if (due) Object.assign(note, { due: due.at, timed: due.timed });
 };
 const planText = (note) => { const one = (at, timed) => `${shortDay(at)}${timed ? ` ${clock(at)}` : ''}`; return `${one(note.due, note.timed)} to ${one(note.until, note.timedTo)}`; };
 const daysApart = (one, two) => Math.round((new Date(two).setHours(0, 0, 0, 0) - new Date(one).setHours(0, 0, 0, 0)) / DAY);
 const awayText = (at) => { const days = daysApart(Date.now(), at); return days < 0 ? 'Started' : days === 0 ? 'Starts today' : days === 1 ? 'Starts tomorrow' : days < 21 ? `Starts in ${days} days` : days < 90 ? `Starts in ${Math.round(days / 7)} weeks` : `Starts in ${Math.round(days / 30.4)} months`; };
+
+/* ---------- the day a note belongs to ---------- */
+// You name a date and the note is on that date, everywhere it is shown or sorted: "Flight to Rome 5 Sep 2025", "Sick 20 Dec",
+// "yesterday". Without one it is on the day you wrote it (Marcus, 26 Dec: "Default is when I added it. If I tell you the date,
+// it's that date"). noteOn() is the one way to ask; never use note.at for a day. Nothing is stored and no words change, so old
+// notes are right too. A to-do is something for now: it keeps the day it was written and shows its day beside it.
+const BEEN_SAID = /(?<!\p{L})(?:was|were|had|felt|did|been|sick|ill|fever|slept|saw|met|ate|went|flew|landed|visited|wrote|ran|var|varit|hade|kände|sjuk|förkyld|feber|sov|såg|träffade|åt|gick|flög|besökte|skrev|sprang)(?!\p{L})/iu;
+const NOT_ON = /(?<!\p{L})(?:by|before|until|till|since|deadline|expires?|senast|innan|före|sedan|tills)\s+(?:(?:the|on|den)\s+)?$/iu; /* a limit, not the day it is about */
+const BORN_SAID = /(?<!\p{L})(?:birthdays?|born|född|födelsedag|fyller|turns)(?!\p{L})/iu;
+const AGO_SAID = /(?<!\p{L})(?:(day before yesterday|i förrgår|förrgår)|(yesterday|igår|i går)|(\d{1,3}) days ago|för (\d{1,3}) dagar sedan)(?![\p{L}’'])/iu;
+const WEEKDAY_SAID = /(?<!\p{L})(last |i |this |on |på )?(mon|tues|wednes|thurs|fri|satur|sun|mån|tis|ons|tors|fre|lör|sön)da(?:y|gs?)(?![\p{L}’'])/iu;
+// The day the words say, as { iso, to }, or null. A long note only when it says so near its start.
+const saidDay = (text, wrote) => {
+  const words = String(text).replace(/https?:\/\/\S+/g, (link) => ' '.repeat(link.length)), start = isoOf(wrote), near = (index) => (index < 140 || words.length <= 200) && !NOT_ON.test(words.slice(0, index)), been = BEEN_SAID.test(words);
+  const flight = flightLine(words), found = /\d/.test(words) ? tripDates(words, wrote, flight && (BEEN_WORD.test(words) || /(?<!\p{L})(?:flew|flög)(?!\p{L})/iu.test(words))) : [];
+  const first = found.findIndex((one) => near(one.index));
+  if (first < 0) { /* no date: yesterday, 3 days ago, last Monday */
+    const ago = words.match(AGO_SAID), week = ago ? null : words.match(WEEKDAY_SAID);
+    if (ago && ago.index < 90 && near(ago.index)) { const iso = addDays(start, -(ago[1] ? 2 : ago[2] ? 1 : Number(ago[3] || ago[4]))); return { iso, to: iso }; }
+    if (week && week.index < 90 && near(week.index) && (been || /^last/i.test(week[1] || '') || /^i måndags|^i \p{L}+dags/iu.test(week[0]))) {
+      const key = fold(week[2]).slice(0, 3), want = Math.max(WEEK.indexOf(key), VECKA.map(fold).indexOf(key)), iso = addDays(start, -((parseIso(start).getDay() - want + 7) % 7 || (/^last/i.test(week[1] || '') ? 7 : 0)));
+      return { iso, to: iso };
+    }
+    return null;
+  }
+  const sure = (one) => /\d{4}/.test(words.slice(one.index, one.end)), one = found[first], next = found[first + 1];
+  const span = next && (next.index === one.index || /^\s*(?:to|till|until|through|-|–)\s*(?:the\s+|den\s+)?$/i.test(words.slice(one.end, next.index)) || (flight && next.iso >= one.iso)) ? next : null;
+  let { iso } = one;
+  if (!flight && !sure(one) && !(span && sure(span))) {
+    /* no year said: what just was, else what is coming */
+    const at = (year) => { const day = `${year}${iso.slice(4)}`; return isoDate(parseIso(day)) === day ? day : ''; }, year = Number(start.slice(0, 4)), days = [year - 1, year, year + 1].map(at).filter(Boolean);
+    const back = days.filter((day) => day <= start).at(-1), ahead = days.find((day) => day > start);
+    iso = back && (!ahead || daysBetween(back, start) <= (been ? 200 : 45)) ? back : ahead;
+  }
+  if (BORN_SAID.test(words) && iso < start) return null; /* a birthday comes back every year */
+  let to = iso;
+  if (span) { to = `${iso.slice(0, 4)}${span.iso.slice(4)}`; if (sure(span)) to = span.iso; else if (to < iso) to = `${Number(iso.slice(0, 4)) + 1}${span.iso.slice(4)}`; }
+  return { iso, to: to >= iso && daysBetween(iso, to) <= 200 ? to : iso };
+};
+// { iso, to, at, timed }: its day, the last one of a longer time, a moment to sort by, and whether you said the hour.
+const daysOfNotes = new WeakMap();
+const noteOn = (note) => {
+  const { at, text, due, until, timed, dueOk, place, trip } = note, key = `${text}|${at}|${due}|${until}|${timed}|${dueOk}|${place}|${note.onDay}|${trip?.from}|${trip?.to}`, had = daysOfNotes.get(note);
+  if (had?.key === key) return had;
+  const wrote = isoOf(at), dueDays = due ? { iso: isoOf(due), to: until ? isoOf(until) : isoOf(due), timed: Boolean(timed) } : null;
+  let on = null;
+  if (note.onDay) on = { iso: note.onDay, to: note.onDay };
+  else if (place !== 'todo' && !note.under) {
+    if (dueOk !== undefined) on = dueDays; /* the day you set by hand */
+    else {
+      on = saidDay(text, at) || (trip?.stops && trip.from ? { iso: trip.from, to: trip.to || trip.from } : null);
+      if (on && dueDays?.iso === on.iso) on.timed = dueDays.timed;
+      if (!on && dueDays && !/^(?:by|before)(?!\p{L})/iu.test(dueSaid(text)) && !NOT_ON.test(text.slice(0, Math.max(0, text.indexOf(dueSaid(text)))))) on = dueDays;
+    }
+  }
+  const { iso, to } = on || { iso: wrote, to: wrote }, clocked = Boolean(on?.timed);
+  const made = { key, iso, to, timed: clocked, at: clocked ? due : iso === wrote ? at : parseIso(iso).getTime() + 43200000 };
+  daysOfNotes.set(note, made);
+  return made;
+};
+const noteOnDay = (note, date) => { const { iso, to } = noteOn(note); return iso <= date && date <= to; };
+// Beside a note: the hour on its own day when that is today, else its day.
+const noteStamp = (note) => { const { iso, at, timed } = noteOn(note); return iso === isoOf(note.at) ? stampOf(note.at) : iso === todayIso() ? (timed ? clock(at) : 'Today') : noteDay(at); };
+// Newest first by the day a note belongs to. One still to come stands where you wrote it until its day is here, or a flight in
+// March would be on top until March. In the brain a list keeps the order it had when you came in: nothing moves while you look.
+const orderHere = new Map();
+const byDay = (list) => {
+  const now = Date.now(), when = new Map(list.map((note) => {
+    if (view.brain && orderHere.has(note.id)) return [note, orderHere.get(note.id)];
+    const { at } = noteOn(note), stands = at > now || (view.brain && orderHere.size && note.at >= orderHere.get('in')) ? note.at : at;
+    if (view.brain) { if (!orderHere.size) orderHere.set('in', now); orderHere.set(note.id, stands); }
+    return [note, stands];
+  }));
+  return [...list].sort((one, two) => when.get(two) - when.get(one));
+};
 
 // A long note said in a few words: its first sentence without the days and the "I have".
 const shortOf = (note) => {

@@ -1,4 +1,7 @@
 {
+  "833": [
+    "Say a date in a note and the note is on that date, in the calendar and in every list: \"Flight to Rome 5 Sep 2025\", \"sick 20 Dec\", \"yesterday\". Without a date it is on the day you wrote it. Your old notes too; a to-do stays where it was (beta)"
+  ],
   "830": [
     "Dark page: the blue dot of a to-do is lighter, so you can see it (beta)"
   ],
