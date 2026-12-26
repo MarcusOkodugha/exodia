@@ -956,6 +956,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'tilt-toggle') {
+    if (inside) { insideMotion(); return; }
     if (tilt) tiltStop(); else tiltStart();
     render();
     return;

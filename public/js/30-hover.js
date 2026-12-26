@@ -38,7 +38,7 @@ const peekShow = (next) => {
   if (next?.part === peek?.part && next?.note === peek?.note) return;
   const was = peek; peek = next;
   brainShow();
-  if (next) { if (inside) insideFly(next.part, next.note); else if (next.note) body3d?.brainAt?.(next.note); }
+  if (next) { if (inside) insideFly(next.part, next.note, true); else if (next.note) body3d?.brainAt?.(next.note); }
   else if (was && view.brain.sel === null && !inside) body3d?.brainLook?.(was.part);
 };
 const peekable = (event) => event.pointerType === 'mouse' && !event.buttons && view.brain && !view.brain.body && desktopQuery.matches && !veilBusy;
