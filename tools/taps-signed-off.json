@@ -64,7 +64,7 @@
  "Marcus home | [data-action=\"edit-day\"]": "changes editContext editDay editStart fixing moveDay",
  "Marcus home | [data-action=\"home-more\"]": "changes homeCount",
  "Marcus home | [data-action=\"log-last\"]": "+1 sets · changes anatomyCheck replacing toast toastTimer",
- "Marcus home | [data-action=\"mic\"]": "changes heardSoFar live micAttempt",
+ "Marcus home | [data-action=\"mic\"]": "changes live micAttempt",
  "Marcus home | [data-action=\"model-info\"]": "changes modelOpen",
  "Marcus home | [data-action=\"open-composer\"]": "changes composer composerDate dayPicked · caret draft",
  "Marcus home | [data-action=\"open-menu\"]": "changes avatarLook friendStates menu menuShown",

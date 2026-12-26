@@ -6,6 +6,8 @@
 //
 // view.brain.find: { query, tag }: only those notes are in the list and lit in the brain. view.brain.all: every note, on the computer.
 
+Object.assign(view, { notePick: null, placeOpen: false, heardSoFar: '' });
+
 /* ---------- the way in, from anywhere ---------- */
 let mindSoon = 0;
 const mindGo = (into = { sel: null, note: null }) => {
