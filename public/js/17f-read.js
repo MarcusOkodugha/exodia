@@ -70,7 +70,7 @@ const readTake = (note, { out, spoken }) => {
   if (out.day && !note.due && !note.until && note.dueOk === undefined && !note.under) { const timed = out.day.length > 10, at = new Date(timed ? out.day : `${out.day}T00:00`).getTime(); if (at) Object.assign(note, { due: at, timed, from: out.day, dayBy: out.dayWords }); }
   if (JSON.stringify(note) === was) return;
   madeReread(note);
-  saveNotes(); noteMap?.changed();
+  saveNotes();
   if (!view.brain) renderQuiet();
 };
 window.addEventListener('online', () => readStep(500));

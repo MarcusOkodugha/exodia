@@ -67,6 +67,36 @@
   "828": {
    "asked": "When i click expdia 2.0 it shoud update emidelty and giv feedback; no sepret update text button besid it (26 Dec); the word was unreadable in the dark",
    "also": []
+  },
+  "829": {
+   "asked": "\"this view ... I want it gone. And if I ask for stuff that is in here, it is supposed to be inside the brain view and be easy to use\"; \"I want all those to work the same way once\"; \"when you're typing a note, to somehow select ... where it should go. Otherwise, it suggests while typing or while speaking\", 26 Dec",
+   "also": [
+    {
+     "what": "Notes in the menu is called Mind and opens the brain",
+     "yes": "\"Yes, dude. Call it mind instead of notes. On home or in the sidebar. Good. Do it.\", 26 Dec"
+    },
+    {
+     "what": "A tap on the pill beside + shows the places; before, it switched between note and training",
+     "yes": "\"I see the after now. It's just that make sure it's visually balanced ... I think you should go with the after one. Okay. Let's try it out.\", 26 Dec"
+    },
+    {
+     "what": "On a computer the list beside the brain has a row Newest on top",
+     "yes": "Chose \"Yes, add Newest\", 26 Dec"
+    },
+    {
+     "what": "While you speak, the recording so far is heard up to three times to suggest a place",
+     "yes": "\"Yes, four, do after.\" and chose \"Yes, while I speak\", 26 Dec"
+    }
+   ]
+  },
+  "842": {
+   "asked": "The brain looked 1,000 times more beautiful before. Revert like that thing where you made it not look as good and bright and colorful like I liked the way before much more, 26 Dec",
+   "also": [
+    {
+     "what": "Ideas, Thoughts, People and Finds have stronger colours, also on their dots in lists; the zones stay where they are",
+     "yes": "Chose \"3: New zones, stronger colours\", 26 Dec"
+    }
+   ]
   }
  }
 }
