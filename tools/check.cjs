@@ -44,6 +44,7 @@ const ALONE = [
   ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],
   ['memory', 'an old picture comes back in Mind, never a locked one', page('memory-check')],
   ['zones', 'the brain: three matching zones a side, every kind of note in its one place', page('zones-check')],
+  ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['brief', 'the morning brief: what is on it, and that it runs evenly', page('brief-check')],
   ['hand', 'turning by hand glides', page('hand-check')]
 ];

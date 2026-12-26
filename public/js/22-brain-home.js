@@ -190,7 +190,7 @@ document.addEventListener('click', (event) => {
   if (name === 'dark') { keep('night', value === 'all'); keep('cardNight', value !== 'off'); } else keep('cardOff', value === 'hidden');
   nightNow(); render();
 }, true);
-const noteTap = (note) => `<button class="inNote" data-brain-note="${note.id}" style="--place:var(${BRAIN_PARTS[partOf(note.place)].color})"><i></i><span>${esc(note.text)}</span></button>`;
+const noteTap = (note) => { const tick = notesOn() ? noteTick(note) : ''; return `${tick && `<div class="inNoteRow${note.done ? ' done' : ''}">`}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${BRAIN_PARTS[partOf(note.place)].color})"><i></i><span>${esc(note.text)}</span></button>${tick && `${tick}</div>`}`; };
 // A twin of the Exodia card for the brain: your newest notes, and your own head. Tap the head to go in.
 const brainCard = () => {
   if (!brainOn() || view.cardOff) return '';
@@ -205,12 +205,12 @@ const brainCard = () => {
   const notes = brainNotes().filter((note) => !note.under);
   if (measured && !headLive && !headFilm) setTimeout(filmStart, 0);
   return `<section class="card brainCard${view.cardNight || view.night ? ' night' : ''}">
-    <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Mind</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
+    <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Mind</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done || doneHere.has(note.id)).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
     <div class="ideaFig bust" style="height:178px"><div class="ideaFigIn" style="--tall:800px">${slot}</div>${measured ? headStill() : ''}${measured ? '<button class="ideaTap" data-brain-open aria-label="Open mind"></button>' : ''}</div>
   </section>${growing ? growPanel() : ''}`;
 };
 nightNow();
-addEventListener('hashchange', () => setTimeout(nightNow, 0));
+addEventListener('hashchange', () => { if (!view.brain) doneHere.clear(); setTimeout(nightNow, 0); });
 
 // A line cut off at the edge fades there; with the mouse resting on it the rest slides into view, and back (Marcus, 23 Dec).
 document.addEventListener('pointerover', (event) => {

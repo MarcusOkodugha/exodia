@@ -758,13 +758,19 @@ const mapLink = (note) => {
 };
 const shopLink = (note) => (note.place === 'todo' && /\b(buy|köp|order|beställ|get)\b/i.test(note.text) ? `https://www.google.com/search?q=${encodeURIComponent(note.text.replace(/^(i want to )?(buy|köp|order|beställ|get)\s+/i, '').replace(/\b(my|for|christmas|dad|mum|a)\b/gi, ' ').replace(/\s+/g, ' ').trim())}` : '');
 
+// The one checkbox of a to-do, the same wherever a to-do is shown (Marcus, 26 Dec: "every to do"). Never build another one.
+// how: only where the list around it takes its own taps. What it does is always `note-done` below.
+const TICK_ROWS = '.noteMini, .inNoteRow, .bnTopicRow, .bnNote, .briefRow, .noteRow';
+const noteTick = (note, how = 'data-action="note-done" data-id') => (note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" ${how}="${note.id}" data-tick="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : '');
+const tickShow = (note) => { for (const tick of document.querySelectorAll(`.noteTick[data-tick="${CSS.escape(note.id)}"]`)) { tick.setAttribute('aria-pressed', Boolean(note.done)); tick.innerHTML = note.done ? ICONS.check : ''; tick.closest(TICK_ROWS)?.classList.toggle('done', Boolean(note.done)); } };
+
 // One line in the panel over the box and under "Goes with".
 const noteMini = (note, words = []) => {
   const fresh = view.afterNote === note.id;
   const line = note.lines?.length && note.meeting ? note.lines.at(-1) : null;
   const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : note.until ? shortOf(note) : note.text;
   const hidden = note.locked && !view.unlocked;
-  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${stampOf(line ? line.at : note.at)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
+  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${stampOf(line ? line.at : note.at)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : noteTick(note)}${hidden ? '' : noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
 };
 // What the panel shows while the box holds a note or a question: what you already have, else the latest.
 const notePanel = () => {
@@ -866,7 +872,7 @@ const noteRow = (note, words = [], dated = false) => {
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteDay(note.at) || clock(note.at) : clock(note.at)}</span>
-      <span class="noteEnds">${placeSpot(note)}${note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" data-action="note-done" data-id="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : ''}</span></div></div>
+      <span class="noteEnds">${placeSpot(note)}${noteTick(note)}</span></div></div>
     ${lines.length ? `<div class="noteLines">${(open || note.meeting ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id)).join('')}</div>` : ''}
     ${noteFiles(note)}${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
@@ -1007,7 +1013,11 @@ const noteAction = (action, target) => {
     saveNotes(); noteMap?.changed(); redraw();
   } else if (action === 'note-go') { view.composer = false; view.query = ''; view.notePlace = null; view.noteOpen2 = note.id; document.activeElement?.blur(); if (view.route !== 'notes') location.hash = '#/notes'; else render(); noteMap?.pick(note.id); requestAnimationFrame(() => document.getElementById(`note-${note.id}`)?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' })); }
   else if (action === 'note-open') { view.noteOpen2 = view.noteOpen2 === note.id ? null : note.id; view.noteFresh = null; render(); noteMap?.pick(view.noteOpen2); if (view.noteOpen2) growIn(document.querySelector(`#note-${note.id} .noteOpened`)); }
-  else if (action === 'note-done') { note.done = !note.done; saveNotes(); render(); if (note.locked) return; if (note.done) parisFor(partOf(note.place)); else parisOff(partOf(note.place)); }
+  else if (action === 'note-done') {
+    note.done = !note.done; if (note.done) doneHere.add(note.id); else doneHere.delete(note.id);
+    saveNotes(); tickShow(note);
+    if (!view.brain && !target.closest?.('.noteMini, .earth')) render(); /* a list that sorts by what is done keeps its order under your finger */
+    if (note.locked) return; if (note.done) parisFor(partOf(note.place)); else parisOff(partOf(note.place)); }
   else if (action === 'note-addto') { view.noteAdd = note.id; view.meeting = null; view.draft = ''; openChat(); view.sheetH = SHEET_PEEK; view.focusDraft = true; render(); view.focusDraft = false; }
   else if (action === 'note-lock-it') { note.locked = !note.locked; filesLocked(note); if (note.locked && !view.unlocked) view.noteOpen2 = null; saveNotes(); noteMap?.changed(); render(); }
   else if (action === 'note-move') { movedTo(note, target.dataset.place); noteMap?.changed(); render(); }
