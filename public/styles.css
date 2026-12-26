@@ -3024,6 +3024,12 @@ body:has(.b3dList) .body3dName, body:has(.b3dList) .body3dWho { display: none; }
 /* Opened figure on the computer: the cells take the rows' height and rounded corners there too (2 Dec). */
 .b3dList .sumCell { min-height: clamp(24px, calc((100vh - 340px) / 15 - 2px), 40px); padding: 2px 6px; border-radius: 10px; }
 .b3dList .sumCells { gap: 2px; }
+/* Title strip hidden: the cross has 14px free above and under it and ends where the numbers end; the list starts lower and its rows give up that height, so its end stays put (Marcus, 26 Dec) */
+@media (display-mode: window-controls-overlay) {
+  .body3dClose { top: calc(env(titlebar-area-height, 32px) - 3px); right: 23px; -webkit-app-region: no-drag; app-region: no-drag; }
+  .b3dList:not(.brainList) { top: calc(env(titlebar-area-height, 32px) + 34px); max-height: calc(100vh - env(titlebar-area-height, 32px) - 42px); }
+  .b3dList:not(.brainList) .muscleRow, .b3dList:not(.brainList) .sumCell { min-height: clamp(24px, calc((100vh - 354px) / 15 - 2px), 40px); }
+}
 
 .b3dWhy.on { grid-template-rows: 1fr; }
 .b3dWhyIn { min-height: 0; overflow: hidden; padding: 0 12px 0 23px; }

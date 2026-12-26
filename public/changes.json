@@ -1,6 +1,7 @@
 {
   "831": [
-    "Cleaned up under the hood: the styling is sorted by feature and rules nothing used are gone. Nothing looks or works differently"
+    "Cleaned up under the hood: the styling is sorted by feature and rules nothing used are gone. Nothing looks or works differently because of it",
+    "Computer, title bar hidden: the × of the full screen figure stands free under the window buttons, in line with the numbers, and the list starts a little lower"
   ],
   "832": [
     "Computer: Trends stands beside Home. A muscle or a note you tap shows its details there; the × brings Trends back"
