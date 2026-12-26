@@ -273,6 +273,11 @@ const syncTogether = () => {
     view.together.saved = false;
   }
 };
+// Who you trained with on a past day (Marcus, 26 Dec: "to see in the past ... that you did have that"): names, from the server's
+// `past`. withWords says it after the kind of day, the same wherever a day is named: "Push with Romi".
+const trainedWith = (iso) => (featureOn('friends') && iso < todayIso() && trainedDays().has(iso) && (view.social?.past || []).find((day) => day.date === iso)?.names) || [];
+const withWords = (iso) => { const names = trainedWith(iso); return names.length ? ` with ${names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(' and ')}` : ''; };
+const withFaces = (iso) => { const names = trainedWith(iso); return names.length ? `<span class="dayWith" role="img" aria-label="Trained${esc(withWords(iso))}" title="Trained${esc(withWords(iso))}">${names.slice(0, 2).map((name) => avatar(name)).join('')}</span>` : ''; };
 // The next workout you have planned (today or later): Train together opens on it.
 const nextPlan = () => (view.social?.plans || []).filter((plan) => plan.date >= todayIso()).sort((one, two) => one.date.localeCompare(two.date))[0] || null;
 // "today", "tomorrow", "on Sunday" within the week, else "on Sun 30 Nov".
