@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**Next in line to ship (26 Dec, 13:10):** v827 is live (everything looked through in dark mode; it carried B, the lock and the line of speed for the calendar's fade; v814 is dropped). v828 = one word at a time in the Exodia 2.0 pill on the dark page (the name shows through since v823): branch `claude/project-thread-wgo2ys`, on top of v827, its checks are running, pushed the moment v827 is live. Ready after that: add yourself here and take v829. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship (26 Dec, 13:10):** v827 is live (everything looked through in dark mode; it carried B, the lock and the line of speed for the calendar's fade; v814 is dropped). Ready after that: add yourself here and take v829. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
@@ -92,6 +92,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **One checkbox on every to-do (26 Dec), v823, beta `notes`.** `noteTick()` in `17b-notes.js`, held by `tools/tick-check.cjs`.
 - [x] **The lock beside a note shows on the dark page (26 Dec), v823, beta `notes`.**
 - [x] **A house instead of the weight on the way back from Mind and the map (26 Dec), v813, betas `brain` and `earth`.** The same `ICONS.home` as at the top of the page, drawn as thin as the icons beside it (`26-doors.js`).
+- [ ] **A swipe that begins on a dotted word does not turn the page (26 Dec, found by a test, not asked).** On the morning brief a finger starting on To do or a day under a note goes nowhere; `17e-made.js` keeps that touch. Ask Marcus before changing it.
+- [x] **One word at a time in the Exodia 2.0 pill on the dark page (26 Dec), v828.** Since v823 the name showed through Update there. Held by `tools/update-check.cjs`.
 - [x] **Tapping Exodia 2.0 updates at once and says so (26 Dec), v825.** With its card open a tap only closed the card and looked for nothing; while it looked or downloaded nothing showed. Now every tap looks and the pill itself says Checking, Updating, Updated, Newest, Offline or Try again (`updateFromPill` in 12-shell.js, held by `tools/update-check.cjs`).
 - [ ] **Tapping Exodia 2.0: check on a real iPhone (26 Dec).** The tests use Chrome's service worker, not Safari's.
 - [x] **Train together: who, when, what (14 Nov, yes on 26 Dec), v808.** The days are one row under the headline, today first (`whenStrip` in 13-friends.js; the big calendar at the bottom is gone). A tap on a friend says "added" with Undo in the headline's row (`addedStatus`); the server holds an invite to a sent plan for 10 s (`UNDO_WAIT`), so a wrong tap tells nobody. Held by `tools/plan-check.cjs`.
