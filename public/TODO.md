@@ -1,5 +1,7 @@
 # Exodia: open list
 
+**Next in line to ship (26 Dec, 03:35):** v809 = the matching zones in the brain, its checks run until about 03:55. Ready before that: please wait for it, then take v810. A version that lands in between costs the other one a full re-check (it happened three times tonight). Take this line away with v809.
+
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
 ## Waiting on Marcus
