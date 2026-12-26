@@ -115,6 +115,7 @@ const namesLaid = (spots) => {
 };
 const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names || !view.brain) return;
+  if (!spots) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; } return; } /* on the way along a line (body3d.js): they come back where you arrive */
   if (!names.laid) namesLaid(spots);
   const { sel, body } = view.brain, quiet = body || Boolean(brainLive);
   names.list.forEach((one, index) => {

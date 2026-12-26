@@ -14,10 +14,10 @@ const PLACES = [
   { id: 'finds', name: 'Finds', colour: '--mindFinds' },
   { id: 'work', name: 'Projects', colour: '--clay' }, /* work, and what you are building: Exodia first */
   { id: 'people', name: 'People', colour: '--mindPeople' },
-  { id: 'ideas', name: 'Ideas', colour: '--avatar2' },
+  { id: 'ideas', name: 'Ideas', colour: '--mindIdeas' },
   { id: 'thoughts', name: 'Thoughts', colour: '--mindThoughts' },
   { id: 'memories', name: 'Memories', colour: '--mindMemories' }, /* what you have lived: a picture, or something from long ago */
-  { id: 'training', name: 'Body', colour: '--avatar4' }
+  { id: 'training', name: 'Movement', colour: '--avatar4' }
 ];
 const placeOf = (id) => PLACES.find((place) => place.id === id) || PLACES[5];
 const LOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path class="shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
@@ -748,7 +748,7 @@ const noteMini = (note, words = []) => {
   const line = note.lines?.length && note.meeting ? note.lines.at(-1) : null;
   const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : note.until ? shortOf(note) : note.text;
   const hidden = note.locked && !view.unlocked;
-  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${line ? stampOf(line.at) : noteStamp(note)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : noteTick(note)}${hidden ? '' : noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
+  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${line ? stampOf(line.at) : noteStamp(note)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : `<span class="noteEnds">${noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${noteTick(note)}</span>`}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
 };
 // What the panel shows while the box holds a note or a question: what you already have, else the latest.
 const notePanel = () => {
@@ -966,7 +966,7 @@ const noteAction = (action, target) => {
     }
     view.afterNote = null;
     saveNotes(); redraw();
-  } else if (action === 'note-go') { mindNote(note); return; }
+  } else if (action === 'note-go') { mindNote(note, target.closest('.noteRow')?.id.slice(5) || null); return; }
   else if (action === 'note-open') { view.noteOpen2 = view.noteOpen2 === note.id ? null : note.id; view.noteFresh = null; render(); if (view.noteOpen2) growIn(document.querySelector(`#note-${note.id} .noteOpened`)); }
   else if (action === 'note-done') {
     note.done = !note.done; if (note.done) doneHere.add(note.id); else doneHere.delete(note.id);

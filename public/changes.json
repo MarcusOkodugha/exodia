@@ -1,16 +1,43 @@
 {
-  "844": [
+  "848": [
     "One timeline: the calendar icon in the box opens a strip of days you scroll left and right. The sun, a lift of yours, what you trained, your notes, sick days and trips, all at once. Your body, your mind and the Earth follow the day (beta)"
   ],
-  "831": [
-    "Cleaned up under the hood: the styling is sorted by feature and rules nothing used are gone. Nothing looks or works differently because of it",
+  "843": [
+    "The brain in stronger colours: Ideas coral, Thoughts violet, People pink and Finds sky blue, also on their dots in lists (beta)",
     "Computer, title bar hidden: the × of the full screen figure stands free under the window buttons, in line with the numbers, and the list starts a little lower"
+  ],
+  "842": [
+    "Long lines added to a note in the mind no longer lie over each other on an iPhone (beta)"
+  ],
+  "841": [
+    "In the mind the spinal cord starts in the green part of the brain: its light gathers there and flows down, with no gap (beta)",
+    "The green part is called Movement again (beta)"
+  ],
+  "838": [
+    "In the mind you can scroll through every note in Newest, down to the very last: the ones you wrote or changed last are on top, whatever day they are about. The head turns to each note's part and comes a little closer, and the note you are at is clearer while the others still read. On the computer it is the note under the mouse (beta)"
+  ],
+  "837": [
+    "Tap a note that is linked to another and you travel along the line between them, through the head, wherever you tap it: under any note, on a day, on the computer and inside the brain. A tap on the way counts at once (beta)"
+  ],
+  "836": [
+    "In the mind you pick a part and scroll, that is all: no \"more\" to click, and what is done stands at the end of its part (beta)"
+  ],
+  "835": [
+    "A line to drag for more or less text, the same as on the panel: on a long text in the box, on the notes in the mind and on a note while you write in it. It stays where you leave it; a tap brings back the usual size"
+  ],
+  "834": [
+    "Morning brief stands right after the date on Home (beta)",
+    "Checkboxes stand in one straight column, and so do dates and times; Map lies on the line under the time in the list over the box (beta)",
+    "In a part of the mind, a linked note from that same part has no dot any more (beta)"
+  ],
+  "833": [
+    "Say a date in a note and the note is on that date, in the calendar and in every list: \"Flight to Rome 5 Sep 2025\", \"sick 20 Dec\", \"yesterday\". Without a date it is on the day you wrote it. Your old notes too; a to-do stays where it was (beta)"
   ],
   "832": [
     "Computer: Trends stands beside Home. A muscle or a note you tap shows its details there; the × brings Trends back"
   ],
-  "833": [
-    "Say a date in a note and the note is on that date, in the calendar and in every list: \"Flight to Rome 5 Sep 2025\", \"sick 20 Dec\", \"yesterday\". Without a date it is on the day you wrote it. Your old notes too; a to-do stays where it was (beta)"
+  "831": [
+    "Cleaned up under the hood: the styling is sorted by feature and rules nothing used are gone. Nothing looks or works differently"
   ],
   "830": [
     "Dark page: the blue dot of a to-do is lighter, so you can see it (beta)"
@@ -70,7 +97,9 @@
     "+ puts a picture in a training day's note, and the same note in the mind follows when you change either (beta)",
     "In the mind a note can be moved to another part and have its spelling fixed right under it (beta)"
   ],
-  "806": ["While Exodia is blue, the card says how many days are left before a piece runs out"],
+  "806": [
+    "While Exodia is blue, the card says how many days are left before a piece runs out"
+  ],
   "805": [
     "An old picture or note comes back in Mind now and then, with how long ago it was; tap its words to go to its place, tap the picture to see it large (beta)",
     "A picture in a note is read once by Cloudflare's AI for what it shows and when it is from, never a locked note's (beta)"

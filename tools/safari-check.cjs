@@ -12,6 +12,28 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebK
 const iso = (back) => { const day = new Date(Date.now() - back * 86400000); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`; };
 const lift = (name, kg, count) => ({ name, sets: Array.from({ length: count }, () => ({ kg: String(kg), reps: '5' })) });
 const stateOf = (name) => JSON.stringify({ version: 1, deviceId: 'safari', name, started: true, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 }, sessions: [{ date: iso(0), exercises: [lift('Bench Press', 100, 1), lift('Squat', 140, 1)] }, ...Array.from({ length: 12 }, (_, index) => ({ date: iso(2 + index * 2), exercises: [lift('Bench Press', 95, 3), lift('Squat', 130, 3), lift('Deadlift', 170, 2)] }))] });
+/* notes as long as his: a pasted list of questions, Swedish and English, a very long one, a word that never ends */
+const LONG = ['5. If I independently improved each metric to its benchmark, which metric would produce the greatest increase in final output? (Relative performance gap)', 'Scientific method', '2. Which activity has the highest risk-adjusted return on resources toward improving this metric?', '3. (Hypotes) Om jag gör den här aktiviteten kommer måttet att förbättras med så här mycket, och då vet jag vad jag ska göra härnäst.', '4. (Test) Do only that while putting everything else on maintenance', 'Vi kan i framtiden låta appen föreslå nästa steg utifrån allt som redan är skrivet. '.repeat(9).trim(), `Donaudampfschifffahrts${'gesellschaft'.repeat(8)}`, '7. (If supported then Bayesian updating) Based on the new data and prior\nsecond line of the same note\nthird line'];
+/* every line of words you can see, as it lies on the screen: two that lie over each other by more than a few pixels are named */
+const OVER = `function (where) {
+  const root = document.querySelector(where), lines = []; if (!root) return [['no ' + where], 0];
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+    const words = text.data.trim(), parent = text.parentElement; if (!words || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (parent.closest('.swipeDel')) continue; /* lies under its row until you swipe */
+    let low = Infinity, high = -Infinity, right = Infinity, left = -Infinity;
+    for (let box = parent; box && box !== root && !box.matches('.bnPage, .mindAll'); box = box.parentElement) { const css = getComputedStyle(box); if (css.overflowY !== 'visible' && css.display !== 'inline') { const rect = box.getBoundingClientRect(); low = Math.min(low, rect.bottom); high = Math.max(high, rect.top); right = Math.min(right, rect.right); left = Math.max(left, rect.left); } }
+    const range = document.createRange(); range.selectNodeContents(text);
+    for (const rect of range.getClientRects()) if (rect.width > 3 && rect.top < low - 3 && rect.bottom > high + 3) lines.push({ words, rect: { top: rect.top, bottom: rect.bottom, left: Math.max(left, rect.left), right: Math.min(right, rect.right) } });
+  }
+  const over = [];
+  lines.sort((one, two) => one.rect.top - two.rect.top);
+  for (let a = 0; a < lines.length; a += 1) for (let b = a + 1; b < lines.length && lines[b].rect.top < lines[a].rect.bottom; b += 1) {
+    const one = lines[a], two = lines[b], wide = Math.min(one.rect.right, two.rect.right) - Math.max(one.rect.left, two.rect.left), high = Math.min(one.rect.bottom, two.rect.bottom) - Math.max(one.rect.top, two.rect.top);
+    if (wide > 3 && high > 6) over.push('"' + one.words.slice(0, 34) + '" lies over "' + two.words.slice(0, 34) + '" by ' + Math.round(high) + ' px');
+  }
+  return [over, lines.length];
+}`;
 class Fail extends Error {}
 const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Fail(`${what}: ${JSON.stringify(got)}, should be ${JSON.stringify(want)}`); };
 (async () => {
@@ -19,7 +41,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
   if (!has()) { console.log('FAIL Safari\'s engine is missing here, so nothing was tested in it: apt-get install webkit2gtk-driver xvfb (Linux only)'); process.exit(1); }
   const env = { ...process.env, DISPLAY: SCREEN, GDK_BACKEND: 'x11', WEBKIT_DISABLE_COMPOSITING_MODE: '1', NO_AT_BRIDGE: '1' };
   for (const key of Object.keys(env)) if (/proxy/i.test(key)) delete env[key];
-  const screen = spawn('Xvfb', [SCREEN, '-screen', '0', '1000x1000x24'], { stdio: 'ignore' }); await wait(600);
+  const screen = spawn('Xvfb', [SCREEN, '-screen', '0', '1300x1000x24'], { stdio: 'ignore' }); await wait(600);
   const driver = spawn('WebKitWebDriver', [`--port=${PORT}`], { env, stdio: 'ignore', detached: true }); await wait(700);
   const ask = async (method, where, body) => { const reply = await fetch(`http://127.0.0.1:${PORT}${where}`, { method, body: method === 'POST' ? JSON.stringify(body || {}) : undefined, signal: AbortSignal.timeout(20000) }), { value } = await reply.json(); if (value?.error) throw new Error(`${value.error}: ${value.message}`); return value; };
   let failed = 0, session = '';
@@ -65,6 +87,37 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
         const seen = await js(function () { return writingIn().innerHTML; }); await tap('.dock [data-write="done"]'); await wait(300);
         const kept = await js(function () { const note = notes.find((one) => one.id === 'w1'); return [note.text, note.look && note.look.b, note.look && note.look.h, Boolean(writingIn())]; });
         try { is('kept', kept, ['Groceries\nmilk\n- a\n- b\nend', [[10, 14]], [[0, 9]], false]); } catch (error) { throw new Fail(`${error.message} from ${seen}`); }
+      }],
+      ['Long notes: no line is printed over another, in every list (Marcus, 26 Dec: "this can not happen")', async () => {
+        for (const [size, width] of [['phone', 430], ['small phone, bigger text', 360], ['phone on its side', 932], ['computer', 1200]]) for (const dark of [false, true]) {
+          if (dark && size !== 'phone') continue; /* the dark page has the same layout, one size is enough */
+          await ask('POST', `${session}/window/rect`, { width, height: 930 }); await open('Test one', '#/');
+          await js(function (long, big, night) {
+            view.isAdmin = true; openNotes(); document.documentElement.classList.toggle('night', night); if (big) document.documentElement.style.webkitTextSizeAdjust = '130%';
+            const at = Date.now() - 60000, one = (id, place, text, more) => wholeNote(Object.assign({ id, place, text, at, moved: true }, more));
+            notes = [one('lines', 'ideas', 'Decision-making tree', { lines: long.map((text, index) => ({ at: at + index, text })) }), one('both', 'people', `${long[0]} Sara`, { lines: [{ at, text: long[3] }], said: long[0] }), ...long.map((text, index) => one(`long${index}`, ['ideas', 'todo', 'finds', 'people'][index % 4], text, index % 2 ? { under: 'lines', own: true, due: todayIso() } : {})), one('project', 'todo', `${long[4]} Sara`, { project: 'Exodia' }), one('short', 'people', 'Sara')];
+            window.longNotes = notes; saveNotes();
+          }, LONG, size.includes('bigger'), dark);
+          const seen = [];
+          for (const where of ['Newest', 'a note open', 'a part', 'the day', 'the box', 'the brief']) {
+            await js(function (list) {
+              document.querySelector('.longList')?.remove(); view.isAdmin = true; notes = window.longNotes; /* no server here: the page takes the notes away once it hears nothing */
+              if (list === 'the day') { dayGo(isoOf(notes[0].at)); return; }
+              if (list === 'the brief') { location.hash = '#/brief'; return; }
+              /* the brain's own list, drawn by its own code, without waiting for the 3D figure; and the short rows of the box */
+              const box = document.createElement('div'); box.className = `longList ${list === 'the box' ? '' : 'b3dList brainList brainOne still'}`;
+              if (list === 'the box') box.innerHTML = notes.map((note) => noteMini(note)).join('');
+              else { view.brain = { sel: list === 'a part' ? partOf('ideas') : null, note: list === 'a note open' ? 'lines' : null }; beadsNow(); box.innerHTML = desktopQuery.matches ? `<div class="mindAll">${notes.map(noteLine).join('')}</div>` : brainPage(); view.brain = null; }
+              document.body.appendChild(box);
+            }, where);
+            await wait(where.startsWith('the ') ? 700 : 150);
+            if (process.env.SHOTS) fs.writeFileSync(`${process.env.SHOTS}/${size}${dark ? '-dark' : ''}-${where}.png`.replace(/ /g, '_'), Buffer.from(await ask('GET', `${session}/screenshot`), 'base64'));
+            const [over, count] = await js(OVER, where === 'the day' || where === 'the brief' ? 'main.page' : '.longList');
+            if (over.length) seen.push(`${where}: ${over[0]} (${over.length})`); else if (count < 10) seen.push(`${where}: only ${count} lines of words to look at`);
+          }
+          await ask('POST', `${session}/window/rect`, { width: 430, height: 930 });
+          if (seen.length) throw new Fail(`${size}${dark ? ', dark' : ''}: ${seen.join('; ')}`);
+        }
       }]
     ];
     for (const [name, run] of checks) {

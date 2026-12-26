@@ -30,14 +30,15 @@ const SAID = [
     notes = [one('now', 'Good coffee today', 0), one('sick', 'Sick 20 Dec', 1), one('trip', 'Flight Stockholm to Rome 5 Sep 2025', 2, { place: 'finds' }), one('todo', 'Buy a gift 4 Jan', 3, { place: 'todo' }), one('soon', 'Dinner with Sara 4 Jan', 4), one('old', 'Wrote this on Thursday', 48), one('hand', 'Sick 20 Dec', 5, { due: new Date('2026-12-18T00:00').getTime(), dueOk: '20 Dec' }), one('wrong', 'Fever 19 Dec', 6, { due: new Date('2027-12-19T00:00').getTime(), dated: true })];
     saveNotes();
     const on = (iso) => [...(dayNotes().get(iso) || [])].map(({ id }) => id).sort().join(), find = (id) => notes.find((note) => note.id === id);
-    view.brain = { sel: null, note: null }; const first = mindNewest().map(({ id }) => id).join(); find('now').text = 'Good coffee 1 Dec'; const fresh = addNote('Fever 2 Dec', { onDay: false, forced: 'thoughts' }), then = mindNewest().map(({ id }) => (id === fresh.id ? 'fresh' : id)).join(); view.brain = null; orderHere.clear(); const after = mindNewest().map(({ id }) => (id === fresh.id ? 'fresh' : id)).join();
+    view.brain = { sel: null, note: null }; const first = byDay(mindNewest()).map(({ id }) => id).join(); find('now').text = 'Good coffee 1 Dec'; const fresh = addNote('Fever 2 Dec', { onDay: false, forced: 'thoughts' }), then = byDay(mindNewest()).map(({ id }) => (id === fresh.id ? 'fresh' : id)).join(); view.brain = null; orderHere.clear(); const after = byDay(mindNewest()).map(({ id }) => (id === fresh.id ? 'fresh' : id)).join();
     return { today: on('2026-12-26'), sick: on('2026-12-20'), hand: on('2026-12-18'), trip: on('2025-09-05'), jan: on('2027-01-04'), wrong: [on('2026-12-19'), on('2027-12-19'), find('wrong').due || 0], first, then, after, said: ['sick', 'trip', 'todo', 'soon', 'old'].map((id) => noteWhen(find(id))), go: noteActs(find('trip')).match(/data-day-go="([^"]+)"/)[1], brief: briefToday().map(({ id }) => id).join() };
   });
   say(seen.today === 'todo', 'today holds only what you wrote about today, and the to-do', seen); /* 'now' became 1 Dec above */
   say(seen.sick === 'sick' && seen.hand === 'hand' && seen.trip === 'trip', 'each on its day in the calendar, by hand too', seen);
   say(seen.jan === 'soon,todo', 'a to-do is also on its day', seen.jan);
   say(seen.wrong[0] === 'wrong' && !seen.wrong[1] && !seen.wrong[2], 'one read as next year before is put right', seen.wrong);
-  say(seen.first === 'now,todo,soon,old,sick,wrong,hand,trip', 'Newest goes by the day; what is coming waits where it was written', seen.first);
+  say(seen.first === 'now,todo,soon,old,sick,wrong,hand,trip', 'a part and Home go by the day; what is coming waits where it was written', seen.first);
+  /* Newest itself goes by when you last touched a note (Marcus, 26 Dec): tools/mind-check.cjs */
   say(seen.then === `fresh,${seen.first}`, 'nothing moves while you are in Mind', seen.then);
   say(seen.after === 'todo,soon,old,sick,wrong,hand,fresh,now,trip', 'the next time each stands on its day', seen.after);
   say(seen.said.join() === '20 Dec,5 Sept 2025,4 Jan,4 Jan,Thu 24 Dec' && seen.go === '2025-09-05', 'beside a note stands its day, and See the day goes there', [seen.said, seen.go]);

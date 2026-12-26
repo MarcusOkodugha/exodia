@@ -89,7 +89,7 @@
     }
    ]
   },
-  "844": {
+  "848": {
    "asked": "I need the timeline to become more central thing. Like I can scroll on the timeline left and right. I can see the sun, the chart, the strength level going up and down. It needs to work the same ... It should be easy to bring it up, 26 Dec. On the pictures: \"It don't need to be open by default on anatomy chart, and just fix the icon so it's consistent with like the home and the earth ... find a calendar icon ... have it white and the correct size. And you can always, like from the prompt box, open it up. Looks beautiful\", 26 Dec",
    "also": [
     {
@@ -102,17 +102,59 @@
    "asked": "Should the blue To do dot be lighter in dark mode? He chose \"Yes, lighter\", 26 Dec",
    "also": []
   },
-  "832": {
-   "asked": "Let's try that on the computer. And yeah, really roll that out for everyone. And I will let you know later if I don't like it., 26 Dec",
+  "831": {
+   "asked": "Yes, do that, but really clean stuff up. I think the CSS is probably your biggest, 26 Dec",
    "also": []
   },
-  "831": {
-   "asked": "Yes, do that, but really clean stuff up. I think the CSS is probably your biggest, 26 Dec. And the × beside the full screen figure: \"You need to move CNS off down on the button up a little bit … space around it cleanly and line up with stuff\", 26 Dec",
+  "832": {
+   "asked": "Let's try that on the computer. And yeah, really roll that out for everyone. And I will let you know later if I don't like it., 26 Dec",
    "also": []
   },
   "833": {
    "asked": "when I give a date, like maybe I add something today, but I give it a date, you need to give it that date actually. So when you look at the timeline, it's correct. Like for example, the flight, it needs to be not when I added it. Default is when I added it. If I tell you the date, it's that date, 26 Dec",
    "also": []
+  },
+  "834": {
+   "asked": "\"Morning brief button does not look good enough. It looks out of place ... maybe it should be closer to the left\", \"Checkboxes ... need to be in line. They can never squiggle around. So you need to fix the date and times so they're in line\", \"When I'm in projects, I see a bunch of orange dots everywhere. I don't think I need to see those\", 26 Dec",
+   "also": []
+  },
+  "835": {
+   "asked": "you know how we already have that you can see more or less of the chat box with a vertical line that you bring up and down. We can also have that for when you're on the phone and wherever, where you want to see more text or less text. You can bring that up or down, 26 Dec",
+   "also": []
+  },
+  "836": {
+   "asked": "\"I said minimum clicks. I'm clicking on body, and then I have to expand to see more. Why do I have to click to expand? Just scroll down would suffice, and it's intuitive. You added more code and made it worse.\", 26 Dec",
+   "also": []
+  },
+  "837": {
+   "asked": "\"when you click from one to the other one, it should be easy to travel between them. You need to have a travel animation between them, so you can really feel the line of you moving from one place to the other. And all these things that we have from outside the mind needs to also work when you're inside ... You can maybe even go through the head when it's on the outside view, so you feel it happening\", 26 Dec",
+   "also": [
+    {
+     "what": "Inside with the phone's compass on, a tapped link turns the view after the light; before, you had to turn yourself",
+     "yes": "\"all these things that we have from outside the mind needs to also work when you're inside. It needs to be clear\", 26 Dec"
+    }
+   ]
+  },
+  "838": {
+   "asked": "when I go into the mind, I can just keep scrolling down to see all the notes, and the head just keeps moving around. It should also zoom a bit in and out to those zones ... by order of what you edited or added ... have a bit more clear what is active right now, and you can still read what is not active, 26 Dec",
+   "also": []
+  },
+  "841": {
+   "asked": "\"I said don't call it body, it should be called movement, and then cerebral spinal cord ... it's not connected to that green part of the head. There's like a little bit of a gap. Fix that so you really feel like the neurons are coming from a source.\", 26 Dec",
+   "also": []
+  },
+  "842": {
+   "asked": "Rhis can not happen (with a picture of notes printed over each other), 26 Dec",
+   "also": []
+  },
+  "843": {
+   "asked": "The brain looked 1,000 times more beautiful before. Revert like that thing where you made it not look as good and bright and colorful like I liked the way before much more, 26 Dec And the × beside the full screen figure: \"You need to move CNS off down on the button up a little bit … space around it cleanly and line up with stuff\", 26 Dec",
+   "also": [
+    {
+     "what": "Ideas, Thoughts, People and Finds have stronger colours, also on their dots in lists; the zones stay where they are",
+     "yes": "Chose \"3: New zones, stronger colours\", 26 Dec"
+    }
+   ]
   }
  }
 }

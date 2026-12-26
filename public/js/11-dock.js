@@ -103,6 +103,9 @@ const renderSheet = () => `<div class="sheet${notesHere() ? ' noteMode' : ''}${q
   <div class="sheetBody scroll" data-mode="${nameQuery() ? `q:${esc(nameQuery())}` : notesHere() ? `n:${esc(view.draft)}` : quickShown() ? 'quick' : 'chat'}">${sheetBody()}</div>
 </div>`;
 
+/* The same line for what is not the panel (20-gestures.js). */
+const grabLine = (what) => `<button class="grabber" data-action="sheet-toggle" data-grab="${what}" aria-label="Show more or less text"></button>`;
+
 const openChat = () => {
   // The first time the panel opens: where the arrow that opens it all the way is.
   if (!view.composer) tipOnce('top', 'The arrow top right opens it all the way');
@@ -453,6 +456,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writing
     ${contextChip()}
     <label for="draft" class="sr">Type or say what you did</label>
     <div class="promptMirror" aria-hidden="true">${slashHtml()}</div>
+    ${grabLine('box')}
     <textarea id="draft" class="promptInput" rows="1" enterkeyhint="send" autocomplete="off" autocorrect="off" spellcheck="false" placeholder=" ">${esc(view.draft)}</textarea>
     ${writeNow()}${view.listening
       ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(liveLine())}</span></span>`
@@ -472,7 +476,10 @@ const fitDraft = (draft) => {
   draft.style.height = 'auto';
   draft.style.height = `${draft.scrollHeight}px`;
   // Taller than the box allows: the text scrolls inside, with a soft fade at the edge instead of a hard cut.
-  draft.classList.toggle('overflowing', draft.scrollHeight > draft.clientHeight + 2);
+  const whole = draft.scrollHeight, cut = whole > draft.clientHeight + 2;
+  draft.classList.toggle('overflowing', cut);
+  /* the line to drag stands there only while there is more text than the box usually shows */
+  draft.closest('.prompt')?.classList.toggle('canGrab', cut || whole > 138);
 };
 
 const syncDock = () => { dockPass = new Map(); try { syncDockNow(); } finally { dockPass = null; } };
@@ -724,7 +731,7 @@ const fitNames = () => {
   const lines = [...document.querySelectorAll(CUTS)].map((el) => [el, el.scrollWidth > el.clientWidth + 1]), rows = [...document.querySelectorAll(SIDE_ROWS)].map(sidesOf);
   for (const [el, cut] of lines) if (el.classList.contains('cut') !== cut) el.classList.toggle('cut', cut);
   rows.forEach(drawSides);
-  auraNameFit();
+  if (typeof auraNameFit === 'function') auraNameFit(); /* a window that changes size while the app still starts: 13-friends.js isn't there yet */
 };
 
 // Top right, right to left: the Trends/Home icon, then the red pill, then the dev button, each tight against the

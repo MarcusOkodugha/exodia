@@ -1,0 +1,53 @@
+{
+ "yes": "Chose \"3: New zones, stronger colours\" on the card with pictures, 26 Dec",
+ "looks": {
+  "home light": {
+   "light": 234.61,
+   "colour": 11.46,
+   "strong": 4.44,
+   "bright": 2.26
+  },
+  "home dark": {
+   "light": 42.44,
+   "colour": 6.66,
+   "strong": 2.9,
+   "bright": 4.56
+  },
+  "right": {
+   "light": 34.7,
+   "colour": 10.9,
+   "strong": 4.7,
+   "bright": 6.79
+  },
+  "left": {
+   "light": 34.13,
+   "colour": 12.03,
+   "strong": 6.26,
+   "bright": 6.56
+  },
+  "front right": {
+   "light": 30.96,
+   "colour": 9.14,
+   "strong": 3.77,
+   "bright": 5.72
+  },
+  "front left": {
+   "light": 30.66,
+   "colour": 10.32,
+   "strong": 5.38,
+   "bright": 5.51
+  },
+  "Projects picked": {
+   "light": 21.19,
+   "colour": 7.05,
+   "strong": 4.38,
+   "bright": 3.13
+  },
+  "Thoughts picked": {
+   "light": 29.23,
+   "colour": 9.34,
+   "strong": 6.36,
+   "bright": 5.75
+  }
+ }
+}

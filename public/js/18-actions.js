@@ -1471,6 +1471,8 @@ document.addEventListener('click', (event) => {
     return;
   } else if (action === 'sheet-toggle') {
     if (Date.now() - (view.sheetDragged || 0) < 400) return;
+    const line = event.target.closest('.grabber[data-grab]');
+    if (line) { grabTap(line); return; }
     setSheet(sheetFull() ? SHEET_SMALL : Math.round(preferredSheet()), true);
     return;
   } else if (action === 'sheet-top') {

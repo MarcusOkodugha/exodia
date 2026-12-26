@@ -6,7 +6,7 @@
 //     the finger landing and lifting; Chrome doesn't, so that is what is looked for here (v782 did it to every button)
 //   · do what it did when this list was last looked at (tools/taps-signed-off.json), without an error
 // Then the most used taps are timed on a 3-year log at a phone's speed: none may be slower than in v780.
-// Use: sh tools/with-server.sh node tools/taps-check.cjs     ONLY=trends: one page (part of its name)    SPEED=0 / SWEEP=0: leave a half out
+// Use: sh tools/with-server.sh node tools/taps-check.cjs     ONLY=trends: one page (part of its name)    PAGES='Marcus home;friend home': exactly these (tools/pick.cjs)    SPEED=0 / SWEEP=0: leave a half out
 //      SIGN=1 writes the list anew. Only for buttons you meant to add, take away or change; the diff of that file says which in git.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -100,6 +100,7 @@ const started = Date.now();
   const browser = await chromium.launch();
   const open = async (person, scene, { days = 60, slow = 0, base = process.env.BASE } = {}) => {
     const context = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, userAgent: IPHONE, serviceWorkers: 'block', reducedMotion: slow ? 'no-preference' : 'reduce' });
+    context.touchPart = slow ? 'speed' : `${person.who} ${scene[0]}`; /* tools/touch-hook.cjs */
     const page = await context.newPage(); page.errors = []; page.extra = [];
     page.on('pageerror', (error) => page.errors.push(error.message));
     page.on('dialog', (dialog) => { page.extra.push('asks first'); dialog.dismiss().catch(() => {}); });
@@ -150,7 +151,8 @@ const started = Date.now();
   const fails = [], got = {}, signed = fs.existsSync(SIGNED) ? JSON.parse(fs.readFileSync(SIGNED, 'utf8')) : {};
   const ran = new Set();
   const fail = (what) => { fails.push(what); console.log(`FAIL ${what}`); };
-  const only = (name) => !process.env.ONLY || name.includes(process.env.ONLY);
+  const PAGES = process.env.PAGES?.split(';');
+  const only = (name) => (PAGES ? PAGES.includes(name) : !process.env.ONLY || name.includes(process.env.ONLY));
   const tapOne = async (page, name, key) => {
     await page.fresh();
     const at = await place(page, key);
@@ -172,7 +174,7 @@ const started = Date.now();
   };
   if (process.env.SWEEP !== '0') {
     const jobs = [];
-    const lists = PEOPLE.flatMap((person) => SCENES.filter((scene) => !scene[3] || person.admin).map((scene) => [person, scene])).filter(([person]) => !process.env.ONLY || PEOPLE.every(({ who }) => !process.env.ONLY.includes(who)) || process.env.ONLY.includes(person.who));
+    const lists = PEOPLE.flatMap((person) => SCENES.filter((scene) => !scene[3] || person.admin).map((scene) => [person, scene])).filter(([person]) => !process.env.ONLY || PEOPLE.every(({ who }) => !process.env.ONLY.includes(who)) || process.env.ONLY.includes(person.who)).filter(([person, scene]) => !PAGES || PAGES.includes(`${person.who} ${scene[0]}`));
     const lanes = Number(process.env.LANES || 4);
     const work = async (list, run) => { let next = 0; await Promise.all(Array.from({ length: lanes }, async () => { while (next < list.length) await run(list[next++]); })); };
     await work(lists, async ([person, scene]) => {
@@ -199,8 +201,10 @@ const started = Date.now();
     });
     /* A button that a page already had isn't tapped again when only a panel on it is open, nor the box and the top bar on every page. */
     const order = new Map(lists.map(([person, [name]], index) => [`${person.who} ${name}`, index])), known = new Set();
+    /* only some pages are open: a button signed on a page that isn't is tapped there, not here */
+    const elsewhere = new Set(PAGES ? Object.keys(signed).filter((label) => !PAGES.includes(label.split(' | ')[0])).map((label) => `${label.split(' ')[0]}|${label.split(' | ').slice(1).join(' | ')}`) : []);
     jobs.sort((a, b) => order.get(a[2]) - order.get(b[2]));
-    const all = jobs.splice(0).filter(([person, [, hash, steps], , key, bar]) => { const own = `${person.who}|${steps.some((step) => step.includes('location.hash')) ? steps.join() : hash}|${key}`, any = `${person.who}|${key}`; const seen = known.has(own) || (bar && known.has(any)); known.add(own); known.add(any); return !seen; }).filter(([, , name]) => only(name));
+    const all = jobs.splice(0).filter(([person, [, hash, steps], , key, bar]) => { const own = `${person.who}|${steps.some((step) => step.includes('location.hash')) ? steps.join() : hash}|${key}`, any = `${person.who}|${key}`; const seen = known.has(own) || (bar && known.has(any)); known.add(own); known.add(any); return !seen; }).filter(([, , name]) => only(name)).filter(([person, , name, key]) => signed[`${name} | ${key}`] !== undefined || !elsewhere.has(`${person.who}|${key}`));
     jobs.push(...all);
     /* one page a lane and scene: it is loaded afresh before each tap */
     const groups = []; for (const job of jobs) { const last = groups.at(-1); if (last && last[0][2] === job[2] && last.length < 8) last.push(job); else groups.push([job]); }
@@ -254,16 +258,21 @@ const started = Date.now();
     /* one tap at a time on a quiet computer; two pages a version, loaded anew for each button */
     const pairs = {};
     const speed = async ([name, hash, selector, back]) => {
-      const pages = pairs[hash] ||= await Promise.all(bases.map((base) => open(PEOPLE[0], ['speed', hash, []], { days: 1100, slow: 4, base })));
-      for (const page of pages) { await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await page.fresh(); await page.waitForTimeout(500); await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
-      const times = [[], []]; let lost = 0, turn = 0;
+      let pages = pairs[hash] ||= await Promise.all(bases.map((base) => open(PEOPLE[0], ['speed', hash, []], { days: 1100, slow: 4, base })));
+      const ready = async () => { for (const page of pages) { await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await page.fresh(); await page.waitForTimeout(500); await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); } };
+      await ready();
+      let times = [[], []], first = null; let lost = 0, turn = 0;
       const round = async (count) => { for (const end = turn + count; turn < end; turn += 1) for (const which of turn % 2 ? [1, 0] : [0, 1]) { if (back && turn) { await pages[which].evaluate(back); await pages[which].waitForTimeout(500); } const took = await timed(pages[which], selector); times[which].push(took || 0); if (!took && which) { lost += 1; lines.push(`${name}: tap ${turn + 1} ${took === null ? `had ${JSON.stringify(await place(pages[1], selector))}` : 'was lost'}`); } } };
       const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] || 0;
       /* tap for tap, as opening and closing cost differently; and the quickest of each, which a busy moment can't touch */
-      const least = (list, odd) => Math.min(...list.filter((_, index) => index % 2 === odd)), apart = () => Math.min(middle(times[1].map((took, index) => took - times[0][index])), Math.max(...[0, 1].map((odd) => least(times[1], odd) - least(times[0], odd))));
+      const least = (list, odd) => Math.min(...list.filter((_, index) => index % 2 === odd)), apartNow = () => Math.min(middle(times[1].map((took, index) => took - times[0][index])), Math.max(...[0, 1].map((odd) => least(times[1], odd) - least(times[0], odd))));
+      const apart = () => (first === null ? apartNow() : (first + apartNow()) / 2);
       const limit = () => Math.max(16, middle(times[0]) * 0.15); /* a frame, or 15% */
       await round(4);
-      for (let more = 2; more && apart() > limit(); more -= 1) await round(6); /* looks slower: look longer before saying so */
+      /* Looks slower: once more with the pages opened the other way round, as the one opened last is always a little slower (v810 against
+         itself: 27 ms), and both ways count the same. Then look longer before saying so. */
+      if (apart() > limit()) { first = apart(); for (const page of pages) await shut(page); pages = pairs[hash] = []; for (const which of [1, 0]) pages[which] = await open(PEOPLE[0], ['speed', hash, []], { days: 1100, slow: 4, base: bases[which] }); await ready(); times = [[], []]; turn = 0; await round(4); }
+      for (let more = 2; more && apart() > limit(); more -= 1) await round(6);
       const [was, now] = times.map((list) => Math.round(middle(list)));
       if (lost || !now) return fail(`${name}: ${lost} taps got no answer`);
       lines.push(`${name} ${now} ms (was ${was})`);

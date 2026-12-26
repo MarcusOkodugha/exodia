@@ -23,7 +23,8 @@ const mindGo = (into = { sel: null, note: null }) => {
 };
 // The brain can't be drawn on this phone right now: the note is still one tap away, on its day in the calendar.
 const mindMissed = ({ note: id }) => { const note = notes.find((one) => one.id === id); if (note) dayGo(noteOn(note).iso, note.id); else if (location.hash !== '#/') location.hash = '#/'; };
-const mindNote = (note) => { if (view.brain) brainTo(note); else mindGo({ sel: partOf(note.place), note: note.id }); };
+// from: the note it was tapped under.
+const mindNote = (note, from = null) => { if (view.brain) brainTo(note, from); else mindGo({ sel: partOf(note.place), note: note.id, from }); };
 const askNotes = (query, tag = '') => {
   view.lastFind = { query, key: findKey(query), at: Date.now() };
   Object.assign(view, { draft: '', noteForce: null, notePick: null, afterNote: null });
@@ -40,41 +41,42 @@ const mindFound = () => {
   if (foundWere.key !== key) foundWere = { key, list: tag ? byDay(brainNotes().filter((note) => hasTag(note, tag))) : matchNotes(query, brainNotes()) };
   return foundWere.list;
 };
-// Newest: every note, a page at a time as you scroll, so the first ones are there at once.
-const MIND_FIRST = 12, MIND_MORE = 40;
+// Newest, or one part with what is done at its end: a page at a time as you scroll, so the first ones are there at once. Nothing
+// to unfold (Marcus, 26 Dec: minimum clicks).
+const MIND_FIRST = 12, MIND_MORE = 12, MIND_AHEAD = 1800; /* px: a few at a time and well ahead, so the hardest flick never meets the end or a slow moment */
 let mindShown = MIND_FIRST;
-const mindNewest = () => byDay(brainNotes().filter(listed));
+const mindNewest = () => byTouch(brainNotes().filter(listed));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
+const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
+const mindPart = (part) => [...notesIn(part).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)];
+const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.brain.sel));
+const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
 const countSaid = (many) => `${many} ${many === 1 ? 'note' : 'notes'}`;
 const mindSaid = () => (growing ? growing.said : countSaid(mindList().length));
 const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : brainNotes().length > 1 ? `<button class="mindTool" data-mind="grow" aria-pressed="${Boolean(growing)}" aria-label="Watch your notes grow">${growing ? ICONS.stop : PLAY}</button>` : '');
 // The computer has room for the parts under each other; this row stands above them.
 const mindRow = () => {
-  const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindList().slice(0, mindShown) : [];
+  const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindSeen() : [];
   return `<div class="muscleRow mindRow${open ? ' picked open' : ''}" style="--rowc:var(--onRoom)" data-mind="${find ? 'clear' : 'all'}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch bnSwatch"></i><span class="mindName">${find ? esc(find.query) : 'Newest'}</span><span class="mindEnd">${open ? mindTool() : ''}<span class="num mindCount">${growing ? esc(growing.said) : mindList().length}</span></span></div>${open ? `<div class="b3dWhy on" data-block="mind"><div class="b3dWhyIn mindAll">${list.map(noteLine).join('') || '<p class="bnQuiet">Nothing about that yet</p>'}</div></div>` : ''}`;
 };
 const mindMore = () => {
-  if (!view.brain || view.brain.body || brainLive || writingIn() || !(desktopQuery.matches ? view.brain.find || view.brain.all : view.brain.sel === null)) return;
-  const list = mindList();
+  if (!view.brain || view.brain.body || brainLive || (desktopQuery.matches && mindKey() === null)) return;
+  const list = mindHere();
   if (mindShown >= list.length) return;
-  const lines = document.querySelectorAll('.brainList :is(.bnPage, .mindAll) .bnNote'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
-  if (!last || last.getBoundingClientRect().top > box.getBoundingClientRect().bottom + 900) return;
+  const lines = document.querySelectorAll('.brainList .bnNote:not(.bnNew)'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
+  if (!last || last.getBoundingClientRect().top > box.getBoundingClientRect().bottom + MIND_AHEAD) return;
   const from = mindShown; mindShown += MIND_MORE;
   const shown = new Set([...lines].map((line) => line.dataset.line));
-  last.insertAdjacentHTML('afterend', list.slice(from, mindShown).filter((note) => !shown.has(note.id)).map(noteLine).join(''));
-  const one = last.closest('.brainOne'); if (one) { one.dataset.html = brainPage(); frontAt = null; }
+  const one = last.closest('.brainOne'), back = one && !view.brain.find && memoryCard() && view.memory?.note.id; /* it stands on top as a memory, not a second time further down */
+  const added = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back).map(noteLine).join('');
+  last.insertAdjacentHTML('afterend', added);
+  if (one?.page) one.page = `${one.page.slice(0, -'</div>'.length)}${added}</div>`; /* as brainPage() would write it */
+  if (frontAt) frontAt.push(...frontLines(box, [...box.querySelectorAll('.bnNote')].slice(lines.length)));
 };
 let moreAsked = false;
 const mindMoreSoon = () => { if (moreAsked) return; moreAsked = true; requestAnimationFrame(() => { moreAsked = false; mindMore(); }); };
 document.addEventListener('scroll', ({ target }) => { if (target.classList?.contains('bnPage') || target.classList?.contains('brainList')) mindMoreSoon(); }, { capture: true, passive: true });
-
-/* ---------- done, folded at the end of its part ---------- */
-const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
-const doneFold = (part) => {
-  const done = doneIn(part), open = view.mindDone === part;
-  return done.length ? `<div class="topicFold mindDone${open ? ' open' : ''}"><button class="topicHead" data-mind="done" data-part="${part}" aria-expanded="${open}"><span>Done</span><span class="topicCount num">${done.length}</span>${ICONS.chevRight}</button>${open ? `<div class="mindDoneIn">${done.slice(0, 200).map(noteLine).join('')}</div>` : ''}</div>` : '';
-};
 
 /* ---------- everything about someone, somewhere or something ---------- */
 // Under an open note: Sara, Hornstull, Food, when more than one note is about it. A tap shows them all, in the list and in the brain.
@@ -112,13 +114,12 @@ document.addEventListener('click', (event) => {
   if (!hit) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (performance.now() - swipedAt < 60) return;
-  const { mind, tag, name, part } = hit.dataset, { element } = writing || {};
+  const { mind, tag, name } = hit.dataset, { element } = writing || {};
   if (element) { leaveNote(); element.blur(); }
   if (mind === 'grow') mindGrow();
   else if (mind === 'clear') brainGo({ sel: null, note: null });
   else if (mind === 'all') brainGo({ sel: null, note: null, all: !view.brain.all });
   else if (mind === 'about') brainGo({ sel: null, note: null, find: { query: name, tag } });
-  else if (mind === 'done') { view.mindDone = view.mindDone === Number(part) ? null : Number(part); syncBrainList(); if (view.mindDone !== null) growIn(document.querySelector('.mindDoneIn')); }
 }, true);
 
 /* ---------- where a note goes: suggested while you write or speak, yours to choose ---------- */
