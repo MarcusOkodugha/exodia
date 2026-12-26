@@ -1,5 +1,5 @@
 // Inside the brain (Marcus, 22 Dec): a small icon in the brain puts you in the middle of it. Turn the phone and you look around,
-// push with a finger or take a few steps and you walk. /inside3d.js draws it, from the brain's own dots. Beta `brain`.
+// swipe and you look around too (Marcus, 26 Dec), hold still and then push, or take a few steps, and you walk. /inside3d.js draws it, from the brain's own dots. Beta `brain`.
 //
 // The same note is always the same way in the room: the brain's front is north. One turn of the phone is two turns of the
 // brain (TURN), so half a turn shows everything. It must be a whole number: only then is a direction in the room always the
@@ -95,6 +95,16 @@ const insideLaid = () => {
   for (const one of list) if (one.tag && Boolean(one.on) !== now.has(one)) { one.on = now.has(one); one.tag.classList.toggle('on', one.on); one.gone = one.on ? 0 : performance.now(); }
 };
 
+// ----- Looking around with a finger -----
+// The finger turns the view itself. With the phone in the room it comes on top of where the phone points, so both work at once.
+const insideTilt = () => within((inside.sense.raw.high + HELD * INSIDE_RAD) * RISE, 1.54);
+const insideSwipe = (turn, up) => {
+  const { view: at, swiped, sense } = inside, was = at.up;
+  at.turn += turn; at.up = within(at.up + up, 1.54);
+  if (sense.raw) { swiped[0] += turn; swiped[1] = within(insideTilt() + swiped[1] + at.up - was, 1.54) - insideTilt(); }
+};
+const insideCoast = (ms) => { const { spin, push } = inside; if (push || Math.abs(spin[0]) + Math.abs(spin[1]) <= 0.00001) return; insideSwipe(spin[0] * ms, spin[1] * ms); for (const i of [0, 1]) spin[i] *= Math.exp(-ms / 260); };
+
 // ----- One picture after the other -----
 const insideTick = (now) => {
   if (!inside) return;
@@ -105,13 +115,14 @@ const insideTick = (now) => {
   if (inside.late > 10 && inside.sharp > 1.25) { inside.late = 0; inside.sharp = Math.max(1.25, inside.sharp - 0.5); insideSize(); } /* a slow phone gets fewer pixels, never a slow turn */
   if (inside.go) insideGoing(ms);
   if (sense.raw) {
-    const turn = TURN * (sense.raw.way - (sense.north ?? 0)), up = within((sense.raw.high + HELD * INSIDE_RAD) * RISE, 1.54);
+    const { swiped } = inside; insideCoast(ms);
+    const turn = TURN * (sense.raw.way - (sense.north ?? 0)) + swiped[0], up = within(insideTilt() + swiped[1], 1.54);
     if (!inside.aimed) { inside.aimed = true; at.turn = turn; at.up = up; at.roll = sense.raw.lean; }
     at.turn += turnGap(turn, at.turn) * soft(45); at.up += (up - at.up) * soft(45); at.roll += (sense.raw.lean - at.roll) * soft(70);
   } else {
     if (inside.face) { const { turn, up } = inside.face, k = soft(inside.go ? 150 : 260); at.turn += turnGap(turn, at.turn) * k; at.up += (up - at.up) * k; if (Math.abs(turnGap(turn, at.turn)) + Math.abs(up - at.up) < 0.004) inside.face = null; }
     if (inside.keyTurn) at.turn += inside.keyTurn * ms / 1000 * 1.6;
-    if (!push && Math.abs(inside.spin[0]) + Math.abs(inside.spin[1]) > 0.00001) { at.turn += inside.spin[0] * ms; at.up = within(at.up + inside.spin[1] * ms, 1.54); for (const i of [0, 1]) inside.spin[i] *= Math.exp(-ms / 260); }
+    insideCoast(ms);
   }
   /* a finger held away from where it landed: you walk that way for as long as it is there, and glide to a stop */
   const pace = push?.walks ? [within((push.y0 - push.y) / 80, 1), within((push.x - push.x0) / 80, 1)] : [inside.keyWalk || 0, 0];
@@ -160,7 +171,8 @@ const insideGoing = (ms) => {
   const end = go.way.at(1, go.spot).toArray(); for (let i = 0; i < 3; i++) eye[i] += (ROOM_AT[i] + (end[i] - ROOM_AT[i]) * 0.3 - eye[i]) * (1 - Math.exp(-ms / 420));
 };
 // No name or note under the finger: the part it landed on (Marcus, 25 Dec: the section itself, not only its text). It is the part whose
-// dust you see there, most of it and brightest. The dots lie in an order where the first third is spread as evenly as all of them.
+// dust you see there, most of it and brightest. Memories stands in front of
+// its neighbours with fewer dots, so each counts for more. The dots lie in an order where the first third is spread as evenly as all of them.
 const TAP_REACH = 44;
 const insideSection = (x, y) => {
   const { art, made } = inside, { geometry } = made.grain, at = geometry.getAttribute('position').array, kinds = geometry.getAttribute('aR').array, open = geometry.getAttribute('aO'), sum = new Array(9).fill(0);
@@ -168,7 +180,7 @@ const insideSection = (x, y) => {
     const spot = art.spot(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]);
     if (!spot || Math.abs(spot.x - x) > TAP_REACH || Math.abs(spot.y - y) > TAP_REACH) continue;
     const part = Math.floor(kinds[i]) % 16, far = Math.hypot(spot.x - x, spot.y - y);
-    if (far < TAP_REACH) sum[part] += Math.exp(-((far / 18) ** 2)) * (0.3 + open.getX(i)) * (part === 7 ? 0.62 : 1) * Math.min(1, 0.066 / spot.far);
+    if (far < TAP_REACH) sum[part] += Math.exp(-((far / 18) ** 2)) * (0.3 + open.getX(i)) * (part === 7 ? 2.5 : 1) * Math.min(1, 0.066 / spot.far);
   }
   sum[6] += sum[8]; sum[8] = 0;
   const most = Math.max(...sum);
@@ -208,6 +220,7 @@ const insideOver = (event, [x, y]) => {
   if (part !== inside.over) { inside.over = part; brainOver(part); }
 };
 const insideOff = () => { if (inside && inside.over !== -1) { inside.over = -1; brainOver(-1); } };
+const HOLD_WALKS = 300; /* ms: a finger that has been still this long pushes you, a swipe looks around */
 const insideFinger = (event) => {
   const { type, pointerId: id, timeStamp: at } = event, [x, y] = earthPoint(event), { fingers } = inside; event.stopPropagation();
   if (type === 'pointerdown') {
@@ -222,14 +235,14 @@ const insideFinger = (event) => {
     if (fingers.size > 1) { const [one, two] = [...fingers.values()], apart = Math.hypot(one.x - two.x, one.y - two.y); if (inside.apart) insideMove((apart - inside.apart) * 0.00028, 0); inside.apart = apart; insideHintOff(); return; } /* two fingers: apart is closer, as on a map */
     if (!push || push.id !== id) return;
     push.x = x; push.y = y;
-    if (!push.moved && Math.hypot(x - push.x0, y - push.y0) > 8) { push.moved = true; push.walks = Boolean(inside.sense.raw); if (push.walks) { push.x0 = x; push.y0 = y; } insideHintOff(); }
-    if (push.moved && !inside.sense.raw) { const rad = 2 / (inside.art.U.uView.value.x * inside.wide / 2), ms = Math.max(4, at - (push.last || at - 16)); inside.view.turn -= dx * rad; inside.view.up = within(inside.view.up + dy * rad, 1.54); inside.spin = [within(-dx * rad / ms, 0.006), within(dy * rad / ms, 0.006)]; push.last = at; }
+    if (!push.moved && Math.hypot(x - push.x0, y - push.y0) > 8) { push.moved = true; push.walks = Boolean(inside.sense.raw) && at - push.at > HOLD_WALKS; if (push.walks) { push.x0 = x; push.y0 = y; } insideHintOff(); }
+    if (push.moved && !push.walks) { const { roll } = inside.view, sr = Math.sin(roll), cr = Math.cos(roll), aside = dx * cr + dy * sr, down = dy * cr - dx * sr, rad = 2 / (inside.art.U.uView.value.x * inside.wide / 2), ms = Math.max(4, at - (push.last || at - 16)); insideSwipe(-aside * rad, down * rad); inside.spin = [within(-aside * rad / ms, 0.006), within(down * rad / ms, 0.006)]; push.last = at; }
     return;
   }
   fingers.delete(id); inside.apart = 0;
   if (push?.id !== id) return;
   inside.push = null;
-  if (at - (push.last || 0) > 90) inside.spin = [0, 0]; /* put down, not thrown */
+  if (push.walks || at - (push.last || 0) > 90) inside.spin = [0, 0]; /* put down, not thrown */
   if (type === 'pointerup' && !push.moved && !veilBusy) insideTap(x, y);
 };
 const insideWheel = (event) => { event.preventDefault(); event.stopPropagation(); inside.fly = null; insideMove(within(-event.deltaY * (event.ctrlKey ? 6 : 1), 90) * 0.00012, 0); insideHintOff(); };
@@ -242,12 +255,12 @@ const insideKey = (event) => {
 };
 
 // ----- In and out -----
-const INSIDE_HINTS = 'exodia.insideHints';
+const INSIDE_HINTS = 'exodia.insideHints2'; /* 2: a swipe looks around, so everyone sees the hint again */
 const insideHint = () => {
   let shown = 0; try { shown = Number(localStorage.getItem(INSIDE_HINTS)) || 0; if (shown < 3) localStorage.setItem(INSIDE_HINTS, shown + 1); } catch { /* private mode */ }
   if (shown >= 3) return;
   const hint = inside.box.querySelector('.insideHint');
-  hint.innerHTML = desktopQuery.matches ? 'Drag to look around<br>Scroll to walk' : inside.sense.raw ? 'Turn to look around<br>Push with a finger to walk' : 'Drag to look around<br>Two fingers to walk';
+  hint.innerHTML = desktopQuery.matches ? 'Drag to look around<br>Scroll to walk' : inside.sense.raw ? 'Turn or swipe to look around<br>Hold, then push to walk' : 'Drag to look around<br>Two fingers to walk';
   hint.classList.add('on'); inside.hint = setTimeout(insideHintOff, 6000, true);
 };
 const insideHintOff = (now) => { if (inside?.hint) { clearTimeout(inside.hint); inside.hint = 0; setTimeout(() => inside?.box.querySelector('.insideHint').classList.remove('on'), now ? 0 : 700); } };
@@ -273,7 +286,7 @@ const insideOpen = async () => {
   if (inside || veilBusy || !view.brain || !made3) return;
   document.activeElement?.blur?.();
   const box = document.createElement('div'); box.className = 'insideBox'; box.innerHTML = '<div class="insideNames" aria-hidden="true"></div><p class="insideHint"></p>';
-  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: 0, roll: 0 }, eye: [0, 0.812, -0.012], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, laid: 0, low: innerHeight, from: performance.now(), moves });
+  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: 0, roll: 0 }, eye: [0, 0.812, -0.012], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, laid: 0, low: innerHeight, from: performance.now(), moves });
   if (moves) insideListen(true, true); /* it knows the way you face before the dark opens */
   const facing = async () => { for (let i = 0; moves && i < 14 && !(mine.sense.raw && mine.sense.n >= 12); i++) await new Promise((done) => setTimeout(done, 50)); };
   throughDark('in', () => insideEnter(mine), Promise.all([insideBuild(made3).then((one) => { mine.art = one.art; mine.canvas = one.canvas; }).catch(() => {}), facing()]));

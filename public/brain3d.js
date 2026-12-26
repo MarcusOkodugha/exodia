@@ -60,7 +60,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, visible: false })); mesh.visible = false; /* both: when the phone took the graphics away in the middle of getting ready, it stayed on and the brain was one white shape (Marcus, 23 Dec) */
 
   const col = SECTIONS.map((s) => new THREE.Color(theme(s.color, '#C96442')));
-  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) } };
+  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uIn: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) } };
   // Day and night colours: at night each part is a light, so its colour is lifted until it glows on black.
   const day = SECTIONS.map(() => new THREE.Color()), night = SECTIONS.map(() => new THREE.Color()), hsl = {};
   const recolour = () => SECTIONS.forEach((part, i) => { day[i].set(theme(part.color, '#C96442')); day[i].getHSL(hsl, THREE.SRGBColorSpace); const pale = hsl.l > 0.72; if (pale) night[i].setHSL((hsl.h + 0.97) % 1, Math.min(1, hsl.s * 1.05), 0.80, THREE.SRGBColorSpace); else night[i].setHSL(hsl.h, Math.min(0.86, hsl.s * 1.25 + 0.12), Math.min(0.84, 0.5 + (hsl.l - 0.35) * 0.76), THREE.SRGBColorSpace); }); /* a pale colour stays light, never brown; the others get clean and bright; dark blue stays the darkest */
@@ -80,12 +80,12 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.BufferAttribute(gp, 3)); dots.setAttribute('normal', new THREE.BufferAttribute(gn, 3, true)); dots.setAttribute('aR', new THREE.BufferAttribute(gr, 1)); dots.setAttribute('aO', new THREE.BufferAttribute(go, 1, true));
   U.uGrain = { value: 1 };
   const grain = new THREE.Points(dots, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${HOT} ${PARIS} uniform float uNear, uDeep, uTime, uDpr, uGrain, uWake, uSeen, uSel[9], uParis[9]; uniform vec4 uStem; attribute float aR, aO; varying vec4 vC;
+    vertexShader: `${FADE} ${HOT} ${PARIS} uniform float uNear, uDeep, uIn, uTime, uDpr, uGrain, uWake, uSeen, uSel[9], uParis[9]; uniform vec4 uStem; attribute float aR, aO; varying vec4 vC;
       void main(){ int code = int(aR), kind = code / 16, s = code - kind * 16; float r1 = fract(aR) / 0.98, r2 = fract(r1 * 91.7), r3 = fract(r1 * 437.3), heat = hot(position, uTime), sel = uSel[s], shore = kind == 1 ? 1.0 : 0.0, thread = kind == 2 ? 1.0 : 0.0;
         vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0012, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0004 * gl_Position.w;
         float face = smoothstep(-0.05, 0.75, n.z), high = s >= 6 ? 0.6 + 0.4 * aO : smoothstep(0.36, 0.85, aO), keep = mix(1.0, mix(mix(0.13, 0.05, uDeep), 1.0, sel), uAny);
         float lights = uParis[s], glint = paris(r1, lights, uTime) * smoothstep(-0.2, 0.3, n.z);
-        if (s == 7) keep *= max(sel, lights); /* deep inside: seen when you pick it */
+        float deep = s == 7 ? 1.0 : 0.0; if (s == 7) keep *= max(max(sel, lights), 0.8 * uIn); /* deep inside: in the brain it glows through the part before it (Marcus, 26 Dec), on Home it is seen when you pick it */
         float big = r2 * r2 * r2 * r2, star = step(0.985, r3), key = 0.42 + 0.8 * max(dot(n, normalize(vec3(-0.25, 0.62, 0.74))), 0.0);
         float along = 0.5 + 0.5 * sin(uTime * 1.1 - position.z * 74.0 + position.y * 52.0 + 2.0 * sin(position.x * 46.0 + uTime * 0.31)), wave = along * along * along * along; /* thought, running through */
         float flash = 0.5 + 0.5 * sin(uTime * (1.1 + 2.3 * r2) + r1 * 628.0); flash *= flash; flash *= flash; flash *= flash; flash *= flash; flash *= step(0.62 - 0.35 * sel, r3); /* glitter */
@@ -96,7 +96,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         day = min(1.0, day + 0.5 * woke); night += 0.6 * woke;
         night = night * (1.0 - 0.28 * lights) + 3.4 * glint; day = min(1.0, day + 0.25 * lights + glint); keep = max(keep, min(1.0, 0.7 * lights * uAny + glint)); cn = mix(cn, vec3(1.0, 0.985, 0.96), min(1.0, 1.6 * glint));
         float a = clamp(mix(day, night * mix(0.75, 1.0, uNear), uDark) * keep, 0.0, 1.0) * uSeen; vC = vec4(mix(cd, cn, uDark) * (1.0 + uHit[s] * 1.5), a);
-        gl_PointSize = a < 0.02 ? 0.0 : clamp(uDpr * uGrain * mix(0.7, 1.0, face) * (0.86 + 0.55 * r2 + 1.75 * big + 0.9 * star + 1.1 * flash - 0.15 * thread + 0.5 * wave * thread) * (1.0 + 0.30 * sel) * (1.0 + 0.75 * woke) + uDpr * glint * (3.0 + 4.6 * r2) * mix(0.7, 1.0, uNear), uDpr * 0.9, 20.0); }`,
+        gl_PointSize = a < 0.02 ? 0.0 : clamp(uDpr * uGrain * mix(0.7, 1.0, face) * (0.86 + 0.55 * r2 + 1.75 * big + 0.9 * star + 1.1 * flash - 0.15 * thread + 0.5 * wave * thread) * (1.0 + (0.30 + 0.35 * deep) * sel) * (1.0 + 0.75 * woke) + uDpr * glint * (3.0 + 4.6 * r2) * mix(0.7, 1.0, uNear), uDpr * 0.9, 20.0); }`,
     fragmentShader: `uniform float uDark, uAny; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vC.a * smoothstep(1.0, 0.45, r); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, 1.0);
         #include <colorspace_fragment>
         gl_FragColor = vec4(gl_FragColor.rgb * a, a * mix(1.0, 0.35 + 0.45 * uAny, uDark)); /* at night light adds to light; less so in a picked part, so its colour stays its own */
@@ -105,7 +105,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const HZ = 420, hazeGeo = new THREE.BufferGeometry(); hazeGeo.setAttribute('position', new THREE.BufferAttribute(gp.slice(0, HZ * 3), 3)); hazeGeo.setAttribute('aR', new THREE.BufferAttribute(gr.slice(0, HZ), 1));
   const haze = new THREE.Points(hazeGeo, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
     vertexShader: `${FADE} ${HOT} uniform float uPx, uTime, uSeen, uSel[9]; attribute float aR; varying vec4 vC;
-      void main(){ int s = int(aR); float r1 = fract(aR); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float keep = mix(1.0, mix(0.10, 1.5, uSel[s]), uAny);
+      void main(){ int s = int(aR); float r1 = fract(aR); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float keep = mix(1.0, mix(0.10, s == 7 ? 6.0 : 1.5, uSel[s]), uAny); /* Memories is small: its light reaches further */
         vC = vec4(uCol[s], keep * mix(0.022, 0.003 + 0.014 * hot(position, uTime), uDark) * uSeen); gl_PointSize = clamp(uPx * (0.030 + 0.020 * r1), 2.0, 220.0); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = (exp(-r * r * 3.2) - 0.04) * vC.a; if (a < 0.0) discard; gl_FragColor = vec4(vC.rgb, 1.0);
         #include <colorspace_fragment>
