@@ -8,7 +8,7 @@
 // tick stays where it is.
 const briefOn = () => featureOn('morning') && notesOn();
 /* Right after the date, as "Get your own" is (todayLine in 12-shell.js): never alone at the other edge (Marcus, 26 Dec: "it looks out of place"). */
-const briefButton = () => (briefOn() ? ' · <button class="eyebrowLink briefBtn" data-brief-open>Morning brief</button>' : '');
+const briefButton = () => (briefOn() ? ' · <button class="briefBtn" data-brief-open>Morning brief</button>' : '');
 
 /* ---------- today ---------- */
 // Dated today by the hour, then what should have been done, then the to-dos without a day, newest first.
