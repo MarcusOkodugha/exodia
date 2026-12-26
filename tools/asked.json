@@ -223,6 +223,19 @@
      "yes": "Part of the ask: \"we can make it just a little more and less in the way\", 26 Dec"
     }
    ]
+  },
+  "852": {
+   "asked": "it's hard to see like what things are called, motor cortex and those. On hover, you should still be able to see them. Also on the actual head, on computer, and for example, to do, you hover it, you think there's only 3 things. There are 6 things. I should be able to start scrolling in there … when you are in training or movement and you see arm exercises, that there is something to do that you can click. That looks like the least clickable thing when it's the one I want them to click the most, 26 Dec",
+   "also": [
+    {
+     "what": "Scrolling over a part you rest on turns its notes right there; before, scrolling opened the whole part. A click still opens it",
+     "yes": "Part of the ask: \"I should be able to start scrolling in there\", 26 Dec"
+    },
+    {
+     "what": "Linked notes stand on a row each instead of beside each other, so a note with two links is a line taller",
+     "yes": "Part of the ask: \"it's the one I want them to click the most\", 26 Dec"
+    }
+   ]
   }
  }
 }

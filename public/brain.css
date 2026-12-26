@@ -53,6 +53,11 @@ html.brainDark .openTools .b3dTool.on { color: var(--avatar2); }
 html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opacity: 1; }
 /* What the mouse unfolds (30-hover.js): the notes at the row's own left edge, each on one line. */
 .brainList .muscleRow:is(.peek, .over) > span:first-of-type { font-weight: 600; }
+.brainList .muscleRow:not(.open, .peek, .over) .muscleLatin { opacity: 0; }
+.brainList .muscleLatin { transition: opacity 0.2s ease; }
+.peekList.long { max-height: 142px; }
+.peekList { overflow-y: auto; scrollbar-width: none; --up: 0px; --more: 0px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); } /* the fifth row half in sight says there is more */
+.peekList.up { --up: 16px; } .peekList.more { --more: 18px; } .peekList::-webkit-scrollbar { display: none; }
 .brainList .inNote { min-height: 30px; padding: 3px 0; }
 .brainList .inNote i { display: none; }
 .brainList .inNote:hover { color: var(--onRoom); }
@@ -265,6 +270,10 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .brainCount { transition: opacity 0.2s ease; } .brainCount.under { opacity: 0; } .landName.rests { animation: landIn 0.2s ease; } @keyframes landIn { from { opacity: 0; } }
 .brainNames { position: fixed; inset: 0; z-index: 85; overflow: hidden; pointer-events: none; animation: namesIn 0.5s ease 0.35s both; }
 .brainNames span { position: absolute; left: 0; top: 0; opacity: 0; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: var(--onRoom); text-shadow: 0 0 2px var(--room), 0 0 3px var(--room), 0 0 5px var(--room), 0 0 8px var(--room), 0 0 12px var(--room), 0 0 16px var(--room); transition: opacity 0.2s ease, color 0.2s ease; will-change: transform; }
+.brainNames .under { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+html.brainPoint .body3dOver canvas, html.brainPoint .insideBox { cursor: pointer; }
+.partNames { z-index: 86; } .partNames .part { padding: 10px 34px; text-align: center; background: radial-gradient(closest-side, color-mix(in srgb, var(--room) 72%, transparent) 30%, transparent); }
+html :is(.partNames .part, .insideNames .said) { color: var(--onRoom); }
 html.brainOn .brainNames .far { color: color-mix(in srgb, var(--onRoom) 72%, var(--room)); }
 @keyframes namesIn { from { opacity: 0; } to { opacity: 1; } }
 
@@ -276,7 +285,9 @@ html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool
 .insideBox:active { cursor: grabbing; }
 .insideBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .insideNames span { position: absolute; left: 0; top: 0; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--inkOnDark); text-shadow: 0 0 6px var(--room), 0 0 3px var(--room), 0 1px 2px var(--room); opacity: 0; transition: opacity 0.22s ease; pointer-events: none; }
-.insideNames .part { font-size: 19px; line-height: 26px; font-weight: 600; color: color-mix(in srgb, var(--place) 45%, var(--onRoom)); }
+:is(.insideNames, .partNames) .part { font-size: 19px; line-height: 26px; font-weight: 600; color: color-mix(in srgb, var(--place) 45%, var(--onRoom)); }
+:is(.insideNames, .partNames) .part em { display: block; font-style: normal; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--inkOnDark); }
+.insideNames .part em { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity 0.2s ease; } .insideNames .said em { opacity: 1; }
 .insideNames .on { opacity: 1; }
 .insideHint { position: absolute; left: 24px; right: 24px; bottom: calc(var(--dock-h, 130px) + 44px); margin: 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--inkOnDark); text-shadow: 0 0 10px var(--room), 0 0 4px var(--room); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 .insideHint.on { opacity: 1; }
@@ -295,13 +306,18 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 @media (min-width: 1024px) { html.brainInside .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }
 
 /* What a note is tied to: a short name each, in its part's colour; a tap goes there. */
-.bnLinks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px; padding-top: 2px; }
-.bnLink { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; padding: 2px 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; line-height: 18px; text-align: left; cursor: pointer; }
+.bnLinks { grid-column: 1 / -1; padding-top: 2px; }
+.bnLinkRow { display: flex; align-items: center; gap: 12px; }
+.bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 2px 0; border: 0; background: none; color: color-mix(in srgb, var(--place, var(--onRoom)) 55%, var(--onRoom)); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
+.bnLink .exChev { margin-left: -2px; color: inherit; opacity: 0.85; transition: transform 0.2s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
 .bnLink span { min-width: 0; overflow: hidden; white-space: nowrap; }
-.bnLink em { flex: none; font-style: normal; opacity: 0.6; }
-@media (hover: none) { .bnLink { min-height: 32px; } }
-html.brainDark .bnLink { color: var(--softOnDark); }
+.bnLink em { flex: none; font-style: normal; font-size: 13px; font-weight: 400; color: var(--softOnDark); }
+/* its checkbox stands in the column of the others (8 + 66 px for the time beside them, notes.css) and says To do by itself */
+.bnLinkRow > .noteTick { margin-right: 74px; } .bnLinkRow:has(> .noteTick) em { display: none; }
+.bnLinkRow.done .bnLink span { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (hover: none) { .bnLink { min-height: 36px; } }
+@media (hover: hover) { .bnLink:hover span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } .bnLink:hover .exChev { transform: translateX(3px); opacity: 1; } }
 /* The box in the dark has no panel behind it: the open dock's hairline and shadow drew a pale line above the box when it was selected (Marcus, 24 Dec). */
 html.brainDark .dock.open { box-shadow: none !important; }
 
@@ -328,8 +344,8 @@ html.brainDark .dock.open { box-shadow: none !important; }
 .mindTool { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--softOnDark, var(--text2)); cursor: pointer; }
 .brainList .mindRow .mindName { white-space: nowrap; overflow: hidden; }
 .mindEnd { display: flex; align-items: center; } .mindEnd .mindTool { width: 32px; height: 32px; margin: -6px 2px; }
-.bnLink.more { display: none; }
-.bnNote.on .bnLink.more { display: inline-flex; }
+.bnLinkRow.more { display: none; }
+.bnNote.on .bnLinkRow.more { display: flex; }
 .bnLines, .bnNote > :is(.noteSaid, .needRow, .nextRow) { grid-column: 1 / -1; }
 .bnLines .noteLineRow { color: inherit; }
 html.brainDark .bnNote :is(.noteSaid, .needRow, .noteTime) { color: var(--softOnDark); }

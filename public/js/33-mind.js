@@ -81,7 +81,7 @@ document.addEventListener('scroll', ({ target }) => { if (target.classList?.cont
 // Under an open note: Sara, Hornstull, Food, when more than one note is about it. A tap shows them all, in the list and in the brain.
 const aboutLinks = (note) => {
   const about = [...(note.tags || []).map((tag) => [tag.id, tag.name]), ...(note.topic && TOPICS[note.topic] ? [[`t-${note.topic}`, TOPICS[note.topic][0]]] : [])];
-  return about.map(([tag, name]) => { const many = brainNotes().filter((one) => hasTag(one, tag)).length; return many > 1 ? `<button class="bnLink more about" data-mind="about" data-tag="${esc(tag)}" data-name="${esc(name)}"><span>${esc(name)}</span><em>${many} notes</em></button>` : ''; }).join('');
+  return about.map(([tag, name]) => { const many = brainNotes().filter((one) => hasTag(one, tag)).length; return many > 1 ? `<button class="bnLink bnLinkRow more about" data-mind="about" data-tag="${esc(tag)}" data-name="${esc(name)}"><span>${esc(name)}</span><em>${many} notes</em>${ICONS.chevRight}</button>` : ''; }).join('');
 };
 
 /* ---------- your notes grow, day by day ---------- */

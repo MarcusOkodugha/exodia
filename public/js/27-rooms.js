@@ -123,7 +123,7 @@ const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names.laid) namesLaid(spots);
   const { sel, body } = view.brain, quiet = body || Boolean(brainLive);
   names.list.forEach((one, index) => {
-    const at = spots[index], on = !one.out && at && !quiet && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
+    const at = spots[index], under = partArea && at && at.x + one.dx < partArea[2] && at.x + one.dx + one.wide > partArea[0] && at.y + one.dy < partArea[3] && at.y + one.dy + NAME_TALL > partArea[1], on = !one.out && at && !quiet && !under && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
     if (one.far !== far) { one.far = far; one.tag.classList.toggle('far', far); }
     if (one.shown !== shown) { one.shown = shown; one.tag.style.opacity = shown; }
     if (on && at) { one.x = at.x + one.dx; one.y = at.y + one.dy; one.tag.style.transform = `translate3d(${one.x.toFixed(1)}px,${one.y.toFixed(1)}px,0)`; }
