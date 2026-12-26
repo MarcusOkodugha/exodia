@@ -52,7 +52,7 @@ const run = async (browser, { width, height, phone }) => {
   await keys(0);
   /* past the first part: the whole mind again */
   await page.evaluate('brainGo({ sel: 0, note: null }); insideFly(0)'); await still(); await swipe(180); await still();
-  const home = await page.evaluate(() => [view.brain.sel, Math.abs(turnGap(inside.view.turn, inside.sense.raw ? insideNorth() : 0)), Math.abs(inside.lift), Math.abs(inside.zoom - 1)]); say(home[0] === null && home[1] < 0.03 && home[2] < 3 && home[3] < 0.02, `${at}: past the first part you are back at the first view`, home.join());
+  const home = await page.evaluate(() => [view.brain.sel, Math.abs(turnGap(inside.view.turn, inside.sense.raw ? insideWay() : 0)), Math.abs(inside.lift), Math.abs(inside.zoom - 1)]); say(home[0] === null && home[1] < 0.03 && home[2] < 3 && home[3] < 0.02, `${at}: past the first part you are back at the first view`, home.join());
   await context.close();
 };
 (async () => {
