@@ -36,6 +36,9 @@ const run = async (desk, beta) => {
   is = await day(TODAY); ok('new lines, a list and bold are kept', is.note === 'Felt strong really today and slept well\n- wide grip\n- belt on' && is.noteLook?.b?.length === 1, is);
   ok('drawn so', await page.evaluate((one) => document.querySelector(one).querySelector('b')?.textContent === ' on' && !writingIn(), words(TODAY)));
   await press(words(TODAY)); await page.click('.dock .noteNow .contextX'); await page.waitForTimeout(150); ok('the × in the box leaves it', await page.evaluate(() => !writingIn() && !document.querySelector('.noteNow')));
+  /* in dark mode every button of the row can be read (B stood white on white, 26 Dec) */
+  await press(words(TODAY)); is = await page.evaluate(() => { const root = document.documentElement, was = root.classList.contains('night'); root.classList.add('night'); const looks = [...document.querySelectorAll('.dock [data-write="big"], .dock [data-write="bold"]')].map((one) => { const { backgroundColor, color } = getComputedStyle(one); return [backgroundColor, color]; }); root.classList.toggle('night', was); return looks; });
+  ok('Aa and B look the same in the dark', is.length === 2 && String(is[0]) === String(is[1]) && is[1][0] !== is[1][1], is); await leave();
   /* a button elsewhere on the day still works in one press while you write */
   await press(words(TODAY)); await page.keyboard.type('Z'); await press(`#session-${TODAY} .editBtn`); ok('the pencil works in one press while you write', await page.evaluate((one) => view.editDay === one, TODAY) && (await day(TODAY)).note.includes('Z'), await day(TODAY));
   await press(`#session-${TODAY} .editBtn`);
