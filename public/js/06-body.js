@@ -513,6 +513,7 @@ const syncB3dList = () => {
   else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
   else return;
   if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
+  if (view.brain?.body) side.querySelector('.brainEntry')?.insertAdjacentHTML('afterend', fleshRow());
   document.body.appendChild(side);
   syncB3dWhy();
 };

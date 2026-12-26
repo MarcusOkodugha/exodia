@@ -128,7 +128,7 @@ const brainShow = () => {
   root.classList.toggle('brainBody', whole);
   if (!whole && growOn()) view.growOpen = null; /* the clock belongs to the whole body */
   const look = whole ? 'body' : lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : at.sel === 6 || at.part === 6 ? 'cord' : 'brain';
-  body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
+  body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay, flesh: Boolean(view.flesh) });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
 const brainGo = (brain) => { guideLeft(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); syncBrainList(); if (brain && !brain.body && (brain.sel !== part || again)) namesIn(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
@@ -424,7 +424,14 @@ const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick ==
 const nervesRow = () => (brainOn() && view.route === 'trends' && !asFriend ? bodyBrainRow() : '');
 const nervesTap = () => { if (view.musclePick === 'brain' || (view.route === 'home' && !view.body3dOpen) || (view.route === 'together' && view.together?.picking)) brainOpen(); else pickMuscle('brain'); };
 const NERVES_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7.2a4 4 0 1 1 8 0c0 1.6-1.6 2.6-4 2.6s-4-1-4-2.6z"/><path d="M12 9.800v11.700M12 13l-4.500 2.500M12 13l4.500 2.500M12 17l-3.500 2.500M12 17l3.500 2.500"/></svg>';
-const nervesTool = () => (brainOn() && ownHead() && !view.brain ? `<button class="iconBtn b3dTool nervesTool${view.musclePick === 'brain' ? ' picked' : ''}" data-action="pick-muscle" data-muscle="brain" aria-label="CNS: brain and spinal cord, on or off">${NERVES_ICON}</button>` : '');
+const nervesTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool nervesTool${view.musclePick === 'brain' ? ' picked' : ''}" data-action="pick-muscle" data-muscle="brain" aria-label="CNS: brain and spinal cord, on or off">${NERVES_ICON}</button>` : '');
+// Anatomy (Marcus, 26 Dec: "I want to be able to toggle on the whole anatomy to show ... and have the CNS on at the same time"): in the
+// whole body in the dark every muscle stands there in its own colour. By itself it covers the cord; with CNS on too the nerves shine through it.
+// A row under CNS on the computer, a tool under CNS's on the phone; it stays as you left it until the app closes.
+const FLESH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.600" r="2.100"/><path d="M12 9c-2.800 0-5 .6-5.600 2.200L5 16M12 9c2.800 0 5 .6 5.600 2.200L19 16M8.800 11.500l.7 4.500-.7 5.500M15.200 11.500l-.7 4.500.7 5.500M12 16.500v1.500"/></svg>';
+const fleshRow = () => `<div class="muscleRow fleshEntry" data-flesh role="button" tabindex="0" aria-pressed="${Boolean(view.flesh)}"><i class="muscleSwatch fleshSwatch"></i><span>Anatomy</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">On</span></span></div>`;
+const fleshTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool fleshTool" data-flesh aria-pressed="${Boolean(view.flesh)}" aria-label="Anatomy: every muscle, on or off">${FLESH_ICON}</button>` : '');
+const fleshSet = (on = !view.flesh) => { view.flesh = on; document.querySelectorAll('[data-flesh]').forEach((one) => one.setAttribute('aria-pressed', String(on))); if (view.brain) brainShow(); };
 let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');
@@ -790,7 +797,7 @@ document.addEventListener('click', (event) => {
   if (target.closest?.('.bnNote [data-earth]')) return; /* the small Earth in a note opens the map (23-earth.js) */
   const line = target.closest?.('.brainList .bnNote');
   if (line) { if (!target.closest('.bnText')) writeAt(line.querySelector('.bnText'), event.clientX, event.clientY); return; }
-  if (view.brain && target.closest?.('.b3dList [data-muscle="brain"]')) { event.preventDefault(); event.stopImmediatePropagation(); brainBack(); return; }
+  if (target.closest?.('[data-flesh]')) { event.preventDefault(); event.stopImmediatePropagation(); fleshSet(); return; }
   const hit = target.closest?.('[data-brain-part], [data-brain-note], [data-brain-open], [data-brain-lock], [data-brain-page]');
   if (!hit) {
     const card = !view.brain && target.closest?.('.brainCard');

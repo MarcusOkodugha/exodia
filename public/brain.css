@@ -3,7 +3,12 @@
 .muscleList .brainEntry .num { color: var(--text2); font-size: 13px; }
 .brainEntry:not(.picked) .nsOn, .brainEntry.picked .nsOff { display: none; }
 .nervesTool.picked { color: var(--clayText); }
-html.inBrain .nervesTool { display: none; }
+html.inBrain:not(.brainBody) .nervesTool, html:not(.brainBody) .fleshTool { display: none; }
+html.brainDark .openTools .b3dTool:is(.nervesTool.picked, .fleshTool[aria-pressed="true"]) { color: var(--avatar2); }
+.fleshEntry .num { color: var(--text2); font-size: 13px; }
+.fleshEntry[aria-pressed="false"] .nsOn, .fleshEntry[aria-pressed="true"] .nsOff { display: none; }
+html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important; }
+.fleshSwatch { background: conic-gradient(var(--levelNovice), var(--levelIntermediate), var(--levelAdvanced), var(--levelElite), var(--levelNovice)); }
 /* one more row in the same height, so nothing under the anatomy moved */
 .brainOn .trendsPage .muscles.has3d .muscleList { gap: 1px; }
 .brainOn .trendsPage .muscles.has3d .muscleRow { min-height: 25.25px; }

@@ -1,0 +1,47 @@
+// The anatomy in the dark (Marcus, 26 Dec): Anatomy and CNS each go on and off by themselves, also both at once, on the phone and on
+// the computer; and no nerve of the cord runs outside the leg ("some kind of nerve going from the calf to the foot that is outside the body").
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/flesh-check.cjs      SHOTS=<folder> keeps pictures
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
+let fails = 0;
+const say = (ok, what, more = '') => { if (!ok) fails++; if (!ok || process.env.SAY) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, more); };
+const LOG = JSON.stringify({ version: 1, deviceId: 'flesh-check', name: 'Flesh test', started: true, bests: {}, log: [], sessions: [{ date: '2026-01-05', exercises: [{ name: 'Bench Press', sets: [{ kg: '90', reps: '5' }] }, { name: 'Squat', sets: [{ kg: '140', reps: '5' }] }] }], body: { kg: 82, cm: 180, sex: 'male', birth: 1990 } });
+const one = async (browser, wide) => {
+  const phone = wide === 393, context = await browser.newContext({ viewport: { width: wide, height: phone ? 852 : 900 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' }), page = await context.newPage();
+  page.on('pageerror', (error) => say(false, `error: ${error.message}`));
+  await context.addInitScript((data) => { localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); }, LOG);
+  await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
+  if (THREE) await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+  await page.goto(`${process.env.BASE}/#/`);
+  await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 40000 });
+  if (phone) {
+    /* every point of a nerve below the knee, against the body's own surface at that height: outside when the surface leaves more than half the way round open */
+    const out = await page.evaluate(() => { const { made } = body3d.brainMade(), skin = body3d.brainSkin(), at = made.nerves.geometry.getAttribute('position'), rows = new Map(), far = [];
+      for (const geo of skin) { const p = geo.getAttribute('position'); for (let i = 0; i < p.count; i++) { const y = Math.round(p.getY(i) * 100); if (y > -40) continue; const key = `${p.getX(i) > 0}|${y}`; if (!rows.has(key)) rows.set(key, []); rows.get(key).push([p.getX(i), p.getZ(i)]); } }
+      let seen = 0; for (let i = 0; i < at.count; i++) { const x = at.getX(i), y = at.getY(i), z = at.getZ(i); if (y > -0.44) continue; seen++; const near = [-1, 0, 1].flatMap((d) => rows.get(`${x > 0}|${Math.round(y * 100) + d}`) || []), round = near.map(([a, b]) => Math.atan2(b - z, a - x)).sort((a, b) => a - b); let gap = round.length ? round[0] + 2 * Math.PI - round.at(-1) : 9; for (let k = 1; k < round.length; k++) gap = Math.max(gap, round[k] - round[k - 1]); if (gap > Math.PI && !near.some(([a, b]) => Math.hypot(a - x, b - z) < 0.006)) far.push([x, y, z].map((v) => Number(v.toFixed(3)))); }
+      return { seen, far }; });
+    say(out.seen > 100 && !out.far.length, 'no nerve runs outside the lower leg or the foot', `${out.far.length} of ${out.seen} points, ${JSON.stringify(out.far.slice(0, 4))}`);
+  }
+  await page.evaluate('brainOpen()'); await page.waitForFunction('view.brain && !veilBusy', null, { timeout: 30000 });
+  const tool = (what) => (phone ? `.openTools ${what === 'flesh' ? '.fleshTool' : '.nervesTool'}` : `.b3dList ${what === 'flesh' ? '.fleshEntry' : '.brainEntry'}`);
+  const seen = (what) => page.evaluate((sel) => Boolean(document.querySelector(sel)?.checkVisibility({ visibilityProperty: true })), tool(what)), press = (what) => page.evaluate((sel) => document.querySelector(sel).click(), tool(what));
+  say(!await seen('flesh') && !await seen('cns'), `${wide}: with only the brain in view there is nothing to turn on`);
+  await page.evaluate('brainBody()'); await page.waitForTimeout(700);
+  const now = () => page.evaluate(() => [body3d.brainState().flesh, body3d.brainState().picked, Boolean(view.brain?.body)]);
+  const is = async (flesh, cns, name) => { await page.waitForFunction((to) => body3d.brainState().flesh === to, flesh, { timeout: 20000 }).catch(() => {}); const at = await now(); say(at[0] === flesh && at[1] === cns && at[2], `${wide}: ${name}`, at); if (SHOTS) { await page.waitForTimeout(3500); await page.screenshot({ path: `${SHOTS}/${name.replace(/\W+/g, '-')}-${wide}.png` }); } };
+  say(await seen('flesh') && await seen('cns'), `${wide}: both are there in the whole body`);
+  await is(0, false, 'it starts with both off');
+  await press('flesh'); await is(1, false, 'Anatomy alone');
+  await press('cns'); await is(1, true, 'both at once');
+  await press('flesh'); await is(0, true, 'CNS alone');
+  await press('cns'); await is(0, false, 'both off again');
+  await press('flesh'); await page.evaluate('brainBack()'); await page.waitForFunction('body3d.brainState().flesh === 0', null, { timeout: 20000 }).catch(() => {}); say((await now())[0] === 0, `${wide}: back at the brain the muscles are away`);
+  await context.close();
+};
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  await Promise.all((process.env.WIDE ? [Number(process.env.WIDE)] : [393, 1440]).map((wide) => one(browser, wide).catch((error) => say(false, `${wide}: ${error.message.split('\n')[0]}`))));
+  await browser.close();
+  console.log(fails ? `${fails} wrong` : 'Anatomy and CNS: fine'); process.exit(fails ? 1 : 0);
+})();
