@@ -1,0 +1,312 @@
+/* The body: 2D and 3D figure, its list, recovery colours, picking muscles, see how you grew. */
+
+/* Compact anatomy: the figures and list share one short block so the lifts start higher. */
+/* Muscle list: a swatch in the body's colour, the count right after the name, soft zebra rows to follow across. */
+/* Level-up: the notice over the anatomy ("Rear delts just moved to Advanced"); a tap plays it on the 3D body. */
+/* Level-up: a small line in the figure's top corner while the muscle builds up, gone with the animation. Laid over
+   the figure, so nothing on the page moves when it comes or goes. */
+.muscles { display: grid; gap: 6px 10px; align-items: center; margin: 2px 0 6px; grid-template-columns: auto auto minmax(0, 150px); justify-content: space-between; position: relative; }
+
+.right .muscles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+/* Anatomy Strength list: the full level word and its number where there's room, the short word where there isn't. */
+.muscleList { gap: 0; padding-top: 0; display: grid; container-type: inline-size; font-size: 13px; line-height: 15px; }
+
+/* The list says the level short (Int. 3.7); the key under the body spells it out. Each row decides by its own width,
+   so the two-column list on the computer gets the short word too and muscle names are never cut. On the narrowest
+   rows only the number shows (the swatch colour says the level). */
+.muscleRow { display: grid; gap: 8px; grid-template-columns: 10px minmax(0, 1fr) auto; container-type: inline-size; align-items: center; column-gap: 7px; padding: 0.5px 6px; }
+.muscleRow .num { text-align: right; color: var(--text2); }
+.muscleRow.muted span:first-child { color: var(--text2); }
+
+/* The computer's two-column muscle list reads top to bottom down each column, like the body (traps first). */
+.right .muscleList { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; column-gap: 20px; grid-auto-flow: column; grid-template-rows: repeat(8, auto); }
+
+/* Two columns (desktop right panel): stripe whole rows (items 1-2, 5-6, …), not every other item, which striped only the left column. */
+.right .muscleRow:nth-child(odd) { background: none; }
+.right .muscleRow:nth-child(4n+1), .right .muscleRow:nth-child(4n+2) { background: var(--tintRow); }
+.trendsPage .anatomySwitch { scroll-margin-top: calc(var(--top) + 72px); } /* "See it" from Your anatomy is ready lands with the figure under the top bar */
+
+/* Muscle names stay on one line (two-word names wrapped at 375 wide); the level word takes the room it needs. */
+.muscleRow span:first-of-type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.desk .muscles:not(.right .muscles) { grid-template-columns: auto auto minmax(0, 236px); }
+
+/* The picked one a touch deeper and more saturated than its level colour, so it stands out without an outline. */
+.muscleRow.picked { position: relative; z-index: 1; border-radius: 0; background: rgb(var(--clayRgb) / 0.1) !important; box-shadow: 0 0 14px rgb(var(--clayRgb) / 0.32), 0 0 4px rgb(var(--clayRgb) / 0.14); }
+
+.todayNum { display: none; }
+@container (max-width: 174px) { .muscleList .todayNum { display: inline; } }
+@container (min-width: 129px) { .right .muscleList .todayNum { display: none; } }
+
+@media (max-width: 899px) {
+  body:has(.lookPanel) .body3dOver { bottom: calc(50vh - 20px); }
+  body:has(.lookPanel) .openTools { bottom: calc(50vh + 12px); }
+}
+
+.muscleRow:nth-child(odd) { background: var(--tintRow); }
+
+/* 3D body in the app: it takes the place of the two flat figures (front and back), one figure that turns. */
+.muscles.has3d { grid-template-columns: minmax(0, 1.35fr) minmax(118px, 1fr); }
+.body3dSlot { position: relative; display: flex; justify-content: center; gap: 6px; }
+.body3dSlot.one { height: 380px; }
+
+/* ...and its list one column under the figure: the two-column list (made for the flat body) squeezed the first half of
+   the muscles into a sliver beside the rest (Marcus, 4 Dec, Home on the computer). */
+.right .muscles.has3d .muscleList { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+
+/* Computer: the three-column list layout below ('.desk .muscles:not(.right .muscles)') outranks the rule above and
+   squeezed the 3D body and the list to nothing; with the 3D body it's two columns again. */
+.desk .muscles.has3d:not(.right .muscles) { grid-template-columns: minmax(0, 1.35fr) minmax(200px, 1fr); }
+.right .body3dSlot.one { height: 440px; }
+@media (min-width: 900px) { .body3dSlot.one { height: 460px; } }
+
+/* The picked muscle's row always glows in clay, Exodia's colour (the rule further up), never its level colour. */
+/* With one turning figure there's room for a bigger, easier list. */
+.muscles.has3d .muscleList { gap: 2px; font-size: 15px; line-height: 20px; }
+.muscles.has3d .muscleRow { min-height: 26px; align-items: center; }
+
+/* Anatomy: the key (Strength) and the note (Recovery) sit in the same fixed-height line, so switching never resizes. */
+.anatomyFoot { display: flow-root; min-height: 26px; }
+
+/* Anatomy starts with its Strength / Recovery switch (no heading above it), the figure under it. */
+.anatomySwitch { margin-top: 28px; }
+
+/* Recovery in four clear steps, red to green: just trained, recovering, nearly there, recovered. */
+.recov4 { --recov: var(--recoveryJustTrained); }
+.recov3 { --recov: var(--recoveryRecovering); }
+.recov2 { --recov: var(--recoveryNearlyThere); }
+.recov1 { --recov: var(--recoveryRecovered); }
+.recovStone { --recov: var(--recoveryStone); } /* PRANK, delete after 12 Dec 2026 */
+.muscleRow[data-action] { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease; }
+
+/* ===== 3D body (public/body3d.js) =====
+   The module puts one canvas inside the element given to attach() (which needs a size of its own) and, for the
+   open view, moves it into a full-screen overlay on <body>. Everything the 3D body needs is in this block. */
+/* The slot takes the taps (the canvas reaches a little below it for the feet and lets them through). */
+.body3dHost { position: relative; cursor: grab; }
+.body3dCanvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.body3dOver { position: fixed; inset: 0; z-index: 80; display: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+.body3dOver.on { display: block; background: var(--bg); }
+.body3dOver .body3dCanvas { touch-action: none; }
+
+.body3dOver.in .body3dClose, .body3dOver.in .body3dWho { opacity: 1; }
+
+/* A friend's name opens their page. */
+.body3dOver.in .body3dWho.link { pointer-events: auto; cursor: pointer; color: var(--clayText); }
+.body3dWho.link::after { content: ' \203A'; }
+.body3dName { position: absolute; text-align: center; font-weight: 600; color: var(--text); opacity: 0; transition: opacity 0.28s ease, transform 0.28s ease; pointer-events: none; left: auto; right: 54px; bottom: auto; top: calc(env(safe-area-inset-top) + 20px); max-width: calc(50% - 134px); display: flex; align-items: center; gap: 7px; font-size: 14px; line-height: 20px; white-space: nowrap; transform: translateY(-3px); }
+.body3dOver.in .body3dName.on { opacity: 1; transform: none; }
+
+.body3dClose { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 6px; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: var(--text2); opacity: 0; transition: opacity 0.3s ease; cursor: pointer; }
+.body3dClose svg { display: block; margin: auto; }
+
+/* Opened: the person's name centred just above the head (placed from the figure, see placeWho), the picked muscle top right (its colour square, "Upper back · Intermediate 3.6"),
+   next to the cross, on one line over the figure's shoulder. */
+.body3dWho { position: absolute; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; padding: 0; border: 0; background: none; font-family: inherit; left: 50%; right: auto; max-width: 160px; transform: translateX(-50%); text-align: center; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--text); top: calc(env(safe-area-inset-top) + 20px); }
+
+.body3dName span { overflow: hidden; text-overflow: ellipsis; }
+.body3dName i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+
+/* The (i) after the picked muscle's name, and its box: which lifts set the level and what the next one needs. Frosted, in
+   the card's colours. Phone: the name sits in full under the figure and the box opens upwards from it. Computer: the name
+   stays top right and the box sits in the empty space left of the figure, level with the name, covering nothing. */
+.body3dName .body3dInfoBtn { position: relative; margin-left: 1px; pointer-events: auto; background: var(--glassBtn); }
+.body3dName .body3dInfoBtn::after { content: ""; position: absolute; inset: -13px; }
+.body3dInfo { position: fixed; z-index: 91; top: calc(env(safe-area-inset-top) + 52px); left: 50%; width: min(340px, calc(100% - 32px)); padding: 14px 16px 15px; border: 1px solid var(--glassLine); border-radius: 22px; background: linear-gradient(180deg, var(--glassTop), var(--glassLow)); -webkit-backdrop-filter: blur(28px) saturate(1.9); backdrop-filter: blur(28px) saturate(1.9); box-shadow: inset 0 1px 0 var(--glassShine), inset 0 0 0 0.5px var(--glassEdge), 0 0 0 0.5px rgb(20 20 19 / 0.08), 0 12px 32px rgba(20, 20, 19, 0.12); color: var(--text); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, -4px); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s; }
+
+@media (max-width: 1023px) { .body3dName { left: 16px; right: 16px; top: auto; bottom: max(8px, calc(env(safe-area-inset-bottom) - 4px)); max-width: none; justify-content: center; transform: translateY(4px); } }
+
+.body3dInfo.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iHead { margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) * + .b3iHead { margin-top: 14px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iLift + .b3iLift { margin-top: 8px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iNext { font-size: 14px; line-height: 19px; }
+
+@media (max-width: 1023px) { .body3dInfo { top: auto; bottom: max(36px, calc(env(safe-area-inset-bottom) + 28px)); transform: translate(-50%, 4px); } }
+@media (min-width: 1024px) {
+  .body3dInfo { top: calc(env(safe-area-inset-top) + 14px); left: 34px; width: 340px; transform: translateY(-4px); }
+  .body3dInfo.on { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .body3dClose, .body3dWho, .body3dName, .body3dInfo { transition: none; } }
+
+/* The first time the body arrives in a slot that waited for it, it fades in instead of popping. */
+.body3dSlot.b3dFade .body3dCanvas { animation: b3dIn 0.45s ease both; }
+@keyframes b3dIn { from { opacity: 0; } }
+.right .muscles.has3d { grid-template-columns: 1fr; }
+
+/* 3D body: the full-screen button in the corner (the topbar's round icon button), names that open a person. */
+/* The full-screen button: just the corner marks, at the bottom of the figure, right above the level key. */
+/* Full-screen: two arrows, tucked against the figure. */
+.body3dSlot .body3dExpand { position: absolute; z-index: 2; width: 36px; height: 36px; border-radius: 18px; top: auto; bottom: -4px; background: none; color: var(--text2); right: 10px; }
+
+/* Phone: a touch on the 3D body only spins it; the page doesn't scroll or move from there. */
+.body3dSlot, .body3dSlot canvas { touch-action: none; }
+
+/* The same switch at the bottom of an opened figure, above the muscle's name. */
+.body3dModes { position: fixed; z-index: 81; left: 0; right: 0; bottom: 0; width: auto; transform: none; padding: 12px 16px calc(env(safe-area-inset-bottom) + 16px); background: var(--bg); display: flex; justify-content: center; animation: none; padding-top: 20px; }
+.body3dModes .segment { margin: 0; width: min(360px, 100%); }
+
+/* An opened figure with the switch: the figure stands above the switch's own band, never under it. */
+body:has(.body3dModes) .body3dOver { bottom: calc(env(safe-area-inset-bottom) + 68px); }
+
+/* Computer: the muscle list beside a figure opened full screen (over the opened view, right of the figure). */
+.b3dList { position: fixed; z-index: 90; top: calc(env(safe-area-inset-top) + 52px); right: 26px; width: min(356px, calc(26vw + 16px)); padding: 8px; max-height: calc(100vh - 60px); overflow-y: auto; scrollbar-width: none; animation: b3dListIn 0.35s ease both; }
+.b3dList::-webkit-scrollbar { display: none; }
+
+/* Every row fits with one opened (room for the longest explanation is kept below them), from 1440×900 down to 1280×720. */
+.b3dList .muscleList { display: grid; grid-template-columns: 1fr; gap: 2px; font-size: 16px; line-height: 20px; }
+.b3dList .muscleRow { min-height: clamp(24px, calc((100vh - 340px) / 15 - 2px), 40px); padding-top: 2px; padding-bottom: 2px; border-radius: 10px; }
+.b3dList .muscleRow .num { font-size: 14px; }
+@keyframes b3dListIn { from { opacity: 0; transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .b3dList { animation: none; } }
+
+/* The picked row opens downwards into one card with its explanation; the anatomical name follows the name, greyed. */
+.b3dList .muscleRow.open { border-radius: 12px 12px 0 0; box-shadow: none; }
+.b3dList .muscleLatin { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--text2); }
+.b3dWhy { display: grid; grid-template-rows: 0fr; margin-top: -2px; border-radius: 0 0 12px 12px; background: rgb(var(--clayRgb) / 0.1); transition: grid-template-rows 0.26s ease; }
+
+/* The list says which muscle is picked, so the line top right and the name above the head step aside. */
+body:has(.b3dList) .body3dName, body:has(.b3dList) .body3dWho { display: none; }
+
+/* Opened figure on the computer: the cells take the rows' height and rounded corners there too (2 Dec). */
+.b3dList .sumCell { min-height: clamp(24px, calc((100vh - 340px) / 15 - 2px), 40px); padding: 2px 6px; border-radius: 10px; }
+.b3dList .sumCells { gap: 2px; }
+
+.b3dWhy.on { grid-template-rows: 1fr; }
+.b3dWhyIn { min-height: 0; overflow: hidden; padding: 0 12px 0 23px; }
+.b3dWhyIn > :first-child { margin-top: 6px; }
+.b3dWhyIn > :last-child { margin-bottom: 12px; }
+.b3dWhy .b3iTop { font-size: 14px; line-height: 19px; }
+.b3dWhy .b3iLevel { font-size: 13px; }
+.b3dWhy .b3iLift + .b3iLift { margin-top: 6px; }
+.b3dWhy * + .b3iHead { margin-top: 10px; }
+.b3dWhy .b3iHead { margin-bottom: 4px; font-size: 12px; line-height: 16px; }
+.b3dWhy .b3iSet { font-size: 12.5px; line-height: 17px; }
+.b3dWhy .b3iNext { font-size: 13px; line-height: 18px; }
+
+/* Phone: the explanation opens under the figure and the list, full width, with the muscle's name on top. */
+.b3dWhy.wide { margin-top: 0; border-radius: 14px; transition: grid-template-rows 0.26s ease, margin-top 0.26s ease; }
+.b3dWhy.wide.on { margin-top: 12px; }
+.b3dWhy.wide .b3dWhyIn { padding: 0 16px; }
+.b3dWhy.wide .b3dWhyIn > :first-child { margin-top: 12px; }
+.b3dWhy.wide .b3dWhyIn > :last-child { margin-bottom: 14px; }
+.b3dWhy .b3iTitle { margin-bottom: 8px; font-size: 16px; line-height: 21px; font-weight: 600; }
+.b3dWhy .b3iTitle span { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--text2); }
+.b3dWhy.wide .b3iTop { font-size: 15px; line-height: 20px; }
+.b3dWhy.wide .b3iSet, .b3dWhy.wide .b3iNext { font-size: 14px; line-height: 19px; }
+@media (prefers-reduced-motion: reduce) { .b3dWhy { transition: none; } }
+
+/* Train together, picking muscles: your opened figure above, the same muscle rows as on Trends under it (two columns,
+   top to bottom like the body), Done at the end. The figure gets the space above the panel, nothing of it is covered.
+   On the computer the rows stand in one column to the right of the figure, as beside an opened figure on Trends. */
+.body3dModes.pickPanel { display: grid; grid-template-columns: minmax(0, 420px); justify-content: center; gap: 12px; padding-top: 12px; }
+.pickList { width: 100%; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(8, auto); column-gap: 12px; row-gap: 0; padding: 0; font-size: 15px; line-height: 20px; }
+.pickList .muscleRow { grid-template-columns: 10px minmax(0, 1fr); min-height: 28px; padding: 0 8px; }
+
+@media (min-width: 1024px) { .body3dModes.pickPanel { left: auto; right: 0; top: 0; bottom: 0; width: calc(min(340px, 26vw) + 68px); box-sizing: border-box; grid-template-columns: 100%; align-content: center; padding: 0 34px; gap: 16px; transform: none; } }
+
+.pickDone { justify-self: center; width: min(360px, 100%); height: 46px; font-size: 16px; font-weight: 600; border-radius: 14px; }
+body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset-bottom) + 330px)); }
+
+@media (min-width: 1024px) {
+  .pickList { width: 100%; grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; gap: 4px; font-size: 17px; line-height: 24px; }
+  .pickList .muscleRow { min-height: min(42px, calc((100vh - 170px) / 16 - 4px)); border-radius: 10px; }
+  .pickDone { width: 100%; }
+  body:has(.pickPanel) .body3dOver { bottom: 0; right: calc(min(340px, 26vw) + 68px); }
+}
+
+/* Turning a 3D body: the avatars' shine and the prompt's glow hold still so nothing else repaints under the finger. */
+.b3dDrag .favFx::after, .b3dDrag .prompt::before { animation-play-state: paused; }
+
+/* Aura's entrances: each name under its own person, moving with them (positions come from the 3D body). */
+.tgNames.flying { position: relative; display: block; height: 26px; }
+.tgInfo .b3iHead { margin-top: 6px; }
+
+/* Zoomed in far enough that heads reach the names: the names fade back, so none sits on a face. */
+.tgNames, .body3dWho { transition: opacity 0.35s ease; }
+
+/* Tilt and hand: two switches in the figures' bottom-right corner, clay while on. Trends: left of the full screen
+   arrow; Train together: the squad's corner, with Aura's sound button after them. */
+.b3dTools, .tgTools { position: absolute; z-index: 2; display: flex; }
+.b3dTools { right: 10px; bottom: 32px; flex-direction: column; } /* a column above the arrow, clear of the feet on a phone */
+.b3dTools .b3dTool, .tgTools .b3dTool { width: 36px; height: 36px; color: var(--text2); }
+.b3dTools .b3dTool.on, .tgTools .b3dTool.on { color: var(--clayText); }
+.b3dTool[hidden] { display: none; }
+.b3dTools .b3dInfoBtn, .tgTools .b3dInfoBtn { color: var(--text2); opacity: 0.55; }
+
+/* An opened (zoomed in) figure keeps its tilt, hand and (i) in the bottom-right corner, over the sheet. */
+.b3dTools.openTools { position: fixed; z-index: 82; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom) + 16px); }
+body:has(.body3dModes) .b3dTools.openTools { bottom: calc(env(safe-area-inset-bottom) + 84px); }
+body:not(:has(.body3dOver.on)) .b3dTools.openTools { display: none; }
+
+/* How you grew (29 Nov): every training day under the anatomy; the day under the clay line is the figure's day. */
+.grow { margin: 0 0 14px; }
+.grow.enter { animation: levelInfoIn 0.25s ease-out; }
+.growStats { padding: 0 2px 10px; }
+.growNow, .growLifts { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
+.growNow { font-size: 17px; line-height: 22px; font-weight: 600; color: var(--text); }
+.growLifts { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.growStrip { position: relative; }
+/* See how you grew, like the iOS alarm wheel (Marcus, 1 Dec): it rests on a week after a flick, and the weeks to come
+   fill the space right of the line, faint. */
+.growScroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.growScroll:active { cursor: grabbing; }
+.growScroll::-webkit-scrollbar { display: none; }
+.growGrid { position: relative; padding-right: 0; }
+.growPick { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--clay); pointer-events: none; will-change: transform; }
+.growHead { position: absolute; left: 50%; top: 12px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--clay); pointer-events: none; }
+
+/* See how you grew in full screen (30 Nov): the date, level and days along the bottom over the big figure, no box, a
+   soft fade from the page colour; the buttons and the name step up out of its way. */
+.grow.overFull { position: fixed; z-index: 83; left: 0; right: 0; bottom: 0; margin: 0; padding: 28px max(16px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(rgb(var(--bgRgb) / 0), var(--bg) 34%); }
+.grow.overFull > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+html.growFull .b3dTools.openTools { bottom: calc(env(safe-area-inset-bottom) + 206px); }
+html.growFull .body3dName { opacity: 0; }
+.growKey { margin: 10px 2px 0; }
+
+/* Strength and symmetry under the anatomy in both Strength views, and Recovery's two lines in the same place (2 Dec).
+   Symmetry sits before the level on its line; the lifts never wrap (Marcus: "BW 99" fell to its own line). */
+.growLifts:has(.growCount:empty) { justify-content: flex-start; }
+
+/* One line under the level key (2 Dec): every part the same size, one line on a phone. */
+.growToday { margin-top: 4px; }
+
+/* Total and Symmetry (2 Dec): the day and its numbers on top, "Total Advanced 4.6 · Symmetry 85 (i)" below; the (i)
+   opens what they mean in place, the way a muscle row opens. */
+.sumWhy { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.26s ease; }
+.sumWhy.on { grid-template-rows: 1fr; }
+.sumWhyIn { min-height: 0; overflow: hidden; }
+.sumWhyIn > :first-child { margin-top: 10px; }
+.sumWhyIn > :last-child { margin-bottom: 4px; }
+.sumRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-size: 14px; line-height: 19px; color: var(--text); }
+.sumRow b { font-weight: 600; white-space: nowrap; }
+.sumNote { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+/* Total and Symmetry (Recovered and Recovering) as two cells under the muscle list, the body or the week's sets under
+   them, right-aligned like the levels (Marcus, 2 Dec). Same height, padding and stripe as a muscle row. */
+.sumCells { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 6px; }
+.sumCell { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 26px; padding: 0 6px; background: var(--tintRow); color: var(--text2); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sumCell b { font-weight: 600; color: var(--text); }
+.sumCell b[data-tier="tierNov"] { color: var(--levelNovice); }
+.sumCell b[data-tier="tierInt"] { color: var(--levelIntermediate); }
+.sumCell b[data-tier="tierAdv"] { color: var(--clayText, var(--clay)); }
+.sumCell b[data-tier="tierElite"] { color: var(--levelEliteText); }
+.sumCell .sumTier { font-weight: 500; }
+.sumLabelShort { display: none; }
+.sumUnder { margin: 3px 6px 0; text-align: right; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; }
+@container (max-width: 174px) {
+  .sumLabelLong, .sumCell .sumTier { display: none; }
+  .sumLabelShort { display: inline; }
+}
+
+/* Its (i) beside the hand button, out of the column's flow, so no button moves when hand mode starts. */
+/* the (i) sits just left of the hand button, in a fixed place: it never pushes a button and never moves (Marcus, 2 Dec) */
+.b3dHandPair { position: relative; display: flex; }
+.b3dHandPair [data-action="hand-guide"] { position: absolute; right: 100%; top: 0; }

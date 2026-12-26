@@ -1,0 +1,580 @@
+/* The box at the bottom and all that opens from it: writing, Quick add, chat, picking a lift, suggestions, messages above it, help. */
+
+.confirm { max-width: 528px; margin: 0 auto 8px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: rise 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.desk .confirm { max-width: 608px; }
+.confirm p { margin: 0 0 8px; font-size: 15px; line-height: 20px; }
+.confirmRow { display: flex; justify-content: flex-end; gap: 12px; }
+.confirmYes { height: 36px; padding: 0 14px; border-radius: 10px; background: var(--clay); color: #FFFFFF; font-size: 15px; font-weight: 600; }
+
+/* Two equal buttons under the question, starting where the text starts: secondary (soft) left, primary (clay) right. */
+.confirmRow.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.confirmNo { height: 36px; padding: 0 14px; border-radius: 10px; background: var(--field); color: var(--text); font-size: 15px; font-weight: 600; }
+.confirmRow.pair button { height: 40px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.logFilter { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 0; font-size: 15px; color: var(--text2); }
+
+.chat { display: flex; flex-direction: column; gap: 18px; margin-top: 20px; }
+.chatItem { display: flex; flex-direction: column; gap: 6px; }
+.chatTime { margin: 0; text-align: center; font-size: 12px; line-height: 16px; color: var(--text2); }
+
+.chatScrim { position: fixed; z-index: 3; inset: 0; background: transparent; } /* catches the tap that closes the panel; the page stays bright behind it (Marcus, 28 Nov) */
+
+.sheet .chat { gap: 14px; padding: 4px 0 12px; } /* the first words sit just under the grabber and the arrow, not a band below them */
+.sheet .chat .empty { margin: 0; text-align: center; }
+
+.bubbleIn { align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: 16px; background: var(--drawer); font-size: 15px; line-height: 21px; user-select: text; -webkit-user-select: text; }
+.bubbleHeard { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.bubbleOut { align-self: flex-start; max-width: 90%; font-size: 15px; line-height: 21px; user-select: text; -webkit-user-select: text; }
+.bubbleOut p { margin: 0; color: var(--text); }
+
+button.bubbleIn { display: block; text-align: left; color: var(--text); }
+button.bubbleIn:active { filter: brightness(0.95); }
+.bubbleHint { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--clayText); }
+
+.bubbleOut .textBtn { min-height: 36px; margin-right: 16px; }
+
+/* "Voice note" above the words that were heard. */
+.bubbleKind { display: block; margin-bottom: 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+.sheet.peek .grabber::after { animation: grabHint 1.4s ease-in-out 0.4s 2; background: var(--grabHint); }
+@keyframes grabHint { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } 55% { transform: translateY(1px); } }
+.sheet.peek .sheetBody { overflow: hidden; visibility: hidden; }
+body:has(.sheet.peek) .chatScrim { opacity: 0 !important; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sheet.peek .grabber::after { animation: none; } }
+.logFilter .textBtn { flex: none; white-space: nowrap; }
+
+/* Two buttons under a reply keep a gap (Try again · Send as feedback). */
+/* Buttons under a reply (Try again, Send as feedback, Ask Exodia builder): the gap sits after each button, so one
+   that wraps to a new line starts flush left, on the same edge as the first. */
+.bubbleOut .textBtn + .textBtn { margin-left: 0; }
+
+.toastBody { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; text-align: left; }
+.toast.rep .toastBody { padding: 10px 16px; }
+.toastBody .toastText { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.toastEdit { flex: none; align-self: stretch; padding: 0 16px; border-left: 1px solid var(--sep); color: var(--text); font-size: 15px; font-weight: 600; }
+.toast.rep .toastTitle { font-size: 15px; line-height: 20px; }
+.toast.rep .toastText { font-size: 13px; line-height: 18px; }
+
+.toast { position: fixed; left: 16px; right: 16px; top: calc(var(--top) + 58px); text-align: left; max-width: 528px; margin: 0 auto; align-items: center; gap: 12px; border-radius: 18px; background: var(--card); display: block; padding: 0; overflow: hidden; animation: drop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); padding-right: 36px; z-index: 20; }
+.trophy { flex: none; width: 40px; height: 40px; border-radius: 20px; background: var(--claySoft); color: var(--clayText); display: flex; align-items: center; justify-content: center; }
+/* Toasts break between words, never inside "15 × 10", and balance their lines. */
+.toastTitle { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; text-wrap: balance; }
+.toastText { margin: 0; font-size: 15px; line-height: 20px; color: var(--text2); }
+.desk .dock { left: 272px; right: 380px; padding-bottom: 30px; }
+.desk .prompt, .desk .sheet, .desk .dockStatus { max-width: 608px; }
+.desk .prompt { min-height: 112px; grid-template-rows: 1fr auto; padding: 8px 8px 8px 16px; }
+.desk .prompt::before { box-shadow: 0 -4px 30px rgb(var(--clayRgb) / 0.24); }
+
+/* Its own layer, so iPhone Safari never drops the fixed box after the keyboard closes. */
+.dock { position: fixed; z-index: 4; left: 0; right: 0; bottom: var(--kb, 0px); padding: 12px 16px max(10px, calc(var(--bottom) - 10px)); background: var(--bg); -webkit-transform: translateZ(0); transform: translateZ(0); } /* the box sits down into the home bar's space (it leaves the bar itself clear) */
+html.keyboard .dock { padding-bottom: 8px; }
+
+/* Text scrolling under the box melts away: a tall, eased fade with a light blur that only builds up near the box,
+   full width so there is no edge where it suddenly stops. */
+.dock::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 64px; background: linear-gradient(0deg, var(--bg) 0%, rgb(var(--bgRgb) / 0.9) 18%, rgb(var(--bgRgb) / 0.62) 42%, rgb(var(--bgRgb) / 0.3) 66%, rgb(var(--bgRgb) / 0.1) 86%, rgb(var(--bgRgb) / 0) 100%); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(0deg, #000 30%, rgb(0 0 0 / 0.6) 60%, transparent 100%); mask-image: linear-gradient(0deg, #000 30%, rgb(0 0 0 / 0.6) 60%, transparent 100%); pointer-events: none; }
+
+.dockStatus { max-width: 528px; margin: 0 auto 8px; padding: 0 4px; font-size: 13px; line-height: 18px; color: var(--clayText); }
+
+/* Exodia's question back: in clay and a touch bigger, right above the box, so it's the first thing you see. */
+.dockStatus.asking { color: var(--clayText); font-weight: 600; font-size: 15px; }
+.askGuess p { margin: 0 0 10px; line-height: 1.4; }
+.askGuess b { font-weight: 600; }
+.backDock { position: fixed; z-index: 4; left: 0; right: 0; bottom: calc(18px + var(--bottom)); display: flex; justify-content: center; pointer-events: none; }
+.desk .backDock { left: 272px; right: 380px; bottom: 30px; }
+.backHome { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 14px 22px; border-radius: 999px; background: var(--clay); color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); -webkit-tap-highlight-color: transparent; }
+.backHome .exChev.back { transform: rotate(180deg); }
+
+/* The open box: a clear "Full log" button top right opens the whole log (it replaced the Log button in the menu). */
+.dock .sheet { position: relative; }
+@media (hover: hover) and (pointer: fine) { .dock .grabber { cursor: ns-resize; } }
+
+.prompt { max-width: 528px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-items: start; padding: 4px 8px 8px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--boxLine); position: relative; isolation: isolate; transition: border-color 0.3s ease; }
+.prompt:focus-within { border-color: var(--boxLineOn); }
+.prompt::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 -3px 22px rgb(var(--clayRgb) / 0.28); opacity: 0; pointer-events: none; animation: breathe 10s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.prompt.listening::before { animation-duration: 7s; }
+.promptInput { grid-area: 1 / 1; display: block; width: 100%; min-height: 44px; max-height: 136px; overflow-y: auto; border: 0; resize: none; background: transparent; color: var(--text); font: inherit; font-size: 17px; line-height: 22px; padding: 11px 0; scrollbar-width: none; }
+.promptInput:focus, .promptInput:focus-visible { outline: none; }
+
+.prompt.hasText .hint { display: none; }
+
+.promptBar { grid-area: 2 / 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
+
+.promptButtons { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+.promptBar .wave { margin-left: 4px; margin-right: auto; }
+
+/* Desktop: a soft glow that leans toward the mouse and warms up as it comes closer. Values come from app.js. */
+.desk .prompt::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: calc(var(--glowX, 0) * 24px) calc(var(--glowY, -0.3) * 16px) 40px rgb(var(--clayRgb) / 0.42), calc(var(--glowX, 0) * 8px) calc(var(--glowY, -0.3) * 6px) 14px rgb(var(--clayRgb) / 0.18); opacity: var(--glowNear, 0); transition: opacity 0.5s ease, box-shadow 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .desk .prompt::after { display: none; }
+  .prompt::before, .landing, .ghostIn, .exercise.landing, .scrim, .drawer, .session.opening *, .dayMenu, .rules { animation: none !important; }
+  .prompt::before { opacity: 0.6; }
+}
+
+.prompt.hasChip { grid-template-rows: auto auto auto; }
+.prompt.hasChip .promptInput, .prompt.hasChip .hint { grid-area: 2 / 1; }
+.prompt.hasChip .promptBar { grid-area: 3 / 1; }
+.desk .prompt.hasChip { grid-template-rows: auto 1fr auto; }
+
+.promptBar .plusBtn + .modelTag { margin-left: 0; }
+
+.hint { grid-area: 1 / 1; align-self: start; padding: 11px 0; font-size: 17px; line-height: 22px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity 0.8s ease; }
+.hint.fading { opacity: 0; }
+.hint .shortGlow { color: var(--clay); font-weight: 600; animation: shortGlow 1.3s ease-in-out both; }
+
+.hint .shortKey { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; line-height: 16px; vertical-align: 1px; color: var(--text2); animation: shortFill 0.2s ease-out both; }
+.hint .shortFill { display: inline-block; vertical-align: top; animation: shortFill 0.28s ease-out both; }
+
+.hint.live { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; color: var(--text); }
+.hint.live .liveText { white-space: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hint { transition: none; }
+  .hint .shortGlow, .hint .shortFill { animation: none; }
+}
+
+@keyframes shortGlow { 0% { text-shadow: 0 0 0 rgb(var(--clayRgb) / 0); } 40%, 100% { text-shadow: 0 0 6px rgb(var(--clayRgb) / 0.9), 0 0 14px rgb(var(--clayRgb) / 0.55); } }
+
+@keyframes shortFill { from { clip-path: inset(0 100% 0 0); opacity: 0.4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+
+.modelTag { height: 36px; display: inline-flex; align-items: center; gap: 5px; margin-left: -8px; padding: 0 14px; background: var(--tint); font-size: 15px; line-height: 20px; font-weight: 500; color: var(--text); white-space: nowrap; }
+.modelVersion { color: var(--text2); }
+button.modelTag { font-family: inherit; border: 0; cursor: pointer; }
+.modelTag svg { width: 14px; height: 14px; margin-right: -4px; color: var(--text2); transition: transform 0.25s ease; }
+.modelTag[aria-expanded="true"] svg { transform: rotate(180deg); }
+.modelInfo { display: grid; grid-template-rows: 1fr; }
+.modelInfo.enter { animation: modelOpen 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.modelInfo > div { overflow: hidden; padding: 2px 2px 10px; }
+
+.modelWhat { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--text2); }
+.modelWhat .modelFast { font-weight: 600; color: var(--clay); }
+
+/* Phones: the version this phone runs, small and grey after Exodia 1.0, in the row the box already has (Marcus, 28 Nov). */
+.modelInfo .appVer { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
+
+/* Exodia 1.0, retired: greyed, can't be picked (30 Nov). */
+.modelOld { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--text2); opacity: 0.55; cursor: default; user-select: none; }
+.modelOld .modelVersion { margin-left: -4px; }
+.modelLegacy { padding: 1px 7px; border-radius: 999px; background: var(--field); font-size: 11.5px; font-weight: 600; }
+
+/* The version beside Exodia 2.0: small and grey. Not on the narrowest phones. */
+.modelVer { flex: none; align-self: center; margin-left: 8px; min-width: 40px; font-size: 11px; line-height: 16px; color: var(--text2); opacity: 0.65; white-space: nowrap; text-align: left; pointer-events: none; }
+.modelTag.ready { position: relative; -webkit-text-fill-color: transparent; } /* the name keeps its room, so the pill never changes size; by fill, since each page colours its buttons (in the dark both words stood on top of each other) */
+.modelTag.ready .modelVersion { visibility: hidden; }
+.modelTag.ready::after { content: attr(data-word); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; -webkit-text-fill-color: var(--clayText); }
+@media (max-width: 389px) { .modelVer { display: none; } }
+html.brainDark .dock .prompt .promptBar .modelTag.ready::after { -webkit-text-fill-color: var(--clay); }
+
+@keyframes modelOpen { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+
+.roundBtn { width: 36px; height: 36px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.roundBtn svg { width: 20px; height: 20px; }
+.roundBtn.send { background: var(--clay); color: #FFFFFF; }
+.roundBtn.soft { color: var(--text); background: var(--soft); }
+.roundBtn.soft svg { width: 20px; height: 20px; }
+.roundBtn.stopBtn { background: var(--text); color: var(--onText); }
+.roundBtn.stopBtn svg { width: 22px; height: 22px; }
+
+.roundBtn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.25); }
+
+.dock.open::before { display: none; }
+
+/* The open log panel shows where it starts (Marcus, 1 Dec: "not clear what is the top of the log"): a soft shadow and
+   a hairline along its rounded top, while the page behind stays bright. */
+.dock.open, .desk .dock.open:has(.sheet:not(.peek)) { border-radius: 20px 20px 0 0; box-shadow: 0 -1px 0 var(--line), 0 -12px 28px rgb(20 20 19 / 0.07); }
+.handGuide .bannerClose { position: absolute; top: 8px; right: 8px; }
+
+.sheet { max-width: 528px; height: var(--sheet-h, 60vh); margin: 0 auto 8px; display: flex; flex-direction: column; }
+
+.sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 0 2px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 20px); mask-image: linear-gradient(180deg, transparent, #000 20px); overflow-x: hidden; }
+.sheetBody > * { margin-top: auto; }
+
+/* The arrow that opens the panel all the way: in the grabber's row, top right, no room of its own. Down when open. */
+.dock .sheet .sheetTop { position: absolute; z-index: 3; top: -12px; right: 6px; width: 40px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+.dock .sheet .sheetTop .chev { width: 16px; height: 16px; transform: rotate(180deg); transition: transform 0.25s ease; }
+.dock .sheet .sheetTop.up .chev { transform: none; }
+.dock .sheet.peek .sheetTop { display: none; }
+.dock .sheet .quickAdd > .quickHead:first-child { margin-top: 0; }
+
+.sheet.leaving { pointer-events: none; }
+
+.sheet .picks { margin-bottom: 8px; }
+
+.chatItem.theirs .bubbleIn { align-self: flex-start; }
+.chatWho { margin: 0 0 -2px 4px; align-self: flex-start; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text2); }
+.chatItem.off .bubbleIn { background: var(--failed); box-shadow: inset 0 0 0 1px var(--failedLine); }
+.chatItem.off .bubbleOut p { color: var(--text2); }
+
+/* A new reply in the chat above the box slides up softly, once. */
+.chatItem.fresh .bubbleOut { animation: replyIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.chatItem.fresh .bubbleIn { animation: replyIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes replyIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .chatItem.fresh .bubbleOut, .chatItem.fresh .bubbleIn { animation: none; } }
+
+@keyframes breathe { 0%, 100% { opacity: 0.15; } 40% { opacity: 1; } }
+
+.pickName { display: block; font-size: 17px; line-height: 22px; }
+.pickLast { display: block; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+/* Move to: a chip that opens the phone's own date picker (the input sits invisibly over the chip). */
+.pickDate { position: relative; overflow: hidden; }
+.pickDate .chipFace { color: var(--clayText); font-weight: 600; }
+.pickDate input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+
+.plusDot { flex: none; width: 30px; height: 30px; border-radius: 15px; background: transparent; color: var(--clay); display: flex; align-items: center; justify-content: center; }
+
+.plusBtn { margin-left: -8px; margin-right: 8px; }
+.plusBtn svg { width: 16px; height: 16px; }
+
+.liveText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--text); }
+
+.wave { display: inline-flex; align-items: center; gap: 3px; height: 20px; }
+.wave i { display: block; width: 3px; height: 6px; border-radius: 2px; background: var(--clay); animation: wave 1.1s ease-in-out infinite; }
+.wave i:nth-child(2) { animation-delay: 0.12s; }
+.wave i:nth-child(3) { animation-delay: 0.24s; }
+.wave i:nth-child(4) { animation-delay: 0.36s; }
+.wave i:nth-child(5) { animation-delay: 0.48s; }
+.wave i:nth-child(6) { animation-delay: 0.6s; }
+.wave i:nth-child(7) { animation-delay: 0.72s; }
+.wave.speaking i { animation-duration: 0.5s; }
+
+.wave:not(.speaking) i { animation-name: idle; }
+
+@media (prefers-reduced-motion: reduce) { .wave i { animation: none; height: 10px; } }
+
+/* The wave follows the voice (30 Nov): --lv is the loudness, 0 to 1; each bar its own share, so it reads as a voice. */
+.wave.lv i { animation: none; height: calc(4px + var(--lv, 0) * 16px * var(--k, 1)); transition: height 0.07s linear; }
+.wave.lv i:nth-child(1) { --k: 0.45; }
+.wave.lv i:nth-child(2) { --k: 0.8; }
+.wave.lv i:nth-child(3) { --k: 1; }
+.wave.lv i:nth-child(4) { --k: 0.7; }
+.wave.lv i:nth-child(5) { --k: 0.9; }
+.wave.lv i:nth-child(6) { --k: 0.55; }
+.wave.lv i:nth-child(7) { --k: 0.35; }
+
+@keyframes wave { 0%, 100% { height: 5px; opacity: 0.6; } 50% { height: 18px; opacity: 1; } }
+
+@keyframes idle { 0%, 100% { height: 4px; } 50% { height: 8px; } }
+
+.contextChip { grid-area: 1 / 1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 30px; margin: 8px 0 0 -6px; padding: 0 3px 0 10px; border-radius: 15px; background: var(--tint); font-size: 14px; line-height: 18px; }
+.contextKind { flex: none; color: var(--text2); }
+.contextLabel { min-width: 0; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contextX { flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+.contextX svg { width: 13px; height: 13px; }
+
+.searchBox { display: flex; flex: none; align-items: center; gap: 8px; height: 48px; margin: 16px 0 0; padding: 0 12px; border-radius: 12px; background: var(--tint); color: var(--text2); }
+.searchBox svg { flex: none; }
+.searchBox input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.searchBox input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.searchRow { display: block; width: 100%; padding: 8px 12px; border-radius: 12px; text-align: left; }
+.searchTop { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.searchKind { flex: none; font-size: 13px; font-weight: 400; color: var(--text2); }
+.searchLine { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.searchNote { margin: 6px 12px; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+/* Searching: a day that just joined the results fades in where it lands; the rest stay put. One line for the heading. */
+.searchRow.fresh { animation: fadeIn 0.18s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .searchRow.fresh { animation: none; } }
+
+.toastMain { display: flex; align-items: stretch; }
+.toastWords { flex: 1; min-width: 0; }
+.toastChev { flex: none; display: flex; color: var(--text2); }
+.toastChev .chev { transition: transform 0.25s ease; }
+.toast.open .toastChev .chev { transform: rotate(180deg); }
+.toastMore { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); touch-action: pan-y; }
+.toast.open .toastMore { grid-template-rows: 1fr; }
+.toastMore > div { min-height: 0; max-height: 55vh; overflow-y: auto; }
+.toastDetail { margin: 0 16px; padding: 4px 0 12px; border-top: 1px solid var(--sep); opacity: 0; transform: translateY(-4px); transition: opacity 0.2s ease, transform 0.25s ease; }
+.toast.open .toastDetail { opacity: 1; transform: none; transition-delay: 0.06s; }
+.toastDay { margin: 8px 0 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text2); }
+.toastRow { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; line-height: 20px; }
+.toastLift { flex: none; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toastSets { text-align: right; }
+
+@media (prefers-reduced-motion: reduce) { .toastMore, .toastDetail, .toastChev .chev { transition: none; } }
+.toast, .confirm { box-shadow: 0 10px 30px rgba(20, 20, 19, 0.08), 0 0 26px rgb(var(--clayRgb) / 0.22); border-color: rgb(var(--clayRgb) / 0.22); }
+.toast.result .toastTitle { font-size: 17px; line-height: 22px; }
+.toast.result .toastRow { font-size: 16px; line-height: 22px; padding: 6px 0; }
+.toastEditLink { display: block; min-height: 40px; margin-top: 4px; padding: 0; color: var(--text2); font-weight: 500; }
+
+html.turned .toastMore > div { max-height: calc(var(--vw) * 0.55); }
+
+.prompt .contextChip { border-radius: 9px; }
+
+/* Banners take the finger for swiping away; a long detail inside still scrolls. */
+.toast, .buildBanner { touch-action: none; border: 1px solid var(--line); }
+
+/* Every banner looks and closes the same (28 Nov): one white card with a plain edge, one text size, the same × in the
+   top-right corner; tap the × (or swipe it away) to close. */
+.toast .toastBody { padding: 10px 16px; }
+.toast .toastTitle, .buildBanner .toastTitle { font-size: 15px; line-height: 20px; }
+.toast .toastText { font-size: 13px; line-height: 18px; }
+.toast .toastTitle { color: var(--text); }
+
+@keyframes drop { from { transform: translateY(-14px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.quickAdd .section { margin: 12px 0 0; }
+
+.exChev { flex: none; color: var(--text2); opacity: 0.7; }
+
+.quickHead { display: flex; align-items: center; justify-content: space-between; }
+.quickHead .textBtn { min-height: 32px; }
+.quickAdd .picks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; }
+.quickAdd .pick { min-height: 48px; }
+.quickAdd .pick:nth-child(2) { border-top: 0; }
+.quickAdd .pickLast { display: none; }
+.quickAdd .pickName { font-size: 16px; line-height: 20px; }
+
+/* Below the main picks: a clear line with "More exercises", then the rest in a quieter style. The panel snaps back to
+   the main picks after a small scroll, so you only get to the rest on purpose. */
+.quickDivider { display: flex; align-items: center; gap: 12px; margin: 28px 0 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text2); scroll-snap-align: start; scroll-margin-top: 8px; }
+.quickDivider::before, .quickDivider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.quickAdd .quickExtra .pickName { font-size: 15px; color: var(--text2); }
+.quickAdd .quickExtra .plusDot { color: var(--text2); }
+.quickAdd .quickExtra .pick:first-child { border-top: 0; }
+.sheet.quickMode .quickAdd { scroll-snap-align: start; }
+.sheet.quickMode { height: auto; max-height: var(--sheet-h, 60vh); }
+.sheet.quickMode .sheetBody > * { margin-top: 0; }
+
+/* Quick add with the whole log above it in one scroll (no strip of its own): the latest messages sit just above
+   Quick add, older ones scroll up, and a small grey line with an arrow says the log is up there. */
+.sheet.quickMode .sheetBody { scroll-snap-type: none; }
+.sheet.quickMode .quickLog { flex: none; margin-top: auto; gap: 12px; padding: 14px 0 6px; }
+.logHint { display: flex; align-items: center; justify-content: center; color: var(--text2); gap: 0; margin: 0 0 2px; padding: 0; border-bottom: 0; height: 18px; font-size: 11px; line-height: 14px; }
+
+/* Small panel (from tapping the box): the bar bounces twice like the peek did. The arrow next to "Quick add" grows or
+   shrinks it: pointing up when it can grow, down when it's full. */
+.sheet.small .grabber::after { animation: grabHint 1.4s ease-in-out 0.4s 2; background: var(--grabHint); }
+.sizeBtn { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; color: var(--text2); }
+.sizeBtn .chev { transform: rotate(180deg); transition: transform 0.2s ease; }
+.sizeBtn.full .chev { transform: none; }
+@media (prefers-reduced-motion: reduce) { .sheet.small .grabber::after { animation: none; } }
+
+.buildBanner { position: fixed; z-index: 19; left: 16px; right: 16px; top: calc(var(--top) + 58px); max-width: 528px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 18px; background: var(--card); box-shadow: 0 10px 30px rgba(20, 20, 19, 0.08), 0 0 26px rgb(var(--clayRgb) / 0.22); animation: drop 0.35s ease; padding-right: 40px; }
+.buildBanner .toastText { font-size: 13px; line-height: 18px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.buildDot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--clay); animation: buildPulse 1.4s ease-in-out infinite; }
+@keyframes buildPulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+@media (min-width: 1024px) { .toast, .buildBanner { left: calc(272px + 16px); right: calc(380px + 16px); top: 16px; max-width: 608px; } }
+@media (prefers-reduced-motion: reduce) { .buildDot { animation: none; } }
+@media (min-width: 1024px) { .searchBox { margin-top: 12px; } }
+
+.buildBanner.still, .toast.still { animation: none; }
+
+/* "Exodia is on it": the whole request; a long one scrolls inside the banner instead of being cut off. */
+.buildBanner .toastText.buildSaid { display: block; -webkit-line-clamp: unset; overflow-y: auto; max-height: 32vh; white-space: pre-wrap; overscroll-behavior: contain; }
+
+/* Build banner: one box while Exodia builds, × in its top-right corner; a soft line while a voice note is heard. */
+.buildBanner .toastWords { flex: 1; min-width: 0; }
+.bannerClose { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%; color: var(--text2); font-size: 19px; line-height: 30px; text-align: center; }
+.bannerClose::before { content: ''; position: absolute; inset: -7px; }
+.bannerClose:hover { background: var(--sep); }
+
+/* Dragging a file over the page: the box lights up. */
+body.dropping .prompt { border-color: var(--clay); border-style: dashed; }
+body.dropping .prompt::before { opacity: 1; animation: none; }
+
+/* Chips in the box (files waiting to be sent, Editing, Adding to…) sit in one row and wrap. */
+.promptChips { grid-area: 1 / 1; justify-self: start; display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; margin: 8px 0 0 -6px; }
+.promptChips .contextChip { grid-area: auto; margin: 0; }
+.fileChip .contextKind { display: flex; color: var(--clay); }
+.fileChip .contextKind svg { width: 14px; height: 14px; }
+.confirmNote { font-size: 13px !important; color: var(--text2); }
+.promptInput.overflowing { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px); mask-image: linear-gradient(180deg, transparent 0, #000 10px); }
+
+.promptMirror { grid-area: 1 / 1; display: none; max-height: 136px; overflow: hidden; padding: 11px 0; font: inherit; font-size: 17px; line-height: 22px; color: var(--text); white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; }
+.prompt.hasChip .promptMirror { grid-area: 2 / 1; }
+.prompt.slashOn .promptMirror { display: block; }
+.prompt.slashOn .promptInput { color: transparent; caret-color: var(--text); }
+
+/* A scrollbar (Mac with a mouse) would make the box wrap earlier than the orange copy over it. */
+.promptInput::-webkit-scrollbar { display: none; }
+.slashCmd { color: var(--clayText, var(--clay)); font-weight: 600; }
+.slashSuggest { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 14px; border: 0; outline: none; border-radius: 12px; background: var(--bg); color: var(--text2); font: inherit; font-size: 14px; }
+.slashList { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.slashList[hidden] { display: none; }
+.slashList .slashSuggest { margin: 0; width: 100%; text-align: left; }
+.slashSuggest b { color: var(--clayText, var(--clay)); font-weight: 600; }
+
+/* Phone: the desktop's warm glow, answering your finger instead of the mouse. Behind the box, soft enough to never
+   cover what's above it. */
+@media (hover: none), (pointer: coarse) { .prompt::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: calc(var(--glowX, 0) * 16px) calc(var(--glowY, -0.3) * 10px) 26px rgb(var(--clayRgb) / 0.34), calc(var(--glowX, 0) * 6px) calc(var(--glowY, -0.3) * 4px) 10px rgb(var(--clayRgb) / 0.14); opacity: var(--touchGlow, 0); transition: opacity 0.6s ease, box-shadow 0.3s ease-out; } }
+@media (prefers-reduced-motion: reduce) { .prompt::after { transition: none; } }
+
+/* A note that didn't go through: the box lights up softly, its words back in it, so fixing it is one tap away. */
+.prompt.flash { animation: promptFlash 2.6s cubic-bezier(0.37, 0, 0.63, 1) var(--flashAt, 0ms) both; }
+@keyframes promptFlash { 0% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); border-color: var(--boxLine); } 15%, 50% { box-shadow: 0 0 22px 2px rgb(var(--clayRgb) / 0.35); border-color: rgb(var(--clayRgb) / 0.7); } 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); border-color: var(--boxLine); } }
+@media (prefers-reduced-motion: reduce) { .prompt.flash { animation: none; } }
+
+/* The coloured copy behind the box must take exactly the same width as the real text, or the cursor lands on the
+   letters after a /command: same weight, colour only. */
+.promptMirror .slashCmd { font-weight: inherit; }
+
+/* Pills inside the box follow its corners: the box's 16px less the gap around them. */
+/* The model pill is as round as the + next to it, just longer. */
+.prompt .modelTag, .modelTag { border-radius: 999px; }
+.setLinks .setLink .exChev { flex: none; color: var(--text2); }
+
+/* Something typed or pasted and not sent yet: the send arrow glows softly, so it's clear what to tap. */
+.prompt.hasText .roundBtn.send:not(:disabled), .onboardPrompt.hasText .roundBtn.send:not(:disabled) { animation: sendReady 1.8s ease-in-out infinite; }
+@keyframes sendReady { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); } 50% { box-shadow: 0 0 0 7px rgb(var(--clayRgb) / 0.22); } }
+@media (prefers-reduced-motion: reduce) { .prompt.hasText .roundBtn.send:not(:disabled), .onboardPrompt.hasText .roundBtn.send:not(:disabled) { animation: none; box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.25); } }
+
+/* Hey Exodia listening: a small wave beside the Exodia pill, quiet until it hears sound. */
+.promptBar .wakeWave { margin-left: 10px; height: 20px; opacity: 0.45; transition: opacity 0.2s ease; }
+.promptBar .wakeWave.speaking { opacity: 1; }
+.hint.wakeLive { color: var(--text); }
+.hint.wakeProblem { color: var(--clayText); white-space: normal; }
+
+/* The grey example hides by what is in the box itself, not only by what the app thinks is there (30 Nov: on Android the
+   box had "Decline Sit Up" and the example was drawn over it). The box's placeholder is one space, never seen. */
+.promptInput:not(:placeholder-shown) ~ .hint { display: none; }
+
+/* The lift Exodia thinks you're typing: the rest of its name faded after your text, and a chip over the box. */
+.promptMirror .liftGhost { color: var(--clayText); text-shadow: 0 0 10px rgb(var(--clayRgb) / 0.45); }
+
+/* Signs of life: a soft warm bloom under the finger, and a faint glow on the edge you scroll toward. */
+.touchBloom { position: fixed; z-index: 30; left: 0; top: 0; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--clayRgb) / 0.16) 0%, rgb(var(--clayRgb) / 0.07) 40%, rgb(var(--clayRgb) / 0) 70%); opacity: 0; pointer-events: none; transform: translate(-50%, -50%); will-change: transform, opacity; }
+
+/* The build banner thinks out loud too: the same rotating lines and quotes under your request. */
+.bannerThink { margin: 6px 0 0; font-size: 13px; line-height: 18px; }
+
+/* Help page: what you say on the left, what it does on the right. */
+.helpList .row { display: block; padding: 10px 0; }
+.helpSaid { display: block; font-weight: 500; }
+.helpList .muted { display: block; margin-top: 2px; font-size: 14px; }
+.quickAdd [data-action="pick-file"] { position: relative; }
+
+/* Help's folding sections: the heading is the button, its arrow turns down when open. */
+.helpMore > summary { list-style: none; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.helpMore > summary::-webkit-details-marker { display: none; }
+.helpMore > summary .exChev { transition: transform 0.2s; }
+.helpMore[open] > summary .exChev { transform: rotate(90deg); }
+
+/* Import from a file is always marked: a soft clay tile you see without looking for it. */
+.quickAdd .importPick { border-top: 0; min-height: 48px; margin: 4px 0; padding: 0 4px 0 12px; border-radius: 12px; background: rgb(var(--clayRgb) / 0.09); box-shadow: inset 0 0 0 1px rgb(var(--clayRgb) / 0.18); }
+.quickAdd .importPick .pickName { color: var(--clayText, var(--clay)); font-weight: 500; }
+.quickAdd .importPick + .pick { border-top: 0; }
+
+/* File import: how far it got, under the reading line. */
+.importBar { display: block; height: 3px; margin: 10px 0 2px; border-radius: 2px; background: color-mix(in oklab, var(--clay) 16%, transparent); overflow: hidden; }
+.importBar i { display: block; height: 100%; border-radius: 2px; background: var(--clay); animation: importGrow 0.6s ease; }
+@keyframes importGrow { from { width: var(--from); } }
+.importHint b { font-weight: 600; color: var(--text); }
+
+/* The line between your log and Quick add carries its own label, small, so it costs one thin row:
+   ↑ your log above, more below ↓. */
+.logHint::before, .logHint::after { content: ""; flex: 1; height: 1px; background: var(--sep); }
+.logWords { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; white-space: nowrap; }
+.logHint svg { width: 10px; height: 10px; }
+.logDown svg { transform: rotate(180deg); }
+
+/* While typing a name: tap the name to write it in the box, + adds the lift at once. Same look as a pick. */
+.pickFill { padding: 0; }
+.pickMain { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 56px; padding: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; }
+.quickAdd .pickMain, .sheet .pickMain { min-height: 48px; }
+.pickAdd { width: 44px; height: 44px; border-radius: 22px; margin-right: -7px; }
+
+/* Quick add stays open: a lift already on the day shows a clay check where the plus was. */
+.quickAdd .pick.on .pickName { color: var(--clayText, var(--clay)); }
+.quickAdd .pick.on .plusDot { color: var(--clay); }
+.onboardDone .backHome { min-width: 160px; justify-content: center; }
+.onboardDone .backHome:disabled { opacity: 0.6; }
+
+/* While typing a name, the panel is only as tall as the lifts that match. */
+/* Searching a lift's name (typing in the box, or renaming one you held): the panel opens taller, so more lifts show
+   while you type. The keyboard's room still caps it. */
+.sheet.nameMode { height: auto !important; max-height: min(var(--sheet-room, 70vh), 480px) !important; }
+.sheet.nameMode .sheetBody { padding-top: 4px; }
+.pickOpen { white-space: nowrap; color: var(--clayText); font-weight: 600; }
+.pickOpen .exChev { width: 12px; height: 12px; vertical-align: -1px; margin-left: 1px; }
+
+/* Your anatomy is ready: the same clay pill, floating just above the box, arrow forward; it rises in once (a redraw
+   carries on where it was). */
+.dock .anatomyGo { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; border: 0; animation: pillIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--since, 0ms); }
+@keyframes pillIn { from { opacity: 0; transform: translate(-50%, 10px); } }
+.anatomyGo .exChev { transition: transform 0.25s ease; }
+body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo { display: none; } /* typing a set: the keyboard lifts the box, the pill would sit on the day */
+.anatomyGo .exChev.down { transform: rotate(90deg); }
+.anatomyGo .exChev.up { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .dock .anatomyGo { animation: none; } }
+.backHome .exChev { color: #fff; }
+
+/* Pills above the box: white arrows (they looked grey on the clay), and the What's new pill's × (30 Nov). */
+.anatomyGo .exChev, .newsCard .exChev { color: inherit; opacity: 1; }
+.anatomyGo .pillX { order: 9; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -4px -10px -4px 8px; border-radius: 50%; font-size: 18px; line-height: 1; font-weight: 500; background: rgb(255 255 255 / 0.18); }
+
+/* A pill swiped or stepped aside (30 Nov): it slides down and fades instead of blinking out. */
+.anatomyGo { touch-action: pan-y; }
+.anatomyGo.pillAway { transition: opacity 0.2s ease, translate 0.2s ease; opacity: 0; translate: 0 10px; }
+
+/* While an opened figure has its switch (Train together), the box at the bottom stays out of sight and the band
+   overlaps the figure's edge, so nothing of the page ever peeks between them. */
+/* not .dock * : a :has() before a descendant star restyled the whole page on every change (19 ms at 4x CPU); the
+   hidden box's children can't show or take taps anyway */
+body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hidden; opacity: 0 !important; pointer-events: none !important; }
+
+/* What's new, opened out of its pill: the same clay, the big things in white, the way to Settings at the bottom. */
+.dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.newsHead, .newsAll { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px 0; font-size: 16px; font-weight: 600; color: #fff; }
+.newsHead .exChev.down { transform: rotate(90deg); }
+.newsItem { margin: 0 0 10px; font-size: 14px; line-height: 19px; color: rgb(255 255 255 / 0.85); }
+.newsItem b { color: #fff; font-weight: 600; }
+.newsAll { flex-direction: row-reverse; font-size: 15px; }
+.newsAll .exChev { transform: rotate(180deg); }
+
+/* Banners match the Exodia card and the box on the computer too (608 px there, the box's width), and Undo, Redo, Log it
+   are clay words beside the text, with no divider (28 Nov). */
+/* See it, Log it, Undo: on the title's line, never floating between two lines (Marcus, 29 Nov). */
+.toast .toastEdit { border-left: 0; padding: 0 14px 0 4px; color: var(--clayText); align-self: flex-start; padding-top: 10px; padding-bottom: 10px; font-size: 15px; line-height: 20px; }
+
+/* A banner's own action (Log it on a done card): a clay button in the bottom-right corner, the box's mic button as a
+   word (Marcus, 29 Nov). */
+.toastActs { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 0 12px 16px; margin-right: -20px; } /* the grey line left, the button's bottom on its bottom, its right edge under the x (the banner keeps 36 px for the x) */
+.toastActs .toastText { flex: 1; min-width: 0; }
+.toast:has(.toastActs) .toastBody { padding-bottom: 0; }
+.toastAct { height: 36px; padding: 0 16px; border-radius: 18px; background: var(--clay); color: #FFFFFF; font-size: 15px; line-height: 20px; font-weight: 600; }
+.toastAct:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.25); }
+
+/* Undo and Redo are the message card's button (30 Nov: "the same as Log it"): a clay pill on the last text line,
+   bottom aligned with it, right edge under the ×; Redo the same pill in soft clay. A PR keeps its line under the title. */
+.toastActs .toastAct + .toastAct { margin-left: -4px; }
+.toastAct.soft { background: var(--claySoft); color: var(--clayText); }
+.toast.max .toastActs { margin-top: -6px; padding-left: 68px; } /* a PR's line starts under its title, past the trophy */
+
+/* One-line Undo/Redo banner (5 Dec): no x, no second line; the words take the room, the actions sit on the same line as
+   clay text, the way a snackbar does it. */
+.toast.inline { padding-right: 0; }
+.toast.inline .toastMain { align-items: center; }
+.toast.inline .toastBody { padding: 12px 4px 12px 16px; }
+.toast.inline .toastTitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.toastInline { flex: none; display: flex; align-items: center; padding-right: 6px; }
+.toastInline .toastAct { height: 44px; padding: 0 12px; border-radius: 0; background: none; color: var(--clayText); font-size: 15px; font-weight: 600; }
+.toastInline .toastAct.soft { background: none; color: var(--text2); font-weight: 500; }
+
+/* No x on a banner (5 Dec): no room kept for it */
+.toast:not(:has(.bannerClose)) { padding-right: 0; }
+
+/* Without the grey over the page, the open panel's top edge is a soft shadow and round corners, so it reads as a
+   sheet over the page (no line). */
+.dock:has(.sheet:not(.peek)) { border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgb(20 20 19 / 0.1); }
+.desk .dock:has(.sheet:not(.peek)) { box-shadow: none; border-radius: 0; }
+@media (min-width: 1024px) { .side .searchBox { height: 44px; margin-top: 12px; } }
+
+/* Sit-up angle picks over the box (30 Nov). */
+.sitUpPicks { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 14px; color: var(--text2); }
+.sitUpPicks span:first-child { margin-right: 2px; }
+
+/* the key that takes what glows: space for a shortcut, tap / tab for a name or last time's numbers (21 Dec) */
+.promptMirror .shortKey { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; line-height: 16px; vertical-align: 2px; color: var(--text2); animation: shortFill 0.2s ease-out both; }
+.liftPick .chip .chipFace { color: var(--clayText); font-weight: 600; display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: rgb(var(--clayRgb) / 0.12); box-shadow: inset 0 0 0 1.5px rgb(var(--clayRgb) / 0.5); }
+.liftPick { margin: 0 8px 6px; padding: 6px 8px; border-radius: 16px; background: var(--card); box-shadow: 0 2px 10px rgb(20 20 19 / 0.08); }
+.liftPick .chip { padding: 0; }
+.plusDot svg { display: block; }
+
+/* Commands offered as you type "/": chips like the lift guess. */
+.slashPicks .chip.slashSuggest { margin: 0; width: auto; padding: 0; background: none; }
+.slashPicks { flex-wrap: wrap; }
+.helpShorts { padding: 14px 16px; }
+.helpShorts > p { margin: 0 0 10px; font-size: 14px; line-height: 19px; }
+.helpShortGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.helpShort { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 20px; color: var(--text); min-width: 0; }
+.helpShort .slashCmd { flex: none; min-width: 2.2em; font-weight: 600; }

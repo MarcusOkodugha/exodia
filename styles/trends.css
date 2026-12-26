@@ -1,0 +1,89 @@
+/* Trends: the charts, the range row, the list of lifts under them. */
+
+.trendsPage .list { gap: 0; }
+
+.trendsPage .list > .card:first-child { border-top: 0; }
+
+.trendsPage .section { margin: 26px 0 0; }
+
+.trendsPage .card { background: none; border: 0; border-radius: 0; padding: 4px 0 6px; border-top: 1px solid var(--line); }
+
+/* A new version that has to wait (you're typing) says so at the top, where you see it. */
+.trendsPage [data-trend] { scroll-margin-top: calc(var(--top) + 60px); }
+.lineChips .infoBtn { align-self: center; margin-left: 2px; }
+
+.chartHead { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--sep); padding-top: 6px; }
+.chartTitle { margin: 0 auto 0 0; font-size: 15px; font-weight: 600; }
+
+.chartPrs { margin-left: 6px; color: var(--text2); font-size: 13px; font-weight: 400; }
+
+.trendsPage .chartHead { scroll-margin-top: calc(var(--top) + 8px); }
+.nowBest .nw { white-space: nowrap; }
+.emptyChart { position: absolute; inset: 0 0 0 28px; background: radial-gradient(ellipse 60% 70% at 50% 50%, var(--bg) 40%, rgb(var(--bgRgb) / 0) 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.emptyTitle { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
+.emptySub { margin: 0 0 8px; font-size: 13px; color: var(--text2); }
+
+.lineChips { display: flex; gap: 6px; margin: 10px 0 4px; }
+.lineChip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 0; font-size: 13px; color: var(--text); }
+.lineChip i { width: 10px; height: 10px; border-radius: 50%; }
+.lineChip.lift i { background: var(--clay); }
+.lineChip.est i { background: #B4B2A9; }
+.lineChip[aria-pressed="false"] { opacity: 0.4; }
+
+.lineLift { stroke: var(--clay); stroke-width: 2.5; }
+.lineEst { stroke: #B4B2A9; stroke-width: 2; }
+
+.trend { position: relative; height: 160px; margin: 12px 0 6px 40px; }
+
+/* Trends: "What you said" next to the lift name opens the Log with the messages about that lift. */
+.trendHead { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.plot { position: absolute; inset: 0; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+.pickInfo { margin: 0 0 10px 40px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.pickInfo b { color: var(--text); font-weight: 600; }
+.pickInfo .nw { white-space: nowrap; }
+
+/* The picked point's line under the chart opens that day on Home. */
+button.pickInfo { display: block; width: calc(100% - 40px); text-align: left; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--text2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.trendsSide > .title { margin-top: 27px; }
+@media (display-mode: window-controls-overlay) { .trendsSide > .title { margin-top: -3px; } }
+
+.axis { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--text2); margin: 0 0 12px 40px; }
+
+.weekChart .axis { margin-left: 0; margin-bottom: 0; }
+
+.liftHead > span:first-child { flex: 1; }
+
+/* Trends: one list of lifts inside the chart card, under the graph. The one on the chart gets a clay dot (like the
+   chart's own legend dot), clay name and "On chart". No grey backgrounds. */
+/* A heading and some air after the chart; row lines start after the dot so they never read as chart grid lines;
+   a thin clay line marks the lift on the chart. */
+.liftHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 20px 0 4px; padding-top: 14px; border-top: 1px solid var(--sep); }
+.liftHead span:first-child { font-size: 15px; font-weight: 600; color: var(--text); }
+.liftHint { font-size: 13px; color: var(--text2); }
+.liftList { margin-top: 0; }
+.liftItem { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding-left: 10px; text-align: left; }
+.liftItem + .liftItem { background: linear-gradient(var(--sep), var(--sep)) 30px 0 / calc(100% - 30px) 1px no-repeat; }
+.liftDot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line); }
+.liftItemName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; color: var(--text); display: flex; flex-direction: column; padding: 5px 0; }
+.liftItemText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liftCount { font-size: 12px; line-height: 15px; font-weight: 400; color: var(--text2); }
+.liftItemBest { flex: none; display: grid; grid-template-columns: 54px 24px 38px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.liftNum { text-align: right; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.liftUnit { padding-left: 4px; font-size: 13px; font-weight: 500; color: var(--text2); }
+.liftReps { font-size: 14px; color: var(--text2); white-space: nowrap; }
+
+.liftItem[aria-pressed="true"] .liftDot { border-color: var(--clay); background: var(--clay); }
+.liftItem[aria-pressed="true"] .liftItemName { color: var(--clayText); font-weight: 600; }
+.liftExpand { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; margin: 4px 0 10px; border-top: 1px solid var(--sep); color: var(--text); font-size: 15px; font-weight: 600; }
+.liftExpand svg { color: var(--text2); }
+.liftExpand[aria-expanded="true"] svg { transform: rotate(180deg); }
+.right .liftList { margin-top: 10px; }
+
+.onChart { flex: none; font-size: 12px; font-weight: 600; color: var(--clay); }
+
+/* Trends top, tighter: the lift's name sits closer under "Trends" and its tiles right under the name. */
+.trendsPage .card.open > .trendHead { height: 32px; min-height: 0; margin: 10px 0 8px; }

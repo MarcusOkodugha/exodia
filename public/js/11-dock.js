@@ -32,7 +32,7 @@ const nameQueryNow = () => {
 
 const pendingChat = () => view.pending.map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div><div class="bubbleOut" role="status"><p>${writingLine(pending.progress || '')}</p>${pendingHint(pending, 'p')}</div></div>`).join('');
 
-// + says "here": Quick add lights up softly, then settles. Import from a file is always marked in clay (styles.css).
+// + says "here": Quick add lights up softly, then settles. Import from a file is always marked in clay (styles/box.css).
 const calloutQuick = () => requestAnimationFrame(() => {
   if (reducedMotion.matches) return;
   for (const element of [document.querySelector('.sheet .quickAdd')]) {
@@ -733,7 +733,7 @@ const placeTopRight = () => {
   const pill = document.querySelector('.leftPill');
   const devs = [...document.querySelectorAll('.devBtn')].filter((button) => !button.closest('.side'));
   let edge;
-  // Computer: the dot sits in the sidebar beside the name (styles.css), nothing to line up.
+  // Computer: the dot sits in the sidebar beside the name (styles/admin.css), nothing to line up.
   if (desktopQuery.matches) {
     if (pill) pill.style.right = '';
     return;

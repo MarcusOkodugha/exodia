@@ -5,6 +5,7 @@
 # A DIFF Marcus didn't ask for is taken out, or gets his yes in tools/asked.json first (tools/asked.cjs).
 set -e
 cd "$(dirname "$0")/.."
+node tools/css-join.cjs
 for f in public/js/*.js public/*.js public/hands-worker.js src/worker.js tools/*.cjs; do node --check "$f"; done
 echo "ok   syntax"
 node tools/asked.cjs
