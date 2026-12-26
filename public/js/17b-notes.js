@@ -14,7 +14,7 @@ const PLACES = [
   { id: 'finds', name: 'Finds', colour: '--mindFinds' },
   { id: 'work', name: 'Projects', colour: '--clay' }, /* work, and what you are building: Exodia first */
   { id: 'people', name: 'People', colour: '--mindPeople' },
-  { id: 'ideas', name: 'Ideas', colour: '--avatar2' },
+  { id: 'ideas', name: 'Ideas', colour: '--mindIdeas' },
   { id: 'thoughts', name: 'Thoughts', colour: '--mindThoughts' },
   { id: 'memories', name: 'Memories', colour: '--mindMemories' }, /* what you have lived: a picture, or something from long ago */
   { id: 'training', name: 'Body', colour: '--avatar4' }

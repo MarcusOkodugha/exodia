@@ -73,7 +73,7 @@ const mendSet = async () => { if (!await caches.match('/', { cacheName: CACHE })
 // number here only when the model itself changes.
 const BIG = 'exodia-3d-1';
 const STREETS = 'exodia-streets-1'; // squares of the street map (streets.js)
-const STILLS = 'exodia-still-3'; // the still picture of this phone's own figure (js/22-brain-home.js), kept between versions
+const STILLS = 'exodia-still-4'; // the still picture of this phone's own figure (js/22-brain-home.js), kept between versions
 const big = (url) => url.pathname.startsWith('/models/') || url.href.startsWith('https://cdn.jsdelivr.net/npm/three@0.170.0/');
 
 // Takes over at once; old copies are cleared after, so the open app isn't kept waiting for that.
