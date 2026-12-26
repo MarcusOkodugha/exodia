@@ -47,7 +47,6 @@ html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opaci
 .brainList .inNote:hover { color: var(--onRoom); }
 .brainList:has(.inNote:hover) .inNote:not(:hover) { opacity: 0.6; }
 .brainList .inNote { transition: opacity 0.2s ease; }
-.peekMore { padding: 4px 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; line-height: 18px; cursor: pointer; }
 html.brainDark :is(.bnWhen, .bnAsk em, .bnMore .bnTopic, .bnMore .no) { color: var(--softOnDark) !important; }
 html.brainDark .bnTools a.textBtn, html.brainDark :is(.bnTools, .bnSaid, .bnMore) button:where(:not(.noteTick)) { color: var(--avatar2); }
 html.brainDark .bnText:empty::before { color: var(--softOnDark); }
@@ -312,7 +311,6 @@ html.brainDark .dock.open { box-shadow: none !important; }
 .bnLines, .bnNote > :is(.noteSaid, .needRow, .nextRow) { grid-column: 1 / -1; }
 .bnLines .noteLineRow { color: inherit; }
 html.brainDark .bnNote :is(.noteSaid, .needRow, .noteTime) { color: var(--softOnDark); }
-.brainList .mindDone .topicHead { color: inherit; }
 html.brainDark .placePicks .chip { color: var(--softOnDark); }
 html.brainDark body .placePicks .chip[aria-pressed="true"] .chipFace { color: var(--inkOnDark); }
 html.brainDark :is(.placePicks, .destTag) .noteDot { filter: saturate(1.15) brightness(1.12); }

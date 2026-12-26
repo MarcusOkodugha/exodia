@@ -64,8 +64,12 @@ const run = async (desk) => {
   await press('.dock [data-action="send"]'); await calm(700); let last = await ev(() => [notes[0].text, notes[0].place, notes[0].moved, view.notePick]);
   say(last[0] === 'Sara wants to see the new flat again' && last[1] === 'ideas' && last[2] && !last[3], 'it lands there, and the next one starts afresh', last);
   await type('find sleep'); await press('.dock [data-action="send"]'); await calm(600); say(await ev(() => view.brain?.find?.query === 'sleep' && beadList().some((one) => one.id === 'd')), 'a question is answered in the brain', await ev(() => view.brain));
-  await ev(() => { notes = notes.filter((note) => note.id !== 'd2'); brainGo({ sel: partOf('todo'), note: null }); }); await calm(500); await press('[data-mind="done"]'); await page.waitForTimeout(500);
-  say(await ev(() => Boolean(document.querySelector('.mindDoneIn [data-line="e"]'))), 'what is done is folded at the end of its part'); await shot('done');
+  await ev(() => { notes = notes.filter((note) => note.id !== 'd2'); brainGo({ sel: partOf('todo'), note: null }); }); await calm(500);
+  say(await ev(() => [...document.querySelectorAll('.brainList .bnNote')].pop().dataset.line === 'e' && !document.querySelector('.brainList .topicHead')), 'what is done stands at the end of its part, nothing to unfold'); await shot('done');
+  await ev(() => brainGo({ sel: partOf('thoughts'), note: null })); await calm(400); const some = await ev(() => document.querySelectorAll('.brainList .bnNote:not(.bnNew)').length);
+  for (let step = 0; step < 12; step += 1) { await ev(() => (document.querySelector('.bnPage') || document.querySelector('.brainList')).scrollBy(0, 900)); await page.waitForTimeout(80); }
+  const rest = await ev(() => [document.querySelectorAll('.brainList .bnNote:not(.bnNew)').length, new Set([...document.querySelectorAll('.brainList .bnNote:not(.bnNew)')].map((one) => one.dataset.line)).size, mindPart(partOf('thoughts')).length]); say(some < rest[2] && rest[0] === rest[2] && rest[1] === rest[2], 'a part goes on as you scroll, to its last note, each once', [some, rest]);
+  await ev(() => brainGo({ sel: partOf('todo'), note: null })); await calm(400);
   /* out to the day, and the same pill on Home */
   await press('.brainList [data-line="b"] .bnText'); await page.waitForTimeout(500); await press('.bnTools [data-day-go]'); await until("view.route === 'trends' && !view.brain && !veilBusy"); await calm();
   say(await ev(() => view.route === 'trends' && Boolean(document.querySelector('.dayAll #note-b'))), 'See the day goes to its day', await ev(() => [view.route, view.visitOpen]));
