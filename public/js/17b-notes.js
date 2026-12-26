@@ -738,7 +738,7 @@ const shopLink = (note) => (note.place === 'todo' && /\b(buy|köp|order|beställ
 
 // The one checkbox of a to-do, the same wherever a to-do is shown (Marcus, 26 Dec: "every to do"). Never build another one.
 // how: only where the list around it takes its own taps. What it does is always `note-done` below.
-const TICK_ROWS = '.noteMini, .inNoteRow, .bnTopicRow, .bnNote, .briefRow, .noteRow';
+const TICK_ROWS = '.noteMini, .inNoteRow, .bnTopicRow, .bnNote, .noteRow';
 const noteTick = (note, how = 'data-action="note-done" data-id') => (note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" ${how}="${note.id}" data-tick="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : '');
 const tickShow = (note) => { for (const tick of document.querySelectorAll(`.noteTick[data-tick="${CSS.escape(note.id)}"]`)) { tick.setAttribute('aria-pressed', Boolean(note.done)); tick.innerHTML = note.done ? ICONS.check : ''; tick.closest(TICK_ROWS)?.classList.toggle('done', Boolean(note.done)); } };
 

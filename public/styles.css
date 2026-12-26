@@ -858,7 +858,7 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 .setSwipe.open::after { display: none; }
 
 /* Last time's sets, not logged yet: the same row and columns in grey, no lines to type on. A tap logs it. */
-.setRow.lastRow { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; }
+.lastTap { grid-column: 2 / 6; align-self: stretch; display: grid; grid-template-columns: subgrid; align-items: center; padding: 0; border: 0; background: none; font: inherit; } /* only the numbers take the tap, not the whole line */
 .lastNum { font-variant-numeric: normal; height: 34px; line-height: 34px; font-size: 17px; text-align: center; }
 .lastNum, .lastRow .unit, .lastRow .rpeText, .lastTag { color: var(--lastTime); }
 

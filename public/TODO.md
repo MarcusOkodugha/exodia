@@ -13,7 +13,7 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
-- **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderBrief` (32). Never an overlay with its own scroll.
+- **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
 - **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).
 - **Lift to pick**: `pickButton` (11). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
@@ -74,7 +74,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
 - **Ask the server**: `timedFetch` (02). **Heavy answers worked out once**: `remember` (02).
 - **Days on a line (timeline)**: `timeOpen(iso)`, `timeClose`, `view.time`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
-- **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`, `briefOn`. **Computer or phone**: `desktopQuery` (08).
+- **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`).
 - **3D body**: `body3dSlot` (06). **As a friend's log**: `asPerson` with `friendState` (13).
 
@@ -93,6 +93,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Elite as metal (27 Nov).** Elite muscles as metal, other levels keep their colours.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it.
 - [ ] **(Optional, told in chat) Let Google Maps keep recording gym visits (optional).** Exodia filled the calendar from your Timeline; with location on "Always" it keeps a record, so later gym days can be filled the same way.
+- [x] **Grey sets: only the next one, only its numbers; the morning brief goes into Mind (26 Dec, both his yes), v866.** `liftRows` in 03-days.js, held by `tools/last-check.cjs`. The page `#/brief` and its button are gone; `public/sand.js` stays for songs.
 - [x] **Travel between linked notes, everywhere (26 Dec), v837.** A link only travelled from a note that was already open; now from under any note, from a day, on the computer and inside, through the head and out again. Held by `tools/travel-check.cjs`.
 - [x] **A Strength switch in Train together's squad view** (14 Nov; in the app since v622) Next to recovery, show everyone's strength levels on the figures.
 - [ ] **Decide: turn on paid Google AI?** The free tier runs out on the strong models (3.8/3.5/3.7 Flash all answer "429 too many requests"), so notes fall to Flash-Lite, which lost "Football" for Isabella.
@@ -120,7 +121,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **One checkbox on every to-do (26 Dec), v823, beta `notes`.** `noteTick()` in `17b-notes.js`, held by `tools/tick-check.cjs`.
 - [x] **The lock beside a note shows on the dark page (26 Dec), v823, beta `notes`.**
 - [x] **A house instead of the weight on the way back from Mind and the map (26 Dec), v813, betas `brain` and `earth`.** The same `ICONS.home` as at the top of the page, drawn as thin as the icons beside it (`26-doors.js`).
-- [ ] **A swipe that begins on a dotted word does not turn the page (26 Dec, found by a test, not asked).** On the morning brief a finger starting on To do or a day under a note goes nowhere; `17e-made.js` keeps that touch. Ask Marcus before changing it.
+- [ ] **A swipe that begins on a dotted word does not turn the page (26 Dec, found by a test, not asked).** On a page with notes a finger starting on To do or a day under a note goes nowhere; `17e-made.js` keeps that touch. Ask Marcus before changing it.
 - [x] **One word at a time in the Exodia 2.0 pill on the dark page (26 Dec), v828.** Since v823 the name showed through Update there. Held by `tools/update-check.cjs`.
 - [x] **Tapping Exodia 2.0 updates at once and says so (26 Dec), v825.** With its card open a tap only closed the card and looked for nothing; while it looked or downloaded nothing showed. Now every tap looks and the pill itself says Checking, Updating, Updated, Newest, Offline or Try again (`updateFromPill` in 12-shell.js, held by `tools/update-check.cjs`).
 - [ ] **Tapping Exodia 2.0: check on a real iPhone (26 Dec).** The tests use Chrome's service worker, not Safari's.
@@ -139,8 +140,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Zoom into a memory and its picture in the brain (25 Dec), v805.** Tap its words: you fly to its place. Tap the picture: it opens large, two fingers zoom.
 - [ ] **Pictures: how many fit (25 Dec).** Workers KV free: 1 GB in all, 1,000 saves a day, shared by everyone. A smaller size would fit about three times as many.
 - [x] **A morning brief, first version (25 Dec, yes on 26 Dec), v810, beta `morning`.** "Morning brief" beside the date on Home: what to do today, one memory a day (a picture, a note about an old day, an old note, or a day you trained), moving sand behind it. No AI, never a locked note, no songs yet (`32-brief.js`, held by `tools/brief-check.cjs`).
-- [ ] **Morning brief, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after.
-- [ ] **Morning brief: check on a real iPhone (26 Dec).** How smooth the sand runs on the phone's own graphics chip only a phone shows.
+- [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
 

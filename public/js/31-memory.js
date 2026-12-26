@@ -3,7 +3,7 @@
 // `notes`. A memory is at least thirty days old: by the day you wrote or the picture shows, the day the camera kept, or the
 // day of the note. A to-do, a project, a receipt or a locked note never comes back.
 //
-// memoryToday() is the one way to pick a memory; the morning brief asks it too. It gives { note, file, when, ago, said } or
+// memoryToday() is the one way to pick a memory. It gives { note, file, when, ago, said } or
 // null, and the same one all day on this device.
 //
 // Pictures are read by the AI at Cloudflare (/api/note-picture in src/worker.js), with Marcus's yes: what is in it and when it

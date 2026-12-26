@@ -111,7 +111,6 @@ const barTint = () => {
   document.documentElement.classList.toggle('brainDark', dark);
   if (meta && !dark) meta.dataset.base = colour;
   if (!veilBusy) barPaint(colour);
-  if (typeof briefRest !== 'undefined') briefRest(dark); /* the sand rests while something lies over it */
 };
 /* On the hint itself: set on the whole page, the phone works out every element's look again. */
 const brainHint = () => { if (view.brain) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', `"${view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`}"`)); };
@@ -180,7 +179,7 @@ const veilMade = () => {
     if (!veil.classList.contains('lift')) { veilSkip?.(); return; }
     veil.style.pointerEvents = 'none'; const under = document.elementFromPoint(event.clientX, event.clientY); veil.style.pointerEvents = '';
     const door = under?.closest?.('[data-door]');
-    if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (view.route === 'brief' && under?.closest?.('a[href="#/"]')) briefLeave('#/'); else if (under?.closest?.('.body3dClose')) brainClose();
+    if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (under?.closest?.('.body3dClose')) brainClose();
   });
   try {
     const worker = new Worker('/smoke.js'), canvas = veil.firstChild.transferControlToOffscreen();
@@ -287,7 +286,7 @@ const pageBack = () => { if (pageStood === null) return; const top = pageStood; 
 const brainEnter = (into = { sel: null, note: null }) => {
   brainOpenedAt = performance.now();
   mindFrom = null;
-  if (!ownHead()) { mindFrom = { hash: location.hash, top: scroller().scrollTop }; history.pushState(null, '', '#/'); route(); } /* the brief and the other pages have no figure, and without one Mind is empty: it is Home's, behind the dark, and Home is the way back */
+  if (!ownHead()) { mindFrom = { hash: location.hash, top: scroller().scrollTop }; history.pushState(null, '', '#/'); route(); } /* the other pages have no figure, and without one Mind is empty: it is Home's, behind the dark, and Home is the way back */
   pageStood = scroller().scrollTop;
   if (!view.body3dOpen || !document.querySelector('.body3dOver.on')) {
     view.body3dOpen = true; body3d.brainSoon?.();

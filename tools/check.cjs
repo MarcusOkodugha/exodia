@@ -19,7 +19,7 @@ const TOGETHER = [
   ['safari', 'the most used taps in Safari\'s engine', page('safari-check')],
   ['core', 'logging, Quick add, Import, /admin', plain('core-flows')],
   ['plus', '+ on a set: every fast tap counts, nothing leaves the finger', page('plus-check')],
-  ['last', 'last time\'s sets in grey: a tap logs one, nothing moves', page('last-check')],
+  ['last', 'last time\'s sets in grey: only the next one, a tap on its numbers logs it', page('last-check')],
   ['together', 'Train together: its row, normal and full screen', page('together-check')],
   ['plan', 'Train together: who, when, what; one tap adds a friend, Undo tells nobody', page('plan-check')],
   ['later-sets', 'Train together: later sets of a friend are added once', page('later-sets-check')],
@@ -63,7 +63,6 @@ const ALONE = [
   ['same', 'what looks the same is the same: every piece of the notes in Mind, outside and inside the brain; the dots; the Mind card under the mouse', page('same-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
-  ['brief', 'the morning brief: what is on it, and that it runs evenly', page('brief-check')],
   ['hand', 'turning by hand glides', page('hand-check')]
 ];
 module.exports = { TOGETHER, ALONE };

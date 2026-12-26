@@ -1,5 +1,5 @@
 // Every to-do has the same checkbox (Marcus, 26 Dec): one look, one tap, the row stays where it is. On Home's Mind card, in
-// Mind, on the calendar, in the panel over the box, under "Same topic", on the map and in the morning brief.
+// Mind, on the calendar, in the panel over the box, under "Same topic" and on the map.
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/tick-check.cjs      SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -26,7 +26,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     });
     await page.waitForTimeout(1200);
     const look = (where) => page.evaluate((where) => { const tick = document.querySelector(where); if (!tick) return null; const { width, height, borderRadius, color, backgroundColor, boxShadow } = getComputedStyle(tick); return { size: `${width} ${height} ${borderRadius}`, on: tick.getAttribute('aria-pressed'), backgroundColor, ring: boxShadow !== 'none', mark: Boolean(tick.querySelector('svg')), color }; }, where);
-    const spots = (where) => page.evaluate((where) => [...document.querySelectorAll(`${where} :is(.noteTick, .inNote, .bnNote, .bnText, .bnAsk, time, .noteText, .noteTime, .noteMini, .noteMiniMain, .tripNote, .briefRow)`)].map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(' '); }).join('|'), where);
+    const spots = (where) => page.evaluate((where) => [...document.querySelectorAll(`${where} :is(.noteTick, .inNote, .bnNote, .bnText, .bnAsk, time, .noteText, .noteTime, .noteMini, .noteMiniMain, .tripNote)`)].map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(' '); }).join('|'), where);
     const press = async (where) => { if (phone) await page.locator(where).first().tap(); else await page.locator(where).first().click(); await page.waitForTimeout(500); };
     const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}-${wide}.png`) }); };
     let first = null;
@@ -55,9 +55,6 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     await page.evaluate(() => { view.composer = false; view.noteForce = null; dayGo(todayIso()); }); await page.waitForTimeout(1200);
     await holds('calendar', '.dayAll', 'c');
     await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(600);
-    await page.evaluate(() => { location.hash = '#/brief'; }); await page.waitForFunction(() => document.querySelector('.briefPage') && !veilBusy); await page.waitForTimeout(500);
-    await holds('brief', '.briefPage', 'c');
-    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForFunction(() => !document.querySelector('.briefPage') && !veilBusy); await page.waitForTimeout(400);
     await page.evaluate((phone) => brainOpen({ sel: phone ? null : 0, note: null }), phone); await page.waitForTimeout(300); await page.waitForFunction(() => !veilBusy, null, { timeout: 30000 }); await page.waitForTimeout(2500);
     if (!phone) { await page.evaluate(() => brainGo({ sel: BRAIN_PARTS.findIndex((part) => part.id === 'todo'), note: null })); await page.waitForTimeout(1200); }
     await holds('mind', '.brainList', 'c', async () => say(await page.evaluate(() => view.brain && !view.brain.note), `${at}, mind: it opens no note`));
@@ -82,9 +79,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     await page.evaluate(() => brainGo({ sel: partOf('work'), note: null })); await page.waitForTimeout(900);
     const dots = await page.evaluate(() => [...document.querySelectorAll('.brainList .bnLink:not(.about)')].map((link) => `${link.querySelector('em').textContent} ${Boolean(link.querySelector('i'))}`).sort().filter((one, index, all) => all.indexOf(one) === index).join());
     say(dots === 'Projects false,To do true', `${at}, Projects: a dot only on what lives somewhere else`, dots);
-    await page.evaluate(() => brainClose()); await page.waitForFunction(() => !view.brain && !veilBusy, null, { timeout: 15000 }); await page.evaluate(() => { location.hash = '#/brief'; });
-    await page.waitForFunction(() => document.querySelector('.briefPage') && !veilBusy, null, { timeout: 15000 }); await straight('brief', '.briefPage', 3);
-    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForFunction(() => !document.querySelector('.briefPage') && !veilBusy);
+    await page.evaluate(() => brainClose()); await page.waitForFunction(() => !view.brain && !veilBusy, null, { timeout: 15000 });
     await page.evaluate(() => { view.composer = true; view.noteForce = 'note'; render(); }); await page.waitForTimeout(700); await straight('box', '.notePanel', 5); await shot('box-straight');
     await context.close();
   }));

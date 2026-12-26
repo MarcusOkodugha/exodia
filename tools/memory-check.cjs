@@ -76,7 +76,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'memory-check', name: 'Memory
       await page.evaluate(() => { document.activeElement.blur(); brainGo({ sel: null, note: null }); }); await page.waitForTimeout(500);
       await tap('.bnMemoryX'); await page.waitForTimeout(600);
       say(await card.count() === 0 && await page.evaluate(() => memoryForMind() === null), `${where}: put away, it stays away today`);
-      say(await page.evaluate(() => { const kept = memoriesKept(); return memoryToday()?.note.id === 'sea1' && kept.id === 'sea1'; }), `${where}: the brief gets the same one`);
+      say(await page.evaluate(() => { const kept = memoriesKept(); return memoryToday()?.note.id === 'sea1' && kept.id === 'sea1'; }), `${where}: asked again the same day, it is the same one`);
       await page.evaluate(() => { const note = notes.find((one) => one.id === 'sea1'); note.locked = true; });
       say(await page.evaluate('view.unlocked = true, memoryToday()') === null, `${where}: locked, it never comes back, even with locked notes shown`);
       await page.evaluate(() => { const note = notes.find((one) => one.id === 'sea1'); delete note.files[0].read; picsTries.clear(); return picsNext(); });

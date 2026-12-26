@@ -157,6 +157,4 @@ html.night {
 }
 /* The dot of a to-do is lighter on black (Marcus's yes, 26 Dec): the dark page, the dark Mind card, and the notes and the box in the brain. */
 html.night, .brainCard.night, html.brainDark :is(.brainOne, .brainList, .dock), .timeline:is(.inMind, .onEarth) { --todoDot: var(--exodiaBlue); }
-/* The morning brief: the same dark, as deep as the room, with the sand behind the page. */
 html.night.brainDark { --tintRow: transparent; } /* in the brain the rows lie on black without stripes, as on the light page */
-html.night.sandy { --bg: var(--room); --bgRgb: 7 7 7; }

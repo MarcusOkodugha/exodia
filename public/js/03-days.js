@@ -76,17 +76,19 @@ const liftRows = (session, exercise) => {
     rows.push({ index });
   });
   grey(last.length, exercise.sets.length);
-  return rows;
+  /* Only the next one, under your last set (Marcus, 26 Dec): with all of them a tap on nearly half of today's card logged a set. */
+  const mine = rows.findLastIndex((row) => !row.grey);
+  return rows.filter((row, at) => !row.grey || at === mine + 1);
 };
 /* Before a number is typed over: every set keeps the place it has now. */
 const keepPlaces = (session, exercise) => {
   const last = lastFor(session, exercise);
   if (last.length) lastPlaces(exercise.sets, last).forEach((at, index) => { const set = exercise.sets[index]; if (!Number.isInteger(set.was)) Object.assign(set, { was: at }, at >= 0 ? { past: true } : {}); });
 };
-const greyRow = (session, exercise, exerciseIndex, { at, set, index }, ends) => {
+const greyRow = (session, exercise, exerciseIndex, { at, set, index }) => {
   const hold = isHold(set), body = hold || shownBodyweight(exercise.name), kg = body && !(Number(set.kg) > 0) ? 'BW' : esc(set.kg);
-  return `<div class="swipe setSwipe lastSwipe"><button class="setRow lastRow" data-action="log-last" data-date="${session.date}" data-exercise="${exerciseIndex}" data-at="${at}" data-index="${index}" aria-label="Log ${esc(exercise.name)} ${kg}${kg === 'BW' ? '' : ' kg'} ${hold ? holdTime(set.sec) : `× ${esc(set.reps)}`}, as last time">
-      <span class="setNo"></span><span class="lastNum num">${kg}</span><span class="unit">${body ? '+kg' : 'kg'}</span><span class="unit" style="text-align:center">${hold ? '' : '×'}</span><span class="lastNum num">${esc(hold ? set.sec : set.reps)}</span><span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : ''}</span></span><span class="pct">${ends ? '<span class="lastTag">Last time</span>' : ''}</span></button></div>`;
+  return `<div class="swipe setSwipe lastSwipe"><div class="setRow lastRow"><span class="setNo"></span><button class="lastTap" data-action="log-last" data-date="${session.date}" data-exercise="${exerciseIndex}" data-at="${at}" data-index="${index}" aria-label="Log ${esc(exercise.name)} ${kg}${kg === 'BW' ? '' : ' kg'} ${hold ? holdTime(set.sec) : `× ${esc(set.reps)}`}, as last time">
+      <span class="lastNum num">${kg}</span><span class="unit">${body ? '+kg' : 'kg'}</span><span class="unit" style="text-align:center">${hold ? '' : '×'}</span><span class="lastNum num">${esc(hold ? set.sec : set.reps)}</span></button><span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : ''}</span></span><span class="pct"><span class="lastTag">Last time</span></span></div></div>`;
 };
 const renderExercise = (session, exercise, exerciseIndex) => {
   const editing = view.editDay === session.date;
@@ -98,9 +100,9 @@ const renderExercise = (session, exercise, exerciseIndex) => {
   const bw = timed || shownBodyweight(exercise.name);
   // An opened day shows every set on its own row (a new set lands right under the last); "3 × 5" style grouping is
   // only for the closed day's short line (Marcus, 15 Nov).
-  const lines = liftRows(session, exercise), lastGrey = lines.findLast((line) => line.grey);
+  const lines = liftRows(session, exercise);
   const rows = lines.map((line) => {
-    if (line.grey) return greyRow(session, exercise, exerciseIndex, line, line === lastGrey);
+    if (line.grey) return greyRow(session, exercise, exerciseIndex, line);
     const start = line.index, count = 1;
     const set = exercise.sets[start];
     const plusHere = start === plusRow(session.date, exercise);

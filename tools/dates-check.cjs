@@ -31,7 +31,7 @@ const SAID = [
     saveNotes();
     const on = (iso) => [...(dayNotes().get(iso) || [])].map(({ id }) => id).sort().join(), find = (id) => notes.find((note) => note.id === id);
     view.brain = { sel: null, note: null }; const first = byDay(mindNewest()).map(({ id }) => id).join(); find('now').text = 'Good coffee 1 Dec'; const fresh = addNote('Fever 2 Dec', { onDay: false, forced: 'thoughts' }), then = byDay(mindNewest()).map(({ id }) => (id === fresh.id ? 'fresh' : id)).join(); view.brain = null; orderHere.clear(); const after = byDay(mindNewest()).map(({ id }) => (id === fresh.id ? 'fresh' : id)).join();
-    return { today: on('2026-12-26'), sick: on('2026-12-20'), hand: on('2026-12-18'), trip: on('2025-09-05'), jan: on('2027-01-04'), wrong: [on('2026-12-19'), on('2027-12-19'), find('wrong').due || 0], first, then, after, said: ['sick', 'trip', 'todo', 'soon', 'old'].map((id) => noteWhen(find(id))), go: noteActs(find('trip')).match(/data-day-go="([^"]+)"/)[1], brief: briefToday().map(({ id }) => id).join() };
+    return { today: on('2026-12-26'), sick: on('2026-12-20'), hand: on('2026-12-18'), trip: on('2025-09-05'), jan: on('2027-01-04'), wrong: [on('2026-12-19'), on('2027-12-19'), find('wrong').due || 0], first, then, after, said: ['sick', 'trip', 'todo', 'soon', 'old'].map((id) => noteWhen(find(id))), go: noteActs(find('trip')).match(/data-day-go="([^"]+)"/)[1] };
   });
   say(seen.today === 'todo', 'today holds only what you wrote about today, and the to-do', seen); /* 'now' became 1 Dec above */
   say(seen.sick === 'sick' && seen.hand === 'hand' && seen.trip === 'trip', 'each on its day in the calendar, by hand too', seen);
@@ -42,7 +42,6 @@ const SAID = [
   say(seen.then === `fresh,${seen.first}`, 'nothing moves while you are in Mind', seen.then);
   say(seen.after === 'todo,soon,old,sick,wrong,hand,fresh,now,trip', 'the next time each stands on its day', seen.after);
   say(seen.said.join() === '20 Dec,5 Sept 2025,4 Jan,4 Jan,Thu 24 Dec' && seen.go === '2025-09-05', 'beside a note stands its day, and See the day goes there', [seen.said, seen.go]);
-  say(seen.brief === '', 'the brief of today holds nothing that has been', seen.brief);
   await page.evaluate(() => dayGo('2025-09-05', 'trip')); await page.waitForTimeout(100); await page.clock.runFor(1500);
   say(await page.evaluate(() => { const day = document.querySelector('.calDay.picked'), card = document.querySelector('.dayAll'); return Boolean(day && card?.textContent.includes('Rome')); }), 'and the calendar opens on that day with the note under it');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dates-day.png` });

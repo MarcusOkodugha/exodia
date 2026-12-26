@@ -582,7 +582,7 @@ const route = () => {
   }
   const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
   const wasRoute = view.route;
-  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(briefOn() ? ['brief'] : []), ...(notesOn() ? ['ideas'] : [])].includes(name) ? name : 'home';
+  view.route = friendPage ? 'friend' : ['trends', 'you', 'log', 'admin', 'feedback', 'import', 'help', 'friends', 'together', 'notifications', ...(notesOn() ? ['ideas'] : [])].includes(name) ? name : 'home';
   view.friendHandle = friendPage ? friendPage[1] : null;
   /* what was open on one page never carries to the next: a picked muscle, the (i)s, the level info (2 Dec) */
   if (wasRoute !== view.route && (view.aside || wasRoute === 'trends' || view.route === 'trends')) view.rightTo = wasRoute === 'trends' || view.route === 'trends' ? 0 : view.asideFrom || 0; /* the computer's right side: Trends where it stood, another content from its top */
@@ -607,7 +607,7 @@ const route = () => {
   if (view.route === 'admin') view.adminRows = null;
   view.menu = false;
   scrollPage(0);
-  render(); briefNow();
+  render();
   // Arrived by a swipe: the new page slides in from that side.
   if (view.pageEnter) {
     document.querySelector('main.page')?.classList.add(`enter-${view.pageEnter}`);
@@ -712,7 +712,7 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}), ...(resume.log ? { changeLog: { ...resume.log, at: 0 } } : {}), updateTapped: Boolean(resume.tapped) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}), ...(resume.log ? { changeLog: { ...resume.log, at: 0 } } : {}), updateTapped: Boolean(resume.tapped) });
 if (view.changeLog) loadChanges(); /* it was open when a newer version came: still there */
 if (!view.draft) {
   try {

@@ -99,11 +99,10 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
             window.longNotes = notes; saveNotes();
           }, LONG, size.includes('bigger'), dark);
           const seen = [];
-          for (const where of ['Newest', 'a note open', 'a part', 'the day', 'the box', 'the brief', 'the ideas']) {
+          for (const where of ['Newest', 'a note open', 'a part', 'the day', 'the box', 'the ideas']) {
             await js(function (list) {
               document.querySelector('.longList')?.remove(); view.isAdmin = true; notes = window.longNotes; /* no server here: the page takes the notes away once it hears nothing */
               if (list === 'the day') { dayGo(isoOf(notes[0].at)); return; }
-              if (list === 'the brief') { location.hash = '#/brief'; return; }
               if (list === 'the ideas') { /* a long text before it is saved, one idea open */ takeLong(notes.map((note) => `${note.text}\n1. ${note.text}\n2. A shorter step`).join('\n\n')); for (const batch of cuts()) cutReady(batch, cutPhone(batch)); view.cutOpen = cutKey(cuts()[0], cuts()[0].parts[1]); location.hash = '#/ideas'; return; }
               /* the brain's own list, drawn by its own code, without waiting for the 3D figure; and the short rows of the box */
               const box = document.createElement('div'); box.className = `longList ${list === 'the box' ? '' : 'b3dList brainList brainOne still'}`;
@@ -113,7 +112,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
             }, where);
             await wait(where.startsWith('the ') ? 700 : 150);
             if (process.env.SHOTS) fs.writeFileSync(`${process.env.SHOTS}/${size}${dark ? '-dark' : ''}-${where}.png`.replace(/ /g, '_'), Buffer.from(await ask('GET', `${session}/screenshot`), 'base64'));
-            const [over, count] = await js(OVER, /^the (day|brief|ideas)$/.test(where) ? 'main.page' : '.longList');
+            const [over, count] = await js(OVER, /^the (day|ideas)$/.test(where) ? 'main.page' : '.longList');
             if (over.length) seen.push(`${where}: ${over[0]} (${over.length})`); else if (count < 10) seen.push(`${where}: only ${count} lines of words to look at`);
           }
           await ask('POST', `${session}/window/rect`, { width: 430, height: 930 });

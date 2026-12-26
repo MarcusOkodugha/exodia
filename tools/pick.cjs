@@ -79,7 +79,7 @@ const pick = (base, after = null) => {
     const topOf = (lines, at) => lines.slice(0, at).reverse().find((line) => /^[A-Za-z(.@:#*[]/.test(line)) || '';
     const place = (lines, at) => { const top = topOf(lines, at); return `${/^(?:const|let|async function|function|class)\s+([\w$]+)/.exec(top)?.[1] || top.slice(0, 40).trim()} (${file})`; };
     for (const [check, own] of plain) if (fs.readFileSync(path.join(__dirname, own), 'utf8').includes(path.basename(file))) add(check, file); /* no browser in it: it reads the file itself */
-    if (file.endsWith('.css')) { add('dark', file); if (/^(brain|notes|earth|brief)/.test(path.basename(file))) for (const check of best(file)) add(check, file); }
+    if (file.endsWith('.css')) { add('dark', file); if (/^(brain|notes|earth)/.test(path.basename(file))) for (const check of best(file)) add(check, file); }
     for (const [x, gone, y, came] of hunks(from, to)) {
       const wereAt = gone ? Array.from({ length: gone }, (_, i) => x + i) : [x, x + 1], fresh = b.slice(y - 1, y - 1 + came).filter((line) => !quiet(line)), left = a.slice(x - 1, x - 1 + gone).filter((line) => !quiet(line));
       if (!fresh.length && !left.length) continue; /* only comments */

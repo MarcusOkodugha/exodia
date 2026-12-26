@@ -127,11 +127,15 @@ const tapPlus = (target, session) => {
   if (!fits && typing) plusBox.wait = true;
   else { if (!fits) box.inputMode = 'none'; caretIn(box); }
   if (undoSteps.length) undoSteps.at(-1).title = title; /* leaving the number just typed renamed it */
-  popAddedSet({ date, exercise: at, rows, grown: liftRows(session, exercise).length > lines });
+  const more = liftRows(session, exercise).length > lines;
+  popAddedSet({ date, exercise: at, rows, grown: more && !grey });
+  if (more && grey) growIn(greyOf(box));
   if (button && !button.matches('.rowPlus')) pinWhile(button, top);
 };
-/* One of last time's sets, tapped: it turns into a set of today in the same row, so nothing on the page moves. The day
+/* One of last time's sets, tapped: it turns into a set of today in the same row, and the next one grows in under it. The day
    round it is drawn once the tapping stops, as after a +. */
+/* The next one from last time, under the set that just went in. */
+const greyOf = (box) => box?.closest('.exercise').querySelector('.lastSwipe');
 const tapLast = (target, session) => {
   const at = Number(target.dataset.at), index = Number(target.dataset.index), lift = Number(target.dataset.exercise), exercise = session.exercises[lift];
   const set = exercise && liftRows(session, exercise).find((line) => line.grey && line.at === at)?.set;
@@ -152,6 +156,7 @@ const tapLast = (target, session) => {
   const row = setRowsOf(document.getElementById(`session-${session.date}`), lift)[index]?.closest('.setRow');
   if (!row) return;
   popOnce(row.querySelectorAll('.pill'));
+  growIn(greyOf(row));
   row.style.pointerEvents = 'none'; /* a double tap never lands on the number or the + that came under the finger */
   setTimeout(() => { row.style.pointerEvents = ''; }, 350);
 };

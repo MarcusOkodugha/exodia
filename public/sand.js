@@ -1,4 +1,4 @@
-// The moving sand behind the morning brief (js/32-brief.js), in a worker of its own, so it never waits for the page and the
+// The moving sand (it lay behind the morning brief, v810 to v865; kept for songs, loaded by nothing now), in a worker of its own, so it never waits for the page and the
 // page never waits for it. A round plate that rings in one or a few of its own shapes; every grain is thrown where the plate
 // moves and walks to where it stands still, so the shapes draw themselves. There is no sound yet: the plate changes its tune
 // slowly by itself. Gets { canvas, colours, day } once, then { wide, high, x, y, size, top, clear, still } in pixels of
