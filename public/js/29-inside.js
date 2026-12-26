@@ -130,12 +130,12 @@ const insideTick = (now) => {
   if (inside.fly) { let left = 0; for (let i = 0; i < 3; i++) { const to = inside.fly[i] - eye[i]; eye[i] += to * soft(320); left += Math.abs(to); } if (left < 0.0004) inside.fly = null; }
   const { note } = peek || view.brain, sel = peek ? peek.part : view.brain.sel, over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
   for (let i = 0; i < 9; i++) light(U.uSel.value, i, sel === i || (i === 8 && sel === 6) ? 1 : over === i || (i === 8 && over === 6) ? 0.55 : 0);
-  U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
+  inside.made.fullStep(now); U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
   if (inside.paris) { const u = (now - inside.paris.from) / PARIS_MS; U.uParis.value[inside.paris.part] = u >= 1 ? 0 : Math.min(1, u * 9) * (1 - within(Math.max(0, (u - 0.72) / 0.28), 1)); if (u >= 1) inside.paris = null; }
   art.aim(at.turn, at.up, at.roll, eye); art.draw((now - inside.from) / 1000 % 3600 + 20);
   if (inside.ids !== inside.made.beadIds() || inside.stamp !== view.brainNotes.length) { inside.stamp = view.brainNotes.length; insideNames(); }
   for (const one of inside.list) one.spot = art.spot(...one.at);
-  if (now - inside.laid > 130) { inside.laid = now; const panel = document.documentElement.classList.contains('insideOpen') && !desktopQuery.matches && document.querySelector('.brainOne'); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; inside.tools = insideArea('.openTools .centreTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
+  if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; inside.tools = insideArea('.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
   for (const one of inside.list) if (one.tag && (one.on || now - one.gone < 240) && one.spot) one.tag.style.transform = `translate3d(${(one.spot.x + one.dx).toFixed(1)}px,${(one.spot.y + one.dy).toFixed(1)}px,0)`;
 };
 const insideTop = (element) => { const at = element?.getBoundingClientRect(); return at?.width ? Math.min(earthPoint({ clientX: at.left, clientY: at.top })[1], earthPoint({ clientX: at.right, clientY: at.bottom })[1]) : inside.high; };
@@ -253,11 +253,13 @@ const insideKey = (event) => {
 
 // ----- In and out -----
 const INSIDE_HINTS = 'exodia.insideHints2'; /* 2: a swipe looks around, so everyone sees the hint again */
+/* the hint and the guide (34-guide.js) say the same */
+const insideHow = () => (desktopQuery.matches ? ['Drag to look around', 'Scroll to walk'] : inside?.sense.raw ? ['Turn or swipe to look around', 'Hold, then push to walk'] : ['Drag to look around', 'Two fingers to walk']);
 const insideHint = () => {
   let shown = 0; try { shown = Number(localStorage.getItem(INSIDE_HINTS)) || 0; if (shown < 3) localStorage.setItem(INSIDE_HINTS, shown + 1); } catch { /* private mode */ }
   if (shown >= 3) return;
   const hint = inside.box.querySelector('.insideHint');
-  hint.innerHTML = desktopQuery.matches ? 'Drag to look around<br>Scroll to walk' : inside.sense.raw ? 'Turn or swipe to look around<br>Hold, then push to walk' : 'Drag to look around<br>Two fingers to walk';
+  hint.innerHTML = insideHow().join('<br>');
   hint.classList.add('on'); inside.hint = setTimeout(insideHintOff, 6000, true);
 };
 const insideHintOff = (now) => { if (inside?.hint) { clearTimeout(inside.hint); inside.hint = 0; setTimeout(() => inside?.box.querySelector('.insideHint').classList.remove('on'), now ? 0 : 700); } };

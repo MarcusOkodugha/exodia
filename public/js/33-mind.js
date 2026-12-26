@@ -114,7 +114,8 @@ document.addEventListener('click', (event) => {
   if (performance.now() - swipedAt < 60) return;
   const { mind, tag, name, part } = hit.dataset, { element } = writing || {};
   if (element) { leaveNote(); element.blur(); }
-  if (mind === 'grow') mindGrow();
+  if (mind === 'try') guideTry(hit.dataset.text);
+  else if (mind === 'grow') mindGrow();
   else if (mind === 'clear') brainGo({ sel: null, note: null });
   else if (mind === 'all') brainGo({ sel: null, note: null, all: !view.brain.all });
   else if (mind === 'about') brainGo({ sel: null, note: null, find: { query: name, tag } });
