@@ -79,7 +79,7 @@ const files = fingerprint(), thought = (process.env.THOUGHT || '').trim();
 const base = full || wanted.length ? null : lastPassed(), found = base && pick(base);
 if (found) { say(found); console.log(''); }
 if (found && thought.length < 20) { console.log('One round of thinking first (Marcus, 26 Dec): what else could this break that the list misses? Then:\n  THOUGHT="what else could break, checked how" sh tools/check.sh + any other checks'); process.exit(1); }
-const partial = Boolean(found), needs = new Set(found ? [...found.names, ...extra] : wanted.length ? wanted : [...known, 'screens']);
+const partial = Boolean(found), needs = new Set(found ? [...found.names.filter((name) => name === 'screens' || known.includes(name)), ...extra] /* one that is gone since the measuring has nothing left to look at */ : wanted.length ? wanted : [...known, 'screens']);
 const pages = extra.includes('taps') ? null : found?.pages, shots = extra.includes('screens') ? null : found?.screens;
 /* a check counts for these files and for its own script as it is now */
 const script = ([, , command, settings = {}]) => { const file = path.join(__dirname, path.basename(command.at(-1))), list = file.replace(/-check\.cjs$/, '-signed-off.json'); return require('crypto').createHash('sha256').update(fs.readFileSync(file)).update(fs.existsSync(list) && settings.SWEEP !== '0' ? fs.readFileSync(list) : '').digest('hex').slice(0, 12); };
