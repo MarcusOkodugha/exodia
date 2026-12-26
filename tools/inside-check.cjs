@@ -22,9 +22,10 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'inside-check', name: 'Inside
     const sel = () => page.evaluate('view.brain.sel'), turn = () => page.evaluate('inside.view.turn'), tap = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(500); };
     /* You come in looking at Projects; To do and Ideas stand at the edges beside it, Finds and People under them. No name is at these spots. */
     const spots = [[60, 560, 3], [310, 580, 4], [60, 160, 0], [30, 440, 1], [320, 460, 2]], from = await turn();
-    for (const [x, y, part] of spots) { if (y > 520) { await page.evaluate('brainGo({ sel: null, note: null })'); await page.waitForTimeout(400); } /* a picked part has its list there */ say(await page.evaluate(([a, b]) => !insideHit(a, b), [x, y]), `no name at ${x},${y}`); await tap(x, y); say(await sel() === part, `a tap on the part at ${x},${y} picks it`, `got ${await sel()}`); }
+    for (const [x, y, part] of spots) { if (y > 420) { await page.evaluate('brainGo({ sel: null, note: null })'); await page.waitForTimeout(400); } /* a picked part has its list there */ say(await page.evaluate(([a, b]) => !insideHit(a, b), [x, y]), `no name at ${x},${y}`); await tap(x, y); say(await sel() === part, `a tap on the part at ${x},${y} picks it`, `got ${await sel()}`); }
     say(await turn() === from, 'the view stays where it is');
-    await tap(320, 460); say(await sel() === null, 'tapped again it closes', `got ${await sel()}`);
+    const free = await page.evaluate(() => { for (let y = 320; y > 80; y -= 10) for (let x = 20; x < 380; x += 20) if (insideSection(x, y) === view.brain.sel && !insideHit(x, y)) return [x, y]; }); /* over its words, which stand where they do outside */
+    await tap(...free); say(await sel() === null, 'tapped again it closes', `got ${await sel()}`);
     const name = await page.evaluate(() => { const one = inside.list.find((it) => it.on && !it.note); return one && { part: one.part, x: one.spot.x, y: one.spot.y }; });
     say(name, 'a name is there'); if (name) { await tap(name.x, name.y); say(await sel() === name.part, 'a tap on a name still picks it', `got ${await sel()}`); }
     /* moving the phone moves the view, until you switch that off (Marcus, 26 Dec); a finger always does, and it is remembered */

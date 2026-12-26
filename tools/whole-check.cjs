@@ -47,11 +47,11 @@ const run = async (browser, { width, height, phone }) => {
   /* the box lifted by an iPhone's keyboard: the name stays over it, the part whole over the name */
   const keys = (high) => page.evaluate((px) => { Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - px }); if (px) document.getElementById('draft').focus(); else document.activeElement.blur(); visualViewport.dispatchEvent(new Event('resize')); }, high).then(() => page.waitForTimeout(1500));
   await keys(336);
-  const box = await page.evaluate(() => [document.querySelector('.brainOne header p').getBoundingClientRect().bottom, document.querySelector('.dock').getBoundingClientRect().top]); say(box[0] < box[1] && box[1] < height - 400, `${at}: the name stands over the box with the keyboard up`, box.join());
+  const box = await page.evaluate(() => [document.querySelector('.brainOne header').getBoundingClientRect().bottom, document.querySelector('.dock').getBoundingClientRect().top]); say(box[0] < box[1] && box[1] < height - 400, `${at}: the name stands over the box with the keyboard up`, box.join());
   await whole(5, 'with the keyboard up'); if (SHOTS) await page.screenshot({ path: `${SHOTS}/${width}${phone ? 'p' : ''}-keyboard.png` });
   await keys(0);
   /* past the first part: the whole mind again */
-  await page.evaluate('brainGo({ sel: 0, note: null }); insideFly(0)'); await still(); await swipe(180); await still();
+  await page.evaluate('brainGo({ sel: 0, note: null }); insideFly(0)'); await still(); await swipe(180); await still(); await page.waitForTimeout(900); /* the picture settles after the turn, the list stands higher since v863 */
   const home = await page.evaluate(() => [view.brain.sel, Math.abs(turnGap(inside.view.turn, inside.sense.raw ? insideWay() : 0)), Math.abs(inside.lift), Math.abs(inside.zoom - 1)]); say(home[0] === null && home[1] < 0.03 && home[2] < 3 && home[3] < 0.02, `${at}: past the first part you are back at the first view`, home.join());
   await context.close();
 };

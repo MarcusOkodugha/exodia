@@ -131,7 +131,7 @@ html.brainDark .overlay::before { background: var(--room); }
 html.brainDark .bnProject { color: var(--softOnDark); }
 @media (max-width: 1023px) {
   /* The line to drag stands in a strip of its own over the title, which stays where it always was; --mindTop is where you left it. */
-  .brainOne { position: fixed; z-index: 90; display: flex; flex-direction: column; top: calc(max(72px, min(var(--mindTop, 43vh), max(43vh, 100vh - var(--dock-h, 130px) - 144px))) - 28px); bottom: calc(var(--dock-h, 130px) + 2px); left: 20px; right: 20px; width: auto; max-height: none; padding: 28px 0 0; overflow: hidden; pointer-events: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .brainOne { position: fixed; z-index: 90; display: flex; flex-direction: column; top: calc(max(72px, min(var(--mindTop, 43vh), max(43vh - var(--under, 0px), 100vh - var(--dock-h, 130px) - var(--under, 0px) - 144px))) - 28px); bottom: calc(var(--dock-h, 130px) + var(--under, 0px) + 2px); left: 20px; right: 20px; width: auto; max-height: none; padding: 28px 0 0; overflow: hidden; pointer-events: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .brainOne > * { pointer-events: auto; }
   .brainOne * { touch-action: pan-y; }
   .brainOne header, .brainOne header * { touch-action: none; } /* up and down there drags the list, sideways goes to the next part */
@@ -299,7 +299,7 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 @media (max-width: 1023px) {
   /* One note at a time under the brain; a part on its own shows its list. */
   /* The same list as outside, in the same place: nothing of it is left out in there (Marcus, 26 Dec: "looks exactly the same, it's gone"; tools/same-check.cjs). */
-  html.brainInside .brainOne { left: 0; right: 0; padding: 28px 20px 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 64px); }
+  html.brainInside .brainOne { --under: var(--kb, 0px); /* the keyboard lifts it, as the box */ left: 0; right: 0; padding: 28px 20px 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 64px); }
   html.brainInside .brainOne:not(.whole):has(.bnNote.on) .bnNote:not(.on) { display: none; }
   html.brainInside .body3dOver::after { display: none; }
 }
