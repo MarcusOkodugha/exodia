@@ -726,6 +726,7 @@ if (resume?.menu && !desktopQuery.matches) { Object.assign(view, { menu: true, m
 if (resume?.aside && asideFits()) { Object.assign(view, { aside: resume.aside, asideFrom: resume.asideFrom || 0, musclePick: resume.aside.kind === 'muscle' ? resume.aside.key : null }); render(); } /* the computer: the same details on the right */
 if (resume) { putBack(); requestAnimationFrame(putBack); }
 if (resume?.earth) earthBack(resume.earth);
+if (resume?.time) timeOpen(earth ? null : resume.time);
 // Back from loading a new version: fade in once the page is drawn and in place.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('resuming')));
 // The 3D body takes a moment to build (three.js, the model, then the figure), so it starts as soon as the first

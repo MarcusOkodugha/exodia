@@ -171,6 +171,7 @@ const drawOver = () => {
     lastOver = html;
   }
   syncB3dList();
+  timeSync();
 };
 // Never stuck: any finger lifted anywhere, or leaving the window, ends the hold.
 for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => setTimeout(() => { if (document.documentElement.classList.contains('b3dDrag')) { document.documentElement.classList.remove('b3dDrag'); document.dispatchEvent(new Event('b3ddragend')); } }, 0));
@@ -490,5 +491,6 @@ const render = () => {
     view.focusLanded = false;
     requestAnimationFrame(() => (landed ? focusLanded(date, landed) : centreDay(date)));
   }
+  timeSync();
 };
 

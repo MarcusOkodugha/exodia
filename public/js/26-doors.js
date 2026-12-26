@@ -12,7 +12,7 @@ const DOORS = {
 const doorsOn = () => brainOn() && earthOn();
 const doorsHtml = (here = placeNow()) => {
   if (!doorsOn()) return '';
-  return `<nav class="doors" aria-label="Go to">${[here === 'brain' ? 'log' : 'brain', here === 'earth' ? 'log' : 'earth'].map((place) => `<button class="roundBtn door" data-door="${place}" aria-label="${DOORS[place][0]}">${DOORS[place][1]}</button>`).join('')}</nav>`;
+  return `<nav class="doors" aria-label="Go to">${timeDoor()}${[here === 'brain' ? 'log' : 'brain', here === 'earth' ? 'log' : 'earth'].map((place) => `<button class="roundBtn door" data-door="${place}" aria-label="${DOORS[place][0]}">${DOORS[place][1]}</button>`).join('')}</nav>`;
 };
 // On the Earth: in the same place on the screen as in the box, which is still there under it. The year ends above them.
 const doorsOver = () => {
@@ -34,6 +34,7 @@ const doorGo = (place) => {
   if (here === 'brain') brainLeft = { ...view.brain, body: false };
   if (here === 'earth') earthLeft = earthKept();
   if (place === 'earth') {
+    if (view.time) { earthOpen(view.time); return; } /* the timeline goes along, on its day */
     /* from an open note: straight to its flight or place, as its own small Earth would */
     const note = here === 'brain' && view.brainNotes.find((one) => one.id === view.brain.note), made = document.createElement('template');
     made.innerHTML = note ? placeSpot(note) : '';

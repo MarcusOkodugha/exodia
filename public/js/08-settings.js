@@ -154,7 +154,7 @@ const warmPrs = () => {
     const list = state.sessions;
     if (prWarmAt < 0 || prWarmAt >= list.length) prWarmAt = list.length - 1;
     while (prWarmAt >= 0 && idle.timeRemaining() > 8) { const session = list[prWarmAt]; for (const exercise of session.exercises) hasPr(session, exercise.name); prWarmAt -= 1; }
-    if (prWarmAt >= 0) setTimeout(warmPrs, 30);
+    if (prWarmAt >= 0) setTimeout(warmPrs, 30); else timeWarm();
   });
 };
 setTimeout(warmPrs, 3500);

@@ -896,6 +896,16 @@ document.addEventListener('pointerdown', (event) => {
   if (scroll) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false };
 });
 document.addEventListener('dragstart', (event) => { if (event.target.closest?.('.tgWho, .wnScroll')) event.preventDefault(); });
+// On a Mac (Marcus, 30 Nov: "quite hard to scroll"): a trackpad swipe is never quite level, so over a strip of days any
+// swipe moves the days, up/down as much as sideways, and a mouse wheel does too. At either end it lets the page scroll on.
+const sideways = (strip, scroll) => strip?.addEventListener('wheel', (event) => {
+  if (event.ctrlKey) return; /* pinch to zoom */
+  const delta = (Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 16 : 1);
+  const end = scroll.scrollWidth - scroll.clientWidth;
+  if (!delta || (delta < 0 && scroll.scrollLeft <= 0) || (delta > 0 && scroll.scrollLeft >= end - 1)) return;
+  event.preventDefault();
+  scroll.scrollLeft += delta;
+}, { passive: false });
 // After each redraw: the strip opens on the picked day under the line, and scrolling or dragging it picks the day.
 const placeGrow = () => {
   fitSum();
@@ -918,16 +928,7 @@ const placeGrow = () => {
       if (scroll.isConnected) growHere(() => growShow(growAt(scroll)));
     });
   }, { passive: true });
-  // On a Mac (Marcus, 30 Nov: "quite hard to scroll"): a trackpad swipe is never quite level, so over the strip any
-  // swipe moves the days, up/down as much as sideways, and a mouse wheel does too. At either end it lets the page scroll on.
-  scroll.closest('.growStrip')?.addEventListener('wheel', (event) => {
-    if (event.ctrlKey) return; /* pinch to zoom */
-    const delta = (Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 16 : 1);
-    const end = scroll.scrollWidth - scroll.clientWidth;
-    if (!delta || (delta < 0 && scroll.scrollLeft <= 0) || (delta > 0 && scroll.scrollLeft >= end - 1)) return;
-    event.preventDefault();
-    scroll.scrollLeft += delta;
-  }, { passive: false });
+  sideways(scroll.closest('.growStrip'), scroll);
   // The finger's own move ticks each new day (a scroll alone may not be allowed to tick on an iPhone).
   let touchDay = null;
   scroll.addEventListener('touchmove', () => { const day = growHere(() => growAt(scroll)); if (day !== touchDay) { if (touchDay) buzz(4); touchDay = day; } }, { passive: true });
@@ -977,7 +978,7 @@ const renderMuscles = () => {
   if (view.muscleMode === 'strength') {
     const growing = levels && growOn();
     const shown = growing ? growLevels(growDate()) : levels;
-    const me = growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel);
+    const me = timePerson() || (growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel));
     return `${toggle}
     ${levels ? `<div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}${growing ? ' growing' : ''}">${body3dSlot('one', [me], '') || ''}${growing ? '' : levelUpNotice()}
       <div class="muscleList">${nervesRow()}${strengthRows(shown)}${strengthCells(growing ? growNow(growDate()) : todayNow())}</div>
@@ -989,7 +990,7 @@ const renderMuscles = () => {
     </div>`}`;
   }
   return `${toggle}
-    <div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}">${body3dSlot('one', [body3dPerson('me', state.name || '', state.body?.cm, recoveryColour(load), recoveryLabel)], '') || ''}
+    <div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}">${body3dSlot('one', [timePerson() || body3dPerson('me', state.name || '', state.body?.cm, recoveryColour(load), recoveryLabel)], '') || ''}
       <div class="muscleList">${nervesRow()}${MUSCLES.map(([key, label]) => {
         const last = lastTrained()[key];
         const step = recoveryStep(load, key);

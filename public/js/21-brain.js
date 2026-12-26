@@ -60,7 +60,7 @@ const notePairs = () => {
   pairsWere = { key, pairs: [...pairs.values()] };
   return pairsWere.pairs;
 };
-const beadList = () => (view.brain?.find ? mindFound() : brainNotes()).map((note) => ({ id: note.id, section: partOf(note.place) }));
+const beadList = () => (view.brain?.find ? mindFound() : brainNotes()).filter(timeUntil).map((note) => ({ id: note.id, section: partOf(note.place) }));
 const beadsNow = () => { brainLive = null; if (growing) return; /* they are coming one by one (33-mind.js) */ body3d?.brainNotes?.(beadList(), notePairs()); };
 // While you write, the note's dot is already there, in the part it will land in, and its lines grow to the notes it goes
 // with. The dot keeps its place when you send: the note gets the same id.
