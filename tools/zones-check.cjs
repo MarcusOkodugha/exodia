@@ -1,5 +1,7 @@
-// The brain's zones (Marcus's yes, 26 Dec): three on each side in the same shapes, every kind of note in one place, new notes where the
-// rule says (something to do, an idea, my body, a project, a person, a thing or a place, else a thought), older notes moved once and
+// The brain's zones: every kind of note in one direction (Marcus, 26 Dec: "you only need to look in one direction to find all the things
+// about that category. Only the symmetrical one, like maybe projects can be big in the center"), so what is in the middle has both sides
+// and the rest one; each with its own colour and brain part; you come in looking at Projects and the button takes you back there. New notes where the rule
+// says (something to do, an idea, my body, a project, a person, a thing or a place, else a thought), older notes moved once and
 // never one you placed yourself.
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/zones-check.cjs      SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright');
@@ -7,11 +9,12 @@ const fs = require('fs'), path = require('path');
 const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
 let fails = 0;
 const say = (ok, what, more = '') => { if (!ok) fails++; if (!ok || process.env.SAY) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, more); };
-// The model itself: each zone on its own side, its twin on the other, equally large.
-{ const buf = fs.readFileSync(path.join(__dirname, '../public/models/brain-dust.bin')), [nv, ni, nd] = [4, 8, 12].map((o) => buf.readUInt32LE(o)), size = buf.readFloatLE(28), midX = buf.readFloatLE(16), kinds = 32 + nv * 6 + nd * 6 + ni * 2 + nv * 3 + nd * 3 + nv * 2, count = {}, wrong = {};
-  for (let i = 0; i < nd; i++) { const part = buf[kinds + i] % 16, x = buf.readInt16LE(32 + nv * 6 + i * 6) / 32767 * size + midX; count[part] = (count[part] || 0) + 1; if (([0, 1, 3].includes(part) && x < 0) || ([2, 4, 5].includes(part) && x > 0)) wrong[part] = 1; }
+// The model itself: a zone in the middle has as much on both sides, any other keeps to its own.
+{ const buf = fs.readFileSync(path.join(__dirname, '../public/models/brain-dust.bin')), [nv, ni, nd] = [4, 8, 12].map((o) => buf.readUInt32LE(o)), size = buf.readFloatLE(28), midX = buf.readFloatLE(16), kinds = 32 + nv * 6 + nd * 6 + ni * 2 + nv * 3 + nd * 3 + nv * 2, count = {}, left = {}, wrong = {};
+  for (let i = 0; i < nd; i++) { const part = buf[kinds + i] % 16, x = buf.readInt16LE(32 + nv * 6 + i * 6) / 32767 * size + midX; count[part] = (count[part] || 0) + 1; if (x > 0) left[part] = (left[part] || 0) + 1; if (([1, 3, 7].includes(part) && x < 0) || ([2, 4].includes(part) && x > 0)) wrong[part] = 1; }
   say(!Object.keys(wrong).length, 'every zone keeps to its own side', JSON.stringify(wrong));
-  for (const [one, two] of [[0, 2], [1, 5], [3, 4]]) say(Math.abs(count[one] / count[two] - 1) < 0.05, `zones ${one} and ${two} are equally large`, JSON.stringify(count));
+  for (const [one, two] of [[1, 2], [3, 4]]) say(Math.abs(count[one] / count[two] - 1) < 0.05, `zones ${one} and ${two} are equally large`, JSON.stringify(count));
+  for (const one of [0, 5, 6]) say(Math.abs(left[one] / count[one] - 0.5) < 0.05, `zone ${one} is in the middle`, `${left[one]} of ${count[one]}`);
   say(count[6] > 1000 && count[7] > 1000, 'Body and Memories are there', JSON.stringify(count)); }
 const CASES = [['Fix the login in Exodia', 'todo'], ['Buy milk', 'todo'], ['Exodia: fix the login', 'todo'], ['Idea for Exodia, a quiet Sunday page', 'ideas'], ['What if Exodia had music', 'ideas'], ['Exodia: the colours look good now', 'work'], ['Client meeting about the budget', 'work'],
   ['Slept badly', 'training'], ['Sov dåligt i natt', 'training'], ['Ate two eggs and bread', 'training'], ['Knees sore after squats', 'training'], ['Sara loves tulips', 'people'], ['Good ramen place', 'finds'], ['Ate the best ramen at Odenplan', 'finds'],
@@ -50,7 +53,22 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'zones-check', name: 'Zones t
     }
     await page.evaluate('brainGo({ sel: null, note: null }); insideOpen()'); await page.waitForFunction('inside?.frame', null, { timeout: 40000 }); await calm();
     const names = await page.evaluate(() => { const out = {}; for (const one of inside.list) if (!one.note) (out[one.name] ||= []).push(Math.sign(Math.round(one.at[0] * 1000))); return out; });
-    say(JSON.stringify(names) === JSON.stringify({ Projects: [1], 'To do': [1], Ideas: [-1], Finds: [1], People: [-1], Thoughts: [-1], Body: [0], Memories: [1, -1] }), 'inside: each name on its own side', JSON.stringify(names));
+    say(JSON.stringify(names) === JSON.stringify({ Projects: [0], 'To do': [1], Ideas: [-1], Finds: [1], People: [-1], Thoughts: [0], Body: [0], Memories: [1] }), 'inside: each name once, on its own side', JSON.stringify(names));
+    const unlike = await page.evaluate(() => ['name', 'latin', 'where', 'why', 'color'].filter((key) => new Set(BRAIN_PARTS.map((part) => part[key])).size !== BRAIN_PARTS.length || BRAIN_PARTS.some((part) => !part[key])));
+    say(!unlike.length, 'no two zones share a name, a brain part, a direction or a colour', unlike.join());
+    /* the phone turns once around you, from wherever it pointed: every zone comes by once, Projects first (until v833 it was twice) */
+    const round = await page.evaluate(async () => {
+      const look = (deg) => { inside.sense.raw = phoneLooks({ alpha: 77 - deg, beta: 50, gamma: 0 }); }, wait = () => new Promise((done) => setTimeout(done, 330)), seen = {};
+      inside.aimed = false; look(0); await wait(); const first = inside.view.turn;
+      const facing = () => { const away = inside.list.filter((one) => !one.note).map((one) => [one.name, Math.abs(turnGap(Math.atan2(-(one.at[0] - inside.eye[0]), one.at[2] - inside.eye[2]), inside.view.turn))]); return away.filter(([, off]) => off < 0.4).map(([name]) => name); };
+      const start = facing(); let was = start;
+      for (let deg = 15; deg < 360; deg += 15) { look(deg); await wait(); const now = facing(); for (const name of now) if (!was.includes(name)) seen[name] = (seen[name] || 0) + 1; was = now; }
+      const end = { turn: inside.view.turn }; look(200); await wait(); document.querySelector('.centreTool').click(); await new Promise((done) => setTimeout(done, 1600)); return { first, start, seen, end, back: [inside.view.turn, facing()] };
+    });
+    say(Math.abs(round.first) < 0.01 && round.start.join() === 'Projects', 'you come in looking at Projects, however the phone points', JSON.stringify(round));
+    say(['To do', 'Ideas', 'Finds', 'People', 'Thoughts', 'Body', 'Memories', 'Projects'].every((name) => round.seen[name] === 1), 'one turn of the phone and every zone comes by once', JSON.stringify(round.seen));
+    say(Math.abs(Math.atan2(Math.sin(round.back[0]), Math.cos(round.back[0]))) < 0.03 && round.back[1].join() === 'Projects', 'the button takes you back to Projects', JSON.stringify(round.back));
+    await page.evaluate(() => { inside.sense.raw = null; }); await page.waitForTimeout(300);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${wide}-inside.png` });
     await context.close();
   }

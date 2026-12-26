@@ -1,10 +1,10 @@
 // The brain, the spinal cord and the nerves inside Exodia's 3D body. body3d.js loads this only when the app asks for a
 // brain; it is drawn with the body's own camera, spin and light, so the two are one figure.
 //
-// Three zones on each side, the same shapes left and right, each side with its own kind of note and colour (Marcus's yes, 26 Dec);
-// Memories lies deep inside both halves, Body underneath (theme.css names, never a hex here). SECTIONS says which part of a
+// Every kind of note lies in one direction (Marcus, 26 Dec): Projects in front, Thoughts at the back and Body underneath are in the
+// middle, on both sides; To do, Finds and Memories are left, Ideas and People right (theme.css names, never a hex here). SECTIONS says which part of a
 // real brain holds which notes and why; `face` is how far the figure turns to show it: below 0 its left side, above 0 its right,
-// `both` when it is on either side. Body has the cerebellum and the cord: its nerves run to the muscles, in the muscles' own
+// `both` when it is in the middle, on either side. Body has the cerebellum and the cord: its nerves run to the muscles, in the muscles' own
 // level colours.
 //
 // Model: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. Thinned out, folds shaded and
@@ -14,14 +14,14 @@
 const brainFile = () => fetch('/models/brain-dust.bin').then((answer) => { if (!answer.ok) throw new Error('brain ' + answer.status); return answer.arrayBuffer(); });
 const early = brainFile().catch(() => null);
 export const SECTIONS = [
-  { id: 'work', color: '--clay', face: -0.55 }, // the names, the real parts and what they do: BRAIN_PARTS in js/21-brain.js, in the same order
+  { id: 'work', color: '--clay', face: 0.55, both: true }, // the names, the real parts and what they do: BRAIN_PARTS in js/21-brain.js, in the same order
   { id: 'todo', color: '--exodiaInk', face: -1.6 },
-  { id: 'ideas', color: '--avatar2', face: 0.55 },
+  { id: 'ideas', color: '--avatar2', face: 1.6 },
   { id: 'finds', color: '--mindFinds', face: -1.7 },
   { id: 'people', color: '--mindPeople', face: 1.7 },
-  { id: 'thoughts', color: '--mindThoughts', face: 1.6 },
+  { id: 'thoughts', color: '--mindThoughts', face: 2.6, both: true },
   { id: 'training', color: '--avatar4', face: 2.6, both: true },
-  { id: 'memories', color: '--mindMemories', face: 1.3, both: true },
+  { id: 'memories', color: '--mindMemories', face: -1.3 },
   { id: 'cord', color: '--avatar4', face: 2.6, both: true }, // the same place as Body: picked together
 ];
 const CORD = [[0.735, -0.0255], [0.70, -0.029], [0.66, -0.0305], [0.62, -0.036], [0.56, -0.060], [0.50, -0.073], [0.44, -0.073], [0.38, -0.064], [0.32, -0.049], [0.26, -0.031], [0.205, -0.023]];
@@ -50,9 +50,9 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 
   await rest();
-  const sum3 = SECTIONS.map(() => [0, 0, 0, 0]); for (let i = 0; i < nv; i++) { const m = sum3[sec[i]]; m[0] += SECTIONS[sec[i]].both ? Math.abs(pos[i * 3]) : pos[i * 3]; m[1] += pos[i * 3 + 1]; m[2] += pos[i * 3 + 2]; m[3]++; }
+  const sum3 = SECTIONS.map(() => [0, 0, 0, 0]); for (let i = 0; i < nv; i++) { const m = sum3[sec[i]]; m[0] += SECTIONS[sec[i]].both ? 0 : pos[i * 3]; m[1] += pos[i * 3 + 1]; m[2] += pos[i * 3 + 2]; m[3]++; }
   const centre = sum3.map((m) => new THREE.Vector3(m[0], m[1], m[2]).divideScalar(m[3] || 1));
-  centre[8].set(0, 0.45, -0.07);
+  centre[8].set(0, 0.45, -0.07); for (const low of [3, 4]) centre[low].y += 0.012; centre[7].set(0.026, 0.785, 0.014); /* where their names stand inside: Memories lies in front of the lower half of Finds */
 
   // What a finger meets when it lands on the brain. It is never drawn: the dust lies only on the outside, so what turns away from
   // you fades by itself, and the phone is spared 65 000 triangles in every picture (22 Dec).

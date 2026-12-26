@@ -7,17 +7,19 @@
 // A beta (docs/OPERATIONS.md): brainOn() is false for everyone but Marcus until it is launched, and then nothing here is
 // loaded, drawn or listened to. Notes are kept on this device (NOTES_KEY, one list per profile) and on your other devices (17d-notesync.js); a locked one is never sent.
 const brainOn = () => featureOn('brain');
-// Three on each side, the same shapes left and right; Memories and Body on both (Marcus's yes, 26 Dec). Where a note goes, the first
-// yes wins: something to do, an idea, my body, a project, a person, a thing or a place; else it is a thought.
+// Every kind of note lies in one direction, with a colour and a brain part of its own: "you only need to look in one direction to
+// find all the things about that category. Only the symmetrical one, like maybe projects can be big in the center" (Marcus, 26 Dec).
+// So Projects (in front), Thoughts (at the back) and Body (underneath) are in the middle, the others on one side. `where` is how you
+// find it from inside, looking at Projects. Where a note goes, the first yes wins: something to do, an idea, my body, a project, a person, a thing or a place; else it is a thought.
 const BRAIN_PARTS = [
-  { id: 'work', name: 'Projects', latin: 'Left prefrontal cortex', why: 'Plans what comes next', color: '--clay' },
-  { id: 'todo', name: 'To do', latin: 'Left motor cortex', why: 'Turns a plan into action', color: '--exodiaInk' },
-  { id: 'ideas', name: 'Ideas', latin: 'Right prefrontal cortex', why: 'Puts things together in a new way', color: '--avatar2' },
-  { id: 'finds', name: 'Finds', latin: 'Left temporal lobe', why: 'Knows what things are called', color: '--mindFinds' },
-  { id: 'people', name: 'People', latin: 'Right temporal lobe', why: 'Knows faces', color: '--mindPeople' },
-  { id: 'thoughts', name: 'Thoughts', latin: 'Right parietal lobe', why: 'Where your mind wanders', color: '--mindThoughts' },
-  { id: 'training', name: 'Body', latin: 'Cerebellum, spinal cord', why: 'Training, sleep, food and how it feels', color: '--avatar4' },
-  { id: 'memories', name: 'Memories', latin: 'Hippocampus', why: 'What you have lived, deep inside', color: '--mindMemories' }
+  { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', where: 'Straight ahead', why: 'Plans what comes next', color: '--clay' },
+  { id: 'todo', name: 'To do', latin: 'Left motor cortex', where: 'Left', why: 'Turns a plan into action', color: '--exodiaInk' },
+  { id: 'ideas', name: 'Ideas', latin: 'Right parietal lobe', where: 'Right', why: 'Puts things together in a new way', color: '--avatar2' },
+  { id: 'finds', name: 'Finds', latin: 'Temporal lobe', where: 'Left, low', why: 'Knows what things are called', color: '--mindFinds' },
+  { id: 'people', name: 'People', latin: 'Fusiform gyrus', where: 'Right, low', why: 'Knows faces', color: '--mindPeople' },
+  { id: 'thoughts', name: 'Thoughts', latin: 'Precuneus', where: 'Behind you', why: 'Where your mind wanders', color: '--mindThoughts' },
+  { id: 'training', name: 'Body', latin: 'Cerebellum, spinal cord', where: 'Down, behind you', why: 'Training, sleep, food and how it feels', color: '--avatar4' },
+  { id: 'memories', name: 'Memories', latin: 'Hippocampus', where: 'Left, deep inside', why: 'What you have lived, deep inside', color: '--mindMemories' }
 ];
 const partOf = (id) => BRAIN_PARTS.findIndex((part) => part.id === id);
 const LOCK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
