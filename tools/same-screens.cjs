@@ -51,8 +51,12 @@ const CASES = [
   ['friend', big, '#/', ['eval:view.isAdmin = true; keepSocial(SOCIAL); location.hash = "#/friend/bbbbbbbbbbbbbbbb"']], ['together', big, '#/', ['eval:keepSocial(SOCIAL); location.hash = "#/together"']], ['notifications', big, '#/', ['eval:keepSocial(SOCIAL); location.hash = "#/notifications"']]
 ];
 
-const shoot = async (browser, base, width, [, state, hash, steps]) => {
+/* only some of them: PARTS='home;trends' (tools/pick.cjs) */
+const PARTS = process.env.PARTS?.split(';'), SHOWN = CASES.filter(([name]) => !PARTS || PARTS.includes(name));
+
+const shoot = async (browser, base, width, [part, state, hash, steps]) => {
   const context = await browser.newContext({ viewport: { width, height: width > 900 ? 950 : 852 }, reducedMotion: 'reduce' });
+  context.touchPart = part; /* tools/touch-hook.cjs */
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -95,7 +99,7 @@ const pixels = async (page, a, b) => page.evaluate(async ([one, two]) => {
   const browser = await chromium.launch();
   const helper = await browser.newPage();
   let changed = 0;
-  for (const width of [393, 1440]) for (const testCase of CASES) {
+  for (const width of [393, 1440]) for (const testCase of SHOWN) {
     let [one, two] = [await shoot(browser, before.base, width, testCase), await shoot(browser, after.base, width, testCase)];
     /* Chrome draws the letters of a page in one of two ways, by chance: a real change differs from every picture of the old one */
     for (let more = 4; more && (await pixels(helper, one.png, two.png)).count; more -= 1) { if (more % 2) one = await shoot(browser, before.base, width, testCase); else two = await shoot(browser, after.base, width, testCase); }

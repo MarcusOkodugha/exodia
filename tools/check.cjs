@@ -1,16 +1,14 @@
-// Every check a version must pass before it goes live, together in about eleven minutes in a cloud session (run it in the background, with no other browser test beside it), with little to read: one line a check, details only
-// for what failed (all of it in /tmp/exodia-check). A check that passed on exactly these files isn't run again, so after a fix
-// only what failed or could have changed runs. When all pass it writes tools/passed.json: commit it, or Cloudflare refuses the version.
-// Use: sh tools/check.sh               all
-//      sh tools/check.sh taps plus     only these (names below), while you work; this never writes passed.json by itself
+// The checks of a version, only those its change needs (Marcus, 26 Dec: "we don't want to do useless checks"). One line a check, details
+// only for what failed (all of it in /tmp/exodia-check). What passed on exactly these files isn't run again.
+//   node tools/pick.cjs                                      what this change needs, and why (nothing runs)
+//   THOUGHT="what else could break, checked how" sh tools/check.sh + dark tick      those, and the ones you thought of after +
+//   sh tools/check.sh all                                    the full system check: only when Marcus asks for it
+//   sh tools/check.sh taps plus                              only these, while you work; never writes passed.json
+// When they pass it writes tools/passed.json with what ran, what didn't and your thought: commit it, or Cloudflare refuses the version.
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { FILE, fingerprint, passed } = require('./passed.cjs');
 const OUT = '/tmp/exodia-check', LIMIT = 420000;
-fs.mkdirSync(OUT, { recursive: true });
-/* one at a time: two runs side by side slow each other down until both fail */
-const LOCK = path.join(OUT, 'running'); try { const pid = Number(fs.readFileSync(LOCK, 'utf8')); process.kill(pid, 0); if (/check\.cjs/.test(fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8'))) { console.log('The checks are already running here: wait for them.'); process.exit(1); } } catch { /* nobody */ }
-fs.writeFileSync(LOCK, String(process.pid)); process.on('exit', () => fs.rmSync(LOCK, { force: true }));
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D */
 const TOGETHER = [
@@ -49,22 +47,37 @@ const ALONE = [
   ['zones', 'the brain: three matching zones a side, every kind of note in its one place', page('zones-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['brief', 'the morning brief: what is on it, and that it runs evenly', page('brief-check')],
-  ['hand', 'turning by hand glides', page('hand-check')]
+  ['hand', 'turning by hand glides', page('hand-check')],
+  ['updates', 'an older version takes this one, and shows it only out of sight', plain('update-check')]
 ];
-const wanted = process.argv.slice(2), known = [...TOGETHER, ...ALONE].map(([name]) => name);
-for (const name of wanted) if (!known.includes(name)) { console.log(`No check called ${name}. There are: ${known.join(' ')}`); process.exit(1); }
-const files = fingerprint();
+module.exports = { TOGETHER, ALONE };
+if (require.main !== module) return; /* only the list was asked for */
+fs.mkdirSync(OUT, { recursive: true });
+/* one at a time: two runs side by side slow each other down until both fail */
+const LOCK = path.join(OUT, 'running'); try { const pid = Number(fs.readFileSync(LOCK, 'utf8')); process.kill(pid, 0); if (/check\.cjs/.test(fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8'))) { console.log('The checks are already running here: wait for them.'); process.exit(1); } } catch { /* nobody */ }
+fs.writeFileSync(LOCK, String(process.pid)); process.on('exit', () => fs.rmSync(LOCK, { force: true }));
+const { pick, say, lastPassed, ALWAYS } = require('./pick.cjs');
+const args = process.argv.slice(2), full = args[0] === 'all', plus = args.indexOf('+'), wanted = full || plus === 0 ? [] : args, extra = plus === 0 ? args.slice(1) : [], known = [...TOGETHER, ...ALONE].map(([name]) => name);
+for (const name of [...wanted, ...extra].filter((one) => one !== 'screens')) if (!known.includes(name)) { console.log(`No check called ${name}. There are: ${known.join(' ')}`); process.exit(1); }
+const files = fingerprint(), thought = (process.env.THOUGHT || '').trim();
+/* which checks: all, the ones named, or the ones the change needs */
+const base = full || wanted.length ? null : lastPassed(), found = base && pick(base);
+if (found) { say(found); console.log(''); }
+if (found && thought.length < 20) { console.log('One round of thinking first (Marcus, 26 Dec): what else could this break that the list misses? Then:\n  THOUGHT="what else could break, checked how" sh tools/check.sh + any other checks'); process.exit(1); }
+const partial = Boolean(found), needs = new Set(found ? [...found.names, ...extra] : wanted.length ? wanted : [...known, 'screens']);
+const pages = extra.includes('taps') ? null : found?.pages, shots = extra.includes('screens') ? null : found?.screens;
 /* a check counts for these files and for its own script as it is now */
 const script = ([, , command, settings = {}]) => { const file = path.join(__dirname, path.basename(command.at(-1))), list = file.replace(/-check\.cjs$/, '-signed-off.json'); return require('crypto').createHash('sha256').update(fs.readFileSync(file)).update(fs.existsSync(list) && settings.SWEEP !== '0' ? fs.readFileSync(list) : '').digest('hex').slice(0, 12); };
 const DONE = path.join(OUT, 'done.json'); let done = {}; try { done = JSON.parse(fs.readFileSync(DONE, 'utf8')); } catch { /* first run */ }
 if (done.files !== files) done = { files, ok: {}, by: {} };
-for (const one of [...TOGETHER, ...ALONE]) if (done.ok[one[0]] && done.by[one[0]] !== script(one)) delete done.ok[one[0]];
+for (const one of [...TOGETHER, ...ALONE]) if (done.ok[one[0]] && (done.by[one[0]] !== script(one) || (one[0] === 'taps' && done.pages && (!pages || pages.some((name) => !done.pages.includes(name)))))) delete done.ok[one[0]];
+if (!done.ok.taps) done.pages = pages || null;
 const failed = [], shaky = [], started = Date.now();
 const run = (check, last = false) => new Promise((finish) => {
   const [name, proves, [command, ...args], settings = {}] = check, by = script(check);
   if (done.ok[name]) { console.log(`ok   ${name} (passed on these files before)`); return finish(); }
   const at = Date.now(), log = path.join(OUT, `${name}.txt`), out = fs.createWriteStream(log);
-  const child = spawn(command, args, { cwd: path.join(__dirname, '..'), env: { ...process.env, ...settings }, detached: true });
+  const child = spawn(command, args, { cwd: path.join(__dirname, '..'), env: { ...process.env, ...settings, ...(name === 'taps' && pages ? { PAGES: pages.join(';') } : {}) }, detached: true });
   child.stdout.pipe(out, { end: false }); child.stderr.pipe(out, { end: false });
   const stop = setTimeout(() => { out.write('\nFAIL took too long\n'); try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } }, LIMIT);
   child.on('close', (code) => {
@@ -81,16 +94,19 @@ const run = (check, last = false) => new Promise((finish) => {
   });
 });
 (async () => {
-  const chosen = (list) => list.filter(([name]) => !wanted.length || wanted.includes(name)), first = chosen(TOGETHER);
+  const chosen = (list) => list.filter(([name]) => needs.has(name)), first = chosen(TOGETHER);
   let next = 0; await Promise.all([0, 1, 2].map(async () => { while (next < first.length) await run(first[next++]); }));
   for (const one of chosen(ALONE)) await run(one);
   for (const one of [...TOGETHER, ...ALONE].filter(([name]) => shaky.includes(name))) await run(one, true); /* a busy computer fails once, a broken button twice */
   const minutes = ((Date.now() - started) / 60000).toFixed(1);
   if (failed.length) { console.log(`\n${failed.length} failed (${minutes} min): ${failed.join(', ')}. Fix, then: sh tools/check.sh ${failed.join(' ')}`); process.exit(1); }
   if (fingerprint() !== files) { console.log('\nFiles changed while the checks ran: run them again.'); process.exit(1); }
-  const left = known.filter((name) => !done.ok[name]);
-  if (left.length) { console.log(`\nPassed (${minutes} min). Before it can go live, all must pass on these files: sh tools/check.sh`); return; }
-  if (passed().files !== files) fs.writeFileSync(FILE, `${JSON.stringify({ files, checks: known.length, at: new Date().toISOString() }, null, 1)}\n`);
-  spawnSync('node', ['tools/health.cjs'], { cwd: path.join(__dirname, '..'), env: { ...process.env, CORE: (/All (\d+)/.exec(done.ok.core) || [])[1] || '', LAG: done.ok.lag } }); /* the Health card in Admin */
-  console.log(`\nAll ${known.length} checks passed (${minutes} min). Commit tools/passed.json and public/health.json with the version.`);
+  const left = [...(partial ? needs : known)].filter((name) => name !== 'screens' && !done.ok[name]), ran = known.filter((name) => done.ok[name] && needs.has(name));
+  if (wanted.length || left.length) { console.log(`\nPassed (${minutes} min). Before it can go live: THOUGHT="…" sh tools/check.sh`); return; }
+  if (needs.has('screens')) { const seen = spawnSync('node', ['tools/same-screens.cjs', base || lastPassed() || 'HEAD', process.env.SCREENS || '/tmp/same-screens'], { cwd: path.join(__dirname, '..'), encoding: 'utf8', env: { ...process.env, ...(shots ? { PARTS: shots.join(';') } : {}) } }); if (seen.status !== 0) { console.log(`FAIL screens: ${seen.stderr.slice(-300)}`); process.exit(1); } console.log(seen.stdout.split('\n').filter((line) => line && !line.startsWith('SAME')).join('\n')); }
+  const mark = { files, at: new Date().toISOString(), full: !partial, ran: ran.map((name) => (name === 'taps' && done.pages ? `taps (${done.pages.length} pages)` : name)), skipped: known.filter((name) => !ran.includes(name)), ...(partial ? { since: base, thought } : {}) };
+  if (!(passed().files === files && passed().full)) fs.writeFileSync(FILE, `${JSON.stringify(mark, null, 1)}\n`);
+  spawnSync('node', ['tools/health.cjs'], { cwd: path.join(__dirname, '..'), env: { ...process.env, CORE: (/All (\d+)/.exec(done.ok.core) || [])[1] || '', LAG: needs.has('lag') ? done.ok.lag : '' } }); /* the Health card in Admin */
+  if (full) { console.log('Measuring anew which check runs which line…'); spawnSync('node', ['tools/touches.cjs'], { cwd: path.join(__dirname, '..'), stdio: 'inherit' }); }
+  console.log(`\n${partial ? `${ran.length} of ${known.length} checks passed, the ones this change needs` : `All ${known.length} checks passed`} (${((Date.now() - started) / 60000).toFixed(1)} min). Commit tools/passed.json and public/health.json${full ? ' and tools/touches.json' : ''} with the version.`);
 })();
