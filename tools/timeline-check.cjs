@@ -61,7 +61,10 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('the cross of the body closes both', await page.evaluate(() => !time && !view.body3dOpen && !document.querySelector('.timeline')));
     await tap(page, '[data-time="open"]'); await page.click('.timeDay', { timeout: 1500 }).catch(() => {}); await to(page, '2026-12-23'); await page.click('.timeDay'); await page.waitForTimeout(1500);
     hold('a tap on the day opens that day', await page.evaluate(() => !time && view.route === 'trends' && view.visitOpen === '2026-12-23'));
-    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(800); await tap(page, '[data-time="open"]'); await page.evaluate(() => { location.hash = '#/you'; }); await page.waitForTimeout(1200);
+    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(800); await tap(page, '[data-time="open"]'); await to(page, '2026-11-05');
+    await page.evaluate(() => { window.before = true; history.replaceState(null, '', '/#/'); reloadInPlace(); }).catch(() => {}); await page.waitForTimeout(1500); await page.waitForFunction('!window.before && window.__exodiaBooted', null, { timeout: 30000 }); await page.waitForFunction("typeof time !== 'undefined' && time?.body", null, { timeout: 30000 }).catch(() => {});
+    hold('a new version loading leaves it open on the same day', await page.evaluate(() => Boolean(time?.body) && view.time === '2026-11-05' && time.x > 0 && timeAt() === '2026-11-05'), await page.evaluate(() => [view.time, Boolean(time?.body)]));
+    await tap(page, '[data-time="open"]', 1500); await tap(page, '[data-time="open"]'); await page.evaluate(() => { location.hash = '#/you'; }); await page.waitForTimeout(1200);
     hold('another page closes it', await page.evaluate(() => !time && !view.time && !document.querySelector('.timeline, .body3dOver.on')));
     hold('no errors in the log', !page.errors.length, page.errors);
     await page.context().close();
