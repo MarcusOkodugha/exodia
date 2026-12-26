@@ -81,7 +81,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Elite as metal (27 Nov).** Elite muscles as metal, other levels keep their colours.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it.
 - [ ] **(Optional, told in chat) Let Google Maps keep recording gym visits (optional).** Exodia filled the calendar from your Timeline; with location on "Always" it keeps a record, so later gym days can be filled the same way.
-- [x] **Travel between linked notes, everywhere (26 Dec), v835.** A link only travelled from a note that was already open; now from under any note, from a day, on the computer and inside, through the head and out again. Held by `tools/travel-check.cjs`.
+- [x] **Travel between linked notes, everywhere (26 Dec), v837.** A link only travelled from a note that was already open; now from under any note, from a day, on the computer and inside, through the head and out again. Held by `tools/travel-check.cjs`.
 - [x] **A Strength switch in Train together's squad view** (14 Nov; in the app since v622) Next to recovery, show everyone's strength levels on the figures.
 - [ ] **Decide: turn on paid Google AI?** The free tier runs out on the strong models (3.8/3.5/3.7 Flash all answer "429 too many requests"), so notes fall to Flash-Lite, which lost "Football" for Isabella.
 - [ ] **Decide: Claude for imports?** Imports use Gemini (free); Claude Sonnet 5.5 reads hard files better but needs an Anthropic API key with billing (a few cents per file).
