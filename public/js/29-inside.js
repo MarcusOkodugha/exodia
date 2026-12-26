@@ -72,7 +72,7 @@ const insideNames = () => {
   names.textContent = ''; inside.ids = ids; inside.list = [];
   BRAIN_PARTS.forEach((part, index) => { const { x, y, z } = made.centre[index], sides = part.id === 'memories' ? [x, -x] : part.id === 'training' ? [0] : [x]; for (const side of sides) inside.list.push({ part: index, name: part.name, at: [side, y, z] }); });
   ids.forEach((id, i) => { const note = known.get(id); inside.list.push({ note: id, part: note ? partOf(note.place) : 0, name: note && !note.locked && !note.done ? shortName(note.text) : '', at: [spots.getX(i), spots.getY(i), spots.getZ(i)] }); });
-  for (const one of inside.list) { if (!one.name) continue; one.tag = document.createElement('span'); one.tag.textContent = one.name; if (!one.note) { one.tag.className = 'part'; one.tag.style.setProperty('--place', `var(${BRAIN_PARTS[one.part].color})`); } names.appendChild(one.tag); }
+  for (const one of inside.list) { if (!one.name) continue; one.tag = document.createElement('span'); one.tag.textContent = one.name; if (!one.note) { one.tag.className = 'part'; one.tag.style.setProperty('--place', `var(${BRAIN_PARTS[one.part].color})`); one.tag.insertAdjacentHTML('beforeend', `<em>${BRAIN_PARTS[one.part].latin}</em>`); } names.appendChild(one.tag); }
   for (const one of inside.list) if (one.tag) { one.wide = one.tag.offsetWidth; one.tall = one.tag.offsetHeight; }
   inside.laid = 0;
 };
