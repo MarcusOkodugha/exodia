@@ -12,7 +12,7 @@ const brainOn = () => featureOn('brain');
 const BRAIN_PARTS = [
   { id: 'work', name: 'Projects', latin: 'Left prefrontal cortex', why: 'Plans what comes next', color: '--clay' },
   { id: 'todo', name: 'To do', latin: 'Left motor cortex', why: 'Turns a plan into action', color: '--exodiaInk' },
-  { id: 'ideas', name: 'Ideas', latin: 'Right prefrontal cortex', why: 'Puts things together in a new way', color: '--avatar2' },
+  { id: 'ideas', name: 'Ideas', latin: 'Right prefrontal cortex', why: 'Puts things together in a new way', color: '--mindIdeas' },
   { id: 'finds', name: 'Finds', latin: 'Left temporal lobe', why: 'Knows what things are called', color: '--mindFinds' },
   { id: 'people', name: 'People', latin: 'Right temporal lobe', why: 'Knows faces', color: '--mindPeople' },
   { id: 'thoughts', name: 'Thoughts', latin: 'Right parietal lobe', why: 'Where your mind wanders', color: '--mindThoughts' },
