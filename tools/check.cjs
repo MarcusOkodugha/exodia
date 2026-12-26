@@ -54,6 +54,7 @@ const ALONE = [
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['grab', 'the one line to drag for more or less text: follows the finger, stays where you left it', page('grab-check')],
+  ['same', 'what looks the same is the same: every piece of the notes in Mind, outside and inside the brain; the dots; the Mind card under the mouse', page('same-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['brief', 'the morning brief: what is on it, and that it runs evenly', page('brief-check')],
   ['hand', 'turning by hand glides', page('hand-check')]

@@ -1455,6 +1455,14 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainNight(card, page, thin) { brain.thin = Boolean(thin); brain.home = card || page ? 1 : 0; brain.card = Boolean(card); brain.pageNight = Boolean(page); dirty = true; kick(); },
     brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; const { go } = brain; if (!go || live !== null) goEnd(); if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); if (brain.go) { /* a note saved while you are on your way: you go on */ const way = brain.made.wayOf(...brain.go.ids); if (way) { brain.go.way = way; brain.beadWas = way.a; brain.bead = way.b; brain.made.BU.uGoE.value.set(way.a, way.b); } else goEnd(); } dirty = true; kick(); },
     brainWake() { brain.made?.wake(); },
+    // The mouse rests on a note on the page (30-hover.js): its part glows and turns to you; null: it goes on as it was. A figure you stopped stays where you left it.
+    brainPeek(part) {
+      if (dead || !brain.made || brain.onTo) { brain.peekWas = null; return; }
+      if (part === null) { const was = brain.peekWas; brain.peekWas = null; if (!was) return; brain.show = null; if (!was.hold) { face = was.face; hold = false; if (!drag && Math.abs(speed) < 0.0001) speed = reduced.matches ? 0 : 0.0001; } dirty = true; kick(); return; }
+      brain.peekWas ||= { face, hold }; brain.show = part; brain.showTo = Infinity;
+      if (!brain.peekWas.hold && !drag && !steered && !reduced.matches) { face = partFace(part); hold = true; speed = 0; }
+      dirty = true; kick();
+    },
     brainLand(part, ms = 1300) { if (!brain.made || brain.onTo) return; brain.show = part; brain.showTo = performance.now() + ms; dirty = true; kick(); }, // a part glows for a moment, on the page
     brainParis(part, ms = 5200) { if (!brain.made || dead) return; brain.made.U.uParis.value.fill(0); brain.paris = { part, from: performance.now(), ms }; dirty = true; kick(); }, // a part sparkles like the Eiffel Tower on the hour
     brainNames(ids, put) { brain.named = put && ids.length ? { ids, put } : null; dirty = true; kick(); }, // put gets where these notes' dots are, with every picture
