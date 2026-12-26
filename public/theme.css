@@ -7,8 +7,16 @@
   --levelNovice: #A9C4A6;
   --levelIntermediate: #A88FB5;
   --levelAdvanced: #C96442;
-  --levelElite: #7CA3DD;
-  --levelEliteText: #4F7FC4; /* Elite written as text on the strength web */
+  --levelElite: #E6D1A3; /* polished metal: Silver Surfer on the 3D body, --eliteMetal on everything flat (Marcus, 26 Dec) */
+  --eliteLight: color-mix(in srgb, var(--levelElite) 12%, rgb(255 255 255));
+  --eliteDeep: color-mix(in srgb, var(--levelElite) 52%, rgb(38 26 6));
+  --eliteDark: color-mix(in srgb, var(--levelElite) 24%, rgb(38 26 6));
+  --eliteEdge: color-mix(in srgb, var(--levelElite) 40%, rgb(38 26 6));
+  --eliteMetal: conic-gradient(from 20deg, var(--eliteLight), var(--levelElite) 9%, var(--eliteDeep) 21%, var(--eliteDark) 27%, var(--levelElite) 38%, var(--eliteLight) 47%, var(--eliteLight) 52%, var(--levelElite) 60%, var(--eliteDeep) 71%, var(--eliteDark) 77%, var(--levelElite) 89%, var(--eliteLight));
+  --eliteKey: linear-gradient(125deg, var(--levelElite), var(--eliteLight) 30%, var(--levelElite) 52%, color-mix(in srgb, var(--levelElite) 82%, rgb(38 26 6)) 74%, var(--eliteLight));
+  --onElite: #2B1F08; /* the number on that metal */
+  --levelEliteText: var(--eliteDeep); /* Elite written as text */
+  --eliteWords: linear-gradient(100deg, var(--eliteDark), var(--eliteEdge) 40%, var(--eliteDeep) 56%, var(--eliteEdge) 72%, var(--eliteDark));
 
   /* Recovery, from just trained to recovered. */
   --recoveryJustTrained: #C96442;
@@ -87,7 +95,7 @@
   /* 3D body */
   --bodyPlain: #E9E5DC; /* a muscle with no level yet */
   --bodySkin: #F1EEE7; /* head, hands and feet */
-  --bodyHeadBlueLight: #D3E1F6; /* the light half of the all-Elite head mark */
+  --bodyHeadBlueLight: #F6EFDF; /* the light half of the all-Elite head mark */
   --bodyHeadClayLight: #F2B594; /* the light half of the all-Advanced head mark */
 
   /* The brain at night: the card, and words on it. */
@@ -125,7 +133,8 @@ html.night {
   --scrim: rgba(0, 0, 0, 0.5);
   --clayText: #E08A69;
   --claySoft: #4A2A1D;
-  --levelEliteText: #8FB3E8;
+  --levelEliteText: var(--levelElite);
+  --eliteWords: linear-gradient(100deg, color-mix(in srgb, var(--levelElite) 80%, rgb(0 0 0)), var(--levelElite) 34%, var(--eliteLight) 50%, var(--levelElite) 66%, color-mix(in srgb, var(--levelElite) 80%, rgb(0 0 0)));
   --bodyPlain: #57544D;
   --bodySkin: #F1EEE7;
   --nightCard: #0E0E0D;

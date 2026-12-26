@@ -131,6 +131,10 @@ const bodyForm = (title) => `<div class="bodyForm">
     <div class="bodyFields"><label class="fxSearch bodyField${state.body?.kg ? '' : ' needs'}"><input class="num bodyKg" inputmode="decimal" placeholder="80" aria-label="Bodyweight in kg" value="${esc(state.body?.kg || '')}"><span>kg</span></label><label class="fxSearch bodyField${state.body?.cm ? '' : ' needs'}"><input class="num bodyCm" inputmode="numeric" placeholder="180" aria-label="Height in cm" value="${esc(state.body?.cm || '')}"><span>cm</span></label><label class="fxSearch bodyField"><input class="num bodyAge" inputmode="numeric" placeholder="30" aria-label="Age in years" value="${esc(state.body?.age || '')}"><span>years</span></label></div>
     ${view.bodyError ? `<p class="bodyError">${esc(view.bodyError)}</p>` : ''}
   </div>`;
+// Elite in the web is the same metal as its square in the lists: its own colour and its shade in turn, by name from theme.css.
+const ELITE_SHADES = ['--eliteDeep', '--levelElite', '--eliteDeep', '--levelElite', '--eliteDeep', '--levelElite', '--eliteDeep', '--levelElite'];
+const eliteStops = (places) => places.map((at, index) => [at, `var(${ELITE_SHADES[index]})`]);
+const eliteGradient = (id, places, line) => `<linearGradient id="${id}" ${line}>${eliteStops(places).map(([at, colour]) => `<stop offset="${at}" style="stop-color:${colour}"/>`).join('')}</linearGradient>`;
 const renderStrength = () => {
   if (!Object.keys(STANDARDS).length) return '';
   // No bodyweight yet: the web shows empty with the form on it, so it's clear what to fill in (one saved on another
@@ -188,11 +192,14 @@ const renderStrength = () => {
   }).join('');
   // Same room on both sides, so the web's centre is the screen's centre whatever the labels say.
   const half = Math.max(middle - left, right - middle) + 4;
-  // The outline takes each corner's level colour and blends along each edge, so a lift past Elite shows blue there.
+  // The outline takes each corner's level colour and blends along each edge, so a lift past Elite shines there.
   const colours = lifts.map((lift) => TIER_COLOURS[tierOf(shownScore(lift))?.[2] || 'tierBeg']);
   const edges = `<defs>${corners.map((corner, index) => {
     const next = corners[(index + 1) % corners.length];
-    return `<linearGradient id="webEdge${index}" gradientUnits="userSpaceOnUse" x1="${corner[0].toFixed(1)}" y1="${corner[1].toFixed(1)}" x2="${next[0].toFixed(1)}" y2="${next[1].toFixed(1)}"><stop offset="0" stop-color="${colours[index]}"/><stop offset="1" stop-color="${colours[(index + 1) % colours.length]}"/></linearGradient>`;
+    const to = (index + 1) % colours.length, elite = (at) => colours[at] === TIER_COLOURS.tierElite;
+    /* an Elite end of an edge is metal: its colour and its shade close together */
+    const stops = [...(elite(index) ? eliteStops([0, 0.12, 0.26, 0.42]) : [[0, colours[index]]]), ...(elite(to) ? eliteStops([1, 0.88, 0.74, 0.58]).reverse() : [[1, colours[to]]])];
+    return `<linearGradient id="webEdge${index}" gradientUnits="userSpaceOnUse" x1="${corner[0].toFixed(1)}" y1="${corner[1].toFixed(1)}" x2="${next[0].toFixed(1)}" y2="${next[1].toFixed(1)}">${stops.map(([at, colour]) => `<stop offset="${at}" style="stop-color:${colour}"/>`).join('')}</linearGradient>`;
   }).join('')}</defs>${corners.map((corner, index) => `<path d="M${fixed(corner)}${segment(corners, index)}" stroke="url(#webEdge${index})" class="webEdge"/>`).join('')}`;
   // Rings 1 Beginner to 5 Elite, each in its level's colour.
   // Each ring's number, the same scale as the corners' numbers, on the gap between Squat and Bench.
@@ -201,6 +208,7 @@ const renderStrength = () => {
     const reach = radius * (level / outer) * Math.cos(Math.PI / lifts.length);
     return `<text x="${(middle + Math.cos(gap) * reach).toFixed(1)}" y="${(middle + Math.sin(gap) * reach + 4).toFixed(1)}" text-anchor="middle" class="webRingNumber">${level}</text>`;
   }).join('');
+  const metal = `<defs>${eliteGradient('eliteRing', [0, 0.16, 0.3, 0.44, 0.58, 0.72, 0.86, 1], 'x2="1" y2="1"')}<radialGradient id="eliteDot" cx="0.35" cy="0.3" r="0.8">${[[0, '--eliteLight'], [0.4, '--levelElite'], [1, '--eliteDeep']].map(([at, name]) => `<stop offset="${at}" style="stop-color:var(${name})"/>`).join('')}</radialGradient>${eliteGradient('eliteChip', [0, 0.04, 0.075, 0.12], 'x2="1" y2="0.12"')}</defs>`;
   const rings = [[1, 'tierBeg'], [2, 'tierNov'], [3, 'tierInt'], [4, 'tierAdv'], [5, 'tierElite']].map(([level, tier]) => `${ring(level)} class="webRing ${tier}"/>`).join('');
   return `<p class="section">Strength level ${known ? `<button class="textBtn bodyEdit" data-action="body-edit">${Math.round(body.kg)} kg${body.cm ? ` · ${body.cm} cm` : ''} · ${body.sex === 'male' ? 'Male' : 'Female'}</button>` : ''}</p>
     <section class="card webCard${known ? '' : ' empty'}">
@@ -208,7 +216,7 @@ const renderStrength = () => {
       ${!known ? '' : `<div class="webTop"><p class="webIntro">${asFriend ? 'Their' : 'Your'} best e1RM in each (reps count: 130 × 10 is about 173), against Strength Level's standards for ${asFriend ? 'their' : 'your'} bodyweight</p><p class="webLegend">${[[false, 'All time', 'solid'], [true, 'Last 3 months', 'dotted']].map(([value, label, look]) => `<button class="webPick" data-action="web-now" data-now="${value ? 1 : 0}" aria-pressed="${recent === value}"><i class="${look}"></i>${label}</button>`).join('')}</p></div>`}
       <svg class="web" viewBox="${(middle - half).toFixed(0)} -40 ${(half * 2).toFixed(0)} 394" style="max-width:${Math.round(((half * 2) / 448) * 380)}px" role="img" aria-label="Strength level per lift, ${recent ? 'last 3 months' : 'all time'}: ${lifts.map((lift) => `${lift.label} ${shown(lift) ? levelWord(shownScore(lift)) : 'not logged'}`).join('; ')}">
         ${lifts.map((lift, index) => `<line x1="${middle}" y1="${middle}" x2="${point(index, outer)[0].toFixed(1)}" y2="${point(index, outer)[1].toFixed(1)}" class="webSpoke"/>`).join('')}
-        ${rings}
+        ${metal}${rings}
         ${known ? `<path d="${outline(corners)}" class="webShape"/>
         ${edges}
         ${dotted}` : ''}

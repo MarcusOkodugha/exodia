@@ -43,7 +43,7 @@ const GROUP = (n) => /hamstring/.test(n) ? 'hamstrings' : /pec/.test(n) ? 'chest
 // Colours from theme.css (the hex after each is only used if the theme can't be read).
 const theme = (name, fallback) => { try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch { return fallback; } };
 const PLAIN = theme('--bodyPlain', '#E9E5DC'), SKIN = theme('--bodySkin', '#F1EEE7'), CLAY = theme('--clay', '#C96442');
-// Finishes (the dev colours): 0 matte, 1 titanium, 2 Silver Surfer chrome. The metal reflects a made-up studio (dark
+// Finishes: 0 matte, 1 titanium, 2 Silver Surfer chrome (Elite). The metal reflects a made-up studio (dark
 // floor, bright sky, a horizon line and two soft lights) that stays put while the body turns, so the light slides
 // over it. It takes the colour after the fibres, grooves and creases are drawn, so the detail is the same as matte.
 const METAL = `
@@ -657,7 +657,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // The Exodia mark on the head (person.head: 'blue' with Exodia, 'clay' when all Advanced). The head takes the
   // logo's own colours: its fill all over, and the hand drawn in the logo's lighter line colour, with the eye on
   // the face and the plain hand on the back of the head, as the flat figure had it.
-  const HEADS = {}, readHeads = () => Object.assign(HEADS, { blue: [theme('--levelElite', '#7CA3DD'), theme('--bodyHeadBlueLight', '#D3E1F6')], clay: [theme('--levelAdvanced', '#C96442'), theme('--bodyHeadClayLight', '#F2B594')] }); readHeads(); // the level colours themselves, so the body is one colour with Elite or Advanced muscles
+  const HEADS = {}, readHeads = () => Object.assign(HEADS, { blue: [theme('--levelElite', '#E6D1A3'), theme('--bodyHeadBlueLight', '#F6EFDF')], clay: [theme('--levelAdvanced', '#C96442'), theme('--bodyHeadClayLight', '#F2B594')] }); readHeads(); // the level colours themselves, so the body is one colour with Elite or Advanced muscles
   // headMark 'crest' (lab, the better mark): the real logo at full sharpness, laid round the head's own curve
   // (measured as angles from the middle of the head, so it does not stretch at the sides): on the forehead with
   // the eye, on the back of the head without it. The hand is a shade deeper than the head and its lines stand up
@@ -1311,7 +1311,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const showName = () => { const key = GROUPS[selGroup - 1];
     if (!key && brain.glowTo) { const sw = document.createElement('i'), text = document.createElement('span'); sw.style.background = theme('--clay', CLAY); text.textContent = 'CNS'; nameEl.replaceChildren(sw, text); nameEl.classList.add('on'); setInfo(false); return; }
     if (key) { const p = people[open >= 0 ? open : 0], c = p?.pal[selGroup], hex = c && c !== plainC ? '#' + c.getHexString() : CLAY;
-      const sw = document.createElement('i'), text = document.createElement('span'); sw.style.background = hex; text.textContent = p?.labels[key] || LABEL[key];
+      const sw = document.createElement('i'), text = document.createElement('span'); if (String(hex).toLowerCase() === theme('--levelElite', '').toLowerCase()) sw.className = 'muscleSwatch tierElite'; else sw.style.background = hex; text.textContent = p?.labels[key] || LABEL[key];
       const about = info && open >= 0 ? info(key, open) : '';
       nameEl.replaceChildren(sw, text, ...(about ? [infoBtn] : [])); nameEl.classList.add('on');
       if (about) infoEl.innerHTML = about; else setInfo(false); }
@@ -1595,12 +1595,12 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     },
     // Level-up. The figure turns to the side the muscle is on; the muscle drains from the top down, takes the new
     // colour and size, builds up from the bottom slice by slice with a lit edge, then one shimmer runs over it.
-    levelUp(index, key, color, level) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
+    levelUp(index, key, color, level, fin = 0) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
       return new Promise((res) => { const fx = p.fx = { on: new Array(16).fill(0), t: 1.001, s: -1, k: 0 }; fx.on[g] = 1;
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
         const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
         run(560, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
-          p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
+          p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.fin = p.fin.slice(); p.fin[g] = fin; p.finOwn = p.finOwn.slice(); p.finOwn[g] = fin; p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
           run(1800, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
             run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
     // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle
