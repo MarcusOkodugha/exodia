@@ -48,6 +48,8 @@ const pick = (base, after = null) => {
   const users = (word, own = '') => { const all = new Set(), is = new RegExp(`(?<![\\w$-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$-])`); let lines = 0; for (const file of Object.keys(map.files)) { const text = (source[file] ||= git('cat-file', 'blob', map.files[file].blob)?.split('\n') || []); text.forEach((line, index) => { if (!is.test(line) || new RegExp(`^(const|let) ${own || '\\0'} `).test(line)) return; lines += 1; for (const one of setsOf(file)[index] || []) all.add(one); }); } return { lines, set: [...all] }; };
   /* of the names in a new style the rarest says what it is about: .lockBtn, not html.night */
   const rarest = (words) => [...new Set(words)].map((word) => users(word)).filter((one) => one.set.length).sort((a, b) => a.lines - b.lines)[0]?.set;
+  /* what a style is about: its classes, or the colour, length or movement it gives a name to */
+  const namesIn = (line) => { const named = [...line.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:|@property\s+(--[\w-]+)|@keyframes\s+([\w-]+)/g)].map((one) => one[1] || one[2] || one[3]), classes = (line.split('{')[0].match(/\.[a-zA-Z][\w-]+/g) || []).map((word) => word.slice(1)); return classes.length ? classes : named; };
   const { TOGETHER, ALONE } = require('./check.cjs'), scripts = [...TOGETHER, ...ALONE].map(([name, , command]) => [name, path.basename(command.at(-1))]);
   for (const name of changed) {
     const file = name.replace(/^public\//, '');
@@ -73,7 +75,8 @@ const pick = (base, after = null) => {
       const where = place(b, came ? y : y + 1);
       let found = wereAt.filter((line) => !gone || !quiet(a[line - 1] || '')).map((line) => sets[back(moved, line) - 1]).filter((set) => set?.length);
       if (!gone) found = found.slice(0, 1);
-      if (file.endsWith('.css') && (!found.length || !gone)) found = fresh.map((line) => rarest((file === 'theme.css' ? line.match(/--[\w-]+(?=\s*:)/g) : (line.split('{')[0].match(/\.[a-zA-Z][\w-]+/g) || []).map((word) => word.slice(1))) || [])).filter(Boolean);
+      if (file.endsWith('.css') && (!found.length || !gone)) found = (fresh.length ? fresh : left).map((line) => rarest(namesIn(line))).filter(Boolean);
+      if (file.endsWith('.css') && !found.length && [...fresh, ...left].some((line) => /^\s*(@|:root|html\b|body\b|\*)/.test(line) && !namesIn(line).length)) { everywhere(where); continue; }
       /* a list or a text at the top of a file is read by every page: what counts is who uses it */
       const list = file.endsWith('.js') && topOf(b, came ? y : y + 1);
       if (list && /^(const|let)\s/.test(list) && !/=>|function/.test(list)) { const name = /^(?:const|let)\s+([\w$]+)/.exec(list)?.[1], set = name && users(name, name).set; if (set?.length) found = [set]; }
