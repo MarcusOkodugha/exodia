@@ -118,13 +118,13 @@ const checks = {
     await sleep(2000);
     return [looking.from === 'one' && looking.ready && (await seen()).from === 'two', looking, await seen()];
   },
-  'Tapping Exodia 2.0 takes a newer version that is ready, card closed or open, and "Update" shows without a redraw': async () => {
+  'Tapping Exodia 2.0 takes a newer version that is ready, card closed or open, and the pill itself says Update without a redraw': async () => {
     const saw = [];
     for (const open of [false, true]) {
       await start('one'); await inUse();
       await page.evaluate((card) => { view.listening = false; view.modelOpen = card; render(); Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); }, open);
       net.version = 'two'; await look(); await sleep(2500);
-      const word = await page.locator('.dock .modelVer').innerText(), before = (await seen()).from;
+      /* the pill itself says it, nothing beside it (Marcus, 26 Dec) */ const word = await page.evaluate(() => { const pill = document.querySelector('.dock .modelTag.ready'), beside = document.querySelectorAll('.dock .promptBar [data-action="update-now"]').length; return beside ? 'beside' : pill?.dataset.word || 'nothing'; }), before = (await seen()).from;
       await page.click('.dock .modelTag'); await sleep(2500);
       saw.push([before, word, (await seen()).from, await page.evaluate(() => Boolean(view.modelOpen))].join(' '));
       await shut(); fs.rmSync(at('phone'), { recursive: true, force: true });
