@@ -1,0 +1,88 @@
+// The brief (public/js/37-brief.js): one icon in Mind named by the time of day, it goes through Exodia's own places, a swipe goes on, a
+// tap stops and you stand where you are with everything back, a locked note is never in it, and in the evening no work.
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/brief-check.cjs      SHOTS=<folder> keeps pictures
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
+if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { console.log('Brief check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
+let fails = 0;
+const LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Barbell Row', 70], ['Barbell Curl', 35]];
+/* a second of a tone, as a song that came back */
+const tone = () => { const n = 22050, out = Buffer.alloc(44 + n * 2); out.write('RIFF', 0); out.writeUInt32LE(36 + n * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(n, 24); out.writeUInt32LE(n * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(n * 2, 40); for (let at = 0; at < n; at++) out.writeInt16LE(Math.round(Math.sin(at / 12) * 9000), 44 + at * 2); return out; };
+const run = async (desk, hour) => {
+  const who = `${desk ? 'computer' : 'phone'} ${hour}:30`, say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${who}, ${what}`, ok ? '' : JSON.stringify(more)?.slice(0, 400)); };
+  const T0 = Date.parse(`2026-12-27T${String(hour).padStart(2, '0')}:30:00+01:00`), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), sessions = [], asked = [], sent = [], errors = [];
+  for (let back = 2; back <= 340; back += 3) { const grown = 1.5 - back / 700; sessions.push({ date: iso(back), exercises: LIFTS.concat(back > 60 ? [['Overhead Press', 40]] : []).map(([name, kg]) => ({ name, sets: [8, 5].map((reps) => ({ kg: String(Math.round(kg * grown / 2.5) * 2.5), reps: String(reps) })) })) }); }
+  const log = JSON.stringify({ version: 1, deviceId: 'brief-check', name: 'Brief test', started: true, bests: {}, log: [], sessions, body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } });
+  const friend = (name, letter) => ({ handle: letter.repeat(16), name, shares: { recovery: true, strength: true, workouts: true }, body: { kg: 72, sex: 'male', cm: 175, exact: true }, sessions: sessions.slice(0, 6), tops: [] });
+  const social = { me: { name: 'Brief test', handle: 'a'.repeat(16), shares: {} }, friends: [friend('Friend one', 'b'), friend('Friend two', 'c')], requests: [], asked: [], plans: [], past: [{ date: iso(5), names: ['Friend one', 'Friend two'] }], notices: [] };
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const context = await browser.newContext({ viewport: desk ? { width: 1100, height: 760 } : { width: 393, height: 852 }, hasTouch: !desk, isMobile: !desk, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm' }), page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(error.message)); page.on('console', (line) => { if (/^brief/.test(line.text())) errors.push(line.text()); });
+  await page.clock.install({ time: new Date(T0) }); await page.clock.resume();
+  await context.addInitScript((data) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, log);
+  await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
+  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+  await context.route('**/api/**', (route) => {
+    const url = route.request().url();
+    if (route.request().method() !== 'GET') { const body = route.request().postData() || ''; sent.push(`${url.split('/api/')[1]} ${/friends|together|plan/.test(url) ? body.slice(0, 60) : ''}`); }
+    if (/api\/song/.test(url)) { asked.push(route.request().postData()); return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'x-song': encodeURIComponent('Testång'), 'x-artist': 'Tester' }, body: tone() }); }
+    if (/aura-song/.test(url)) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : /friends/.test(url) ? social : { admin: true, cursor: 1, sessions: [], meta: null }) });
+  });
+  await page.goto(`${process.env.BASE}/#/`);
+  await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && brainOn() && typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
+  const ev = (what, arg) => page.evaluate(what, arg), until = (what, ms = 15000) => page.waitForFunction(what, null, { timeout: ms }).then(() => true, () => false), shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `brief-${desk ? 'computer' : 'phone'}-${name}.png`) }); };
+  await ev((soc) => {
+    const one = (id, place, text, back, more = {}) => wholeNote({ id, place, text, at: Date.now() - back * DAY, moved: true, ...more });
+    keepSocial(soc); openNotes();
+    notes = [one('a', 'todo', 'Call the dentist', 1), one('b', 'todo', 'Send the logo to Sara', 2), one('c', 'people', 'Sara wants the logo in warm colours', 3), one('d', 'finds', 'Song: Midnight City by M83', 5), one('e', 'finds', 'Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 90), one('f', 'thoughts', 'The light was nice this morning', 6), one('g', 'work', 'Website for the bakery', 7), one('h', 'people', 'SECRET words', 1, { locked: true }), one('i', 'todo', 'SECRET to-do', 1, { locked: true }), one('j', 'finds', 'Song: SECRET song', 1, { locked: true })];
+    for (const note of notes) if (note.place === 'finds') dateNote(note);
+    view.unlocked = true; saveNotes(); beadsNow(); render();
+    window.saidAll = []; new MutationObserver(() => { const text = document.querySelector('.briefSaid')?.innerText.trim(); if (text && window.saidAll.at(-1) !== text) window.saidAll.push(text); }).observe(document.body, { childList: true, subtree: true });
+    mindGo();
+  }, social);
+  await until('view.brain && !veilBusy'); await page.waitForTimeout(800);
+  const morning = hour < 12, name = morning ? 'Morning brief' : 'Evening brief';
+  const icon = await ev(() => { const all = [...document.querySelectorAll('[data-brief="play"]')].filter((one) => one.offsetHeight && getComputedStyle(one).visibility !== 'hidden'), tools = all[0]?.closest('.openTools'); return { many: all.length, name: all[0]?.getAttribute('aria-label'), first: tools?.querySelector('button') === all[0], play: Boolean(document.querySelector('[data-mind="grow"]')) }; });
+  say(icon.many === 1 && icon.name === name && icon.first && !icon.play, 'one icon among the others, named by the time of day, and no play beside it', icon);
+  const before = await ev(() => ({ notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions), night: document.documentElement.classList.contains('night') }));
+  const start = async () => { await until('!veilBusy && !brief'); await (desk ? page.locator('.briefTool').click() : page.locator('.briefTool').tap()); await until('brief'); };
+  const next = async () => { if (desk) await page.keyboard.press('ArrowRight'); else await ev(() => { const over = document.querySelector('.briefOver'); if (!over) return; const at = (type, x) => over.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 300 })); at('pointerdown', 300); at('pointerup', 180); }); };
+  const back = () => ev(() => { const { classList } = document.documentElement, dock = document.querySelector('.dock'); return { over: Boolean(document.querySelector('.briefOver')), classes: classList.contains('briefing') || classList.contains('briefList'), night: classList.contains('night'), box: earth || !dock ? 1 : Number(getComputedStyle(dock).opacity), sound: Boolean(brief) }; });
+  const clean = (now) => !now.over && !now.classes && now.night === before.night && now.box === 1 && !now.sound;
+  const stop = async () => { if (desk) await page.keyboard.press('Escape'); else await page.touchscreen.tap(190, 260); await until('!brief'); await page.waitForTimeout(600); await until('!veilBusy'); await page.waitForTimeout(900); };
+  const hush = () => ev(() => { const { classList } = document.documentElement; return classList.contains('briefing') && Number(getComputedStyle(document.querySelector('.briefBar')).opacity) >= 0; });
+  await start(); say(await hush(), 'a tap starts it');
+  const seen = new Map(), places = () => ev(() => (!brief ? 'end' : veilBusy ? '' : document.querySelector('.briefSand') ? 'sand' : time && placeNow() === 'log' ? 'body' : earth ? 'earth' : view.route === 'together' && !view.brain ? 'friends' : inside ? 'inside' : 'mind'));
+  for (let step = 0, from = Date.now(); step < 14 && Date.now() - from < 80000; step += 1) {
+    await until("!brief || (!veilBusy && document.querySelector('.briefSaid.on'))", 12000); await page.waitForTimeout(350);
+    if (await ev(() => /remember this song/.test(document.querySelector('.briefSaid')?.textContent || ''))) await until("document.querySelector('.briefSand') && /Test/.test(document.querySelector('.briefSaid').textContent)", 12000);
+    const now = await places(); if (now === 'end') break;
+    if (!seen.has(now)) { seen.set(now, 1); await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
+    await next(); await page.waitForTimeout(350);
+  }
+  for (const place of ['mind', 'inside', 'sand', 'body', 'friends', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen.keys()]);
+  await until('!brief', 12000); await page.waitForTimeout(1500); await until('!veilBusy');
+  let now = await back(); say(clean(now) && await ev(() => Boolean(view.brain) && !inside && view.brain.sel === partOf(new Date().getHours() < 12 ? 'todo' : 'thoughts')), 'it ends in Mind with everything back', { now, was: before.night, sel: await ev(() => [placeNow(), view.brain?.sel]) });
+  const said = await ev(() => window.saidAll.join('\n'));
+  say(!/SECRET/.test(said) && !asked.join().includes('SECRET'), 'a locked note is never in it, also when yours are open', said);
+  say(asked.length === 1 && asked[0] === JSON.stringify({ song: 'Midnight City by M83' }), 'only the words of the song leave, once', asked); say(/Testång, Tester/.test(said), 'the song that came back is named', said);
+  if (!morning) say(!/dentist|logo to Sara|bakery/.test(said), 'nothing to do and no work in the evening', said); else say(/To do/.test(said), 'the morning starts with what to do', said);
+  /* stopped where it stands: you keep the place, only the borrowed squad gives way to Home */
+  for (const place of morning ? ['body', 'friends'] : ['earth', 'inside']) {
+    if (!(await ev(() => Boolean(view.brain) && !inside))) { await ev(() => { if (earth) { earthGone(); } if (time) timeClose(); mindGo(); }); await until('view.brain && !veilBusy'); await page.waitForTimeout(700); }
+    await start(); let there = false;
+    for (let step = 0; step < 12 && !there; step += 1) { await until("!brief || (!veilBusy && document.querySelector('.briefSaid.on'))", 12000); there = await places() === place; if (!there) { await next(); await page.waitForTimeout(400); } }
+    if (!there) { say(false, `it reaches ${place} again`); continue; }
+    await page.waitForTimeout(500); await stop(); now = await back(); await shot(`stopped-${place}`);
+    const kept = await ev((where) => ({ body: () => Boolean(time) && placeNow() === 'log', friends: () => view.route === 'home' && !view.together && !view.squadFull, earth: () => Boolean(earth), inside: () => Boolean(inside) })[where](), place);
+    say(clean(now) && kept, `stopped in ${place}, everything is back and usable`, { now, kept, was: before.night });
+    if (inside_(place)) await ev(() => brainClose?.()).catch(() => {});
+  }
+  say(await ev((was) => JSON.stringify(notes) === was.notes && JSON.stringify(state.sessions) === was.sessions, before), 'your notes and training are as they were');
+  say(!sent.some((what) => /plan|together|friends/.test(what) && !what.includes('"action":"list"')), 'nothing was sent to a friend', sent); say(!errors.length, 'no errors', errors);
+  await browser.close();
+};
+const inside_ = (place) => place === 'inside';
+Promise.all([run(false, 7), run(true, 20)]).then(() => { console.log(fails ? `${fails} went wrong` : 'The brief is right'); process.exit(fails ? 1 : 0); }, (error) => { console.error(error); process.exit(1); });

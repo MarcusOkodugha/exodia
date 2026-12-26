@@ -1,0 +1,406 @@
+'use strict';
+// The brief (Marcus, 26 Dec: "one thing called brief ... it's more about doing super cool stuff where we want to show every impressive
+// thing we have", "I don't know exactly what I'll get, but I will learn stuff and start on a good day"). One icon in Mind, named after the
+// time of day. It drives Exodia itself through your own things: what to do and what that is tied to, a song with the sand moving to it,
+// your body growing under the timeline, what you improved and what you haven't done for long, who you trained with, a flight, the sun.
+//
+// Nothing here is drawn a second time: every scene opens the real page, the real timeline, the real Earth, so what you see is what you
+// can use. Its own are only the order, the words where the box stands, and the sound. Never give it a page or a list of its own (that
+// was the first morning brief, v810). A tap stops it and you stand where you are; a swipe left goes to the next scene.
+// It asks no AI and only a song's name leaves the phone (/api/song). A locked note is never in it, also when you have unlocked yours.
+let brief = null; /* { over, sound, skip, timer, said, list, sand } while it plays */
+const BRIEF_KEY = () => `exodia.brief.${syncState?.profile || 'new'}`;
+const BRIEF_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.300v7.400l5.900-3.700z" fill="currentColor"/></svg>';
+const briefOn = () => brainOn() && notesOn();
+const briefTime = (hour = new Date().getHours()) => (hour < 5 || hour >= 18 ? 'evening' : hour < 12 ? 'morning' : 'afternoon'); /* the same hours as the greeting on Home */
+const briefName = () => ({ morning: 'Morning brief', afternoon: 'Afternoon brief', evening: 'Evening brief' })[briefTime()];
+const briefTool = () => (briefOn() ? `<button class="iconBtn b3dTool briefTool" data-brief="play" aria-label="${briefName()}">${BRIEF_ICON}</button>` : '');
+
+/* ---------- what you get ---------- */
+// What it showed you last rests, so tomorrow's is another one.
+const briefSeen = () => { try { return JSON.parse(localStorage.getItem(BRIEF_KEY()) || '{}'); } catch { return {}; } };
+const briefSaw = (key) => { const seen = briefSeen(), today = todayIso(); seen[key] = today; for (const one of Object.keys(seen)) if (daysBetween(seen[one], today) > 60) delete seen[one]; try { localStorage.setItem(BRIEF_KEY(), JSON.stringify(seen)); } catch { /* it may come once more */ } };
+const briefPick = (list, keyOf) => { /* by chance among the ones you haven't seen for the longest time */
+  if (!list.length) return null;
+  const seen = briefSeen(), since = (one) => { const day = seen[keyOf(one)]; return day ? daysBetween(day, todayIso()) : 99; }, most = Math.max(...list.map(since)), rested = list.filter((one) => since(one) === most), one = rested[Math.floor(Math.random() * rested.length)];
+  briefSaw(keyOf(one)); return one;
+};
+const briefNotes = () => { openNotes(); return notes.filter((note) => !note.locked && !note.done && partOf(note.place) >= 0); };
+// Dated today by the hour, then what should have been done, then the to-dos without a day, newest first.
+const briefTodo = () => {
+  const today = todayIso(), open = briefNotes(), until = (note) => isoOf(note.until || note.due), timed = (note) => Boolean(note.timed && isoOf(note.due) === today);
+  const now = open.filter((note) => note.due && isoOf(note.due) <= today && until(note) >= today).sort((one, two) => Number(timed(two)) - Number(timed(one)) || one.due - two.due);
+  const late = open.filter((note) => note.place === 'todo' && note.due && until(note) < today).sort((one, two) => two.due - one.due);
+  const free = open.filter((note) => note.place === 'todo' && !note.due && !note.under).sort((one, two) => two.at - one.at);
+  return { now, late, free, all: [...now, ...late, ...free] };
+};
+// A lift you did better than ever in the last weeks: a real PR, as everywhere else (prKind).
+const briefBest = () => {
+  const today = todayIso(), found = new Map();
+  for (const session of sortedSessions()) {
+    if (session.date > today) continue;
+    if (daysBetween(session.date, today) > 35) break;
+    for (const { name } of session.exercises) if (!found.has(name) && musclesFor(name)?.[1]?.length) { const set = briefPr(name, session.date); if (set) found.set(name, { name, date: session.date, set }); }
+  }
+  return briefPick([...found.values()], ({ name }) => `best|${name}`);
+};
+const briefPr = (name, date) => validSets(sessionFor(date).exercises.find((one) => one.name === name)).filter((set) => prKind(name, date, set)).sort((one, two) => Number(two.kg) - Number(one.kg))[0] || null;
+const briefMore = ({ name, date, set }) => { /* how much more than you had ever lifted for that many reps */
+  const before = priorSets(name, date).filter((other) => other.reps >= Number(set.reps)).map((other) => other.kg), more = before.length ? Number(set.kg) - Math.max(...before) : 0;
+  return more > 0 ? Math.round(more * 100) / 100 : 0;
+};
+// A lift you used to do and haven't for a month or more, or one that has stood still.
+const briefOld = () => {
+  const today = todayIso(), lifts = new Map();
+  for (const session of state.sessions) for (const { name } of session.exercises) { const one = lifts.get(name) || { name, times: 0, last: '' }; one.times += 1; if (session.date > one.last) one.last = session.date; lifts.set(name, one); }
+  const known = [...lifts.values()].filter(({ name, times }) => times >= 4 && musclesFor(name)?.[1]?.length);
+  const rested = known.filter(({ last }) => { const ago = daysBetween(last, today); return ago >= 28 && ago <= 420; }).map((one) => ({ ...one, kind: 'rest' }));
+  const same = known.filter(({ last, times }) => times >= 8 && daysBetween(last, today) <= 14).map((one) => ({ ...one, kind: 'same', since: briefLastPr(one.name) })).filter(({ since }) => since && daysBetween(since, today) >= 60);
+  return briefPick([...rested, ...same], ({ name }) => `old|${name}`);
+};
+const briefLastPr = (name) => sortedSessions().find((session) => session.exercises.some((one) => one.name === name) && briefPr(name, session.date))?.date || '';
+// Who you trained with the last two weeks, else who you are going to train with.
+const briefWith = () => {
+  if (!featureOn('friends') || !body3dOn()) return null;
+  const today = todayIso(), handles = (names) => names.map((name) => friendsList().find((friend) => friend.name === name)?.handle).filter(Boolean);
+  const past = (view.social?.past || []).filter(({ date }) => date < today && daysBetween(date, today) <= 14).sort((one, two) => (one.date < two.date ? 1 : -1)).find(({ date }) => handles(trainedWith(date)).length);
+  if (past) return { date: past.date, names: trainedWith(past.date), handles: handles(trainedWith(past.date)) };
+  const next = nextPlan(), going = next && next.members?.filter((member) => !member.me && friendByHandle(member.handle));
+  return going?.length ? { date: next.date, next: true, names: going.map(({ name }) => name), handles: going.map(({ handle }) => handle) } : null;
+};
+const briefTrip = () => {
+  if (!earthOn()) return null;
+  const today = todayIso(), { list } = allTrips(), flown = list.filter((trip) => trip.legs.length && !notes.find((note) => note.id === trip.id)?.locked);
+  const soon = flown.filter((trip) => trip.from >= today && daysBetween(today, trip.from) <= 60).sort((one, two) => (one.from < two.from ? -1 : 1))[0];
+  return soon || briefPick(flown, ({ id }) => `trip|${id}`);
+};
+// The note to look at inside the brain, and where the line from it goes.
+const briefTied = (note) => { const ids = new Set(briefNotes().map(({ id }) => id)); return noteLinks(note).filter(({ id }) => ids.has(id)); };
+const briefThought = (evening, skip) => {
+  const list = briefNotes().filter((note) => note.id !== skip && !note.under && (evening ? !['todo', 'work'].includes(note.place) : note.place !== 'todo') && note.text.length > 8 && !SONG_SAID.test(note.text)), tied = list.filter((note) => briefTied(note).some((one) => !evening || !['todo', 'work'].includes(one.place)));
+  return briefPick(tied.length ? tied : list, ({ id }) => `note|${id}`);
+};
+
+/* ---------- a song ---------- */
+// One you wrote down ("Song: Midnight City by M83"). Only those words go to Apple's open song search, by way of Exodia's server, which
+// brings back half a minute of it. Without one, the sand moves to the song of the brief itself.
+const SONG_SAID = /(?<!\p{L})(?:songs?|låt(?:en)?|track|shazam|spotify|soundcloud|music\.apple|listen to|lyssna på)(?!\p{L})/iu;
+const songWords = (note) => note.text.replace(/https?:\/\/\S+/g, ' ').replace(/^\s*(?:(?:good|nice|great|bra|fin)\s+)?(?:songs?|låt(?:en)?|track|shazam(?:ed)?|listen to|lyssna på|spotify)\s*[:,-]?\s*/iu, '').replace(/(?<!\p{L})(?:on|in|from|på|från)\s+(?:spotify|shazam|soundcloud|apple music)(?!\p{L})/iu, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
+const briefSong = async (mine) => {
+  const list = briefNotes().filter((note) => note.place !== 'todo' && SONG_SAID.test(note.text) && /\p{L}{2,}/u.test(songWords(note)));
+  const note = briefPick(list, ({ id }) => `song|${id}`);
+  if (!note || !mine.sound?.ac) return null;
+  try {
+    const response = await timedFetch('/api/song', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ song: songWords(note) }) }, 9000);
+    if (!response.ok) return null;
+    const said = (name) => decodeURIComponent(response.headers.get(name) || ''), [name, by] = [said('x-song'), said('x-artist')];
+    const sound = await mine.sound.ac.decodeAudioData(await response.arrayBuffer());
+    return name ? { note, name, by, sound } : null;
+  } catch { return null; }
+};
+
+/* ---------- the sound ---------- */
+// Aura's song (or its soft beat, when the song can't be had), through one volume, so it can step back for a song of yours, and one ear,
+// which the sand listens with. Started in the tap itself: later the phone doesn't let it.
+const BRIEF_LOUD = 0.85, BRIEF_MUTE = 'exodia.briefMute';
+const briefSound = () => {
+  const muted = kept(BRIEF_MUTE) === '1', sound = { muted, ac: null, song: null, synth: null, audio: null };
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* as Aura: the silent switch doesn't take the music away */
+    const Context = window.AudioContext || window.webkitAudioContext, ac = sound.ac = new Context(); ac.resume?.().catch(() => {});
+    const [all, main, ear] = [ac.createGain(), ac.createGain(), ac.createAnalyser()];
+    ear.fftSize = 1024; ear.smoothingTimeConstant = 0.4; main.gain.value = 0.0001; all.gain.value = muted ? 0 : BRIEF_LOUD;
+    main.connect(ear); ear.connect(all); all.connect(ac.destination);
+    Object.assign(sound, { all, main, ear, heard: new Uint8Array(ear.frequencyBinCount) });
+    const audio = sound.audio = new Audio(); audio.loop = true;
+    ac.createMediaElementSource(audio).connect(main);
+    const beat = () => { if (!brief || brief.sound !== sound || sound.synth) return; sound.synth = auraSynth(ac, main); };
+    audio.addEventListener('error', beat); audio.src = '/api/aura-song'; audio.play().catch(beat);
+    main.gain.setTargetAtTime(1, ac.currentTime, 0.9);
+  } catch { /* no sound here: the pictures go on */ }
+  return sound;
+};
+const soundMain = (sound, loud, slow = 0.35) => sound?.main?.gain.setTargetAtTime(Math.max(0.0001, loud), sound.ac.currentTime, slow);
+/* so many seconds before its drop, when that much of it has come in */
+const soundBefore = (sound, seconds) => { const { audio, synth } = sound || {}, to = AURA.drop - seconds; if (!audio || synth) return; for (let at = 0; at < audio.buffered.length; at++) if (audio.buffered.start(at) <= to && audio.buffered.end(at) > AURA.drop + 8) { audio.currentTime = to; return; } };
+const soundOff = (sound) => {
+  if (!sound?.ac) return;
+  const { ac, audio, synth, song } = sound;
+  sound.all?.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
+  setTimeout(() => { audio?.pause(); audio?.removeAttribute('src'); synth?.stop(); try { song?.stop(); } catch { /* it had ended */ } ac.close().catch(() => {}); }, 1100);
+};
+const soundHeard = (sound) => { /* how loud, and how high it lies: 0 to 1 */
+  if (!sound?.ear) return null;
+  sound.ear.getByteFrequencyData(sound.heard);
+  let all = 0, high = 0; const { heard } = sound, top = 220;
+  for (let at = 1; at < top; at++) { all += heard[at]; high += heard[at] * at; }
+  return all ? { loud: Math.min(1, all / top / 135), tone: Math.min(1, high / all / 95) } : null;
+};
+
+/* ---------- the way through ---------- */
+const GONE = Symbol('stopped'), NEXT = Symbol('next');
+const briefWait = (mine, ms) => new Promise((done, not) => {
+  if (brief !== mine) { not(GONE); return; }
+  mine.skip = (why) => { clearTimeout(mine.timer); not(why); };
+  mine.timer = setTimeout(done, ms);
+});
+// To another place, in one dark. What is open now goes as it does by hand; `change` opens the next.
+const briefThere = async (mine, way, change, until = null) => {
+  briefSay(mine, null);
+  while (veilBusy) await briefWait(mine, 40);
+  let there = null; const came = new Promise((done) => { there = done; });
+  throughDark(way, () => { if (brief !== mine) { there(false); return; } briefLeave(); change(); there(true); }, until);
+  if (!await came || brief !== mine) throw GONE;
+  while (veilBusy) await briefWait(mine, 60);
+};
+const briefLeave = () => {
+  if (time) timeClose();
+  if (earth) earthGone();
+  if (view.brain) brainLeave();
+  if (view.musclePick) pickMuscle(null);
+  if (view.body3dOpen) { view.body3dOpen = false; body3d?.brainShut?.(); drawOver(); }
+  if (view.squadFull || view.route === 'together') { body3d?.appearIn(null); body3d?.calm(); view.squadFull = false; view.together = null; briefPage('#/'); }
+};
+const briefPage = (hash) => { if (location.hash === hash || (hash === '#/' && !location.hash)) return; history.replaceState(null, '', hash); route(); nightNow(); };
+const briefMind = async (mine, into = { sel: null, note: null }) => { if (view.brain && !view.brain.body && !inside && !time) { brainGo(into); return; } await briefThere(mine, 'in', () => brainEnter(into)); };
+// The words, where the box stands: which of Exodia's own icons this is, and one thing about it.
+const briefSay = (mine, words, icon = '', name = '') => {
+  if (brief !== mine) return;
+  const { said } = mine, now = words ? `<p class="briefWhat">${icon}<span>${esc(name)}</span></p><p class="briefLine">${esc(words)}</p>` : '';
+  clearTimeout(mine.saying); if (mine.words === now) return; mine.words = now;
+  said.classList.remove('on');
+  mine.saying = setTimeout(() => { if (brief !== mine) return; said.innerHTML = now; if (now) requestAnimationFrame(() => said.classList.add('on')); }, said.innerHTML ? 260 : 0);
+};
+/* the note's list is shown only where the scene is about what stands in it */
+const briefList = (mine, on) => document.documentElement.classList.toggle('briefList', on);
+const partIcon = (note) => dot(note.place), partName = (note) => BRAIN_PARTS[partOf(note.place)].name;
+const briefDay = (iso) => { const ago = daysBetween(iso, todayIso()); return ago === 0 ? 'today' : ago === 1 ? 'yesterday' : ago === -1 ? 'tomorrow' : `on ${dayMonth(iso)}`; };
+const briefAgo = (days) => (days < 60 ? `${days} days` : days < 345 ? `${Math.round(days / 30.4)} months` : days < 380 ? 'a year' : `${Math.round(days / 365)} years`);
+
+/* ---------- the scenes ---------- */
+const briefHello = async (mine) => {
+  briefList(mine, false); await briefMind(mine);
+  body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018);
+  const { hello } = mine; hello.innerHTML = `<span>${greetingNow()}</span>`;
+  const until = performance.now() + 4300;
+  try {
+  if (reducedMotion.matches) hello.firstChild.classList.add('on'); else dustWords({ find: () => mine.over.isConnected && hello.firstChild, until: () => until, alive: () => brief === mine, home: () => mine.over });
+  await briefWait(mine, 1500);
+  mindGrow(3600);
+  const { length } = briefNotes(); briefSay(mine, length === 1 ? 'One note in your mind' : `${length} notes in your mind`, DOORS.brain[1], 'Mind');
+  await briefWait(mine, 3900);
+  } finally { mindGrowEnd(); hello.innerHTML = ''; }
+};
+const briefToday = async (mine, { todo }) => {
+  const { now, late, all } = todo, first = all[0], rest = all.length - 1;
+  briefList(mine, true); await briefMind(mine, { sel: partOf(first.place), note: first.id });
+  const when = now.length ? (first.timed && isoOf(first.due) === todayIso() ? `Today at ${localTime(first.due).slice(11, 16)}` : 'Today') : late.length ? 'Still waiting for you' : 'First up';
+  briefSay(mine, `${when}${rest ? `, then ${rest} more` : ''}`, partIcon(first), partName(first));
+  await briefWait(mine, 4200);
+  const next = all.slice(1, 3);
+  if (next.length) { brainGo({ sel: partOf(next[0].place), note: next[0].id }); briefSay(mine, late.includes(next[0]) ? 'Still waiting for you' : now.includes(next[0]) ? 'Then this' : 'When you have time', partIcon(next[0]), partName(next[0])); await briefWait(mine, 3400); }
+};
+// What it is tied to: into the brain, and along the line of light from one to the other.
+const briefInside = async (mine, note) => {
+  const evening = mine.time === 'evening', tied = briefTied(note).filter((one) => !evening || !['todo', 'work'].includes(one.place))[0];
+  briefList(mine, false); await briefMind(mine, { sel: null, note: null });
+  briefSay(mine, null); insideOpen(true);
+  for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
+  if (inside) insideHintOff(true);
+  briefSay(mine, 'You are inside it now', INSIDE_ICON, 'Mind'); await briefWait(mine, 1900);
+  if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); }
+  briefSay(mine, note.text, partIcon(note), partName(note)); await briefWait(mine, 4200);
+  if (tied && inside) { brainTo(tied, note.id); briefSay(mine, tied.text, partIcon(tied), `Tied to it: ${partName(tied)}`); await briefWait(mine, 4600); }
+};
+const briefMemory = async (mine, one) => {
+  briefList(mine, true); await briefMind(mine, { sel: partOf(one.note.place), note: one.note.id });
+  briefSay(mine, `${one.ago}, ${one.said}`, partIcon(one.note), 'A memory'); await briefWait(mine, 5200);
+};
+const briefSand = async (mine) => {
+  const { sound } = mine, song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 1200); })]);
+  if (song) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefSay(mine, 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
+  else if (!view.brain) await briefMind(mine);
+  const sand = sandOn(mine); if (!sand) return;
+  try {
+    await briefWait(mine, 500);
+    if (song) {
+      const { ac, ear } = sound, play = sound.song = ac.createBufferSource(), loud = sound.songLoud = ac.createGain();
+      play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundMain(sound, 0); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
+    }
+    briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? 'Preview from Apple Music' : 'Sound');
+    await briefWait(mine, song ? 14000 : 9500);
+  } finally {
+    if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
+    soundMain(sound, 1, 0.8); sandOff(sand);
+  }
+};
+const SOUND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3"/></svg>';
+// The timeline, moved as your thumb would: softly off, softly to a stop.
+const briefDays = (mine, iso, ms) => new Promise((done, not) => {
+  if (!time) { done(); return; }
+  const { scroll, per } = time, strip = time, from = scroll.scrollLeft, to = daysBetween(time.from, iso) * per + per / 2, t0 = performance.now();
+  if (reducedMotion.matches) { timeTo(iso); timeShow(iso); done(); return; }
+  time.put = undefined;
+  mine.skip = (why) => not(why);
+  const step = (now) => {
+    if (brief !== mine) { not(GONE); return; }
+    if (time !== strip) { done(); return; }
+    const t = Math.min(1, Math.max(0, now - t0) / ms), k = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
+    scroll.scrollLeft = from + (to - from) * (0.35 * t + 0.65 * k);
+    if (t < 1) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+});
+// Your body through the days, up to the day you did better than ever; the song drops there.
+const GROW_LONG = 5600;
+const briefBody = async (mine, { best, old }) => {
+  const today = todayIso(), first = growDays()[0], from = first > addDays(today, -365) ? first : addDays(today, -365), end = best?.date || growDays().at(-1);
+  briefList(mine, false); soundMain(mine.sound, 0.25, 0.1);
+  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); soundBefore(mine.sound, (GROW_LONG + 900) / 1000); soundMain(mine.sound, 1, 0.5); });
+  briefSay(mine, `This is you growing, ${briefAgo(daysBetween(from, end))} in a few seconds`, TIME_ICON, 'Timeline'); body3d.throwSpin?.(0.02);
+  await briefWait(mine, 700);
+  await briefDays(mine, end, GROW_LONG);
+  body3d.shineAll(2.6, 1800); buzz(8);
+  if (best) {
+    const { name, set, date } = best, more = briefMore(best), [key] = musclesFor(name)[1];
+    pickMuscle(key); body3d.faceMuscle(key);
+    briefSay(mine, `${name} ${setWords(name, set).replace(/ /g, '\u00a0')}, ${more ? `up ${String(more).replace('.', ',')}\u00a0kg` : 'more than ever'}`, TIME_ICON, `Your best, ${briefDay(date)}`);
+  } else briefSay(mine, `${growDays().length} days of training made this`, TIME_ICON, 'Timeline');
+  await briefWait(mine, 5200);
+  if (old) {
+    const { name, last, kind, since } = old, [key] = musclesFor(name)[1], ago = daysBetween(last, today);
+    pickMuscle(key); body3d.faceMuscle(key); briefDays(mine, kind === 'rest' ? last : since, 1500).catch(() => {});
+    await briefWait(mine, 60);
+    briefSay(mine, kind === 'rest' ? `${name}: ${briefAgo(ago)} since the last time` : `${name} has stood at the same best for ${briefAgo(daysBetween(since, today))}. Time to switch it up`, TIME_ICON, kind === 'rest' ? 'Remember this one' : 'Something new');
+    await briefWait(mine, 5200);
+  }
+  if (view.musclePick) pickMuscle(null);
+};
+// The people, from dust, as in Aura.
+const briefFriends = async (mine, { date, next, names, handles }) => {
+  briefList(mine, false);
+  await briefThere(mine, 'out', () => {
+    briefPage('#/together');
+    Object.assign(view.together, { date: next ? date : todayIso(), people: new Set(handles), show: 'strength', chosen: true }); view.squadFull = true; view.squadFullAt = 0;
+    render(); body3d.hideAll();
+  });
+  const said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
+  briefSay(mine, next ? `You train with ${said} ${planWhen(date)}` : `You trained with ${said} ${briefDay(date)}`, SQUAD_ICON, 'Train together');
+  const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
+  body3d.appearIn(apart, 1800, 0, 0, 0, null, true);
+  await briefWait(mine, apart * (people - 1) + 2300);
+  body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8);
+  await briefWait(mine, 3600);
+  body3d.scatter(1300); await briefWait(mine, 1000);
+};
+const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.200"/><path d="M3.200 19c.5-3.300 2.700-5.200 5.800-5.200s5.300 1.900 5.800 5.200M15.500 5.700a3 3 0 0 1 0 5.600M17.300 14.200c2 .7 3.200 2.400 3.500 4.800"/></svg>';
+const briefEarth = async (mine, trip) => {
+  const today = todayIso(), year = Number(today.slice(0, 4)), light = [`${year}-06-21`, `${year}-12-21`, `${year - 1}-06-21`, `${year - 1}-12-21`].filter((iso) => iso < today && daysBetween(iso, today) > 40).sort().at(-1), minutes = Math.round(earthClock(Date.now()).minutes);
+  briefList(mine, false);
+  const { up, down, minutes: long } = sunDay(today), sun = sunDay(addDays(today, 1)), more = sun.minutes - long, at = (ms) => earthTime(earthClock(ms).minutes);
+  await briefThere(mine, 'in', () => { earthShow(earthMoment(light, Math.max(600, Math.min(900, minutes))), false, true); }, earthLoad());
+  const summer = light.slice(5, 7) === '06';
+  briefSay(mine, summer ? 'The longest day of the year' : 'The shortest day of the year', DOORS.earth[1], 'Map');
+  await briefWait(mine, 2700);
+  timeOpen(light); await briefWait(mine, 500); briefSay(mine, 'And this is how the light has moved since', DOORS.earth[1], 'Map');
+  await briefDays(mine, today, 4600);
+  briefSay(mine, mine.time === 'evening' ? `Sun up at ${at(sun.up)} tomorrow${more ? `, ${Math.abs(more)}\u00a0min ${more > 0 ? 'more' : 'less'} light` : ''}` : `Sun from ${at(up)} to ${at(down)} today`, DOORS.earth[1], 'Map');
+  await briefWait(mine, 3800);
+  if (!trip) return;
+  if (time) timeClose(); view.time = null;
+  const ahead = trip.from >= today, days = Math.abs(daysBetween(trip.from, today));
+  earthPick(earthOf(trip));
+  briefSay(mine, ahead ? (days ? `${tripName(trip)} in ${days} ${days === 1 ? 'day' : 'days'}` : `${tripName(trip)} today`) : `${tripName(trip)}, ${briefAgo(days)} ago`, DOORS.earth[1], 'Map');
+  await briefWait(mine, 6000);
+};
+// It ends where the day goes on: your to-dos, or an open box for what is still on your mind in the evening.
+const briefLast = async (mine, { todo }) => {
+  const evening = mine.time === 'evening';
+  briefList(mine, true); await briefMind(mine, { sel: evening ? partOf('thoughts') : todo.all.length ? partOf('todo') : null, note: null });
+  briefSay(mine, evening ? 'Anything left on your mind? Write it down and let it go' : 'That was your brief. Have a good one', DOORS.brain[1], 'Mind');
+  await briefWait(mine, 3600);
+};
+
+/* ---------- from the tap to the end ---------- */
+// Which scenes, and in which order: your day first and the end last, what lies between is another one every time.
+const briefScenes = (mine) => {
+  const evening = mine.time === 'evening', todo = briefTodo(), memory = memoryToday(), body = !asFriend && body3d && state.body?.kg && state.body?.sex && growDays().length > 1, people = briefWith(), trip = briefTrip();
+  const old = memory && !memory.note.locked && !(evening && ['todo', 'work'].includes(memory.note.place)) ? memory : null, thought = briefThought(evening, old?.note.id);
+  const between = [() => briefSand(mine), body && ((lifts) => () => briefBody(mine, lifts))({ best: briefBest(), old: briefOld() }), people && (() => briefFriends(mine, people)), earthOn() && (() => briefEarth(mine, trip))].filter(Boolean);
+  for (let at = between.length - 1; at > 0; at--) { const to = Math.floor(Math.random() * (at + 1)); [between[at], between[to]] = [between[to], between[at]]; }
+  if (evening && between.length > 1) between.reverse();
+  return [() => briefHello(mine), !evening && todo.all.length && (() => briefToday(mine, { todo })), old && (() => briefMemory(mine, old)), thought && (() => briefInside(mine, thought)), ...between, () => briefLast(mine, { todo })].filter(Boolean);
+};
+const briefPlay = async () => {
+  if (brief || !briefOn() || veilBusy) return;
+  document.activeElement?.blur?.(); guideClose(); handsStop(); tiltStop(); lookStop();
+  const over = document.createElement('div'), bar = document.querySelector('.dock .prompt')?.getBoundingClientRect();
+  over.className = 'briefOver'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', briefName());
+  if (bar?.width) { over.style.setProperty('--briefLeft', `${Math.round(bar.left)}px`); over.style.setProperty('--briefWide', `${Math.round(bar.width)}px`); over.style.setProperty('--briefLow', `${Math.round(innerHeight - bar.bottom)}px`); over.style.setProperty('--briefTall', `${Math.round(bar.height)}px`); }
+  const mute = kept(BRIEF_MUTE) === '1';
+  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the brief">${ICONS.stop}</button></div>`;
+  document.body.append(over);
+  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), sound: null, skip: null };
+  mine.sound = briefSound();
+  document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
+  requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
+  mine.song = briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
+  const scenes = briefScenes(mine);
+  for (const scene of scenes) {
+    try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
+    if (brief !== mine) return;
+  }
+  briefStop();
+};
+// Stopped by you or done: you are where it was, with everything there to use. Only Train together with people you didn't pick yourself
+// gives way to Home.
+const briefStop = () => {
+  if (!brief) return;
+  const mine = brief, { over, sand, sound } = mine; brief = null;
+  mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
+  over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
+  const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };
+  root.classList.remove('briefing', 'briefList');
+  const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
+    if (view.route === 'together' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); }); return; }
+    if (placeNow() === 'log' && !view.night) { throughDark('out', () => { light(); render(); }); return; }
+    light(); };
+  after();
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) briefStop(); });
+addEventListener('keydown', (event) => {
+  if (!brief || event.metaKey || event.ctrlKey) return;
+  if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefBar'))) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) briefStop();
+}, true);
+let briefFrom = null, briefSwiped = 0; /* where the finger came down; when it last swiped, as a mouse clicks after that too */
+document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('.briefOver')) briefFrom = [event.clientX, event.clientY]; }, true);
+document.addEventListener('click', (event) => {
+  const hit = event.target.closest?.('[data-brief]')?.dataset.brief, over = event.target.closest?.('.briefOver');
+  if (!hit && !over) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (hit === 'play') { briefPlay(); return; }
+  if (!brief || performance.now() - briefSwiped < 120) return;
+  if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
+  briefStop();
+}, true);
+document.addEventListener('pointerup', (event) => { if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
+
+/* ---------- the sand ---------- */
+const sandOn = (mine) => {
+  const box = document.createElement('div'); box.className = 'briefSand'; box.innerHTML = '<canvas aria-hidden="true"></canvas>';
+  mine.over.prepend(box);
+  try {
+    const worker = new Worker('/sand.js'), canvas = box.firstChild, drawn = canvas.transferControlToOffscreen(), look = getComputedStyle(document.documentElement), { innerWidth: wide, innerHeight: high } = window, low = mine.said.getBoundingClientRect().top;
+    const sand = mine.sand = { box, worker, frame: 0 };
+    worker.onmessage = ({ data }) => { if (data.seen) canvas.classList.add('on'); };
+    worker.onerror = () => {}; /* the plain dark does it */
+    worker.postMessage({ canvas: drawn, day: Math.floor(Math.random() * 10), colours: ['--onRoom', '--levelBeginner', '--avatar3', '--levelBeginner', '--avatar2', '--onRoom', '--avatar3', '--clay'].map((name) => look.getPropertyValue(name).trim()) }, [drawn]);
+    worker.postMessage({ wide, high, size: Math.min(wide * 1.08, low * 0.92), x: wide / 2, y: low / 2, top: -200, clear: high * 9, sharp: Math.min(2, devicePixelRatio || 1), still: reducedMotion.matches });
+    const listen = () => { if (mine.sand !== sand) return; const heard = soundHeard(mine.sound); if (heard) worker.postMessage(heard); sand.frame = setTimeout(listen, 33); };
+    listen(); requestAnimationFrame(() => box.classList.add('on')); body3d?.pause?.(true);
+    return sand;
+  } catch { box.remove(); return null; }
+};
+const sandOff = (sand) => { if (brief?.sand === sand) brief.sand = null; clearTimeout(sand.frame); sand.box.classList.remove('on'); if (!earth && !inside) body3d?.pause?.(false); setTimeout(() => { sand.worker.terminate(); sand.box.remove(); }, 700); };

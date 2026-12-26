@@ -369,9 +369,10 @@ const insideMotion = async () => {
   mine.sense.raw = null; if (on) { mine.aimed = false; mine.joined = true; } insideListen(on, true);
   insideToolNow(); insideSays(on ? 'Moving the phone looks around' : 'Only your finger looks around');
 };
-const insideOpen = async () => {
+/* still: the brief goes in by itself (37-brief.js), so nothing is asked and the phone doesn't move the view */
+const insideOpen = async (still = false) => {
   if (inside || veilBusy || !view.brain) return;
-  const moves = !insideStill() && await insideAsks();
+  const moves = !still && !insideStill() && await insideAsks();
   const made3 = body3d?.brainMade?.();
   if (inside || veilBusy || !view.brain || !made3) return;
   document.activeElement?.blur?.();

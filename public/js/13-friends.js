@@ -453,10 +453,10 @@ const AURA = { drop: 39.5, bpm: 99, bars: 4 }; // drop at 0:39.5 (Marcus, 16 Nov
 const AURA_BEAT = 60 / AURA.bpm;
 let aura = null;
 let auraBodiesOnly = false;
-const auraSynth = (ac) => {
+const auraSynth = (ac, into = ac.destination) => {
   const out = ac.createGain();
   out.gain.value = 0.4;
-  out.connect(ac.destination);
+  out.connect(into);
   const chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
   const start = ac.currentTime + 0.08;
   const began = performance.now(); // scenes go by the wall clock, so they run even if the phone holds the sound back
@@ -573,23 +573,12 @@ const auraLand = () => {
 // seconds everyone's strength colours paint over their bodies in one steady sweep from the feet up, done on the drop.
 const AURA_SMALL_FIRST = ['forearms', 'calves', 'biceps', 'triceps', 'rearDelts', 'shoulders', 'traps', 'abs', 'lowerBack', 'adductors', 'hamstrings', 'chest', 'upperBack', 'glutes', 'quads'];
 const AURA_DIRS = ['feet', 'feet', 'feet']; // everyone from the feet up (Marcus, 28 Nov)
-// The particles live on a canvas over the name's place, outside the page, so a redraw of the page doesn't cut them.
-const auraName = (text, ms) => {
-  if (!aura) return;
-  /* the same title already showing just stays longer: no second dust-in */
-  if (aura.name === text && performance.now() < (aura.nameOutAt || 0)) { aura.nameOutAt = Math.max(aura.nameOutAt, performance.now() + ms - 800); return; }
-  aura.name = text;
-  aura.nameOf = aura.day;
-  const run = aura.nameRun = {};
-  aura.nameOn = false;
-  const span = document.querySelector('.auraName');
-  if (span) { span.textContent = text; span.classList.remove('on'); }
-  if (!span || matchMedia('(prefers-reduced-motion: reduce)').matches) { span?.classList.add('on'); return; }
+// Words that form from dust and blow away again: the muscles in Aura, the greeting of the brief (37-brief.js). find: the element with
+// the words, read again every frame, so a redraw of the page never cuts them; until: when they go (ms); home: where the canvas lies.
+const DUST_IN = 1300, DUST_OUT = 800;
+const dustWords = ({ find, until, alive, home = () => document.body, show = () => {} }) => {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), pad = 70;
   canvas.className = 'auraDust';
-  // Behind the figures like the headline (Marcus, 30 Nov): inside the full screen view when it's open (it was under it,
-  // unseen), and under the squad's layer on the page.
-  const home = () => document.querySelector('.tgStage.full') || document.body;
   let w = 0, h = 0, wide = 0, dots = [], colour = '';
   /* Where the letters are: the word drawn once off screen in the name's own font, read back as grains of one pixel.
      Again when the name gets another length or size (full screen, a turned phone), so the dust always fits the words. */
@@ -608,14 +597,13 @@ const auraName = (text, ms) => {
       dots.push({ x, y: y + pad, sx: x + Math.cos(a) * r, sy: y + pad + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
     }
   };
-  shape(span, span.getBoundingClientRect());
+  const first = find(); shape(first, first.getBoundingClientRect());
   home().appendChild(canvas);
-  const t0 = performance.now(), inMs = 1300, outMs = 800;
-  aura.nameOutAt = t0 + Math.max(inMs + 300, ms - outMs);
+  const t0 = performance.now(), inMs = DUST_IN, outMs = DUST_OUT;
   const ease = (u) => 1 - (1 - u) ** 3;
   const frame = (now) => {
-    const t = now - t0, here = document.querySelector('.auraName'), outAt = (aura?.nameOutAt || 0) - t0;
-    if (!aura?.name || aura.nameRun !== run || !here || t > outAt + outMs) { canvas.remove(); return; }
+    const t = now - t0, here = find(), outAt = until() - t0;
+    if (!here || !alive() || t > outAt + outMs) { canvas.remove(); return; }
     if (canvas.parentNode !== home()) home().appendChild(canvas); /* full screen opened or closed, or the page redrawn */
     const at = here.getBoundingClientRect();
     if (Math.abs(at.width - wide) > 1) shape(here, at);
@@ -623,8 +611,8 @@ const auraName = (text, ms) => {
     g.clearRect(0, 0, w, h); g.fillStyle = colour;
     const out = t > outAt ? (t - outAt) / outMs : 0;
     // The crisp text and the dust cross over gradually both ways: no frame where one swaps for the other.
-    aura.nameOn = t > inMs * 0.7 && !out; /* kept on aura, so a redraw of the page draws the text as it is, no blink */
-    here.classList.toggle('on', aura.nameOn);
+    const on = t > inMs * 0.7 && !out; show(on);
+    here.classList.toggle('on', on);
     const crisp = out ? Math.max(0, 1 - out * 3) : Math.min(1, Math.max(0, (t - inMs * 0.7) / 500));
     if (crisp === 1) { requestAnimationFrame(frame); return; } /* only the words show: nothing to draw */
     const LEVELS = 6, paths = Array.from({ length: LEVELS }, () => new Path2D()); // batched like the storm: one fill per level
@@ -639,6 +627,23 @@ const auraName = (text, ms) => {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+};
+// The particles live on a canvas over the name's place, outside the page, so a redraw of the page doesn't cut them.
+const auraName = (text, ms) => {
+  if (!aura) return;
+  /* the same title already showing just stays longer: no second dust-in */
+  if (aura.name === text && performance.now() < (aura.nameOutAt || 0)) { aura.nameOutAt = Math.max(aura.nameOutAt, performance.now() + ms - 800); return; }
+  aura.name = text;
+  aura.nameOf = aura.day;
+  const run = aura.nameRun = {};
+  aura.nameOn = false;
+  const span = document.querySelector('.auraName');
+  if (span) { span.textContent = text; span.classList.remove('on'); }
+  if (!span || matchMedia('(prefers-reduced-motion: reduce)').matches) { span?.classList.add('on'); return; }
+  aura.nameOutAt = performance.now() + Math.max(DUST_IN + 300, ms - DUST_OUT);
+  // Behind the figures like the headline (Marcus, 30 Nov): inside the full screen view when it's open (it was under it,
+  // unseen), and under the squad's layer on the page. nameOn is kept on aura, so a redraw of the page draws the text as it is, no blink.
+  dustWords({ find: () => document.querySelector('.auraName'), until: () => aura?.nameOutAt || 0, alive: () => Boolean(aura?.name) && aura.nameRun === run, home: () => document.querySelector('.tgStage.full') || document.body, show: (on) => { aura.nameOn = on; } });
 };
 const auraBeforeDrop = (now, dropAt) => {
   const later = (at, run) => aura.timers.push(setTimeout(() => { if (aura && aura.at < 0) run(); }, Math.max(0, at - now)));
@@ -1267,7 +1272,7 @@ const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const tiltTool = () => { const on = Boolean(inside ? inside.moves : tilt); return `<button class="iconBtn b3dTool tiltTool${on ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${on}" aria-label="${inside ? (on ? 'Keep the view still when the phone moves' : 'Look around by moving the phone') : on ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${inside && !on ? TILT_ICON.replace('</svg>', '<path d="M4 3.500 20 20.500"/></svg>') : TILT_ICON}</button>`; };
 const steerTools = () => `${tiltTool()}<button class="iconBtn b3dTool${lookMode ? ' on' : ''}" data-action="look-toggle" aria-pressed="${Boolean(lookMode)}" aria-label="${lookMode ? 'Stop the 3D view' : '3D view: look around with your head'}">${LOOK_ICON}</button><span class="b3dHandPair">${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}<button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button></span>`;
 // The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
-const openTools = () => `<div class="b3dTools openTools">${guideTool()}${centreTool()}${insideTool()}${nervesTool()}${lockTool()}${growTool()}${steerTools()}</div>`;
+const openTools = () => `<div class="b3dTools openTools">${briefTool()}${guideTool()}${centreTool()}${insideTool()}${nervesTool()}${lockTool()}${growTool()}${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {

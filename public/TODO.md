@@ -66,6 +66,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Banner**: `note` (15). **A change you can undo**: `changeWithUndo` (15). **A one-time tip in the box**: `tipOnce` (14).
 - **Tick under the finger**: `buzz` (01). **Something new grows in**: `growIn` (18), with the one curve `GLIDE` (17). **Less movement asked for**: `reducedMotion` (01).
 - **Into the dark or out of it**: `throughDark` (21).
+- **Words forming out of dust**: `dustWords` (13), as in Aura and the brief. **Sand that moves to a sound**: `sandOn`, `sandOff` (37).
 
 ### Numbers, days, saving
 - **Colours**: names in `public/theme.css`, in JS `themeColour` (01).
@@ -319,6 +320,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Brief instead of play (Marcus, 26 Dec), v875, betas `brain` and `notes`.** `37-brief.js`, one icon in Mind named by the time of day; it goes through the real pages with your own things. Held by `tools/brief-check.cjs`. Only a real iPhone shows the sound and how smooth it is; whether Apple's song search answers from Cloudflare shows once it is live. Next, if he asks: the words written by the free AI at Cloudflare.
 - [x] **Past days you trained together (Marcus, 26 Dec), v867.** The friend's face on the closed day, their name on the open one, the timeline and the day on the Earth. From the plan (they said Going) or their log that day; `pastWith` in the worker, held by `tools/plan-check.cjs`. Not there: trainings together without a plan in Train together.
 - [x] **One timeline (Marcus, 26 Dec), v858.** The calendar icon in the box opens a strip of days, the same in the log, Mind and on the Earth. Held by `tools/timeline-check.cjs`. Next, if he asks: more lifts than one at a time was drawn and is too messy.
 - [x] **Version and time as you come in (Marcus, 26 Dec), v854.** Under the number beside Exodia 2.0, for 6 seconds at every opening and every return from another app: the time it shipped, or the day when that was not today. `verShow` in 12-shell.js, held by `tools/update-check.cjs`.

@@ -1181,6 +1181,26 @@ const noteRead = async (request, env) => {
   if (!text || text.length > 1600 || body.locked) return json({ error: 'Nothing to read.' }, 400);
   try { return json(await readTwice(env, text, body.spoken === true, today)); } catch (error) { return json({ error: error.message }, 502); }
 };
+// A song someone wrote down, for the brief (public/js/37-brief.js): half a minute of it from Apple's open song search, free and without a
+// key. Only the words of the song go there, from here, never whose they are. Nothing is kept.
+const SONG_FROM = /^https:\/\/audio-ssl\.itunes\.apple\.com\//;
+const songFind = async (request, env) => {
+  const shut = await noteShut(request, env, 'song');
+  if (shut) return shut;
+  const body = await request.json().catch(() => null), song = typeof body?.song === 'string' ? body.song.replace(/\s+/g, ' ').trim() : '';
+  if (song.length < 2 || song.length > 90) return json({ error: 'No song in it.' }, 400);
+  try {
+    const found = await fetch(`https://itunes.apple.com/search?${new URLSearchParams({ term: song.replace(/(?<!\p{L})(?:by|av)(?!\p{L})/giu, ' '), entity: 'song', limit: '5' })}`, { signal: AbortSignal.timeout(4000) });
+    if (!found.ok) return json({ error: 'No song came back.' }, 502);
+    const words = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\d]+/gu) ?? [], asked = words(song);
+    /* only when its own name is in what was written: another song than yours is worse than none */
+    const one = (await found.json()).results?.find((track) => SONG_FROM.test(track.previewUrl ?? '') && words(track.trackName.replace(/\(.*$|\[.*$/, '')).every((word) => asked.includes(word)));
+    if (!one) return json({ error: 'No such song.' }, 404);
+    const sound = await fetch(one.previewUrl, { signal: AbortSignal.timeout(5000) });
+    if (!sound.ok || Number(sound.headers.get('content-length')) > 4e6) return json({ error: 'No song came back.' }, 502);
+    return new Response(sound.body, { headers: { 'content-type': 'audio/mp4', 'cache-control': 'no-store', 'x-song': encodeURIComponent(one.trackName), 'x-artist': encodeURIComponent(one.artistName ?? '') } });
+  } catch { return json({ error: 'No song came back.' }, 502); }
+};
 // A long text of ideas, cut into whole notes (public/js/17i-ideas.js). The app sends the text in numbered pieces and gets back only
 // numbers: where a new idea starts, and its place. No word of it is ever written here, so none can be changed or lost. Only the AI
 // at Cloudflare, never a locked text; nothing of it is kept or logged.
@@ -2435,6 +2455,7 @@ export default {
     if (url.pathname === '/api/note-change') return noteChange(request, env);
     if (url.pathname === '/api/note-picture') return notePicture(request, env);
     if (url.pathname === '/api/note-read') return noteRead(request, env);
+    if (url.pathname === '/api/song') return songFind(request, env);
     if (url.pathname === '/api/note-split') return noteSplit(request, env);
     if (url.pathname === '/api/note-check') return noteCheck(request, env, url);
     const square = url.pathname.match(/^\/api\/street\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})$/);
