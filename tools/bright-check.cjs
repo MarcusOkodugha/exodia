@@ -40,7 +40,7 @@ const run = async (browser, kind) => {
   if (kind === 'dark' && !STILLS) {
     await page.evaluate('brainOpen()'); await page.waitForTimeout(300); await page.waitForFunction('!veilBusy', null, { timeout: 30000 }); await page.waitForTimeout(3000);
     for (const [name, angle] of [['right', 1.2], ['left', -1.2], ['front right', 0.55], ['front left', -0.55]]) await look(name, angle);
-    for (const [name, part, angle] of [['Projects picked', 0, -0.55], ['Thoughts picked', 5, 1.6]]) { await page.evaluate((sel) => brainGo({ sel, note: null }), part); await page.waitForTimeout(2200); await look(name, angle); }
+    for (const [name, part, angle] of [['Projects picked', 0, -0.55], ['Thoughts picked', 5, 2.6]]) { await page.evaluate((sel) => brainGo({ sel, note: null }), part); await page.waitForTimeout(2200); await look(name, angle); }
   }
   await context.close();
 };
