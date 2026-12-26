@@ -17,9 +17,10 @@ html.inBrain .nervesTool { display: none; }
    you added as one line high, and long ones were printed over each other (Marcus, 26 Dec: "this can not happen"; tools/safari-check.cjs). */
 .brainList .bnNote > :is(.bnLines, .bnLinks, .bnTools, .bnMore, .bnSaid, .noteSaid, .needRow, .nextRow, .madePanel, .noteFiles) { align-self: start; }
 .brainList .bnNote time { grid-column: 3; font-size: 13px; color: var(--text2); white-space: nowrap; }
-.brainList .bnNote { transition: opacity 0.2s ease; }
-.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front) { opacity: 0.5; }
-.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front) { opacity: 0.5; }
+/* the others step back, but not what can be clicked under them: dimmed it looked grey and dead (Marcus, 26 Dec) */
+:where(.brainList .bnNote > *) { transition: opacity 0.2s ease; }
+.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :not(.bnLinks) { opacity: 0.5; }
+.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :not(.bnLinks) { opacity: 0.5; }
 /* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
    letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
 .brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
@@ -42,7 +43,7 @@ html.brainOn .b3dWhy:not(.wide) { margin-top: 0; }
 .bnLock svg { width: 13px; height: 13px; }
 /* In the brain the room is dark, up to the bar on top, and the words on it are light. It changes while the smoke covers it. */
 html.brainDark, html.brainDark body, html.brainDark .body3dOver.on { background: var(--room) !important; }
-html { --inkOnDark: color-mix(in srgb, var(--onRoom) 92%, transparent); --softOnDark: color-mix(in srgb, var(--onRoom) 62%, transparent); }
+html { --goOnDark: color-mix(in srgb, var(--clay) 76%, var(--onRoom)); --inkOnDark: color-mix(in srgb, var(--onRoom) 92%, transparent); --softOnDark: color-mix(in srgb, var(--onRoom) 62%, transparent); }
 html.brainDark .brainList { color: var(--inkOnDark); }
 html.brainDark .brainList :is(.num, .muscleLatin, time, .b3iHead, .b3iNext, .bnTools, .bnSaid), html.brainDark .openTools .b3dTool, html.brainDark .body3dOver .body3dClose { color: var(--softOnDark); }
 html.brainDark .openTools .b3dTool.on { color: var(--avatar2); }
@@ -53,8 +54,6 @@ html.brainDark .openTools .b3dTool.on { color: var(--avatar2); }
 html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opacity: 1; }
 /* What the mouse unfolds (30-hover.js): the notes at the row's own left edge, each on one line. */
 .brainList .muscleRow:is(.peek, .over) > span:first-of-type { font-weight: 600; }
-.brainList .muscleRow:not(.open, .peek, .over) .muscleLatin { opacity: 0; }
-.brainList .muscleLatin { transition: opacity 0.2s ease; }
 .peekList.long { max-height: 142px; }
 .peekList { overflow-y: auto; scrollbar-width: none; --up: 0px; --more: 0px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); } /* the fifth row half in sight says there is more */
 .peekList.up { --up: 16px; } .peekList.more { --more: 18px; } .peekList::-webkit-scrollbar { display: none; }
@@ -296,7 +295,13 @@ html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool
 :is(.insideNames, .partNames) .part { font-size: 19px; line-height: 26px; font-weight: 600; color: color-mix(in srgb, var(--place) 45%, var(--onRoom)); }
 :is(.insideNames, .partNames) .part em { display: block; font-style: normal; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--inkOnDark); }
 .insideNames .part em { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity 0.2s ease; } .insideNames .said em { opacity: 1; }
+@media (min-width: 1024px) { .insideNames .part em { opacity: 1; } } /* on the computer at once, not only under the mouse (Marcus, 26 Dec) */
 .insideNames .on { opacity: 1; }
+/* the notes it is tied to, under its name: orange, as in the list, because they can be clicked */
+.insideNames .goes { top: 100%; z-index: -1; opacity: 1; }
+.insideNames .go { position: relative; display: flex; align-items: center; gap: 6px; height: 24px; font-weight: 600; color: var(--goOnDark); --dim: color-mix(in srgb, var(--room) 78%, transparent); background: var(--dim); box-shadow: 0 0 8px 6px var(--dim); }
+.insideNames .go em { font-style: normal; font-weight: 400; } .insideNames .go .exChev { margin-left: -2px; color: inherit; opacity: 1; }
+.insideNames .go.under { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .insideHint { position: absolute; left: 24px; right: 24px; bottom: calc(var(--dock-h, 130px) + 44px); margin: 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--inkOnDark); text-shadow: 0 0 10px var(--room), 0 0 4px var(--room); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 .insideHint.on { opacity: 1; }
 html.brainDark.brainInside .openTools :is(.insideTool, .tiltTool.on) { color: var(--onRoom); }
@@ -313,14 +318,15 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 }
 @media (min-width: 1024px) { html.brainInside .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }
 
-/* What a note is tied to: a short name each, in its part's colour; a tap goes there. */
+/* What a note is tied to: a short name each, orange as everything here you can click (Marcus, 26 Dec: grey "looks like you can't click it"), its dot in its part's colour; a tap goes there. */
 .bnLinks { grid-column: 1 / -1; padding-top: 2px; }
 .bnLinkRow { display: flex; align-items: center; gap: 12px; }
-.bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 2px 0; border: 0; background: none; color: color-mix(in srgb, var(--place, var(--onRoom)) 55%, var(--onRoom)); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
+.bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 2px 0; border: 0; background: none; color: var(--goOnDark); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
 .bnLink .exChev { margin-left: -2px; color: inherit; opacity: 0.85; transition: transform 0.2s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
 .bnLink span { min-width: 0; overflow: hidden; white-space: nowrap; }
-.bnLink em { flex: none; font-style: normal; font-size: 13px; font-weight: 400; color: var(--softOnDark); }
+.bnLink em { flex: none; font-style: normal; font-size: 13px; font-weight: 400; }
+.bnTry { color: color-mix(in srgb, var(--place) 55%, var(--onRoom)); } .bnTry em { color: var(--softOnDark); }
 /* its checkbox stands in the column of the others (8 + 66 px for the time beside them, notes.css) and says To do by itself */
 .bnLinkRow > .noteTick { margin-right: 74px; } .bnLinkRow:has(> .noteTick) em { display: none; }
 .bnLinkRow.done .bnLink span { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
