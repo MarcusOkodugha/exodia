@@ -75,6 +75,7 @@ const pillGone = (key) => {
   else if (key === 'anatomy') keep(ANATOMY_KEY, 'done');
   else if (key === 'body') keep('exodia.bodyPill', 'done');
   else if (key === 'visits') keep('exodia.visitsPill', '');
+  else if (key === 'cut') view.cutHidden = true; /* the text itself still waits */
   else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), `${key.slice(5).split(':')[0]}:${todayIso()}`].slice(-20).join('|')); /* that friend, for the day */
   else if (key.startsWith('up-')) { const muscle = key.slice(3), level = muscleLevels()?.[muscle] || 0; state.levelsSeen = { ...(state.levelsSeen || {}), [muscle]: Math.max(Number(state.levelsSeen?.[muscle]) || 0, TIER_RANK[tierOf(level)?.[2]] || 0) }; save(); }
 };
@@ -101,6 +102,8 @@ const pillNow = () => {
   /* A friend's lift to copy goes first: it only matters during the workout (8 Dec: a waiting pill could hide it) */
   const copy = copyPillNow();
   if (copy) return copy;
+  const text = cutPill(); /* a long text that waits to be saved (17i-ideas.js) */
+  if (text) return text;
   if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
@@ -331,7 +334,7 @@ const render = () => {
   const nameFocus = focused?.matches?.('input[data-rename]') ? { from: focused.dataset.rename, date: focused.dataset.renameDate, value: focused.value, caret: [focused.selectionStart, focused.selectionEnd] } : null;
   const oldBody = document.querySelector('.sheetBody');
   const chatScroll = oldBody && (view.showQuick || oldBody.scrollHeight - oldBody.scrollTop - oldBody.clientHeight > 40) ? oldBody.scrollTop : null;
-  const page = view.route === 'feedback' ? renderFeedback() : view.route === 'trends' ? renderTrends() : view.route === 'you' ? renderYou() : view.route === 'log' ? renderLog() : view.route === 'admin' && view.isAdmin ? renderAdmin() : view.route === 'import' ? renderImport() : view.route === 'brief' ? renderBrief() : view.route === 'help' ? renderHelp() : view.route === 'friends' ? renderFriends() : view.route === 'notifications' ? renderNotifications() : view.route === 'together' ? renderTogether() : view.route === 'friend' ? renderFriend() : renderHome();
+  const page = view.route === 'feedback' ? renderFeedback() : view.route === 'trends' ? renderTrends() : view.route === 'you' ? renderYou() : view.route === 'log' ? renderLog() : view.route === 'admin' && view.isAdmin ? renderAdmin() : view.route === 'import' ? renderImport() : view.route === 'brief' ? renderBrief() : view.route === 'ideas' ? renderIdeas() : view.route === 'help' ? renderHelp() : view.route === 'friends' ? renderFriends() : view.route === 'notifications' ? renderNotifications() : view.route === 'together' ? renderTogether() : view.route === 'friend' ? renderFriend() : renderHome();
   const dock = view.route === 'friend' && featureOn('friends') ? backDock() : `${showSheet() ? '<div class="chatScrim"></div>' : ''}${renderDock()}`;
   const layout = desktopQuery.matches
     ? `<div class="desk">

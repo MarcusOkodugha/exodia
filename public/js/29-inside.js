@@ -98,12 +98,17 @@ const insideLaid = () => {
 // ----- Looking around with a finger -----
 // The finger turns the view itself. With the phone in the room it comes on top of where the phone points, so both work at once.
 const insideTilt = () => within((inside.sense.raw.high + HELD * INSIDE_RAD) * RISE, 1.54);
+const insideWay = () => TURN * (inside.sense.raw.way - (inside.sense.north ?? 0));
 const insideSwipe = (turn, up) => {
   const { view: at, swiped, sense } = inside, was = at.up;
   at.turn += turn; at.up = within(at.up + up, 1.54);
   if (sense.raw) { swiped[0] += turn; swiped[1] = within(insideTilt() + swiped[1] + at.up - was, 1.54) - insideTilt(); }
 };
 const insideCoast = (ms) => { const { spin, push } = inside; if (push || Math.abs(spin[0]) + Math.abs(spin[1]) <= 0.00001) return; insideSwipe(spin[0] * ms, spin[1] * ms); for (const i of [0, 1]) spin[i] *= Math.exp(-ms / 260); };
+
+// Back to what you saw first, when you swipe back past the first part: the middle of the brain, straight ahead (with the phone in the
+// room: where it points), nothing nearer or wider. Your own finger wins.
+const insideHome = () => insideTrip({ eye: [0, 0.812, -0.012], turn: inside.sense.raw ? insideWay() : 0, up: inside.sense.raw ? insideTilt() : 0, fit: { zoom: 1, lift: 0 } });
 
 // ----- One picture after the other -----
 const insideTick = (now) => {
@@ -117,8 +122,8 @@ const insideTick = (now) => {
   inside.made.tripLight(ms, Boolean(inside.go?.way));
   if (sense.raw) {
     const { swiped } = inside; insideCoast(ms);
-    if (inside.joins) { if (sense.n >= 12 || now - inside.joins > 700) inside.joins = 0; swiped[0] = at.turn - TURN * (sense.raw.way - (sense.north ?? 0)); swiped[1] = at.up - insideTilt(); } /* switched on in here (insideMotion): it goes on from what you see, once the compass has settled */
-    const turn = TURN * (sense.raw.way - (sense.north ?? 0)) + swiped[0], up = within(insideTilt() + swiped[1], 1.54);
+    if (inside.joins) { if (sense.n >= 12 || now - inside.joins > 700) inside.joins = 0; swiped[0] = at.turn - insideWay(); swiped[1] = at.up - insideTilt(); } /* switched on in here (insideMotion): it goes on from what you see, once the compass has settled */
+    const turn = insideWay() + swiped[0], up = within(insideTilt() + swiped[1], 1.54);
     if (!inside.aimed) { inside.aimed = true; at.turn = turn; at.up = up; at.roll = sense.raw.lean; }
     at.turn += turnGap(turn, at.turn) * soft(45); at.up += (up - at.up) * soft(45); at.roll += (sense.raw.lean - at.roll) * soft(70);
   } else {
@@ -134,6 +139,7 @@ const insideTick = (now) => {
   const k = soft(140); for (let i = 0; i < 3; i++) { eye[i] += glide[i] * k; glide[i] *= 1 - k; }
   const far = Math.hypot(...eye.map((v, i) => (v - ROOM_AT[i]) / ROOM[i])); if (far > 1) for (let i = 0; i < 3; i++) eye[i] = ROOM_AT[i] + (eye[i] - ROOM_AT[i]) / far;
   if (inside.fly) { let left = 0; for (let i = 0; i < 3; i++) { const to = inside.fly[i] - eye[i]; eye[i] += to * soft(320); left += Math.abs(to); } if (left < 0.0004) inside.fly = null; }
+  insideFrame(ms);
   const { note } = peek || view.brain, sel = insideLit(), over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
   for (let i = 0; i < 9; i++) light(U.uSel.value, i, sel === i || (i === 8 && sel === 6) ? 1 : over === i || (i === 8 && over === 6) ? 0.55 : 0);
   U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go?.way && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
@@ -160,14 +166,18 @@ const insideHit = (x, y) => {
 // swipe, the list or the guide. It sets off softly, the part you leave stays lit, you see the whole turn, by the short way, and the part
 // you come to lights up as it comes into view. The further round, the longer, never longer than it takes to see. It is added to the
 // view as a swipe is, so with the phone in the room both work at once. A finger on the way ends it where you are.
-// Where a trip ends, in one place: a little closer to it, looking at it.
+// Where a trip ends, in one place: a part whole over its name, a note a little closer, looking at it.
 const insideLit = () => (inside.go && inside.go.e < 0.5 ? inside.go.home : peek ? peek.part : view.brain.sel); /* the part that is lit: on the way the one you leave, then the one you come to */
-const insideSeat = (at) => { const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3), [a, b, c] = at.map((v, i) => v - eye[i]); return { eye, turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) }; };
+const insideSeat = ({ at, part, note }) => {
+  inside.side = Math.sign(at[0]) || 1;
+  if (!note && !desktopQuery.matches) { const { eye, look, fit } = insideWhole(part); return { eye, ...look, fit }; } /* a part: the whole of it */
+  const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3); return { eye, ...insideToward(at.map((v, i) => v - eye[i])), fit: desktopQuery.matches ? null : {} };
+};
 const insideStop = () => { inside.go = inside.fly = inside.face = null; };
 const insideTrip = (seat, line = null) => {
-  const { view: at, made } = inside, { Vector3 } = body3d.brainMade().THREE; insideStop(); inside.spin = [0, 0]; inside.glide = [0, 0, 0];
+  const { view: at, made } = inside, { Vector3 } = body3d.brainMade().THREE; insideStop(); inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fit = seat.fit;
   let by = turnGap(seat.turn, at.turn); const rise = seat.up - at.up;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { insideSwipe(by, rise); inside.eye = [...seat.eye]; inside.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); return; } /* less motion: no flight, you are there */
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { insideSwipe(by, rise); inside.eye = [...seat.eye]; insideFrame(Infinity); inside.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); return; } /* less motion: no flight, you are there */
   if (line && Math.abs(by) > 2.2) { /* nearly behind you: round on the side the light takes */
     const spot = new Vector3(), way = (k) => { const { x, z } = line.way.at(k / 12, spot); return Math.atan2(ROOM_AT[0] - x, z - ROOM_AT[2]); }; let round = 0; for (let k = 0; k < 12; k++) round += turnGap(way(k + 1), way(k));
     if (round * by < 0) by -= Math.sign(by) * 2 * Math.PI;
@@ -177,8 +187,8 @@ const insideTrip = (seat, line = null) => {
   if (line) { made.BU.uGo.value = 0; made.BU.uGoE.value.set(line.way.a, line.way.b); }
 };
 const insideTravel = (from, to) => {
-  const { made } = inside, way = made.wayOf(from, to), end = way?.at(1, new (body3d.brainMade().THREE.Vector3)()).toArray();
-  if (end) insideTrip(insideSeat(end), { way, from, to }); else insideFly(view.brain.sel, to);
+  const { made } = inside, way = made.wayOf(from, to), at = way?.at(1, new (body3d.brainMade().THREE.Vector3)()).toArray();
+  if (at) insideTrip(insideSeat({ at, note: to }), { way, from, to }); else insideFly(view.brain.sel, to);
 };
 const insideGoing = (ms) => {
   const { go, made, eye } = inside;
@@ -228,13 +238,58 @@ const insideTap = (x, y) => {
   if (inside.go) return; /* the way there turns you */
   insideFlyTo(hit);
 };
-// You turn to a part or a note and come closer to it (Marcus, 25 Dec), as a trip. A part on both sides: the one nearer to
-// where you look. The mouse resting on a row (30-hover.js) only
-// glides there; with the phone in the room you turn to that yourself.
-const insideFlyTo = ({ at }) => insideTrip(insideSeat(at));
-const insideGlide = ({ at }) => {
+// You turn to a part or a note and come closer to it (Marcus, 25 Dec). A part is shown whole, in the room over its name (Marcus, 26 Dec:
+// "they don't show fully", "like you see everything"): from as close as it still fits, else a little wider. A part on both
+// sides: the one nearer to where you look. It is a trip, wherever the phone points; your own finger, wheel or key wins.
+const insideToward = ([a, b, c]) => ({ turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) });
+/* the room for a part: under the cross's top edge, over the name in the list, clear of the sides */
+const insideRoom = () => {
+  const name = document.querySelector('.brainOne h2'), top = insideTop(document.querySelector('.body3dOver .body3dClose')) + 8, end = insideTop(name) - 10;
+  return { wide: inside.wide - 20, high: Math.max(90, end - top), lift: inside.high / 2 - (top + end) / 2 };
+};
+/* a few hundred of a part's dots stand for all of it (they lie in an order that is even all over); of a part on both sides, those on the
+   side you look at (`side` is -1 or 1) */
+const insideDots = (part, side = inside.side) => {
+  const both = BRAIN_PARTS[part].id === 'memories', key = both ? `${part}:${side}` : part, kept = (inside.made.zoneDots ||= {}); if (kept[key]) return kept[key];
+  const { geometry } = inside.made.grain, at = geometry.getAttribute('position').array, kinds = geometry.getAttribute('aR').array, dots = [];
+  for (let i = 0; i < kinds.length && dots.length < 400; i++) if (Math.floor(kinds[i]) % 16 === part && (!both || at[i * 3] * side > 0)) dots.push([at[i * 3], at[i * 3 + 1], at[i * 3 + 2]]);
+  return (kept[key] = dots);
+};
+/* how a part looks from there: the direction that has it in the middle, and its size on the ball the picture is (inside3d.js) */
+const insideSeen = (dots, eye) => {
+  const middle = [0, 1, 2].map((m) => dots.reduce((sum, dot) => sum + dot[m], 0) / dots.length); let look = insideToward(middle.map((v, m) => v - eye[m])), size = null;
+  for (let round = 0; round < 5; round++) {
+    const st = Math.sin(look.turn), ct = Math.cos(look.turn), su = Math.sin(look.up), cu = Math.cos(look.up), xs = [], ys = [];
+    for (const dot of dots) { const a = dot[0] - eye[0], b = dot[1] - eye[1], c = dot[2] - eye[2], far = Math.hypot(a, b, c) || 1, f = (-st * cu * a + su * b + ct * cu * c) / far; if (f < -0.6) continue; xs.push((-ct * a - st * c) / far / (1 + f)); ys.push((st * su * a + cu * b - ct * su * c) / far / (1 + f)); }
+    const l = Math.min(...xs), r = Math.max(...xs), d = Math.min(...ys), u = Math.max(...ys), x = (l + r) / 2, y = (d + u) / 2; size = [r - l, u - d];
+    if (Math.abs(x) + Math.abs(y) < 0.004) break;
+    look = { turn: look.turn + 2 * Math.atan(x) / Math.max(0.3, cu), up: within(look.up + 2 * Math.atan(y), 1.5) };
+  }
+  return { look, size };
+};
+const insideWhole = (part) => {
+  const dots = insideDots(part), room = insideRoom(), { whole } = inside.art, middle = [0, 1, 2].map((m) => dots.reduce((sum, dot) => sum + dot[m], 0) / dots.length); let best = null;
+  for (let near = 0.3; near > -0.75; near -= 0.15) {
+    const eye = ROOM_AT.map((v, m) => v + (middle[m] - v) * near), far = Math.hypot(...eye.map((v, m) => (v - ROOM_AT[m]) / ROOM[m])); if (far > 1) break;
+    const seen = insideSeen(dots, eye), zoom = Math.min(1, room.wide / (seen.size[0] * whole), room.high / (seen.size[1] * whole));
+    if (!best || zoom > best.fit.zoom + 0.01) best = { eye, look: seen.look, size: seen.size, fit: { size: seen.size, zoom } };
+    if (zoom === 1) break;
+  }
+  return best;
+};
+/* the picture itself: how wide it is and where its middle stands, in the room there is now (the keyboard takes some) */
+const insideFrame = (ms) => {
+  const { fit } = inside; if (!fit) return;
+  const open = document.documentElement.classList.contains('insideOpen'), k = 1 - Math.exp(-ms / 260), now = performance.now(); if (!fit.at || now - fit.at > 130) { fit.at = now; fit.room = fit.lift === undefined && open ? insideRoom() : null; } /* measured now and then, not in every picture */
+  const { room } = fit;
+  const lift = room ? room.lift : 0, zoom = fit.size && room ? Math.min(1, room.wide / (fit.size[0] * inside.art.whole), room.high / (fit.size[1] * inside.art.whole)) : 1;
+  inside.lift += (lift - inside.lift) * k; inside.zoom += (zoom - inside.zoom) * k; inside.art.frame(inside.zoom, inside.lift);
+};
+const insideFlyTo = (one) => insideTrip(insideSeat(one));
+/* the mouse resting on a row (30-hover.js) only glides there; with the phone in the room you turn to that yourself */
+const insideGlide = (one) => {
   if (inside.sense.raw) return;
-  const { eye, turn, up } = insideSeat(at); inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = eye; inside.face = { turn, up };
+  const { eye, turn, up, fit } = insideSeat(one); inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = eye; inside.face = { turn, up }; inside.fit = fit;
 };
 const insideFly = (part, note = null, glide = false) => {
   const off = ({ at }) => Math.abs(turnGap(Math.atan2(-(at[0] - ROOM_AT[0]), at[2] - ROOM_AT[2]), inside.view.turn));
@@ -254,7 +309,7 @@ const insideFinger = (event) => {
   const { type, pointerId: id, timeStamp: at } = event, [x, y] = earthPoint(event), { fingers } = inside; event.stopPropagation();
   if (type === 'pointerdown') {
     if (event.button > 0) return;
-    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); insideStop(); inside.spin = [0, 0];
+    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); insideStop(); inside.spin = [0, 0]; inside.fit = null;
     if (fingers.size === 1) inside.push = { id, x0: x, y0: y, x, y, at, moved: false, walks: false }; else { if (inside.push) { inside.push.moved = true; inside.push.walks = false; } inside.apart = 0; }
     return;
   }
@@ -333,7 +388,7 @@ const insideOpen = async () => {
   if (inside || veilBusy || !view.brain || !made3) return;
   document.activeElement?.blur?.();
   const box = document.createElement('div'); box.className = 'insideBox'; box.innerHTML = '<div class="insideNames" aria-hidden="true"></div><p class="insideHint"></p>';
-  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: 0, roll: 0 }, eye: [0, 0.812, -0.012], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, laid: 0, low: innerHeight, from: performance.now(), moves });
+  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: 0, roll: 0 }, eye: [0, 0.812, -0.012], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, zoom: 1, lift: 0, fit: null, side: 1, laid: 0, low: innerHeight, from: performance.now(), moves });
   if (moves) insideListen(true, true); /* it knows the way you face before the dark opens */
   const facing = async () => { for (let i = 0; moves && i < 14 && !(mine.sense.raw && mine.sense.n >= 12); i++) await new Promise((done) => setTimeout(done, 50)); };
   throughDark('in', () => insideEnter(mine), Promise.all([insideBuild(made3).then((one) => { mine.art = one.art; mine.canvas = one.canvas; }).catch(() => {}), facing()]));

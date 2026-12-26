@@ -7,8 +7,8 @@ import { TRIP } from '/brain3d.js';
 export const EYE = [0, 0.812, -0.012];
 const WIDE = Math.tan(100 / 4 * Math.PI / 180); // half of the shorter side of the screen, on that ball
 
-const SEE = `uniform mat3 uLook; uniform vec3 uAt; uniform vec2 uView; uniform float uGrain; float far;
-  vec4 see(vec3 p){ vec3 v = uLook * (p - uAt); far = max(length(v), 0.0005); v /= far; if (v.z > 0.42) return vec4(9.0, 9.0, 9.0, 1.0); return vec4(v.xy / (1.0 - v.z) * uView, 0.0, 1.0); }`;
+const SEE = `uniform mat3 uLook; uniform vec3 uAt; uniform vec2 uView; uniform float uLift; uniform float uGrain; float far;
+  vec4 see(vec3 p){ vec3 v = uLook * (p - uAt); far = max(length(v), 0.0005); v /= far; if (v.z > 0.42) return vec4(9.0, 9.0, 9.0, 1.0); return vec4(v.xy / (1.0 - v.z) * uView + vec2(0.0, uLift), 0.0, 1.0); }`;
 const PARIS = `float paris(float r, float how, float time){ if (how < 0.004) return 0.0; float q = fract(r * 311.7), tick = time * (5.0 + 4.0 * q) + q * 97.0, n = floor(tick); return how * step(0.91, fract(sin(n * 12.9898 + r * 4375.85) * 43758.5453)) * exp(-4.0 * fract(tick)); }`;
 const ROUND = `varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = vC.a * smoothstep(1.0, 0.35, r); if (a < 0.008) discard; gl_FragColor = vec4(vC.rgb, 1.0);
     #include <colorspace_fragment>
@@ -18,7 +18,7 @@ export function makeInside(THREE, made, canvas, room) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   renderer.setClearColor(new THREE.Color(room), 1);
   const scene = new THREE.Scene(), camera = new THREE.Camera();
-  const U = { uLook: { value: new THREE.Matrix3() }, uAt: { value: new THREE.Vector3(...EYE) }, uView: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uDpr: { value: 1 }, uGrain: { value: 1 }, uCol: made.U.uCol, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uParis: { value: new Array(9).fill(0) }, uPick: { value: -1 }, uLive: { value: -1 }, uGo: made.BU.uGo, uGoE: made.BU.uGoE, uGoK: made.BU.uGoK, uPath: made.NU.uPath };
+  const U = { uLook: { value: new THREE.Matrix3() }, uAt: { value: new THREE.Vector3(...EYE) }, uView: { value: new THREE.Vector2(1, 1) }, uLift: { value: 0 }, uTime: { value: 0 }, uDpr: { value: 1 }, uGrain: { value: 1 }, uCol: made.U.uCol, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uParis: { value: new Array(9).fill(0) }, uPick: { value: -1 }, uLive: { value: -1 }, uGo: made.BU.uGo, uGoE: made.BU.uGoE, uGoK: made.BU.uGoK, uPath: made.NU.uPath };
   const LIGHT = { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthWrite: false, depthTest: false };
   const share = (from, names) => { const geometry = new THREE.BufferGeometry(); for (const name of names) geometry.setAttribute(name, from.getAttribute(name)); return geometry; };
   const add = (geometry, vertexShader, fragmentShader, order) => { const points = new THREE.Points(geometry, new THREE.ShaderMaterial({ uniforms: U, ...LIGHT, vertexShader, fragmentShader })); points.frustumCulled = false; points.renderOrder = order; scene.add(points); return points; };
@@ -32,7 +32,7 @@ export function makeInside(THREE, made, canvas, room) {
       float flash = 0.5 + 0.5 * sin(uTime * (1.1 + 2.3 * r2) + r1 * 628.0); flash *= flash; flash *= flash; flash *= flash; flash *= flash; flash *= step(0.62 - 0.35 * sel, r3);
       vec3 c = uCol[s]; float grey = dot(c, vec3(0.30, 0.55, 0.15)); c = max(vec3(0.0), grey + (c - grey) * 1.35);
       float a = (mix(0.26, 0.80, high) + 0.36 * big + 0.2 * shore + thread * (0.12 + 0.8 * wave) + 0.35 * wave * high + 0.5 * star) * (1.0 + 0.7 * sel) + flash * 0.9;
-      a *= mix(1.0, mix(0.16, 1.0, sel), uAny) * smoothstep(0.006, 0.026, far) * mix(0.55, 1.0, clamp(near, 0.0, 1.0)); a = a * (1.0 - 0.28 * uParis[s]) + 3.0 * glint;
+      a *= mix(1.0, mix(0.30, 1.0, sel), uAny) * smoothstep(0.006, 0.026, far) * mix(0.55, 1.0, clamp(near, 0.0, 1.0)); a = a * (1.0 - 0.28 * uParis[s]) + 3.0 * glint;
       vC = vec4(mix(c, vec3(1.0, 0.98, 0.95), min(0.95, 0.04 + 0.16 * wave * high + 0.3 * thread * wave + 0.4 * star + 0.85 * flash + 1.6 * glint)), clamp(a, 0.0, 1.0));
       gl_PointSize = clamp(uDpr * uGrain * ((1.25 + 0.9 * r2 + 2.3 * big + 1.1 * star + 1.2 * flash) * clamp(near, 0.55, 2.4) * (1.0 + 0.2 * sel) + glint * (3.0 + 4.6 * r2)) * (s == 7 ? 1.0 + 0.35 * sel : 1.0), uDpr, uDpr * uGrain * 11.0); }`, ROUND, 2);
 
@@ -63,11 +63,12 @@ export function makeInside(THREE, made, canvas, room) {
     #include <colorspace_fragment>
     gl_FragColor = vec4(gl_FragColor.rgb * a, 1.0); }`, 8);
 
-  let wide = 1, high = 1, scale = 1;
+  let wide = 1, high = 1, whole = 1, zoom = 1, lift = 0, scale = 1;
+  const frame = () => { scale = whole * zoom; U.uView.value.set(scale / (wide / 2), scale / (high / 2)); U.uLift.value = lift / (high / 2); };
   const look = new Float32Array(9), at = EYE.slice();
   const dots = dust.getAttribute('position').count;
   return {
-    size(w, h, dpr) { wide = w; high = h; scale = Math.min(w, h) / 2 / WIDE; U.uDpr.value = dpr; U.uGrain.value = Math.max(1, Math.min(1.8, scale / 480)); U.uView.value.set(scale / (w / 2), scale / (h / 2)); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); },
+    size(w, h, dpr) { wide = w; high = h; whole = Math.min(w, h) / 2 / WIDE; U.uDpr.value = dpr; U.uGrain.value = Math.max(1, Math.min(1.8, whole / 480)); frame(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); },
     // Where you look: turn (0 is the brain's own front, further is clockwise seen from above), up and roll, in radians.
     aim(turn, up, roll, eye) {
       const st = Math.sin(turn), ct = Math.cos(turn), su = Math.sin(up), cu = Math.cos(up), cr = Math.cos(roll), sr = Math.sin(roll);
@@ -75,10 +76,12 @@ export function makeInside(THREE, made, canvas, room) {
       look.set([...r, ...u, -f[0], -f[1], -f[2]]); at[0] = eye[0]; at[1] = eye[1]; at[2] = eye[2];
       U.uLook.value.set(...look); U.uAt.value.set(...eye);
     },
+    // How much of the brain fits (1 is as it always was, less is more of it) and how far over the middle of the screen you look, in px.
+    frame(z, up) { if (z === zoom && up === lift) return; zoom = z; lift = up; frame(); }, get whole() { return whole; },
     // Where a point is on the screen, and how far from the middle of what you see (0) towards behind you (1).
     spot(x, y, z) {
       const a = x - at[0], b = y - at[1], c = z - at[2], far = Math.hypot(a, b, c) || 1, vx = (look[0] * a + look[1] * b + look[2] * c) / far, vy = (look[3] * a + look[4] * b + look[5] * c) / far, vz = (look[6] * a + look[7] * b + look[8] * c) / far;
-      return vz > 0.42 ? null : { x: wide / 2 + vx / (1 - vz) * scale, y: high / 2 - vy / (1 - vz) * scale, off: (1 + vz) / 2, far };
+      return vz > 0.42 ? null : { x: wide / 2 + vx / (1 - vz) * scale, y: high / 2 - lift - vy / (1 - vz) * scale, off: (1 + vz) / 2, far };
     },
     draw(time) { U.uTime.value = time; renderer.render(scene, camera); },
     ready: () => renderer.compileAsync(scene, camera),
