@@ -2,6 +2,17 @@
   "835": [
     "Tap a note that is linked to another and you travel along the line between them, through the head, wherever you tap it: under any note, on a day, on the computer and inside the brain. A tap on the way counts at once (beta)"
   ],
+  "833": [
+    "Morning brief stands right after the date on Home (beta)",
+    "Checkboxes stand in one straight column, and so do dates and times; Map lies on the line under the time in the list over the box (beta)",
+    "In a part of the mind, a linked note from that same part has no dot any more (beta)"
+  ],
+  "832": [
+    "Computer: Trends stands beside Home. A muscle or a note you tap shows its details there; the × brings Trends back"
+  ],
+  "830": [
+    "Dark page: the blue dot of a to-do is lighter, so you can see it (beta)"
+  ],
   "829": [
     "Your notes have one home, the mind: the separate Notes page is gone. All of them newest first, finding one, everything about a person or place, the lines between them, what is done and watching them grow are in there (beta)",
     "While you write or speak, the box says where the note goes. Tap it to pick the place yourself (beta)",
@@ -57,7 +68,9 @@
     "+ puts a picture in a training day's note, and the same note in the mind follows when you change either (beta)",
     "In the mind a note can be moved to another part and have its spelling fixed right under it (beta)"
   ],
-  "806": ["While Exodia is blue, the card says how many days are left before a piece runs out"],
+  "806": [
+    "While Exodia is blue, the card says how many days are left before a piece runs out"
+  ],
   "805": [
     "An old picture or note comes back in Mind now and then, with how long ago it was; tap its words to go to its place, tap the picture to see it large (beta)",
     "A picture in a note is read once by Cloudflare's AI for what it shows and when it is from, never a locked note's (beta)"
@@ -83,6 +96,10 @@
     "Inside the mind, a tap on a part picks it, not only a tap on its name (beta)",
     "The part of the mind called Training is now called Movement (beta)"
   ],
+  "799": [
+    "In the mind, tap a linked note and you travel there: a light runs along the line between the two notes, the head turns with it and the other note lights up as you arrive. Also from inside the brain",
+    "The notes under \"more about this\" can be tapped, and the note you came from is first among the links, so one tap takes you back"
+  ],
   "798": [
     "Text and rows that are cut off fade out softly instead of ending hard or in dots",
     "Train together names every muscle there is room for",
@@ -95,9 +112,36 @@
     "Dark page: nerves run out to the fingers and toes, in the colour of your forearms and calves (beta)",
     "CNS, your brain and spinal cord, is off until you turn it on: its row is above Traps in Trends. Tap the brain to go in, beside it to go back (beta)"
   ],
+  "796": [
+    "Tap Exodia 2.0 when a newer version is ready and it always updates, also with its card already open; Update shows beside it at once",
+    "Dark page: the Exodia 2.0 pill, Update and the icons in the box look like they do on the light page (beta)"
+  ],
   "794": [
     "The body no longer jumps round after you scroll the page: it waits and sets off softly",
     "Dark page: the hands and feet have light lines, and the Strength / Recovery switch is dark too (beta)"
+  ],
+  "793": [
+    "The pale line above the box in the dark mind is gone when the box is selected; the soft glow round the box is back"
+  ],
+  "792": [
+    "In Train together your head opens your mind wherever your figure stands in the row",
+    "Everything in the notes list of the dark mind reads the dark colours"
+  ],
+  "791": [
+    "The version you run sits quietly beside Exodia 2.0, and says Update when a newer one is ready"
+  ],
+  "790": [
+    "On a computer, the part of the mind under the mouse lifts a little and the rest steps back, so its dots are easier to hit"
+  ],
+  "789": [
+    "The box in the mind reads clearly: Adding to Yesterday is light on dark, and the thin line above the box is gone",
+    "The mind keeps turning when the window is in sight but not the active one",
+    "Delete a note is instant",
+    "Open a part of the mind and its most useful notes get a short name on their dots; dots are easier to tap",
+    "Notes show what they are linked to, and a tap goes there",
+    "Tap your head in Train together to open your mind; the whole card on Home opens it",
+    "The brain is now called mind",
+    "Cut-off lines fade out instead of ending in dots, and slide into view when the mouse rests on them"
   ],
   "788": [
     "A picture can come with a note put in for you (beta)"
@@ -1822,6 +1866,167 @@
   "351": [
     "The % next to each set is now of your heaviest real single, RPE left out"
   ],
+  "350": [
+    "A new quote while Exodia thinks"
+  ],
+  "349": [
+    "Small speed fixes"
+  ],
+  "348": [
+    "On the phone the box glows warmly from where you touch it",
+    "The + glow on Import from a file is soft all the way round"
+  ],
+  "347": [
+    "When Exodia asks something (like how many reps), the question shows above the box and your answer fills it in",
+    "Missing reps show as ?",
+    "Lat Pullover is its own exercise, never Lat Pulldown",
+    "Swiping a row of identical sets deletes the whole row",
+    "While Exodia reads a note, the numbers count up in the row"
+  ],
+  "346": [
+    "While editing a day, saying a set adds it instead of changing another one",
+    "Changing one set's weight no longer changes the set you just added"
+  ],
+  "345": [
+    "A day's buttons never squeeze together; add a note with the pencil or /note"
+  ],
+  "344": [
+    "The + lights up Quick add and gently points at Import from a file"
+  ],
+  "343": [
+    "Notes on a session: type /note and a few words, or tap + Note on a day. Tap NOTE to read it",
+    "The box shows examples of what to type"
+  ],
+  "342": [
+    "Every session gets its own dot on a lift's chart; long histories say when they show the best of each month",
+    "The bar under a lift compares your last 10 weeks with your best"
+  ],
+  "341": [
+    "Admin has two tabs, Chat and Dashboard, so nothing needs a long scroll"
+  ],
+  "340": [
+    "Admin: two round buttons jump to the top or to the latest at the bottom"
+  ],
+  "339": [
+    "Admin: the box opens compact, and the Exodia logo spins while a change is being built"
+  ],
+  "338": [
+    "/admin now shows in the / list on the Admin page too",
+    "Invite box: one line under the name field, not two"
+  ],
+  "337": [
+    "Small fixes"
+  ],
+  "336": [
+    "The calendar shows the tonnes you've lifted this year, also in the normal view"
+  ],
+  "335": [
+    "Every year in the calendar now shows the tonnes you lifted that year"
+  ],
+  "334": [
+    "Nothing you send disappears without a word: every failure now says why, and long waits stop with a reason",
+    "Try again never wipes what you are typing",
+    "A too-short voice note tells you instead of vanishing"
+  ],
+  "333": [
+    "Small fixes"
+  ],
+  "332": [
+    "Long messages in the box keep the text and cursor together",
+    "More tips and quotes while Exodia thinks",
+    "Opening the app shows cream instead of black when the phone is in dark mode"
+  ],
+  "331": [
+    "Small fixes and speed"
+  ],
+  "330": [
+    "Abs and calves get a strength level too, from sit-ups, crunches and calf raises",
+    "Typing help or feedback offers the command, Tab or a tap takes it",
+    "Better examples in the box of what to type"
+  ],
+  "329": [
+    "Typing / lists every command",
+    "The box now and then types /help or /feedback in orange, also once you know it well"
+  ],
+  "328": [
+    "The day you tap on a chart now shows under the dates, so the dates read as the chart's start and end"
+  ],
+  "327": [
+    "The bar under each lift compares your last 4 weeks with your best ever",
+    "Each lift in the list shows how many sessions you've logged"
+  ],
+  "326": [
+    "The box sometimes shows a command like /help, in orange",
+    "While Exodia thinks it shares tips on using it, not only quotes",
+    "A short tip while the app opens"
+  ],
+  "325": [
+    "Help in the menu, or type /help: what to type, how to bring data from other apps or an AI, and the commands"
+  ],
+  "324": [
+    "The x on the build message sits in its top-right corner"
+  ],
+  "323": [
+    "One message box at the top while Exodia builds, with an x to hide it",
+    "A soft placeholder while your voice note turns into words"
+  ],
+  "322": [
+    "Sending with the mic on can no longer get stuck; you always see what happened"
+  ],
+  "321": [
+    "Moving from kg to reps keeps the keyboard and cursor where you tapped",
+    "\"3 sets\" in a note now logs three sets",
+    "At your best compares real weight lifted, over the range you pick on the chart",
+    "Clearer messages when a note can't be read, bigger tap areas on set rows"
+  ],
+  "320": [
+    "Paused and close-grip sets now show on the bench chart, and the same for squat and deadlift variants"
+  ],
+  "319": [
+    "Front squat and safety bar squat count toward your squat too"
+  ],
+  "318": [
+    "High-bar squat counts toward your squat too"
+  ],
+  "317": [
+    "No extra line under the day while you edit it"
+  ],
+  "316": [
+    "The demo link opens on the deadlift chart"
+  ],
+  "315": [
+    "The demo link opens straight on Trends without the Exodia animation"
+  ],
+  "314": [
+    "Edit a day with the small pencil; Done stays at the top while you scroll",
+    "Hold any day to edit it, open or closed",
+    "The × on \"Editing …\" in the box ends editing, one Delete day button"
+  ],
+  "313": [
+    "The demo link shows a real training log instead of made-up data"
+  ],
+  "312": [
+    "The box opens with your latest messages and Quick add both in view, also with the keyboard up",
+    "Harder variants (pause, close-grip, deficit) count toward the main lift in charts and strength"
+  ],
+  "311": [
+    "Example data says so quietly above the page title instead of a floating pill"
+  ],
+  "310": [
+    "Example data now covers a full year with incline bench and pull-ups, so every chart is filled"
+  ],
+  "309": [
+    "A demo link that opens Exodia with example data, without touching your own log"
+  ],
+  "308": [
+    "Small fixes"
+  ],
+  "307": [
+    "Days you hit Exodia show a small blue Exodia hand next to the date instead of an outline"
+  ],
+  "306": [
+    "Days you hit Exodia are marked on Home, the same blue as in the calendar"
+  ],
   "305": [
     "Every session scrolls back to your first day again, with a small gap where each year starts",
     "Computer: the right side keeps its place when you switch Strength and Recovery",
@@ -1833,6 +2038,17 @@
   ],
   "303": [
     "Pull-ups count the weight you add too: your level is the better of your most reps and your most added weight (Strength Level's weighted pull-up standards)"
+  ],
+  "302": [
+    "Small fixes"
+  ],
+  "301": [
+    "Quotes stay up long enough to read, and the build banner shows them too",
+    "While a note is written, the chat also says what you can do meanwhile"
+  ],
+  "300": [
+    "Speak or type in Swedish: everything is saved in English",
+    "Offline: simple notes save right away, the rest land when you're back online"
   ],
   "299": [
     "The panel over the box opens a bit taller: your latest messages, a small \"Your log\" line, then Quick add",
@@ -1882,11 +2098,21 @@
     "Lifts no one counts worldwide (like the Bulgarian split squat) are matched by level to the deadlift at the same level, so they get a world number too",
     "Every session calendar: days you hit Exodia are Exodia blue; a PR is a small dot on its day"
   ],
+  "289": [
+    "Accessories time: the chosen one is underlined in clay instead of a black pill"
+  ],
+  "288": [
+    "The + opens calm: your latest message, then Import from a file and the first lifts; the arrow shows the rest"
+  ],
   "287": [
     "Your most impressive lift leads with 1 in how many men or women on Earth have lifted it in a raw meet, then the share of people who train it",
     "Past Strength Level's Elite on a lift no one counts in meets, it says so (and how far past Elite you are) instead of a number it can't back",
     "Bulgarian split squat is compared with the barbell standard (total weight), not per dumbbell",
     "Trends top is tighter: the chart and your lifts start higher"
+  ],
+  "286": [
+    "While Exodia thinks it says something new each time: its own lines and Marcus Aurelius, fading from one to the next",
+    "The + opens Quick add in full view again (Import from a file first), with your latest message in a short strip above it"
   ],
   "285": [
     "Strength is the weight you actually lifted: your heaviest set in each lift decides its level, never an estimated one-rep max (reps and RPE only break a tie)",
@@ -1894,16 +2120,48 @@
     "Your most impressive lift shows its numbers as tiles: 1 in how many people, how many have lifted it in a raw meet (OpenPowerlifting), and your weight class",
     "Anatomy starts with the Strength / Recovery switch"
   ],
+  "284": [
+    "What's new opens into a roomy panel with every change, scrolls when there are many; the pill says Show more"
+  ],
   "283": [
     "Strength level and anatomy use your best ever, so one light day or a break never lowers a level",
     "Your most impressive lift is a set you actually did (like 290 kg × 3), ranked by its estimated one-rep max; your best squat, bench or deadlift always shows, and another lift shows under it when it ranks higher",
     "Anatomy: switching between Strength and Recovery keeps the same height",
     "Trends: the list under the chart is now \"Your lifts · best set\", tap one to see its trend"
   ],
+  "282": [
+    "What's new goes away with any tap outside it, also on iPhone"
+  ],
+  "281": [
+    "While a note is written: the Exodia hand breathes inside a clay line running round it",
+    "Quick add keeps your latest messages one scroll up, with the newest peeking in"
+  ],
+  "280": [
+    "Trends opens faster with years of training"
+  ],
+  "279": [
+    "A note being written shows up on the day it is about, also for Swedish words like \"igår\" and \"i fredags\"",
+    "While it is written: it lands by itself, so keep logging or look at Trends"
+  ],
   "278": [
     "Trends: \"Your most impressive lift\" at the bottom, with its level and how rare it is (Strength Level up to Elite, raw meet results from OpenPowerlifting past it)",
     "Strength level key: tap a level or the i to see what each level means and what share of people it beats",
     "Computer: Trends shows each thing once, the lift chart, anatomy and calendar in the middle, strength level, volume and your most impressive lift on the right"
+  ],
+  "277": [
+    "What's new opens smoothly in place and shows every change; tap outside and it goes"
+  ],
+  "276": [
+    "Notes are added about 4× faster",
+    "While a note is added, its rows build up right where they land",
+    "Update notice is one slim pill that opens in place"
+  ],
+  "274": [
+    "Football, cycling and other activities keep their name, and still count for Move",
+    "Your own link stays in the address bar, so Add to Home Screen keeps your log and name",
+    "One update card: tap it to see what's new",
+    "Only repeated sets show a count (3×)",
+    "Move to: older dates on the left"
   ],
   "273": [
     "Phone: the strength web and the back figure's head are lined up by measuring the screen itself, so they stay centred in Safari too",
@@ -2108,420 +2366,175 @@
     "Files wait in the box as chips so a note can go with them",
     "Programs without dates get placed by the AI and shown first for you to confirm"
   ],
-  "274": [
-    "Football, cycling and other activities keep their name, and still count for Move",
-    "Your own link stays in the address bar, so Add to Home Screen keeps your log and name",
-    "One update card: tap it to see what's new",
-    "Only repeated sets show a count (3×)",
-    "Move to: older dates on the left"
-  ],
-  "276": [
-    "Notes are added about 4× faster",
-    "While a note is added, its rows build up right where they land",
-    "Update notice is one slim pill that opens in place"
-  ],
-  "277": [
-    "What's new opens smoothly in place and shows every change; tap outside and it goes"
-  ],
-  "279": [
-    "A note being written shows up on the day it is about, also for Swedish words like \"igår\" and \"i fredags\"",
-    "While it is written: it lands by itself, so keep logging or look at Trends"
-  ],
-  "280": [
-    "Trends opens faster with years of training"
-  ],
-  "281": [
-    "While a note is written: the Exodia hand breathes inside a clay line running round it",
-    "Quick add keeps your latest messages one scroll up, with the newest peeking in"
-  ],
-  "282": [
-    "What's new goes away with any tap outside it, also on iPhone"
-  ],
-  "284": [
-    "What's new opens into a roomy panel with every change, scrolls when there are many; the pill says Show more"
-  ],
-  "286": [
-    "While Exodia thinks it says something new each time: its own lines and Marcus Aurelius, fading from one to the next",
-    "The + opens Quick add in full view again (Import from a file first), with your latest message in a short strip above it"
-  ],
-  "288": [
-    "The + opens calm: your latest message, then Import from a file and the first lifts; the arrow shows the rest"
-  ],
-  "289": [
-    "Accessories time: the chosen one is underlined in clay instead of a black pill"
-  ],
-  "300": [
-    "Speak or type in Swedish: everything is saved in English",
-    "Offline: simple notes save right away, the rest land when you're back online"
-  ],
-  "301": [
-    "Quotes stay up long enough to read, and the build banner shows them too",
-    "While a note is written, the chat also says what you can do meanwhile"
-  ],
-  "302": [
-    "Small fixes"
-  ],
-  "306": [
-    "Days you hit Exodia are marked on Home, the same blue as in the calendar"
-  ],
-  "307": [
-    "Days you hit Exodia show a small blue Exodia hand next to the date instead of an outline"
-  ],
-  "308": [
-    "Small fixes"
-  ],
-  "309": [
-    "A demo link that opens Exodia with example data, without touching your own log"
-  ],
-  "310": [
-    "Example data now covers a full year with incline bench and pull-ups, so every chart is filled"
-  ],
-  "311": [
-    "Example data says so quietly above the page title instead of a floating pill"
-  ],
-  "312": [
-    "The box opens with your latest messages and Quick add both in view, also with the keyboard up",
-    "Harder variants (pause, close-grip, deficit) count toward the main lift in charts and strength"
-  ],
-  "313": [
-    "The demo link shows a real training log instead of made-up data"
-  ],
-  "314": [
-    "Edit a day with the small pencil; Done stays at the top while you scroll",
-    "Hold any day to edit it, open or closed",
-    "The × on \"Editing …\" in the box ends editing, one Delete day button"
-  ],
-  "315": [
-    "The demo link opens straight on Trends without the Exodia animation"
-  ],
-  "316": [
-    "The demo link opens on the deadlift chart"
-  ],
-  "317": [
-    "No extra line under the day while you edit it"
-  ],
-  "318": [
-    "High-bar squat counts toward your squat too"
-  ],
-  "319": [
-    "Front squat and safety bar squat count toward your squat too"
-  ],
-  "320": [
-    "Paused and close-grip sets now show on the bench chart, and the same for squat and deadlift variants"
-  ],
-  "321": [
-    "Moving from kg to reps keeps the keyboard and cursor where you tapped",
-    "\"3 sets\" in a note now logs three sets",
-    "At your best compares real weight lifted, over the range you pick on the chart",
-    "Clearer messages when a note can't be read, bigger tap areas on set rows"
-  ],
-  "322": [
-    "Sending with the mic on can no longer get stuck; you always see what happened"
-  ],
-  "323": [
-    "One message box at the top while Exodia builds, with an x to hide it",
-    "A soft placeholder while your voice note turns into words"
-  ],
-  "324": [
-    "The x on the build message sits in its top-right corner"
-  ],
-  "325": [
-    "Help in the menu, or type /help: what to type, how to bring data from other apps or an AI, and the commands"
-  ],
-  "326": [
-    "The box sometimes shows a command like /help, in orange",
-    "While Exodia thinks it shares tips on using it, not only quotes",
-    "A short tip while the app opens"
-  ],
-  "327": [
-    "The bar under each lift compares your last 4 weeks with your best ever",
-    "Each lift in the list shows how many sessions you've logged"
-  ],
-  "328": [
-    "The day you tap on a chart now shows under the dates, so the dates read as the chart's start and end"
-  ],
-  "329": [
-    "Typing / lists every command",
-    "The box now and then types /help or /feedback in orange, also once you know it well"
-  ],
-  "330": [
-    "Abs and calves get a strength level too, from sit-ups, crunches and calf raises",
-    "Typing help or feedback offers the command, Tab or a tap takes it",
-    "Better examples in the box of what to type"
-  ],
-  "331": [
-    "Small fixes and speed"
-  ],
-  "332": [
-    "Long messages in the box keep the text and cursor together",
-    "More tips and quotes while Exodia thinks",
-    "Opening the app shows cream instead of black when the phone is in dark mode"
-  ],
-  "333": [
-    "Small fixes"
-  ],
-  "334": [
-    "Nothing you send disappears without a word: every failure now says why, and long waits stop with a reason",
-    "Try again never wipes what you are typing",
-    "A too-short voice note tells you instead of vanishing"
-  ],
-  "335": [
-    "Every year in the calendar now shows the tonnes you lifted that year"
-  ],
-  "336": [
-    "The calendar shows the tonnes you've lifted this year, also in the normal view"
-  ],
-  "337": [
-    "Small fixes"
-  ],
-  "338": [
-    "/admin now shows in the / list on the Admin page too",
-    "Invite box: one line under the name field, not two"
-  ],
-  "339": [
-    "Admin: the box opens compact, and the Exodia logo spins while a change is being built"
-  ],
-  "340": [
-    "Admin: two round buttons jump to the top or to the latest at the bottom"
-  ],
-  "341": [
-    "Admin has two tabs, Chat and Dashboard, so nothing needs a long scroll"
-  ],
-  "342": [
-    "Every session gets its own dot on a lift's chart; long histories say when they show the best of each month",
-    "The bar under a lift compares your last 10 weeks with your best"
-  ],
-  "343": [
-    "Notes on a session: type /note and a few words, or tap + Note on a day. Tap NOTE to read it",
-    "The box shows examples of what to type"
-  ],
-  "344": [
-    "The + lights up Quick add and gently points at Import from a file"
-  ],
-  "345": [
-    "A day's buttons never squeeze together; add a note with the pencil or /note"
-  ],
-  "346": [
-    "While editing a day, saying a set adds it instead of changing another one",
-    "Changing one set's weight no longer changes the set you just added"
-  ],
-  "347": [
-    "When Exodia asks something (like how many reps), the question shows above the box and your answer fills it in",
-    "Missing reps show as ?",
-    "Lat Pullover is its own exercise, never Lat Pulldown",
-    "Swiping a row of identical sets deletes the whole row",
-    "While Exodia reads a note, the numbers count up in the row"
-  ],
-  "348": [
-    "On the phone the box glows warmly from where you touch it",
-    "The + glow on Import from a file is soft all the way round"
-  ],
-  "349": [
-    "Small speed fixes"
-  ],
-  "350": [
-    "A new quote while Exodia thinks"
-  ],
-  "3": [
-    "Exodia v1"
-  ],
-  "9": [
-    "Desktop layout, day picker, StrengthLog import and new icon"
-  ],
-  "27": [
-    "Sync between devices, voice via Gemini and new log box"
-  ],
-  "29": [
-    "One-click personal link"
-  ],
-  "66": [
-    "Synced lifts, voice edits, swipe delete, trends and new icon"
-  ],
-  "97": [
-    "Chat panel, card-free home and trends, lighter colors, PR fixes"
-  ],
-  "139": [
-    "Exodia animation, anatomy map, dev menu and tighter days"
-  ],
-  "145": [
-    "Fist-opening Exodia animation, blue only when hit"
-  ],
-  "146": [
-    "Smoother fist: fingers slide out whole"
-  ],
-  "147": [
-    "Clean fist animation, one orange app for everyone, desktop dev menu"
-  ],
-  "148": [
-    "Fist animation: clean outline, bars under the hand, natural timing"
-  ],
-  "149": [
-    "Fist: knuckles, no top line, clean fingertips"
-  ],
-  "150": [
-    "Example data mode, optional name, export help"
-  ],
-  "151": [
-    "Layered fist animation, bars under the hand, tappable chart dots, volume and anatomy everywhere"
-  ],
-  "152": [
-    "Label accessories, softer add buttons"
-  ],
-  "153": [
-    "Compact anatomy on Trends"
-  ],
-  "156": [
-    "Stronger anatomy colours, easier muscle list"
-  ],
-  "157": [
-    "Anatomy: reds by recovery, subtler rows"
-  ],
-  "158": [
-    "Tap opens the day first, PR count per range"
-  ],
-  "159": [
-    "Plus after the @, one e1RM label per day, quieter exercise names, tighter rows"
-  ],
-  "162": [
-    "Darker rest-of-workout line on collapsed days"
-  ],
-  "163": [
-    "Quiet 'New version ready' pill after an update"
-  ],
-  "164": [
-    "Slightly darker rest-of-workout line in collapsed day"
-  ],
-  "165": [
-    "Desktop: prompt glow follows the mouse"
-  ],
-  "167": [
-    "Updates apply by themselves, shimmer on the adding text, varied box examples"
-  ],
-  "169": [
-    "Share links: copy/share invite, /Name links that greet by name"
-  ],
-  "170": [
-    "Taller search box"
-  ],
-  "171": [
-    "Stronger mouse glow, average line on weekly volume, top-rounded bars"
-  ],
-  "172": [
-    "Weekly volume: calendar weeks with week numbers"
-  ],
-  "173": [
-    "Weekly chart: avg label in its own space, bottom row lined up with bars"
-  ],
-  "175": [
-    "Smoother Exodia fist: whole finger outlines, clean closed fist"
-  ],
-  "176": [
-    "Blank start shows empty charts and Big 3 instead of an empty page"
-  ],
-  "177": [
-    "Rounder fist knuckles, cleaner thumb landing, bars card fades in"
-  ],
-  "181": [
-    "Read Excel files, raise import limit to 2000+ rows"
-  ],
-  "182": [
-    "Add your data: always in the menu, with StrengthLog export steps"
-  ],
-  "184": [
-    "Quick add: Show all lists every lift you've logged plus the library"
-  ],
-  "186": [
-    "Voice: read garbled gym words better; feedback only when you say feedback or feature"
-  ],
-  "187": [
-    "Voice: drop the phone's own speech-to-text, only the recording counts; read mangled numbers like 224 2 as 220 for 2"
-  ],
-  "188": [
-    "Import any table on the phone, ask before opening someone's link, Start fresh, lift picker on Trends, full voice text"
-  ],
-  "190": [
-    "Keep your place: Home scroll, name-only trend link, box back to today, undo on quick adds, no reload while reading"
-  ],
-  "191": [
-    "Undo and redo several steps, in the toast and the menu"
-  ],
-  "193": [
-    "Menu: Settings instead of your name"
-  ],
-  "195": [
-    "Box panel opens as a small bar you can pull up; flick snaps, release stays"
-  ],
-  "197": [
-    "Lift buttons under the chart, only three, and on desktop too"
-  ],
-  "199": [
-    "Trends: What you said opens the messages about that lift"
-  ],
-  "200": [
-    "Lift buttons show what you lifted; cardio removes like a set; Edit glow; name pencil; pill clear of the dev button"
-  ],
-  "201": [
-    "Trends: one lift card under the chart with kg and a clear Show all; pill top right in clay"
-  ],
-  "203": [
-    "Trends: one lift list under the graph, columns line up; updates load in place by themselves"
-  ],
-  "204": [
-    "Exodia updated pill for a minute after each update; swipe or × closes it"
-  ],
-  "205": [
-    "Best lifts heading and clay marker under the chart; paperclip for new users; one-time split question for a shared log"
-  ],
-  "206": [
-    "Box opens the panel small with Quick add's first rows; arrow grows and shrinks it"
-  ],
-  "207": [
-    "Exodia: 10 days to hit it, heavy at 80% of your best"
-  ],
-  "209": [
-    "Desktop right bar: other lifts under the big 3 like on the phone"
-  ],
-  "211": [
-    "Chart readout: est. kg stays on one line"
-  ],
-  "212": [
-    "Desktop search bar 40px tall"
+  "214": [
+    "Banner and toast stop blinking on page change"
   ],
   "213": [
     "Drop or paste files into the box, box outlines while dragging"
   ],
-  "214": [
-    "Banner and toast stop blinking on page change"
+  "212": [
+    "Desktop search bar 40px tall"
   ],
-  "789": [
-    "The box in the mind reads clearly: Adding to Yesterday is light on dark, and the thin line above the box is gone",
-    "The mind keeps turning when the window is in sight but not the active one",
-    "Delete a note is instant",
-    "Open a part of the mind and its most useful notes get a short name on their dots; dots are easier to tap",
-    "Notes show what they are linked to, and a tap goes there",
-    "Tap your head in Train together to open your mind; the whole card on Home opens it",
-    "The brain is now called mind",
-    "Cut-off lines fade out instead of ending in dots, and slide into view when the mouse rests on them"
+  "211": [
+    "Chart readout: est. kg stays on one line"
   ],
-  "790": [
-    "On a computer, the part of the mind under the mouse lifts a little and the rest steps back, so its dots are easier to hit"
+  "209": [
+    "Desktop right bar: other lifts under the big 3 like on the phone"
   ],
-  "791": [
-    "The version you run sits quietly beside Exodia 2.0, and says Update when a newer one is ready"
+  "207": [
+    "Exodia: 10 days to hit it, heavy at 80% of your best"
   ],
-  "792": [
-    "In Train together your head opens your mind wherever your figure stands in the row",
-    "Everything in the notes list of the dark mind reads the dark colours"
+  "206": [
+    "Box opens the panel small with Quick add's first rows; arrow grows and shrinks it"
   ],
-  "793": [
-    "The pale line above the box in the dark mind is gone when the box is selected; the soft glow round the box is back"
+  "205": [
+    "Best lifts heading and clay marker under the chart; paperclip for new users; one-time split question for a shared log"
   ],
-  "796": [
-    "Tap Exodia 2.0 when a newer version is ready and it always updates, also with its card already open; Update shows beside it at once",
-    "Dark page: the Exodia 2.0 pill, Update and the icons in the box look like they do on the light page (beta)"
+  "204": [
+    "Exodia updated pill for a minute after each update; swipe or × closes it"
   ],
-  "799": [
-    "In the mind, tap a linked note and you travel there: a light runs along the line between the two notes, the head turns with it and the other note lights up as you arrive. Also from inside the brain",
-    "The notes under \"more about this\" can be tapped, and the note you came from is first among the links, so one tap takes you back"
+  "203": [
+    "Trends: one lift list under the graph, columns line up; updates load in place by themselves"
+  ],
+  "201": [
+    "Trends: one lift card under the chart with kg and a clear Show all; pill top right in clay"
+  ],
+  "200": [
+    "Lift buttons show what you lifted; cardio removes like a set; Edit glow; name pencil; pill clear of the dev button"
+  ],
+  "199": [
+    "Trends: What you said opens the messages about that lift"
+  ],
+  "197": [
+    "Lift buttons under the chart, only three, and on desktop too"
+  ],
+  "195": [
+    "Box panel opens as a small bar you can pull up; flick snaps, release stays"
+  ],
+  "193": [
+    "Menu: Settings instead of your name"
+  ],
+  "191": [
+    "Undo and redo several steps, in the toast and the menu"
+  ],
+  "190": [
+    "Keep your place: Home scroll, name-only trend link, box back to today, undo on quick adds, no reload while reading"
+  ],
+  "188": [
+    "Import any table on the phone, ask before opening someone's link, Start fresh, lift picker on Trends, full voice text"
+  ],
+  "187": [
+    "Voice: drop the phone's own speech-to-text, only the recording counts; read mangled numbers like 224 2 as 220 for 2"
+  ],
+  "186": [
+    "Voice: read garbled gym words better; feedback only when you say feedback or feature"
+  ],
+  "184": [
+    "Quick add: Show all lists every lift you've logged plus the library"
+  ],
+  "182": [
+    "Add your data: always in the menu, with StrengthLog export steps"
+  ],
+  "181": [
+    "Read Excel files, raise import limit to 2000+ rows"
+  ],
+  "177": [
+    "Rounder fist knuckles, cleaner thumb landing, bars card fades in"
+  ],
+  "176": [
+    "Blank start shows empty charts and Big 3 instead of an empty page"
+  ],
+  "175": [
+    "Smoother Exodia fist: whole finger outlines, clean closed fist"
+  ],
+  "173": [
+    "Weekly chart: avg label in its own space, bottom row lined up with bars"
+  ],
+  "172": [
+    "Weekly volume: calendar weeks with week numbers"
+  ],
+  "171": [
+    "Stronger mouse glow, average line on weekly volume, top-rounded bars"
+  ],
+  "170": [
+    "Taller search box"
+  ],
+  "169": [
+    "Share links: copy/share invite, /Name links that greet by name"
+  ],
+  "167": [
+    "Updates apply by themselves, shimmer on the adding text, varied box examples"
+  ],
+  "165": [
+    "Desktop: prompt glow follows the mouse"
+  ],
+  "164": [
+    "Slightly darker rest-of-workout line in collapsed day"
+  ],
+  "163": [
+    "Quiet 'New version ready' pill after an update"
+  ],
+  "162": [
+    "Darker rest-of-workout line on collapsed days"
+  ],
+  "159": [
+    "Plus after the @, one e1RM label per day, quieter exercise names, tighter rows"
+  ],
+  "158": [
+    "Tap opens the day first, PR count per range"
+  ],
+  "157": [
+    "Anatomy: reds by recovery, subtler rows"
+  ],
+  "156": [
+    "Stronger anatomy colours, easier muscle list"
+  ],
+  "153": [
+    "Compact anatomy on Trends"
+  ],
+  "152": [
+    "Label accessories, softer add buttons"
+  ],
+  "151": [
+    "Layered fist animation, bars under the hand, tappable chart dots, volume and anatomy everywhere"
+  ],
+  "150": [
+    "Example data mode, optional name, export help"
+  ],
+  "149": [
+    "Fist: knuckles, no top line, clean fingertips"
+  ],
+  "148": [
+    "Fist animation: clean outline, bars under the hand, natural timing"
+  ],
+  "147": [
+    "Clean fist animation, one orange app for everyone, desktop dev menu"
+  ],
+  "146": [
+    "Smoother fist: fingers slide out whole"
+  ],
+  "145": [
+    "Fist-opening Exodia animation, blue only when hit"
+  ],
+  "139": [
+    "Exodia animation, anatomy map, dev menu and tighter days"
+  ],
+  "97": [
+    "Chat panel, card-free home and trends, lighter colors, PR fixes"
+  ],
+  "66": [
+    "Synced lifts, voice edits, swipe delete, trends and new icon"
+  ],
+  "29": [
+    "One-click personal link"
+  ],
+  "27": [
+    "Sync between devices, voice via Gemini and new log box"
+  ],
+  "9": [
+    "Desktop layout, day picker, StrengthLog import and new icon"
+  ],
+  "3": [
+    "Exodia v1"
   ]
 }

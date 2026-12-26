@@ -201,7 +201,7 @@ const yearStrength = (year) => {
 // Days with a gym visit; a visit taken out stays as { removed: true } so syncing never brings it back.
 const visitDates = () => Object.keys(state.visits || {}).filter((date) => !state.visits[date]?.removed);
 const CAL_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-const renderCalendar = () => {
+const renderCalendar = (side = false) => {
   const shared = sharedOn(), notes = shared ? dayNotes() : null; /* notes and to-dos on the same squares (24-calendar.js) */
   if (!state.sessions.length && !visitDates().length && !notes?.size) return '';
   const { days, steps } = calendarDays();
@@ -264,7 +264,7 @@ const renderCalendar = () => {
   // The 12-month view still scrolls back to your first session; "Show every year" lays the years out one under another.
   // The day you tap opens right under the calendar (under its own year when every year shows), not on another page.
   const picked = view.visitOpen;
-  if (!all) body = `${strip(first < since ? first : since, until, 'Training days, newest on the right; scroll back for earlier years')}${picked ? (shared ? dayCard(picked) : visitCard()) : ''}`;
+  if (!all) body = `${strip(first < since ? first : since, until, 'Training days, newest on the right; scroll back for earlier years')}${picked ? (shared ? dayCard(picked, side) : visitCard(side)) : ''}`;
   else {
     const years = [];
     for (let year = Number(until.slice(0, 4)); year >= Number(first.slice(0, 4)); year -= 1) years.push(year);
@@ -277,8 +277,8 @@ const renderCalendar = () => {
       const versus = stronger ? ` · <span title="${SBD.map((lift, index) => `${lift} ${stronger.lifts[index]}${stronger.tested.includes(lift) ? '' : ' (from before)'}`).join(', ')}${stronger.change === null ? '' : `; against ${stronger.since}`}">SBD ${stronger.total} kg${stronger.change === null ? '' : `, <span class="calChange${stronger.change > 0 ? ' up' : ''}">${sign(stronger.change)}${Math.abs(stronger.change)}%</span>`}</span>` : '';
       // Phone: the year in two rows, newest on top like everything else (July–December, then January–June); computer:
       // one row. Every dot on screen.
-      const rows = desktopQuery.matches ? strip(from, `${year}-12-31`, `Training days in ${year}`, 53) : `${strip(`${year}-07-01`, `${year}-12-31`, `Training days in ${year}, July to December`, 27)}${strip(from, `${year}-06-30`, `Training days in ${year}, January to June`, 27)}`;
-      return `<div class="calYearBlock"><p class="calYearHead"><span>${year}</span><span class="calCount num">${sessions} ${sessions === 1 ? 'session' : 'sessions'} · ${tonnes(lifted)} lifted${versus}</span></p>${rows}</div>${picked && picked.startsWith(String(year)) ? (shared ? dayCard(picked) : visitCard()) : ''}`;
+      const rows = desktopQuery.matches && !side ? strip(from, `${year}-12-31`, `Training days in ${year}`, 53) : `${strip(`${year}-07-01`, `${year}-12-31`, `Training days in ${year}, July to December`, 27)}${strip(from, `${year}-06-30`, `Training days in ${year}, January to June`, 27)}`;
+      return `<div class="calYearBlock"><p class="calYearHead"><span>${year}</span><span class="calCount num">${sessions} ${sessions === 1 ? 'session' : 'sessions'} · ${tonnes(lifted)} lifted${versus}</span></p>${rows}</div>${picked && picked.startsWith(String(year)) ? (shared ? dayCard(picked, side) : visitCard(side)) : ''}`;
     }).join('')}</div>`;
   }
   return `<p class="section calHead">${shared ? `<span class="calName">Every day${earthSpot('Open the Earth')}</span>` : 'Every session'} <span class="calCount num">${count} · ${tonnes(liftedBetween(`${todayIso().slice(0, 4)}-01-01`, todayIso()))} in ${todayIso().slice(0, 4)}</span></p>

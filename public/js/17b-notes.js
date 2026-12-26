@@ -10,7 +10,7 @@
 const notesOn = () => featureOn('notes') && !state.demo;
 const HOUR = 3600000, DAY = 24 * HOUR;
 const PLACES = [
-  { id: 'todo', name: 'To do', colour: '--exodiaInk' },
+  { id: 'todo', name: 'To do', colour: '--todoDot' },
   { id: 'finds', name: 'Finds', colour: '--mindFinds' },
   { id: 'work', name: 'Projects', colour: '--clay' }, /* work, and what you are building: Exodia first */
   { id: 'people', name: 'People', colour: '--mindPeople' },
@@ -747,7 +747,7 @@ const noteMini = (note, words = []) => {
   const line = note.lines?.length && note.meeting ? note.lines.at(-1) : null;
   const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : note.until ? shortOf(note) : note.text;
   const hidden = note.locked && !view.unlocked;
-  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${stampOf(line ? line.at : note.at)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : noteTick(note)}${hidden ? '' : noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
+  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}"><button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${stampOf(line ? line.at : note.at)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : `<span class="noteEnds">${noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}${noteTick(note)}</span>`}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
 };
 // What the panel shows while the box holds a note or a question: what you already have, else the latest.
 const notePanel = () => {
@@ -765,7 +765,7 @@ const notesHere = () => { const where = destination(); return where === 'note' |
 
 // The pill in the box says where it will land, and a tap lets you choose (placePicks in 33-mind.js).
 const destTag = () => {
-  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
+  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('training', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('training', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
   const where = destination();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
@@ -935,7 +935,7 @@ const noteAction = (action, target) => {
     openChat(); view.focusDraft = true; render(); view.focusDraft = false;
     return;
   }
-  if (action === 'note-pick-open') { view.placeOpen = !view.placeOpen; redraw(); return; }
+  if (action === 'note-pick-open') { view.placeOpen = !view.placeOpen; redraw(); const row = document.querySelector('.placePicks'), on = row?.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2; return; } /* the place it is in now stands in sight, also one at the end of the row */
   if (action === 'note-pick') {
     const log = target.dataset.place === 'log', was = view.noteForce;
     Object.assign(view, { placeOpen: false, notePick: log ? null : target.dataset.place, noteForce: log ? 'training' : 'note' });
