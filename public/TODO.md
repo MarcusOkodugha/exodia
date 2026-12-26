@@ -2,9 +2,9 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**v843 IS OUT (26 Dec, 17:04): v830 to v838, v841, the brain's stronger colours (v843) and v842's rule are all in it.** A version that ships next is merged with main first and has a number above 843. The styles are written in `styles/` now, `public/styles.css` is made of them (`node tools/css-join.cjs`): put your lines in the file of their feature. Keep v842's rule in `public/brain.css` (`align-self: start` under `.bnNote`) and the long notes in `tools/safari-check.cjs`. The first pictures of the head are still-7, stills7 and film5: a branch that draws them again takes higher numbers.
+**v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
-**Next in line to ship:** **SHIPPING NOW as v865 (26 Dec, thread "Get everything built live as one", branch `claude/project-thread-2ivm7q`): everything that was in line, also v857 (Undo as a message at the top, Delete in the box, a tree as branches), as Marcus picked at 22:10. Please don't check, merge or push to main until it is out; only this file may change.** Then: add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship:** **v866 (thread "Sanity check Exodia as clumsy human", branch `claude/project-thread-3jshue`, built on the bundle): grey sets only the next one, the morning brief into Mind (`32-brief.js`, `brief.css` and `brief-check` are deleted).** Then: add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
@@ -144,6 +144,14 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **A note from a screenshot: one time on it, Delete for the whole note with Undo, a tree drawn as branches (Marcus, 26 Dec), v865, betas `brain` and `notes`.** Held by `tools/tree-check.cjs` and `tools/away-check.cjs`.
+- [ ] **A tree in a picture: check it on the real AI (26 Dec).** The tests make up its answer: tap Draw as branches on a note with a real tree.
+- [x] **The open dot is the title of the notes in Mind, the same list with the line to drag outside and inside (Marcus, 26 Dec), v863, beta `brain`.** Held by `tools/same-check.cjs`.
+- [x] **Light blasts along the line between linked notes, and the lines stay inside the head (Marcus, 26 Dec), v862, beta `brain`.** Held by `tools/travel-check.cjs`.
+- [x] **A clear way from place to place inside the mind, also with the phone steering (Marcus, 26 Dec), v861, beta `brain`.**
+- [x] **Mind with a mouse: names on the head, To do scrolls right there, a linked note is a row to tap (Marcus, 26 Dec), v859, beta `brain`.** Held by `tools/hover-check.cjs`.
+- [x] **Swiping between zones inside shows each one whole (Marcus, 26 Dec), v856, beta `brain`.** Held by `tools/whole-check.cjs`.
+- [ ] **Turning with the phone inside, and the keyboard over the list in there: check on a real iPhone (26 Dec).**
 - [x] **Every kind of note in one direction in the brain (Marcus, 26 Dec), v860, beta `brain`.** Inside, one turn of the phone was two of the brain, so To do and People came by twice; now one is one. Projects straight ahead, To do, Finds and Memories left, Ideas and People right, Thoughts behind, Movement below. Only a real iPhone shows how turning feels.
 - [x] **You come in looking at Projects, and a button goes back there (Marcus, 26 Dec), v860.**
 - [x] **Someone without notes: zones dim until something is in them, examples to tap (Marcus, 26 Dec), v860.**
