@@ -39,9 +39,9 @@ const coldSend = ({ tap = 0 } = {}) => {
 // brain is frozen and then it starts to move"). The living figure starts behind it in the same pose at the same speed, and
 // takes over in a quarter of a second. The very first time there is only the general still picture.
 let headLive = false;
-const HEAD_POSE = 1.2, STILLS = 'exodia-still-3';
+const HEAD_POSE = 1.2, STILLS = 'exodia-still-5';
 const stillKind = () => (view.cardNight || view.night ? 'dark' : 'light');
-const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills4') || '{}'); } catch { return {}; } };
+const stillKept = () => { try { return JSON.parse(localStorage.getItem('exodia.stills6') || '{}'); } catch { return {}; } };
 const stillGeneral = (kind) => `/head-${kind}.webp`;
 const headStill = () => { const kind = stillKind(), kept = stillKept()[kind]; return headLive ? '' : `<img class="headStill" src="${kept ? `/still/${kind}?k=${kept}` : stillGeneral(kind)}" data-general="${stillGeneral(kind)}" onerror="this.onerror=null;this.src=this.dataset.general" alt="" decoding="sync" draggable="false">`; };
 // How much of a picture is drawn at all, in percent: 0 is an empty one. An iPhone can hand over an empty copy (22 Dec: the
@@ -56,7 +56,7 @@ const headShare = (picture) => {
 const HEAD_DRAWN = 12;
 // The film: FILM_COUNT pictures on one sheet, a little under two and a half seconds of the slow turn, from HEAD_POSE on. Then it
 // goes back the same way, softly, for as long as it takes. Only the part of the card that is seen (its left is faded out).
-const FILM_COUNT = 56, FILM_COLS = 8, FILM_LEFT = 43, FILM_KEY = 'exodia.film2';
+const FILM_COUNT = 56, FILM_COLS = 8, FILM_LEFT = 43, FILM_KEY = 'exodia.film4';
 const SPIN = 0.006; // the figure's own slow turn, for each sixtieth of a second (idleSpeed in body3d.js)
 const filmsKept = () => { try { return JSON.parse(localStorage.getItem(FILM_KEY) || '{}'); } catch { return {}; } };
 const lookName = (canvas) => { let sum = 0; for (const letter of body3dSig) sum = (sum * 31 + letter.charCodeAt(0)) | 0; return [canvas.width, installedVersion(), sum].join('-'); };
@@ -145,7 +145,7 @@ const headCopy = (canvas, box, kind) => {
   if (copy.width && copy.height) pen.drawImage(canvas, Math.round((to.left - from.left) * k), Math.round((to.top - from.top) * k), copy.width, copy.height, 0, 0, copy.width, copy.height);
   return copy;
 };
-const stillKeep = (copy, kind, name) => { if (!copy?.width || headShare(copy) < HEAD_DRAWN || !window.caches) return; copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills4', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92); };
+const stillKeep = (copy, kind, name) => { if (!copy?.width || headShare(copy) < HEAD_DRAWN || !window.caches) return; copy.toBlob((picture) => { if (picture) caches.open(STILLS).then((cache) => cache.put(`/still/${kind}`, new Response(picture))).then(() => localStorage.setItem('exodia.stills6', JSON.stringify({ ...stillKept(), [kind]: name }))).catch(() => {}); }, 'image/webp', 0.92); };
 const headArrives = (tries = 0) => {
   if (headLive) return;
   coldAt('brain');

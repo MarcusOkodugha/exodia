@@ -88,6 +88,6 @@ const run = async (desk) => {
   if (desk) { await ev(() => mindGo({ sel: partOf('ideas'), note: null })); await until('view.brain && !veilBusy'); await calm(); await press('.bnNew .bnText'); await page.keyboard.type('Half a thought'); await page.waitForTimeout(1200); await page.goto(`${process.env.BASE}/?again#/notes`); say(await until("typeof notes !== 'undefined' && notes.filter((one) => one.text === 'Half a thought').length === 1"), 'closed in the middle of a new note: kept once'); say(await until('view.brain && !veilBusy'), 'and the old address opens the brain from the start too'); }
   say(!errors.length, 'no errors', errors);
   await browser.close();
-  function placeName(id) { return { todo: 'To do', finds: 'Finds', work: 'Projects', people: 'People', ideas: 'Ideas', thoughts: 'Thoughts', memories: 'Memories', training: 'Body' }[id]; }
+  function placeName(id) { return { todo: 'To do', finds: 'Finds', work: 'Projects', people: 'People', ideas: 'Ideas', thoughts: 'Thoughts', memories: 'Memories', training: 'Movement' }[id]; }
 };
 Promise.all([run(true), run(false)]).then(() => { console.log(fails ? `Mind check: ${fails} problem(s)` : 'Mind check passed: notes live in the brain, one way everywhere.'); process.exit(fails ? 1 : 0); }, (error) => { console.log(`FAIL ${error.message.slice(0, 500)}`); process.exit(1); });

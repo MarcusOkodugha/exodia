@@ -17,7 +17,7 @@ const PLACES = [
   { id: 'ideas', name: 'Ideas', colour: '--avatar2' },
   { id: 'thoughts', name: 'Thoughts', colour: '--mindThoughts' },
   { id: 'memories', name: 'Memories', colour: '--mindMemories' }, /* what you have lived: a picture, or something from long ago */
-  { id: 'training', name: 'Body', colour: '--avatar4' }
+  { id: 'training', name: 'Movement', colour: '--avatar4' }
 ];
 const placeOf = (id) => PLACES.find((place) => place.id === id) || PLACES[5];
 const LOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path class="shackle" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
