@@ -178,6 +178,7 @@ html.brainDark .prompt .fileChip .contextLabel { color: var(--onRoom); }
 .promptBar .writeBtn { font-size: 16px; line-height: 20px; font-weight: 500; }
 .promptBar .writeBtn[aria-pressed="true"] { background: var(--claySoft); color: var(--clayText); }
 .promptBar .writeDone { height: 44px; margin: -4px 0; padding: 0 10px; color: var(--clayText); font-size: 16px; font-weight: 600; text-decoration: none; }
+html.night .promptBar .writeBtn { background: var(--field); } /* B is last in its row, which brain.css leaves out: it stood white on white */
 html.brainDark .dock .prompt .promptBar button.writeBtn { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
 html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-pressed="true"] { color: var(--clay) !important; }
 html .dock .prompt .promptBar button.writeDone { background: none !important; }
