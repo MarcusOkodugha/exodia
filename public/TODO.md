@@ -6,6 +6,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **After v809 (26 Dec):** v810 = the morning brief, its checks start the moment v809 is live and take about 20 minutes; please take v811 after it.
 
+**After v810 (26 Dec):** v811 = last time's sets in grey, a tap logs one; ready, its checks start the moment v810 is live and take about 20 minutes.
+
 ## Waiting on Marcus
 
 (Empty on purpose: his decisions go on the Exodia decisions page, his to-dos in the chat.)
