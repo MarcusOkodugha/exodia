@@ -420,10 +420,10 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefSand.on { opacity: 1; }
 .briefSand canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease; }
 .briefSand canvas.on { opacity: 1; }
-html.briefing :is(.dock, .openTools, .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthSays, .earthYear, .earthTrip) { transition: opacity 0.35s ease; opacity: 0 !important; }
+html.briefing :is(.dock, .openTools, .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthTrip) { transition: opacity 0.35s ease; opacity: 0 !important; }
 html.briefing .timeline { pointer-events: none; }
 /* on the Earth the box is one row: what stands over it makes room for the words */
-html.briefing .timeline.onEarth { translate: 0 -46px; }
+html.briefing .earth > :is(.earthSays, .earthDays) { translate: 0 -48px; }
 html.briefing .brainList { transition: opacity 0.35s ease; }
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }

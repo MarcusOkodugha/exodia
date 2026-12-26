@@ -297,17 +297,16 @@ const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" 
 const briefEarth = async (mine, trip) => {
   const today = todayIso(), year = Number(today.slice(0, 4)), light = [`${year}-06-21`, `${year}-12-21`, `${year - 1}-06-21`, `${year - 1}-12-21`].filter((iso) => iso < today && daysBetween(iso, today) > 40).sort().at(-1), minutes = Math.round(earthClock(Date.now()).minutes);
   briefList(mine, false);
-  const { up, down, minutes: long } = sunDay(today), sun = sunDay(addDays(today, 1)), more = sun.minutes - long, at = (ms) => earthTime(earthClock(ms).minutes);
+  const sun = sunDay(addDays(today, 1)), more = Math.round(sunDay(today).minutes - sunDay(addDays(today, -1)).minutes), at = (ms) => earthTime(earthClock(ms).minutes);
   await briefThere(mine, 'in', () => { earthShow(earthMoment(light, Math.max(600, Math.min(900, minutes))), false, true); }, earthLoad());
   const summer = light.slice(5, 7) === '06';
   briefSay(mine, summer ? 'The longest day of the year' : 'The shortest day of the year', DOORS.earth[1], 'Map');
-  await briefWait(mine, 2700);
-  timeOpen(light); await briefWait(mine, 500); briefSay(mine, 'And this is how the light has moved since', DOORS.earth[1], 'Map');
+  await briefWait(mine, 3000);
+  briefSay(mine, 'And this is how the light has moved since', DOORS.earth[1], 'Map');
   await briefDays(mine, today, 4600);
-  briefSay(mine, mine.time === 'evening' ? `Sun up at ${at(sun.up)} tomorrow${more ? `, ${Math.abs(more)}\u00a0min ${more > 0 ? 'more' : 'less'} light` : ''}` : `Sun from ${at(up)} to ${at(down)} today`, DOORS.earth[1], 'Map');
+  briefSay(mine, mine.time === 'evening' ? `The sun is up again at ${at(sun.up)} tomorrow` : more ? `${Math.abs(more)} min ${more > 0 ? 'more' : 'less'} light than yesterday` : 'As much light as yesterday', DOORS.earth[1], 'Map');
   await briefWait(mine, 3800);
   if (!trip) return;
-  if (time) timeClose(); view.time = null;
   const ahead = trip.from >= today, days = Math.abs(daysBetween(trip.from, today));
   earthPick(earthOf(trip));
   briefSay(mine, ahead ? (days ? `${tripName(trip)} in ${days} ${days === 1 ? 'day' : 'days'}` : `${tripName(trip)} today`) : `${tripName(trip)}, ${briefAgo(days)} ago`, DOORS.earth[1], 'Map');
