@@ -30,7 +30,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
 - **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy.
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
-- **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25).
+- **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25). **A way back on the Earth**: `earthStep` before every jump, `earthReturn` (23).
 - **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22).
 
 ### Swipe, scroll, close
@@ -319,6 +319,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **The map easier to use (Marcus, 26 Dec), v868, beta `earth`.** Computer: words beside the globe; a trip and its sun together, on the phone one scroll apart (`.earthFoot`). `earthStep` and `earthReturn` are the way back, `earthPlaces` the list. Held by `tools/map-check.cjs`.
 - [x] **Past days you trained together (Marcus, 26 Dec), v867.** The friend's face on the closed day, their name on the open one, the timeline and the day on the Earth. From the plan (they said Going) or their log that day; `pastWith` in the worker, held by `tools/plan-check.cjs`. Not there: trainings together without a plan in Train together.
 - [x] **One timeline (Marcus, 26 Dec), v858.** The calendar icon in the box opens a strip of days, the same in the log, Mind and on the Earth. Held by `tools/timeline-check.cjs`. Next, if he asks: more lifts than one at a time was drawn and is too messy.
 - [x] **Version and time as you come in (Marcus, 26 Dec), v854.** Under the number beside Exodia 2.0, for 6 seconds at every opening and every return from another app: the time it shipped, or the day when that was not today. `verShow` in 12-shell.js, held by `tools/update-check.cjs`.
