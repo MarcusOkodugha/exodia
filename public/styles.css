@@ -189,7 +189,7 @@ html.keyboard .dock { padding-bottom: 8px; }
 .prompt::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 -3px 22px rgb(var(--clayRgb) / 0.28); opacity: 0; pointer-events: none; animation: breathe 10s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
 .prompt.listening::before { animation-duration: 7s; }
 @keyframes breathe { 0%, 100% { opacity: 0.15; } 40% { opacity: 1; } }
-.promptInput { grid-area: 1 / 1; display: block; width: 100%; min-height: 44px; max-height: 136px; overflow-y: auto; border: 0; resize: none; background: transparent; color: var(--text); font: inherit; font-size: 17px; line-height: 22px; padding: 11px 0; }
+.promptInput { grid-area: 1 / 1; display: block; width: 100%; min-height: 44px; max-height: var(--draftHigh); overflow-y: auto; border: 0; resize: none; background: transparent; color: var(--text); font: inherit; font-size: 17px; line-height: 22px; padding: 11px 0; }
 .promptInput:focus, .promptInput:focus-visible { outline: none; }
 .hint { grid-area: 1 / 1; align-self: start; padding: 11px 0; font-size: 17px; line-height: 22px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity 0.8s ease; }
 .hint.fading { opacity: 0; }
@@ -739,6 +739,15 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 /* The panel above the box: a bigger bar to grab, a small bounce while it's a peek, no dimming until it's pulled up. */
 .grabber { height: 28px; margin-top: -12px; touch-action: none; cursor: grab; }
 .grabber::after { top: 12px; }
+/* The same line on the box, once there is more text than it shows: on its top edge, over nothing and moving nothing. How tall
+   you left it is --draftMax; with the keyboard up it always leaves the top bar and a bit of the panel. */
+.prompt { --draftHigh: min(var(--draftMax, 136px), max(136px, 100vh - var(--kb, 0px) - 240px)); }
+html.inBrain .prompt { --draftHigh: min(var(--draftMax, 136px), max(136px, 100vh - var(--kb, 0px) - 240px), max(136px, 57vh - 270px)); } /* in Mind the title and the buttons over the box keep their room */
+.prompt > .grabber { display: none; position: absolute; z-index: 2; top: -16px; left: 50%; width: 140px; margin: 0 0 0 -70px; }
+.prompt > .grabber::after { top: 18px; }
+.prompt.canGrab > .grabber { display: block; }
+.prompt.canGrab .promptInput.overflowing { -webkit-mask-image: linear-gradient(180deg, transparent 7px, #000 18px); mask-image: linear-gradient(180deg, transparent 7px, #000 18px); } /* the words fade out before the line */
+html.turned .grabber[data-grab] { display: none; }
 .sheet.peek .grabber::after { animation: grabHint 1.4s ease-in-out 0.4s 2; background: var(--grabHint); }
 @keyframes grabHint { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } 55% { transform: translateY(1px); } }
 .sheet.peek .sheetBody { overflow: hidden; visibility: hidden; }
@@ -851,7 +860,7 @@ body.dropping .prompt::before { opacity: 1; animation: none; }
 .onboard { padding-bottom: calc(var(--dock-h, 180px) + 48px); }
 .promptInput.overflowing { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px); mask-image: linear-gradient(180deg, transparent 0, #000 10px); }
 
-.promptMirror { grid-area: 1 / 1; display: none; max-height: 136px; overflow: hidden; padding: 11px 0; font: inherit; font-size: 17px; line-height: 22px; color: var(--text); white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; }
+.promptMirror { grid-area: 1 / 1; display: none; max-height: var(--draftHigh); overflow: hidden; padding: 11px 0; font: inherit; font-size: 17px; line-height: 22px; color: var(--text); white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; }
 .prompt.hasChip .promptMirror { grid-area: 2 / 1; }
 .prompt.slashOn .promptMirror { display: block; }
 .prompt.slashOn .promptInput { color: transparent; caret-color: var(--text); }

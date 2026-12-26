@@ -176,8 +176,10 @@ html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-presse
 html .dock .prompt .promptBar button.writeDone { background: none !important; }
 html:is(.brainDark, .night) .dock .prompt .promptBar button.writeDone { color: var(--avatar2) !important; }
 @media (max-width: 1023px) {
-  html.notePad .brainOne { top: 30vh; bottom: calc(var(--kb, 0px) + 56px); background: linear-gradient(180deg, transparent, var(--room) 48px); padding-top: 48px; }
+  html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: calc(var(--kb, 0px) + 56px); background: linear-gradient(180deg, transparent, var(--room) 48px); padding-top: 48px; }
   html.notePad .brainOne header { display: none; }
+  html.notePad .brainOne > .grabber { top: 20px; }
+  html.notePad .brainOne::before { display: none; }
 }
 html.notePad .dock.noteWriting { padding: 4px 16px; }
 html.notePad .dock.noteWriting::before { height: 20px; }
