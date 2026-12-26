@@ -129,7 +129,7 @@ const brainShow = () => {
   body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
-const brainGo = (brain) => { const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) mindShown = MIND_FIRST; const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); syncBrainList(); if (brain && !brain.body && (brain.sel !== part || again)) namesIn(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
+const brainGo = (brain) => { const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); syncBrainList(); if (brain && !brain.body && (brain.sel !== part || again)) namesIn(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
 // To another note, by a link, its dot or its name. Tied to the one you are at: you travel along the line between them, so you
 // see how they belong together (Marcus, 25 Dec). Your words are there at once, the figure follows. The way back stays first in its links.
 let cameFrom = null; /* { id, from } */
@@ -271,7 +271,7 @@ const brainEnter = (into = { sel: null, note: null }) => {
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
   }
   if (view.musclePick) pickMuscle(null);
-  orderHere.clear(); view.brain = into; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST; view.mindDone = null;
+  orderHere.clear(); touchHere.clear(); view.brain = into; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST; view.mindDone = null;
   if (into.find) { beadsNow(); if (mindFound().length) body3d.brainLook?.(partOf(mindFound()[0].place)); }
   brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn();
 };
@@ -398,11 +398,11 @@ const syncBrainList = () => {
   const top = old?.classList.contains('brainList') ? old.scrollTop : 0;
   if (!desktopQuery.matches) {
     const made = old?.classList.contains('brainOne') ? old : document.createElement('div'), html = brainPage(), was = brainListWas, now = brainLive ? partOf(brainLive.place) : mindKey();
-    made.className = 'b3dList brainList brainOne still'; made.style.height = '';
+    made.className = `b3dList brainList brainOne still${made.classList.contains('going') && frontId ? ' going' : ''}`; made.style.height = '';
     if (made !== old) { old?.remove(); document.body.appendChild(made); if (brainListWas === null && !veilBusy) made.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); }
-    if (made.dataset.html !== html) {
+    if (made.page !== html) {
       const keep = was === now ? made.querySelector('.bnPage')?.scrollTop || 0 : 0;
-      made.innerHTML = html; made.dataset.html = html;
+      made.innerHTML = html; made.page = html;
       const page = made.querySelector('.bnPage'); page.scrollTop = keep; frontAt = null; if (was !== now) frontHand = false;
       if (view.brain.note) page.querySelector('.bnNote.on')?.scrollIntoView({ block: was === now ? 'nearest' : 'start' });
       if (was !== now && made === old) { const from = (was ?? -1) < (now ?? -1) ? 28 : -28; for (const piece of [made.querySelector('h2'), made.querySelector('header p'), page]) piece.animate?.([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }); }
@@ -419,7 +419,7 @@ const syncBrainList = () => {
   side.className = `b3dList brainList${old?.classList.contains('brainList') ? ' still' : ''}`;
   side.innerHTML = `<div class="muscleList">${notesOn() && brainNotes().length ? mindRow() : ''}${BRAIN_PARTS.map((part, index) => brainRow(part, index, sel === index)).join('')}</div>${memoryCard()}`;
   if (side !== old) { old?.remove(); document.body.appendChild(side); }
-  side.scrollTop = top; mindMoreSoon();
+  side.scrollTop = top; frontAt = null; noteFront(); mindMoreSoon();
   if (were) peekGrow(side, were);
   const fresh = side.querySelector('.b3dWhy:not(.on)');
   if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => fresh.classList.add('on')));
@@ -427,34 +427,41 @@ const syncBrainList = () => {
 };
 // Going through a part's notes (Marcus, 23 Dec): the note at the top of the list is the one you are at. It is bright, its dot
 // lights up and the head turns to it, while the list itself scrolls freely under your finger. Newest starts with nothing
-// picked: there it begins when you scroll. A note you write in or opened with a tap is picked as before.
+// picked: there it begins when you scroll, and goes on to your very last note (Marcus, 26 Dec: "the head just keeps moving around").
+// On the computer Newest goes by the mouse: the note under it is the one you are at, also while the wheel turns the list.
+// A note you write in or opened with a tap is picked as before.
 let frontAt = null, frontId = null, frontSoon = 0, frontHand = false, frontRest = 0; /* where the notes start in the list; the one in front; scrolled by you, not by Exodia */
+const frontLines = (page, lines) => { const desk = desktopQuery.matches, from = desk && page.scrollTop - page.getBoundingClientRect().top; return lines.map((line) => ({ line, id: line.dataset.line, top: desk ? line.getBoundingClientRect().top + from : line.offsetTop })); };
+let mouseAt = 0; /* how far down the screen the mouse is */
 const noteFront = (scrolled = false) => {
-  const page = document.querySelector('.brainOne .bnPage'), { brain } = view;
+  const desk = desktopQuery.matches, { brain } = view, page = document.querySelector(!desk ? '.brainOne .bnPage' : brain?.all || brain?.find ? '.b3dList.brainList' : '.none');
   if (!page || !brain || brain.body || writing || brainLive || inside) { if (!page || !brain || brain.body) frontId = null; return; }
-  frontAt ||= [...page.querySelectorAll('.bnNote')].map((line) => ({ line, id: line.dataset.line, top: line.offsetTop }));
+  frontAt ||= frontLines(page, [...page.querySelectorAll(desk ? '.mindAll .bnNote' : '.bnNote')]);
   if (!frontAt.length) { frontId = null; return; }
-  const top = page.scrollTop, one = frontAt.reduce((best, at) => (Math.abs(at.top - top) < Math.abs(best.top - top) ? at : best));
+  const top = page.scrollTop, under = desk && scrolled ? top + mouseAt - page.getBoundingClientRect().top : 0;
+  const one = desk ? (scrolled && frontAt.findLast((at) => at.top <= under)) || frontAt.find((at) => at.id === frontId) : frontAt.reduce((best, at) => (Math.abs(at.top - top) < Math.abs(best.top - top) ? at : best));
   const picked = scrolled ? one : brain.note ? frontAt.find((at) => at.id === brain.note) : brain.sel === null && !frontId ? null : one;
   const id = picked?.id || null, fresh = id !== frontId;
-  for (const at of frontAt) at.line.classList.toggle('front', at.id === id);
+  /* in Newest another name for it, which no rule looks for in the whole list: with hundreds of notes only two are drawn again */
+  const mark = brain.sel === null ? 'here' : 'front'; page.closest('.brainList').classList.toggle('going', Boolean(id) && brain.sel === null);
+  if (fresh || !picked?.line.classList.contains(mark)) { page.querySelectorAll(`.bnNote.${mark}`).forEach((line) => { if (line !== picked?.line) line.classList.remove(mark); }); picked?.line.classList.add(mark); }
   frontId = id;
   if (!id || !fresh || (brain.note && !scrolled)) return;
   if (scrolled) buzz(4);
   /* in a fast flick the head waits for the note you slow down at */
-  clearTimeout(frontSoon); frontSoon = setTimeout(() => { if (view.brain && frontId === id && !writing) body3d?.brainAt?.(id); }, scrolled ? 70 : 0);
+  clearTimeout(frontSoon); frontSoon = setTimeout(() => { if (view.brain && frontId === id && !writing) body3d?.brainAt?.(id, brain.sel === null); }, scrolled ? 70 : 0);
 };
 /* You scrolled on from an opened note: once the list stands still it closes, and what you see stays where it is. */
 const frontCloses = () => {
-  const list = document.querySelector('.brainOne'), page = list?.querySelector('.bnPage'), open = page?.querySelector('.bnNote.on'), here = page?.querySelector('.bnNote.front');
+  const list = document.querySelector('.brainOne'), page = list?.querySelector('.bnPage'), open = page?.querySelector('.bnNote.on'), here = page?.querySelector('.bnNote:is(.front, .here)');
   if (!open || !here || open === here || writing || view.madeFor || !view.brain) return;
   const was = here.offsetTop; open.classList.remove('on'); page.scrollTop += here.offsetTop - was; frontAt = null;
-  view.brain = { ...view.brain, note: null }; list.dataset.html = brainPage();
+  view.brain = { ...view.brain, note: null }; list.page = brainPage();
 };
 let frontAsked = false;
-for (const type of ['touchstart', 'wheel']) document.addEventListener(type, ({ target }) => { if (target.closest?.('.brainOne .bnPage')) frontHand = true; }, { capture: true, passive: true });
+for (const type of ['touchstart', 'wheel']) document.addEventListener(type, ({ target, clientY }) => { if (target.closest?.('.brainOne .bnPage, .brainList .mindAll')) { frontHand = true; mouseAt = clientY ?? 0; } }, { capture: true, passive: true });
 document.addEventListener('scroll', ({ target }) => {
-  if (!frontHand || !target.classList?.contains('bnPage') || !target.closest('.brainOne')) return;
+  if (!frontHand || !target.classList?.contains(desktopQuery.matches ? 'brainList' : 'bnPage')) return;
   clearTimeout(frontRest); frontRest = setTimeout(frontCloses, 180);
   if (frontAsked) return;
   frontAsked = true; requestAnimationFrame(() => { frontAsked = false; if (frontHand) noteFront(true); });
@@ -600,7 +607,7 @@ const leaveNote = () => {
   if (!writing) return null;
   const { id, element } = writing, words = boxWords(element), { text } = words;
   writing = null;
-  const list = element.closest('.b3dList'); list?.querySelector('.bnTools')?.remove(); if (list) delete list.dataset.html; /* drawn fresh once you are done */
+  const list = element.closest('.b3dList'); list?.querySelector('.bnTools')?.remove(); if (list) delete list.page; /* drawn fresh once you are done */
   if (id === 'new') {
     element.textContent = ''; halfGone();
     if (!text) return null;

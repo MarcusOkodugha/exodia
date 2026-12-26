@@ -136,6 +136,14 @@ const byDay = (list) => {
   }));
   return [...list].sort((one, two) => when.get(two) - when.get(one));
 };
+// Newest in the mind goes by when you last wrote, added to or changed a note, whatever day it is about (Marcus, 26 Dec: "by order of
+// what you edited or added"). There, too, the order stands still while you look: what you change moves up the next time you come.
+const touchedAt = (note) => Math.max(note.at, note.edited || 0, note.lines?.at(-1)?.at || 0);
+const touchHere = new Map();
+const byTouch = (list) => {
+  for (const note of list) if (!touchHere.has(note.id)) touchHere.set(note.id, touchedAt(note));
+  return [...list].sort((one, two) => touchHere.get(two.id) - touchHere.get(one.id));
+};
 
 // A long note said in a few words: its first sentence without the days and the "I have".
 const shortOf = (note) => {

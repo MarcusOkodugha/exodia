@@ -96,6 +96,10 @@
   "833": {
    "asked": "when I give a date, like maybe I add something today, but I give it a date, you need to give it that date actually. So when you look at the timeline, it's correct. Like for example, the flight, it needs to be not when I added it. Default is when I added it. If I tell you the date, it's that date, 26 Dec",
    "also": []
+  },
+  "838": {
+   "asked": "when I go into the mind, I can just keep scrolling down to see all the notes, and the head just keeps moving around. It should also zoom a bit in and out to those zones ... by order of what you edited or added ... have a bit more clear what is active right now, and you can still read what is not active, 26 Dec",
+   "also": []
   }
  }
 }

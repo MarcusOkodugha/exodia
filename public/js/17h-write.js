@@ -162,7 +162,7 @@ const writeKeep = () => {
   }
   if (!part || !words.text || (words.text === part.text && lookSame(part, words))) return;
   const was = part.text;
-  part.text = words.text; keepLook(part, words);
+  part.text = words.text; keepLook(part, words); if (!part.day) note.edited = Date.now();
   if (part.day) { save(); return; }
   if (part === note) dayFollows(note, was);
   if (view.brain && box.matches('.bnText')) saveBrainNotes(); else saveNotes();
@@ -191,7 +191,7 @@ const writeEnd = (box) => {
   const was = from ? from.text : part.text, changed = words.text !== was, styled = !lookSame(part, words) || (from && from.look !== JSON.stringify(part.look));
   if (changed && part.day) part.text = words.text;
   else if (changed) { const kept = part.text; part.text = was; wroteOver(note, part, words.text); part.text = words.text; if (part === note) dayFollows(note, kept); }
-  if (changed || styled) keepLook(part, words);
+  if (changed || styled) { keepLook(part, words); if (!part.day) note.edited = Date.now(); }
   if (changed && notesOn() && !part.day) { note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); }
   return changed || styled;
 };
@@ -304,7 +304,7 @@ const dayTold = (date, was, now) => {
   if (!note) return;
   const from = was.indexOf(note.text), before = was.slice(0, from), after = was.slice(from + note.text.length);
   const words = now.startsWith(before) && now.endsWith(after) && now.length > before.length + after.length ? now.slice(before.length, now.length - after.length).trim() : '';
-  if (words && words !== note.text) { note.text = words; delete note.said; saveNotes(); }
+  if (words && words !== note.text) { note.text = words; note.edited = Date.now(); delete note.said; saveNotes(); }
 };
 const dayFollows = (note, was) => {
   const session = !note.locked && was && note.text !== was && note.onDay && sessionFor(note.onDay);

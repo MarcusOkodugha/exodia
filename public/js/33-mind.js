@@ -41,9 +41,9 @@ const mindFound = () => {
   return foundWere.list;
 };
 // Newest: every note, a page at a time as you scroll, so the first ones are there at once.
-const MIND_FIRST = 12, MIND_MORE = 40;
+const MIND_FIRST = 12, MIND_MORE = 12, MIND_AHEAD = 1800; /* px: a few at a time and well ahead, so the hardest flick never meets the end or a slow moment */
 let mindShown = MIND_FIRST;
-const mindNewest = () => byDay(brainNotes().filter(listed));
+const mindNewest = () => byTouch(brainNotes().filter(listed));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
 const countSaid = (many) => `${many} ${many === 1 ? 'note' : 'notes'}`;
@@ -59,11 +59,14 @@ const mindMore = () => {
   const list = mindList();
   if (mindShown >= list.length) return;
   const lines = document.querySelectorAll('.brainList :is(.bnPage, .mindAll) .bnNote'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
-  if (!last || last.getBoundingClientRect().top > box.getBoundingClientRect().bottom + 900) return;
+  if (!last || last.getBoundingClientRect().top > box.getBoundingClientRect().bottom + MIND_AHEAD) return;
   const from = mindShown; mindShown += MIND_MORE;
   const shown = new Set([...lines].map((line) => line.dataset.line));
-  last.insertAdjacentHTML('afterend', list.slice(from, mindShown).filter((note) => !shown.has(note.id)).map(noteLine).join(''));
-  const one = last.closest('.brainOne'); if (one) { one.dataset.html = brainPage(); frontAt = null; }
+  const one = last.closest('.brainOne'), back = one && !view.brain.find && memoryCard() && view.memory?.note.id; /* it stands on top as a memory, not a second time further down */
+  const added = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back).map(noteLine).join('');
+  last.insertAdjacentHTML('afterend', added);
+  if (one?.page) one.page = `${one.page.slice(0, -'</div>'.length)}${added}</div>`; /* as brainPage() would write it */
+  if (frontAt) frontAt.push(...frontLines(box, [...box.querySelectorAll('.bnNote')].slice(lines.length)));
 };
 let moreAsked = false;
 const mindMoreSoon = () => { if (moreAsked) return; moreAsked = true; requestAnimationFrame(() => { moreAsked = false; mindMore(); }); };

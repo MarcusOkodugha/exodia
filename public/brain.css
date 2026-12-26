@@ -17,6 +17,14 @@ html.inBrain .nervesTool { display: none; }
 .brainList .bnNote { transition: opacity 0.2s ease; }
 .brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front) { opacity: 0.5; }
 .brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front) { opacity: 0.5; }
+/* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
+   letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
+.brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
+.brainList.going :is(.bnPage.all, .mindAll) .bnNote > * { opacity: 0.76; }
+.brainList.going :is(.bnPage.all, .mindAll) .bnNote:is(.here, .on) > * { opacity: 1; }
+.brainList.going .bnNote.here::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 -20px; background: radial-gradient(ellipse 92% 58% at 0 50%, color-mix(in srgb, var(--rowc) 44%, transparent), color-mix(in srgb, var(--rowc) 18%, transparent) 45%, transparent); animation: hereIn 0.25s ease; pointer-events: none; }
+@keyframes hereIn { from { opacity: 0; } }
+.brainList.going .bnNote.here .bnText { -webkit-text-stroke: 0.35px currentColor; }
 .bnTools, .bnSaid { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0 0 !important; font-size: 13px; line-height: 18px; color: var(--text2); }
 .bnSaid { display: block; }
 .bnTools .notePlaces { flex: 1 0 100%; margin: -6px 0 -4px -5px; }
