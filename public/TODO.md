@@ -39,7 +39,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Hold**: `hold` (20). **Swipe a pill away**: `pillSwipe` (20). **Drag the panel over the box**: `setSheet` (11).
 - **Line to drag for more or less text**: `grabLine` (11) with its sizes in `grabOf` (20): the panel, the notes in Mind, a long text in the box.
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
-- **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **A linked note as a row to tap**: `linkLine` (21).
+- **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **A linked note as a row to tap**: `linkLine` (21), under a name inside the brain `insideGoes` (29).
 - **A part of the head lit from the page**: `brainPeek` (body3d.js) while the mouse rests, `brainLand` for a moment; its name on the card: `partNamed` (27).
 - **Scroll the page**: `scrollPage` and `scroller` (11), also right when the phone lies sideways. **Keep what you tapped under the finger**: `KEEP_STILL` (17).
 - **Where the finger is**: `uiPoint` (11), the same.
@@ -318,6 +318,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **The brain easier on the computer (Marcus, 26 Dec), v868.** Two fingers look around inside, a pinch comes closer; every part says what it is called before you rest on it; a note inside the brain has the note it is tied to under it in orange (`insideGoes` in 29-inside.js), and its line is clear. Held by `tools/hover-check.cjs`.
 - [x] **One timeline (Marcus, 26 Dec), v858.** The calendar icon in the box opens a strip of days, the same in the log, Mind and on the Earth. Held by `tools/timeline-check.cjs`. Next, if he asks: more lifts than one at a time was drawn and is too messy.
 - [x] **Version and time as you come in (Marcus, 26 Dec), v854.** Under the number beside Exodia 2.0, for 6 seconds at every opening and every return from another app: the time it shipped, or the day when that was not today. `verShow` in 12-shell.js, held by `tools/update-check.cjs`.
 
