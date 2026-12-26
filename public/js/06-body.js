@@ -412,7 +412,7 @@ const syncB3dWhy = () => {
   // before it's opened: a picked muscle always shows how its level is set and what the next level takes.
   const side = document.querySelector('.b3dList') || (['trends', 'home'].includes(view.route) && view.muscleMode === 'strength' ? document.querySelector('.muscles .muscleList') : null);
   if (!side) { b3dWhyKey = null; return; }
-  const key = view.aside && !view.body3dOpen ? null : view.musclePick; /* the computer's right side tells it (asideMuscle) */
+  const key = view.aside && asideRoute() && !view.body3dOpen ? null : view.musclePick; /* the computer's right side tells it (asideMuscle) */
   const html = key ? body3dInfo(key, 0) : '';
   const old = side.querySelector('.b3dWhy') || side.closest('.muscles')?.parentNode?.querySelector(':scope > .b3dWhy.wide');
   if (old && old.dataset.key === key && html) return;

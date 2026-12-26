@@ -2702,6 +2702,10 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .right .titleRow .title { margin: 0; min-width: 0; }
 .right .asideClose { margin-right: -11px; }
 .asideWhy, .asideNote { margin-top: 20px; }
+@media (display-mode: window-controls-overlay) {
+  .trendsSide > .title { margin-top: -3px; }
+  .asideIn > .eyebrow { margin-top: -28px; }
+}
 .trendsSide .calHead { display: block; }
 .trendsSide .calHead .calName { display: flex; }
 .trendsSide .calHead .calCount { display: block; margin-top: 2px; white-space: nowrap; }
