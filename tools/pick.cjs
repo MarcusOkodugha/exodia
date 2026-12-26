@@ -45,12 +45,18 @@ const pick = (base, after = null) => {
   const lists = [`git diff --name-only ${base} ${after || ''} -- public src tools`, after ? '' : 'git ls-files -o --exclude-standard public src tools'].filter(Boolean);
   const changed = [...new Set(lists.flatMap((command) => execSync(command, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)))];
   /* what a class or a colour's name is used by, for a style that is new */
-  const users = (word, own = '') => { const all = new Set(), is = new RegExp(`(?<![\\w$-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$-])`); let lines = 0; for (const file of Object.keys(map.files)) { const text = (source[file] ||= git('cat-file', 'blob', map.files[file].blob)?.split('\n') || []); text.forEach((line, index) => { if (!is.test(line) || new RegExp(`^(const|let) ${own || '\\0'} `).test(line)) return; lines += 1; for (const one of setsOf(file)[index] || []) all.add(one); }); } return { lines, set: [...all] }; };
+  let texted; const said = () => { if (!texted) { texted = new Map(); for (const file of Object.keys(map.files)) textOf(file).forEach((line, index) => { if (line.trim().length > 12 && setsOf(file)[index]) texted.set(line.trim(), [...new Set([...(texted.get(line.trim()) || []), ...setsOf(file)[index]])]); }); } return texted; };
+  const textOf = (file) => (source[file] ||= git('cat-file', 'blob', map.files[file].blob)?.split('\n') || []);
+  const users = (word, own = '') => { const all = new Set(), is = new RegExp(`(?<![\\w$-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$-])`); let lines = 0; for (const file of Object.keys(map.files)) { textOf(file).forEach((line, index) => { if (!is.test(line) || new RegExp(`^(const|let) ${own || '\\0'} `).test(line)) return; lines += 1; for (const one of setsOf(file)[index] || []) all.add(one); }); } return { lines, set: [...all] }; };
   /* of the names in a new style the rarest says what it is about: .lockBtn, not html.night */
   const rarest = (words) => [...new Set(words)].map((word) => users(word)).filter((one) => one.set.length).sort((a, b) => a.lines - b.lines)[0]?.set;
   /* what a style is about: its classes, or the colour, length or movement it gives a name to */
   const namesIn = (line) => { const named = [...line.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:|@property\s+(--[\w-]+)|@keyframes\s+([\w-]+)/g)].map((one) => one[1] || one[2] || one[3]), classes = (line.split('{')[0].match(/\.[a-zA-Z][\w-]+/g) || []).map((word) => word.slice(1)); return classes.length ? classes : named; };
   const { TOGETHER, ALONE } = require('./check.cjs'), scripts = [...TOGETHER, ...ALONE].map(([name, , command]) => [name, path.basename(command.at(-1))]);
+  /* never measured: either it needs no browser (or Safari's), or it is new and runs until it has been measured */
+  const unseen = scripts.filter(([name]) => !map.checks.some((one) => whole(one) === name)), browser = (own) => /require\('playwright'\)/.test(fs.readFileSync(path.join(__dirname, own), 'utf8'));
+  const plain = unseen.filter(([, own]) => !browser(own)), fresher = unseen.filter(([, own]) => browser(own)).map(([name]) => name);
+  for (const name of fresher) add(name, 'a new check, not measured yet');
   for (const name of changed) {
     const file = name.replace(/^public\//, '');
     if (/^public\/(files\.json|health\.json|changes\.json|TODO\.md)$/.test(name)) continue;
@@ -60,21 +66,26 @@ const pick = (base, after = null) => {
     if (name === 'public/sw.js') { const bare = (text) => (text || '').replace(/^const (CACHE|BUILT) = .*$/gm, '').replace(/const SHELL = \[[^\]]*\]/, ''); if (bare(old) !== bare(now)) add('updates', 'sw.js'); continue; }
     if (old === null && /\.(js|css|html)$/.test(name)) { everywhere(`${file} is new`); continue; }
     if (!/\.(js|css|html)$/.test(name)) { add('screens', file); parts.screens.add('*'); if (/models|body|brain/.test(name)) for (const check of best('brain3d.js')) add(check, file); continue; }
-    if (now === null || !map.files[file] || file.endsWith('.html')) { everywhere(file); continue; }
-    const from = temp('old', old), to = temp('new', now), a = old.split('\n'), b = now.split('\n'), sets = setsOf(file);
-    const measured = git('cat-file', 'blob', map.files[file].blob);
+    if (now === null || file.endsWith('.html')) { everywhere(file); continue; }
+    const from = temp('old', old), to = temp('new', now), a = old.split('\n'), b = now.split('\n'), known = map.files[file];
+    /* a file that was split or renamed since the measuring: its lines are looked up by what they say */
+    const sets = known ? setsOf(file) : a.map((line) => said().get(line.trim()));
+    const measured = known ? git('cat-file', 'blob', known.blob) : old;
     if (measured === null) { everywhere(`${file} (the measured one isn't in git here)`); continue; }
+    if (!known && !sets.some((set) => set?.length)) { everywhere(`${file} (not measured yet)`); continue; }
     const moved = measured === old ? [] : hunks(temp('measured', measured), from);
+    /* a line written since the measuring counts as the measured line above it */
+    const setAt = (line) => { for (let at = line; at > Math.max(0, line - 60); at -= 1) { const was = back(moved, at); if (was && sets[was - 1]) return sets[was - 1]; } return []; };
     const topOf = (lines, at) => lines.slice(0, at).reverse().find((line) => /^[A-Za-z(.@:#*[]/.test(line)) || '';
     const place = (lines, at) => { const top = topOf(lines, at); return `${/^(?:const|let|async function|function|class)\s+([\w$]+)/.exec(top)?.[1] || top.slice(0, 40).trim()} (${file})`; };
-    for (const [check, own] of scripts) if (!map.checks.some((one) => whole(one) === check) && fs.readFileSync(path.join(__dirname, own), 'utf8').includes(path.basename(file)) && check !== 'updates') add(check, file); /* no browser in it: it reads the file itself */
+    for (const [check, own] of plain) if (fs.readFileSync(path.join(__dirname, own), 'utf8').includes(path.basename(file))) add(check, file); /* no browser in it: it reads the file itself */
     if (file.endsWith('.css')) { add('dark', file); if (/^brain|^notes|^earth|^brief/.test(file)) for (const check of best(file)) add(check, file); }
     for (const [x, gone, y, came] of hunks(from, to)) {
       const wereAt = gone ? Array.from({ length: gone }, (_, i) => x + i) : [x, x + 1], fresh = b.slice(y - 1, y - 1 + came).filter((line) => !quiet(line)), left = a.slice(x - 1, x - 1 + gone).filter((line) => !quiet(line));
       if (!fresh.length && !left.length) continue; /* only comments */
       const where = place(b, came ? y : y + 1);
-      let found = wereAt.filter((line) => !gone || !quiet(a[line - 1] || '')).map((line) => sets[back(moved, line) - 1]).filter((set) => set?.length);
-      if (!gone) found = found.slice(0, 1);
+      let found = wereAt.filter((line) => !gone || !quiet(a[line - 1] || '')).map(setAt).filter((set) => set?.length);
+      if (!gone) found = found.sort((one, two) => new Set(one.map(whole)).size - new Set(two.map(whole)).size).slice(0, 1); /* put in between two lines: the one that says most */
       if (file.endsWith('.css') && (!found.length || !gone)) found = (fresh.length ? fresh : left).map((line) => rarest(namesIn(line))).filter(Boolean);
       if (file.endsWith('.css') && !found.length && [...fresh, ...left].some((line) => /^\s*(@|:root|html\b|body\b|\*)/.test(line) && !namesIn(line).length)) { everywhere(where); continue; }
       /* a list or a text at the top of a file is read by every page: what counts is who uses it */
@@ -88,7 +99,7 @@ const pick = (base, after = null) => {
   fs.rmSync(work, { recursive: true, force: true });
   const every = (kind) => map.checks.filter((one) => one.startsWith(`${kind}:`)).map((one) => one.slice(kind.length + 1));
   const some = (kind) => { const all = every(kind), these = [...parts[kind]]; return !these.length || these.includes('*') || these.length > all.length * 0.8 ? null : these; };
-  return { base, names: Object.keys(why), why: Object.fromEntries(Object.entries(why).map(([name, set]) => [name, [...set]])), pages: some('taps'), screens: some('screens'), blind: [...new Set(blind)], wide: [...new Set(wide)] };
+  return { base, names: Object.keys(why), why: Object.fromEntries(Object.entries(why).map(([name, set]) => [name, [...set]])), pages: some('taps'), screens: some('screens'), blind: [...new Set(blind)], wide: [...new Set(wide)], unmeasured: fresher };
 };
 const say = (found) => {
   const short = (list, most = 3) => `${list.slice(0, most).join(', ')}${list.length > most ? ` and ${list.length - most} more` : ''}`, by = {};

@@ -111,5 +111,6 @@ const run = (check, last = false) => new Promise((finish) => {
   if (!(passed().files === files && passed().full)) fs.writeFileSync(FILE, `${JSON.stringify(mark, null, 1)}\n`);
   spawnSync('node', ['tools/health.cjs'], { cwd: path.join(__dirname, '..'), env: { ...process.env, CORE: (/All (\d+)/.exec(done.ok.core) || [])[1] || '', LAG: needs.has('lag') ? done.ok.lag : '' } }); /* the Health card in Admin */
   if (full) { console.log('Measuring anew which check runs which line…'); spawnSync('node', ['tools/touches.cjs'], { cwd: path.join(__dirname, '..'), stdio: 'inherit' }); }
-  console.log(`\n${partial ? `${ran.length} of ${known.length} checks passed, the ones this change needs` : `All ${known.length} checks passed`} (${((Date.now() - started) / 60000).toFixed(1)} min). Commit tools/passed.json and public/health.json${full ? ' and tools/touches.json' : ''} with the version.`);
+  else if (found?.unmeasured.length) spawnSync('node', ['tools/touches.cjs', ...found.unmeasured], { cwd: path.join(__dirname, '..'), stdio: 'inherit' }); /* a new check: which lines it runs */
+  console.log(`\n${partial ? `${ran.length} of ${known.length} checks passed, the ones this change needs` : `All ${known.length} checks passed`} (${((Date.now() - started) / 60000).toFixed(1)} min). Commit tools/passed.json and public/health.json${full || found?.unmeasured.length ? ' and tools/touches.json' : ''} with the version.`);
 })();
