@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
  "files": "fc08d384b70a41f329c1037b",
  "at": "2026-12-26T18:36:23.090Z",
  "full": false,
@@ -22,6 +23,22 @@
   "grab"
  ],
  "skipped": [
+=======
+ "files": "b0183c9bce5f28bd25434d12",
+ "at": "2026-12-26T18:47:44.404Z",
+ "full": false,
+ "ran": [
+  "rules",
+  "core",
+  "twice",
+  "inside",
+  "mind"
+ ],
+ "skipped": [
+  "taps",
+  "clumsy",
+  "safari",
+>>>>>>> origin/main
   "plus",
   "last",
   "together",
@@ -32,23 +49,50 @@
   "notes",
   "files",
   "write",
+<<<<<<< HEAD
+=======
+  "dates",
+>>>>>>> origin/main
   "day-note",
+  "dark",
   "percent",
+  "beside",
   "css",
   "updates",
+<<<<<<< HEAD
+=======
+  "speed",
+  "lag",
+>>>>>>> origin/main
   "anatomy",
   "graphics",
   "letgo",
   "still",
+<<<<<<< HEAD
   "inside",
   "memory",
   "look",
   "zones",
   "mind",
+=======
+  "hover",
+  "memory",
+  "look",
+  "travel",
+  "zones",
+  "bright",
+  "leave",
+  "grab",
+>>>>>>> origin/main
   "tick",
   "brief",
   "hand"
  ],
+<<<<<<< HEAD
  "since": "9848589",
  "thought": "On top of the bundle: the page of notes uses the same rows as v842 fixed, so Safari's engine reads it now too, with long lines and one note open. The hook in the box comes first in takeNote: short text, a slash command, a friend without notes, the Earth's flights and training go where they went (ideas, clumsy, taps). The pill that waits stands behind a friend's copy pill; its × only hides it, the text stays. The server's new address gives numbers only and has the same lock and limits as note-read; the real AI is seen after it is live. Dates named in a cut note (v833) come from the same code as any note."
+=======
+ "since": "3ecbbe0",
+ "thought": "Every exit goes through brainShow, so what else calls it without a brain: placeCheck, a lost graphics chip, start-up; the saved place is only used once. A day opened out of Mind and a set typed in Mind scroll by themselves afterwards. Looked at Home and Settings after leaving, phone and computer; dates, beside, travel and grab passed on the same code as v851."
+>>>>>>> origin/main
 }

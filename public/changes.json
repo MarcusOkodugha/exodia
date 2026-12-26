@@ -1,7 +1,13 @@
 {
+<<<<<<< HEAD
   "845": [
     "Paste or type a long text of ideas and Exodia shows it as whole notes, each with its place, before anything is saved: a heading keeps its steps, your words stay exactly as you wrote them. One tap saves all, one Undo takes all back (beta)",
     "Join two notes, split one or change its place with a tap if you want to. Training among your ideas goes to the training log (beta)"
+=======
+  "852": [
+    "Leave the mind with Back or a link and no note names stay lying over the page (beta)",
+    "Out of the mind the page stands where it was before you opened it, also after scrolling through your notes (beta)"
+>>>>>>> origin/main
   ],
   "843": [
     "The brain in stronger colours: Ideas coral, Thoughts violet, People pink and Finds sky blue, also on their dots in lists (beta)",

@@ -1,0 +1,42 @@
+// Out of Mind, whichever way (Marcus, 26 Dec: note names lay over Admin after Back, "after exiting Mind I always find myself scrolled
+// down"): nothing of Mind stays on the page, and the page is where it was before, also after scrolling in there.
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/leave-check.cjs      SHOTS=<folder> keeps pictures
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
+if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { console.log('Leave check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
+let fails = 0;
+const iso = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+const LOG = JSON.stringify({ version: 1, deviceId: 'leave-check', name: 'Leave test', started: true, bests: {}, log: [], sessions: Array.from({ length: 30 }, (_, index) => ({ date: iso(index * 2 + 1), exercises: [{ name: 'Bench Press', sets: [{ kg: '90', reps: '5' }] }, { name: 'Squat', sets: [{ kg: '120', reps: '5' }] }] })), body: { kg: 82, cm: 180, sex: 'male', birth: 1990 } });
+/* from which page, how far down, the way out, the page you should be on, inside the brain or not */
+const WAYS = [['', 'cross', 'home'], ['', 'escape', 'home'], ['', 'link', 'you'], ['trends', 'back', 'help'], ['trends', 'cross', 'trends'], ['you', 'back', 'you'], ['', 'back', 'help', true], ['', 'cross', 'home', true]];
+const run = async (desk) => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  const context = await browser.newContext({ viewport: desk ? { width: 1100, height: 760 } : { width: 393, height: 700 }, deviceScaleFactor: SHOTS ? 2 : 1, colorScheme: process.env.DARK ? 'dark' : 'light', hasTouch: !desk, isMobile: !desk, serviceWorkers: 'block' }), page = await context.newPage(), errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await context.addInitScript((data) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, LOG);
+  await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
+  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+  await context.route('**/api/**', (route) => { const url = route.request().url(); route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : { admin: true, cursor: 1, sessions: [], meta: null }) }); });
+  await page.goto(`${process.env.BASE}/#/`);
+  await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && brainOn() && typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
+  const ev = (what, arg) => page.evaluate(what, arg), wait = (ms) => page.waitForTimeout(ms), until = (what) => page.waitForFunction(what, null, { timeout: 20000 }).then(() => true, () => false);
+  await ev(() => { const now = Date.now(); openNotes(); notes = Array.from({ length: 40 }, (_, index) => wholeNote({ id: `z${index}`, place: ['work', 'todo', 'people', 'finds', 'ideas'][index % 5], text: `Small note ${index}`, at: now - index * 36e5, moved: true })); saveNotes(); beadsNow(); render(); });
+  const at = () => ev(() => ({ page: view.route, top: Math.round(scroller().scrollTop), names: document.querySelectorAll('.brainNames, .insideNames').length, left: Boolean(view.brain || view.body3dOpen || document.querySelector('.body3dOver.in') || document.documentElement.classList.contains('inBrain') || document.documentElement.classList.contains('brainInside')) }));
+  const OUT = { cross: () => ev(() => brainClose()), escape: () => page.keyboard.press('Escape'), back: () => ev(() => history.back()), link: () => ev(() => { location.hash = '#/you'; }) };
+  for (const [from, way, to, within] of WAYS) {
+    await ev(() => { location.hash = '#/help'; }); await until("view.route === 'help'"); await ev((hash) => { view.homeScroll = 0; location.hash = `#/${hash}`; }, from); await until(`view.route === '${from || 'home'}'`); await wait(250);
+    await ev(() => scrollPage(250)); await wait(100); const before = await at();
+    await ev(() => mindGo()); const came = await until('view.brain && !veilBusy && document.querySelector(".brainNames")');
+    if (within) { await ev(() => insideOpen()); await until("inside && !veilBusy"); }
+    /* the wheel past the end of the list; on the phone the keyboard moves the page, which only a real one does */
+    if (desk && !within) { const box = await page.locator('.brainList').boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); for (let step = 0; step < 4; step += 1) { await page.mouse.wheel(0, 900); await wait(50); } await wait(200); } else await ev(() => scrollPage(scroller().scrollTop + 400));
+    await OUT[way](); await until(`!veilBusy && view.route === '${to}' && !view.brain`); await wait(450); const after = await at();
+    const same = to === (from || 'home'), ok = came && before.top === 250 && !after.names && !after.left && after.page === to && after.top === (same ? 250 : 0);
+    if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, Mind from ${from || 'home'}${within ? ', inside the brain' : ''}, out by ${way}: ${same ? 'where you were' : `on ${to}`}, nothing left over it`, ok ? '' : JSON.stringify([came, before, after]));
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${desk ? 'computer' : 'phone'}-${from || 'home'}-${way}${within ? '-inside' : ''}.png`) });
+  }
+  if (errors.length) { fails += 1; console.log('FAIL no errors', errors.slice(0, 3)); }
+  await browser.close();
+};
+Promise.all([run(true), run(false)]).then(() => { console.log(fails ? `${fails} wrong` : 'Out of Mind you are where you were, with nothing left over the page'); process.exit(fails ? 1 : 0); }, (error) => { console.log('FAIL', error.message); process.exit(1); });
