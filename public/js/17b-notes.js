@@ -1,5 +1,5 @@
 'use strict';
-// Notes: what the box makes of a line (training, a note, or finding one), where a note lands, typos, search, the list.
+// Notes: what the box makes of a line (training, a note, or finding one), where a note lands, typos, search, how a note looks in a list.
 
 // A note: { id, at, text, said (your own words, when a typo was fixed), place, topic, tags, due, done, locked, muscles,
 // lines: [{ at, text }] (added later, or a meeting's lines), meeting }
@@ -215,6 +215,7 @@ const isLog = (text) => {
 const spokenKind = (said) => {
   const text = said.trim();
   if (!text || view.confirm || view.fixing || view.renaming || view.replyTo || view.editContext || askedOpen() || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return null;
+  if (view.noteForce === 'training') return null; /* you picked the training log yourself */
   if (view.noteForce === 'note' || view.noteAdd || view.noteFiles?.length || TO_NOTES.test(text) || saysTodo(text) || NOTE_SAID.test(text) || LOCK_SAID.test(text)) return 'note';
   const typed = spokenAsTyped(text);
   if (bodyweightIn(text) || readsAsTraining(text) || readsAsTraining(typed) || isLog(text)) return null;
@@ -495,7 +496,7 @@ const foundFor = (note, id) => {
   const last = view.lastFind;
   if (!last?.key || Date.now() - last.at > 120000 || last.got === id) return;
   /* from the results you can still pick a better one; opened some other way, only the first one after the search counts */
-  if (last.got && !(view.query === last.query && document.querySelector(`.notesPage #note-${CSS.escape(id)}`))) return;
+  if (last.got && !(view.brain?.find?.query === last.query && document.querySelector(`.brainList [data-line="${CSS.escape(id)}"]`))) return;
   const top = matchNotes(last.query)[0]?.id === id, before = notes.find((one) => one.id === last.got);
   last.got = id;
   if (top) return;
@@ -564,7 +565,7 @@ const newId = () => `n${Date.now().toString(36)}${Math.random().toString(36).sli
 // "Exodia: sand that moves to the song" is the note "Sand that moves to the song" in the project Exodia.
 const PROJECT_SAID = /^exodia(?:\s+(?:idea|idé|project))?\s*[:,–-]\s*(?=\S)/i;
 // id: the note already had its dot while it was being written. onDay false: an old note, kept off today's session.
-const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {}) => {
+const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick = '' } = {}) => {
   const at = Date.now(), aloud = saidAloud; saidAloud = false;
   if (view.noteAdd) {
     const note = notes.find((one) => one.id === view.noteAdd);
@@ -584,6 +585,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
   if (bareFiles && !view.meeting) { raw = filesName(fresh); forced ||= fresh.every(isPic) ? 'memories' : 'finds'; } /* a picture alone is something you lived */
   const todo = !bareFiles && saysTodo(raw);
   if (todo) { raw = withoutTodo(raw); forced = 'todo'; } /* you said where: it wins over the part you stand in */
+  if (pick) forced = pick; /* and the place you tapped wins over everything */
   const project = PROJECT_SAID.test(raw.trim()) ? 'Exodia' : '', bare = raw.trim().replace(PROJECT_SAID, '');
   const text = tidyNote(project ? bare[0].toUpperCase() + bare.slice(1) : raw), said = text.toLowerCase() === bare.toLowerCase() ? '' : bare;
   if (view.meeting && !locked) {
@@ -599,9 +601,10 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true } = {
     }
   }
   const sorted = sortNote(text), place = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? projectPlace(sorted.place) : fresh?.some(isPic) && sorted.place === 'thoughts' ? 'memories' : sorted.place);
-  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...((project && !id) || todo ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
+  const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...((project && !id) || todo || pick ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
-  if (!locked && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
+  if (pick) learn(note, pick);
+  if (!locked && !pick && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
   dateNote(note);
   const body = needsOf(note).map((one) => one.id); if (body.length) note.body = body;
   if (fresh?.length) filesInto(note);
@@ -620,7 +623,7 @@ const aboutTraining = (text) => musclesIn(text).length > 0 || wordsIn(text).some
 const sendSpoken = (said) => {
   const kind = spokenKind(said);
   if (!kind) return false;
-  if (kind === 'find') { askNotes(said.trim().replace(/[.!]+$/, '')); return true; }
+  if (kind === 'find') { askNotes(askWords(said)); return true; }
   view.draft = said.trim();
   if (!view.noteAdd) view.noteForce = 'note';
   saidAloud = true;
@@ -629,7 +632,8 @@ const sendSpoken = (said) => {
 };
 // The same for a recording that waited for internet: saved without touching what you're writing now.
 const keepSpoken = (said) => {
-  if (!spokenKind(said)) return false;
+  const force = view.noteForce; view.noteForce = null; const kind = spokenKind(said); view.noteForce = force; /* what you chose for the next one says nothing about this one */
+  if (!kind) return false;
   const now = { add: view.noteAdd, meeting: view.meeting, lock: view.noteLock, files: view.noteFiles };
   Object.assign(view, { noteAdd: null, meeting: null, noteLock: false, noteFiles: null });
   const { text, locked } = stripped(said);
@@ -646,13 +650,13 @@ const sendNotes = () => {
   if (!where && !view.noteForce && word && word.length <= 3 && !/^\/|\d/.test(word) && !askedOpen() && !view.confirm && !view.editContext && !view.fixing && !view.renaming && !['admin', 'feedback', 'friend', 'together'].includes(view.route) && !typedLift(word) && !SHORTCUTS[word.toUpperCase()]) where = 'note';
   if (where === 'find' && !view.noteForce && howAnswer(view.draft.trim())) return false; /* a question about Exodia gets its answer */
   if (where === 'find') {
-    askNotes(view.draft.trim().replace(/^(find|search|hitta|show me|visa)\s+/i, ''));
+    askNotes(askWords(view.draft));
     return true;
   }
   if (where !== 'note') { addLetGo(); return false; }
   const { text, locked } = stripped(view.draft), typed = view.draft.trim().replace(TO_NOTES, '');
   if (!text && !view.noteFiles?.length) { view.draft = /^\//.test(view.draft) ? '' : view.draft; view.noteForce = 'note'; if (locked) view.noteLock = true; render(); return true; }
-  const note = addNote(text, { locked });
+  const note = addNote(text, { locked, pick: view.notePick }); placeForget(); view.heardSoFar = '';
   if (!note.said && !note.lines && text.length < typed.length - 1 && asSaid(typed) !== typed) { note.said = typed; saveNotes(); } /* you corrected yourself: your own words stay */
   view.draft = '';
   view.autoNames = []; view.autoDraft = null;
@@ -668,25 +672,13 @@ const sendNotes = () => {
   render();
   view.focusDraft = false;
   document.querySelector('.sheetBody')?.scrollTo(0, 0);
-  noteMap?.changed(note.id);
+ 
   noteLanded(note); /* its part of the head glows (27-rooms.js) */
   aiTidy(note);
   return true;
 };
-const askNotes = (query) => {
-  view.query = query;
-  view.lastFind = { query, key: findKey(query), at: Date.now() };
-  view.draft = '';
-  view.noteForce = null;
-  view.afterNote = null;
-  view.noteOpen2 = null;
-  view.aiSays = null;
-  view.composer = false;
-  if (!desktopQuery.matches) document.activeElement?.blur();
-  if (view.route !== 'notes') location.hash = '#/notes'; else { render(); scrollPage(0); }
-  noteMap?.find(query);
-  aiAnswer(query);
-};
+// The question without its lead: "find ramen" is ramen.
+const askWords = (text) => text.trim().replace(/^(find|search|hitta|show me|visa)\s+/i, '').replace(/[.!]+$/, '');
 
 /* ---------- Claude, only when you turned it on; never a locked note ---------- */
 let sampler = null;
@@ -707,25 +699,10 @@ const aiTidy = async (note) => {
     if (!line && !note.moved && !note.meeting && PLACES.some((place) => place.id === out.place)) note.place = out.place;
     if (typeof out.todo === 'string' && out.todo.trim() && out.todo.length < 60 && !note.meeting) note.next = out.todo.trim();
     note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); if (!note.due) dateNote(note);
-    saveNotes(); noteMap?.changed(); renderQuiet();
+    saveNotes(); renderQuiet();
   } catch { /* the phone's own version stays */ }
 };
 const renderQuiet = () => { render(); };
-const aiAnswer = async (query) => {
-  if (!aiOn()) return;
-  const found = matchNotes(query, seenNotes().filter((note) => !note.locked)).slice(0, 14);
-  const pool = [...new Set([...found, ...seenNotes().filter((note) => !note.locked).slice(0, 40)])].slice(0, 45);
-  view.aiSays = { query, text: '', busy: true };
-  renderQuiet();
-  const sample = await getSampler();
-  if (!sample) { view.aiSays = { query, text: '', off: true }; renderQuiet(); return; }
-  try {
-    const out = await sample.json(`${NOTE_RULES}\nAnswer from these notes only. One or two short sentences, the most likely thing first. Then the ids of the notes that belong, best first.\nNow: ${new Date().toString().slice(0, 21)}\nQuestion: ${JSON.stringify(query)}\nNotes:\n${pool.map((note) => JSON.stringify({ id: note.id, when: new Date(note.at).toString().slice(0, 21), text: fullText(note).slice(0, 300) })).join('\n')}\nAnswer as JSON {"answer":"...","ids":["..."]}.`, { modelTier: 'default' });
-    if (view.query !== query) return;
-    view.aiSays = { query, text: String(out?.answer || '').slice(0, 260), ids: (out?.ids || []).filter((id) => notes.some((note) => note.id === id)) };
-  } catch (error) { if (view.query !== query) return; view.aiSays = { query, text: '', off: true }; if (error?.code === 'not_granted') try { localStorage.removeItem('exodia.notes.ai'); } catch { /* fine */ } }
-  renderQuiet();
-};
 const aiFindLink = async (note) => {
   const sample = await getSampler();
   if (!sample) return;
@@ -786,20 +763,21 @@ const notePanel = () => {
 // The panel shows notes while the line is one, and right after you sent one.
 const notesHere = () => { const where = destination(); return where === 'note' || where === 'find' || (!view.draft.trim() && !view.showQuick && Boolean(view.afterNote || view.noteForce === 'note')) ? where || 'after' : ''; };
 
-// The pill in the box says where it will land, and a tap changes it.
+// The pill in the box says where it will land, and a tap lets you choose (placePicks in 33-mind.js).
 const destTag = () => {
+  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
   const where = destination();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
-    const { text, locked } = stripped(view.draft);
-    const sorted = text.length > 2 ? sortNote(text) : null;
-    const label = view.noteAdd || view.meeting ? 'Note' : sorted ? `Note <span class="modelVersion">${esc(sorted.topic ? TOPICS[sorted.topic][0] : placeOf(sorted.place).name)}</span>` : 'Note';
-    return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is a note. Tap to log it as training">${dot(view.meeting ? 'work' : sorted ? sorted.place : 'thoughts')}${locked ? 'Locked note' : label}</button>${lock}`;
+    if (view.noteAdd || view.meeting) return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is a note. Tap to log it as training">${dot(view.meeting ? 'work' : 'thoughts')}Note</button>${lock}`;
+    const { text } = stripped(view.draft), place = view.notePick || (text.length > 2 || typeof view.brain?.sel === 'number' ? placeGoes(text) : '');
+    return `${placePill(place, place ? placeOf(place).name : 'Note', 'This is a note')}${lock}`;
   }
   if (where === 'find') return `<button class="modelTag destTag" data-action="note-flip" aria-label="Finds it in your notes. Tap to save it as a note">${ICONS.search}Find</button>`;
-  return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is training. Tap to save it as a note">${dot('training')}Training</button>`;
+  return placePill('training', 'Training', 'This is training');
 };
-const destShows = () => notesOn() && !['admin', 'feedback'].includes(view.route) && !view.listening && (view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
+const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
+const destShows = () => notesOn() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
 const noteChip = () => {
   if (view.noteAdd) { const note = notes.find((one) => one.id === view.noteAdd); if (note) return ['Editing', note.text.split('\n')[0].slice(0, 120), 'note-stop', 'Stop editing']; }
   if (view.meeting) { const note = notes.find((one) => one.id === view.meeting.id); if (note && Date.now() - view.meeting.last < 45 * 60000) return [clock(note.at), note.text, 'note-stop', 'End the meeting']; view.meeting = null; }
@@ -817,6 +795,7 @@ const noteMirror = () => {
 };
 // A pasted link offers the note it probably belongs to; "… lock" at the end offers to lock.
 const noteOffers = () => {
+  if (view.placeOpen && destShows()) return placePicks();
   if (visitsOffer()) return visitsOffer();
   if (view.noteAdd || destination() !== 'note') return '';
   if (/^\s*https?:\/\/\S+\s*$/.test(view.draft)) {
@@ -847,18 +826,26 @@ const noteKeys = (box, event) => {
 /* ---------- the page ---------- */
 const editable = 'contenteditable="true" spellcheck="true" autocapitalize="sentences" autocorrect="on" enterkeyhint="enter"';
 const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${madeWords(notes.find((one) => one.id === id), line.text, { show: (part) => noteWords(part, words), line: line.at })}</p><span class="noteTime num">${clock(line.at)}</span></div>`;
-// Where a note can move, on the notes page and in the brain.
+// Where a note can move, in every list.
 const placeChips = (note, attributes) => `<div class="notePlaces" role="group" aria-label="Move to">${PLACES.map((place) => `<button class="chip" ${attributes} data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>`;
 const movedTo = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); saveNotes(); };
+// What you can do with a note: the same words in the same order in every list, the brain's too (Marcus, 26 Dec: "I want all those to
+// work the same way"). mind: under a note in the brain, whose list takes these taps itself (21-brain.js).
+const noteActs = (note, mind = false) => {
+  const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;
+  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${isoOf(note.at)}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') + own('delete', 'Delete') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`) + act('undo', 'Delete').replace('textBtn', 'textBtn danger')}`;
+};
+// What there is to know about a note, over what you can do with it: your own words, how long, what it leads to, what it takes.
+const noteTold = (note) => {
+  const needs = view.brain ? needsOf(note) : [];
+  return `${note.said ? `<p class="noteSaid">${note.said.length > 90 ? 'Exodia tidied what you said.' : `You wrote: ${esc(note.said)}`} <button class="noteBack" data-action="note-back" data-id="${note.id}">Put back</button></p>` : ''}${note.until ? `<p class="noteSaid">${daysApart(note.due, note.until) + 1} days. ${awayText(note.due)}.</p>` : ''}${nextRow(note, true)}${needs.map((one) => `<p class="needRow"><span>${one.name}</span><span class="noteTime num">${one.mark ? `${one.mark[1]} km ${one.mark[2] ? 'under' : 'in'} ${one.mark[3]} min` : one.hard ? '<b class="noteDue">Hardest</b>' : ''}</span></p>`).join('')}`;
+};
 // What opens under a note when you tap it.
 const noteOpened = (note) => {
-  const map = mapLink(note), shop = shopLink(note);
   return `<div class="noteOpened">
-      ${note.said ? `<p class="noteSaid">${note.said.length > 90 ? 'Exodia tidied what you said.' : `You wrote: ${esc(note.said)}`} <button class="noteBack" data-action="note-back" data-id="${note.id}">Put back</button></p>` : ''}
-      ${note.until ? `<p class="noteSaid">${daysApart(note.due, note.until) + 1} days. ${awayText(note.due)}.</p>` : ''}
-      ${nextRow(note, true)}
+      ${noteTold(note)}
       ${topicFolds(note)}
-      <div class="noteActs">${hereSpot(note)}<button class="textBtn" data-day-go="${isoOf(note.at)}" data-note="${note.id}">See the day</button><button class="textBtn" data-action="note-fix" data-id="${note.id}">Fix spelling</button><button class="textBtn" data-action="note-addto" data-id="${note.id}">Add to it</button><button class="textBtn" data-note-file="${note.id}">Picture or file</button>${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? `<button class="textBtn" data-action="note-find-link" data-id="${note.id}">Find the link</button>` : ''}<button class="textBtn" data-action="note-lock-it" data-id="${note.id}">${note.locked ? 'Unlock' : 'Lock'}</button><button class="textBtn" data-action="note-places" data-id="${note.id}" aria-expanded="${view.placesFor === note.id}">Move</button><button class="textBtn danger" data-action="note-undo" data-id="${note.id}">Delete</button></div>
+      <div class="noteActs">${noteActs(note)}</div>
       ${view.linkFor?.id === note.id ? `<div class="noteFound">${view.linkFor.busy ? '<p class="noteSaid">Looking…</p>' : view.linkFor.found.map((one, at) => `<div class="noteFoundRow"><a class="noteLink" href="${esc(one.url)}" target="_blank" rel="noopener">${esc(one.title || hostOf(one.url))}</a><button class="textBtn" data-action="note-pin-link" data-id="${note.id}" data-at="${at}">Add</button></div>`).join('') || '<p class="noteSaid">Nothing certain found.</p>'}</div>` : ''}
       ${view.placesFor === note.id ? placeChips(note, `data-action="note-move" data-id="${note.id}"`) : ''}
     </div>`;
@@ -877,45 +864,19 @@ const noteRow = (note, words = [], dated = false) => {
     ${noteFiles(note)}${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
 };
-const notesByDay = (list) => {
-  const days = new Map();
-  for (const note of list) { const iso = isoOf(note.at); if (!days.has(iso)) days.set(iso, []); days.get(iso).push(note); }
-  return [...days].map(([iso, rows]) => `<h2 class="noteDay"><button data-day-go="${iso}" aria-label="${dayLabel(iso)}, see the whole day">${dayLabel(iso)}${ICONS.chevRight}</button></h2>${rows.map((note) => noteRow(note)).join('')}`).join('');
-};
-const NOTES_SHOWN = 40;
-const renderNotes = () => {
-  const all = [...seenNotes()].sort((one, two) => two.at - one.at), query = view.query || '';
-  const filter = view.notePlace, words = wordsIn(query).filter((word) => !ASK_WORDS.has(word));
-  const found = query ? matchNotes(query) : [];
-  const says = view.aiSays?.query === query ? view.aiSays : null;
-  const ordered = says?.ids?.length ? [...new Set([...says.ids.map((id) => found.find((note) => note.id === id) || notes.find((note) => note.id === id)), ...found])].filter((note) => note && (view.unlocked || !note.locked)) : found;
-  const [top, ...rest] = ordered;
-  const list = query ? '' : notesByDay((filter ? all.filter((note) => note.place === filter) : all).slice(0, view.notesCount || NOTES_SHOWN));
-  return `<main class="page notesPage">
-    <p class="eyebrow">${query ? 'Your notes about' : `${all.length} notes`}</p>
-    <div class="titleRow"><h1 class="title">${query ? esc(query.replace(/\?$/, '')) : 'Notes'}</h1><div class="noteTools">${earthOn() && !query ? earthSpot('Open the Earth', { kind: 'roundBtn soft' }) : ''}${query ? `<button class="roundBtn soft" data-action="note-clear" aria-label="Back to all notes">${ICONS.close}</button>` : ''}<button class="roundBtn soft lockBtn${view.unlocked ? ' on' : ''}" data-action="notes-unlock" aria-pressed="${Boolean(view.unlocked)}" aria-label="${view.unlocked ? 'Hide locked notes' : 'Show locked notes'}">${view.unlocked ? UNLOCK : LOCK}</button></div></div>
-    ${desktopQuery.matches ? '' : '<div class="noteMapSlot"></div>'}
-    ${query ? `<div class="noteAnswer"><p>${says?.text ? esc(says.text) : says?.busy ? 'Exodia is reading your notes…' : found.length ? `${found.length} ${found.length === 1 ? 'note' : 'notes'}, the newest from ${(noteDay(Math.max(...found.map((note) => note.at))) || 'today').toLowerCase().replace(/^(\d+) (\w)/, (all2, day, letter) => `${day} ${letter.toUpperCase()}`)}.` : 'Nothing about that yet.'}</p>${aiOn() || !window.claude?.use ? '' : '<button class="textBtn" data-action="note-ai">Ask Exodia too</button>'}</div>
-      ${top ? `<p class="section">Most likely</p>${noteRow(top, words, true)}` : ''}${rest.length ? `<p class="section">Everything else</p>${rest.slice(0, 30).map((note) => noteRow(note, words, true)).join('')}` : ''}`
-    : `<div class="noteKeys">${PLACES.map((place) => `<button class="chip" data-action="note-filter" data-place="${place.id}" aria-pressed="${filter === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>
-    <div class="noteRow noteNew"><p class="noteText" ${editable} data-new="${filter || ''}" data-ph="${filter ? `Write in ${placeOf(filter).name}` : 'Write a note'}"></p></div>${list}`}
-  </main>`;
-};
-const notesSide = () => '<div class="noteMapSlot side"></div>';
-
 /* ---------- writing right in the list: tap any note and type ---------- */
 const editing = () => document.activeElement?.closest?.('.noteText[contenteditable]') || null;
 const writeAtEnd = (box) => { box.focus({ preventScroll: true }); const range = document.createRange(); range.selectNodeContents(box); range.collapse(false); const picked = getSelection(); picked.removeAllRanges(); picked.addRange(range); };
 // tidy: you said you are done, so slips that can be nothing else are put right. Otherwise the words stay as typed.
 const keepEdit = (tidy = false) => {
   const box = editing();
-  if (!box || box.dataset.new !== undefined) return;
+  if (!box) return;
   const [note, part] = partOfBox(box);
   let changed = writeEnd(box);
   if (!part) return;
   if (tidy && changed) { const typed = part.text, text = tidyNote(typed); if (text !== typed) { if (text.toLowerCase() !== typed.toLowerCase()) part.said = typed; part.text = text; if (part === note) dayFollows(note, typed); madeReread(note); writeDraw(box); } }
   if (!changed) return;
-  saveNotes(); noteMap?.changed();
+  saveNotes();
   if (tidy) aiTidy(note);
 };
 // Fix spelling: the phone first, at once; Claude after it when that's on.
@@ -923,7 +884,7 @@ const fixNote = (note) => {
   wroteNow.add(note.id); /* what it isn't sure of is offered beside the word */
   for (const part of [note, ...(note.lines || [])]) { const text = tidyNote(asSaid(part.text)); if (text !== part.text) { if (text.toLowerCase() !== part.text.toLowerCase()) part.said ||= part.text; part.text = text; } }
   note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place);
-  saveNotes(); noteMap?.changed(); render(); aiTidy(note);
+  saveNotes(); render(); aiTidy(note);
 };
 document.addEventListener('focusin', (event) => {
   const box = event.target.closest?.('.noteText[contenteditable]');
@@ -937,38 +898,22 @@ document.addEventListener('focusin', (event) => {
   const note = notes.find((one) => one.id === box.dataset.id), row = box.closest('.noteRow');
   view.noteOpen2 = note.id; view.composer = false; view.noteFresh = null; row.classList.add('open'); row.insertAdjacentHTML('beforeend', noteOpened(note)); growIn(row.querySelector('.noteOpened'));
   const slid = box.getBoundingClientRect().top - stood; if (Math.abs(slid) > 0.5) page.scrollBy({ top: slid, behavior: 'instant' });
-  noteMap?.pick(note.id);
+ 
 });
 document.addEventListener('focusout', (event) => {
   const box = event.target.closest?.('.noteText[contenteditable]');
   if (!box) return;
-  if (box.dataset.new !== undefined) { if (boxWords(box).text) writeHere(box, false); else box.textContent = ''; halfGone(); setTimeout(() => { if (!editing()) render(); }, 0); return; }
   const [note, part] = partOfBox(box);
   if (part && !boxWords(box).text) { emptied(note, part); return; }
-  if (writeEnd(box)) { saveNotes(); noteMap?.changed(); }
+  if (writeEnd(box)) saveNotes();
   writeDraw(box);
-  setTimeout(() => { if (editing() || document.activeElement?.closest?.('.madePanel')) return; if (earth?.pick) earthTold(); render(); }, 0);
+  setTimeout(() => { if (editing() || document.activeElement?.closest?.('.madePanel')) return; if (earth?.pick) earthTold(); if (view.brain) syncBrainList(); render(); }, 0);
 });
 // All its words taken away: a line goes, a note goes with the usual Undo, a note with lines or pictures keeps its words.
 const emptied = (note, part) => {
   writeFrom = null;
-  if (part !== note) { note.lines = note.lines.filter((line) => line !== part); if (!note.lines.length) delete note.lines; saveNotes(); noteMap?.changed(); }
+  if (part !== note) { note.lines = note.lines.filter((line) => line !== part); if (!note.lines.length) delete note.lines; saveNotes(); }
   setTimeout(() => { if (part !== note || note.lines?.length || note.files?.length) render(); else noteAction('note-undo', { dataset: { id: note.id } }); }, 0);
-};
-const writeHere = (box, tidy = true) => {
-  const words = boxWords(box), { text, locked } = stripped(words.text), place = box.dataset.new;
-  if (!text) return null;
-  const meeting = view.meeting, adding = view.noteAdd, waiting = view.noteFiles; view.meeting = null; view.noteAdd = null; view.noteFiles = null;
-  const note = addNote(text, { locked, forced: place });
-  if (place) note.moved = true; /* you wrote it there yourself */
-  if (!tidy) { note.text = text; delete note.said; }
-  if (words.b.length || words.h.length) { note.look = { b: words.b, h: words.h, of: words.text }; keepLook(note, lookOf(note)); }
-  saveNotes();
-  view.meeting = meeting || view.meeting; view.noteAdd = adding; view.noteFiles = waiting;
-  box.textContent = '';
-  noteMap?.changed(note.id);
-  if (tidy) aiTidy(note);
-  return note;
 };
 document.addEventListener('keydown', (event) => {
   const box = event.target.closest?.('.noteText[contenteditable]');
@@ -978,15 +923,24 @@ document.addEventListener('keydown', (event) => {
 }, true);
 
 /* ---------- taps ---------- */
-document.addEventListener('mousedown', (event) => { if (event.target.closest('[data-action="note-flip"], [data-action="note-lock"], [data-action="note-undo"], [data-action^="note-next"], [data-action="note-attach"], [data-action="note-lock-word"], .noteOpened [data-action]')) event.preventDefault(); /* the keyboard stays */ });
+document.addEventListener('mousedown', (event) => { if (event.target.closest('[data-action="note-flip"], [data-action^="note-pick"], [data-action="note-lock"], [data-action="note-undo"], [data-action^="note-next"], [data-action="note-attach"], [data-action="note-lock-word"], .noteOpened [data-action]')) event.preventDefault(); /* the keyboard stays */ });
 const redraw = () => { const typing = document.activeElement?.id === 'draft'; if (typing) view.focusDraft = true; render(); view.focusDraft = false; };
 const noteAction = (action, target) => {
   if (editing()) { keepEdit(); document.activeElement.blur(); }
+  if (writing && target.closest?.('.bnNote')) { const { element } = writing; leaveNote(); element.blur(); }
   const note = notes.find((one) => one.id === target.dataset.id);
   if (action === 'note-example') { /* the quiet words after an example in the box */
     if (target.dataset.go === 'find') { askNotes(target.dataset.say.replace(/\?$/, '')); return; }
     view.noteForce = 'note'; view.noteLock = target.dataset.go === 'lock';
     openChat(); view.focusDraft = true; render(); view.focusDraft = false;
+    return;
+  }
+  if (action === 'note-pick-open') { view.placeOpen = !view.placeOpen; redraw(); return; }
+  if (action === 'note-pick') {
+    const log = target.dataset.place === 'log', was = view.noteForce;
+    Object.assign(view, { placeOpen: false, notePick: log ? null : target.dataset.place, noteForce: log ? 'training' : 'note' });
+    if (log) view.noteLock = false; else if (was === 'training') view.noteAdd = null;
+    redraw(); if (view.brain && !log) brainDraft();
     return;
   }
   if (action === 'note-flip') {
@@ -1010,34 +964,32 @@ const noteAction = (action, target) => {
       else { view.goneNote = note; view.toast = { kind: 'rep', title: 'Note deleted', undo: true, noteBack: true }; clearTimeout(view.toastTimer); view.toastTimer = setTimeout(() => clearToast(), 6000); }
     }
     view.afterNote = null;
-    saveNotes(); noteMap?.changed(); redraw();
-  } else if (action === 'note-go') { view.composer = false; view.query = ''; view.notePlace = null; view.noteOpen2 = note.id; document.activeElement?.blur(); if (view.route !== 'notes') location.hash = '#/notes'; else render(); noteMap?.pick(note.id); requestAnimationFrame(() => document.getElementById(`note-${note.id}`)?.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' })); }
-  else if (action === 'note-open') { view.noteOpen2 = view.noteOpen2 === note.id ? null : note.id; view.noteFresh = null; render(); noteMap?.pick(view.noteOpen2); if (view.noteOpen2) growIn(document.querySelector(`#note-${note.id} .noteOpened`)); }
+    saveNotes(); redraw();
+  } else if (action === 'note-go') { mindNote(note); return; }
+  else if (action === 'note-open') { view.noteOpen2 = view.noteOpen2 === note.id ? null : note.id; view.noteFresh = null; render(); if (view.noteOpen2) growIn(document.querySelector(`#note-${note.id} .noteOpened`)); }
   else if (action === 'note-done') {
     note.done = !note.done; if (note.done) doneHere.add(note.id); else doneHere.delete(note.id);
     saveNotes(); tickShow(note);
     if (!view.brain && !target.closest?.('.noteMini, .earth')) render(); /* a list that sorts by what is done keeps its order under your finger */
     if (note.locked) return; if (note.done) parisFor(partOf(note.place)); else parisOff(partOf(note.place)); }
-  else if (action === 'note-addto') { view.noteAdd = note.id; view.meeting = null; view.draft = ''; openChat(); view.sheetH = SHEET_PEEK; view.focusDraft = true; render(); view.focusDraft = false; }
-  else if (action === 'note-lock-it') { note.locked = !note.locked; filesLocked(note); if (note.locked && !view.unlocked) view.noteOpen2 = null; saveNotes(); noteMap?.changed(); render(); }
-  else if (action === 'note-move') { movedTo(note, target.dataset.place); noteMap?.changed(); render(); }
+  else if (action === 'note-addto') { view.noteAdd = note.id; view.meeting = null; view.draft = ''; if (view.brain) { redraw(); document.getElementById('draft')?.focus(); return; } openChat(); view.sheetH = SHEET_PEEK; view.focusDraft = true; render(); view.focusDraft = false; }
+  else if (action === 'note-lock-it') { note.locked = !note.locked; filesLocked(note); if (note.locked && !view.unlocked) view.noteOpen2 = null; saveNotes(); render(); }
+  else if (action === 'note-move') { movedTo(note, target.dataset.place); render(); }
   else if (action === 'note-fix') fixNote(note);
-  else if (action === 'note-back') { if (note.said) { note.text = note.said; delete note.said; saveNotes(); noteMap?.changed(); render(); }
-  } else if (action === 'notes-unlock') { view.unlocked = !view.unlocked; if (!view.unlocked && notes.find((one) => one.id === view.noteOpen2)?.locked) view.noteOpen2 = null; view.afterNote = null; render(); noteMap?.changed(); }
-  else if (action === 'note-clear') { view.query = ''; view.aiSays = null; view.noteOpen2 = null; render(); scrollPage(0); noteMap?.find(''); }
-  else if (action === 'note-filter') { view.notePlace = view.notePlace === target.dataset.place ? null : target.dataset.place; const strip = document.querySelector('.noteKeys')?.scrollLeft; render(); const now = document.querySelector('.noteKeys'); if (now) now.scrollLeft = strip; noteMap?.place2(view.notePlace); }
-  else if (action === 'note-next') { addNext(note); noteMap?.changed(); redraw(); }
-  else if (action === 'note-next-back') { notes = notes.filter((one) => one.id !== note.nextDone); delete note.nextDone; saveNotes(); noteMap?.changed(); redraw(); }
+  else if (action === 'note-back') { if (note.said) { note.text = note.said; delete note.said; saveNotes(); render(); }
+  }
+  else if (action === 'note-next') { addNext(note); redraw(); }
+  else if (action === 'note-next-back') { notes = notes.filter((one) => one.id !== note.nextDone); delete note.nextDone; saveNotes(); redraw(); }
   else if (action === 'note-next-no') { note.nextNo = true; saveNotes(); render(); }
   else if (action === 'note-topic') { const key = `${note.id}|${target.dataset.group}`; view.topicOpen = view.topicOpen === key ? null : key; render(); if (view.topicOpen) growIn(document.querySelector(`#note-${note.id} .topicIn`)); }
   else if (action === 'note-places') { view.placesFor = view.placesFor === note.id ? null : note.id; render(); if (view.placesFor) growIn(document.querySelector(`#note-${note.id} .notePlaces`)); }
-  else if (action === 'note-ai') { try { localStorage.setItem('exodia.notes.ai', '1'); } catch { /* this tap only */ } aiAnswer(view.query); }
   else if (action === 'note-find-link') aiFindLink(note);
   else if (action === 'note-pin-link') { const one = view.linkFor?.found[Number(target.dataset.at)]; if (one) { (note.lines ||= []).push({ at: Date.now(), text: one.url }); view.linkFor = null; saveNotes(); render(); } }
+  if (view.brain && action !== 'note-done') { beadsNow(); syncBrainList(); }
 };
 document.addEventListener('click', (event) => {
   if (event.target.closest('a.noteLink')) return;
-  const target = event.target.closest('[data-action^="note-"], [data-action="notes-unlock"]');
+  const target = event.target.closest('[data-action^="note-"]');
   if (target) { noteAction(target.dataset.action, target); return; }
   if (event.target.id === 'draft' && noteGhost()) {
     const spot = document.querySelector('.promptMirror .liftGhost')?.getBoundingClientRect(), key = document.querySelector('.promptMirror .shortKey')?.getBoundingClientRect();
@@ -1052,5 +1004,5 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !event.target.value && (view.meeting || view.noteAdd)) { view.meeting = null; view.noteAdd = null; view.noteForce = null; redraw(); }
 }, true);
 // Out of sight: locked again.
-document.addEventListener('visibilitychange', () => { if (document.hidden && view.unlocked) { view.unlocked = false; if (notes.find((one) => one.id === view.noteOpen2)?.locked) view.noteOpen2 = null; render(); noteMap?.changed(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && view.unlocked) { view.unlocked = false; if (notes.find((one) => one.id === view.noteOpen2)?.locked) view.noteOpen2 = null; render(); } });
 

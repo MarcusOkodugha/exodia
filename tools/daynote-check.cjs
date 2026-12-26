@@ -54,7 +54,7 @@ const run = async (desk, beta) => {
     ok('+ puts the picture in the day\'s note', is.seen === 1 && JSON.stringify(is.notes) === '[["Knee was quiet",1,"training"]]', is);
     await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(250); await press(words(OLD)); await page.keyboard.press('End'); await page.keyboard.type(' today'); await leave();
     ok('its note in the mind says the same', await page.evaluate((one) => notes.find((note) => note.onDay === one).text, OLD) === 'Knee was quiet today');
-    await page.evaluate(() => { location.hash = '#/notes'; }); await page.waitForTimeout(500);
+    await page.evaluate((one) => dayGo(one), OLD); await page.waitForTimeout(900);
     const id = await page.evaluate((one) => notes.find((note) => note.onDay === one).id, OLD); await press(`#note-${id} .noteBody .noteText`); await page.keyboard.press('Control+End'); await page.keyboard.type(' again'); await leave();
     ok('and the day follows the note', (await day(OLD)).note === 'Knee was quiet today again', await day(OLD));
   }
