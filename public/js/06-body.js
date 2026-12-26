@@ -521,6 +521,7 @@ const strengthRows = (levels) => MUSCLES.map(([key, label]) => {
   const tier = tierOf(levels[key] || 0);
   return `<div class="muscleRow${tier ? '' : ' muted'}${view.musclePick === key ? ' picked' : ''}"${tier ? ` style="--rowc:${TIER_COLOURS[tier[2]]}"` : ''} data-action="pick-muscle" data-muscle="${key}" role="button" tabindex="0"><i class="muscleSwatch ${tier ? tier[2] : 'tierNone'}"></i><span>${label}</span><span class="num tierWord" title="${tier ? tier[1] : ''}">${tier ? `<span class="tierLong">${tier[1]}</span><span class="tierShort">${tier[3]}</span> <span class="tierNum">${levelNumber(levels[key])}</span>` : '–'}</span></div>`;
 }).join('');
+// Where the one timeline is on (35-timeline.js, a beta), the clock opens that instead of this strip.
 // How you grew (Marcus, 29 Nov). Under the anatomy, "See how you grew" opens every training day GitHub style. Scroll
 // or drag it under the clay line and the figure glides to how strong you were that day: each muscle's level colour
 // and size, the list, and Squat, Bench and Deadlift then. Your first day is pure Beginner everywhere, and a muscle not
@@ -557,7 +558,7 @@ const growDays = () => {
   if (!growCache.days) growCache.days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((day) => day <= todayIso()).sort();
   return growCache.days;
 };
-const growOn = () => ['trends', 'home', 'friend'].includes(view.route) && view.growOpen === growKey() && growDays().length > 1 && Boolean(state.body?.kg && state.body?.sex);
+const growOn = () => !doorsOn() && ['trends', 'home', 'friend'].includes(view.route) && view.growOpen === growKey() && growDays().length > 1 && Boolean(state.body?.kg && state.body?.sex);
 const growDate = () => (growDays().includes(view.growDate) ? view.growDate : growDays().at(-1));
 // The levels as they stood at the end of each day, in one pass from the first day: a level only ever counts your
 // best sets (the heaviest estimate, the most reps, the most weight of each lift), so only those are carried forward and
@@ -748,7 +749,7 @@ const growNowHtml = (now, clock = false) => {
 // The clock in the figure's own buttons (Marcus, 30 Nov: "closer to the anatomy, and in it"): on Trends and Home it opens
 // the days under the figure, and in full screen it opens them along the bottom, over the big figure.
 const GROW_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg>';
-const growTool = () => (['trends', 'home', 'friend'].includes(view.route) && view.muscleMode === 'strength' && state.body?.kg && state.body?.sex && growDays().length > 1 ? `<button class="iconBtn b3dTool${growOn() ? ' on' : ''}" data-action="grow-open" aria-pressed="${growOn()}" aria-label="${growOn() ? 'Back to today' : 'See how you grew'}">${GROW_ICON}</button>` : '');
+const growTool = () => (['trends', 'home', 'friend'].includes(view.route) && view.muscleMode === 'strength' && state.body?.kg && state.body?.sex && growDays().length > 1 ? `<button class="iconBtn b3dTool${growOn() || time ? ' on' : ''}" data-action="grow-open" aria-pressed="${growOn() || Boolean(time)}" aria-label="${growOn() || time ? 'Back to today' : 'See how you grew'}">${GROW_ICON}</button>` : '');
 const growPanel = () => {
   const open = growOn();
   /* the clock in the figure's buttons opens and closes it; no text button (Marcus, 1 Dec: "the clock is enough") */

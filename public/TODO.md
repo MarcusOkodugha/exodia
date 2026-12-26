@@ -73,7 +73,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A set in words**: `setWords`; **sets that count**: `validSets`; **e1RM**: `estimate` (01); **your best**: `bestOverall`; **PR**: `prKind` (the rest in 02).
 - **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
 - **Ask the server**: `timedFetch` (02). **Heavy answers worked out once**: `remember` (02).
-- **Days on a line (timeline)**: `timeOpen(iso)`, `timeClose`, `view.time`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
+- **Days on a line (timeline)**, the only one, also on the Earth and by the clock at a body: `timeOpen(iso)`, `timeClose`, `view.time`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
 - **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`).
@@ -319,6 +319,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Every date on the one timeline (Marcus, 26 Dec), v872.** The sun's own year on the Earth and the clock's own strip by the body are gone: the one timeline stands in both, also under the body in the dark and on a friend's page. Friends without the betas keep the clock's strip. Held by `tools/timeline-check.cjs` (`clocks`).
 - [x] **Past days you trained together (Marcus, 26 Dec), v867.** The friend's face on the closed day, their name on the open one, the timeline and the day on the Earth. From the plan (they said Going) or their log that day; `pastWith` in the worker, held by `tools/plan-check.cjs`. Not there: trainings together without a plan in Train together.
 - [x] **One timeline (Marcus, 26 Dec), v858.** The calendar icon in the box opens a strip of days, the same in the log, Mind and on the Earth. Held by `tools/timeline-check.cjs`. Next, if he asks: more lifts than one at a time was drawn and is too messy.
 - [x] **Version and time as you come in (Marcus, 26 Dec), v854.** Under the number beside Exodia 2.0, for 6 seconds at every opening and every return from another app: the time it shipped, or the day when that was not today. `verShow` in 12-shell.js, held by `tools/update-check.cjs`.
