@@ -9,7 +9,7 @@ const { execFileSync, execSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { read, linesOf } = require('./touches.cjs'), { fingerprint, ALWAYS } = require('./passed.cjs');
 const root = path.join(__dirname, '..');
-const WIDE = ['taps', 'clumsy', 'safari', 'speed', 'lag', 'screens', 'plus'], FEW = 7;
+const WIDE = ['taps', 'clumsy', 'safari', 'speed', 'lag', 'screens'], QUICK = ['percent', 'names'], FEW = 7, NOT_STYLE = ['clumsy', 'lag', 'percent', 'names', 'plan']; /* QUICK: a few seconds, so they come along with any line they run; NOT_STYLE: about what is counted and kept, which a style can't change */
 const git = (...args) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (error) { return args[0] === 'diff' && error.status === 1 ? error.stdout : null; } };
 const whole = (name) => name.split(':')[0];
 
@@ -31,13 +31,13 @@ const pick = (base, after = null) => {
   const temp = (name, text) => { const file = path.join(work, name); fs.writeFileSync(file, text); return file; };
   const texts = (name) => (after ? git('show', `${after}:${name}`) : fs.existsSync(path.join(root, name)) ? fs.readFileSync(path.join(root, name), 'utf8') : null);
   const setsOf = (file) => (memo[file] ||= linesOf(map, file));
-  const why = {}, parts = { taps: new Set(), screens: new Set() }, blind = [], wide = [];
-  const add = (name, reason) => { (why[whole(name)] ||= new Set()).add(reason); };
+  const why = {}, source = {}, parts = { taps: new Set(), screens: new Set() }, blind = [], wide = [];
+  const add = (name, reason) => { if (/\.css\)?$/.test(reason) && NOT_STYLE.includes(name)) return; (why[whole(name)] ||= new Set()).add(reason); };
   /* the checks that run lines of this file hardly anything else runs */
   const best = (file) => { const own = {}; for (const set of setsOf(file)) { const names = new Set(set.map(whole)); if (names.size && names.size <= 3) for (const one of names) own[one] = (own[one] || 0) + 1; } const all = setsOf(file).length; return Object.entries(own).filter(([name, count]) => !WIDE.includes(name) && count >= Math.max(5, all * 0.04)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name]) => name); };
   const take = (set, file, where) => {
     const names = [...new Set(set.map(whole))], few = names.length <= FEW;
-    for (const name of few ? names : [...WIDE.filter((one) => names.includes(one) || one === 'safari'), ...best(file)]) add(name, where);
+    for (const name of few ? names : [...[...WIDE, ...QUICK].filter((one) => names.includes(one) || one === 'safari'), ...best(file)]) add(name, where);
     if (!few && !wide.includes(where)) wide.push(where);
     for (const one of set) if (parts[whole(one)] && one.includes(':')) parts[whole(one)].add(one.slice(one.indexOf(':') + 1));
   };
@@ -45,7 +45,9 @@ const pick = (base, after = null) => {
   const lists = [`git diff --name-only ${base} ${after || ''} -- public src tools`, after ? '' : 'git ls-files -o --exclude-standard public src tools'].filter(Boolean);
   const changed = [...new Set(lists.flatMap((command) => execSync(command, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)))];
   /* what a class or a colour's name is used by, for a style that is new */
-  const users = (words, files) => files.flatMap((file) => { const text = git('cat-file', 'blob', map.files[file].blob)?.split('\n') || [], sets = setsOf(file); return text.flatMap((line, index) => (sets[index]?.length && words.some((word) => line.includes(word)) ? [sets[index]] : [])); });
+  const users = (word, own = '') => { const all = new Set(), is = new RegExp(`(?<![\\w$-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$-])`); let lines = 0; for (const file of Object.keys(map.files)) { const text = (source[file] ||= git('cat-file', 'blob', map.files[file].blob)?.split('\n') || []); text.forEach((line, index) => { if (!is.test(line) || new RegExp(`^(const|let) ${own || '\\0'} `).test(line)) return; lines += 1; for (const one of setsOf(file)[index] || []) all.add(one); }); } return { lines, set: [...all] }; };
+  /* of the names in a new style the rarest says what it is about: .lockBtn, not html.night */
+  const rarest = (words) => [...new Set(words)].map((word) => users(word)).filter((one) => one.set.length).sort((a, b) => a.lines - b.lines)[0]?.set;
   const { TOGETHER, ALONE } = require('./check.cjs'), scripts = [...TOGETHER, ...ALONE].map(([name, , command]) => [name, path.basename(command.at(-1))]);
   for (const name of changed) {
     const file = name.replace(/^public\//, '');
@@ -61,7 +63,9 @@ const pick = (base, after = null) => {
     const measured = git('cat-file', 'blob', map.files[file].blob);
     if (measured === null) { everywhere(`${file} (the measured one isn't in git here)`); continue; }
     const moved = measured === old ? [] : hunks(temp('measured', measured), from);
-    const place = (lines, at) => { const top = lines.slice(0, at).reverse().find((line) => /^[A-Za-z(.@:#*[]/.test(line)) || ''; return `${/^(?:const|let|async function|function|class)\s+([\w$]+)/.exec(top)?.[1] || top.slice(0, 40).trim()} (${file})`; };
+    const topOf = (lines, at) => lines.slice(0, at).reverse().find((line) => /^[A-Za-z(.@:#*[]/.test(line)) || '';
+    const place = (lines, at) => { const top = topOf(lines, at); return `${/^(?:const|let|async function|function|class)\s+([\w$]+)/.exec(top)?.[1] || top.slice(0, 40).trim()} (${file})`; };
+    for (const [check, own] of scripts) if (!map.checks.some((one) => whole(one) === check) && fs.readFileSync(path.join(__dirname, own), 'utf8').includes(path.basename(file)) && check !== 'updates') add(check, file); /* no browser in it: it reads the file itself */
     if (file.endsWith('.css')) { add('dark', file); if (/^brain|^notes|^earth|^brief/.test(file)) for (const check of best(file)) add(check, file); }
     for (const [x, gone, y, came] of hunks(from, to)) {
       const wereAt = gone ? Array.from({ length: gone }, (_, i) => x + i) : [x, x + 1], fresh = b.slice(y - 1, y - 1 + came).filter((line) => !quiet(line)), left = a.slice(x - 1, x - 1 + gone).filter((line) => !quiet(line));
@@ -69,7 +73,10 @@ const pick = (base, after = null) => {
       const where = place(b, came ? y : y + 1);
       let found = wereAt.filter((line) => !gone || !quiet(a[line - 1] || '')).map((line) => sets[back(moved, line) - 1]).filter((set) => set?.length);
       if (!gone) found = found.slice(0, 1);
-      if (file.endsWith('.css') && (!found.length || !gone)) { const words = [...new Set(fresh.join(' ').match(file === 'theme.css' ? /--[\w-]+/g : /\.[a-zA-Z][\w-]+/g) || [])]; found = words.length ? users(words.flatMap((word) => (file === 'theme.css' ? [word] : [word, word.slice(1)])).filter((word) => word.length > 3), Object.keys(map.files)) : []; }
+      if (file.endsWith('.css') && (!found.length || !gone)) found = fresh.map((line) => rarest((file === 'theme.css' ? line.match(/--[\w-]+(?=\s*:)/g) : (line.split('{')[0].match(/\.[a-zA-Z][\w-]+/g) || []).map((word) => word.slice(1))) || [])).filter(Boolean);
+      /* a list or a text at the top of a file is read by every page: what counts is who uses it */
+      const list = file.endsWith('.js') && topOf(b, came ? y : y + 1);
+      if (list && /^(const|let)\s/.test(list) && !/=>|function/.test(list)) { const name = /^(?:const|let)\s+([\w$]+)/.exec(list)?.[1], set = name && users(name, name).set; if (set?.length) found = [set]; }
       if (!found.length) { blind.push(`${where}: ${(fresh[0] || left[0]).trim().slice(0, 90)}`); continue; }
       for (const set of found) take(set, file, where);
     }
@@ -81,9 +88,10 @@ const pick = (base, after = null) => {
   return { base, names: Object.keys(why), why: Object.fromEntries(Object.entries(why).map(([name, set]) => [name, [...set]])), pages: some('taps'), screens: some('screens'), blind: [...new Set(blind)], wide: [...new Set(wide)] };
 };
 const say = (found) => {
-  const short = (list, most = 3) => `${list.slice(0, most).join(', ')}${list.length > most ? ` and ${list.length - most} more` : ''}`;
-  console.log(`Changed since ${found.base}. The checks that run those lines:`);
-  for (const name of found.names) console.log(`  ${name}${name === 'taps' && found.pages ? ` (${found.pages.length} pages)` : name === 'screens' && found.screens ? ` (${found.screens.join(', ')})` : ''}: ${short(found.why[name])}`);
+  const short = (list, most = 3) => `${list.slice(0, most).join(', ')}${list.length > most ? ` and ${list.length - most} more` : ''}`, by = {};
+  for (const name of found.names) (by[short(found.why[name])] ||= []).push(name === 'taps' && found.pages ? `taps (${found.pages.length} pages)` : name === 'screens' && found.screens ? `screens (${found.screens.length})` : name);
+  console.log(`Changed since ${found.base}. ${found.names.length} checks run those lines:`);
+  for (const [reason, names] of Object.entries(by)) console.log(`  ${names.join(' ')}: ${reason}`);
   if (found.wide.length) console.log(`Used nearly everywhere, so the wide checks come along: ${short(found.wide, 6)}`);
   if (found.blind.length) console.log(`No check runs these, look at them yourself:\n${found.blind.slice(0, 12).map((one) => `  ${one}`).join('\n')}${found.blind.length > 12 ? `\n  and ${found.blind.length - 12} more` : ''}`);
 };

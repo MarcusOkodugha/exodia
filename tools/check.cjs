@@ -10,7 +10,8 @@ const fs = require('fs'), path = require('path');
 const { FILE, fingerprint, passed } = require('./passed.cjs');
 const OUT = '/tmp/exodia-check', LIMIT = 420000;
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
-/* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D */
+/* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so two at a time */
+const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick'];
 const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
@@ -31,7 +32,8 @@ const TOGETHER = [
   ['day-note', 'a training day\'s note is written like any other note', page('daynote-check')],
   ['dark', 'the dark page: every icon, word and surface you see in the light is there in the dark', page('dark-check')],
   ['percent', 'the % beside a set is of your heaviest real single', page('percent-check')],
-  ['twice', 'no name defined twice', plain('dupes')]
+  ['twice', 'no name defined twice', plain('dupes')],
+  ['updates', 'an older version takes this one, and shows it only out of sight', plain('update-check')]
 ];
 const ALONE = [
   ['speed', 'no tap slower than in v780', page('taps-check'), { SWEEP: '0' }],
@@ -47,8 +49,7 @@ const ALONE = [
   ['zones', 'the brain: three matching zones a side, every kind of note in its one place', page('zones-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['brief', 'the morning brief: what is on it, and that it runs evenly', page('brief-check')],
-  ['hand', 'turning by hand glides', page('hand-check')],
-  ['updates', 'an older version takes this one, and shows it only out of sight', plain('update-check')]
+  ['hand', 'turning by hand glides', page('hand-check')]
 ];
 module.exports = { TOGETHER, ALONE };
 if (require.main !== module) return; /* only the list was asked for */
@@ -96,7 +97,9 @@ const run = (check, last = false) => new Promise((finish) => {
 (async () => {
   const chosen = (list) => list.filter(([name]) => needs.has(name)), first = chosen(TOGETHER);
   let next = 0; await Promise.all([0, 1, 2].map(async () => { while (next < first.length) await run(first[next++]); }));
-  for (const one of chosen(ALONE)) await run(one);
+  const two = chosen(ALONE).filter(([name]) => PAIR.includes(name)); let after = 0;
+  await Promise.all([0, 1].map(async () => { while (after < two.length) await run(two[after++]); }));
+  for (const one of chosen(ALONE)) if (!two.includes(one)) await run(one);
   for (const one of [...TOGETHER, ...ALONE].filter(([name]) => shaky.includes(name))) await run(one, true); /* a busy computer fails once, a broken button twice */
   const minutes = ((Date.now() - started) / 60000).toFixed(1);
   if (failed.length) { console.log(`\n${failed.length} failed (${minutes} min): ${failed.join(', ')}. Fix, then: sh tools/check.sh ${failed.join(' ')}`); process.exit(1); }
