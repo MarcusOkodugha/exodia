@@ -22,9 +22,10 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'inside-check', name: 'Inside
     const sel = () => page.evaluate('view.brain.sel'), turn = () => page.evaluate('inside.view.turn'), tap = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(500); };
     /* You look at the front: high up Projects on the left and Ideas on the right, low down Finds and People. No name is at these spots. */
     const spots = [[60, 160, 0], [60, 500, 3], [330, 160, 2], [330, 500, 4]], from = await turn();
-    for (const [x, y, part] of spots) { say(await page.evaluate(([a, b]) => !insideHit(a, b), [x, y]), `no name at ${x},${y}`); await tap(x, y); say(await sel() === part, `a tap on the part at ${x},${y} picks it`, `got ${await sel()}`); }
+    for (const [x, y, part] of spots) { if (y > 420) { await page.evaluate('brainGo({ sel: null, note: null })'); await page.waitForTimeout(400); } /* a picked part has its list there */ say(await page.evaluate(([a, b]) => !insideHit(a, b), [x, y]), `no name at ${x},${y}`); await tap(x, y); say(await sel() === part, `a tap on the part at ${x},${y} picks it`, `got ${await sel()}`); }
     say(await turn() === from, 'the view stays where it is');
-    await tap(330, 500); say(await sel() === null, 'tapped again it closes', `got ${await sel()}`);
+    const free = await page.evaluate(() => { for (let y = 370; y > 80; y -= 10) for (let x = 20; x < 380; x += 20) if (insideSection(x, y) === view.brain.sel && !insideHit(x, y)) return [x, y]; }); /* over its words, which stand at one height since v846 */
+    await tap(...(free || [330, 500])); say(await sel() === null, 'tapped again it closes', `got ${await sel()}`);
     const name = await page.evaluate(() => { const one = inside.list.find((it) => it.on && !it.note); return one && { part: one.part, x: one.spot.x, y: one.spot.y }; });
     say(name, 'a name is there'); if (name) { await tap(name.x, name.y); say(await sel() === name.part, 'a tap on a name still picks it', `got ${await sel()}`); }
   } catch (error) { say(false, `stopped: ${error.message.slice(0, 200)}`); }
