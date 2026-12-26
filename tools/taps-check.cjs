@@ -28,7 +28,7 @@ const SCENES = [
   ['trends', '#/trends', []], ['trends recovery', '#/trends', ['eval:view.muscleMode = "recovery"; render()']], ['trends grown', '#/trends', ['eval:view.muscleMode = "strength"; view.growOpen = true; render()']], ['trends day', '#/trends', [`[data-action="visit-day"][data-date="${iso(2)}"]`]],
   ['log', '#/log', []], ['settings', '#/you', []], ['help', '#/help', []], ['feedback', '#/feedback', []], ['import', '#/import', []],
   ['friends', '#/friends', [`eval:${social} render()`]], ['friend', '#/', [`eval:${social} location.hash = "#/friend/${FRIEND}"`]], ['together', '#/', [`eval:${social} location.hash = "#/together"`]], ['together added', '#/', [`eval:${social} location.hash = "#/together"`, `eval:view.together.people.add("${FRIEND}"); view.together.added = { handle: "${FRIEND}", name: "Friend", date: view.together.date, at: Date.now() + 9e6 }; render()`]], ['notifications', '#/', [`eval:${social} location.hash = "#/notifications"`]],
-  ['map of notes', '#/notes', []],
+  ['map of notes', '#/notes', []], ['morning brief', '#/', ['.briefBtn'], 'admin'],
   /* Admin's Dev button was dead for three days and nothing here looked (25 Dec) */
   ['admin', '#/admin', [], 'admin'], ['admin waiting', '#/admin', ['.adminLeftBtn[data-panel="waiting"]'], 'admin'], ['developer', '#/admin', ['.adminLeftBtn[data-panel="dev"]'], 'admin'], ['developer hits', '#/admin', ['.adminLeftBtn[data-panel="dev"]', '[data-fold="hit"]'], 'admin'], ['developer push', '#/admin', ['.adminLeftBtn[data-panel="dev"]', '[data-fold="push"]'], 'admin']
 ];

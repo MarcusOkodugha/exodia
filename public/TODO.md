@@ -2,8 +2,6 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**After v809 (26 Dec):** v810 = the morning brief, its checks start the moment v809 is live and take about 20 minutes; please take v811 after it.
-
 **After v810 (26 Dec):** v811 = last time's sets in grey, a tap logs one; ready, its checks start the moment v810 is live and take about 20 minutes.
 
 ## Waiting on Marcus
@@ -39,7 +37,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Reading pictures: check it on the real AI (26 Dec).** The tests make up its answer: add an old picture to a note and see that the words fit.
 - [x] **Zoom into a memory and its picture in the brain (25 Dec), v805.** Tap its words: you fly to its place. Tap the picture: it opens large, two fingers zoom.
 - [ ] **Pictures: how many fit (25 Dec).** Workers KV free: 1 GB in all, 1,000 saves a day, shared by everyone. A smaller size would fit about three times as many.
-- [ ] **Later: a morning brief (25 Dec).** One button: what to do, some memories, music not heard in a while, with the sand moving to it. Songs come later than pictures.
+- [x] **A morning brief, first version (25 Dec, yes on 26 Dec), v810, beta `morning`.** "Morning brief" beside the date on Home: what to do today, one memory a day (a picture, a note about an old day, an old note, or a day you trained), moving sand behind it. No AI, never a locked note, no songs yet (`32-brief.js`, held by `tools/brief-check.cjs`).
+- [ ] **Morning brief, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after.
+- [ ] **Morning brief: check on a real iPhone (26 Dec).** How smooth the sand runs on the phone's own graphics chip only a phone shows.
 
 ## To do (Claude)
 

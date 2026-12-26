@@ -352,18 +352,20 @@ const exodiaRing = (complete) => {
 };
 // Home draws the newest 30 days (fast to open); "Show older sessions" adds 60 at a time, back to the first.
 const HOME_PAGE = 30;
+const greetingNow = () => {
+  const hour = new Date().getHours(), greeting = hour < 5 ? 'Late session?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return state.name ? greeting.replace(/\??$/, (mark) => `, ${esc(state.name.split(' ')[0])}${mark}`) : greeting;
+};
 const renderHome = () => {
   const pieces = pieceProgress(todayIso());
   const complete = pieces.filter((piece) => piece.complete).length;
   const { left } = exodiaHistory(); /* while blue: the days until the first piece runs out (Marcus, 26 Dec: on top of the card) */
   const hits = exodiaHistory().hits + (view.devHit && complete < 5 ? 1 : 0) - (view.celebrating ? 1 : 0);
   const weekVolume = state.sessions.filter((session) => session.date >= addDays(todayIso(), -(EXODIA_DAYS - 1))).reduce((sum, session) => sum + sessionVolume(session), 0);
-  const hour = new Date().getHours();
-  const greeting = hour < 5 ? 'Late session?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const sessions = sortedSessions().filter((session) => session.exercises.length > 0 || session.cardio > 0);
   return `<main class="page homePage">
-    <p class="eyebrow">${todayLine()}</p>
-    <h1 class="title${view.reveal ? ' reveal' : ''}">${exodiaHit() && !view.celebrating ? `${esc(state.name || 'You')} hit Exodia` : state.name ? greeting.replace(/\??$/, (mark) => `, ${esc(state.name.split(' ')[0])}${mark}`) : greeting}</h1>
+    <p class="eyebrow">${briefOn() ? `<span>${todayLine()}</span>${briefButton()}` : todayLine()}</p>
+    <h1 class="title${view.reveal ? ' reveal' : ''}">${exodiaHit() && !view.celebrating ? `${esc(state.name || 'You')} hit Exodia` : greetingNow()}</h1>
     <section class="card exodiaCard${view.exodiaOpen ? ' open' : ''}${view.reveal ? ' reveal' : ''}${view.blue ? ' hit' : ''}" style="margin-top:20px">
       <button class="head" data-action="toggle-exodia" aria-expanded="${view.exodiaOpen}">
         <span class="headName">Exodia</span>

@@ -100,7 +100,7 @@ const barPaint = (colour, again = false) => {
   if (meta && meta.getAttribute('content') !== colour) meta.setAttribute('content', colour);
   if (next) { next.style.backgroundColor = colour; strip.replaceWith(next); }
 };
-const inTheDark = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth)); /* asked before 23-earth.js is there, too */
+const inTheDark = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth) || (typeof brief !== 'undefined' && brief)); /* asked before 23-earth.js is there, too */
 const barColour = () => getComputedStyle(document.documentElement).getPropertyValue(inTheDark() ? '--room' : '--bg').trim();
 // Dark in the brain and on the Earth, the page's own colour everywhere else. While the smoke moves, the smoke colours the bar.
 const barTint = () => {
@@ -162,7 +162,7 @@ const veilMade = () => {
     if (!veil.classList.contains('lift')) { veilSkip?.(); return; }
     veil.style.pointerEvents = 'none'; const under = document.elementFromPoint(event.clientX, event.clientY); veil.style.pointerEvents = '';
     const door = under?.closest?.('[data-door]');
-    if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (under?.closest?.('.body3dClose')) brainClose();
+    if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (under?.closest?.('.briefClose')) briefClose(); else if (under?.closest?.('.body3dClose')) brainClose();
   });
   try {
     const worker = new Worker('/smoke.js'), canvas = veil.firstChild.transferControlToOffscreen();

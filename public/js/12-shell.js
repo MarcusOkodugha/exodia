@@ -201,7 +201,7 @@ const reloadInPlace = () => {
   keepTyped();
   view.reloading = true;
   try {
-    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), earth: earthKept(), scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), earth: earthKept(), brief: briefKept(), scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
   } catch {
     // no session storage: reload anyway
   }
