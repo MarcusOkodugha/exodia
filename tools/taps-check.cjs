@@ -258,16 +258,21 @@ const started = Date.now();
     /* one tap at a time on a quiet computer; two pages a version, loaded anew for each button */
     const pairs = {};
     const speed = async ([name, hash, selector, back]) => {
-      const pages = pairs[hash] ||= await Promise.all(bases.map((base) => open(PEOPLE[0], ['speed', hash, []], { days: 1100, slow: 4, base })));
-      for (const page of pages) { await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await page.fresh(); await page.waitForTimeout(500); await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
-      const times = [[], []]; let lost = 0, turn = 0;
+      let pages = pairs[hash] ||= await Promise.all(bases.map((base) => open(PEOPLE[0], ['speed', hash, []], { days: 1100, slow: 4, base })));
+      const ready = async () => { for (const page of pages) { await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await page.fresh(); await page.waitForTimeout(500); await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); } };
+      await ready();
+      let times = [[], []], first = null; let lost = 0, turn = 0;
       const round = async (count) => { for (const end = turn + count; turn < end; turn += 1) for (const which of turn % 2 ? [1, 0] : [0, 1]) { if (back && turn) { await pages[which].evaluate(back); await pages[which].waitForTimeout(500); } const took = await timed(pages[which], selector); times[which].push(took || 0); if (!took && which) { lost += 1; lines.push(`${name}: tap ${turn + 1} ${took === null ? `had ${JSON.stringify(await place(pages[1], selector))}` : 'was lost'}`); } } };
       const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] || 0;
       /* tap for tap, as opening and closing cost differently; and the quickest of each, which a busy moment can't touch */
-      const least = (list, odd) => Math.min(...list.filter((_, index) => index % 2 === odd)), apart = () => Math.min(middle(times[1].map((took, index) => took - times[0][index])), Math.max(...[0, 1].map((odd) => least(times[1], odd) - least(times[0], odd))));
+      const least = (list, odd) => Math.min(...list.filter((_, index) => index % 2 === odd)), apartNow = () => Math.min(middle(times[1].map((took, index) => took - times[0][index])), Math.max(...[0, 1].map((odd) => least(times[1], odd) - least(times[0], odd))));
+      const apart = () => (first === null ? apartNow() : (first + apartNow()) / 2);
       const limit = () => Math.max(16, middle(times[0]) * 0.15); /* a frame, or 15% */
       await round(4);
-      for (let more = 2; more && apart() > limit(); more -= 1) await round(6); /* looks slower: look longer before saying so */
+      /* Looks slower: once more with the pages opened the other way round, as the one opened last is always a little slower (v810 against
+         itself: 27 ms), and both ways count the same. Then look longer before saying so. */
+      if (apart() > limit()) { first = apart(); for (const page of pages) await shut(page); pages = pairs[hash] = []; for (const which of [1, 0]) pages[which] = await open(PEOPLE[0], ['speed', hash, []], { days: 1100, slow: 4, base: bases[which] }); await ready(); times = [[], []]; turn = 0; await round(4); }
+      for (let more = 2; more && apart() > limit(); more -= 1) await round(6);
       const [was, now] = times.map((list) => Math.round(middle(list)));
       if (lost || !now) return fail(`${name}: ${lost} taps got no answer`);
       lines.push(`${name} ${now} ms (was ${was})`);
