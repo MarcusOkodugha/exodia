@@ -54,7 +54,7 @@ const problems = [], says = (name, right, found) => { console.log(`${right ? 'ok
   await page.waitForFunction(() => view.isAdmin);
   /* the swipe of Trends */
   const drag = async (from, to, look) => {
-    const y = 330, touch = (type, x) => cdp2.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const y = 600, /* the empty room under the rows: Good afternoon takes a line more than Good morning, so from noon a dotted word stood under 330, and a swipe that begins on one does not start (public/TODO.md) */ touch = (type, x) => cdp2.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     await touch('touchStart', from); for (let step = 1; step <= 8; step++) { await touch('touchMove', from + (to - from) * step / 8); await page.waitForTimeout(16); }
     const seen = await page.evaluate(look); await touch('touchEnd'); return seen;
   };
