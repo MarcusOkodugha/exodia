@@ -10,7 +10,7 @@
 const notesOn = () => featureOn('notes') && !state.demo;
 const HOUR = 3600000, DAY = 24 * HOUR;
 const PLACES = [
-  { id: 'todo', name: 'To do', colour: '--exodiaInk' },
+  { id: 'todo', name: 'To do', colour: '--todoDot' },
   { id: 'finds', name: 'Finds', colour: '--mindFinds' },
   { id: 'work', name: 'Projects', colour: '--clay' }, /* work, and what you are building: Exodia first */
   { id: 'people', name: 'People', colour: '--mindPeople' },
