@@ -195,7 +195,7 @@ const writeEnd = (box) => {
   if (changed && notesOn() && !part.day) { note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); }
   return changed || styled;
 };
-const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part?.day) box.innerHTML = lookShown(part, part.text, noteWords)(0, part.text.length); else if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : madeWords(note, part.text, { show: noteWords, line: box.dataset.line || '' }); };
+const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part?.day) box.innerHTML = lookShown(part, part.text, noteWords)(0, part.text.length); else if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : box.dataset.line ? lineWords(note, part) : madeWords(note, part.text, { show: noteWords }); };
 const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.day) { box.blur(); return; } keepEdit(true); box.blur(); };
 document.addEventListener('focusin', (event) => {
   const box = event.target.closest?.(WRITES);
@@ -209,7 +209,15 @@ addEventListener('pagehide', writeKeep);
 
 /* ---------- the row of buttons, in the box ---------- */
 const writeTools = () => '<button class="roundBtn soft writeBtn" data-write="big" aria-pressed="false" aria-label="Bigger">Aa</button><button class="roundBtn soft writeBtn" data-write="bold" aria-pressed="false" aria-label="Bold"><b>B</b></button>';
-const writeEnds = () => '<div class="promptButtons"><button class="textBtn writeDone" data-write="done">Done</button></div>';
+/* Delete takes the whole note the box names, however long it is and whichever of its lines you are in (Marcus, 26 Dec: "I want to delete the whole thing. There's no easy way") */
+const writeEnds = () => { const box = writingIn(), [note] = box ? partOfBox(box) : []; return `<div class="promptButtons">${note ? '<button class="textBtn writeOut" data-write="delete">Delete</button>' : ''}<button class="textBtn writeDone" data-write="done">Done</button></div>`; };
+const writeOut = (box) => {
+  const [note] = partOfBox(box);
+  if (note?.day) { box.textContent = ''; box.blur(); return; } /* the day takes it from here, with its own Undo */
+  if (box.matches('.bnText')) leaveNote();
+  box.blur();
+  if (note) noteGone(note);
+};
 /* the same chip as for a training day being edited (otherChip in 11-dock.js); its × leaves the note */
 const writeNow = () => {
   const box = writingIn(), [note] = box ? partOfBox(box) : [];
@@ -259,7 +267,7 @@ document.addEventListener('click', (event) => {
   if (tool) {
     event.preventDefault(); event.stopImmediatePropagation();
     if (!box) return;
-    if (tool.dataset.write === 'done') writeDone(box); else if (tool.dataset.write === 'bold') makeBold(); else makeBig(box);
+    if (tool.dataset.write === 'done') writeDone(box); else if (tool.dataset.write === 'delete') writeOut(box); else if (tool.dataset.write === 'bold') makeBold(); else makeBig(box);
   } else if (event.target.closest?.('.dock .plusBtn') && notesOn() && writePlus()) { event.preventDefault(); event.stopImmediatePropagation(); }
 }, true);
 // From a note straight to the box: what you type there is added to it, unless it is a set. Left empty, it is let go again.

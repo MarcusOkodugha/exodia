@@ -81,6 +81,11 @@ html.brainDark .brainList .muscleRow .muscleSwatch { filter: saturate(1.15) brig
 html.inBrain:not(.brainBody) .body3dName, html.inBrain .body3dWho { display: none; }
 /* The box stays with you in the brain. */
 html.inBrain .dock { z-index: 86; background: none; transition: opacity 0.25s ease, visibility 0s; }
+/* Undo after a note is deleted lies over the brain, in the brain's own colours. */
+html.inBrain .toast { z-index: 92; }
+html.brainDark .toast { background: color-mix(in srgb, var(--room) 88%, var(--onRoom)); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); }
+html.brainDark .toast .toastTitle { color: var(--inkOnDark); }
+html.brainDark .toast .toastAct { color: var(--avatar2); }
 html.inBrain .dock .sheet, html.inBrain .dock::before, html.inBrain .dock .anatomyGo:not(.newsLog) { display: none; }
 /* The whole body in the dark: the body has the screen to itself. What names and explains a muscle is the anatomy's own. */
 html.brainBody .dock { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0s 0.25s; }

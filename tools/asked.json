@@ -258,6 +258,15 @@
   "855": {
    "asked": "\"Rhis can not happen and are youbredy for big ide input\" (a pasted list, cut into a note a line); \"I'm gonna dump all of my ideas at the same time. Do you think Exodia can handle it? ... It's probably, I don't know, 2000 word file split into sections, but not super clear\", 26 Dec",
    "also": []
+  },
+  "865": {
+   "asked": "\"this decision making tree note, it got super fucked up with the timestamp on everything. I sent a screenshot and this is what I got.\" and \"how do you even edit that? Like, I want to delete the whole thing. Oh, there's no easy way to do that.\" and \"It would be good if it visualized it somehow or something.\", then chose \"B: Branches\", 26 Dec",
+   "also": [
+    {
+     "what": "After Delete in the mind, Undo stands in a message at the top, as everywhere else, instead of a line at the top of the list; also in Newest, which had no Undo",
+     "yes": "Chose \"Message at the top\", 26 Dec"
+    }
+   ]
   }
  }
 }

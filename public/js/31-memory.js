@@ -113,6 +113,11 @@ const takenOf = async (blob) => {
     return /^(19|20)\d\d-\d\d-\d\d$/.test(day) && isoDate(parseIso(day)) === day && day <= todayIso() ? day : '';
   } catch { return ''; } /* cut off, or no such picture */
 };
+// A smaller copy for the AI. Drawn again, so nothing the camera wrote goes along.
+const pictureSent = async (image, most, quality) => {
+  const { naturalWidth: w, naturalHeight: h } = image, scale = Math.min(1, most / Math.max(w, h)), small = await drawn(image, [0, 0, w, h], w * scale, h * scale, quality);
+  return small ? new Promise((done) => { const reader = new FileReader(); reader.onload = () => done(String(reader.result).split(',')[1]); reader.onerror = () => done(''); reader.readAsDataURL(small); }) : '';
+};
 const PICS_A_DAY = 40; /* on this device: the free amount is shared with the mic and the notes */
 let picsTimer = 0, picsBusy = false;
 const picsTries = new Map();
@@ -131,9 +136,7 @@ const picsNext = async () => {
   try {
     const row = await fileRow(next[1]), image = row && await pictureOf(new Blob([row.bytes], { type: row.type }));
     if (!image) { wait = 20000; return; }
-    const taken = next[1].taken || await takenOf(new Blob([row.bytes])), scale = Math.min(1, 896 / Math.max(image.naturalWidth, image.naturalHeight));
-    const small = await drawn(image, [0, 0, image.naturalWidth, image.naturalHeight], image.naturalWidth * scale, image.naturalHeight * scale, 0.8); /* drawn again, so nothing the camera wrote goes along */
-    const picture = small && await new Promise((done) => { const reader = new FileReader(); reader.onload = () => done(String(reader.result).split(',')[1]); reader.onerror = () => done(''); reader.readAsDataURL(small); }), [note] = here();
+    const taken = next[1].taken || await takenOf(new Blob([row.bytes])), picture = await pictureSent(image, 896, 0.8), [note] = here();
     if (!note || !picture) return; /* locked or gone meanwhile: nothing is sent */
     localStorage.setItem('exodia.notes.picsToday', today + (count + 1));
     const words = note.text === filesName(note.files) ? '' : fullText(note).replace(/https?:\/\/\S+/g, '…').slice(0, 600);
@@ -145,6 +148,7 @@ const picsNext = async () => {
     if (!file) return;
     Object.assign(file, { read: 1, ...(taken ? { taken } : {}), ...(out.sees ? { sees: out.sees } : {}), ...(out.when ? { when: out.when } : {}), kind: out.kind === 'document' ? 'document' : 'memory' });
     memoryPlace(now); saveNotes();
+    if (out.tree && !now.lines?.length) treeDraw(now.id, false); /* a tree or chart: drawn as branches (36-tree.js) */
   } catch { wait = 60000; } finally { picsBusy = false; picsSoon(wait); }
 };
 // Old pictures belong in Memories, once Mind has that part. Only a note that Exodia placed by itself, never one you moved.

@@ -45,6 +45,12 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteLines { margin-top: 6px; }
 .noteLineRow .noteText { font-size: 15px; line-height: 23px; overflow-wrap: anywhere; }
 .noteLineRow { padding: 2px 0; }
+/* A tree under a note (36-tree.js): each line hangs from the one above it by a rail in the note's own colour. */
+.noteLineRow.branch { position: relative; padding: 4px 0 4px calc(var(--deep, 0) * 22px); --rail: color-mix(in srgb, var(--rowc, var(--clay)) 60%, transparent); }
+:is(.treeRail, .treeBend) { position: absolute; left: calc((var(--at) - 1) * 22px + 7px); pointer-events: none; }
+.treeRail { top: 0; bottom: 0; border-left: 1.5px solid var(--rail); }
+.treeBend { top: -3px; width: 11px; height: 19px; border: solid var(--rail); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 8px; }
+.treeSaid { font-weight: 600; color: var(--rowc, var(--clayText)); }
 .noteRow.done .noteText { color: var(--text2); text-decoration: line-through; text-decoration-color: var(--strike); }
 .noteRow.justIn .noteFace { animation: noteLand 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .noteSide { display: flex; flex-direction: column; align-items: flex-end; }
@@ -170,11 +176,12 @@ html.brainDark .prompt .fileChip .contextLabel { color: var(--onRoom); }
 .dock.noteWriting .prompt .hint, .dock .prompt.hasText .noteNow { display: none; }
 .promptBar .writeBtn { font-size: 16px; line-height: 20px; font-weight: 500; }
 .promptBar .writeBtn[aria-pressed="true"] { background: var(--claySoft); color: var(--clayText); }
-.promptBar .writeDone { height: 44px; margin: -4px 0; padding: 0 10px; color: var(--clayText); font-size: 16px; font-weight: 600; text-decoration: none; }
+.promptBar :is(.writeDone, .writeOut) { height: 44px; margin: -4px 0; padding: 0 10px; color: var(--clayText); font-size: 16px; font-weight: 600; text-decoration: none; }
+.promptBar .writeOut { margin-right: 6px; font-weight: 500; }
 html.brainDark .dock .prompt .promptBar button.writeBtn { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
 html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-pressed="true"] { color: var(--clay) !important; }
-html .dock .prompt .promptBar button.writeDone { background: none !important; }
-html:is(.brainDark, .night) .dock .prompt .promptBar button.writeDone { color: var(--avatar2) !important; }
+html .dock .prompt .promptBar button:is(.writeDone, .writeOut) { background: none !important; }
+html:is(.brainDark, .night) .dock .prompt .promptBar button:is(.writeDone, .writeOut) { color: var(--avatar2) !important; }
 @media (max-width: 1023px) {
   html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: calc(var(--kb, 0px) + 56px); background: linear-gradient(180deg, transparent, var(--room) 48px); padding-top: 48px; }
   html.notePad .brainOne header { display: none; }

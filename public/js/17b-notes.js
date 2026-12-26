@@ -826,7 +826,12 @@ const noteKeys = (box, event) => {
 
 /* ---------- the page ---------- */
 const editable = 'contenteditable="true" spellcheck="true" autocapitalize="sentences" autocorrect="on" enterkeyhint="enter"';
-const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${madeWords(notes.find((one) => one.id === id), line.text, { show: (part) => noteWords(part, words), line: line.at })}</p><span class="noteTime num">${clock(line.at)}</span></div>`;
+// Lines that came in one go, with the note or with each other (a list Claude put in for you), have no time of their own: one time at the
+// top says it (Marcus, 26 Dec: "super fucked up with the timestamp on everything"). Written one by one, each keeps its time.
+// Its words as they are drawn, also after you wrote in it; a branch's "Yes" or "No" in colour (36-tree.js).
+const lineWords = (note, line, words = []) => { const html = madeWords(note, line.text, { show: (part) => noteWords(part, words), line: line.at }); return Number.isInteger(line.deep) ? treeWords(html) : html; };
+const cameAlone = (note, line) => ![note, ...(note?.lines || [])].some((one) => one && one !== line && Math.abs(one.at - line.at) < 1000);
+const lineHtml = (line, words, id, lines = []) => `<div class="noteLineRow${Number.isInteger(line.deep) ? ' branch' : ''}"${line.deep ? ` style="--deep:${line.deep}"` : ''}>${treeRails(lines.length ? lines : [line], Math.max(0, lines.indexOf(line)))}<p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${lineWords(notes.find((one) => one.id === id), line, words)}</p>${cameAlone(notes.find((one) => one.id === id), line) ? `<span class="noteTime num">${clock(line.at)}</span>` : ''}</div>`;
 // Where a note can move, in every list.
 const placeChips = (note, attributes) => `<div class="notePlaces" role="group" aria-label="Move to">${PLACES.map((place) => `<button class="chip" ${attributes} data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>`;
 const movedTo = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); saveNotes(); };
@@ -834,7 +839,7 @@ const movedTo = (note, place) => { learn(note, place); note.place = place; note.
 // work the same way"). mind: under a note in the brain, whose list takes these taps itself (21-brain.js).
 const noteActs = (note, mind = false) => {
   const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;
-  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') + own('delete', 'Delete') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`) + act('undo', 'Delete').replace('textBtn', 'textBtn danger')}`;
+  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') + own('delete', 'Delete') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`) + act('undo', 'Delete').replace('textBtn', 'textBtn danger')}`;
 };
 // What there is to know about a note, over what you can do with it: your own words, how long, what it leads to, what it takes.
 const noteTold = (note) => {
@@ -861,7 +866,7 @@ const noteRow = (note, words = [], dated = false) => {
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteStamp(note) : isoOf(note.at) === noteOn(note).iso ? clock(note.at) : noteOn(note).timed ? clock(noteOn(note).at) : ''}</span>
       <span class="noteEnds">${placeSpot(note)}${noteTick(note)}</span></div></div>
-    ${lines.length ? `<div class="noteLines">${(open || note.meeting ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id)).join('')}</div>` : ''}
+    ${lines.length ? `<div class="noteLines">${(open || note.meeting || treeOf(note) ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id, lines)).join('')}</div>` : ''}
     ${noteFiles(note)}${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
 };
@@ -926,6 +931,28 @@ document.addEventListener('keydown', (event) => {
 /* ---------- taps ---------- */
 document.addEventListener('mousedown', (event) => { if (event.target.closest('[data-action="note-flip"], [data-action^="note-pick"], [data-action="note-lock"], [data-action="note-undo"], [data-action^="note-next"], [data-action="note-attach"], [data-action="note-lock-word"], .noteOpened [data-action]')) event.preventDefault(); /* the keyboard stays */ });
 const redraw = () => { const typing = document.activeElement?.id === 'draft'; if (typing) view.focusDraft = true; render(); view.focusDraft = false; };
+// A whole note goes away in one way, from wherever you delete it, and Undo in the box brings back all of it: its lines, pictures,
+// place in the list and its words on the training day.
+const noteOut = (note, undo = true) => {
+  const session = note.onDay ? sessionFor(note.onDay) : null, day = session?.note;
+  if (day) { session.note = (day.includes(note.text) ? day.replace(note.text, () => '') : day).split('\n').filter(Boolean).join('\n') || undefined; save(); }
+  const at = notes.indexOf(note);
+  notes = notes.filter((one) => one !== note);
+  if (view.meeting?.id === note.id) view.meeting = null;
+  if (view.noteOpen2 === note.id) view.noteOpen2 = null;
+  if (view.noteAdd === note.id) view.noteAdd = null;
+  if (view.brain?.note === note.id) view.brain = { ...view.brain, note: null };
+  if (!undo) return;
+  Object.assign(view, { goneNote: note, goneAt: at, goneDay: day && session.note !== day ? { date: note.onDay, was: day, left: session.note } : null, toast: { kind: 'rep', title: 'Note deleted', undo: true, noteBack: true } });
+  clearTimeout(view.toastTimer); view.toastTimer = setTimeout(() => clearToast(), 6000);
+};
+const noteIn = () => {
+  const { goneNote, goneAt, goneDay } = view, session = goneDay && sessionFor(goneDay.date);
+  notes = [...notes.slice(0, goneAt), goneNote, ...notes.slice(goneAt)];
+  if (session && session.note === goneDay.left) { session.note = goneDay.was; save(); }
+  view.toast = null; saveNotes(); render();
+};
+const noteGone = (note) => { if (!notes.includes(note)) return; noteOut(note); saveNotes(); if (view.brain) { brainShow(); syncBrainList(); } redraw(); };
 const noteAction = (action, target) => {
   if (editing()) { keepEdit(); document.activeElement.blur(); }
   if (writing && target.closest?.('.bnNote')) { const { element } = writing; leaveNote(); element.blur(); }
@@ -957,12 +984,9 @@ const noteAction = (action, target) => {
     const meetingLine = view.afterNote === note.id && note.meeting && note.lines?.length;
     if (meetingLine) note.lines.pop();
     else {
-      if (note.onDay) { const session = sessionFor(note.onDay); if (session?.note) { session.note = (session.note.includes(note.text) ? session.note.replace(note.text, () => '') : session.note).split('\n').filter(Boolean).join('\n') || undefined; save(); } }
-      notes = notes.filter((one) => one !== note);
-      if (view.meeting?.id === note.id) view.meeting = null;
-      if (view.noteOpen2 === note.id) view.noteOpen2 = null;
-      if (view.composer && view.afterNote === note.id && !view.draft) { view.draft = note.said || note.text; }
-      else { view.goneNote = note; view.toast = { kind: 'rep', title: 'Note deleted', undo: true, noteBack: true }; clearTimeout(view.toastTimer); view.toastTimer = setTimeout(() => clearToast(), 6000); }
+      const written = view.composer && view.afterNote === note.id && !view.draft;
+      noteOut(note, !written);
+      if (written) view.draft = note.said || note.text;
     }
     view.afterNote = null;
     saveNotes(); redraw();

@@ -1,4 +1,10 @@
 {
+  "865": [
+    "A note that came in one go, like a list from a screenshot, shows one time at the top instead of a time on every line (beta)",
+    "While you are in a note, Delete stands in the box and takes the whole note, however long it is. Undo brings all of it back (beta)",
+    "Tap any line of a note in the mind and everything you can do with the note opens under it, not only from its first line (beta)",
+    "A picture of a decision tree, flow chart or mind map is drawn as branches under its note, with your picture kept. Tap a branch to write in it. A note you already have: tap Draw as branches (beta)"
+  ],
   "864": [
     "Tap Exodia 2.0 to update and What's new stands over the box, in orange: what changed since you last looked. A tap beside it closes it, Everything in Settings shows every version"
   ],
