@@ -40,8 +40,8 @@ const sunBefore = (date, moment) => {
     <p class="sunSaid"><span>${size} ${apart < 0 ? 'less' : 'more'} than six weeks before</span><span class="sunKey"><i></i>Trained</span></p>
     <button class="textBtn sunEarth" data-earth="${date}"${moment ? ` data-moment="${moment}"` : ''}>See it on the Earth</button>`;
 };
-const dayCard = (date) => {
-  const logged = visitCard(), notes = [...(dayNotes().get(date) || [])].sort((one, two) => one.at - two.at);
+const dayCard = (date, side = false) => {
+  const logged = visitCard(side), notes = [...(dayNotes().get(date) || [])].sort((one, two) => one.at - two.at);
   const row = (note) => noteRow(note, [], isoOf(note.at) !== date), todo = notes.filter((note) => note.place === 'todo'), rest = notes.filter((note) => note.place !== 'todo');
   const written = notes.find((note) => note.id === view.dayNote && isoOf(note.at) === date) || notes.find((note) => isoOf(note.at) === date);
   return `<div class="dayAll">${logged || `<div class="visitHead dayAllHead"><span class="visitDate">${dayLabel(date)}</span><button class="visitClose" data-action="visit-close" aria-label="Close">×</button></div>${daySpots(date)}`}
@@ -51,11 +51,13 @@ const dayCard = (date) => {
   </div>`;
 };
 // To a day on the calendar, from a note or the Earth. note: the one you came from, so the Earth opens on its minute.
-const dayGo = (date, note = null) => {
+// From the computer's right side the calendar there opens that day, and Home its training: no other page.
+const dayGo = (date, note = null, side = false) => {
   if (view.brain) { if (!veilBusy) throughDark('out', () => { brainLeave(); dayGo(date, note); }); return; } /* out of the brain, through its dark */
   view.dayNote = note; view.visitOpen = date;
   if (note) view.dayFolds.sun = true;
   view.calAll = view.calAll && date <= todayIso();
+  if (side) { if (view.route === 'home' && dayTraining(date)) homeDay(date); view.aside = null; view.musclePick = null; asideDraw(0); const right = document.querySelector('.right'), head = right?.querySelector('.calHead'); if (head) right.scrollTop = head.getBoundingClientRect().top - right.getBoundingClientRect().top - 24; return; }
   view.scrollTo = { route: 'trends', sel: '.trendsPage .calHead' };
   if (view.route === 'trends') render(); else location.hash = '#/trends';
 };
@@ -77,7 +79,7 @@ document.addEventListener('click', (event) => {
   const fold = event.target.closest?.('[data-day-fold]'), day = event.target.closest?.('[data-day-go]');
   if (!fold && !day) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  if (day) { dayGo(day.dataset.dayGo, day.dataset.note || null); return; }
+  if (day) { dayGo(day.dataset.dayGo, day.dataset.note || null, Boolean(view.route !== 'trends' && asideFits() && day.closest('.right'))); return; }
   const part = fold.dataset.dayFold;
   view.dayFolds[part] = !view.dayFolds[part];
   render();

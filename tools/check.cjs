@@ -33,6 +33,7 @@ const TOGETHER = [
   ['day-note', 'a training day\'s note is written like any other note', page('daynote-check')],
   ['dark', 'the dark page: every icon, word and surface you see in the light is there in the dark', page('dark-check')],
   ['percent', 'the % beside a set is of your heaviest real single', page('percent-check')],
+  ['beside', 'the computer: Trends beside Home, details on the right, × brings Trends back where it stood', page('beside-check')],
   ['twice', 'no name defined twice', plain('dupes')]
 ];
 const ALONE = [
@@ -46,6 +47,7 @@ const ALONE = [
   ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],
   ['memory', 'an old picture comes back in Mind, never a locked one', page('memory-check')],
   ['look', 'inside the brain a swipe looks around, hold and push walks, Memories is seen and tapped', page('look-check')],
+  ['travel', 'a linked note: you go along the line from wherever you tap it, outside, inside and from a page; a tap on the way is never late', page('travel-check')],
   ['zones', 'the brain: every kind of note in one direction, Projects straight ahead, one button back there', page('zones-check')],
   ['guide', 'the guide in the mind says what the app has, empty zones are dim with examples that land there', page('guide-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],

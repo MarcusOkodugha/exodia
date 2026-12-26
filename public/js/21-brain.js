@@ -63,7 +63,8 @@ const notePairs = () => {
   return pairsWere.pairs;
 };
 const beadList = () => (view.brain?.find ? mindFound() : brainNotes()).map((note) => ({ id: note.id, section: partOf(note.place) }));
-const beadsNow = () => { brainLive = null; body3d?.brainFull?.(partsFull()); /* a part nothing is in yet is dim */ if (growing) return; /* they are coming one by one (33-mind.js) */ body3d?.brainNotes?.(beadList(), notePairs()); };
+let tied = null; /* the two notes you went between that have no line of their own */
+const beadsNow = () => { brainLive = null; body3d?.brainFull?.(partsFull()); /* a part nothing is in yet is dim */ if (growing) return; /* they are coming one by one (33-mind.js) */ body3d?.brainNotes?.(beadList(), tied ? [...notePairs(), tied] : notePairs()); };
 // While you write, the note's dot is already there, in the part it will land in, and its lines grow to the notes it goes
 // with. The dot keeps its place when you send: the note gets the same id.
 let brainLive = null, liveTimer = 0;
@@ -134,13 +135,27 @@ const brainShow = () => {
 const brainGo = (brain) => { guideLeft(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) mindShown = MIND_FIRST; const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); syncBrainList(); if (brain && !brain.body && (brain.sel !== part || again)) namesIn(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
 // To another note, by a link, its dot or its name. Tied to the one you are at: you travel along the line between them, so you
 // see how they belong together (Marcus, 25 Dec). Your words are there at once, the figure follows. The way back stays first in its links.
+// at: the note whose link was tapped, also when it isn't the open one (Marcus, 26 Dec: "it should be easy to travel between them").
 let cameFrom = null; /* { id, from } */
-const brainTo = (note) => {
-  const from = view.brain.note || frontId, was = view.brainNotes.find((one) => one.id === from), sel = partOf(note.place);
+const brainTo = (note, at = null) => {
+  const from = at || view.brain.note || frontId, was = view.brainNotes.find((one) => one.id === from), sel = partOf(note.place);
   if (was && was !== note) cameFrom = { id: note.id, from };
   brainGo({ sel, note: note.id });
-  if (was && was !== note) { const home = partOf(was.place); if (inside) insideTravel(from, note.id); else body3d?.brainTravel?.(from, note.id, home); }
+  if (was && was !== note) { const home = partOf(was.place); tieFor(was, note, Boolean(at)); if (inside) insideTravel(from, note.id); else body3d?.brainTravel?.(from, note.id, home); }
   if (desktopQuery.matches) setTimeout(() => { if (view.brain?.note === note.id && !writing) brainStepNote(); }, 380); /* its part has folded out by then */
+};
+// Only the strongest ties have a line in the brain (notePairs). One you go along gets its line too, until you go along another.
+const tieFor = (one, two, linked) => {
+  const made = body3d?.brainMade?.()?.made;
+  if (!made || made.wayOf(one.id, two.id) || !(linked || (notesOn() && one.tags && relatedTo(one, 8).includes(two)))) return;
+  tied = [one.id, two.id]; beadsNow();
+};
+// From a note on a page to one it is tied to: the dark opens at the first and you go along the line to the other.
+const brainArrive = (note, from) => {
+  const was = brainNotes().find((one) => one.id === from);
+  if (!was || was === note || view.brain?.note !== note.id) return;
+  cameFrom = { id: note.id, from }; tieFor(was, note, true); syncBrainList();
+  body3d.brainTravel?.(from, note.id, partOf(was.place), 420);
 };
 // A second tap that lands on what the first one just opened is not meant for it.
 let brainOpenedAt = 0;
@@ -273,9 +288,10 @@ const brainEnter = (into = { sel: null, note: null }) => {
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
   }
   if (view.musclePick) pickMuscle(null);
-  view.brain = into; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST; view.mindDone = null;
+  const { from = null, ...to } = into; view.brain = to; view.memory = memoryForMind(); frontId = null; brainListWas = null; notesWere = notesNow(); mindShown = MIND_FIRST; view.mindDone = null;
   if (into.find) { beadsNow(); if (mindFound().length) body3d.brainLook?.(partOf(mindFound()[0].place)); }
   brainShow(); drawOver(); syncBrainList(); syncDock(); namesIn(); guideFirst(into);
+  if (from) brainArrive(brainNotes().find((one) => one.id === to.note), from);
 };
 const brainLeave = () => {
   mindGrowEnd(); namesOut(); doneHere.clear();
@@ -334,10 +350,12 @@ const brainBack = () => { if (view.musclePick) pickMuscle(null); brainGo({ sel: 
 // downwards like a muscle's explanation.
 // Every note is a text you can click into and type in: no edit button, no other page.
 // Under an open note, one short line each: when it is, what Claude suggests, and the rest of the topic, folded.
+// The dot of a note tied to this one: only when it lives somewhere else. Inside Projects every dot would say Projects (Marcus, 26 Dec).
+const placeDot = (note, one, style = '') => (one.place === note.place && !brainLive && (view.brain?.sel === partOf(note.place) || peeked.has(partOf(note.place))) ? '' : `<i${style}></i>`);
 const noteMore = (note) => {
   const topic = topicNotes(note), open = view.brainTopic === note.id;
   const part = (one) => BRAIN_PARTS[partOf(one.place)];
-  return `${notesOn() ? noteTold(note) : ''}${note.place === 'todo' && note.until ? `<button data-note-done="${note.id}" aria-pressed="${Boolean(note.done)}">${note.done ? 'Not done' : 'Done'}</button>` : ''}${note.from ? `<p class="bnWhen num">${spanText(note)}</p>` : ''}${note.suggest ? `<p class="bnAsk"><i style="background:var(${part(note.suggest).color})"></i><span>${esc(note.suggest.text)}</span><button data-note-yes="${note.id}">Add to ${part(note.suggest).name}</button><button class="no" data-note-no="${note.id}" aria-label="No thanks">${ICONS.x || '×'}</button></p>` : ''}${topic.length ? `<button class="bnTopic${open ? ' open' : ''}" data-note-topic="${note.id}" aria-expanded="${open}">${topic.length} more about this ${ICONS.chev}</button>${open ? topic.map((one) => `<div class="bnTopicRow${one.done ? ' done' : ''}"><button class="bnAsk" data-note-link="${one.id}"><i style="background:var(${part(one).color})"></i><span>${esc(one.text)}</span><em>${part(one).name}</em></button>${noteTick(one, 'data-note-done')}</div>`).join('') : ''}` : ''}`;
+  return `${notesOn() ? noteTold(note) : ''}${note.place === 'todo' && note.until ? `<button data-note-done="${note.id}" aria-pressed="${Boolean(note.done)}">${note.done ? 'Not done' : 'Done'}</button>` : ''}${note.from ? `<p class="bnWhen num">${spanText(note)}</p>` : ''}${note.suggest ? `<p class="bnAsk"><i style="background:var(${part(note.suggest).color})"></i><span>${esc(note.suggest.text)}</span><button data-note-yes="${note.id}">Add to ${part(note.suggest).name}</button><button class="no" data-note-no="${note.id}" aria-label="No thanks">${ICONS.x || '×'}</button></p>` : ''}${topic.length ? `<button class="bnTopic${open ? ' open' : ''}" data-note-topic="${note.id}" aria-expanded="${open}">${topic.length} more about this ${ICONS.chev}</button>${open ? topic.map((one) => `<div class="bnTopicRow${one.done ? ' done' : ''}"><button class="bnAsk" data-note-link="${one.id}">${placeDot(note, one, ` style="background:var(${part(one).color})"`)}<span>${esc(one.text)}</span><em>${part(one).name}</em></button>${noteTick(one, 'data-note-done')}</div>`).join('') : ''}` : ''}`;
 };
 // What a note is tied to, in the other parts (Marcus, 23 Dec: the links go both ways). A short name each; a tap goes there and the brain turns with it.
 const noteLinks = (note) => {
@@ -355,7 +373,7 @@ const noteLinks = (note) => {
 };
 const linkLine = (note) => {
   const found = noteLinks(note), about = notesOn() ? aboutLinks(note) : ''; /* the first three, the rest when it is open */
-  return found.length || about ? `<div class="bnLinks">${found.slice(0, 12).map((one, at) => `<button class="bnLink${at > 2 ? ' more' : ''}" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})"><i></i><span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span><em>${BRAIN_PARTS[partOf(one.place)].name}</em></button>`).join('')}${about}</div>` : '';
+  return found.length || about ? `<div class="bnLinks">${found.slice(0, 12).map((one, at) => `<button class="bnLink${at > 2 ? ' more' : ''}" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})">${placeDot(note, one)}<span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span><em>${BRAIN_PARTS[partOf(one.place)].name}</em></button>`).join('')}${about}</div>` : '';
 };
 const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${placeOf(note.place).colour})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${noteTick(note, 'data-note-done')}${notesOn() && note.lines?.length ? `<div class="bnLines">${note.lines.map((line) => lineHtml(line, [], note.id)).join('')}</div>` : ''}${linkLine(note)}${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
 const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class="bnText" ${editable} role="textbox" aria-label="Write in ${part.name}" data-text="new" data-empty="Write in ${part.name}"></span></div>`;
@@ -697,7 +715,7 @@ document.addEventListener('click', (event) => {
     event.preventDefault(); event.stopImmediatePropagation();
     const other = view.brainNotes.find((one) => one.id === jump.dataset.noteLink);
     const { element } = writing || {}; if (element) { leaveNote(); element.blur(); }
-    if (other && view.brain) brainTo(other);
+    if (other && view.brain) brainTo(other, jump.closest('.bnNote')?.dataset.line || null);
     return;
   }
   const ask = target.closest?.('[data-note-yes], [data-note-no], [data-note-topic], [data-note-done]');
@@ -732,6 +750,8 @@ document.addEventListener('click', (event) => {
   if (hit.dataset.brainNote) {
     const note = view.brainNotes.find((one) => one.id === hit.dataset.brainNote);
     if (!note) return;
+    /* the computer: a note on Home's card opens on the right side, the head still goes into the brain (Marcus, 26 Dec) */
+    if (notesOn() && asideFits() && hit.closest('.brainCard')) { if (view.aside?.key === note.id) asideGone(); else { view.musclePick = null; view.noteOpen2 = note.id; asideOpen('note', note.id); } return; }
     const again = view.brain?.note === note.id;
     const into = { sel: partOf(note.place), note: again ? null : note.id };
     if (view.brain) brainGo(into); else brainOpen(into);

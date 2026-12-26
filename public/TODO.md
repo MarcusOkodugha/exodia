@@ -18,6 +18,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).
 - **Lift to pick**: `pickButton` (11). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
 - **Calendar**: `renderCalendar` (08); go to a day on it with `data-day-go="2026-12-26"` or `dayGo` (24). **Row of days to choose from**: `whenStrip` (13).
+- **Details beside the page on the computer**: `asideOpen`, `asideShut`, drawn by `asideHtml` (09); with nothing open the right side is `renderTrends(true)` (06).
 - **Quiet line when a list is empty**: `<p class="empty">`.
 
 ### Buttons and choices
@@ -50,6 +51,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Back to the first view of the brain, outside and inside**: `brainCentre` (29). **A zone's name, place, what it is for, examples**: `BRAIN_PARTS` (21), nowhere else. **The guide in the mind**: `guideOpen` (34).
 - **What you can do with a note**: `noteActs` (17b), the same under every note. **Which place the words suggest**: `placeGoes` (33).
 - **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
+- **To a linked note, along the line between them**: `brainTo(note, from)` in the brain, `mindNote(note, from)` from a page (21, 33).
 - **An old note or picture that comes back**: `memoryToday` (31).
 - **Mic**: `startListening`, `stopRecording` (15).
 
@@ -78,6 +80,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Elite as metal (27 Nov).** Elite muscles as metal, other levels keep their colours.
 - [ ] **Put the Aura song in Cloudflare (not GitHub).** The store is ready; two commands upload the song and choose it.
 - [ ] **(Optional, told in chat) Let Google Maps keep recording gym visits (optional).** Exodia filled the calendar from your Timeline; with location on "Always" it keeps a record, so later gym days can be filled the same way.
+- [x] **Travel between linked notes, everywhere (26 Dec), v837.** A link only travelled from a note that was already open; now from under any note, from a day, on the computer and inside, through the head and out again. Held by `tools/travel-check.cjs`.
 - [x] **A Strength switch in Train together's squad view** (14 Nov; in the app since v622) Next to recovery, show everyone's strength levels on the figures.
 - [ ] **Decide: turn on paid Google AI?** The free tier runs out on the strong models (3.8/3.5/3.7 Flash all answer "429 too many requests"), so notes fall to Flash-Lite, which lost "Football" for Isabella.
 - [ ] **Decide: Claude for imports?** Imports use Gemini (free); Claude Sonnet 5.5 reads hard files better but needs an Anthropic API key with billing (a few cents per file).
@@ -280,7 +283,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Calendar "Show every year" (8 Nov):** each year looks whole but scrolls sideways.
 - [ ] **Experiment: pill choice on the first screen (Marcus to judge, 8 Nov):** red pill = start fresh, blue pill = bring your history (Marcus, 8 Nov).
 - [ ] **Vibe-coded audit (8 Nov), still open:** fewer eyebrow labels (#2), first screen shows the product with a specific headline (#6/#9), contrast of small grey text (#15), e1RM column lines (#17).
-- [ ] **Computer right panel (Marcus to pick, 8 Nov):** Home = the phone Trends page, narrow, scrolls; Trends = something else (5 options sent in chat).
 - [ ] **Three big epics (Marcus, 7 Nov 2026: execute perfectly when the time comes; keep through every session switch):**
 - [ ] **Health + brain (Marcus's idea, 7 Nov 2026, keep until done).** Behind an **Experimental** switch in Settings, Marcus only at first, nothing loads for others:
 - [ ]  Share to Exodia: Android share sheet, and the clearest way on iPhone.
@@ -291,6 +293,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- [x] **Brief button, checkboxes, dots (26 Dec), v833.** Morning brief right after the date, as "Get your own"; every checkbox and time in one column (`tick-check` holds it); no dot on a linked note from the part you are in.
+- [x] **Trends beside Home on the computer (Marcus, 26 Dec; open since 8 Nov), v832.** Menu, Home, Trends side by side; a muscle or note opens on the right, × brings Trends back. He says later if he doesn't like it; the way back: revert that version's commits. Held by `tools/beside-check.cjs`.
 - Pictures and files in a note, chosen with +, pasted or dropped, on all your devices; a locked note's stay on the phone (beta notes) (v787)
 - A picture can come with a note put in for you (beta notes) (v788)
 - [x] **Nothing goes live untested (Marcus, 23 Dec), done v785.** `sh tools/check.sh` taps every button on every page like a finger, times the common taps against v780, tries Safari's engine, and a version that hasn't passed is refused at the deploy. Found and fixed with it: the arrow on a day opened in Trends didn't close it, and a number marked to type over lost its mark when a note landed (100 became 1001025).

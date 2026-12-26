@@ -66,6 +66,26 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     /* the Earth's list of a week and a trip draw their notes with mapNote */
     await page.evaluate(() => { const box = document.createElement('div'); box.className = 'earth'; box.innerHTML = `<div class="tickMap" style="width:320px">${notes.slice(0, 3).map(mapNote).join('')}</div>`; document.body.append(box); }); await page.waitForTimeout(300);
     await holds('map', '.earth .tickMap', 'c');
+    /* one straight column, whatever stands beside it (Marcus, 26 Dec: "they can never squiggle around") */
+    await page.evaluate(() => {
+      document.querySelector('.tickMap')?.parentElement.remove(); const now = Date.now(), one = (id, text, back, more = {}) => ({ id, place: 'todo', text, at: now - back * DAY, date: isoOf(now - back * DAY), time: '08:35', topic: '', tags: [], moved: true, own: true, ...more });
+      notes = [one('a', 'Buy chalk', 0), one('b', 'Ring the plumber', 1), one('c', 'Order the kitchen lamp', 6, { under: 'h' }), one('d', 'Fly ARN to GDN on 14 January', 2, { due: now + 19 * DAY }), one('e', 'Buy a very long rope for the garage, the one with the two hooks', 0, { due: now + 2 * DAY }), one('f', 'Sell the old bench', 500), one('g', 'A thought between them', 1, { place: 'thoughts' }), one('h', 'Kitchen plan', 1, { place: 'work' }), one('i', 'Notify works', 2, { place: 'work', under: 'h' })];
+      saveNotes(); render(); brainGo({ sel: null, note: null, all: true });
+    }); await page.waitForTimeout(900);
+    const straight = async (name, box, least) => {
+      const found = await page.evaluate((box) => { const edge = (list) => [...new Set([...document.querySelectorAll(list)].filter((one) => one.getBoundingClientRect().width).map((one) => Math.round(one.getBoundingClientRect().right)))]; return { many: document.querySelectorAll(`${box} .noteTick`).length, ticks: edge(`${box} .noteTick`), times: edge(`${box} :is(.bnNote > time, .noteSide > .noteTime, .searchKind)`) }; }, box);
+      say(found.many >= least && found.ticks.length === 1 && found.times.length === 1, `${at}, ${name}: the checkboxes stand in one column, the times too`, JSON.stringify(found));
+    };
+    await straight('newest', '.brainList', 6); await shot('newest-straight');
+    await page.evaluate(() => brainGo({ sel: partOf('todo'), note: null })); await page.waitForTimeout(900); await straight('to do', '.brainList', 6);
+    /* the dot of a linked note: not when it lives where you are */
+    await page.evaluate(() => brainGo({ sel: partOf('work'), note: null })); await page.waitForTimeout(900);
+    const dots = await page.evaluate(() => [...document.querySelectorAll('.brainList .bnLink:not(.about)')].map((link) => `${link.querySelector('em').textContent} ${Boolean(link.querySelector('i'))}`).sort().filter((one, index, all) => all.indexOf(one) === index).join());
+    say(dots === 'Projects false,To do true', `${at}, Projects: a dot only on what lives somewhere else`, dots);
+    await page.evaluate(() => brainClose()); await page.waitForFunction(() => !view.brain && !veilBusy, null, { timeout: 15000 }); await page.evaluate(() => { location.hash = '#/brief'; });
+    await page.waitForFunction(() => document.querySelector('.briefPage') && !veilBusy, null, { timeout: 15000 }); await straight('brief', '.briefPage', 3);
+    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForFunction(() => !document.querySelector('.briefPage') && !veilBusy);
+    await page.evaluate(() => { view.composer = true; view.noteForce = 'note'; render(); }); await page.waitForTimeout(700); await straight('box', '.notePanel', 5); await shot('box-straight');
     await context.close();
   }));
   await browser.close();

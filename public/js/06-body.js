@@ -170,7 +170,7 @@ const loadBody3d = () => {
   body3dState = 'loading'; if (typeof coldAt === 'function') coldAt('list');
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; drawOver(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; if (view.asideLate && asideFits()) asideDraw(view.aside ? 0 : view.asideFrom || 0); else drawOver(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready'; if (typeof coldAt === 'function') coldAt('figure');
@@ -412,7 +412,7 @@ const syncB3dWhy = () => {
   // before it's opened: a picked muscle always shows how its level is set and what the next level takes.
   const side = document.querySelector('.b3dList') || (['trends', 'home'].includes(view.route) && view.muscleMode === 'strength' ? document.querySelector('.muscles .muscleList') : null);
   if (!side) { b3dWhyKey = null; return; }
-  const key = view.musclePick;
+  const key = view.aside && !view.body3dOpen ? null : view.musclePick; /* the computer's right side tells it (asideMuscle) */
   const html = key ? body3dInfo(key, 0) : '';
   const old = side.querySelector('.b3dWhy') || side.closest('.muscles')?.parentNode?.querySelector(':scope > .b3dWhy.wide');
   if (old && old.dataset.key === key && html) return;
@@ -968,9 +968,10 @@ const recoveryNowHtml = (load) => {
   const sets = Math.round(Object.values(load.sets || {}).reduce((sum, count) => sum + count, 0));
   return sumCellsHtml([['Recovered', 'Fresh', recovered, 'tierNov'], ['Recovering', 'Recov.', recovering, 'tierAdv']], `${sets} sets in 7 days`);
 };
+const recoverySays = (load, key) => { const left = daysLeft(load, key); return left ? `About ${left} ${left === 1 ? 'day' : 'days'} until recovered` : lastTrained()[key] ? 'Recovered' : 'Not trained yet'; };
+const setsSays = (load, key) => `${Math.round(load.sets[key])} sets in the last 7 days`;
 const renderMuscles = () => {
   const load = muscleLoad();
-  const { sets } = load;
   const levels = view.muscleMode === 'strength' ? muscleLevels() : null;
   const toggle = `<div class="segment full anatomySwitch" role="group" aria-label="Anatomy">${[['strength', 'Strength'], ['recovery', 'Recovery']].map(([mode, label]) => `<button class="segmentOption" data-action="muscle-mode" data-mode="${mode}" aria-pressed="${(view.muscleMode || 'strength') === mode}">${label}</button>`).join('')}<i class="segmentKnob${view.muscleMode === 'recovery' ? ' on' : ''}" aria-hidden="true"></i></div>`;
   if (view.muscleMode === 'strength') {
@@ -990,10 +991,9 @@ const renderMuscles = () => {
   return `${toggle}
     <div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}">${body3dSlot('one', [body3dPerson('me', state.name || '', state.body?.cm, recoveryColour(load), recoveryLabel)], '') || ''}
       <div class="muscleList">${nervesRow()}${MUSCLES.map(([key, label]) => {
-        const left = daysLeft(load, key);
         const last = lastTrained()[key];
         const step = recoveryStep(load, key);
-        return `<div class="muscleRow${last ? '' : ' muted'}${view.musclePick === key ? ' picked' : ''}"${RECOVERY_HEX[step] ? ` style="--rowc:${RECOVERY_HEX[step]}"` : ''} data-action="pick-muscle" data-muscle="${key}" role="button" tabindex="0" title="${left ? `About ${left} ${left === 1 ? 'day' : 'days'} until recovered` : last ? 'Recovered' : 'Not trained yet'} · ${Math.round(sets[key])} sets in the last 7 days"><i class="muscleSwatch ${step || 'tierNone'}"></i><span>${label}</span><span class="num">${trainedWhen(last)}</span></div>`;
+        return `<div class="muscleRow${last ? '' : ' muted'}${view.musclePick === key ? ' picked' : ''}"${RECOVERY_HEX[step] ? ` style="--rowc:${RECOVERY_HEX[step]}"` : ''} data-action="pick-muscle" data-muscle="${key}" role="button" tabindex="0" title="${recoverySays(load, key)} · ${setsSays(load, key)}"><i class="muscleSwatch ${step || 'tierNone'}"></i><span>${label}</span><span class="num">${trainedWhen(last)}</span></div>`;
       }).join('')}${recoveryNowHtml(load)}</div>
     </div>
     <div class="anatomyFoot"><div class="levelKeyBox"><p class="levelKey recovKey"><span>Just trained</span><i class="muscleSwatch recov4"></i><i class="muscleSwatch recov3"></i><i class="muscleSwatch recov2"></i><i class="muscleSwatch recov1"></i><span>Recovered</span></p></div></div>`;
@@ -1015,11 +1015,12 @@ const liftKg = (name) => {
   const lifted = heaviestLifted(name);
   return `<span class="liftNum num">${lifted ? lifted.kg : '–'}</span><span class="liftUnit">${lifted ? 'kg' : ''}</span><span class="liftReps num">${lifted ? `× ${lifted.reps}` : ''}</span>`;
 };
-const liftPicker = (big, rest, history, action = 'pick-trend', current = view.trendOpen) => {
+const liftPicker = (big, rest) => {
+  const current = view.trendOpen;
   const all = [...LIFT_ORDER.filter((name) => big.includes(name)), ...rest];
   const first = 6;
   const visible = view.trendMore || all.length <= first ? all : [...all.slice(0, first), ...(all.indexOf(current) >= first ? [current] : [])];
-  return `${action === 'pick-trend' ? '<p class="liftHead"><span>Your lifts · best set</span><span class="liftHint">Tap one to see its trend</span></p>' : ''}<div class="liftList">${visible.map((name, index) => `<button class="liftItem" data-action="${action}" data-name="${esc(name)}"${index >= 3 ? ' data-scroll="1"' : ''} aria-pressed="${current === name}"><span class="liftDot" aria-hidden="true"></span><span class="liftItemName"><span class="liftItemText">${esc(name)}</span><small class="liftCount num">${liftDays(name)} ${liftDays(name) === 1 ? "session" : "sessions"}</small></span>${current === name ? '<span class="onChart">On chart</span>' : ''}<span class="liftItemBest">${liftKg(name)}</span></button>`).join('')}</div>
+  return `<p class="liftHead"><span>Your lifts · best set</span><span class="liftHint">Tap one to see its trend</span></p><div class="liftList">${visible.map((name, index) => `<button class="liftItem" data-action="pick-trend" data-name="${esc(name)}"${index >= 3 ? ' data-scroll="1"' : ''} aria-pressed="${current === name}"><span class="liftDot" aria-hidden="true"></span><span class="liftItemName"><span class="liftItemText">${esc(name)}</span><small class="liftCount num">${liftDays(name)} ${liftDays(name) === 1 ? "session" : "sessions"}</small></span>${current === name ? '<span class="onChart">On chart</span>' : ''}<span class="liftItemBest">${liftKg(name)}</span></button>`).join('')}</div>
     ${all.length > first ? `<button class="liftExpand" data-action="trend-more" aria-expanded="${Boolean(view.trendMore)}">${view.trendMore ? 'Show fewer' : `Show all ${all.length} lifts`}${ICONS.chev}</button>` : ''}`;
 };
 
@@ -1035,7 +1036,10 @@ const sbdTotal = () => {
   const detail = SBD.map((name, index) => `${name} ${singles[index] ? round(singles[index]) : '–'} (est. ${Math.round(estimates[index])})`).join(', ');
   return `<p class="sbdTotal num" title="${esc(detail)}"><span class="sbdLabel">SBD total</span><b>${actual ? `${actual} kg` : '–'}</b><span class="sbdEst">est. ${expected} kg</span></p>`;
 };
-const renderTrends = () => {
+// side: the same Trends on the computer's right side, beside Home (09-strength.js). There everything stands under each
+// other as on the phone; the page itself has the last parts on its right.
+const renderTrends = (side = false) => {
+  const phoneWay = side || !desktopQuery.matches;
   const history = new Map();
   for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
     for (const exercise of session.exercises) {
@@ -1086,15 +1090,15 @@ const renderTrends = () => {
 ` : `<p class="summary num">${all.length} ${all.length === 1 ? 'session' : 'sessions'} · last ${dayLabel(last.date)}</p>`}
     </section>`;
   };
-  return `<main class="page trendsPage">
-    <p class="eyebrow">${todayLine()}</p>
-    <div class="titleRow"><h1 class="title">Trends</h1>${sbdTotal()}</div>
-    ${names.length ? `<div class="list">${card(view.trendOpen).replace(/<\/section>\s*$/, `${liftPicker(big, rest, history)}</section>`)}</div>` : `<p class="section">Big 3</p><div class="list">${BIG_THREE.map(emptyLift).join('')}</div>`}
-    ${renderMuscles()}
-    ${desktopQuery.matches ? '' : `${renderStrength()}${renderVolume()}`}
-    ${renderCalendar()}
-    ${desktopQuery.matches ? '' : renderImpressive()}
-  </main>`;
+  return `${side ? '<div class="trendsPage trendsSide">' : '<main class="page trendsPage">'}
+    ${side ? '<h2 class="title">Trends</h2>' : `<p class="eyebrow">${todayLine()}</p>
+    <div class="titleRow"><h1 class="title">Trends</h1>${sbdTotal()}</div>`}
+    ${names.length ? `<div class="list">${card(view.trendOpen).replace(/<\/section>\s*$/, `${liftPicker(big, rest)}</section>`)}</div>` : `<p class="section">Big 3</p><div class="list">${BIG_THREE.map(emptyLift).join('')}</div>`}
+    ${side && view.route === 'friend' ? '' : renderMuscles()/* a friend's page has one anatomy: theirs */}
+    ${phoneWay ? `${renderStrength()}${renderVolume()}` : ''}
+    ${side && ['friend', 'together'].includes(view.route) ? '' : renderCalendar(side)/* these pages have their own days to pick */}
+    ${phoneWay ? renderImpressive() : ''}
+  ${side ? '</div>' : '</main>'}`;
 };
 
 const rawDetails = (raw) => {

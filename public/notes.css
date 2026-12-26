@@ -53,19 +53,24 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteTick[aria-pressed="true"] { background: var(--avatar4); box-shadow: none; }
 :is(html.sandy, .earth, html.brainDark .brainList) { --tickInk: var(--onRoom); --tickOn: var(--room); }
 .brainCard.night { --tickOn: var(--nightCard); }
-/* where it stands: at the right edge; in two lines under the time, in one line before it, so every time stays where it was */
-.noteMini > .noteTick { align-self: flex-start; margin: 29px 12px 0 -34px; }
-.noteMini:has(> .noteTick) .searchLine { padding-right: 34px; }
+/* where it stands: at the right edge; in two lines under the time, in one line before it. Always in one straight column, whatever the
+   date, the time or Map beside it says (Marcus, 26 Dec: "they can never squiggle around"): tools/tick-check.cjs */
+.noteMini > .noteEnds { flex: none; align-self: flex-start; justify-content: flex-end; width: 0; height: 22px; margin: 29px 12px 0 -12px; } /* takes no room of its own: it lies on the second line */
+.noteEnds > * { flex: none; }
+.noteMini:has(.noteTick) .searchLine { padding-right: 34px; }
+.noteMini:has(.earthSpot) .searchLine { padding-right: 62px; }
+.noteMini:has(.earthSpot):has(.noteTick) .searchLine { padding-right: 96px; }
 :is(.inNoteRow, .bnTopicRow) { display: flex; align-items: center; gap: 12px; }
 :is(.inNoteRow, .bnTopicRow) > :first-child { flex: 1; min-width: 0; }
 .earth .noteTick { float: right; z-index: 1; margin: 6px 0 0 12px; }
 .brainList .bnNote:has(> .noteTick) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .bnNote > .noteTick { grid-column: 3; grid-row: 1; align-self: start; margin-top: -1px; }
-.brainList .bnNote:has(> .noteTick) > time { grid-column: 4; grid-row: 1; min-width: 38px; text-align: right; }
+.brainList .bnNote:has(> .noteTick) > time { grid-column: 4; grid-row: 1; width: 66px; text-align: right; white-space: normal; } /* room for "Wed 28 Dec"; a year goes under it */
 :is(.inNoteRow.done .inNote > span, .noteMini.done .noteMiniText, .noteTick[aria-pressed="true"] + .tripNote, .bnTopicRow.done .bnAsk > span) { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
 .noteLink { color: var(--clayText); font-weight: 600; text-decoration: none; }
 .noteMore .section { margin: 12px 0 0; }
 .noteMore .noteMiniMain { padding: 6px 0; }
+.noteMore .noteMini > .noteEnds { margin: 27px 0 0; }
 .noteSaid { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
 .noteActs { display: flex; flex-wrap: wrap; column-gap: 20px; }
 .noteActs .textBtn { display: inline-flex; align-items: center; color: var(--clayText); text-decoration: none; }

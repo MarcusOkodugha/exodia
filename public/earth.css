@@ -112,7 +112,6 @@ html.brainDark .dock .prompt .promptBar .door, .earth .door { background: none; 
 .bnNote > .earthSpot svg { align-self: center; }
 .bnNote > .earthSpot:not(:has(span)) svg { transform: translateY(2.5px); }
 html.brainDark .bnNote .earthSpot { color: var(--avatar2); }
-.noteMini .earthSpot { flex: none; align-self: center; margin-right: 14px; }
 .noteEnds { display: flex; align-items: center; gap: 14px; margin-top: 2px; }
 .noteEnds:empty { display: none; }
 .noteEnds .earthSpot::after, .bnNote > .earthSpot::after { inset: -10px -7px -10px -5px; } /* never over the words beside it */

@@ -1,0 +1,56 @@
+// The computer shows the phone side by side (Marcus, 26 Dec): menu, Home, Trends. A muscle or a note you tap takes the right
+// side, its × brings Trends back exactly where it stood, a lift shows its trend there without leaving Home, a training day in
+// the calendar opens in the middle, and a reload brings all of it back. The phone has none of it.
+// Use: sh tools/with-server.sh node tools/beside-check.cjs
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const day = (back) => { const at = new Date(Date.now() - back * 86400000); return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`; };
+const LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Overhead Press', 50], ['Barbell Row', 70], ['Barbell Curl', 35]];
+const sessions = []; for (let back = 0; back <= 60; back += 2) sessions.push({ date: day(back), cardio: 0, exercises: LIFTS.filter((_, at) => (at + back / 2) % 2 === 0).map(([name, kg]) => ({ name, sets: [8, 6, 5].map((reps) => ({ kg: String(Math.round(kg * (1.6 - back / 100))), reps: String(reps), edited: true })) })) });
+const LOG = JSON.stringify({ version: 1, deviceId: 'beside', name: 'Beside test', started: true, bests: {}, body: { kg: 90, sex: 'male', cm: 185, age: 30 }, sessions, log: [] });
+let fails = 0; const say = (ok, what, got = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` (${JSON.stringify(got)})`}`); };
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  for (const admin of [true, false]) {
+    const who = admin ? 'Marcus' : 'a friend', context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce' }), page = await context.newPage();
+    page.on('pageerror', (error) => say(false, `${who}: no page error`, error.message));
+    await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], meta: null, admin, launched: ['friends'], name: 'Beside test' }) }));
+    await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(process.env.THREE_DIR, route.request().url().split('three@0.170.0/')[1])) }));
+    await context.addInitScript((log) => { try { if (!localStorage.getItem('exodia.v1')) localStorage.setItem('exodia.v1', log); } catch { /* the empty page */ } }, LOG);
+    const open = async () => { await page.goto('about:blank'); await page.goto(`${process.env.BASE}/#/`); await page.waitForSelector('.right .title'); await page.waitForTimeout(1500); };
+    const at = () => page.evaluate(() => ({ route: view.route, title: document.querySelector('.right .title')?.textContent, top: Math.round(document.querySelector('.right').scrollTop), aside: view.aside?.key || null }));
+    const chest = '.right .muscleRow[data-muscle="chest"]', scroll = (top) => page.evaluate((to) => { document.querySelector('.right').scrollTop = to; }, top);
+    await open(); let now = await at();
+    say(now.route === 'home' && now.title === 'Trends', `${who}: Trends stands beside Home`, now);
+    const level = await page.evaluate(() => { const [one, two] = ['.homePage .title', '.right .title'].map((sel) => { const box = document.querySelector(sel).getBoundingClientRect(); return (box.top + box.bottom) / 2; }); return Math.abs(one - two); });
+    say(level <= 4, `${who}: both titles on one line`, level);
+    await page.locator(chest).scrollIntoViewIfNeeded(); const stood = (await at()).top;
+    await page.click(chest); now = await at(); say(now.title === 'Chest' && now.top === 0, `${who}: a muscle shows its details on the right`, now);
+    await page.evaluate(() => render()); say((await at()).title === 'Chest', `${who}: a redraw keeps them`);
+    await page.click('.homePage .title'); say((await at()).title === 'Chest', `${who}: a tap elsewhere keeps them`);
+    /* as reloadInPlace keeps it, without its reload */
+    const reload = async () => { await page.evaluate(() => { const code = reloadInPlace.toString().replace('location.reload()', ''); view.reloading = false; (0, eval)(`(${code})()`); }); await open(); };
+    await reload(); now = await at(); say(now.title === 'Chest', `${who}: a reload brings them back`, now);
+    await page.click('.asideClose'); now = await at(); say(now.title === 'Trends' && now.top === stood, `${who}: × brings Trends back where it stood`, { ...now, stood });
+    await reload(); now = await at(); say(now.title === 'Trends' && now.top === stood, `${who}: a reload keeps Trends where it stood`, { ...now, stood });
+    await page.click(chest); await page.keyboard.press('Escape'); now = await at(); say(now.title === 'Trends' && now.top === stood, `${who}: Escape does the same`, now);
+    await page.evaluate(() => { view.open.add(todayIso()); render(); }); const lift = page.locator('.homePage .exName').nth(1), name = (await lift.textContent()).trim();
+    await lift.click(); now = { ...await at(), lift: await page.evaluate(() => view.trendOpen) }; say(now.route === 'home' && now.lift === name && now.top === 0, `${who}: a lift shows its trend there, Home stays`, now);
+    const past = day(20); await page.evaluate((date) => document.querySelector(`.right .calDay[data-date="${date}"]`).scrollIntoView({ block: 'center' }), past);
+    await page.click(`.right .calDay[data-date="${past}"]`); await page.waitForTimeout(600);
+    now = await page.evaluate((date) => { const card = document.querySelectorAll(`[id="session-${date}"]`), box = card[0]?.getBoundingClientRect(); return { cards: card.length, seen: Boolean(box && box.top < innerHeight && box.bottom > 0), home: Boolean(card[0]?.closest('.homePage')) }; }, past);
+    say(now.cards === 1 && now.seen && now.home, `${who}: a training day in the calendar opens in the middle, once`, now);
+    if (admin) {
+      await page.evaluate(() => { openNotes(); Object.assign(addNote('Buy chalk', { forced: 'todo', onDay: false }), { id: 'chalk' }); saveNotes(); render(); scrollTo(0, 0); });
+      await scroll(300); const note = '.brainCard [data-brain-note="chalk"]';
+      await page.click(note); now = { ...await at(), brain: await page.evaluate(() => Boolean(view.brain)) }; say(now.aside === 'chalk' && !now.brain, 'Marcus: a note on the card opens on the right', now);
+      await page.click('.right .noteText'); await page.keyboard.press('End'); await page.keyboard.type(' today'); await page.click('.asideClose'); await page.waitForTimeout(100);
+      now = { ...await at(), text: await page.evaluate(() => notes.find((one) => one.id === 'chalk').text) }; say(now.title === 'Trends' && now.top === 300 && now.text === 'Buy chalk today', 'Marcus: you write in it there, and × brings Trends back', now);
+      await page.click(note); await page.evaluate(() => noteAction('note-undo', { dataset: { id: 'chalk' } })); now = await at(); say(now.title === 'Trends', 'Marcus: deleted, Trends is back', now);
+    }
+    await page.setViewportSize({ width: 393, height: 852 }); await page.waitForTimeout(300);
+    say(await page.evaluate(() => !document.querySelector('.right')), `${who}: a narrow window is the phone, one page at a time`);
+    await context.close();
+  }
+  await browser.close(); console.log(fails ? `${fails} failed` : 'Beside Home: all fine'); process.exit(fails ? 1 : 0);
+})();
