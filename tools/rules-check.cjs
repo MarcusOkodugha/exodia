@@ -17,7 +17,7 @@ const DECIDED = {
   warmups: 'Warm-ups only on the big lifts, only at the start, only under 80% of your e1RM (30 Nov)',
   exodia: 'Exodia is a rolling 10 days: 2 heavy presses, a heavy deadlift, legs (squat, hack squat or leg press at 80%), arms, 2 moves (12 Nov, legs 5 Dec)',
   recovery: 'Recovery has four steps; heavy days take the full time; only intense cardio counts (6 Nov, 7 Dec)',
-  levels: 'A muscle has its main lift\'s level and a weaker lift never lowers it (15 Nov); abs one level harder (3 Dec); incline against bench (30 Nov)',
+  levels: 'Reps count: a set is its e1RM (26 Dec). A muscle has its main lift\'s level and a weaker lift never lowers it (15 Nov); abs one level harder (3 Dec); incline against bench (30 Nov)',
   typed: 'What a typed line becomes: no reps is 1 rep (13 Dec), squat 5x5 is 5 kg for 5, pull ups 3x8 is 3 sets (22 Dec)',
   names: 'One lift has one name; variants stay their own (22 Nov, 21 Dec); plain leg curl is the seated one (5 Dec)',
   shortcuts: 'B, S, D, L and the other shortcuts (29 and 30 Nov)'

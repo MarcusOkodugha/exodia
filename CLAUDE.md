@@ -27,6 +27,7 @@ Logging must be fast and never fail: a note should land in a second or two, and 
 
 ## Design decisions (keep unless Marcus changes them)
 
+- Strength levels count reps: a set counts as its e1RM (100 × 10 as 133 kg), as since 15 Nov (Marcus, 26 Dec). The % and PRs do not.
 - Strength levels: five colours everywhere (lists, strength web, keys, 3D body) from `theme.css` `--levelBeginner` … `--levelElite`: grey, sage, soft purple, clay, Exodia blue. Numbers only: the share of Strength Level lifters each level beats; no "years trained" or "keen lifter".
 - Recovery: four steps, full clay (just trained), light clay, light sage, sage (recovered); grey only for never trained. Heavy days (85%+ of best) take the full recovery time. A helping tool, never a rule: no "avoid", "can't train"; say what's fresh and what's recovering, neutrally.
 - Turning the 3D body by hand (Marcus, 30 Nov, again 25 Dec): let go carefully and it stands still where you left it until you flick it; a tap beside stops it. No redraw, view, pick or speed-up may set it turning again. `tools/letgo-check.cjs` holds it; never loosen it to make a change pass.
