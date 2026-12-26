@@ -798,6 +798,7 @@ const handsStop = () => {
   hands.on = false;
   if (hands.away) body3d?.gather(); /* never left gone when hand mode stops */
   hands.stream?.getTracks().forEach((track) => track.stop());
+  if (hands.stream) view.allowedAt = Date.now();
   hands.landmarker?.close?.();
   hands.worker?.terminate();
   hands = null;
@@ -1109,7 +1110,7 @@ const handsStart = async () => {
   loading.catch(() => {});
   handsPanel(true);
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false }); view.allowedAt = Date.now();
     if (hands !== mine) { stream.getTracks().forEach((track) => track.stop()); return; }
     const video = document.createElement('video');
     Object.assign(video, { muted: true, playsInline: true, srcObject: stream });
@@ -1158,6 +1159,7 @@ const lookStop = () => {
   if (!lookMode) return;
   lookMode.on = false;
   lookMode.stream?.getTracks().forEach((track) => track.stop());
+  if (lookMode.stream) view.allowedAt = Date.now();
   lookMode.detector?.close?.();
   lookMode.worker?.terminate();
   clearInterval(lookMode.watch);
@@ -1193,7 +1195,7 @@ const lookStart = async () => {
   }).then((worker) => worker ? { worker } : import(`${MP}/vision_bundle.mjs`).then(async (vision) => ({ detector: await vision.FaceDetector.createFromOptions(await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`), { baseOptions: { modelAssetPath: FACE_MODEL, delegate: 'GPU' }, runningMode: 'VIDEO' }) })));
   loading.catch(() => {});
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false }); view.allowedAt = Date.now();
     if (lookMode !== mine) { stream.getTracks().forEach((track) => track.stop()); return; }
     const video = document.createElement('video');
     Object.assign(video, { muted: true, playsInline: true, srcObject: stream });
@@ -1250,7 +1252,7 @@ const tiltStart = () => {
   // iPhone asks first, and only from the tap itself.
   // Asked once per visit: a yes is kept, so turning tilt off and on again never asks twice (Marcus, 30 Nov).
   if (motionAllowed) listen();
-  else if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted') motionAllowed = true; if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); view.status = 'Tilt needs motion access.'; render(); } }).catch(() => { tiltStop(); render(); });
+  else if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((answer) => { if (answer === 'granted') { motionAllowed = true; view.allowedAt = Date.now(); } if (answer === 'granted' && tilt === mine) listen(); else { tiltStop(); view.status = 'Tilt needs motion access.'; render(); } }).catch(() => { tiltStop(); render(); });
   else listen();
 };
 // The (i) beside the hand while hand mode is on: shows the guide again. Grey and quiet, the hand's size.

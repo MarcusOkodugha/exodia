@@ -224,8 +224,12 @@ const updateFromPill = () => {
 // file being read, the first screen working. Text in the box comes back after the reload. (Before 28 Nov a typed
 // draft, an open menu, a focused field or a request stuck on "sending" held the update back for good, so Marcus
 // only ever got new versions by closing the app; proven with a real update test.)
+/* iPhone forgets an Allow (microphone, camera, tilt) the moment the page loads again, and holds it for about 10 minutes after the
+   last use. So a new version that comes by itself waits that long: it never makes the phone ask again (Marcus, 26 Dec: "if app is
+   updated don't need to ask again"). Closing the app and opening it still brings the new version, and so does tapping Exodia 2.0. */
+const allowedLately = () => APPLE_TOUCH && Date.now() - (view.allowedAt || 0) < 600000;
 const updateQuietly = () => {
-  if (!view.updateReady || !outOfSight() || recording || view.listening) return false;
+  if (!view.updateReady || !outOfSight() || recording || view.listening || allowedLately()) return false;
   const recent = (at) => Date.now() - (Number(at) || 0) < 120000;
   if (view.pending.length && recent(view.sentAt)) return false;
   if ((state.claudeRuns || []).some((run) => run.status === 'sending' && recent(run.at))) return false;

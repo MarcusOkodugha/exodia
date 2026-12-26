@@ -1,6 +1,6 @@
 // Updates, for real: an older version (origin/main, or a git ref as the argument) and this copy as two later ones, served over
 // https to Chrome with its real service worker. Run it after any change to sw.js, seal.cjs or how a page takes a new version.
-// Use: node tools/update-check.cjs [ref]      (needs playwright, git and openssl; about a minute)
+// Use: node tools/update-check.cjs [ref]      (ONLY="On iPhone" for one of them; needs playwright, git and openssl; about a minute)
 const { chromium } = require('playwright');
 const { execFileSync, execSync } = require('child_process');
 const crypto = require('crypto');
@@ -118,6 +118,15 @@ const checks = {
     await sleep(2000);
     return [looking.from === 'one' && looking.ready && (await seen()).from === 'two', looking, await seen()];
   },
+  'On iPhone an update waits 10 minutes after the microphone was allowed, so the phone never asks again because of it': async () => {
+    await start('one'); await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'iPhone' })); await page.reload(); await sleep(2000);
+    await page.evaluate(() => { view.allowedAt = Date.now(); });
+    net.version = 'two'; await look(); await sleep(6000);
+    const away = () => page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }).catch(() => {});
+    await away(); await sleep(5000); const waits = await seen();
+    await page.evaluate(() => { view.allowedAt = Date.now() - 601000; }); await away(); await sleep(2500);
+    return [waits.from === 'one' && waits.ready && (await seen()).from === 'two', waits, await seen()];
+  },
   'Tapping Exodia 2.0 takes a newer version that is ready, card closed or open, and "Update" shows without a redraw': async () => {
     const saw = [];
     for (const open of [false, true]) {
@@ -154,6 +163,7 @@ const checks = {
   address = `https://exodia.test:${server.address().port}/`;
   let failed = 0;
   for (const [what, check] of Object.entries(checks)) {
+    if (process.env.ONLY && !what.includes(process.env.ONLY)) continue;
     fs.rmSync(at('phone'), { recursive: true, force: true });
     Object.assign(net, { wait: 0, kbps: 0, off: false, free: 0 });
     const [ok, ...saw] = await check().catch((error) => [false, error.message]);

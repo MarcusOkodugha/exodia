@@ -174,7 +174,7 @@ let micWarming = null;
 const micStream = async () => {
   if (micKeep && micKeep.stream.getAudioTracks().some((track) => track.readyState === 'live')) { clearTimeout(micKeep.timer); return micKeep.stream; }
   if (micWarming) return micWarming;
-  micWarming = navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => { micKeep = { stream, timer: 0 }; return stream; }).finally(() => { micWarming = null; });
+  micWarming = navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => { view.allowedAt = Date.now(); micKeep = { stream, timer: 0 }; return stream; }).finally(() => { micWarming = null; });
   return micWarming;
 };
 // Elsewhere the mic starts warming the moment a finger touches the mic button, before the tap completes, so it's recording by
@@ -191,6 +191,7 @@ const micRelease = (wait = 0) => {
   const stop = () => {
     if (micKeep !== kept || recording || view.micAttempt || onboardRecorder || (wakeLevel && !wakeLevel.stop)) return;
     kept.stream.getTracks().forEach((track) => track.stop());
+    view.allowedAt = Date.now(); /* the phone counts its 10 minutes from here (allowedLately, 12-shell) */
     micKeep = null;
   };
   if (wait) kept.timer = setTimeout(stop, wait); else stop();

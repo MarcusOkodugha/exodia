@@ -267,7 +267,7 @@ const insideOpen = async () => {
   if (inside || veilBusy || !view.brain) return;
   let moves = TILT_OK;
   /* iPhone asks, and only from the tap itself; the same yes as Tilt's. */
-  if (moves && IPHONE_ASKS && !motionAllowed) { try { moves = await DeviceOrientationEvent.requestPermission() === 'granted'; motionAllowed ||= moves; } catch { moves = false; } }
+  if (moves && IPHONE_ASKS && !motionAllowed) { try { moves = await DeviceOrientationEvent.requestPermission() === 'granted'; motionAllowed ||= moves; if (moves) view.allowedAt = Date.now(); } catch { moves = false; } }
   if (moves && typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
   const made3 = body3d?.brainMade?.();
   if (inside || veilBusy || !view.brain || !made3) return;
