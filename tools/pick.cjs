@@ -99,14 +99,20 @@ const pick = (base, after = null) => {
   fs.rmSync(work, { recursive: true, force: true });
   const every = (kind) => map.checks.filter((one) => one.startsWith(`${kind}:`)).map((one) => one.slice(kind.length + 1));
   const some = (kind) => { const all = every(kind), these = [...parts[kind]]; return !these.length || these.includes('*') || these.length > all.length * 0.8 ? null : these; };
-  return { base, names: Object.keys(why), why: Object.fromEntries(Object.entries(why).map(([name, set]) => [name, [...set]])), pages: some('taps'), screens: some('screens'), blind: [...new Set(blind)], wide: [...new Set(wide)], unmeasured: fresher };
+  return { base, names: Object.keys(why), why: Object.fromEntries(Object.entries(why).map(([name, set]) => [name, [...set]])), pages: some('taps'), screens: some('screens'), blind: [...new Set(blind)], wide: [...new Set(wide)], unmeasured: fresher, old: after ? [] : outdated(map) };
 };
+/* files of the app that are new, or for more than a fifth rewritten, since the measuring */
+const outdated = (map) => fs.readdirSync(path.join(root, 'public'), { recursive: true }).filter((file) => /\.(js|css)$/.test(file) && !/^(sw\.js|lab\/|.*worker)/.test(file)).filter((file) => {
+  if (!map.files[file]) return Object.keys(map.files).some((one) => path.dirname(one) === path.dirname(file)) && !(map.never || []).includes(file);
+  const text = fs.readFileSync(path.join(root, 'public', file), 'utf8').split('\n'), had = new Set((git('cat-file', 'blob', map.files[file].blob) || '').split('\n')); return text.filter((line) => !had.has(line)).length > text.length / 5;
+});
 const say = (found) => {
   const short = (list, most = 3) => `${list.slice(0, most).join(', ')}${list.length > most ? ` and ${list.length - most} more` : ''}`, by = {};
   for (const name of found.names) (by[short(found.why[name])] ||= []).push(name === 'taps' && found.pages ? `taps (${found.pages.length} pages)` : name === 'screens' && found.screens ? `screens (${found.screens.length})` : name);
   console.log(`Changed since ${found.base}. ${found.names.length} checks run those lines:`);
   for (const [reason, names] of Object.entries(by)) console.log(`  ${names.join(' ')}: ${reason}`);
   if (found.wide.length) console.log(`Used nearly everywhere, so the wide checks come along: ${short(found.wide, 6)}`);
+  if (found.old.length) console.log(`New or rewritten since the measuring, so more checks run than needed: ${short(found.old, 6)}. After this version: node tools/touches.cjs (about 14 minutes, commit tools/touches.json).`);
   if (found.blind.length) console.log(`No check runs these, look at them yourself:\n${found.blind.slice(0, 12).map((one) => `  ${one}`).join('\n')}${found.blind.length > 12 ? `\n  and ${found.blind.length - 12} more` : ''}`);
 };
 const who = (word) => {

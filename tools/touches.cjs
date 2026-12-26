@@ -40,7 +40,7 @@ const measure = async (names) => {
     }
     files[file] = { blob: blob(file), lines: runs.map(([set, count]) => (count > 1 ? `${set}x${count}` : set)).join(' ') };
   }
-  fs.writeFileSync(FILE, `{\n "at": ${JSON.stringify(new Date().toISOString())},\n "checks": ${JSON.stringify(parts)},\n "sets": ${JSON.stringify(sets)},\n "files": {\n${Object.entries(files).map(([name, one]) => `  ${JSON.stringify(name)}: ${JSON.stringify(one)}`).join(',\n')}\n }\n}\n`);
+  fs.writeFileSync(FILE, `{\n "at": ${JSON.stringify(new Date().toISOString())},\n "checks": ${JSON.stringify(parts)},\n "never": ${JSON.stringify(fs.readdirSync(path.join(root, 'public'), { recursive: true }).filter((file) => /\.(js|css)$/.test(file) && !files[file]).sort())},\n "sets": ${JSON.stringify(sets)},\n "files": {\n${Object.entries(files).map(([name, one]) => `  ${JSON.stringify(name)}: ${JSON.stringify(one)}`).join(',\n')}\n }\n}\n`);
   fs.rmSync(work, { recursive: true, force: true });
 };
 if (require.main === module) measure(process.argv.slice(2));
