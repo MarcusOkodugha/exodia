@@ -1,0 +1,135 @@
+// Last time's sets in grey (Marcus, 26 Dec): a tap logs one, nothing on the page moves, and a grey set counts nowhere until then.
+// Use: sh tools/with-server.sh node tools/last-check.cjs [folder for pictures]
+const { chromium } = require('playwright');
+const iso = (back) => { const day = new Date(Date.now() - back * 86400000); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`; };
+const set = (kg, reps, more = {}) => ({ kg: String(kg), reps: String(reps), ...more });
+const bench = { name: 'Bench Press', sets: [set(60, 8, { warmup: true }), set(80, 5, { warmup: true }), set(100, 5), set(100, 5), set(100, 4)] };
+const rest = [{ name: 'Pull-Up', sets: [set(0, 10), set(10, 6)] }, { name: 'Plank', sets: [set(0, 1, { sec: '60' }), set(0, 1, { sec: '45' })] }];
+const past = [{ date: iso(4), exercises: [bench, ...rest] }, { date: iso(8), exercises: [bench] }];
+const PICTURES = process.argv[2];
+class Fail extends Error {}
+const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Fail(`${what}: ${JSON.stringify(got)}, should be ${JSON.stringify(want)}`); };
+(async () => {
+  const browser = await chromium.launch();
+  const open = async (today, { dark = false, width = 393, scale = 1 } = {}) => {
+    const context = await browser.newContext({ viewport: { width, height: 852 }, hasTouch: width < 1000, isMobile: width < 1000, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });
+    const page = await context.newPage();
+    page.errors = [];
+    page.on('pageerror', (error) => page.errors.push(error.message));
+    await page.addInitScript((data) => {
+      if (location.protocol === 'about:') return;
+      if (!localStorage.getItem('exodia.v1')) localStorage.setItem('exodia.v1', data);
+      localStorage.setItem('exodia.highlightsSeen', 'hands,instant,paste,seethrough');
+      localStorage.setItem('exodia.bodyAsked', '1');
+    }, JSON.stringify({ version: 1, deviceId: 'last', name: 'Olle', started: true, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 }, sessions: [...(today.length ? [{ date: iso(0), exercises: today }] : []), ...past] }));
+    await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], meta: null }) }));
+    await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
+    await page.goto(`${process.env.BASE}/#/`);
+    await page.waitForSelector('.session');
+    await page.waitForTimeout(900);
+    return page;
+  };
+  /* what stands in a lift, top to bottom: grey in brackets */
+  const rows = (page, lift = 0) => page.evaluate((at) => [...document.querySelectorAll('.session.open .exercise')[at].querySelectorAll('.setSwipe')].map((row) => { const [kg, reps] = [...row.querySelectorAll('.pill, .lastNum')].map((one) => one.value ?? one.textContent); return row.querySelector('.lastRow') ? `(${kg}x${reps})` : `${kg}x${reps}`; }).join(' '), lift);
+  const saved = (page, lift = 0) => page.evaluate((at) => { const all = JSON.parse(localStorage.getItem('exodia.v1')).sessions.find((one) => one.date === todayIso()); return (all?.exercises[at]?.sets || []).map((one) => `${one.kg}x${one.reps}${one.warmup ? 'W' : ''}`).join(' '); }, lift);
+  const grey = (page, nth = 0) => page.locator('.session.open .lastRow').nth(nth);
+  /* a tap, and how far any row, name or button on the page moved in any frame after it */
+  const still = async (page, tap) => {
+    await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.setSwipe, .exName, .dayActions .textBtn, .headRow')], from = all.map((one) => one.getBoundingClientRect().top);
+      window.most = 0; window.watching = true;
+      const look = () => { all.forEach((one, index) => { if (one.isConnected) window.most = Math.max(window.most, Math.abs(one.getBoundingClientRect().top - from[index])); }); if (window.watching) requestAnimationFrame(look); };
+      look();
+    });
+    await tap();
+    await page.waitForTimeout(1100);
+    const moved = await page.evaluate(() => { window.watching = false; return window.most; });
+    if (moved > 0.6) throw new Fail(`something moved ${moved.toFixed(1)} px, scrolled to ${await page.evaluate(() => scrollY)}`);
+  };
+  const checks = [
+    ['The rest of last time shows in grey and counts nowhere', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true }), set(80, 5, { warmup: true })] }], async (page) => {
+      is('rows', await rows(page), '60x8 80x5 (100x5) (100x5) (100x4)');
+      is('saved', await saved(page), '60x8W 80x5W');
+      is('sets counted', await page.evaluate(() => sessionSets(sessionFor(todayIso()))), 2);
+    }],
+    ['A tap logs it in its own row, nothing moves, Undo takes it back', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true }), set(80, 5, { warmup: true })] }, { name: 'Squat', sets: [set(140, 5)] }], async (page) => {
+      await still(page, () => grey(page).tap());
+      is('rows', await rows(page), '60x8 80x5 100x5 (100x5) (100x4)');
+      is('saved', await saved(page), '60x8W 80x5W 100x5');
+      is('caret', await page.evaluate(() => Boolean(document.activeElement?.dataset?.field)), false);
+      await page.locator('.toast [data-action="undo-change"]').tap({ timeout: 4000 });
+      await page.waitForTimeout(500);
+      is('after Undo', await rows(page), '60x8 80x5 (100x5) (100x5) (100x4)');
+      is('saved after Undo', await saved(page), '60x8W 80x5W');
+    }],
+    ['A double tap logs one', [{ name: 'Bench Press', sets: [set(100, 5)] }], async (page) => {
+      const box = await grey(page).boundingBox();
+      for (const x of [0.2, 0.2]) { await page.touchscreen.tap(box.x + box.width * x, box.y + box.height / 2); await page.waitForTimeout(90); }
+      await page.waitForTimeout(900);
+      is('saved', await saved(page), '100x5 100x5');
+      is('caret', await page.evaluate(() => Boolean(document.activeElement?.dataset?.field)), false);
+    }],
+    ['Fast taps down the list each log their own', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true })] }], async (page) => {
+      const boxes = await page.locator('.session.open .lastRow').evaluateAll((all) => all.map((one) => { const box = one.getBoundingClientRect(); return [box.x + 60, box.y + box.height / 2]; }));
+      await still(page, async () => { for (const [x, y] of boxes) { await page.touchscreen.tap(x, y); await page.waitForTimeout(70); } });
+      is('saved', await saved(page), '60x8W 80x5W 100x5 100x5 100x4');
+    }],
+    ['Out of order: the skipped one stays where it is, also after opening again', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true })] }], async (page) => {
+      await still(page, () => grey(page, 1).tap());
+      is('rows', await rows(page), '60x8 (80x5) 100x5 (100x5) (100x4)');
+      await page.waitForTimeout(500);
+      await page.goto('about:blank'); await page.goto(`${process.env.BASE}/#/`); await page.waitForSelector('.lastRow'); await page.waitForTimeout(600);
+      is('opened again', await rows(page), '60x8 (80x5) 100x5 (100x5) (100x4)');
+      await still(page, () => grey(page, 0).tap());
+      is('saved', await saved(page), '60x8W 80x5W 100x5');
+    }],
+    ['Numbers typed over: no grey set comes, goes or moves', [{ name: 'Bench Press', sets: [set(100, 5)] }], async (page) => {
+      await grey(page).tap(); await page.waitForTimeout(700);
+      for (const [nth, kg] of [[1, '105'], [0, '60']]) {
+        await still(page, async () => { await page.locator('.session.open input[data-field="kg"]').nth(nth).tap(); await page.keyboard.press('Control+A'); await page.keyboard.type(kg); await page.evaluate(() => { document.activeElement.blur(); render(); }); });
+      }
+      is('rows', await rows(page), '60x5 105x5 (100x4)');
+    }],
+    ['+ takes the next grey set in its own row', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true }), set(80, 5, { warmup: true })] }, { name: 'Squat', sets: [set(140, 5)] }], async (page) => {
+      await page.locator('.rowPlus').first().tap(); await page.waitForTimeout(1100); /* its number pad may scroll the page: plus-check */
+      is('rows', await rows(page), '60x8 80x5 100x5 (100x5) (100x4)');
+    }],
+    ['A tapped set deleted again is grey again in the same row', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true }), set(80, 5, { warmup: true })] }], async (page) => {
+      await grey(page).tap(); await page.waitForTimeout(700);
+      await still(page, () => page.evaluate(() => document.querySelectorAll('.session.open .setRow .rowX')[2].click()));
+      is('rows', await rows(page), '60x8 80x5 (100x5) (100x5) (100x4)');
+    }],
+    ['A heavier day keeps its place, a lighter set is its own; bodyweight and holds', [{ name: 'Bench Press', sets: [set(70, 5), set(110, 3)] }, { name: 'Pull-Up', sets: [set(0, 9)] }, { name: 'Plank', sets: [set(0, 1, { sec: '50' })] }], async (page) => {
+      is('bench', await rows(page), '70x5 110x3 (100x5) (100x4)');
+      is('pull-up', await rows(page, 1), 'x9 (10x6)');
+      is('plank', await rows(page, 2), 'x50 (BWx45)');
+      await grey(page, 3).evaluate((one) => one.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+      await still(page, () => grey(page, 3).tap());
+      is('the hold', await page.evaluate(() => state.sessions.find((one) => one.date === todayIso()).exercises[2].sets[1].sec), '45');
+    }],
+    ['More than last time, and earlier days: no grey', [{ name: 'Bench Press', sets: Array.from({ length: 6 }, () => set(100, 5)) }], async (page) => {
+      is('rows', await rows(page), '100x5 100x5 100x5 100x5 100x5 100x5');
+      await page.locator('.session .chevBtn').nth(1).tap(); await page.waitForTimeout(700);
+      is('an earlier day', await page.locator('.session.open .lastRow').count(), 0);
+    }]
+  ];
+  let failed = 0;
+  const only = process.env.ONLY;
+  await Promise.all([0, 1, 2].map(async (lane) => { for (const [name, today, run] of checks.filter(([name], index) => index % 3 === lane && (!only || name.includes(only)))) {
+    const page = await open(today);
+    try { await run(page); if (page.errors.length) throw new Fail(page.errors.join(' | ')); console.log(`ok   ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${name}: ${error.message.split('\n')[0]}`); }
+    await page.context().close();
+  } }));
+  if (PICTURES) for (const [name, look] of [['light', {}], ['dark', { dark: true }], ['small', { width: 320 }], ['computer', { width: 1440 }]]) {
+    const page = await open([{ name: 'Bench Press', sets: [set(60, 8, { warmup: true }), set(80, 5, { warmup: true })] }, { name: 'Pull-Up', sets: [set(0, 10)] }], { ...look, scale: 2 });
+    if (look.dark) await page.evaluate(() => document.documentElement.classList.add('night'));
+    await page.screenshot({ path: `${PICTURES}/${name}-1.png` });
+    await grey(page).click(); await page.waitForTimeout(900);
+    await page.evaluate(() => { view.toast = null; render(); }); await page.waitForTimeout(500);
+    await page.screenshot({ path: `${PICTURES}/${name}-2.png` });
+    await page.context().close();
+  }
+  await browser.close();
+  if (failed) process.exit(1);
+  console.log('Last time check passed.');
+})();

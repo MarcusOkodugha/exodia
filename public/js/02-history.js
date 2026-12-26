@@ -218,13 +218,13 @@ const bestEstimate = (name) => setsOf(name)
   }, null);
 const loggedLifts = () => [...new Set(state.sessions.flatMap((session) => session.exercises.filter((exercise) => validSets(exercise).length > 0).map((exercise) => exercise.name)))];
 
-const lastSetsFor = (name, skipDate = todayIso()) => {
+const lastSetsFor = (name, skipDate = todayIso(), holds = false) => {
   for (const session of sortedSessions()) {
     if (session.date === skipDate) continue;
     const exercise = session.exercises.find((item) => item.name === name);
     if (exercise && validSets(exercise).length > 0) {
       // Sets saved without a weight (0 kg on a lift that isn't bodyweight) aren't worth copying: start empty instead.
-      if (!isBodyweightLift(name) && validSets(exercise).every((set) => !(Number(set.kg) > 0))) return null;
+      if (!isBodyweightLift(name) && validSets(exercise).every((set) => !(Number(set.kg) > 0) && !(holds && isHold(set)))) return null;
       return validSets(exercise);
     }
   }

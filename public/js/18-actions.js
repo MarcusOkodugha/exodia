@@ -96,19 +96,20 @@ const plusRest = () => {
 const tapPlus = (target, session) => {
   const { date } = session, at = target.dataset.exercise, exercise = session.exercises[Number(at)];
   if (!exercise) return;
-  const top = plusBusy() && plusBox?.exercise === at ? plusBox.top : target.getBoundingClientRect().top; /* where the first tap was: no drifting by half pixels */
+  const top = plusBusy() && plusBox?.exercise === at && plusBox.top !== undefined ? plusBox.top : target.getBoundingClientRect().top; /* where the first tap was: no drifting by half pixels */
   const rows = exercise.sets.length;
   buzz(8);
   /* Following last time's sets: the next one from last time (the working set after the warm-ups), else a copy of the last. */
   const prev = lastSetsFor(exercise.name, date);
   const follows = prev && rows < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
+  const lines = liftRows(session, exercise).length, grey = follows && lastFor(session, exercise).length > 0; /* it takes the grey set's own row */
   const last = (follows ? prev[rows] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
   view.plusAt ??= {};
   view.plusAt[`${date}|${exercise.name}`] = plusRow(date, exercise);
   /* a number typed just before is its own Undo, and so is each set */
   const title = `Added a ${exercise.name} set ${onDay(date)}`, typed = undoSteps.at(-1);
   if (typed && !typed.title) typed.title = `Changed ${exercise.name} ${onDay(date)}`;
-  changeWithUndo(title, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), edited: true }), 'Add set');
+  changeWithUndo(title, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), ...(grey ? { was: rows, ...(last.warmup ? { warmup: true } : {}) } : {}), edited: true }), 'Add set');
   const spot = anchorOf(target);
   if (!patchDay(session, Number(at))) render();
   const button = target.isConnected ? target : [...document.querySelectorAll(spot.selector)].find((one) => one.matches('.rowPlus') === target.matches('.rowPlus'));
@@ -126,24 +127,50 @@ const tapPlus = (target, session) => {
   if (!fits && typing) plusBox.wait = true;
   else { if (!fits) box.inputMode = 'none'; caretIn(box); }
   if (undoSteps.length) undoSteps.at(-1).title = title; /* leaving the number just typed renamed it */
-  popAddedSet({ date, exercise: at, rows });
+  popAddedSet({ date, exercise: at, rows, grown: liftRows(session, exercise).length > lines });
   if (button && !button.matches('.rowPlus')) pinWhile(button, top);
+};
+/* One of last time's sets, tapped: it turns into a set of today in the same row, so nothing on the page moves. The day
+   round it is drawn once the tapping stops, as after a +. */
+const tapLast = (target, session) => {
+  const at = Number(target.dataset.at), index = Number(target.dataset.index), lift = Number(target.dataset.exercise), exercise = session.exercises[lift];
+  const set = exercise && liftRows(session, exercise).find((line) => line.grey && line.at === at)?.set;
+  if (!set) return;
+  buzz(8);
+  const waiting = document.activeElement;
+  if (waiting?.inputMode === 'none') waiting.blur(); /* a + just before: its number pad stays away */
+  const plus = `${session.date}|${exercise.name}`, typed = undoSteps.at(-1);
+  if (index <= view.plusAt?.[plus]) view.plusAt[plus] += 1;
+  if (typed && !typed.title) typed.title = `Changed ${exercise.name} ${onDay(session.date)}`;
+  const { kg, reps, sec, warmup } = set;
+  changeWithUndo(`Added a ${exercise.name} set ${onDay(session.date)}`, () => exercise.sets.splice(index, 0, { kg: String(kg), reps: String(reps), ...(isHold(set) ? { sec } : {}), ...(warmup ? { warmup } : {}), was: at, edited: true }), 'Add set');
+  if (!patchDay(session, lift)) render();
+  plusAt = Date.now();
+  plusBox = { date: session.date, exercise: String(lift), set: -1 };
+  clearTimeout(plusTimer);
+  plusTimer = setTimeout(plusRest, PLUS_REST);
+  const row = setRowsOf(document.getElementById(`session-${session.date}`), lift)[index]?.closest('.setRow');
+  if (!row) return;
+  popOnce(row.querySelectorAll('.pill'));
+  row.style.pointerEvents = 'none'; /* a double tap never lands on the number or the + that came under the finger */
+  setTimeout(() => { row.style.pointerEvents = ''; }, 350);
 };
 /* A tap on the waiting number itself opens the pad right away. */
 document.addEventListener('pointerdown', (event) => { if (event.target.matches?.('input[inputmode="none"]')) event.target.inputMode = 'decimal'; }, true);
 const setRowsOf = (root, exercise) => (root ? [...root.querySelectorAll(`input[data-field="kg"][data-exercise="${exercise}"]`)] : []);
-const popAddedSet = ({ date, exercise, rows }) => {
+const popAddedSet = ({ date, exercise, rows, grown = true }) => {
   const boxes = setRowsOf(document.getElementById(`session-${date}`), exercise);
   const row = boxes.at(-1)?.closest('.swipe');
   const face = row?.querySelector('.setRow');
   if (!face) return;
   if (boxes.length > rows) {
-    growIn(row);
+    if (grown) growIn(row);
     popOnce(face.querySelectorAll('.pill'));
   } else popOnce([face.querySelector('.setNo')]);
 };
 // A deleted set, lift or cardio row slides off to the left and closes up before it goes, so what was under it glides
 // up into its place; the last thing in a lift takes the lift with it, the last thing in a day the whole day.
+const liftRowsWithout = (session, exercise, at, count) => { const all = exercise.sets; exercise.sets = all.filter((_, index) => index < at || index >= at + count); const rows = liftRows(session, exercise).length; exercise.sets = all; return rows; };
 let rowLeaving = false;
 let sendTapAt = 0; /* when send was last tapped: the mic in its spot waits a moment */
 const leavingRow = (action, target) => {
@@ -155,7 +182,11 @@ const leavingRow = (action, target) => {
     const exercise = session.exercises[Number(target.dataset.exercise)];
     if (!exercise) return null;
     const emptied = exercise.sets.length <= (Number(target.dataset.count) || 1);
-    if (!emptied) return target.closest('.swipe');
+    if (!emptied) {
+      /* last time's set comes back in the same row: nothing slides */
+      const at = Number(target.dataset.set), without = liftRowsWithout(session, exercise, at, Number(target.dataset.count) || 1);
+      return without === liftRows(session, exercise).length ? null : target.closest('.swipe');
+    }
     return onlyThing(session.exercises.length - 1, Number(session.cardio) || 0) ? card : target.closest('.exercise');
   }
   if (action === 'delete-exercise') return onlyThing(session.exercises.length - 1, Number(session.cardio) || 0) ? card : target.closest('.exercise');
@@ -360,6 +391,7 @@ document.addEventListener('click', (event) => {
   }
   const dayGlide = action === 'toggle-session' && date ? dayBefore(date) : null;
   if (action === 'add-set' && session) return tapPlus(target, session);
+  if (action === 'log-last' && session) return tapLast(target, session);
   // A day in the calendar opens right under it: a logged day as its full card (sets, edit), a gym visit as a small
   // card with the gym, time and how long. Tap it again (or the ×) to close it.
   if (action === 'visit-day') {

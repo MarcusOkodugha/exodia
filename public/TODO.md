@@ -2,8 +2,6 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**After v810 (26 Dec):** v811 = last time's sets in grey, a tap logs one; ready, its checks start the moment v810 is live and take about 20 minutes.
-
 ## Waiting on Marcus
 
 (Empty on purpose: his decisions go on the Exodia decisions page, his to-dos in the chat.)
@@ -43,6 +41,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **The speed check reads "Edit a day" too slow (26 Dec).** v810 timed against itself gives 186 against 159 ms: the second page is always the slower one, so it fails now and then for nothing. Make the two pages take turns in who is opened first; never raise its limit.
+- [x] **Last time's sets in grey under a lift, a tap logs one (14 and 16 Nov, yes on 26 Dec), v811.** Only today, in the same row, so nothing moves; + takes the next one. `liftRows` in 03-days.js, `tapLast` in 18-actions.js, held by `tools/last-check.cjs`. Quick add still puts the warm-ups in at once with the weight ready to type (v469, 28 Nov).
 - [x] **Admin's Dev button does nothing, and its menu is confusing (25 Dec), v803.** The light/dark switches listened for the same mark (`data-dev`) as the button and ate its tap since v765. Dev now opens only the developer list (`devPanel` in 07-admin.js), dark mode is one row there, the old unused dev menu and the second Colours button are gone. The tap test now covers Admin and this list.
 - [x] **The muscle names form out of dust again (28 Nov, yes on 25 Dec), v802.** Aura in Train together, beside the headline. A // comment had swallowed the drawing since 28 Nov. Grains of one pixel, fitted again in full screen or another width (`auraName` in 13-friends.js), held by `tools/together-check.cjs`.
 - [x] **The computer view: soft cuts and text that uses the room (25 Dec), v798.** One way for the whole app (`fitNames` in 11-dock, `.cut` and `[data-sides]` in styles.css): a line that is really too long and a row with more to the side fade out; Train together's headline names as many of the day's muscles as fit (it stopped at three).

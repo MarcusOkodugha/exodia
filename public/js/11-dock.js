@@ -820,11 +820,9 @@ const tuckCards = () => {
   const line = uiBox(dock).bottom - box;
   // The Exodia card is never tucked: measured at a bad moment (keyboard opening, a turn, a redraw mid-scroll) it was
   // marked as under the box and stayed invisible at the top of Home.
-  for (const card of document.querySelectorAll('.page .card:not(.exodiaCard)')) {
-    const box = uiBox(card);
-    const shown = line - box.top;
-    card.classList.toggle('tucked', box.height <= 140 && shown < box.height);
-  }
+  /* all read first, then written: one layout however many days there are */
+  const cards = [...document.querySelectorAll('.page .card:not(.exodiaCard)')].map((card) => { const { top, height } = uiBox(card); return [card, height <= 140 && line - top < height]; });
+  for (const [card, tucked] of cards) if (card.classList.contains('tucked') !== tucked) card.classList.toggle('tucked', tucked);
 };
 document.addEventListener('scroll', () => requestAnimationFrame(tuckCards), { passive: true, capture: true });
 window.addEventListener('resize', tuckCards);

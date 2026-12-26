@@ -19,6 +19,7 @@ const TOGETHER = [
   ['safari', 'the most used taps in Safari\'s engine', page('safari-check')],
   ['core', 'logging, Quick add, Import, /admin', plain('core-flows')],
   ['plus', '+ on a set: every fast tap counts, nothing leaves the finger', page('plus-check')],
+  ['last', 'last time\'s sets in grey: a tap logs one, nothing moves', page('last-check')],
   ['together', 'Train together: its row, normal and full screen', page('together-check')],
   ['plan', 'Train together: who, when, what; one tap adds a friend, Undo tells nobody', page('plan-check')],
   ['later-sets', 'Train together: later sets of a friend are added once', page('later-sets-check')],

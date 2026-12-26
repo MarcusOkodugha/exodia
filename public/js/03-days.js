@@ -46,6 +46,48 @@ let undoGone = 0;
 const undoSoon = () => { clearTimeout(undoGone); const added = view.justAdded; if (added) undoGone = setTimeout(() => { if (view.justAdded === added) render(); }, Math.max(0, added.at + UNDO_MS - Date.now()) + 50); };
 /* Which row the + sits in: the last set, or the one it was tapped in while the day stays open (tapPlus, 18-actions). */
 const plusRow = (date, exercise) => Math.max(0, Math.min(view.plusAt?.[`${date}|${exercise.name}`] ?? Infinity, exercise.sets.length - 1));
+/* Last time's sets in grey under a lift you have today (Marcus, 14 and 16 Nov, yes on 26 Dec): a tap logs one, and until
+   then it counts nowhere. They are worked out while drawing and never saved. Each set of today takes the place of the one
+   it stands for: the same weight, else the nearest that isn't much heavier. A tapped set remembers its place (was), so
+   nothing moves when its numbers change; was -1 is a set of its own. What you skipped on the way to a set you typed
+   (past, or no was yet) is left out. */
+const lastPlaces = (sets, last) => {
+  let before = -1;
+  return sets.map((set, index) => {
+    let at = -1;
+    if (Number.isInteger(set.was)) at = set.was > before && set.was < last.length ? set.was : -1;
+    else if (set.kg !== '') {
+      const end = sets.slice(index + 1).find((one) => one.was > before)?.was ?? last.length, kg = Number(set.kg) || 0;
+      for (let next = before + 1; next < end; next += 1) if (at < 0 || Math.abs(Number(last[next].kg) - kg) < Math.abs(Number(last[at].kg) - kg)) at = next;
+      if (at >= 0 && kg < Number(last[at].kg) * 0.9) at = -1;
+    }
+    if (at >= 0) before = at;
+    return at;
+  });
+};
+const lastFor = (session, exercise) => (session.date === todayIso() && !exercise.from && session.exercises.find((one) => one.name === exercise.name) === exercise ? lastSetsFor(exercise.name, session.date, true) || [] : []);
+/* The rows of a lift in order: { index } a set of today, { at, set } one of last time's, index where it would go in. */
+const liftRows = (session, exercise) => {
+  const last = lastFor(session, exercise), places = lastPlaces(exercise.sets, last), rows = [];
+  let next = Math.max(-1, ...places.filter((at, index) => !Number.isInteger(exercise.sets[index].was) || exercise.sets[index].past)) + 1;
+  const grey = (end, index) => { for (; next < end; next += 1) rows.push({ at: next, set: last[next], index, grey: true }); };
+  exercise.sets.forEach((set, index) => {
+    if (places[index] >= 0) { grey(places[index], index); next = Math.max(next, places[index] + 1); }
+    rows.push({ index });
+  });
+  grey(last.length, exercise.sets.length);
+  return rows;
+};
+/* Before a number is typed over: every set keeps the place it has now. */
+const keepPlaces = (session, exercise) => {
+  const last = lastFor(session, exercise);
+  if (last.length) lastPlaces(exercise.sets, last).forEach((at, index) => { const set = exercise.sets[index]; if (!Number.isInteger(set.was)) Object.assign(set, { was: at }, at >= 0 ? { past: true } : {}); });
+};
+const greyRow = (session, exercise, exerciseIndex, { at, set, index }, ends) => {
+  const hold = isHold(set), body = hold || shownBodyweight(exercise.name), kg = body && !(Number(set.kg) > 0) ? 'BW' : esc(set.kg);
+  return `<div class="swipe setSwipe lastSwipe"><button class="setRow lastRow" data-action="log-last" data-date="${session.date}" data-exercise="${exerciseIndex}" data-at="${at}" data-index="${index}" aria-label="Log ${esc(exercise.name)} ${kg}${kg === 'BW' ? '' : ' kg'} ${hold ? holdTime(set.sec) : `× ${esc(set.reps)}`}, as last time">
+      <span class="setNo"></span><span class="lastNum num">${kg}</span><span class="unit">${body ? '+kg' : 'kg'}</span><span class="unit" style="text-align:center">${hold ? '' : '×'}</span><span class="lastNum num">${esc(hold ? set.sec : set.reps)}</span><span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : ''}</span></span><span class="pct">${ends ? '<span class="lastTag">Last time</span>' : ''}</span></button></div>`;
+};
 const renderExercise = (session, exercise, exerciseIndex) => {
   const editing = view.editDay === session.date;
   const cells = setCells(session, exercise);
@@ -54,13 +96,14 @@ const renderExercise = (session, exercise, exerciseIndex) => {
   const from = exercise.from && exercise.sets.some((set) => set.copied) ? exercise.from : '';
   const timed = isTimedLift(exercise.name) || exercise.sets.some(isHold);
   const bw = timed || shownBodyweight(exercise.name);
-  const groups = [];
   // An opened day shows every set on its own row (a new set lands right under the last); "3 × 5" style grouping is
   // only for the closed day's short line (Marcus, 15 Nov).
-  exercise.sets.forEach((set, index) => groups.push({ start: index, count: 1 }));
-  const rows = groups.map(({ start, count }, groupIndex) => {
+  const lines = liftRows(session, exercise), lastGrey = lines.findLast((line) => line.grey);
+  const rows = lines.map((line) => {
+    if (line.grey) return greyRow(session, exercise, exerciseIndex, line, line === lastGrey);
+    const start = line.index, count = 1;
     const set = exercise.sets[start];
-    const plusHere = groupIndex === plusRow(session.date, exercise);
+    const plusHere = start === plusRow(session.date, exercise);
     // Only repeated sets carry a count ("3×"); a single set has none, so a lone number never reads as a count.
     const numbers = count > 1 ? `${count}×` : '';
     const label = `${esc(exercise.name)}, ${count > 1 ? `sets ${start + 1} to ${start + count}` : `set ${start + 1}`}`;

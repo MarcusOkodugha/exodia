@@ -46,6 +46,7 @@
   --sep: #ECE9E0;
   --text: #141413;
   --text2: #6B6A64;
+  --lastTime: #8F8C81; /* last time's sets, not logged yet */
   --field: #EFEDE5;
   --drawer: #EFEDE5;
   --switch: #ECE9E0; /* the track of a switch with two or more choices */
@@ -85,6 +86,7 @@ html.night {
   --sep: #2B2A27;
   --text: #F1EEE7;
   --text2: #A5A29A;
+  --lastTime: #7D7A73;
   --field: #2A2926;
   --drawer: #1D1D1A;
   --switch: #20201D;
