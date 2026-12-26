@@ -34,7 +34,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'hover-check', name: 'Inside 
       await rest(row(4)); is = await now(); say(is.lit === 4 && is.open === '0,4', `${where}: the next part, the first stays unfolded`, JSON.stringify(is));
       if (from.face) say(is.face.some((v, i) => Math.abs(v - from.face[i]) > 0.005), 'inside: you fly there', JSON.stringify([from.face, is.face]));
       await rest('.inNote[data-brain-note="n1hover"]'); is = await now(); say(is.peek?.note === 'n1hover' && is.lit === 0, `${where}: resting on a note goes to it`, JSON.stringify(is));
-      await page.mouse.move(400, 860); await page.waitForTimeout(700); is = await now(); say(is.peek === null && is.open === '' && is.sel === null, `${where}: away from the list it folds`, JSON.stringify(is));
+      await page.mouse.move(400, 860); await page.waitForTimeout(700); await page.waitForFunction("!document.querySelector('.brainList .peekWhy')", null, { timeout: 5000 }).catch(() => {}); /* folded, also on a busy machine */ is = await now(); say(is.peek === null && is.open === '' && is.sel === null, `${where}: away from the list it folds`, JSON.stringify(is));
       await rest(row(1), 400); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(400); is = await now(); say(is.sel === 1, `${where}: a click picks it`, JSON.stringify(is));
       await page.mouse.move(400, 860); await page.waitForTimeout(600);
     }
