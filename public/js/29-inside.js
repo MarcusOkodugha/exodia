@@ -95,7 +95,7 @@ const insideCoast = (ms) => { const { spin, push } = inside; if (push || Math.ab
 const HOME_UP = 0.2; /* Projects is a little above your eyes */
 const insideHome = () => {
   const { sense, view: at, swiped } = inside;
-  inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.go = null; inside.made.BU.uGoE.value.set(-9, -9); inside.fly = [...EYE_AT];
+  inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.go = null; inside.steer = null; inside.fit = { zoom: 1, lift: 0 }; inside.made.BU.uGoE.value.set(-9, -9); inside.fly = [...EYE_AT];
   if (!sense.raw) { inside.face = { turn: 0, up: HOME_UP }; return; }
   sense.base = sense.raw.way; swiped[0] = turnGap(at.turn, 0); swiped[1] = at.up - insideTilt(); inside.home = true;
 };
@@ -112,6 +112,7 @@ const insideTick = (now) => {
   if (sense.raw) {
     const { swiped } = inside; insideCoast(ms);
     if (!inside.aimed) { sense.base = sense.raw.way; swiped[1] = HOME_UP - insideTilt(); } /* what is in front of you is the front, however you hold the phone */
+    if (inside.steer) insideSteer(ms);
     if (inside.home) { const left = Math.exp(-ms / 190), over = swiped[1] - (HOME_UP - insideTilt()); swiped[0] *= left; swiped[1] -= over * (1 - left); if (Math.abs(swiped[0]) + Math.abs(over) < 0.004) inside.home = false; }
     const turn = TURN * turnGap(sense.raw.way, sense.base) + swiped[0], up = within(insideTilt() + swiped[1], 1.54);
     if (!inside.aimed) { inside.aimed = true; at.turn = turn; at.up = up; at.roll = sense.raw.lean; }
@@ -128,6 +129,7 @@ const insideTick = (now) => {
   const k = soft(140); for (let i = 0; i < 3; i++) { eye[i] += glide[i] * k; glide[i] *= 1 - k; }
   const far = Math.hypot(...eye.map((v, i) => (v - ROOM_AT[i]) / ROOM[i])); if (far > 1) for (let i = 0; i < 3; i++) eye[i] = ROOM_AT[i] + (eye[i] - ROOM_AT[i]) / far;
   if (inside.fly) { let left = 0; for (let i = 0; i < 3; i++) { const to = inside.fly[i] - eye[i]; eye[i] += to * soft(320); left += Math.abs(to); } if (left < 0.0004) inside.fly = null; }
+  insideFrame(ms);
   const { note } = peek || view.brain, sel = peek ? peek.part : view.brain.sel, over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
   for (let i = 0; i < 9; i++) light(U.uSel.value, i, sel === i || (i === 8 && sel === 6) ? 1 : over === i || (i === 8 && over === 6) ? 0.55 : 0);
   inside.made.fullStep(now); U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
@@ -154,7 +156,7 @@ const insideHit = (x, y) => {
 const insideTravel = (from, to) => {
   const { made } = inside, way = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : made.wayOf(from, to);
   if (!way) return;
-  inside.go = { way, ids: made.beadIds(), u: 0, spot: new (body3d.brainMade().THREE.Vector3)() }; inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = null;
+  inside.go = { way, ids: made.beadIds(), u: 0, spot: new (body3d.brainMade().THREE.Vector3)() }; inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = null; inside.steer = null; inside.fit = desktopQuery.matches ? null : {};
   made.BU.uGo.value = 0; made.BU.uGoE.value.set(way.a, way.b);
 };
 const insideGoing = (ms) => {
@@ -196,14 +198,69 @@ const insideTap = (x, y) => {
   const note = hit.note && view.brainNotes.find((one) => one.id === hit.note);
   if (note) brainTo(note); else brainGo({ sel: hit.part, note: null });
   if (inside.go) return; /* the way there turns you */
-  insideFlyTo(hit);
+  insideFlyTo(hit, false);
 };
-// You turn to a part or a note and come closer to it (Marcus, 25 Dec).
-// With the phone in the room you turn yourself. Your own finger, wheel or key wins.
-const insideFlyTo = ({ at }) => {
-  if (inside.sense.raw) return;
-  const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3), [a, b, c] = at.map((v, i) => v - eye[i]);
-  inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = eye; inside.face = { turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) };
+// You turn to a part or a note and come closer to it (Marcus, 25 Dec). A part is shown whole, in the room over its name (Marcus, 26 Dec:
+// "they don't show fully", "like you see everything"): from as close as it still fits, else a little wider. Your own finger, wheel or key wins.
+// With the phone in the room you turn yourself after a tap; a swipe from part to part takes you there, wherever the phone points.
+const insideToward = ([a, b, c]) => ({ turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) });
+/* the room for a part: under the cross's top edge, over the name in the list, clear of the sides */
+const insideRoom = () => {
+  const name = document.querySelector('.mindGuide h2, .brainOne h2'), top = insideTop(document.querySelector('.body3dOver .body3dClose')) + 8, end = insideTop(name) - 10;
+  return { wide: inside.wide - 20, high: Math.max(90, end - top), lift: inside.high / 2 - (top + end) / 2 };
+};
+/* a few hundred of a part's dots stand for all of it (they lie in an order that is even all over) */
+const insideDots = (part) => {
+  const kept = (inside.made.zoneDots ||= []); if (kept[part]) return kept[part];
+  const { geometry } = inside.made.grain, at = geometry.getAttribute('position').array, kinds = geometry.getAttribute('aR').array, dots = [];
+  for (let i = 0; i < kinds.length && dots.length < 400; i++) if (Math.floor(kinds[i]) % 16 === part) dots.push([at[i * 3], at[i * 3 + 1], at[i * 3 + 2]]);
+  return (kept[part] = dots);
+};
+/* how a part looks from there: the direction that has it in the middle, and its size on the ball the picture is (inside3d.js) */
+const insideSeen = (dots, eye) => {
+  const middle = [0, 1, 2].map((m) => dots.reduce((sum, dot) => sum + dot[m], 0) / dots.length); let look = insideToward(middle.map((v, m) => v - eye[m])), size = null;
+  for (let round = 0; round < 5; round++) {
+    const st = Math.sin(look.turn), ct = Math.cos(look.turn), su = Math.sin(look.up), cu = Math.cos(look.up), xs = [], ys = [];
+    for (const dot of dots) { const a = dot[0] - eye[0], b = dot[1] - eye[1], c = dot[2] - eye[2], far = Math.hypot(a, b, c) || 1, f = (-st * cu * a + su * b + ct * cu * c) / far; if (f < -0.6) continue; xs.push((-ct * a - st * c) / far / (1 + f)); ys.push((st * su * a + cu * b - ct * su * c) / far / (1 + f)); }
+    const l = Math.min(...xs), r = Math.max(...xs), d = Math.min(...ys), u = Math.max(...ys), x = (l + r) / 2, y = (d + u) / 2; size = [r - l, u - d];
+    if (Math.abs(x) + Math.abs(y) < 0.004) break;
+    look = { turn: look.turn + 2 * Math.atan(x) / Math.max(0.3, cu), up: within(look.up + 2 * Math.atan(y), 1.5) };
+  }
+  return { look, size };
+};
+const insideWhole = (part) => {
+  const dots = insideDots(part), room = insideRoom(), { whole } = inside.art, middle = [0, 1, 2].map((m) => dots.reduce((sum, dot) => sum + dot[m], 0) / dots.length); let best = null;
+  for (let near = 0.3; near > -0.75; near -= 0.15) {
+    const eye = ROOM_AT.map((v, m) => v + (middle[m] - v) * near), far = Math.hypot(...eye.map((v, m) => (v - ROOM_AT[m]) / ROOM[m])); if (far > 1) break;
+    const seen = insideSeen(dots, eye), zoom = Math.min(1, room.wide / (seen.size[0] * whole), room.high / (seen.size[1] * whole));
+    if (!best || zoom > best.fit.zoom + 0.01) best = { eye, look: seen.look, size: seen.size, fit: { size: seen.size, zoom } };
+    if (zoom === 1) break;
+  }
+  return best;
+};
+const insideTo = ({ eye, look, fit }, turns) => {
+  inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = eye; inside.fit = fit; inside.home = false;
+  if (!inside.sense.raw) { inside.face = look; return; }
+  if (turns) { const { sense, swiped } = inside; inside.steer = [turnGap(look.turn, TURN * turnGap(sense.raw.way, sense.base) + swiped[0]), look.up - within(insideTilt() + swiped[1], 1.54)]; }
+};
+/* with the phone in the room: the rest of the way comes on top of where it points, as a swipe does */
+const insideSteer = (ms) => {
+  const { steer, swiped } = inside, k = 1 - Math.exp(-ms / 260); swiped[0] += steer[0] * k; swiped[1] += steer[1] * k; steer[0] *= 1 - k; steer[1] *= 1 - k;
+  if (Math.abs(steer[0]) + Math.abs(steer[1]) < 0.002) inside.steer = null;
+};
+/* the picture itself: how wide it is and where its middle stands, in the room there is now (the keyboard takes some) */
+const insideFrame = (ms) => {
+  const { fit } = inside; if (!fit) return;
+  const open = document.documentElement.classList.contains('insideOpen') || document.querySelector('.mindGuide'), k = 1 - Math.exp(-ms / 260), now = performance.now(); if (!fit.at || now - fit.at > 130) { fit.at = now; fit.room = fit.lift === undefined && open ? insideRoom() : null; } /* measured now and then, not in every picture */
+  const { room } = fit;
+  const lift = room ? room.lift : 0, zoom = fit.size && room ? Math.min(1, room.wide / (fit.size[0] * inside.art.whole), room.high / (fit.size[1] * inside.art.whole)) : 1;
+  inside.lift += (lift - inside.lift) * k; inside.zoom += (zoom - inside.zoom) * k; inside.art.frame(inside.zoom, inside.lift);
+};
+const insideFlyTo = (one, turns = true) => {
+  const { at, part, note } = one;
+  if (inside.sense.raw && !turns) return;
+  if (!note && !desktopQuery.matches) { insideTo(insideWhole(part), turns); return; }
+  const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3); insideTo({ eye, look: insideToward(at.map((v, i) => v - eye[i])), fit: desktopQuery.matches ? null : {} }, turns);
 };
 const insideFly = (part, note = null) => {
   const to = (note && inside.list.find((one) => one.note === note)) || inside.list.find((one) => !one.note && one.part === part);
@@ -222,7 +279,7 @@ const insideFinger = (event) => {
   const { type, pointerId: id, timeStamp: at } = event, [x, y] = earthPoint(event), { fingers } = inside; event.stopPropagation();
   if (type === 'pointerdown') {
     if (event.button > 0) return;
-    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); inside.spin = [0, 0]; inside.face = inside.fly = null; inside.home = false;
+    event.currentTarget.setPointerCapture?.(id); fingers.set(id, { x, y }); inside.spin = [0, 0]; inside.face = inside.fly = inside.steer = inside.fit = null; inside.home = false;
     if (fingers.size === 1) inside.push = { id, x0: x, y0: y, x, y, at, moved: false, walks: false }; else { if (inside.push) { inside.push.moved = true; inside.push.walks = false; } inside.apart = 0; }
     return;
   }
@@ -285,7 +342,7 @@ const insideOpen = async () => {
   if (inside || veilBusy || !view.brain || !made3) return;
   document.activeElement?.blur?.();
   const box = document.createElement('div'); box.className = 'insideBox'; box.innerHTML = '<div class="insideNames" aria-hidden="true"></div><p class="insideHint"></p>';
-  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: HOME_UP, roll: 0 }, eye: [...EYE_AT], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, laid: 0, low: innerHeight, from: performance.now(), moves });
+  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: HOME_UP, roll: 0 }, eye: [...EYE_AT], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, zoom: 1, lift: 0, fit: null, steer: null, laid: 0, low: innerHeight, from: performance.now(), moves });
   if (moves) insideListen(true, true); /* it knows the way you hold the phone before the dark opens */
   const facing = async () => { for (let i = 0; moves && i < 14 && !mine.sense.raw; i++) await new Promise((done) => setTimeout(done, 50)); };
   throughDark('in', () => insideEnter(mine), Promise.all([insideBuild(made3).then((one) => { mine.art = one.art; mine.canvas = one.canvas; }).catch(() => {}), facing()]));

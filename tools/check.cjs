@@ -46,6 +46,7 @@ const ALONE = [
   ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],
   ['memory', 'an old picture comes back in Mind, never a locked one', page('memory-check')],
   ['look', 'inside the brain a swipe looks around, hold and push walks, Memories is seen and tapped', page('look-check')],
+  ['whole', 'inside the brain a swipe shows every part whole, the words stand still', page('whole-check')],
   ['zones', 'the brain: every kind of note in one direction, Projects straight ahead, one button back there', page('zones-check')],
   ['guide', 'the guide in the mind says what the app has, empty zones are dim with examples that land there', page('guide-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
