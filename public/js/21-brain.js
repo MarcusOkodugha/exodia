@@ -7,7 +7,7 @@
 // A beta (docs/OPERATIONS.md): brainOn() is false for everyone but Marcus until it is launched, and then nothing here is
 // loaded, drawn or listened to. Notes are kept on this device (NOTES_KEY, one list per profile) and on your other devices (17d-notesync.js); a locked one is never sent.
 const brainOn = () => featureOn('brain');
-// Three on each side, the same shapes left and right; Memories and Body on both (Marcus's yes, 26 Dec). Where a note goes, the first
+// Three on each side, the same shapes left and right; Memories and Movement on both (Marcus's yes, 26 Dec; called Body for a day, Movement again on his word, 26 Dec). Where a note goes, the first
 // yes wins: something to do, an idea, my body, a project, a person, a thing or a place; else it is a thought.
 const BRAIN_PARTS = [
   { id: 'work', name: 'Projects', latin: 'Left prefrontal cortex', why: 'Plans what comes next', color: '--clay' },
@@ -16,7 +16,7 @@ const BRAIN_PARTS = [
   { id: 'finds', name: 'Finds', latin: 'Left temporal lobe', why: 'Knows what things are called', color: '--mindFinds' },
   { id: 'people', name: 'People', latin: 'Right temporal lobe', why: 'Knows faces', color: '--mindPeople' },
   { id: 'thoughts', name: 'Thoughts', latin: 'Right parietal lobe', why: 'Where your mind wanders', color: '--mindThoughts' },
-  { id: 'training', name: 'Body', latin: 'Cerebellum, spinal cord', why: 'Training, sleep, food and how it feels', color: '--avatar4' },
+  { id: 'training', name: 'Movement', latin: 'Cerebellum, spinal cord', why: 'Training, sleep, food and how it feels', color: '--avatar4' },
   { id: 'memories', name: 'Memories', latin: 'Hippocampus', why: 'What you have lived, deep inside', color: '--mindMemories' }
 ];
 const partOf = (id) => BRAIN_PARTS.findIndex((part) => part.id === id);
@@ -547,7 +547,7 @@ const listNotes = (text, ids = '') => {
   for (const line of text.replace(LIST_SAID, '').split('\n')) {
     const under = /^\s*[-•–]\s+/.test(line), bare = line.replace(/^\s*[-•–]\s+/, '').trim();
     if (!bare) continue;
-    const place = PLACES.find((one) => bare.toLowerCase().startsWith(`${one.name.toLowerCase()}:`) || (one.id === 'training' && /^(?:training|movement):/i.test(bare))), words = place ? bare.slice(bare.indexOf(':') + 1).trim() : bare; /* what Body was called until 26 Dec */
+    const place = PLACES.find((one) => bare.toLowerCase().startsWith(`${one.name.toLowerCase()}:`) || (one.id === 'training' && /^(?:training|body):/i.test(bare))), words = place ? bare.slice(bare.indexOf(':') + 1).trim() : bare; /* what Movement was called before */
     if (under && rows.length) rows.at(-1).under.push([words, place?.id]); else rows.push({ words, place: place?.id, under: [] });
   }
   let added = 0, count = 0;

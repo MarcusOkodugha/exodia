@@ -48,8 +48,9 @@ export function makeInside(THREE, made, canvas, room) {
       vC = vec4(0.0); gl_PointSize = 0.0; gl_Position = vec4(9.0, 9.0, 9.0, 1.0); if (g > 0 && g < 20) return; /* the nerves out in the body are not in here */
       vec3 p = mix(a.xyz, b.xyz, f - float(i)) + vec3(position.y, position.z, fract(aR * 17.0) - 0.5) * (cord ? 0.0008 : 0.0022 + 0.004 * t); gl_Position = see(p);
       int one = cord ? 6 : (g - 20) / 16, two = cord ? 6 : (g - 20) - one * 16; float mine = max(uSel[one], uSel[two]), spark = step(0.97, r2), pulse = exp(-pow((t - fract(uTime * 0.16) * 1.5 + 0.25) / 0.09, 2.0)), glint = cord ? paris(aR, uParis[6], uTime) : 0.0;
-      float al = (cord ? 0.10 + 0.4 * r2 * r2 : 0.34 * step(0.55, r2)) * mix(1.0, 0.2 + mine, uAny) * (0.7 + 0.9 * pulse) + 0.5 * spark; al *= smoothstep(0.0, 0.04, t) * smoothstep(1.0, 0.9, t) * smoothstep(0.004, 0.022, far); al += glint;
-      vC = vec4(mix(mix(uCol[one], uCol[two], t), vec3(1.0, 0.98, 0.95), min(1.0, 0.12 + 0.35 * spark + 1.5 * glint)), min(al, 1.0)); gl_PointSize = al < 0.01 ? 0.0 : clamp(uDpr * uGrain * ((0.9 + 0.7 * r2 + 0.9 * spark) * clamp(0.05 / far, 0.6, 2.6) + glint * (1.6 + 2.4 * r2)), uDpr, uDpr * uGrain * 7.0); }`, ROUND, 3);
+      float rises = cord ? 1.0 - smoothstep(0.10, 0.17, t) : 0.0; /* the first stretch, in the cerebellum (ROOT in brain3d.js): brighter, so you see where the cord comes from */
+      float al = (cord ? mix(0.10 + 0.4 * r2 * r2, 0.45 + 0.4 * r2, rises) : 0.34 * step(0.55, r2)) * mix(1.0, 0.2 + mine, uAny) * (0.7 + 0.9 * pulse) + 0.5 * spark; al *= smoothstep(0.0, 0.04, t) * smoothstep(1.0, 0.9, t) * smoothstep(0.004, 0.022, far); al += glint;
+      vC = vec4(mix(mix(uCol[one], uCol[two], t), vec3(1.0, 0.98, 0.95), min(1.0, 0.12 + 0.35 * spark + 1.5 * glint)), min(al, 1.0)); gl_PointSize = al < 0.01 ? 0.0 : clamp(uDpr * uGrain * ((0.9 + 0.7 * r2 + 0.9 * spark + 0.9 * rises) * clamp(0.05 / far, 0.6, 2.6) + glint * (1.6 + 2.4 * r2)), uDpr, uDpr * uGrain * 7.0); }`, ROUND, 3);
 
   // The lines between notes that belong together, and a dot for every note: the very ones the brain has from outside.
   add(made.links.geometry, `${SEE} uniform vec3 uCol[9]; uniform float uTime, uDpr, uPick, uLive, uGo; uniform vec2 uGoE; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
