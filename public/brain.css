@@ -76,7 +76,7 @@ html.brainDark .brainList .muscleRow .muscleSwatch { filter: saturate(1.15) brig
 html.inBrain:not(.brainBody) .body3dName, html.inBrain .body3dWho { display: none; }
 /* The box stays with you in the brain. */
 html.inBrain .dock { z-index: 86; background: none; transition: opacity 0.25s ease, visibility 0s; }
-html.inBrain .dock .sheet, html.inBrain .dock::before, html.inBrain .dock .anatomyGo, html.inBrain .dock .newsCard { display: none; }
+html.inBrain .dock .sheet, html.inBrain .dock::before, html.inBrain .dock .anatomyGo:not(.newsLog) { display: none; }
 /* The whole body in the dark: the body has the screen to itself. What names and explains a muscle is the anatomy's own. */
 html.brainBody .dock { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0s 0.25s; }
 html.brainBody :is(.body3dName, .b3dList, .body3dInfo) { color: var(--inkOnDark); --text: var(--inkOnDark); --text2: var(--softOnDark); }

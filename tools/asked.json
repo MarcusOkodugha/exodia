@@ -20,6 +20,7 @@
   "Holds (plank, L-sit…) are logged in seconds; bodyweight work shows BW, \"+10\" when weighted.",
   "Exercise names in one list are always one size and weight; never a mix of big and small names (Marcus, 30 Nov:",
   "Warm-ups are sparing: only the big lifts, only sets under 80% of your e1RM at the start (markWarmups); W in th",
+  "**A tap on Exodia 2.0 that updates shows the change log**",
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
@@ -146,6 +147,10 @@
      "yes": "Chose \"3: New zones, stronger colours\", 26 Dec"
     }
    ]
+  },
+  "849": {
+   "asked": "when I click update, I should be able to see the change log with that orange glow. I asked for it before and it gets deleted, 26 Dec",
+   "also": []
   }
  }
 }

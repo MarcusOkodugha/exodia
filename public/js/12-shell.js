@@ -113,7 +113,8 @@ const noteUpdate = async () => {
   if (!version || view.reloading) return;
   view.appVersion = version;
   view.appBuilt = runningBuilt;
-  if (view.updateTapped && before && version > before) updateSay('Updated', 2500);
+  if (!kept(LOG_KEY)) keep(LOG_KEY, String(before || version));
+  if (view.updateTapped && before && version > before) { updateSay('Updated', 2500); logOpen(); }
   if (document.querySelector('.drawerVersion')) document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = versionText(); });
   // On a computer (mouse or trackpad), any window size: the version stays bottom left, always (under Undo and Redo with the sidebar).
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -202,7 +203,7 @@ const reloadInPlace = (tapped = false) => {
   keepTyped();
   view.reloading = true;
   try {
-    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), tapped, earth: earthKept(), brief: view.brief || null, scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), aside: view.aside || null, asideFrom: view.asideFrom || 0, menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), tapped, earth: earthKept(), brief: view.brief || null, scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), log: view.changeLog || null, aside: view.aside || null, asideFrom: view.asideFrom || 0, menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
   } catch {
     // no session storage: reload anyway
   }
@@ -272,6 +273,7 @@ const updateFromPill = async (fresh = false) => {
       await pause(60); /* the word is on screen before the page goes */
       return reloadInPlace(true);
     }
+    if (found === 'newest') logOpen(); /* the newest came by itself earlier: what is new since you last looked */
     updateSay(found === 'newest' ? 'Newest' : navigator.onLine ? 'Try again' : 'Offline', 2500);
   } catch {
     updateSay('Try again', 2500);
