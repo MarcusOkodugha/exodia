@@ -1,11 +1,11 @@
 // The brain, the spinal cord and the nerves inside Exodia's 3D body. body3d.js loads this only when the app asks for a
 // brain; it is drawn with the body's own camera, spin and light, so the two are one figure.
 //
-// Three zones on each side, the same shapes left and right, each side with its own kind of note and colour (Marcus's yes, 26 Dec);
-// Memories lies deep inside both halves, Movement underneath (theme.css names, never a hex here). SECTIONS says which part of a
+// Every kind of note lies in one direction (Marcus, 26 Dec): Projects in front, Thoughts at the back and Movement underneath are in the
+// middle, on both sides; To do, Finds and Memories are left, Ideas and People right (theme.css names, never a hex here). SECTIONS says which part of a
 // real brain holds which notes and why; `face` is how far the figure turns to show it: below 0 its left side, above 0 its right,
-// `both` when it is on either side. Movement has the cerebellum and the cord, which starts in it (Marcus, 26 Dec): its nerves run to
-// the muscles, in the muscles' own level colours.
+// `both` when it is in the middle, on either side. Movement has the cerebellum and the cord, which starts in it (Marcus, 26 Dec): its nerves run to the muscles, in the muscles' own
+// level colours.
 //
 // Model: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. Thinned out, folds shaded and
 // placed in Exodia's figure (models/brain-dust.bin, made by tools/brain-dots.cjs). The cord and nerves are drawn here in code.
@@ -14,14 +14,14 @@
 const brainFile = () => fetch('/models/brain-dust.bin').then((answer) => { if (!answer.ok) throw new Error('brain ' + answer.status); return answer.arrayBuffer(); });
 const early = brainFile().catch(() => null);
 export const SECTIONS = [
-  { id: 'work', color: '--clay', face: -0.55 }, // the names, the real parts and what they do: BRAIN_PARTS in js/21-brain.js, in the same order
+  { id: 'work', color: '--clay', face: 0.55, both: true }, // the names, the real parts and what they do: BRAIN_PARTS in js/21-brain.js, in the same order
   { id: 'todo', color: '--exodiaInk', face: -1.6 },
-  { id: 'ideas', color: '--mindIdeas', face: 0.55 },
+  { id: 'ideas', color: '--mindIdeas', face: 1.6 },
   { id: 'finds', color: '--mindFinds', face: -1.7 },
   { id: 'people', color: '--mindPeople', face: 1.7 },
-  { id: 'thoughts', color: '--mindThoughts', face: 1.6 },
+  { id: 'thoughts', color: '--mindThoughts', face: 2.6, both: true },
   { id: 'training', color: '--avatar4', face: 2.6, both: true },
-  { id: 'memories', color: '--mindMemories', face: 1.3, both: true },
+  { id: 'memories', color: '--mindMemories', face: -1.3 },
   { id: 'cord', color: '--avatar4', face: 2.6, both: true }, // the same place as Movement: picked together
 ];
 const CORD = [[0.735, -0.0255], [0.70, -0.029], [0.66, -0.0305], [0.62, -0.036], [0.56, -0.060], [0.50, -0.073], [0.44, -0.073], [0.38, -0.064], [0.32, -0.049], [0.26, -0.031], [0.205, -0.023]];
@@ -40,6 +40,8 @@ const HOT = `float hot(vec3 p, float t){ p *= 34.0; float a = sin(p.x * 1.0 + 1.
 // The body's own light (body3d.js: a hemisphere and one sun), so the brain sits in the same room.
 const LIGHT = `vec3 bodyLight(vec3 n){ return mix(vec3(0.68, 0.64, 0.54), vec3(1.0), n.y * 0.5 + 0.5) * 0.70 + 0.35 * max(dot(n, normalize(vec3(2.0, 3.0, 4.0))), 0.0); }`;
 
+/* how bright a part is before you have put anything in it (Marcus, 26 Dec: "more dim until you've actually added something in that zone") */
+export const EMPTY = 0.34;
 // Lets the page draw and answer the finger between two pieces of setup.
 const rest = () => new Promise((done) => setTimeout(done, 0));
 
@@ -53,9 +55,9 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 
   await rest();
-  const sum3 = SECTIONS.map(() => [0, 0, 0, 0]); for (let i = 0; i < nv; i++) { const m = sum3[sec[i]]; m[0] += SECTIONS[sec[i]].both ? Math.abs(pos[i * 3]) : pos[i * 3]; m[1] += pos[i * 3 + 1]; m[2] += pos[i * 3 + 2]; m[3]++; }
+  const sum3 = SECTIONS.map(() => [0, 0, 0, 0]); for (let i = 0; i < nv; i++) { const m = sum3[sec[i]]; m[0] += SECTIONS[sec[i]].both ? 0 : pos[i * 3]; m[1] += pos[i * 3 + 1]; m[2] += pos[i * 3 + 2]; m[3]++; }
   const centre = sum3.map((m) => new THREE.Vector3(m[0], m[1], m[2]).divideScalar(m[3] || 1));
-  centre[8].set(0, 0.45, -0.07);
+  centre[8].set(0, 0.45, -0.07); for (const low of [3, 4]) centre[low].y += 0.012; centre[7].set(0.026, 0.785, 0.014); /* where their names stand inside: Memories lies in front of the lower half of Finds */
 
   // What a finger meets when it lands on the brain. It is never drawn: the dust lies only on the outside, so what turns away from
   // you fades by itself, and the phone is spared 65 000 triangles in every picture (22 Dec).
@@ -63,7 +65,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, visible: false })); mesh.visible = false; /* both: when the phone took the graphics away in the middle of getting ready, it stayed on and the brain was one white shape (Marcus, 23 Dec) */
 
   const col = SECTIONS.map((s) => new THREE.Color(theme(s.color, '#C96442')));
-  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uIn: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) }, uDive: { value: new THREE.Vector4() }, uHole: { value: 1 } };
+  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uIn: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uFull: { value: new Array(9).fill(1) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) }, uDive: { value: new THREE.Vector4() }, uHole: { value: 1 } };
   // Day and night colours: at night each part is a light, so its colour is lifted until it glows on black.
   const day = SECTIONS.map(() => new THREE.Color()), night = SECTIONS.map(() => new THREE.Color()), hsl = {};
   const recolour = () => SECTIONS.forEach((part, i) => { day[i].set(theme(part.color, '#C96442')); day[i].getHSL(hsl, THREE.SRGBColorSpace); const pale = hsl.l > 0.72; if (pale) night[i].setHSL((hsl.h + 0.97) % 1, Math.min(1, hsl.s * 1.05), 0.80, THREE.SRGBColorSpace); else night[i].setHSL(hsl.h, Math.min(0.86, hsl.s * 1.25 + 0.12), Math.min(0.84, 0.5 + (hsl.l - 0.35) * 0.76), THREE.SRGBColorSpace); }); /* a pale colour stays light, never brown; the others get clean and bright; dark blue stays the darkest */
@@ -83,7 +85,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.BufferAttribute(gp, 3)); dots.setAttribute('normal', new THREE.BufferAttribute(gn, 3, true)); dots.setAttribute('aR', new THREE.BufferAttribute(gr, 1)); dots.setAttribute('aO', new THREE.BufferAttribute(go, 1, true));
   U.uGrain = { value: 1 };
   const grain = new THREE.Points(dots, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${HOT} ${PARIS} uniform float uNear, uDeep, uIn, uTime, uDpr, uGrain, uWake, uSeen, uHole, uSel[9], uParis[9]; uniform vec4 uStem, uDive; attribute float aR, aO; varying vec4 vC;
+    vertexShader: `${FADE} ${HOT} ${PARIS} uniform float uNear, uDeep, uIn, uTime, uDpr, uGrain, uWake, uSeen, uHole, uSel[9], uParis[9], uFull[9]; uniform vec4 uStem, uDive; attribute float aR, aO; varying vec4 vC;
       void main(){ int code = int(aR), kind = code / 16, s = code - kind * 16; float r1 = fract(aR) / 0.98, r2 = fract(r1 * 91.7), r3 = fract(r1 * 437.3), heat = hot(position, uTime), sel = uSel[s], shore = kind == 1 ? 1.0 : 0.0, thread = kind == 2 ? 1.0 : 0.0;
         vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0012, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0004 * gl_Position.w;
         float face = smoothstep(-0.05, 0.75, n.z);
@@ -92,6 +94,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         float high = s >= 6 ? 0.6 + 0.4 * aO : smoothstep(0.36, 0.85, aO), keep = mix(1.0, mix(mix(0.13, 0.05, uDeep), 1.0, sel), uAny);
         float lights = uParis[s], glint = paris(r1, lights, uTime) * smoothstep(-0.2, 0.3, n.z);
         float deep = s == 7 ? 1.0 : 0.0; if (s == 7) keep *= max(max(sel, lights), 0.8 * uIn); /* deep inside: in the brain it glows through the part before it (Marcus, 26 Dec), on Home it is seen when you pick it */
+        keep *= mix(1.0, mix(${EMPTY}, 1.0, max(uFull[s], sel)), uIn); /* nothing in it yet: dim, only in the brain itself, never on Home */
         float big = r2 * r2 * r2 * r2, star = step(0.985, r3), key = 0.42 + 0.8 * max(dot(n, normalize(vec3(-0.25, 0.62, 0.74))), 0.0);
         float along = 0.5 + 0.5 * sin(uTime * 1.1 - position.z * 74.0 + position.y * 52.0 + 2.0 * sin(position.x * 46.0 + uTime * 0.31)), wave = along * along * along * along; /* thought, running through */
         float flash = 0.5 + 0.5 * sin(uTime * (1.1 + 2.3 * r2) + r1 * 628.0); flash *= flash; flash *= flash; flash *= flash; flash *= flash; flash *= step(0.62 - 0.35 * sel, r3); /* glitter */
@@ -110,8 +113,8 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   // The light around the dust: large, very faint puffs, a few hundred, so each part has a soft glow of its own colour.
   const HZ = 420, hazeGeo = new THREE.BufferGeometry(); hazeGeo.setAttribute('position', new THREE.BufferAttribute(gp.slice(0, HZ * 3), 3)); hazeGeo.setAttribute('aR', new THREE.BufferAttribute(gr.slice(0, HZ), 1));
   const haze = new THREE.Points(hazeGeo, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${HOT} uniform float uPx, uTime, uSeen, uSel[9]; attribute float aR; varying vec4 vC;
-      void main(){ int s = int(aR); float r1 = fract(aR); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float keep = mix(1.0, mix(0.10, s == 7 ? 6.0 : 1.5, uSel[s]), uAny); /* Memories is small: its light reaches further */
+    vertexShader: `${FADE} ${HOT} uniform float uPx, uTime, uSeen, uIn, uSel[9], uFull[9]; attribute float aR; varying vec4 vC;
+      void main(){ int s = int(aR); float r1 = fract(aR); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float keep = mix(1.0, mix(0.10, s == 7 ? 6.0 : 1.5, uSel[s]), uAny); /* Memories is small: its light reaches further */ keep *= mix(1.0, mix(0.2, 1.0, max(uFull[s], uSel[s])), uIn);
         vC = vec4(uCol[s], keep * mix(0.022, 0.003 + 0.014 * hot(position, uTime), uDark) * uSeen); gl_PointSize = clamp(uPx * (0.030 + 0.020 * r1), 2.0, 220.0); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = (exp(-r * r * 3.2) - 0.04) * vC.a; if (a < 0.0) discard; gl_FragColor = vec4(vC.rgb, 1.0);
         #include <colorspace_fragment>
@@ -263,7 +266,9 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   dots.computeBoundingBox(); { const { min, max } = dots.boundingBox; U.uStem.value.set((min.x + max.x) / 2, min.y, (min.z + max.z) / 2, Math.hypot(max.y - min.y, (max.z - min.z) / 2)); }
   let wakeAt = -9; const wake = () => { wakeAt = performance.now() / 1000; };
   const crowd = (share) => { U.uWake.value = Math.min(9, (performance.now() / 1000 - wakeAt) / 1.5); const css = U.uPx.value / U.uDpr.value; /* how many CSS pixels a metre is */ U.uGrain.value = Math.max(0.72, Math.min(1.7, 0.45 + css / 3200)); dots.setDrawRange(0, Math.round(G * Math.max(0.12, Math.min(1, (css / 1450) ** 2)))); /* the same fine grain at any size, and fewer of them on a small brain */ skullGeo.setDrawRange(0, Math.round(HEAD_DUST * Math.max(0.4, share))); flowGeo.setDrawRange(0, Math.round(F * share)); };
+  // Which parts have something in them (0 or 1 each). One that gets its first note lights up in front of you; the first time it is just so.
+  let fullTo = null, fullAt = 0; const setFull = (list) => { const first = !fullTo; fullTo = [...list, 1]; if (first) U.uFull.value = [...fullTo]; }, fullStep = (now) => { const k = 1 - Math.exp(-Math.min(60, Math.max(0, now - fullAt)) / 450); fullAt = now; if (fullTo) fullTo.forEach((to, i) => { U.uFull.value[i] += (to - U.uFull.value[i]) * k; }); };
   const faceOf = (part, angle) => { const { face, both } = SECTIONS[part] || SECTIONS[0], off = (a) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))); return both && off(-face) < off(face) ? -face : face; };
-  return { faceOf, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
+  return { faceOf, setFull, fullStep, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
     dispose() { for (const p of parts) { p.material.dispose(); p.geometry.dispose(); } pathTex.dispose(); } };
 }

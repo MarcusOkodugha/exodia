@@ -1,53 +1,53 @@
 {
- "yes": "Chose \"3: New zones, stronger colours\" on the card with pictures, 26 Dec",
+ "yes": "Chose \"2: Green-blue\" on the picture of the new map, 26 Dec 19:36",
  "looks": {
   "home light": {
-   "light": 234.61,
-   "colour": 11.46,
-   "strong": 4.44,
-   "bright": 2.26
+   "light": 233.77,
+   "colour": 11.26,
+   "strong": 4.16,
+   "bright": 1.92
   },
   "home dark": {
-   "light": 42.44,
-   "colour": 6.66,
-   "strong": 2.9,
-   "bright": 4.56
+   "light": 43.26,
+   "colour": 7.64,
+   "strong": 3.67,
+   "bright": 4.88
   },
   "right": {
-   "light": 34.7,
-   "colour": 10.9,
-   "strong": 4.7,
-   "bright": 6.79
+   "light": 35.64,
+   "colour": 12.73,
+   "strong": 6.91,
+   "bright": 6.94
   },
   "left": {
-   "light": 34.13,
-   "colour": 12.03,
-   "strong": 6.26,
-   "bright": 6.56
+   "light": 35.43,
+   "colour": 12.84,
+   "strong": 7.09,
+   "bright": 6.84
   },
   "front right": {
-   "light": 30.96,
-   "colour": 9.14,
-   "strong": 3.77,
-   "bright": 5.72
+   "light": 32.32,
+   "colour": 10.88,
+   "strong": 5.82,
+   "bright": 5.95
   },
   "front left": {
-   "light": 30.66,
-   "colour": 10.32,
-   "strong": 5.38,
-   "bright": 5.51
+   "light": 32.07,
+   "colour": 11.02,
+   "strong": 6.12,
+   "bright": 5.82
   },
   "Projects picked": {
-   "light": 21.19,
-   "colour": 7.05,
-   "strong": 4.38,
-   "bright": 3.13
+   "light": 26.58,
+   "colour": 10.01,
+   "strong": 6.43,
+   "bright": 4.92
   },
   "Thoughts picked": {
-   "light": 29.23,
-   "colour": 9.34,
-   "strong": 6.36,
-   "bright": 5.75
+   "light": 27.65,
+   "colour": 8.33,
+   "strong": 5.08,
+   "bright": 4.89
   }
  }
 }

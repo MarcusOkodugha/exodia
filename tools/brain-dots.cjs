@@ -1,9 +1,10 @@
 // Makes public/models/brain-dust.bin from tools/brain-source.bin (BodyParts3D, CC BY-SA 2.1 Japan): the brain a little
 // larger and rounder than a real one, so it fills the head, and the dust it is drawn with. Each part is an island with an empty
 // strip around it (Marcus, 22 Dec: the space between the parts must be wider than any space inside one). The dots come in an order
-// where any first share of them is spread as evenly, so a small brain draws fewer. Three zones on each side, the same shapes left and
-// right (Marcus's yes, 26 Dec): one half of the brain and its mirror image. The hippocampus (Memories) is drawn here, deep inside both
-// halves. Run: node tools/brain-dots.cjs (minutes). The file: "BRN4", counts (points, corners, dots), middle and size, then the surface (place, normal, part, how open it lies) and the
+// where any first share of them is spread as evenly, so a small brain draws fewer. Every kind of note
+// lies in one direction (Marcus, 26 Dec): what is in the middle has both sides (Projects in front, Thoughts at the back, Body
+// underneath), everything else one side only. The shapes are one half of the brain and its mirror image. The hippocampus (Memories) is
+// drawn here, deep inside the left half. Run: node tools/brain-dots.cjs (minutes). The file: "BRN4", counts (points, corners, dots), middle and size, then the surface (place, normal, part, how open it lies) and the
 // dots (the same, the part with its kind times 16). The parts are numbered as in brain3d.js.
 const fs = require('fs'), path = require('path');
 const buf = fs.readFileSync(path.join(__dirname, 'brain-source.bin')), b = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), dv = new DataView(b);
@@ -12,10 +13,10 @@ let o = 28;
 let q = new Int16Array(b.slice(o, o += nv * 6)), idx = new Uint16Array(b.slice(o, o += ni * 2)); o += nv * 3;
 let sec = new Uint8Array(b.slice(o, o += nv)), ao = new Uint8Array(b.slice(o, o += nv));
 let pos = Float64Array.from(q, (v, i) => v / 32767 * e + c[i % 3]);
-// The zones while they are made: 0 front, 1 top (motor and parietal), 4 below (temporal and occipital), 6 cerebellum, 7 stem. What was
-// the limbic part belongs to the zone it lies in.
-for (let i = 0; i < nv; i++) sec[i] = [0, 1, 1, 4, 4, 5, 6, 7][sec[i]];
-{ const shore = []; for (let i = 0; i < nv; i++) if ([0, 1, 4].includes(sec[i])) shore.push(i); const own = sec.slice(); for (let i = 0; i < nv; i++) if (sec[i] === 5) { let best = 9; for (const k of shore) { const far = (pos[i * 3] - pos[k * 3]) ** 2 + (pos[i * 3 + 1] - pos[k * 3 + 1]) ** 2 + (pos[i * 3 + 2] - pos[k * 3 + 2]) ** 2; if (far < best) { best = far; own[i] = sec[k]; } } } sec = own; }
+// The zones while they are made: 0 front, 1 top (motor and parietal), 2 the back in the middle (precuneus and what lies under it), 4 below
+// (temporal), 6 cerebellum, 7 stem. What was the limbic part belongs to the zone it lies in.
+for (let i = 0; i < nv; i++) { const was = sec[i]; sec[i] = was === 2 && pos[i * 3 + 2] < -0.058 && Math.abs(pos[i * 3]) < 0.040 ? 2 : [0, 1, 1, 2, 4, 5, 6, 7][was]; }
+{ const shore = []; for (let i = 0; i < nv; i++) if ([0, 1, 2, 4].includes(sec[i])) shore.push(i); const own = sec.slice(); for (let i = 0; i < nv; i++) if (sec[i] === 5) { let best = 9; for (const k of shore) { const far = (pos[i * 3] - pos[k * 3]) ** 2 + (pos[i * 3 + 1] - pos[k * 3 + 1]) ** 2 + (pos[i * 3 + 2] - pos[k * 3 + 2]) ** 2; if (far < best) { best = far; own[i] = sec[k]; } } } sec = own; }
 // The half on the person's left (x above 0), and the same half mirrored.
 { const kept = new Map(), from = [], tri = []; for (let t = 0; t < ni; t += 3) { const at = [idx[t], idx[t + 1], idx[t + 2]]; if (!at.some((i) => pos[i * 3] > 0)) continue; for (const i of at) { if (!kept.has(i)) { kept.set(i, from.length); from.push(i); } tri.push(kept.get(i)); } }
   const n = from.length, both = (list) => list.concat(list), xyz = from.map((i) => [Math.max(0, pos[i * 3]), pos[i * 3 + 1], pos[i * 3 + 2]]);
@@ -70,14 +71,14 @@ for (let t = 0; t < nt; t++) { const at = [idx[t * 3], idx[t * 3 + 1], idx[t * 3
 const kept = threads.filter(() => rnd() < Math.min(1, 15000 / threads.length)); console.log('dust', dots.length, 'threads', threads.length, 'kept', kept.length, 'by part', [0, 1, 2, 3, 4, 5, 6].map((s) => dots.filter((one) => one.s === s).length).join(' '));
 /* mixed in evenly, so any first share of the dots has its share of threads */
 { const all = dots.map((one, i) => [i / dots.length, one]).concat(kept.map((one) => [rnd(), one])).sort((a, d) => a[0] - d[0]).map((one) => one[1]); dots.length = 0; for (const one of all) dots.push(one); }
-// The hippocampus: a curved horn on each side, thick in front, at temple height.
+// The hippocampus: a curved horn on the left, where what you have lived is kept (the right one keeps places), thick in front, at temple height.
 const HORN = { points: [], tri: [], dots: [] };
 { const mid2 = (t) => [0.024 + 0.013 * Math.sin(Math.PI * t * 0.75) - Math.max(0, t - 0.6) * 0.028, 0.786 + 0.004 * t + 0.016 * t ** 3, 0.020 - 0.052 * t], at = (t, a, side) => { const m = mid2(t), r = (0.0075 - 0.004 * t) * Math.min(1, Math.sqrt(Math.min(t, 1 - t) * 9 + 0.02)), n = [Math.cos(a), Math.sin(a), 0]; return { p: [side * (m[0] + r * n[0]), m[1] + r * 0.8 * n[1], m[2]], n: [side * n[0], n[1], 0] }; };
-  const L = 26, R = 14; for (const side of [1, -1]) { const base = HORN.points.length; for (let i = 0; i <= L; i++) for (let k = 0; k < R; k++) HORN.points.push(at(i / L, k / R * Math.PI * 2, side)); for (let i = 0; i < L; i++) for (let k = 0; k < R; k++) { const a = base + i * R + k, d = base + i * R + (k + 1) % R; HORN.tri.push(a, d, a + R, d, d + R, a + R); }
+  const L = 26, R = 14; for (const side of [1]) { const base = HORN.points.length; for (let i = 0; i <= L; i++) for (let k = 0; k < R; k++) HORN.points.push(at(i / L, k / R * Math.PI * 2, side)); for (let i = 0; i < L; i++) for (let k = 0; k < R; k++) { const a = base + i * R + k, d = base + i * R + (k + 1) % R; HORN.tri.push(a, d, a + R, d, d + R, a + R); }
     for (let i = 0; i < 1500; i++) HORN.dots.push({ ...at(rnd(), rnd() * Math.PI * 2, side), s: 7, o: 0.62 + 0.3 * rnd(), k: 0 }); } }
 { const all = dots.map((one, i) => [i / dots.length, one]).concat(HORN.dots.map((one) => [rnd(), one])).sort((a, d) => a[0] - d[0]).map((one) => one[1]); dots.length = 0; for (const one of all) dots.push(one); }
-// Each side of a zone is a part of its own: the numbers of brain3d.js.
-const partOf = (s, x) => (s === 0 ? (x > 0 ? 0 : 2) : s === 1 ? (x > 0 ? 1 : 5) : s === 4 ? (x > 0 ? 3 : 4) : s === 7 ? 8 : s);
+// The numbers of brain3d.js: a zone in the middle is one part, any other is one part a side.
+const partOf = (s, x) => (s === 0 ? 0 : s === 2 ? 5 : s === 1 ? (x > 0 ? 1 : 2) : s === 4 ? (x > 0 ? 3 : 4) : s === 7 ? 8 : s);
 const half = nv / 2, normals = Array.from({ length: nv }, (_, i) => normal(i)).concat(HORN.points.map((one) => one.n));
 for (const one of dots) if (one.s !== 7) one.s = partOf(one.s, one.p[0]);
 sec = Uint8Array.from([...Array.from({ length: nv }, (_, i) => partOf(isle[i], i < half ? 1 : -1)), ...HORN.points.map(() => 7)]); ao = Uint8Array.from([...ao, ...HORN.points.map(() => 220)]);
@@ -86,5 +87,5 @@ const nd = dots.length, box = [0, 1, 2].map((m) => { let lo = 9, hi = -9; for (l
 const head = Buffer.alloc(32); head.write('BRN4'); [nv, ni, nd].forEach((v, i) => head.writeUInt32LE(v, 4 + i * 4)); mid.forEach((v, i) => head.writeFloatLE(v, 16 + i * 4)); head.writeFloatLE(size, 28);
 const q16 = (list) => Int16Array.from(list, (v, i) => Math.round((v - mid[i % 3]) / size * 32767)), bytes = (a) => Buffer.from(a.buffer), n8 = (list) => Int8Array.from(list, (v) => Math.round(v * 127));
 const flat = (key) => dots.flatMap((one) => one[key]);
-fs.writeFileSync(path.join(__dirname, '../public/models/brain-dust.bin'), Buffer.concat([head, bytes(q16(pos)), bytes(q16(flat('p'))), bytes(idx), bytes(n8(normals.flat())), bytes(n8(flat('n'))), bytes(sec), bytes(ao), bytes(Uint8Array.from(dots, (one) => one.s + 16 * one.k)), bytes(Uint8Array.from(dots, (one) => Math.round(one.o * 255)))]));
+fs.writeFileSync(process.env.OUT || path.join(__dirname, '../public/models/brain-dust.bin'), Buffer.concat([head, bytes(q16(pos)), bytes(q16(flat('p'))), bytes(idx), bytes(n8(normals.flat())), bytes(n8(flat('n'))), bytes(sec), bytes(ao), bytes(Uint8Array.from(dots, (one) => one.s + 16 * one.k)), bytes(Uint8Array.from(dots, (one) => Math.round(one.o * 255)))]));
 console.log(nv, ni / 3, nd, box);
