@@ -262,7 +262,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !LOCAL_DEV
     if (!hadVersion) { hadVersion = true; return; } /* the very first copy on this phone, not a newer one */
     if (view.updateReady) return;
     view.updateReady = true;
-    if (!updateQuietly()) document.querySelectorAll('.dock span.modelVer').forEach((word) => { word.outerHTML = modelVer(); }); /* "Update" at once, in the number's own place */
+    if (!updateQuietly()) document.querySelectorAll('.dock .modelTag[data-action="model-info"]').forEach((pill) => { pill.classList.add('ready'); pill.dataset.word = 'Update'; pill.setAttribute('aria-label', 'Exodia 2.0, update now'); }); /* "Update" at once, in the pill itself */
   });
 }
 

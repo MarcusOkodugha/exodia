@@ -432,9 +432,9 @@ const adminDockLine = () => {
   if (run && Date.now() - (run.doneAt || run.at) < 10 * 60000) return runStatus(run);
   return 'Exodia builds whatever you write or say here';
 };
-/* The version this phone runs, quiet beside the name; "Update" when a newer one is ready (Marcus, 23 Dec). From the first frame the number is the one kept on the phone, so nothing shifts when it is confirmed. */
-const modelVer = () => { const version = view.appVersion || installedVersion(); return !version ? '' : view.updateReady ? '<button class="modelVer ready num" data-action="update-now" aria-label="Update now">Update</button>' : `<span class="modelVer num" aria-hidden="true">v${version}</span>`; };
-const modelButton = () => `<button class="modelTag" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}">Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`;
+/* The version this phone runs, quiet beside the name; the pill itself says Update when a newer one is ready, never a word or button beside it (Marcus, 26 Dec). From the first frame the number is the one kept on the phone, so nothing shifts when it is confirmed. */
+const modelVer = () => { const version = view.appVersion || installedVersion(); return !version ? '' : `<span class="modelVer num" aria-hidden="true">v${version}</span>`; };
+const modelButton = () => `<button class="modelTag${view.updateReady ? ' ready' : ''}" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}"${view.updateReady ? ' data-word="Update" aria-label="Exodia 2.0, update now"' : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`;
 const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writingIn() ? ' noteWriting' : ''}">${anatomyPill()}
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
