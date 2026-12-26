@@ -765,7 +765,7 @@ const notesHere = () => { const where = destination(); return where === 'note' |
 
 // The pill in the box says where it will land, and a tap lets you choose (placePicks in 33-mind.js).
 const destTag = () => {
-  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
+  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('training', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('training', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
   const where = destination();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
@@ -935,7 +935,7 @@ const noteAction = (action, target) => {
     openChat(); view.focusDraft = true; render(); view.focusDraft = false;
     return;
   }
-  if (action === 'note-pick-open') { view.placeOpen = !view.placeOpen; redraw(); return; }
+  if (action === 'note-pick-open') { view.placeOpen = !view.placeOpen; redraw(); const row = document.querySelector('.placePicks'), on = row?.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2; return; } /* the place it is in now stands in sight, also one at the end of the row */
   if (action === 'note-pick') {
     const log = target.dataset.place === 'log', was = view.noteForce;
     Object.assign(view, { placeOpen: false, notePick: log ? null : target.dataset.place, noteForce: log ? 'training' : 'note' });

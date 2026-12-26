@@ -137,7 +137,7 @@ const placePicks = () => {
   if (!view.placeOpen) return '';
   const speaking = view.listening || Boolean(view.voiceBlob), where = speaking ? (view.noteForce === 'training' ? null : 'note') : destination(), text = speaking ? view.heardSoFar || '' : stripped(view.draft).text;
   const now = where !== 'note' ? 'training log' : view.notePick || (text.length > 2 ? placeGoes(text) : '');
-  return `<div class="placePicks" role="group" aria-label="Where it goes">${PLACES.map((place) => `<button class="chip" data-action="note-pick" data-place="${place.id}" aria-pressed="${now === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}<button class="chip" data-action="note-pick" data-place="log" aria-pressed="${now === 'training log'}"><span class="chipFace">Training log</span></button></div>`;
+  return `<div class="placePicks" role="group" aria-label="Where it goes">${PLACES.map((place) => `<button class="chip" data-action="note-pick" data-place="${place.id}" aria-pressed="${now === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}<button class="chip" data-action="note-pick" data-place="log" aria-pressed="${now === 'training log'}"><span class="chipFace">${dot('training')}Training log</span></button></div>`;
 };
 const placeForget = () => { view.notePick = null; view.placeOpen = false; };
 document.addEventListener('input', (event) => { if (event.target.id === 'draft' && !event.target.value.trim() && (view.notePick || view.placeOpen)) placeForget(); }, true);
