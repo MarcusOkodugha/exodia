@@ -27,6 +27,7 @@
   "819": { "asked": "check boz on todo in brig was good bit is it consitant evry todo nake it, 26 Dec", "also": [] },
   "821": { "asked": "spinnig is lagging on my 15 pro max and it naver dod befor brain update; fix wihour ever making quality worse or look worse in anyway, 26 Dec", "also": [] },
   "822": { "asked": "\"Scrolig on the sode of figure make spinnfi stop that might be the broboem and anpfjer i never asked fore\", and on the card \"Yes, scrolling never stops the spin\", 26 Dec", "also": [] },
-  "823": { "asked": "ships 817, 819, 821 and 822 above too. Clicking exodia 2.0 updates the app and it shows when it can be updated, no sepret update text button besid it; the empty white circle beside a note: Ugly and confusing, 26 Dec", "also": [] }
+  "823": { "asked": "ships 817, 819, 821 and 822 above too. Clicking exodia 2.0 updates the app and it shows when it can be updated, no sepret update text button besid it; the empty white circle beside a note: Ugly and confusing, 26 Dec", "also": [] },
+  "827": { "asked": "It was the icons not being correct in dark mode. Audit everything in dark mode. Now go through all the components and use computer vision. See if there is something that we forgot to fix for dark mode, 26 Dec", "also": [] }
  }
 }

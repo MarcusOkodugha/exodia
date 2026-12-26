@@ -189,7 +189,7 @@ const topTint = () => {
   const say = (colour) => { if (brainOn() && !veilBusy) barPaint(colour); else meta.setAttribute('content', colour); };
   if (!dim) { say(meta.dataset.base); return; }
   const probe = document.createElement('i');
-  probe.style.cssText = 'position:fixed;width:0;height:0;color:color-mix(in srgb, var(--bg) 80%, rgb(20 20 19))';
+  probe.style.cssText = 'position:fixed;width:0;height:0;color:var(--underScrim)';
   document.body.appendChild(probe);
   const said = getComputedStyle(probe).color, scale = /^color\(/.test(said) ? 255 : 1; /* color(srgb 0.8 …) or rgb(204 …) */
   const [r, g, b] = (said.replace(/^color\(srgb/, '').match(/[\d.]+/g) || []).map((v) => Number(v) * scale);
