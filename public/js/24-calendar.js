@@ -26,7 +26,7 @@ const dayNotes = () => {
 const trainedDays = () => remember('trainedDays', () => new Set(state.sessions.filter((session) => session.exercises.length || session.cardio).map((session) => session.date)));
 const dayHas = (iso) => ({ trained: trainedDays().has(iso) || Boolean(visitOf(iso)), notes: dayNotes().get(iso)?.size || 0 });
 const notesCount = (many) => `${many} ${many === 1 ? 'note' : 'notes'}`;
-const dayWords = (iso) => { const { trained, notes } = dayHas(iso), session = sessionFor(iso); return [trained ? (session && dayKind(session)) || 'Trained' : '', notes ? notesCount(notes) : ''].filter(Boolean).join(' · '); };
+const dayWords = (iso) => { const { trained, notes } = dayHas(iso), session = sessionFor(iso); return [trained ? `${(session && dayKind(session)) || 'Trained'}${withWords(iso)}` : '', notes ? notesCount(notes) : ''].filter(Boolean).join(' · '); };
 // How far the calendar runs past today: to the last thing you have coming up, at most a year.
 const calendarEnd = (today) => [...dayNotes().keys()].filter((iso) => iso > today && iso <= addDays(today, 364)).sort().at(-1) || today;
 
