@@ -2702,6 +2702,9 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 .right .titleRow .title { margin: 0; min-width: 0; }
 .right .asideClose { margin-right: -11px; }
 .asideWhy, .asideNote { margin-top: 20px; }
+.trendsSide .calHead { display: block; }
+.trendsSide .calHead .calName { display: flex; }
+.trendsSide .calHead .calCount { display: block; margin-top: 2px; white-space: nowrap; }
 
 /* See how you grew in full screen (30 Nov): the date, level and days along the bottom over the big figure, no box, a
    soft fade from the page colour; the buttons and the name step up out of its way. */

@@ -40,8 +40,8 @@ const sunBefore = (date, moment) => {
     <p class="sunSaid"><span>${size} ${apart < 0 ? 'less' : 'more'} than six weeks before</span><span class="sunKey"><i></i>Trained</span></p>
     <button class="textBtn sunEarth" data-earth="${date}"${moment ? ` data-moment="${moment}"` : ''}>See it on the Earth</button>`;
 };
-const dayCard = (date) => {
-  const logged = visitCard(), notes = [...(dayNotes().get(date) || [])].sort((one, two) => one.at - two.at);
+const dayCard = (date, side = false) => {
+  const logged = visitCard(side), notes = [...(dayNotes().get(date) || [])].sort((one, two) => one.at - two.at);
   const row = (note) => noteRow(note, [], isoOf(note.at) !== date), todo = notes.filter((note) => note.place === 'todo'), rest = notes.filter((note) => note.place !== 'todo');
   const written = notes.find((note) => note.id === view.dayNote && isoOf(note.at) === date) || notes.find((note) => isoOf(note.at) === date);
   return `<div class="dayAll">${logged || `<div class="visitHead dayAllHead"><span class="visitDate">${dayLabel(date)}</span><button class="visitClose" data-action="visit-close" aria-label="Close">×</button></div>${daySpots(date)}`}

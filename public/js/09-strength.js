@@ -441,12 +441,12 @@ const asideDraw = (top) => {
 const asideOpen = (kind, key) => {
   if (!view.aside) view.asideFrom = document.querySelector('.right')?.scrollTop || 0;
   view.aside = { kind, key };
-  if (asideFits()) asideDraw(0);
+  if (asideFits()) asideDraw(0); else view.asideLate = true; /* picked on the figure full screen: drawn when that closes */
 };
 const asideGone = () => {
   if (!view.aside) return;
   view.aside = null;
-  if (asideFits()) asideDraw(view.asideFrom || 0);
+  if (asideFits()) asideDraw(view.asideFrom || 0); else view.asideLate = true;
 };
 const asideShut = () => { if (view.aside?.kind === 'muscle' && view.musclePick) pickMuscle(null); else asideGone(); };
 const asideHead = (small, title) => `<p class="eyebrow">${small}</p><div class="titleRow"><h2 class="title">${title}</h2><button class="iconBtn asideClose" data-action="aside-close" aria-label="Close, back to Trends">${ICONS.close}</button></div>`;

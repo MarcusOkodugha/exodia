@@ -408,7 +408,8 @@ document.addEventListener('click', (event) => {
   // card with the gym, time and how long. Tap it again (or the ×) to close it.
   if (action === 'visit-day') {
     view.visitOpen = view.visitOpen === target.dataset.date ? null : target.dataset.date;
-    if (view.visitOpen && view.route === 'home' && dayTraining(date)) homeDay(date);
+    /* on the computer's right side: what you trained opens on Home, in the middle, the rest of the day under the calendar */
+    if (view.visitOpen && target.closest('.right') && dayTraining(date)) { homeDay(date); if (view.route !== 'home') { location.hash = '#/'; return; } }
     render();
     // Fully in view, above the box at the bottom (scrollIntoView doesn't know about the box).
     requestAnimationFrame(() => {
@@ -1487,7 +1488,7 @@ document.addEventListener('click', (event) => {
     view.plusAt = null; /* the + is back on the last set the next time a day opens */
     if (view.open.has(date)) {
       view.open.delete(date);
-      if ((view.route === 'trends' || target.closest('.right')) && view.visitOpen === date) view.visitOpen = null; /* the day under the calendar: its arrow closes it too */
+      if (view.route === 'trends' && view.visitOpen === date) view.visitOpen = null; /* the day under the calendar: its arrow closes it too */
       /* Closing the day you're editing ends editing, chip and all (it stayed, and the next note went to that day) */
       if (view.editDay === date) { view.editDay = null; view.moveDay = null; if (view.editContext?.date === date) view.editContext = null; }
     } else {

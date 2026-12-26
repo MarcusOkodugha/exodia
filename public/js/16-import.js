@@ -537,11 +537,12 @@ const visitOf = (date) => {
 };
 const visitShade = (visit) => (visit.level ? { light: 1, medium: 2, heavy: 4 }[visit.level] : visit.minutes > 90 ? 3 : visit.minutes > 60 ? 2 : 1);
 const visitLine = (visit) => [visit.title, visit.place === 'Gym' && visit.title ? '' : visit.place, visit.time, visit.minutes ? humanMinutes(visit.minutes) : ''].filter(Boolean).join(' · ');
-const visitCard = () => {
+// side: the calendar on the computer's right side: there a training day opens on Home, in the middle, not here.
+const visitCard = (side = false) => {
   // A day you logged opens as the full day, the same card as on Home: sets, edit, gym and time.
   const logged = view.visitOpen && sessionFor(view.visitOpen);
   if (logged && (logged.exercises.length || logged.cardio)) {
-    if (view.route === 'home') return ''; /* the computer: it opens on Home, beside the calendar */
+    if (side) return '';
     view.open.add(logged.date);
     return `<div class="calDayCard">${renderSession(logged)}</div>`;
   }

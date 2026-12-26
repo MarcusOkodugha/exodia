@@ -350,7 +350,7 @@ const render = () => {
   // The computer's right panel scrolls on its own; a redraw builds it new, so its place is carried over (it used to
   // jump to the top whenever anything redrew, like Strength / Recovery or a sync).
   const rightTop = view.rightTo ?? document.querySelector('.right')?.scrollTop ?? 0;
-  view.rightTo = null;
+  view.rightTo = null; view.asideLate = false;
   // The menu, the computer's sidebar and their lists keep their place too: a redraw (a sync, a friend) used to throw the
   // menu to the top, then the search field's focus pulled it back down: the jump up and down while searching (29 Nov).
   const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
