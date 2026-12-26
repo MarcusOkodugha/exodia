@@ -828,8 +828,10 @@ const noteKeys = (box, event) => {
 const editable = 'contenteditable="true" spellcheck="true" autocapitalize="sentences" autocorrect="on" enterkeyhint="enter"';
 // Lines that came in one go, with the note or with each other (a list Claude put in for you), have no time of their own: one time at the
 // top says it (Marcus, 26 Dec: "super fucked up with the timestamp on everything"). Written one by one, each keeps its time.
+// Its words as they are drawn, also after you wrote in it; a branch's "Yes" or "No" in colour (36-tree.js).
+const lineWords = (note, line, words = []) => { const html = madeWords(note, line.text, { show: (part) => noteWords(part, words), line: line.at }); return Number.isInteger(line.deep) ? treeWords(html) : html; };
 const cameAlone = (note, line) => ![note, ...(note?.lines || [])].some((one) => one && one !== line && Math.abs(one.at - line.at) < 1000);
-const lineHtml = (line, words, id) => `<div class="noteLineRow"><p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${madeWords(notes.find((one) => one.id === id), line.text, { show: (part) => noteWords(part, words), line: line.at })}</p>${cameAlone(notes.find((one) => one.id === id), line) ? `<span class="noteTime num">${clock(line.at)}</span>` : ''}</div>`;
+const lineHtml = (line, words, id, lines = []) => `<div class="noteLineRow${Number.isInteger(line.deep) ? ' branch' : ''}"${line.deep ? ` style="--deep:${line.deep}"` : ''}>${treeRails(lines.length ? lines : [line], Math.max(0, lines.indexOf(line)))}<p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${lineWords(notes.find((one) => one.id === id), line, words)}</p>${cameAlone(notes.find((one) => one.id === id), line) ? `<span class="noteTime num">${clock(line.at)}</span>` : ''}</div>`;
 // Where a note can move, in every list.
 const placeChips = (note, attributes) => `<div class="notePlaces" role="group" aria-label="Move to">${PLACES.map((place) => `<button class="chip" ${attributes} data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>`;
 const movedTo = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); saveNotes(); };
@@ -837,7 +839,7 @@ const movedTo = (note, place) => { learn(note, place); note.place = place; note.
 // work the same way"). mind: under a note in the brain, whose list takes these taps itself (21-brain.js).
 const noteActs = (note, mind = false) => {
   const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;
-  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') + own('delete', 'Delete') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`) + act('undo', 'Delete').replace('textBtn', 'textBtn danger')}`;
+  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') + own('delete', 'Delete') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`) + act('undo', 'Delete').replace('textBtn', 'textBtn danger')}`;
 };
 // What there is to know about a note, over what you can do with it: your own words, how long, what it leads to, what it takes.
 const noteTold = (note) => {
@@ -864,7 +866,7 @@ const noteRow = (note, words = [], dated = false) => {
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteStamp(note) : isoOf(note.at) === noteOn(note).iso ? clock(note.at) : noteOn(note).timed ? clock(noteOn(note).at) : ''}</span>
       <span class="noteEnds">${placeSpot(note)}${noteTick(note)}</span></div></div>
-    ${lines.length ? `<div class="noteLines">${(open || note.meeting ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id)).join('')}</div>` : ''}
+    ${lines.length ? `<div class="noteLines">${(open || note.meeting || treeOf(note) ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id, lines)).join('')}</div>` : ''}
     ${noteFiles(note)}${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
 };

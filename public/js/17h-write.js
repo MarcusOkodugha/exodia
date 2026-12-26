@@ -195,7 +195,7 @@ const writeEnd = (box) => {
   if (changed && notesOn() && !part.day) { note.tags = tagsIn(fullText(note)); note.topic = topicAt(fullText(note), note.place); dateNote(note); }
   return changed || styled;
 };
-const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part?.day) box.innerHTML = lookShown(part, part.text, noteWords)(0, part.text.length); else if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : madeWords(note, part.text, { show: noteWords, line: box.dataset.line || '' }); };
+const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part?.day) box.innerHTML = lookShown(part, part.text, noteWords)(0, part.text.length); else if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : box.dataset.line ? lineWords(note, part) : madeWords(note, part.text, { show: noteWords }); };
 const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.day) { box.blur(); return; } keepEdit(true); box.blur(); };
 document.addEventListener('focusin', (event) => {
   const box = event.target.closest?.(WRITES);

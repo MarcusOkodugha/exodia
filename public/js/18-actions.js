@@ -467,6 +467,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'start-fresh') return startFresh();
   if (action === 'split-pick' && view.splitAsk) return pickSplit(target.dataset.name);
+  if (action === 'undo-change' && view.toast?.treeBack) { treeBack(); return; }
   if (action === 'undo-change' && view.toast?.noteBack) { noteIn(); return; }
   if (action === 'lift-guess') { takeGuess(); return; }
   if (action === 'sit-up-angle') {
