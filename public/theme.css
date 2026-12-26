@@ -39,6 +39,7 @@
   --mindPeople: #CF6C9E; /* pink */
   --mindThoughts: #8B72CF; /* violet */
   --mindMemories: #D9A93A; /* gold */
+  --todoDot: var(--exodiaInk); /* the dot of a to-do; the To do zone of the brain itself is always --exodiaInk */
   --bgRgb: 250 249 245; /* the same page colour as numbers, for a fade to it */
   --mapLine: #CFCBBF; /* the threads between notes on their map */
   --card: #FFFFFF;
@@ -153,6 +154,8 @@ html.night {
   --glassEdge: rgb(255 255 255 / 0.05);
   --glassBtn: rgb(255 255 255 / 0.12);
 }
+/* The dot of a to-do is lighter on black (Marcus's yes, 26 Dec): the dark page, the dark Mind card, and the notes and the box in the brain. */
+html.night, .brainCard.night, html.brainDark :is(.brainOne, .brainList, .dock) { --todoDot: var(--exodiaBlue); }
 /* The morning brief: the same dark, as deep as the room, with the sand behind the page. */
 html.night.brainDark { --tintRow: transparent; } /* in the brain the rows lie on black without stripes, as on the light page */
 html.night.sandy { --bg: var(--room); --bgRgb: 7 7 7; }

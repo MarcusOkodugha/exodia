@@ -190,7 +190,7 @@ document.addEventListener('click', (event) => {
   if (name === 'dark') { keep('night', value === 'all'); keep('cardNight', value !== 'off'); } else keep('cardOff', value === 'hidden');
   nightNow(); render();
 }, true);
-const noteTap = (note) => { const tick = notesOn() ? noteTick(note) : ''; return `${tick && `<div class="inNoteRow${note.done ? ' done' : ''}">`}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${BRAIN_PARTS[partOf(note.place)].color})"><i></i><span>${esc(note.text)}</span></button>${tick && `${tick}</div>`}`; };
+const noteTap = (note) => { const tick = notesOn() ? noteTick(note) : ''; return `${tick && `<div class="inNoteRow${note.done ? ' done' : ''}">`}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${placeOf(note.place).colour})"><i></i><span>${esc(note.text)}</span></button>${tick && `${tick}</div>`}`; };
 // A twin of the Exodia card for the brain: your newest notes, and your own head. Tap the head to go in.
 const brainCard = () => {
   if (!brainOn() || view.cardOff) return '';
