@@ -2020,9 +2020,11 @@ const social = async (request, env, which, ctx) => {
     return env.DB.prepare('SELECT s.*, p.meta FROM sharing s JOIN profiles p ON p.id = s.profile WHERE s.handle = ?').bind(handle).first();
   };
   // Notices go out after the answer, so a slow push service never slows the app.
-  const tell = (profiles, notice) => {
+  // With "still" the notice waits out the app's Undo and goes only if that still holds: a wrong tap tells nobody.
+  const tell = (profiles, notice, still) => {
     const others = profiles.filter((profile) => profile && profile !== key);
-    if (others.length) ctx?.waitUntil(notify(env, others, { who: myName, ...notice }).catch(() => {}));
+    const send = () => notify(env, others, { who: myName, ...notice });
+    if (others.length) ctx?.waitUntil((still ? new Promise((resolve) => setTimeout(resolve, UNDO_WAIT)).then(still).then((holds) => holds && send()) : send()).catch(() => {}));
   };
   return which === 'friends' ? friendsAction(env, body, { key, isAdmin, myName, mine, privates, other, today, launched, tell }) : togetherAction(env, body, { key, other, today, myName, tell });
 };
@@ -2145,6 +2147,7 @@ const plansFor = async (env, key, today) => {
 // A new plan is a draft until its maker taps Send invite: until then nobody is told anything, however much it changes.
 // After that, changes are quiet too: the plan is marked edited and the app offers Notify again. Only a friend newly
 // added gets their invite, and someone taken off is told.
+const UNDO_WAIT = 10000; // a little longer than the app shows Undo (ADD_UNDO in 13-friends.js)
 const togetherAction = async (env, body, { key, other, today, myName, tell }) => {
   const action = body.action || 'list';
   const now = Date.now();
@@ -2164,7 +2167,7 @@ const togetherAction = async (env, body, { key, other, today, myName, tell }) =>
   };
   const url = `/#/together/${date}`;
   const membersOf = (row) => (row ? JSON.parse(row.members) : []);
-  const told = (row, profiles, notice) => { if (row && row.sent !== 0) tell(profiles, notice); };
+  const told = (row, profiles, notice, still) => { if (row && row.sent !== 0) tell(profiles, notice, still); };
   const changed = async (row) => { if (row && row.sent !== 0) await env.DB.prepare('UPDATE plans SET edited = 1 WHERE id = ?').bind(row.id).run(); };
   const invite = (row) => `${planDay(row.date)}${row.note ? ` · ${row.note}` : ''}`;
   if (action === 'add') {
@@ -2181,7 +2184,7 @@ const togetherAction = async (env, body, { key, other, today, myName, tell }) =>
         if (await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify(members), now, theirs.id, theirs.version).run().then((result) => result.meta?.changes > 0)) {
           if (draft) await env.DB.prepare('DELETE FROM plans WHERE id = ?').bind(plan.id).run();
           await changed(theirs);
-          return answer(200, { joined: true });
+          return answer(200, { joined: true, folded: Boolean(draft) });
         }
         continue;
       }
@@ -2197,12 +2200,12 @@ const togetherAction = async (env, body, { key, other, today, myName, tell }) =>
         if (await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify(merged), now, plan.id, plan.version).run().then((result) => result.meta?.changes > 0)) {
           await env.DB.prepare('DELETE FROM plans WHERE id = ?').bind(theirs.id).run();
           told(plan, membersOf(theirs), { title: `${myName} invited you to ${plan.kind.toLowerCase()} day`, body: invite(plan), url });
-          return answer();
+          return answer(200, { folded: true });
         }
         continue;
       }
       if (await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify([...members, target.profile]), now, plan.id, plan.version).run().then((result) => result.meta?.changes > 0)) {
-        told(plan, [target.profile], { title: `${myName} invited you to ${plan.kind.toLowerCase()} day`, body: invite(plan), url });
+        told(plan, [target.profile], { title: `${myName} invited you to ${plan.kind.toLowerCase()} day`, body: invite(plan), url }, async () => membersOf(await env.DB.prepare('SELECT members FROM plans WHERE id = ?').bind(plan.id).first()).includes(target.profile));
         return answer();
       }
     }
@@ -2225,6 +2228,8 @@ const togetherAction = async (env, body, { key, other, today, myName, tell }) =>
         : await env.DB.prepare('UPDATE plans SET members = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?').bind(JSON.stringify(members), now, plan.id, plan.version).run();
       if (done.meta?.changes > 0) {
         // Leaving tells the others; being taken off tells the one taken off.
+        // Undo right after adding them: the invite never went out, so nothing changed and nobody is told.
+        if (action === 'remove' && body.undo && now - plan.updated < UNDO_WAIT) return answer();
         if (members.length >= 2) await changed(plan);
         if (action === 'remove') told(plan, [gone], { title: `${myName} took you off ${plan.kind.toLowerCase()} day`, body: planDay(date), url: '/#/together' });
         return answer();

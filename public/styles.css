@@ -1125,7 +1125,7 @@ button.calDay:active { transform: scale(0.85); }
   html { overscroll-behavior: none; overflow-x: hidden; }
   body { overscroll-behavior: none; }
   body { touch-action: pan-y; }
-  .calScroll, .days, .dayActions, .growScroll { touch-action: pan-x pan-y; } /* the See how you grew days scroll sideways (1 Dec: they didn't on the phone) */
+  .calScroll, .wnScroll, .days, .dayActions, .growScroll { touch-action: pan-x pan-y; } /* the See how you grew days scroll sideways (1 Dec: they didn't on the phone) */
 }
 .page.enter-right { animation: pageFromRight 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .page.enter-left { animation: pageFromLeft 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -1799,24 +1799,24 @@ body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo { disp
 .tgPlan { margin: -6px 0 14px; font-size: 14px; line-height: 20px; color: var(--text); }
 .tgPlan .textBtn { margin-left: 6px; }
 .tgNote { margin: -6px 0 14px; font-size: 14px; color: var(--clayText); }
-/* When: weeks back through your history and ahead, Monday first. */
-.wnHead { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; color: var(--text2); padding-bottom: 2px; }
-.wnHead .we { color: var(--clayText); }
 /* Weekend numbers in orange too, like their letters (Marcus, 28 Nov); past ones a little quieter. */
 .wnDay.we { color: var(--clayText); }
 .wnDay.we.past { opacity: 0.7; }
-.wnScroll { position: relative; height: 252px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 0 16px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); }
+.wnScroll { position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; margin: 0 -16px 6px; padding: 0 16px; } /* the row of days: seven in view, the edges fade in the page's margin */
+.wnScroll.dragged { scroll-snap-type: none; }
+.tgStage.full .wnScroll, .tgStage.full .visitCard, .tgStage.full .calDayCard { display: none; }
 .wnScroll::-webkit-scrollbar { display: none; }
-.wnMonth { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--text2); }
-.wnWeek { display: grid; grid-template-columns: repeat(7, 1fr); }
-.wnDay { position: relative; display: grid; place-items: center; height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text); -webkit-tap-highlight-color: transparent; }
+.wnDay { position: relative; flex: 0 0 calc(100% / 7); scroll-snap-align: start; display: grid; justify-items: center; align-content: start; grid-template-rows: 16px 34px; height: 58px; padding: 0; border: 0; background: none; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text); -webkit-tap-highlight-color: transparent; }
 button.wnDay { cursor: pointer; }
+.wnDay > small { font-size: 12px; line-height: 14px; font-weight: 400; color: var(--text2); }
+.wnDay.we > small, .wnDay > small.wnFirst { color: var(--clayText); }
+.wnDay > small.wnFirst { font-weight: 600; }
 .wnDay > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; transition: background-color 0.2s ease; }
 .wnDay.past { color: var(--text2); }
 .wnDay.today > span { box-shadow: inset 0 0 0 1.5px var(--text); font-weight: 600; }
 .wnDay.planned > span { box-shadow: inset 0 0 0 1.5px var(--clay); }
 .wnDay.picked > span { background: var(--clay); color: #fff; font-weight: 600; box-shadow: none; }
-.wnDay .calDay { position: absolute; bottom: 1px; width: 6px; height: 6px; border-radius: 50%; }
+.wnDay .calDay { position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%; }
 .wnDay .calDay.exodia { box-shadow: inset 0 0 0 1.5px var(--exodiaBlue); }
 /* Recommended until then: an order, not a schedule. */
 .leadUp { margin: 0 0 18px; }
@@ -1858,7 +1858,7 @@ button.wnDay { cursor: pointer; }
 .tgBodies .tgPair .bodyFig { height: 104px; margin: 0; }
 .tgBodies.many .tgPair .bodyFig { height: 90px; }
 /* A planned day glows in the calendar: a clay ring that breathes a few times, then stays. */
-.wnDay.planned > span { box-shadow: inset 0 0 0 2px var(--clay); animation: planGlow 1.8s ease-in-out 3; }
+.wnDay.planned > span { box-shadow: inset 0 0 0 2px var(--clay); animation: planGlow 1.8s ease-in-out var(--since, 0ms) 3; }
 .wnDay.planned.picked > span { box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.25); }
 @keyframes planGlow { 0%, 100% { box-shadow: inset 0 0 0 2px var(--clay), 0 0 0 0 rgb(var(--clayRgb) / 0); } 50% { box-shadow: inset 0 0 0 2px var(--clay), 0 0 0 7px rgb(var(--clayRgb) / 0.18); } }
 /* The plan itself reads first: the day in clay, bigger, with who's coming under it. */
@@ -1879,11 +1879,6 @@ button.wnDay { cursor: pointer; }
 .tgPlanRow .tgPlan { margin: 0; min-width: 0; }
 .tgPlanRow .fxBtn.quiet { padding-right: 0; }
 .tgPlan .tgPlanDay { background: linear-gradient(90deg, var(--clayText) 30%, #E9B9A2 50%, var(--clayText) 70%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 2.4s linear infinite; }
-/* When: the month you're looking at sits next to When and changes as you scroll; the 1st of a month carries its
-   short name above the number. */
-.tgLabel .wnNow { margin-left: 6px; color: var(--text); }
-.wnDay > span { position: relative; }
-.wnFirst { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 10px; line-height: 10px; font-weight: 600; color: var(--clayText); letter-spacing: 0.02em; }
 /* Notifications offer under a plan: the link sits in the sentence, no extra line height. */
 .tgPush { margin: -10px 0 22px; }
 .tgPush .textBtn { display: inline; min-height: 0; padding: 0; font-size: inherit; line-height: inherit; }
@@ -2038,6 +2033,11 @@ button.wnDay { cursor: pointer; }
 *, *::before, *::after { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .tgStatus { font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tgAdded { display: flex; align-items: baseline; min-width: 0; overflow: visible; } /* "Romi added" and Undo in the headline's row: the row never grows */
+.togetherPage .tgStage:not(.full) > .tgHead { height: 32px; margin: 0 0 2px; } /* the same height with and without a link on the right: the days under it never move */
+.tgStage.full .tgAdded { display: none; }
+.tgAddedName { min-width: 0; white-space: nowrap; overflow: hidden; }
+.tgAdded .tgUndo { height: 44px; margin: -10px 0 -10px; padding: 0 0 0 12px; line-height: 44px; }
 /* What the plan trains, on its own line: "Planned" then the muscles. */
 .tgFocusList { display: flex; gap: 10px; align-items: baseline; margin: 0 0 8px; font-size: 15px; line-height: 21px; }
 .tgFocusList span { flex: none; font-size: 13px; color: var(--text2); }

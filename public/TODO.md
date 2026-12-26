@@ -23,6 +23,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
 - [ ] **Second Brain.** Inside Exodia (21 Dec): notes go in through the normal box; tap the head and the brain and spinal cord show, notes stored by real brain region. A zoomable universe for thoughts, notes and what you consume; one box files a note in the right place, search finds it faster than Notes. Full spec: `docs/second-brain.md`.
+- [x] **Train together: who, when, what (14 Nov, yes on 26 Dec), v808.** The days are one row under the headline, today first (`whenStrip` in 13-friends.js; the big calendar at the bottom is gone). A tap on a friend says "added" with Undo in the headline's row (`addedStatus`); the server holds an invite to a sent plan for 10 s (`UNDO_WAIT`), so a wrong tap tells nobody. Held by `tools/plan-check.cjs`.
 - [x] **Inside the brain a tap on the part itself picks it, not only its text (25 Dec), v800, beta `brain`.** `insideSection` in 29-inside.js, held by `tools/inside-check.cjs`.
 - [x] **The brain's Training is called Movement (25 Dec), v800, beta `brain`.** Its id stays `training`; a pasted list may still say "Training:".
 - [x] **The brain with a mouse (25 Dec), v801, beta `brain`.** Resting on a part or a note in the list unfolds it and flies there, outside and inside (`30-hover.js`, held by `tools/hover-check.cjs`); swiping between parts inside does it on the phone.
@@ -174,7 +175,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Invite by SMS (14 Nov).** In Add friends, after a search: share a link (the phone's share sheet / SMS) that opens Exodia and sends a friend request to the one who shared it.
 - [ ] **Home logging, easier at the gym (14 Nov, proposal sent, build when Marcus says go).** Today + on Bench copies every set of last time (140, 130… even when he stopped at 130).
 - [ ] **Train together, picking and title (14 Nov, Marcus).** Picking itself is done (v493: your figure opens, muscles as a list, Done).
-- [ ] **Train together flow (14 Nov, proposals for Marcus):** 1) move When (a one-week strip with today) up under the headline so the order is who, when, what; 2) tapping a friend's circle on a planned day adds them to the plan at once, say so ("Romi added"…
 - [ ] **3D body follow-ups (14 Nov).** Live in v465: the approved look (G + strength on shoulders, arms, chest, quads, back, by level), picking on the Book drawing, a woman's figure for female profiles, colour to each muscle's edge, desktop layout fixed, no…
 - [ ] **Adam not on People on Exodia (13 Nov):** check in D1 why (list needs a name, at least one logged day, findable, not in "Friends: private names").
 - [x] **Show when Exodia runs out (8 Nov; Marcus picked A on 26 Dec), v806:** A days left in the top line, B thin draining line, C bars drain together, D only when opened (date + bar + what to do).

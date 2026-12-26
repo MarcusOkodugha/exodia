@@ -708,10 +708,22 @@ document.addEventListener('click', (event) => {
     const adding = !together.people.has(handle);
     if (adding) together.people.add(handle);
     else together.people.delete(handle);
+    together.added = null;
+    if (adding) justAdded(handle);
     together.shine = adding ? handle : null; together.shineAt = Date.now(); /* their picture shines once as they join (Marcus, 30 Nov: not all the time) */
     together.conflict = null;
     render();
     togetherSend({ action: adding ? 'add' : 'remove', handle });
+    return;
+  }
+  /* Undo beside "Romi added": the last one tapped comes off again, and hears nothing about it */
+  if (action === 'together-undo') {
+    const together = view.together, added = together.added;
+    if (!added) return;
+    together.people.delete(added.handle);
+    together.added = null; together.shine = null; together.conflict = null;
+    render();
+    togetherSend(() => (added.folded ? { action: 'list' } : added.joined ? { action: 'leave' } : { action: 'remove', handle: added.handle, undo: true }));
     return;
   }
   if (action === 'together-kind') {
@@ -744,6 +756,7 @@ document.addEventListener('click', (event) => {
   if (action === 'together-next') {
     const together = view.together;
     together.chosen = false;
+    together.added = null;
     together.conflict = null;
     together.note = '';
     view.visitOpen = null;
@@ -1072,6 +1085,7 @@ document.addEventListener('click', (event) => {
     if (together.date === target.dataset.date) return;
     // Another day just opens that day: a plan never moves by itself (that's "Move your … day here").
     together.date = target.dataset.date;
+    together.added = null;
     together.inviteNote = undefined;
     together.chosen = true;
     together.conflict = null;

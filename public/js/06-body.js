@@ -881,19 +881,21 @@ window.addEventListener('pointermove', (event) => {
   if (!growDrag || !growDrag.scroll.isConnected) return;
   const dx = event.clientX - growDrag.x;
   if (Math.abs(dx) > 3) growDrag.moved = true;
+  if (growDrag.moved) growDrag.scroll.classList.add('dragged'); /* follows the mouse; it settles on a day when let go */
   if (growDrag.moved) growDrag.scroll.scrollLeft = growDrag.left - dx;
 });
 window.addEventListener('pointerup', () => {
   /* a drag that moved is not a tap on the day it ends on */
   if (growDrag?.moved) { const { scroll } = growDrag, eat = (event) => { event.preventDefault(); event.stopPropagation(); }; scroll.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => scroll.removeEventListener('click', eat, true), 0); }
+  growDrag?.scroll.classList.remove('dragged');
   growDrag = null;
 });
 // The row of friends in Train together is dragged with the mouse the same way (Marcus, 25 Dec: scrolling friends on the computer).
 document.addEventListener('pointerdown', (event) => {
-  const scroll = event.pointerType === 'mouse' && event.button === 0 && event.target.closest('.tgWho');
+  const scroll = event.pointerType === 'mouse' && event.button === 0 && event.target.closest('.tgWho, .wnScroll');
   if (scroll) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false };
 });
-document.addEventListener('dragstart', (event) => { if (event.target.closest?.('.tgWho')) event.preventDefault(); });
+document.addEventListener('dragstart', (event) => { if (event.target.closest?.('.tgWho, .wnScroll')) event.preventDefault(); });
 // After each redraw: the strip opens on the picked day under the line, and scrolling or dragging it picks the day.
 const placeGrow = () => {
   fitSum();

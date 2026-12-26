@@ -280,15 +280,22 @@ const planWhen = (iso) => { const days = daysBetween(todayIso(), iso); return da
 const startTogether = (handle) => {
   view.together = { date: todayIso(), people: new Set(handle ? [handle] : []), kind: null, conflict: null, pending: 0, note: '', chosen: Boolean(handle) };
   syncTogether();
-  if (handle && !togetherPlan()?.members.some((member) => member.handle === handle)) togetherSend({ action: 'add', handle });
+  if (handle && !togetherPlan()?.members.some((member) => member.handle === handle)) { justAdded(handle); togetherSend({ action: 'add', handle }); }
 };
 // Every change goes out in order, one at a time; the answer is the plan as the server has it.
 let togetherQueue = Promise.resolve();
 const togetherSend = (body) => {
   const together = view.together;
+  /* the day it was tapped on: picking another day while it waits in the queue must not send it there */
+  const date = together.date, kind = together.kind || together.fit || 'Pull';
   together.pending += 1;
-  togetherQueue = togetherQueue.then(() => socialPost('/api/together', { date: together.date, kind: together.kind || together.fit || 'Pull', ...body })
+  togetherQueue = togetherQueue.then(() => socialPost('/api/together', { date, kind, ...(typeof body === 'function' ? body() : body) })
     .then(({ ok, status, data }) => {
+      const added = together.added;
+      if (added && body.action === 'add' && added.handle === body.handle && added.date === date) {
+        if (!ok) together.added = null;
+        else Object.assign(added, { joined: Boolean(data?.joined), folded: Boolean(data?.folded) });
+      }
       if (data?.plans) view.social = { ...(view.social || {}), plans: data.plans };
       if (status === 409 && data?.conflict && data.plan) together.conflict = { plan: data.plan, wanted: body.kind };
       else if (!ok && status !== 409) { together.note = data?.error || 'Exodia could not save that. Try again.'; together.failed = true; }
@@ -297,6 +304,7 @@ const togetherSend = (body) => {
     })
     .catch(() => {
       together.note = "You're offline. Nothing changed, try again when you're back.";
+      if (body.action === 'add') together.added = null;
       together.failed = true;
     })
     .finally(() => {
@@ -309,6 +317,18 @@ const togetherSend = (body) => {
       render();
     }));
   return togetherQueue;
+};
+
+// A friend you just tapped: "Romi added" beside the day, right under their picture, with Undo for as long as nobody has
+// been told (the server holds the invite a little longer than ADD_UNDO). A plan of theirs that yours was put together
+// with can't be taken apart again, so there is no Undo then.
+const ADD_UNDO = 8000;
+const justAdded = (handle) => { view.together.added = { handle, name: friendByHandle(handle)?.name || '', date: view.together.date, at: Date.now() }; setTimeout(render, ADD_UNDO + 50); };
+const addedStatus = () => {
+  const added = view.together?.added;
+  if (!added || added.date !== view.together.date) return '';
+  const undo = !added.folded && Date.now() - added.at < ADD_UNDO;
+  return `<span class="tgStatus tgAdded" role="status"><span class="tgAddedName">${added.joined ? `Joined ${esc(added.name)}` : `${esc(added.name)} added`}</span>${undo ? '<button class="tgUndo" data-action="together-undo">Undo</button>' : ''}</span>`;
 };
 
 const friendStatus = (friend) => {
@@ -1619,7 +1639,7 @@ const renderTogether = () => {
   const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
   const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
   // Top right: the way to the next workout when there is one; otherwise "not planned yet" for a day without a plan.
-  const status = back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);
+  const status = addedStatus() || back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);
   const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}${aura ? `<span class="auraName${aura.nameOn ? ' on' : ''}" aria-live="polite">${esc(aura.name || '')}</span>` : ''}</p>${status}</div>`; // Aura: the muscle being painted, beside the headline
   const conflict = together.conflict;
   const what = `<p class="tgLabel">What to train</p>
@@ -1632,15 +1652,12 @@ const renderTogether = () => {
     <div class="titleRow"><h1 class="title">Train together</h1></div>
     ${row}
     ${friends.length ? '' : '<p class="tgWhy">Add a friend to train together. Their recovery shows next to yours.</p>'}
-    <div class="tgStage${view.squadFull && squad3d ? ' full' : ''}" data-stage style="--since:-${Math.min(2000, Date.now() - (view.squadFullAt || 0))}ms">${head}${bodies}</div>
+    <div class="tgStage${view.squadFull && squad3d ? ' full' : ''}" data-stage style="--since:-${Math.min(2000, Date.now() - (view.squadFullAt || 0))}ms">${head}${whenStrip()}${view.visitOpen && view.visitOpen < today ? visitCard() : ''}${bodies}</div>
     ${what}
     ${planLine}
     ${plan ? planExtras(plan) : ''}
     ${together.date <= today ? loggedTogether(together.date, plan) : ''}
     ${together.note ? `<p class="tgNote" role="status">${esc(together.note)}</p>` : ''}
-    <p class="tgLabel">When <span class="wnNow">${parseIso(together.date).toLocaleDateString('en-GB', { month: 'long' })}</span></p>
-    ${whenCalendar()}
-    ${view.visitOpen && view.visitOpen < today ? visitCard() : ''}
     ${together.date > today ? leadUp(together.date, picked) : ''}
   </main>`;
 };
@@ -1705,57 +1722,42 @@ const loggedTogether = (date, plan) => {
   });
   return rows.length ? `<p class="section tgLoggedHead">Logged ${date === todayIso() ? 'today' : dayLabel(date).toLowerCase()}</p><div class="tgLogged">${rows.join('')}</div>` : '';
 };
-// When: weeks back through your history and ahead, Monday first, a month's name where it starts. Logged days are
-// dots in the same shades as the Every session calendar (PR blue, Exodia outlined); a past day opens like there.
-const whenCalendar = () => {
+// When: one row of days under the headline (Marcus, 26 Dec: who, when, what), today first and the week ahead in view.
+// Swipe for later days, or back through your history: logged days are dots in the same shades as the Every session
+// calendar (PR blue, Exodia outlined); a past day opens like there. The 1st of a month says the month.
+const whenStrip = () => {
   const today = todayIso();
   const { days, steps } = calendarDays();
   const exodiaDays = new Set(exodiaHistory().days || []);
-  const monday = (iso) => addDays(iso, -((parseIso(iso).getDay() + 6) % 7));
   const first = [...days.keys()].sort()[0] || today;
-  const start = monday(addDays(today, -26 * 7) > first ? addDays(today, -26 * 7) : first);
-  const end = addDays(monday(today), 7 * 9 - 1);
+  const start = addDays(today, -26 * 7) > first ? addDays(today, -26 * 7) : first < today ? first : today;
   const planned = new Set((view.social?.plans || []).map((plan) => plan.date));
-  const weeks = [];
-  for (let week = start; week <= end; week = addDays(week, 7)) {
-    const cells = Array.from({ length: 7 }, (_, index) => addDays(week, index));
-    // The week is named after the month most of its days are in (its Thursday); the name shows next to When.
-    const named = cells[3];
-    const month = parseIso(named).toLocaleDateString('en-GB', { month: 'long', ...(named.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
-    weeks.push(`<div class="wnWeek${week === monday(today) ? ' now' : ''}" data-month="${month}">${cells.map((iso, column) => {
-      const day = days.get(iso);
-      const shade = day ? (day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1) : 0;
-      const mark = day ? `<i class="calDay ${exodiaDays.has(iso) ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}"></i>` : '';
-      const classes = `wnDay${iso === today ? ' today' : ''}${iso === view.together.date ? ' picked' : ''}${planned.has(iso) ? ' planned' : ''}${iso < today ? ' past' : ''}${column > 4 ? ' we' : ''}`;
-      const number = parseIso(iso).getDate() === 1 ? `<b class="wnFirst">${parseIso(iso).toLocaleDateString('en-GB', { month: 'short' })}</b>1` : parseIso(iso).getDate();
-      if (iso < today) return day ? `<button class="${classes}" data-action="visit-day" data-date="${iso}" aria-label="${dayLabel(iso)}, open"><span>${number}</span>${mark}</button>` : `<span class="${classes}"><span>${number}</span></span>`;
-      return `<button class="${classes}" data-action="together-date" data-date="${iso}" aria-label="${dayLabel(iso)}" aria-pressed="${iso === view.together.date}"><span>${number}</span>${mark}</button>`;
-    }).join('')}</div>`);
+  const cells = [];
+  for (let iso = start; iso <= addDays(today, 62); iso = addDays(iso, 1)) {
+    const date = parseIso(iso), weekend = date.getDay() % 6 === 0;
+    const day = days.get(iso);
+    const shade = day ? (day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1) : 0;
+    const mark = day ? `<i class="calDay ${exodiaDays.has(iso) ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}"></i>` : '';
+    const classes = `wnDay${iso === today ? ' today' : ''}${iso === view.together.date ? ' picked' : ''}${planned.has(iso) ? ' planned' : ''}${iso < today ? ' past' : ''}${weekend ? ' we' : ''}`;
+    const inside = `<small${date.getDate() === 1 ? ' class="wnFirst"' : ''} aria-hidden="true">${date.getDate() === 1 ? date.toLocaleDateString('en-GB', { month: 'short' }) : 'SMTWTFS'[date.getDay()]}</small><span>${date.getDate()}</span>${mark}`;
+    cells.push(iso >= today ? `<button class="${classes}" data-action="together-date" data-date="${iso}" aria-label="${dayLabel(iso)}" aria-pressed="${iso === view.together.date}">${inside}</button>`
+      : day ? `<button class="${classes}" data-action="visit-day" data-date="${iso}" aria-label="${dayLabel(iso)}, open">${inside}</button>` : `<span class="${classes}">${inside}</span>`);
   }
-  return `<div class="wnHead" aria-hidden="true">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, index) => `<span${index > 4 ? ' class="we"' : ''}>${letter}</span>`).join('')}</div><div class="wnScroll" tabindex="-1">${weeks.join('')}</div>`;
+  /* a planned day glows once as the page opens, not again at every redraw */
+  view.together.glowAt ||= Date.now();
+  return `<div class="wnScroll" role="group" aria-label="When" data-today="${daysBetween(start, today)}" data-picked="${daysBetween(start, view.together.date)}" ${planned.size ? ` style="--since:-${Math.min(6000, Date.now() - view.together.glowAt)}ms"` : ''}>${cells.join('')}</div>`;
 };
-// The When calendar keeps its place across redraws, and opens with this week in view (no jump: set before paint).
+// The row of days keeps its place across redraws (view.whenScroll, in days), and opens on today, or further on when the
+// picked day is more than a week away (no jump: set before paint).
 const placeWhen = () => {
   const box = document.querySelector('.wnScroll');
-  if (!box) return;
-  if (view.whenScroll !== undefined && view.whenScroll !== null) box.scrollTop = view.whenScroll;
-  else {
-    const now = box.querySelector('.wnWeek.now');
-    if (now) box.scrollTop = now.offsetTop - 22; // this week first, just under the soft top edge
-  }
-  // When names the month of the top week in view, the place this week opens at.
-  const label = document.querySelector('.wnNow');
-  const weeks = [...box.querySelectorAll('.wnWeek')];
-  const name = () => {
-    const line = box.scrollTop + 30;
-    const week = weeks.find((row) => row.offsetTop + row.offsetHeight > line) || weeks[weeks.length - 1];
-    if (label && week && label.textContent !== week.dataset.month) label.textContent = week.dataset.month;
-  };
-  name();
-  box.addEventListener('scroll', () => {
-    view.whenScroll = box.scrollTop;
-    name();
-  }, { passive: true });
+  if (!box || !box.firstElementChild?.offsetWidth) return;
+  const wide = box.firstElementChild.getBoundingClientRect().width;
+  const today = Number(box.dataset.today), picked = Number(box.dataset.picked);
+  box.scrollLeft = Math.round((view.whenScroll ?? (picked - today > 6 ? picked - 3 : today)) * wide);
+  const placed = box.scrollLeft;
+  drawSides(sidesOf(box));
+  box.addEventListener('scroll', () => { if (view.whenScroll !== null && view.whenScroll !== undefined || Math.abs(box.scrollLeft - placed) > 2) view.whenScroll = box.scrollLeft / wide; }, { passive: true });
 };
 
 // The last Exodia hit this device has shown the animation for.

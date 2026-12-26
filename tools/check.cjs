@@ -20,6 +20,7 @@ const TOGETHER = [
   ['core', 'logging, Quick add, Import, /admin', plain('core-flows')],
   ['plus', '+ on a set: every fast tap counts, nothing leaves the finger', page('plus-check')],
   ['together', 'Train together: its row, normal and full screen', page('together-check')],
+  ['plan', 'Train together: who, when, what; one tap adds a friend, Undo tells nobody', page('plan-check')],
   ['later-sets', 'Train together: later sets of a friend are added once', page('later-sets-check')],
   ['names', 'one lift is one row whatever it was called', plain('names-check')],
   ['turn', 'the phone sideways fills the screen', page('turn-check')],

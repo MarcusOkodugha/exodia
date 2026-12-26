@@ -1,0 +1,109 @@
+// Planning in Train together: the row of days sits under the headline with today first; one tap on a friend adds them,
+// says so in the headline's row and moves nothing; Undo takes them off. And on the server (the real worker on a
+// database in memory): a friend added to a sent plan is invited once, after the Undo is over, and never when undone.
+// Use: sh tools/with-server.sh node tools/plan-check.cjs       SHOTS=<folder> keeps pictures
+const { chromium } = require('playwright');
+const { DatabaseSync } = require('node:sqlite');
+const fs = require('fs'), path = require('path'), os = require('os');
+const ok = (name, good, more = '') => { console.log(`${good ? 'ok  ' : 'FAIL'} ${name} ${good ? '' : more}`); if (!good) process.exitCode = 1; };
+const plus = (iso, days) => { const date = new Date(`${iso}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
+
+const server = async () => {
+  const db = new DatabaseSync(':memory:');
+  const folder = path.join(__dirname, '../migrations');
+  for (const file of fs.readdirSync(folder).sort()) if (file.endsWith('.sql')) db.exec(fs.readFileSync(path.join(folder, file), 'utf8'));
+  const DB = { prepare: (sql) => { const one = (args) => { const run = (how) => { const statement = db.prepare(sql); const numbered = /\?\d/.test(sql); return statement[how](...(numbered ? [Object.fromEntries(args.map((value, index) => [`?${index + 1}`, value]))] : args)); }; return { bind: (...next) => one(next), first: async () => run('get') || null, all: async () => ({ results: run('all') }), run: async () => ({ meta: { changes: Number(run('run').changes) } }) }; }; return one([]); }, batch: async (list) => { const out = []; for (const item of list) out.push(await item.run()); return out; } };
+  const copy = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'plan-')), 'worker.mjs');
+  fs.writeFileSync(copy, fs.readFileSync(path.join(__dirname, '../src/worker.js'), 'utf8').replace(/^import Anthropic .*$/m, 'const Anthropic = class {};')); /* no AI in this check */
+  const worker = (await import(copy)).default;
+  const people = { me: 'a'.repeat(32), romi: 'b'.repeat(32), ann: 'c'.repeat(32), bo: 'd'.repeat(32) }, handles = {};
+  for (const [name, key] of Object.entries(people)) db.prepare('INSERT INTO profiles (id, meta, created) VALUES (?, ?, 1)').run(key, JSON.stringify({ name }));
+  const real = globalThis.setTimeout; /* the wait for Undo, 100 times faster */
+  globalThis.setTimeout = (fn, ms, ...rest) => real(fn, ms === 10000 ? 100 : ms, ...rest);
+  let waits = [];
+  const env = { DB, ADMIN_PROFILE: 'f'.repeat(32) };
+  db.prepare("INSERT OR REPLACE INTO features (name, launched_at) VALUES ('friends', 1)").run();
+  const call = async (who, route, body) => { const answer = await worker.fetch(new Request(`https://x.test/api/${route}`, { method: 'POST', headers: { 'x-exodia-key': people[who], 'content-type': 'application/json' }, body: JSON.stringify(body) }), env, { waitUntil: (promise) => waits.push(promise) }); return { status: answer.status, data: await answer.json() }; };
+  const settle = async () => { while (waits.length) { const now = waits; waits = []; await Promise.all(now); } };
+  for (const who of Object.keys(people)) handles[who] = (await call(who, 'friends', { action: 'list' })).data.me?.handle;
+  for (const who of ['romi', 'ann', 'bo']) { await call('me', 'friends', { action: 'ask', handle: handles[who] }); await call(who, 'friends', { action: 'accept', handle: handles.me }); }
+  await settle();
+  const day = plus(new Date().toISOString().slice(0, 10), 2);
+  const heard = (who) => db.prepare('SELECT title FROM notices WHERE profile = ? AND url LIKE ?').all(people[who], '%/together%').map((row) => row.title);
+  const members = () => { const row = db.prepare('SELECT members FROM plans WHERE date = ? AND owner = ?').get(day, people.me); return row ? JSON.parse(row.members).map((key) => Object.keys(people).find((name) => people[name] === key)).join(' ') : ''; };
+  const go = (body, who = 'me') => call(who, 'together', { date: day, kind: 'Push', ...body });
+  await go({ action: 'add', handle: handles.romi }); await settle();
+  ok('server: a plan not sent yet tells nobody', members() === 'me romi' && !heard('romi').length, `${members()} | ${heard('romi')}`);
+  await go({ action: 'send' }); await settle();
+  ok('server: Send invite tells once', heard('romi').length === 1, heard('romi').join());
+  const added = await go({ action: 'add', handle: handles.ann });
+  ok('server: added at once, not told yet', members() === 'me romi ann' && !heard('ann').length && added.status === 200, members());
+  await go({ action: 'remove', handle: handles.ann, undo: true }); await settle();
+  ok('server: Undo takes them off and they hear nothing', members() === 'me romi' && !heard('ann').length, `${members()} | ${heard('ann')}`);
+  ok('server: Undo leaves the plan as sent, nothing to notify again', db.prepare('SELECT edited FROM plans WHERE date = ?').get(day).edited === 0);
+  await go({ action: 'add', handle: handles.ann }); await settle();
+  ok('server: without Undo they are invited once', heard('ann').length === 1 && /invited you/.test(heard('ann')[0]), heard('ann').join());
+  db.prepare('UPDATE plans SET updated = updated - 60000').run();
+  await go({ action: 'remove', handle: handles.ann, undo: true }); await settle();
+  ok('server: taken off after the invite went out: they are told', heard('ann').length === 2, heard('ann').join());
+  await go({ action: 'add', handle: handles.me }, 'bo'); await settle();
+  ok('server: someone who joins your sent plan is in it', members() === 'me romi bo', members());
+  globalThis.setTimeout = real;
+};
+
+const phone = async () => {
+  const browser = await chromium.launch(), shots = process.env.SHOTS;
+  const today = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Stockholm' });
+  const names = ['Romi', 'Ann', 'Christoffer', 'Bo', 'Eva', 'Kim'], handle = (index) => String(index + 1).repeat(16);
+  for (const [width, height] of [[393, 852], [1440, 900]]) {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1, timezoneId: 'Europe/Stockholm', hasTouch: width < 700 });
+    page.on('pageerror', (error) => ok(`${width}: no error on the page`, false, error.message));
+    const sent = [];
+    const plan = { id: 'p1', date: plus(today, 3), kind: 'Pull', by: 'me', mine: true, sent: true, edited: false, note: '', muscles: [], members: [{ me: true, going: 'yes', owner: true }, { handle: handle(0), name: 'Romi', going: 'yes' }] };
+    const social = { me: { name: 'Test', handle: 'a'.repeat(16), shares: {} }, plans: [plan], requests: [], notices: [], friends: names.map((name, index) => ({ handle: handle(index), name, shares: { recovery: true, strength: true, workouts: true }, body: { kg: 75, sex: 'male', cm: 180, exact: true }, sessions: [], tops: [] })) };
+    const sessions = [1, 3, 4, 8, 12].map((back) => ({ date: plus(today, -back), exercises: [{ name: 'Bench Press', sets: [{ kg: '100', reps: '5' }] }] }));
+    await page.addInitScript((state) => { localStorage.setItem('exodia.v1', state); localStorage.setItem('exodia.highlightsSeen', 'x'); }, JSON.stringify({ version: 1, deviceId: 't', name: 'Test', started: true, sessions, bests: {}, log: [], body: { kg: 90, sex: 'male', cm: 185, age: 30 } }));
+    await page.route('**/api/**', async (route) => {
+      const url = route.request().url(); let answer = { admin: false, launched: ['friends'], cursor: 1, sessions: [], meta: null };
+      if (url.includes('/api/friends')) answer = social;
+      if (url.includes('/api/together')) {
+        const body = route.request().postDataJSON(); sent.push(body); await new Promise((resolve) => setTimeout(resolve, 150));
+        if (body.date === plan.date && body.action === 'add') plan.members.push({ handle: body.handle, name: names[Number(body.handle[0]) - 1], going: '' });
+        if (body.date === plan.date && body.action === 'remove') plan.members = plan.members.filter((one) => one.handle !== body.handle);
+        answer = { plan, plans: [plan] };
+      }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) });
+    });
+    await page.goto(`${process.env.BASE}/#/`); await page.waitForTimeout(900);
+    await page.evaluate((data) => { keepSocial(data); location.hash = '#/together'; }, social); await page.waitForTimeout(1200);
+    const at = () => page.evaluate(() => { const top = (sel) => Math.round(document.querySelector(sel).getBoundingClientRect().top); const box = document.querySelector('.wnScroll'), left = box.getBoundingClientRect().left + 14, right = box.getBoundingClientRect().right - 14; const seen = [...box.children].filter((day) => { const rect = day.getBoundingClientRect(); return rect.left >= left - 1 && rect.right <= right + 1; }); return { who: top('.tgWho'), head: top('.tgHead'), days: top('.wnScroll'), what: top('.tgWhat'), send: top('.tgSendForm'), seen: seen.map((day) => day.dataset.date), at: Math.round(box.scrollLeft),  status: document.querySelector('.tgHead > :nth-child(2)')?.innerText.replace(/\s+/g, ' ') || '', over: document.documentElement.scrollWidth - innerWidth }; });
+    const first = await at();
+    if (shots) await page.screenshot({ path: `${shots}/plan-${width}.png` });
+    ok(`${width}: who, headline, days, what to train, in that order`, first.who < first.head && first.head < first.days && first.days < first.what, JSON.stringify(first));
+    ok(`${width}: seven days in view, today first`, first.seen.length === 7 && first.seen[0] === today, first.seen.join());
+    ok(`${width}: nothing runs off the side`, first.over <= 0, String(first.over));
+    const tap = (sel) => (width < 700 ? page.locator(sel).tap() : page.locator(sel).click());
+    await tap(`.tgP[data-handle="${handle(2)}"]`); await page.waitForTimeout(500);
+    const added = await at();
+    if (shots) await page.screenshot({ path: `${shots}/added-${width}.png` });
+    ok(`${width}: one tap adds and says so with Undo`, added.status === 'Christoffer added Undo' && sent.at(-1)?.action === 'add', `${added.status} | ${JSON.stringify(sent)}`);
+    ok(`${width}: nothing moved`, ['who', 'head', 'days', 'what', 'send'].every((key) => added[key] === first[key]), `${JSON.stringify(first)} ${JSON.stringify(added)}`);
+    await tap('[data-action="together-undo"]'); await page.waitForTimeout(500);
+    ok(`${width}: Undo takes them off, quietly`, sent.at(-1).action === 'remove' && sent.at(-1).undo === true && await page.locator(`.tgP.on[data-handle="${handle(2)}"]`).count() === 0 && await page.locator('.tgAdded').count() === 0, JSON.stringify(sent));
+    /* a friend, then quickly another day: the friend lands on the day they were tapped on */
+    await page.evaluate(([who, date]) => { document.querySelector(`.tgP[data-handle="${who}"]`).click(); document.querySelector(`.tgP[data-handle="${who[0] === '2' ? '4'.repeat(16) : who}"]`).click(); document.querySelector(`.wnDay[data-date="${date}"]`).click(); }, [handle(1), today]); await page.waitForTimeout(900);
+    ok(`${width}: a quick change of day sends nobody to the wrong day`, sent.slice(-2).every((body) => body.action === 'add' && body.date === plan.date), JSON.stringify(sent.slice(-2)));
+    const moved = await at();
+    ok(`${width}: the other day opens, the row of days stays`, moved.seen[0] === today && moved.days === first.days && await page.locator(`.wnDay.picked[data-date="${today}"]`).count() === 1, `${first.days} ${moved.days}`);
+    /* later days and back through your history; a redraw keeps the place */
+    await page.evaluate(() => { document.querySelector('.wnScroll').scrollBy({ left: -210 }); }); await page.waitForTimeout(500);
+    const back = await at(); await page.evaluate(() => { view.together.show = 'focus'; render(); }); await page.waitForTimeout(200);
+    ok(`${width}: earlier days a swipe away, a redraw keeps the place`, back.at < first.at - 60 && Math.abs((await at()).at - back.at) < 2, `${first.at} ${back.at} ${(await at()).at}`);
+    await page.evaluate((date) => { document.querySelector(`.wnDay[data-date="${date}"]`).click(); }, plus(today, -1)); await page.waitForTimeout(500);
+    ok(`${width}: a logged day opens under the days`, await page.locator('.wnScroll + .calDayCard').count() === 1);
+    if (shots) await page.screenshot({ path: `${shots}/past-${width}.png` });
+    await page.close();
+  }
+  await browser.close();
+};
+(async () => { await server(); await phone(); console.log(process.exitCode ? 'Plan check failed.' : 'Plan check passed.'); process.exit(process.exitCode || 0); })();
