@@ -153,6 +153,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Mind with a mouse: names on the head, To do scrolls right there, a linked note is a row to tap (Marcus, 26 Dec), v859, beta `brain`.** Held by `tools/hover-check.cjs`.
 - [x] **Swiping between zones inside shows each one whole (Marcus, 26 Dec), v856, beta `brain`.** Held by `tools/whole-check.cjs`.
 - [ ] **Turning with the phone inside, and the keyboard over the list in there: check on a real iPhone (26 Dec).**
+- [x] **No brain part says left or right (Marcus, 26 Dec), v869, beta `brain`.** He saw "Left temporal lobe" on two sides: that was a version before v860, which had both the words and the brain coming by twice. Held by `tools/zones-check.cjs`.
 - [x] **Every kind of note in one direction in the brain (Marcus, 26 Dec), v860, beta `brain`.** Inside, one turn of the phone was two of the brain, so To do and People came by twice; now one is one. Projects straight ahead, To do, Finds and Memories left, Ideas and People right, Thoughts behind, Movement below. Only a real iPhone shows how turning feels.
 - [x] **You come in looking at Projects, and a button goes back there (Marcus, 26 Dec), v860.**
 - [x] **Someone without notes: zones dim until something is in them, examples to tap (Marcus, 26 Dec), v860.**
