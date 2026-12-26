@@ -207,7 +207,7 @@ const timeGone = () => { if (!time) return; clearTimeout(time.timer); clearTimeo
 const timeOpen = (iso = null) => {
   if (!doorsOn() || time) return;
   view.time = iso || (earth ? earthClock(earth.at).iso : todayIso());
-  document.activeElement?.blur?.(); view.growOpen = null;
+  document.activeElement?.blur?.(); if (view.growOpen) view.growOpen = null;
   timeSync(); time?.box.classList.add('in');
 };
 const timeClose = () => {
