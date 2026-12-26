@@ -1,0 +1,26 @@
+{
+ "keep": [
+  "**Rule 1: nothing moves unless you move it.**",
+  "**Rule 2: nothing changes without Marcus knowing.** Change only what he asked for: never how something else works, looks or counts, also not as a side effect of a fix",
+  "Never take a decision of his out of this file or a comment to make it shorter.",
+  "A rule changes only on his word, signed with his words",
+  "Strength levels: five colours everywhere (lists, strength web, keys, 3D body) from `theme.css` `--levelBeginne",
+  "Recovery: four steps, full clay (just trained), light clay, light sage, sage (recovered); grey only for never",
+  "Turning the 3D body by hand (Marcus, 30 Nov, again 25 Dec): let go carefully and it stands still where you lef",
+  "Switching views (Strength/Recovery, any toggle) never moves the page: both sides keep the same height. Nothing",
+  "Strength web: straight lines, legs at the top, push right, pull left, rings 2–5 in level colours, no Beginner",
+  "Exodia is a rolling 10 days: blue only while all five pieces (2 heavy presses, a heavy deadlift, legs, arms, 2",
+  "A name is an account: typing someone's name opens their log (`/api/name`); no PIN, a training app among friend",
+  "Options in a switch or row: same size, same line, same weight; labels go outside the switch.",
+  "The % beside a set is of the heaviest real single, never an estimate or RPE",
+  "No emojis in the app. No divider lines inside one thing (a card, a group); space separates parts (asked 4+ tim",
+  "Newest first everywhere.",
+  "Notifications only for something a friend did that matters to you; never confirmations, reminders or the same",
+  "Phone app: every pixel counts. Controls sit in rows that already exist (a corner arrow, not a pill with its ow",
+  "Holds (plank, L-sit…) are logged in seconds; bodyweight work shows BW, \"+10\" when weighted.",
+  "Exercise names in one list are always one size and weight; never a mix of big and small names (Marcus, 30 Nov:",
+  "Warm-ups are sparing: only the big lifts, only sets under 80% of your e1RM at the start (markWarmups); W in th",
+  "Legs: one working set of squat, hack squat or leg press at 80%"
+ ],
+ "versions": {}
+}

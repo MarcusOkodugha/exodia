@@ -2,10 +2,12 @@
 # REQUIRED before every version (Marcus, 23 Dec): a deploy without it is refused (tools/passed.cjs, seal.cjs) and the old version stays live.
 # What runs and how: tools/check.cjs. Use: sh tools/check.sh, or only some while you work: sh tools/check.sh taps plus
 # Then the pictures: 17 screens at phone and computer size against the last commit. Only the screens you meant to change may say DIFF.
+# A DIFF Marcus didn't ask for is taken out, or gets his yes in tools/asked.json first (tools/asked.cjs).
 set -e
 cd "$(dirname "$0")/.."
 for f in public/js/*.js public/*.js public/hands-worker.js src/worker.js tools/*.cjs; do node --check "$f"; done
 echo "ok   syntax"
+node tools/asked.cjs
 TOOLS=/tmp/exodia-tools
 # A cloud session has Playwright and Chrome installed; elsewhere they are fetched once.
 if ! node -e "require('playwright')" 2>/dev/null; then

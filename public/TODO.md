@@ -43,6 +43,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Nothing changes without Marcus knowing (26 Dec).** Rule 2 in CLAUDE.md (the old one from November was thrown out in a tidy-up on 28 Nov), `rules` in check.sh holds what the numbers mean, and from v815 every version says in `tools/asked.json` what he asked for and what else changed, or Cloudflare refuses it.
+- [ ] **The % in `tools/rules-check.cjs` (26 Dec).** Sign it once v812 has put his rule back.
+- [ ] **Strength levels: heaviest set or reps too? (26 Dec, asked in the thread.)** He asked for the weight really lifted (6 Nov, v285); reps count since v488 (15 Nov) and nothing says he asked for that. Change nothing before his answer.
 - [ ] **The speed check reads "Edit a day" too slow (26 Dec).** v810 timed against itself gives 186 against 159 ms: the second page is always the slower one, so it fails now and then for nothing. Make the two pages take turns in who is opened first; never raise its limit.
 - [x] **Last time's sets in grey under a lift, a tap logs one (14 and 16 Nov, yes on 26 Dec), v811.** Only today, in the same row, so nothing moves; + takes the next one. `liftRows` in 03-days.js, `tapLast` in 18-actions.js, held by `tools/last-check.cjs`. Quick add still puts the warm-ups in at once with the weight ready to type (v469, 28 Nov).
 - [x] **Admin's Dev button does nothing, and its menu is confusing (25 Dec), v803.** The light/dark switches listened for the same mark (`data-dev`) as the button and ate its tap since v765. Dev now opens only the developer list (`devPanel` in 07-admin.js), dark mode is one row there, the old unused dev menu and the second Colours button are gone. The tap test now covers Admin and this list.

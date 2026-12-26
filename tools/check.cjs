@@ -14,6 +14,7 @@ fs.writeFileSync(LOCK, String(process.pid)); process.on('exit', () => fs.rmSync(
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D */
 const TOGETHER = [
+  ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
   ['clumsy', 'clumsy taps: a note landing mid-number, the app closing mid-note, double taps', plain('clumsy-check')],
   ['safari', 'the most used taps in Safari\'s engine', page('safari-check')],

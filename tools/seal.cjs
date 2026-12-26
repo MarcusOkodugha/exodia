@@ -13,6 +13,8 @@ if (!process.argv[2]) {
     console.log(`${CACHE} has not passed the checks: run sh tools/check.sh and commit tools/passed.json (files ${now}, last passed ${last.files || 'never'}).`);
     if (process.env.WORKERS_CI || process.env.WRANGLER_COMMAND === 'deploy') process.exit(1); /* on your own computer it only says so */
   }
+  const unasked = require('./asked.cjs').problems(); /* what changed without Marcus asking never goes live (26 Dec) */
+  if (unasked.length) { console.log(unasked.join('\n')); if (process.env.WORKERS_CI || process.env.WRANGLER_COMMAND === 'deploy') process.exit(1); }
 }
 const files = {};
 for (const name of SHELL) {
