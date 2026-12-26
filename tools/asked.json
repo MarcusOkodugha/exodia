@@ -146,6 +146,19 @@
      "yes": "Chose \"3: New zones, stronger colours\", 26 Dec"
     }
    ]
+  },
+  "847": {
+   "asked": "\"when flying around inside the mind, make it really more clear, like, or even outside, like make that line blast twice as clearly so you really see it light up. And that when inside the mind, you travel from, let's say, the movement area, the green one, to do, make it turn around clearly. You can also be inside the mind, but moving the phone does not move it. You can like toggle that off.\", 26 Dec",
+   "also": [
+    {
+     "what": "Inside with the phone steering the view, a zone you swipe to or a dot or name you tap turns the view there; before, you had to turn yourself",
+     "yes": "\"when inside the mind, you travel from, let's say, the movement area, the green one, to do, make it turn around clearly\", 26 Dec"
+    },
+    {
+     "what": "Inside, Tilt's button shows under the way out and says whether moving the phone moves the view; it was hidden in there",
+     "yes": "\"You can also be inside the mind, but moving the phone does not move it. You can like toggle that off\", 26 Dec"
+    }
+   ]
   }
  }
 }

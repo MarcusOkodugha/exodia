@@ -1108,7 +1108,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const beadTo = (k, now = false) => { if (k === brain.bead) return; brain.beadWas = now ? -1 : brain.beadK > 0.5 ? brain.bead : brain.beadWas; brain.bead = k; brain.beadK = now ? 1 : 0; };
   // On the way from one note to another that it is tied to (brainTravel). Whatever comes between ends it: the head still turns to
   // the note you asked for, unless you turned it yourself on the way.
-  const goEnd = () => { const { go } = brain; if (!go) return; brain.go = null; brain.beadK = 1; brain.made?.BU.uGoE.value.set(-9, -9); if (go.turn && go.u < 1) face = go.to; };
+  const goEnd = () => { const { go } = brain; if (!go) return; brain.go = null; brain.beadK = 1; if (go.turn && go.u < 1) face = go.to; };
   const goOn = (ms) => { const { go } = brain; go.u = Math.min(1, go.u + ms / go.ms); const e = sm(Math.max(0, go.u)); go.way.at(e, go.spot);
     if ((drag && !drag.held) || steered || aimA !== null) go.turn = false; /* your own turn wins */
     if (go.turn) { angle = go.from + go.by * e; speed = 0; face = null; }
@@ -1211,6 +1211,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       else if (brain.on > 0) { handZoom = 1 + (brain.cz - 1) * e; }
       else if (brain.cz) { brain.cz = 0; handZoom = 1; }
       if (brain.go) { goOn(ms); anim = true; }
+      if (brain.made.tripLight(ms, Boolean(brain.go))) anim = true; /* the line lights up as you go along it, and ebbs away when you are there */
       else if (brain.beadK < 1) { brain.beadK = Math.min(1, brain.beadK + ms / (reduced.matches ? 1 : 200)); anim = true; }
       /* in along the line and out again at the other note; a tap or your own hand on the way lets go softly from wherever it is */
       { const { go } = brain, mine = drag && !drag.held || steered || aimZ !== null, to = go && !mine && go.u > 0 ? sm(Math.sin(go.u * Math.PI)) : 0; if (to > 0 || brain.dive > 0) { anim = true;
@@ -1372,7 +1373,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // to the page (touch-action: pan-y), which then cancels the pointer.
   // While a body is turned the page knows (html.b3dDrag): it holds its redraws and still decorations until you let go.
   const dragging = (on) => { document.documentElement.classList.toggle('b3dDrag', on); if (!on) document.dispatchEvent(new Event('b3ddragend')); };
-  const down = (e) => { if (e.button || (e.target !== canvas && e.target !== hostEl)) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angle, last: e.clientX, lt: e.timeStamp, far: 0, side: 0, was: speed, spun: spunSincePick, held: Boolean(brain.onTo), path: [[e.timeStamp, e.clientX]] }; dragging(true); if (!drag.held) { speed = 0; hold = pickTo > 0 && !pickSpin; } try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} kick(); };
+  const down = (e) => { if (e.button || (e.target !== canvas && e.target !== hostEl)) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angle, last: e.clientX, lt: e.timeStamp, far: 0, side: 0, was: speed, spun: spunSincePick, held: Boolean(brain.onTo), path: [[e.timeStamp, e.clientX]] }; if (brain.go) { brain.go.turn = false; goEnd(); } /* a finger on the way ends the trip there */ dragging(true); if (!drag.held) { speed = 0; hold = pickTo > 0 && !pickSpin; } try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} kick(); };
   /* In the dark a finger that only taps changes nothing at all: no turn, no stop (Marcus, 22 Dec: every tap beside the body
      nudged it, and its thin lines shimmered). It turns from 6 px on, what a tap may be, from where the finger is by then, so nothing jumps. */
   const HELD = 6;

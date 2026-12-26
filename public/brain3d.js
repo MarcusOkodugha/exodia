@@ -40,6 +40,10 @@ const HOT = `float hot(vec3 p, float t){ p *= 34.0; float a = sin(p.x * 1.0 + 1.
 // The body's own light (body3d.js: a hemisphere and one sun), so the brain sits in the same room.
 const LIGHT = `vec3 bodyLight(vec3 n){ return mix(vec3(0.68, 0.64, 0.54), vec3(1.0), n.y * 0.5 + 0.5) * 0.70 + 0.35 * max(dot(n, normalize(vec3(2.0, 3.0, 4.0))), 0.0); }`;
 
+// The light on the line you travel along, the same outside and inside (Marcus, 26 Dec: "make that line blast twice as clearly so you
+// really see it light up"): a spark runs ahead (comet), the stretch behind it stays lit (tail) and you see where the rest goes (road).
+// uGo: how far along, uGoK: how much light, it ebbs away once you are there. t, aE and vC as in both shaders.
+export const TRIP = `float ahead = 1.0 - step(0.5, abs(aE.x - uGoE.x) + abs(aE.y - uGoE.y)), back = 1.0 - step(0.5, abs(aE.x - uGoE.y) + abs(aE.y - uGoE.x)), way = mix(t, 1.0 - t, back), on = max(ahead, back) * uGoK, comet = on * exp(-pow((way - uGo) / 0.026, 2.0)), tail = on * step(way, uGo) * exp((way - uGo) / 0.42), road = on * step(uGo, way);`;
 // Lets the page draw and answer the finger between two pieces of setup.
 const rest = () => new Promise((done) => setTimeout(done, 0));
 
@@ -123,7 +127,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   await rest();
   /* the picked dot swells as the one before it goes back: nothing jumps while you go through your notes */
   const PICKED = 'uniform float uPickBead, uPickWas, uPickK; float picked(float i) { return max((1.0 - step(0.5, abs(i - uPickBead))) * uPickK, (1.0 - step(0.5, abs(i - uPickWas))) * (1.0 - uPickK)); }';
-  const beadGeo = new THREE.BufferGeometry(), BU = { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 }, uPickWas: { value: -1 }, uPickK: { value: 1 }, uGrow: { value: 1 }, uLive: { value: -1 }, uGo: { value: 0 }, uGoE: { value: new THREE.Vector2(-9, -9) } };
+  const beadGeo = new THREE.BufferGeometry(), BU = { ...U, uBeads: { value: 0 }, uPickBead: { value: -1 }, uPickWas: { value: -1 }, uPickK: { value: 1 }, uGrow: { value: 1 }, uLive: { value: -1 }, uGo: { value: 0 }, uGoK: { value: 0 }, uGoE: { value: new THREE.Vector2(-9, -9) } };
   const beads = new THREE.Points(beadGeo, new THREE.ShaderMaterial({ uniforms: BU, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uSel[9], uBeads, uTime, uGrow, uLive; attribute float aS, aI; varying vec4 vC; varying float vP;
       void main(){ int s = int(aS + 0.5); float live = 1.0 - step(0.5, abs(aI - uLive)); vP = max(picked(aI), live); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0016, 1.0); gl_Position = projectionMatrix * mv; vec3 n = normalize(normalMatrix * normal);
@@ -135,14 +139,14 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
       }` })); beads.renderOrder = 8; beads.frustumCulled = false; beads.visible = false;
   // Notes that belong together: a thin stream of light from dot to dot, from the one part's colour into the other's.
   const linkGeo = new THREE.BufferGeometry(), STREAM = 110, links = new THREE.Points(linkGeo, new THREE.ShaderMaterial({ uniforms: BU, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uBeads, uTime, uGrow, uLive, uGo, uSel[9]; uniform vec2 uGoE; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
+    vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uBeads, uTime, uGrow, uLive, uGo, uGoK, uSel[9]; uniform vec2 uGoE; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
       void main(){ float t = aL.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float live = max(1.0 - step(0.5, abs(aE.x - uLive)), 1.0 - step(0.5, abs(aE.y - uLive))), mine = max(live, max(picked(aE.x), picked(aE.y)));
         float part = max(uSel[int(aL.y + 0.5)], uSel[int(aL.z + 0.5)]), rest = mix(0.42, mix(0.10, 0.55, part), uAny), pulse = exp(-pow((t - fract(uTime * 0.28 + aL.w) * 1.4 + 0.2) / 0.07, 2.0));
         float a = mix(mix(rest, 0.12, uLive > -0.5 ? 1.0 : max(uPickBead < -0.5 ? 0.0 : uPickK, uPickWas < -0.5 ? 0.0 : 1.0 - uPickK)), 0.95, mine) * (0.55 + 1.3 * pulse) * uBeads; a *= mix(1.0, step(t, uGrow) * (1.0 + 3.0 * exp(-pow((t - uGrow) / 0.05, 2.0)) * step(uGrow, 0.999)), live);
         vec3 c = mix(uCol[int(aL.y + 0.5)], uCol[int(aL.z + 0.5)], smoothstep(0.25, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.93), uDark * (0.18 + 0.4 * pulse));
         /* you go along this one to the note at its other end: a light runs ahead with a tail behind it */
-        float ahead = 1.0 - step(0.5, abs(aE.x - uGoE.x) + abs(aE.y - uGoE.y)), back = 1.0 - step(0.5, abs(aE.x - uGoE.y) + abs(aE.y - uGoE.x)), way = mix(t, 1.0 - t, back), comet = max(ahead, back) * exp(-pow((way - uGo) / 0.022, 2.0)), tail = max(ahead, back) * step(way, uGo) * exp((way - uGo) / 0.20) * (1.0 - smoothstep(0.86, 1.0, uGo) * 0.6);
-        a += comet + 0.7 * tail; c = mix(c, vec3(1.0, 0.985, 0.955), min(1.0, comet + 0.35 * tail)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine) + 7.0 * comet + 2.4 * tail); }`,
+        ${TRIP}
+        a += comet + tail + 0.5 * road; c = mix(c, vec3(1.0, 0.985, 0.955), min(1.0, comet + 0.35 * tail)); vC = vec4(c, clamp(a, 0.0, 1.0)); gl_PointSize = a < 0.01 ? 0.0 : uDpr * (1.5 + 1.0 * mine + 1.4 * pulse * mix(0.5, 1.0, mine) + 12.0 * comet + 5.0 * tail + 1.0 * road); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = vC.a * smoothstep(1.0, 0.3, r); if (a < 0.008) discard; gl_FragColor = vec4(vC.rgb * a, a * (1.0 - uDark));
         #include <colorspace_fragment>
       }` })); links.renderOrder = 7; links.frustumCulled = false; links.visible = false;
@@ -264,6 +268,8 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   let wakeAt = -9; const wake = () => { wakeAt = performance.now() / 1000; };
   const crowd = (share) => { U.uWake.value = Math.min(9, (performance.now() / 1000 - wakeAt) / 1.5); const css = U.uPx.value / U.uDpr.value; /* how many CSS pixels a metre is */ U.uGrain.value = Math.max(0.72, Math.min(1.7, 0.45 + css / 3200)); dots.setDrawRange(0, Math.round(G * Math.max(0.12, Math.min(1, (css / 1450) ** 2)))); /* the same fine grain at any size, and fewer of them on a small brain */ skullGeo.setDrawRange(0, Math.round(HEAD_DUST * Math.max(0.4, share))); flowGeo.setDrawRange(0, Math.round(F * share)); };
   const faceOf = (part, angle) => { const { face, both } = SECTIONS[part] || SECTIONS[0], off = (a) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))); return both && off(-face) < off(face) ? -face : face; };
-  return { faceOf, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
+  /* going: the light is on. After that it ebbs away in under half a second; true as long as there is some */
+  const tripLight = (ms, going) => { const k = BU.uGoK; if (going) k.value = 1; else if (k.value > 0) { k.value = Math.max(0, k.value - ms / 420); if (!k.value) BU.uGoE.value.set(-9, -9); } return k.value > 0; };
+  return { tripLight, faceOf, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
     dispose() { for (const p of parts) { p.material.dispose(); p.geometry.dispose(); } pathTex.dispose(); } };
 }
