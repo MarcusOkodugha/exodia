@@ -24,8 +24,6 @@
 .briefSays { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; font-size: 17px; line-height: 22px; }
 .briefSays i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--place); }
 .briefName { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
-.brief .noteTick { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--onRoom) 45%, transparent); }
-.brief .noteTick[aria-pressed="true"] { box-shadow: none; color: var(--room); }
 .briefName, .briefSays .briefWhen, .briefSays i { transition: opacity 0.2s ease; }
 .briefRow.done .briefSays > * { opacity: 0.45; }
 .briefRow.done .briefName { text-decoration: line-through; }

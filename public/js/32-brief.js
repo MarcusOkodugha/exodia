@@ -21,7 +21,7 @@ const briefToday = () => {
 const briefWords = (note) => { const first = note.text.trim().split('\n')[0]; return (note.due && first.replace(DUE, '').replace(/\s{2,}/g, ' ').replace(/^[\s,.:;–-]+|[\s,:;–-]+$/g, '')) || first; };
 const briefRow = (note) => {
   const iso = note.due && isoOf(note.due), said = !note.due ? '' : iso === todayIso() ? (note.timed ? clock(note.due) : 'Today') : note.until && isoOf(note.until) >= todayIso() ? `Until ${shortDay(note.until)}` : `Since ${shortDay(note.due)}`;
-  return `<div class="briefRow" data-id="${note.id}"><button class="briefSays" data-brief-go="${note.id}"><i style="--place:var(${placeOf(note.place).colour})"></i><span class="briefName">${esc(briefWords(note))}</span>${said ? `<span class="briefWhen num">${said}</span>` : ''}</button>${note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" data-brief-done="${note.id}" aria-pressed="false" aria-label="Done"></button>` : '<b></b>'}</div>`;
+  return `<div class="briefRow" data-id="${note.id}"><button class="briefSays" data-brief-go="${note.id}"><i style="--place:var(${placeOf(note.place).colour})"></i><span class="briefName">${esc(briefWords(note))}</span>${said ? `<span class="briefWhen num">${said}</span>` : ''}</button>${noteTick(note, 'data-brief-done') || '<b></b>'}</div>`;
 };
 
 /* ---------- a memory ---------- */

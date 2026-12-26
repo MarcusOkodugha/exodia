@@ -49,7 +49,7 @@ html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opaci
 .brainList .inNote { transition: opacity 0.2s ease; }
 .peekMore { padding: 4px 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: 13px; line-height: 18px; cursor: pointer; }
 html.brainDark :is(.bnWhen, .bnAsk em, .bnMore .bnTopic, .bnMore .no) { color: var(--softOnDark) !important; }
-html.brainDark :is(.bnTools, .bnSaid, .bnMore) button { color: var(--avatar2); }
+html.brainDark :is(.bnTools, .bnSaid, .bnMore) button:where(:not(.noteTick)) { color: var(--avatar2); }
 html.brainDark .bnText:empty::before { color: var(--softOnDark); }
 /* The box turns into dark glass with the room. */
 html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, transparent); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); color: var(--inkOnDark); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
@@ -193,8 +193,8 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 .bnAsk i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 .bnAsk span { flex: 1; min-width: 0; }
 .bnAsk em { font-style: normal; font-size: 13px; color: var(--text2); }
-.bnMore button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.bnMore button svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
+.bnMore button:where(:not(.noteTick)) { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.bnMore button:where(:not(.noteTick)) svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
 .bnMore .bnTopic { color: var(--text2); font-weight: 400; } .bnMore .bnTopic.open svg { transform: rotate(180deg); }
 .bnMore button.bnAsk { display: flex; gap: 9px; width: 100%; color: inherit; font-weight: 400; text-align: left; }
 .bnMore .no { color: var(--text2); padding: 0 2px 0 4px; }
