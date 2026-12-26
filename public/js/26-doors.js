@@ -5,7 +5,7 @@
 const placeNow = () => (earth ? 'earth' : view.brain ? 'brain' : 'log');
 const doorIcon = (path) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const DOORS = {
-  log: ['Training log', doorIcon('<path d="M2.8 10v4M6.4 7v10M6.4 12h11.2M17.6 7v10M21.2 10v4"/>')],
+  log: ['Training log', ICONS.home.replace('stroke-width="2"', 'stroke-width="1.7"')],
   brain: ['Mind', doorIcon('<path d="M12 5.3a3 3 0 0 0-5.7-.6 3.4 3.4 0 0 0-2.5 4.9 3.7 3.7 0 0 0 .5 6.2 3.7 3.7 0 0 0 4.5 3.7 2.7 2.7 0 0 0 3.2-1.7 2.7 2.7 0 0 0 3.2 1.7 3.7 3.7 0 0 0 4.5-3.7 3.7 3.7 0 0 0 .5-6.2 3.4 3.4 0 0 0-2.5-4.9 3 3 0 0 0-5.7.6zM12 5.3v12.5M8.2 9.2c1 .1 1.8.8 1.9 1.9M15.8 9.2c-1 .1-1.8.8-1.9 1.9M7 14.7c.9-.6 2-.6 2.9 0M17 14.7c-.9-.6-2-.6-2.9 0"/>')],
   earth: ['Map', doorIcon('<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.5 3.6 5.4 3.6 8.6s-1.2 6.1-3.6 8.6c-2.4-2.5-3.6-5.4-3.6-8.6s1.2-6.1 3.6-8.6z"/>')],
 };
