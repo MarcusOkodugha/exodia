@@ -292,7 +292,9 @@ document.addEventListener('click', (event) => {
       return;
     }
   }
-  if (view.modelOpen && !event.target.closest('[data-action="model-info"], .modelInfo')) { view.modelOpen = false; render(); return; }
+  const changeLog = document.querySelector('.newsLog');
+  if (view.changeLog && changeLog && !event.target.closest('.newsLog')) { logShut(); changeLog.classList.add('pillAway'); setTimeout(() => changeLog.remove(), 220); } /* read: gone with a tap beside it, which still does what it was for */
+  if (view.modelOpen && !event.target.closest('[data-action="model-info"], .modelInfo, .newsLog')) { view.modelOpen = false; render(); return; }
   // The Copy pill (a friend logged something). A tap beside it is a no for that friend for the rest of the day, even
   // when they log more (Marcus, 30 Nov: it asked too many times). Only a tap within 1.5 s of it showing, before it
   // could be read, puts it aside until you're next on Home, once. The tap still does what it was for.
@@ -882,11 +884,19 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (action === 'log-shut') {
+    logShut();
+    render();
+    return;
+  }
   if (action === 'news-go') {
+    const log = Boolean(view.changeLog);
+    if (log) logShut();
     view.newsOpen = false;
-    view.flashNews = true; /* the big things glow orange once in Settings, so the eye lands there */
-    setTimeout(() => { view.flashNews = false; }, 2500);
-    view.scrollTo = { route: 'you', sel: '.whatsNewHead' };
+    view.modelOpen = false;
+    view.flashNews = log ? 'log' : 'big'; /* the big things, or the list of versions, glow orange once in Settings, so the eye lands there */
+    setTimeout(() => { view.flashNews = ''; }, 2500);
+    view.scrollTo = { route: 'you', sel: log ? '.whatsNewGlow' : '.whatsNewHead' };
     location.hash = '#/you';
     return;
   }

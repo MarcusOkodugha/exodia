@@ -712,7 +712,8 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}), updateTapped: Boolean(resume.tapped) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.brief ? { brief: resume.brief } : {}), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.model ? { modelOpen: true, modelOpenAt: 0 } : {}), ...(resume.log ? { changeLog: { ...resume.log, at: 0 } } : {}), updateTapped: Boolean(resume.tapped) });
+if (view.changeLog) loadChanges(); /* it was open when a newer version came: still there */
 if (!view.draft) {
   try {
     const kept = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');

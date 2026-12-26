@@ -24,6 +24,8 @@ const first = Number(/exodia-v(\d+)/.exec(fs.readFileSync(at('old/sw.js'), 'utf8
   fs.cpSync(path.join(repo, 'public'), at(name), { recursive: true });
   fs.writeFileSync(at(name, 'sw.js'), fs.readFileSync(at(name, 'sw.js'), 'utf8').replace(/^const CACHE = .*$/m, `const CACHE = 'exodia-v${first + index}';`));
 });
+/* what each version says is new */
+for (const name of ['one', 'two', 'three']) fs.writeFileSync(at(name, 'changes.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(at(name, 'changes.json'), 'utf8')), ...Object.fromEntries(['one', 'two', 'three'].map((one, index) => [first + index, [`New in ${one}`]])) }));
 for (const name of ['old', 'one', 'two', 'three']) {
   for (const file of ['js/01-core.js', 'js/20-gestures.js', 'body3d.js']) fs.writeFileSync(at(name, file), `/*${name}*/(self.fromSet ||= []).push('${name}');\n${fs.readFileSync(at(name, file), 'utf8')}`);
   fs.rmSync(at(name, 'files.json'), { force: true });
@@ -172,6 +174,22 @@ const checks = {
     await away(true); await sleep(100); await away(false); await sleep(900); const back = await spot();
     const today = await page.evaluate(() => { const was = view.appBuilt; view.appBuilt = `${todayIso()}T07:05`; const now = shippedAt(); view.appBuilt = '2025-03-09T07:05'; const old = shippedAt(); view.appBuilt = was; return [now, old]; });
     return [came.lit === 1 && redrawn.lit === 1 && later.lit === 0 && back.lit === 1 && Boolean(came.time) && new Set([came, redrawn, later, back].map((one) => one.at + one.said)).size === 1 && today.join() === '07:05,9 Mar', came, redrawn, later, back, today];
+  },
+  /* Marcus, 26 Dec: "when I click update, I should be able to see the change log with that orange glow. I asked for it before and it gets deleted." */
+  'What\'s new stands over the box after a tap that updates, glowing, with only what is new, also when the version came by itself; read, it stays away': async () => {
+    const log = () => page.evaluate(() => { const card = document.querySelector('.dock .newsLog'); return !card?.checkVisibility() ? 'none' : [[...card.querySelectorAll('.newsItem')].map((one) => one.innerText).join('/'), getComputedStyle(card, '::before').animationName === 'newsFlash' && getComputedStyle(card).backgroundColor === getComputedStyle(document.querySelector('.send, .micBtn, .roundBtn:last-child')).backgroundColor].join(' '); });
+    const comes = async () => { for (let i = 0; i < 60; i += 1) { const now = await log().catch(() => 'none'); if (now !== 'none') return now; await sleep(100); } return 'none'; };
+    const sight = () => page.evaluate(() => { Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); });
+    await start('one'); await sight();
+    const saw = [await log()];
+    net.version = 'two'; await page.click('.dock .modelTag'); await sleep(2500); saw.push((await seen()).from, await comes());
+    await page.mouse.click(200, 90); await sleep(400); saw.push(await log()); /* read */
+    await page.click('.dock .modelTag'); await sleep(1500); saw.push(await log());
+    net.version = 'three'; await sight(); await look(); await sleep(2500); await shut(); await open(1500); await sight(); saw.push((await seen()).from, await log()); /* by itself: nothing in sight */
+    await page.click('.dock .modelTag'); saw.push(await comes());
+    await page.click('.newsLog [data-action="news-go"]'); await sleep(900);
+    saw.push(await page.evaluate(() => [view.route, document.querySelector('.whatsNewGlow').classList.contains('flash'), Boolean(document.querySelector('.newsLog'))].join(' ')));
+    return [saw.join() === ['none', 'two', `v${first + 1} New in two true`, 'none', 'none', 'three', 'none', `v${first + 2} New in three true`, 'you true false'].join(), saw];
   },
   'Saved copies thrown away come back whole, for offline': async () => {
     await start('one');

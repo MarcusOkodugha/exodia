@@ -1,22 +1,45 @@
 {
+  "864": [
+    "Tap Exodia 2.0 to update and What's new stands over the box, in orange: what changed since you last looked. A tap beside it closes it, Everything in Settings shows every version"
+  ],
+  "863": [
+    "Mind: the dot of where you are opens and says its name and part of the brain, so the heading over it is gone and there is room for more notes; the dots follow your finger as you swipe (beta)",
+    "Inside the brain the notes have the same line to drag for more or less text, and the same row of dots, as outside. The line is smaller, and you can pull anywhere on the row (beta)",
+    "Computer: rest the mouse on a note in the Mind card on Home and its part of your head lights up and turns to you (beta)"
+  ],
+  "862": [
+    "Travel between linked notes and the line blasts: a thick beam of light with sparks and a glow, a burst where it starts and where it lands, and the brain lights up where it passes, inside and outside the mind (beta)",
+    "Come to a note any other way and light shoots out of it along all its lines, so you see what it belongs to (beta)",
+    "The lines between notes stay inside the head (beta)"
+  ],
+  "861": [
+    "Travel between linked notes and the line really lights up: at least twice as much light, inside and outside the mind (beta)",
+    "Inside the mind you see the turn when you go from one place to another, also with the phone in the room. A finger on the way stops it (beta)",
+    "Inside the mind the phone button switches off that moving the phone moves the view. Your finger still looks around, and it is remembered (beta)"
+  ],
   "860": [
     "Every kind of note in the mind is in one direction: Projects straight ahead, To do, Finds and Memories to the left, Ideas and People to the right, Thoughts behind you (beta)",
     "Inside the mind one turn of the phone is one turn of the mind, and a button takes you back to the first view (beta)",
     "The mind explains itself: the ? above the hand shows step by step what every part is for and what every button does (beta)",
     "A part of the mind with nothing in it is dimmer and has examples to tap. It lights up with your first note there (beta)"
   ],
+  "859": [
+    "Computer: rest the mouse on a part of the mind and it says what it is called, such as Left motor cortex, in the list and on the head itself (beta)",
+    "Computer: a part you rest on has all its notes in it. The fifth is half in sight when there are more, and you scroll right there (beta)",
+    "A note that belongs with another one looks like something to click, everywhere in the mind: its name in colour with an arrow, and a to do has its checkbox (beta)"
+  ],
+  "858": [
+    "One timeline: the calendar icon in the box opens a strip of days you scroll left and right. The sun, a lift of yours, what you trained, your notes, sick days and trips, all at once. Your body, your mind and the Earth follow the day (beta)"
+  ],
+  "856": [
+    "In the mind, swipe from part to part and each one turns to you whole, over its name, also when the phone leads the way. The name and the list stay at one height, and the rest of the brain is easier to see (beta)"
+  ],
   "854": [
     "Open Exodia and the version beside Exodia 2.0 shows when it came out for a few seconds, then the time goes away again"
   ],
   "852": [
     "Leave the mind with Back or a link and no note names stay lying over the page (beta)",
-    "Out of the mind the page stands where it was before you opened it, also after scrolling through your notes (beta)",
-    "Travel between linked notes and the line blasts: a thick beam of light with sparks and a glow, a burst where it starts and where it lands, and the brain lights up where it passes, inside and outside the mind (beta)",
-    "Come to a note any other way and light shoots out of it along all its lines, so you see what it belongs to (beta)",
-    "The lines between notes stay inside the head (beta)",
-    "Computer: rest the mouse on a part of the mind and it says what it is called, such as Left motor cortex, in the list and on the head itself (beta)",
-    "Computer: a part you rest on has all its notes in it. The fifth is half in sight when there are more, and you scroll right there (beta)",
-    "A note that belongs with another one looks like something to click, everywhere in the mind: its name in colour with an arrow, and a to do has its checkbox (beta)"
+    "Out of the mind the page stands where it was before you opened it, also after scrolling through your notes (beta)"
   ],
   "843": [
     "The brain in stronger colours: Ideas coral, Thoughts violet, People pink and Finds sky blue, also on their dots in lists (beta)",
@@ -2581,21 +2604,5 @@
   "799": [
     "In the mind, tap a linked note and you travel there: a light runs along the line between the two notes, the head turns with it and the other note lights up as you arrive. Also from inside the brain",
     "The notes under \"more about this\" can be tapped, and the note you came from is first among the links, so one tap takes you back"
-  ],
-  "847": [
-    "Travel between linked notes and the line really lights up: at least twice as much light, inside and outside the mind (beta)",
-    "Inside the mind you see the turn when you go from one place to another, also with the phone in the room. A finger on the way stops it (beta)",
-    "Inside the mind the phone button switches off that moving the phone moves the view. Your finger still looks around, and it is remembered (beta)"
-  ],
-  "846": [
-    "In the mind, swipe from part to part and each one turns to you whole, over its name, also when the phone leads the way. The name and the list stay at one height, and the rest of the brain is easier to see (beta)"
-  ],
-  "850": [
-    "Mind: the dot of where you are opens and says its name and part of the brain, so the heading over it is gone and there is room for more notes; the dots follow your finger as you swipe (beta)",
-    "Inside the brain the notes have the same line to drag for more or less text, and the same row of dots, as outside. The line is smaller, and you can pull anywhere on the row (beta)",
-    "Computer: rest the mouse on a note in the Mind card on Home and its part of your head lights up and turns to you (beta)"
-  ],
-  "858": [
-    "One timeline: the calendar icon in the box opens a strip of days you scroll left and right. The sun, a lift of yours, what you trained, your notes, sick days and trips, all at once. Your body, your mind and the Earth follow the day (beta)"
   ]
 }

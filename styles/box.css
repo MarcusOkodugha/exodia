@@ -503,7 +503,7 @@ html.turned .grabber[data-grab] { display: none; }
 .dock .anatomyGo { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; border: 0; animation: pillIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--since, 0ms); }
 @keyframes pillIn { from { opacity: 0; transform: translate(-50%, 10px); } }
 .anatomyGo .exChev { transition: transform 0.25s ease; }
-body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo { display: none; } /* typing a set: the keyboard lifts the box, the pill would sit on the day */
+body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo:not(.newsLog) { display: none; } /* typing a set: the keyboard lifts the box, the pill would sit on the day */
 .anatomyGo .exChev.down { transform: rotate(90deg); }
 .anatomyGo .exChev.up { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .dock .anatomyGo { animation: none; } }
@@ -524,7 +524,13 @@ body:has(input:focus, textarea:focus, [contenteditable]:focus) .anatomyGo { disp
 body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hidden; opacity: 0 !important; pointer-events: none !important; }
 
 /* What's new, opened out of its pill: the same clay, the big things in white, the way to Settings at the bottom. */
-.dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--since, 0ms) both; }
+/* The versions since you last looked: they scroll inside, and the card glows once as it comes. */
+.newsLog::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: newsFlash 1.8s ease calc(var(--since, 0ms) + 0.3s) both; }
+.newsList { max-height: min(34vh, 280px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 12px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
+.newsList::-webkit-scrollbar { display: none; }
+.newsList .newsItem:last-child { margin-bottom: 0; }
+.newsLog .newsAll { padding-top: 0; }
 .newsHead, .newsAll { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px 0; font-size: 16px; font-weight: 600; color: #fff; }
 .newsHead .exChev.down { transform: rotate(90deg); }
 .newsItem { margin: 0 0 10px; font-size: 14px; line-height: 19px; color: rgb(255 255 255 / 0.85); }

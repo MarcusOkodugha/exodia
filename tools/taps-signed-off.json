@@ -197,6 +197,8 @@
  "Marcus trends | [data-action=\"web-now\"]": "changes webNow",
  "Marcus typing | [data-action=\"note-pick-open\"]": "changes placeOpen",
  "Marcus typing | [data-action=\"send\"]": "+1 sets · changes anatomyCheck askGuess draft focusLanded fresh glow glowTimer justAdded live noteForce placesSaid quickHidden replacing scrollTarget sheetH showQuick voiceBlob · caret away · writes in the box",
+ "Marcus what is new | [data-action=\"log-shut\"]": "changes changeLog",
+ "Marcus what is new | [data-action=\"news-go\"]": "goes to #/you · changes anatomyMin changeLog copySnoozed flashNews levelInfo modelOpen musclePick newsOpen push route scrollTo sumWhy",
  "friend day editing | [data-action=\"add-note\"]": "shows it",
  "friend day editing | [data-action=\"clear-edit\"]": "changes editContext editDay editStart replacing",
  "friend day editing | [data-action=\"delete-day\"]": "-3 sets · -1 days · changes anatomyCheck editDay replacing toast toastTimer",
@@ -350,5 +352,7 @@
  "friend trends | [data-action=\"trend-more\"]": "changes trendMore",
  "friend trends | [data-action=\"visit-day\"]": "changes open visitOpen",
  "friend trends | [data-action=\"web-now\"]": "changes webNow",
- "friend typing | [data-action=\"send\"]": "+1 sets · changes anatomyCheck askGuess draft focusLanded fresh glow glowTimer justAdded live noteForce quickHidden replacing scrollTarget sheetH showQuick voiceBlob · caret away · writes in the box"
+ "friend typing | [data-action=\"send\"]": "+1 sets · changes anatomyCheck askGuess draft focusLanded fresh glow glowTimer justAdded live noteForce quickHidden replacing scrollTarget sheetH showQuick voiceBlob · caret away · writes in the box",
+ "friend what is new | [data-action=\"log-shut\"]": "changes changeLog",
+ "friend what is new | [data-action=\"news-go\"]": "goes to #/you · changes anatomyMin changeLog copySnoozed flashNews levelInfo modelOpen musclePick newsOpen push route scrollTo sumWhy"
 }
