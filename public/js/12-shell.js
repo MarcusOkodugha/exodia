@@ -106,6 +106,19 @@ const versionStamp = (version) => {
   requestAnimationFrame(() => requestAnimationFrame(() => stamp.classList.add('on')));
   setTimeout(() => { stamp.classList.remove('on'); setTimeout(() => stamp.remove(), 700); }, 10000);
 };
+/* Every time you come in (opened, or back from another app) the version beside the pill lights up with when it shipped, then the time goes
+   again and the number is quiet as before (Marcus, 26 Dec). On the page's root, so a redraw meanwhile neither ends it nor starts it over. */
+const VER_MS = 6000;
+let verTimer = 0;
+const verShow = () => {
+  if (document.hidden || !view.appBuilt || view.reloading) return;
+  pillPaint(); /* the number and time of the version that runs now */
+  document.querySelector('.modelVer')?.getBoundingClientRect(); /* it starts from nothing, so it fades in */
+  document.documentElement.dataset.cameIn = '';
+  clearTimeout(verTimer);
+  verTimer = setTimeout(() => { delete document.documentElement.dataset.cameIn; }, VER_MS);
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(verTimer); delete document.documentElement.dataset.cameIn; } else verShow(); });
 const noteUpdate = async () => {
   if (!window.caches) return;
   const before = installedVersion();
@@ -113,6 +126,7 @@ const noteUpdate = async () => {
   if (!version || view.reloading) return;
   view.appVersion = version;
   view.appBuilt = runningBuilt;
+  verShow();
   if (view.updateTapped && before && version > before) updateSay('Updated', 2500);
   if (document.querySelector('.drawerVersion')) document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = versionText(); });
   // On a computer (mouse or trackpad), any window size: the version stays bottom left, always (under Undo and Redo with the sidebar).
@@ -215,7 +229,7 @@ const reloadInPlace = (tapped = false) => {
 let updateSaysTimer = 0;
 const pillPaint = () => document.querySelectorAll('.dock .modelTag[data-action="model-info"]').forEach((pill) => {
   const word = pillWord(), slot = pill.closest('.destSlot'), beside = pill.parentElement.querySelector('.modelVer');
-  if (beside) beside.outerHTML = modelVer(); /* the number is the new one after an update */
+  if (beside) beside.outerHTML = modelVer(); else pill.insertAdjacentHTML('afterend', modelVer()); /* the number is the new one after an update */
   pill.classList.toggle('ready', Boolean(word));
   if (word) { pill.dataset.word = word; pill.setAttribute('aria-label', pillLabel()); } else { delete pill.dataset.word; pill.removeAttribute('aria-label'); }
   if (slot) slot.dataset.html = modelButton();

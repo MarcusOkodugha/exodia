@@ -108,7 +108,7 @@ const body3dLost = () => {
   throughDark('in', () => { if (brainReady()) brainEnter(back); }, new Promise((done) => setTimeout(done, 600)).then(() => { body3dRestart(); return brainComing(); }));
 };
 const body3dRestart = () => {
-  if (view.brain) { namesOut(); brainGo(null); }
+  if (view.brain) brainGo(null);
   view.body3dOpen = false;
   try { body3d?.destroy(); } catch { /* nothing of the old one may stop the new one */ }
   document.querySelectorAll('.body3dOver').forEach((over) => over.remove());

@@ -89,7 +89,7 @@
     }
    ]
   },
-  "848": {
+  "858": {
    "asked": "I need the timeline to become more central thing. Like I can scroll on the timeline left and right. I can see the sun, the chart, the strength level going up and down. It needs to work the same ... It should be easy to bring it up, 26 Dec. On the pictures: \"It don't need to be open by default on anatomy chart, and just fix the icon so it's consistent with like the home and the earth ... find a calendar icon ... have it white and the correct size. And you can always, like from the prompt box, open it up. Looks beautiful\", 26 Dec",
    "also": [
     {
@@ -155,6 +155,14 @@
      "yes": "Chose \"3: New zones, stronger colours\", 26 Dec"
     }
    ]
+  },
+  "852": {
+   "asked": "\"There's some kind of glitch. I always, like after exiting Mind, I always find myself scroll down in the notes.\" and \"I hit back when I was in the mine and this happened\" (a picture of note names lying over Admin), 26 Dec",
+   "also": []
+  },
+  "854": {
+   "asked": "\"in the bottom, like when I enter Exodia, just show the version and time, and it goes away wherever we already show the version. That way, sometimes I don't have to just instantly click Exodia 2.0 to know if I'm on the latest.\", 26 Dec",
+   "also": []
   }
  }
 }

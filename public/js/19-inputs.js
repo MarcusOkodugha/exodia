@@ -550,6 +550,7 @@ document.addEventListener('keydown', (event) => {
 
 const route = () => {
   // A body opened full screen belongs to the page it was opened on; leaving the page closes it.
+  const back = view.brain && mindFrom?.hash === location.hash ? mindFrom.top : null; /* the browser's Back out of Mind, to the page it was opened from */
   if (view.brain) leaveBrain();
   body3d?.collapse();
   view.body3dOpen = false;
@@ -614,6 +615,7 @@ const route = () => {
   }
   if (view.route === 'home' && view.homeScroll && !view.trendScroll) scrollPage(view.homeScroll);
   if (view.route === 'log' || (view.route === 'admin' && view.adminTab === 'chat')) scrollPage(scroller().scrollHeight);
+  if (back !== null) scrollPage(back);
 };
 // Send invite (a draft) or Notify again (a sent plan that changed): everyone in it hears once, with the typed note.
 document.addEventListener('submit', (event) => {
