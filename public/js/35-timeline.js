@@ -206,6 +206,7 @@ const timeDraw = (iso) => {
 const timeGone = () => { if (!time) return; clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
 const timeOpen = (iso = null) => {
   if (!doorsOn() || time) return;
+  guideClose(); /* it stands in the same room on the phone */
   view.time = iso || (earth ? earthClock(earth.at).iso : todayIso());
   document.activeElement?.blur?.(); if (view.growOpen) view.growOpen = null;
   timeSync(); time?.box.classList.add('in');
