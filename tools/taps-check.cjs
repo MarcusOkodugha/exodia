@@ -191,7 +191,7 @@ const started = Date.now();
           return [...all];
         }, HOSTS);
         /* The brain, notes and the map are Marcus's own until he says they are ready: no way in for a friend, not even by the address. */
-        const early = person.admin ? [] : await page.evaluate(() => [...['brain', 'notes', 'earth'].filter((name) => featureOn(name)), ...[...document.querySelectorAll('.door, .devTopBtn, .brainEmpty, .ideaTap, .earthSpot, [data-brain-open], [data-earth], [data-day-fold], [href="#/notes"]')].map((one) => one.className || one.tagName), ...(view.route === 'notes' || view.brain ? ['its page'] : [])]);
+        const early = person.admin ? [] : await page.evaluate(() => [...['brain', 'notes', 'earth', 'morning'].filter((name) => featureOn(name)), ...[...document.querySelectorAll('.door, .briefBtn, .devTopBtn, .brainEmpty, .ideaTap, .earthSpot, [data-brain-open], [data-earth], [data-day-fold], [href="#/notes"]')].map((one) => one.className || one.tagName), ...(view.route === 'notes' || view.brain ? ['its page'] : [])]);
         if (early.length) fail(`${name}: a friend can reach what isn't released: ${[...new Set(early)].join(', ')}`);
         await shut(page);
         for (const [key, bar] of keys) jobs.push([person, scene, name, key, bar]);
