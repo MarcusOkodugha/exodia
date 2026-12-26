@@ -260,7 +260,10 @@ const started = Date.now();
     const pairs = {};
     const speed = async ([name, hash, selector, back]) => {
       let pages = pairs[hash] ||= await Promise.all(bases.map((base) => open(PEOPLE[0], ['speed', hash, []], { days: 1100, slow: 4, base })));
-      const ready = async () => { for (const page of pages) { await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await page.fresh(); await page.waitForTimeout(500); await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); } };
+      const ready = async () => { for (const page of pages) { await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await page.fresh();
+      /* What runs by itself stands still in both versions: the examples typed in the box, and the figure that tries to load again (there is no 3D here).
+         Each page is at another moment of those, so one of them in the way of a finger decided what was slower (26 Dec, Edit a day: 39 ms of it). */
+      await page.evaluate(() => { body3dTries = 9; clearTimeout(typewriter.timer); const hint = document.querySelector('.dock .prompt .hint'); if (hint) hint.textContent = ''; }); await page.waitForTimeout(500); await page.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); } };
       await ready();
       let times = [[], []], first = null; let lost = 0, turn = 0;
       const round = async (count) => { for (const end = turn + count; turn < end; turn += 1) for (const which of turn % 2 ? [1, 0] : [0, 1]) { if (back && turn) { await pages[which].evaluate(back); await pages[which].waitForTimeout(500); } const took = await timed(pages[which], selector); times[which].push(took || 0); if (!took && which) { lost += 1; lines.push(`${name}: tap ${turn + 1} ${took === null ? `had ${JSON.stringify(await place(pages[1], selector))}` : 'was lost'}`); } } };

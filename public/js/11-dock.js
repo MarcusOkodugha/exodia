@@ -817,8 +817,9 @@ document.getElementById('app')?.addEventListener('scroll', alignSoon, { passive:
 // The figure moves a little once the text font has loaded; line it up again then.
 document.fonts?.ready.then(alignSoon);
 document.fonts?.addEventListener?.('loadingdone', alignSoon);
-const tuckCards = () => {
-  placeTopRight();
+/* corner false: render() places the top right itself, last of all: it moves things, and measuring after it laid the page out twice */
+const tuckCards = (corner = true) => {
+  if (corner) placeTopRight();
   alignBackHead();
   centreWeb();
   const dock = document.querySelector('.dock');

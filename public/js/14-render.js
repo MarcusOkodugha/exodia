@@ -490,7 +490,7 @@ const render = () => {
   view.levelInfoEnter = false;
   view.calEnter = false;
   view.reveal = false;
-  tuckCards();
+  tuckCards(false);
   fitNames();
   const body = document.querySelector('.sheetBody');
   if (body) body.scrollTop = chatScroll ?? restingScroll(body);
@@ -511,5 +511,6 @@ const render = () => {
     requestAnimationFrame(() => (landed ? focusLanded(date, landed) : centreDay(date)));
   }
   timeSync();
+  placeTopRight();
 };
 
