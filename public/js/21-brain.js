@@ -732,6 +732,8 @@ document.addEventListener('click', (event) => {
   if (hit.dataset.brainNote) {
     const note = view.brainNotes.find((one) => one.id === hit.dataset.brainNote);
     if (!note) return;
+    /* the computer: a note on Home's card opens on the right side, the head still goes into the brain (Marcus, 26 Dec) */
+    if (notesOn() && asideFits() && hit.closest('.brainCard')) { if (view.aside?.key === note.id) asideGone(); else { view.musclePick = null; view.noteOpen2 = note.id; asideOpen('note', note.id); } return; }
     const again = view.brain?.note === note.id;
     const into = { sel: partOf(note.place), note: again ? null : note.id };
     if (view.brain) brainGo(into); else brainOpen(into);
