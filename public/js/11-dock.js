@@ -375,15 +375,22 @@ const slashOffer = () => {
   if (/^\/[a-z]*$/.test(view.draft.toLowerCase())) return allowed.filter(([cmd]) => cmd.startsWith(view.draft.toLowerCase()));
   return /^[a-z]{4,}$/.test(typed) && !view.noteForce ? allowed.filter(([cmd]) => cmd.slice(1).startsWith(typed)) : [];
 };
-// Exodia 2.0 (Marcus, 29 Nov): tapping the name opens the box upward with what it is, the way Claude shows its model.
-// One model, ticked: 1.0 isn't offered any more.
-// No arrow on the pill, like Claude's (Marcus, 30 Nov); 1.0 shows greyed as Legacy, never picked.
-// The version sits in here (Marcus, 30 Nov), not beside the pill: tap it to update; opening the box checks for one.
+// Exodia 2.0: a tap on the name looks for a newer version (updateFromPill in 12-shell) and the box writes what it is where its
+// examples are typed. The box never grows for it, and 1.0 is nowhere any more (Marcus, 26 Dec: "I don't no longer want bottom front
+// box to expand when clicking Exodia 2.0"; the card from 29 Nov is gone). No arrow on the pill, like Claude's (Marcus, 30 Nov).
 // The numbers are measured (29 Nov): 81 of 159 real training notes (50.9%) are read on the phone, about 0.007 ms each on
-// a computer; the AI took a median 9.4 s on six live notes (1.3 to 10.9 s). The box opens with its animation only on
-// the tap that opens it: a redraw while it's open (a sync, friends updating) used to replay it, so it kept reopening.
-const cardVersion = () => `${versionText() || `v${installedVersion()}`}${view.updateSays ? ` · ${view.updateSays}` : view.updateReady ? ' · Update ready' : ''}`;
-const modelInfo = () => `<div class="modelInfo${Date.now() - (view.modelOpenAt || 0) < 400 ? ' enter' : ''}"><div><p class="modelWhat"><b class="modelFast">100,000× faster</b> than 1.0. Half your notes log on your phone at once; the AI reads the rest.</p><p class="modelOld" aria-disabled="true">Exodia <span class="modelVersion">1.0</span><span class="modelLegacy">Legacy</span></p>${view.appVersion || installedVersion() ? `<button class="appVer num" data-action="update-now" aria-label="${view.updateReady ? 'Update now' : 'Check for an update'}">${cardVersion()}</button>` : ''}</div></div>`;
+// a computer; the AI took a median 9.4 s on six live notes (1.3 to 10.9 s).
+const MODEL_LINES = [{ lead: '100,000× faster', rest: ' than 1.0' }, 'Half your notes log at once,', 'on your phone; the AI reads the rest'];
+/* The version and when it shipped light up beside the pill, as when you come in; where the pill has no room beside it they are the
+   first line. A tap while it writes lets it write on. */
+const modelSays = () => {
+  verShow();
+  if (typewriter.own) return;
+  const beside = document.querySelector('.dock .modelVer'), version = versionText();
+  typewriter.own = !beside?.offsetWidth && version ? [version, ...MODEL_LINES] : MODEL_LINES;
+  Object.assign(typewriter, { index: 0, length: 0, fading: false, text: '', html: '', back: typewriter.index });
+  tickTypewriter();
+};
 // Sit-ups typed without an angle (Marcus, 30 Nov): 45° and Vertical (90°) as one-tap picks over the box. Nothing picked
 // logs normal sit-ups, so the fast way stays fast.
 const SIT_UP_WORDS = /\bsit[ -]?ups?\b|\bsitups?\b/i;
@@ -444,7 +451,7 @@ const modelVer = () => { const version = view.appVersion || installedVersion(); 
 /* The one word in the pill: what a tap on it is doing (updateSay in 12-shell), else Update when a newer one is ready. */
 const pillWord = () => view.updateSays || (view.updateReady ? 'Update' : '');
 const pillLabel = () => (view.updateSays ? `Exodia 2.0, ${view.updateSays}` : 'Exodia 2.0, update now');
-const modelButton = () => `<button class="modelTag${pillWord() ? ' ready' : ''}" data-action="model-info" aria-expanded="${Boolean(view.modelOpen)}"${pillWord() ? ` data-word="${pillWord()}" aria-label="${pillLabel()}"` : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`;
+const modelButton = () => `<button class="modelTag${pillWord() ? ' ready' : ''}" data-action="model-info"${pillWord() ? ` data-word="${pillWord()}" aria-label="${pillLabel()}"` : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`;
 const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writingIn() ? ' noteWriting' : ''}">${anatomyPill()}
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
@@ -467,8 +474,7 @@ const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writing
       : view.files?.length && !view.draft.trim() ? '<span class="hint live" aria-hidden="true"><span class="liveText">Add a note (like when it started) or tap ↑</span></span>'
       : noteHint() ? `<span class="hint noteHint" aria-hidden="true">${noteHint()}</span>`
       : askedOpen() && !view.draft.trim() ? `<span class="hint live" aria-hidden="true"><span class="liveText">${esc(view.asked.question)}</span></span>` // the question sits in the box, not on a line of its own above it
-      : `<span class="hint${typewriter.fading ? ' fading' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
-    ${view.modelOpen && !view.listening ? modelInfo() : ''}
+      : `<span class="hint${typewriter.fading ? ' fading' : ''}${typewriter.own ? ' says' : ''}" aria-hidden="true">${typewriter.html || hintHtml(typewriter.text)}</span>`}
     <div class="promptBar">${view.listening ? `<button class="roundBtn soft" data-action="cancel-mic" aria-label="Discard what you said">${ICONS.close}</button>${notesOn() ? `<span class="destSlot">${destHtml()}</span>` : ''}<span class="wave lv${view.speaking ? ' speaking' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : `${state.sessions.length ? '<button class="roundBtn soft plusBtn" data-action="open-quick" aria-label="Quick add">' + ICONS.plus + '</button>' : `<button class="roundBtn soft plusBtn" data-action="pick-file" aria-label="Add a file with your training">${ICONS.clip}</button>`}<span class="destSlot">${destHtml()}</span>${wakeOn() && !view.listening ? '<span class="wave lv wakeWave" aria-hidden="true" title="Hey Exodia is listening"><i></i><i></i><i></i><i></i><i></i></span>' : ''}`}${promptButtons()}</div>
   </div>
 </div>`;
@@ -536,7 +542,7 @@ const syncDockNow = () => {
 // Shortcut demos (Marcus, 29 Nov): the box types "b", the b glows clay, a space fills in "Bench Press", then the set.
 const shortDemo = (short, rest) => ({ short, name: SHORTCUTS[short.toUpperCase()], rest });
 const exampleWhy = (why, go, say) => `<span class="hintWhy" data-action="note-example" data-go="${go}" data-say="${esc(say)}">${why}${ICONS.chevRight}</span>`;
-const demoFrames = ({ short, name, rest, keys, say, why, go }) => say ? [
+const demoFrames = ({ short, name, rest, keys, say, why, go, lead }) => lead ? [...`${lead}${rest}`].map((letter, at) => ({ html: `<span class="slashCmd">${esc(lead.slice(0, at + 1))}</span>${esc(rest.slice(0, Math.max(0, at + 1 - lead.length)))}`, delay: at + 1 === lead.length + rest.length ? 3400 : 70 + Math.random() * 60 })) : say ? [
   ...[...say].map((letter, at) => ({ html: esc(say.slice(0, at + 1)), delay: at + 1 === say.length ? 500 : 70 + Math.random() * 60 })),
   { html: `${esc(say)}${exampleWhy(why, go, say)}`, delay: 6000 }
 ] : keys ? [
@@ -575,7 +581,7 @@ const boxExamples = () => {
   return KNOWN_EXAMPLES.flatMap((one, at) => (at % 3 === 0 ? [noteOnes[(at / 3) % noteOnes.length], one] : [one]));
 };
 const knowsTheBox = () => state.sessions.filter((session) => session.exercises?.length).length >= 5;
-const typewriter = { text: '', html: '', index: 0, length: 0, fading: false, timer: 0, tips: [] };
+const typewriter = { text: '', html: '', index: 0, length: 0, fading: false, timer: 0, tips: [], own: null, back: 0 }; /* own: lines it writes once, then the examples go on where they were (modelSays) */
 // A one-time tip takes the box's grey hint for a few seconds each line, then the examples carry on.
 const showBoxTip = (lines) => {
   typewriter.tips = [...lines];
@@ -587,12 +593,13 @@ setTimeout(() => (window.requestIdleCallback || setTimeout)(preloadHands), 2000)
 const tickTypewriter = () => {
   clearTimeout(typewriter.timer); // one clock only, however it was started
   // People who know the box get the quiet line, held still, with a command typed out in orange between.
-  const examples = wake && view.route !== 'feedback' && view.route !== 'admin' ? ['Say “Exodia bench 100 for 5”'] : view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? boxExamples() : EXAMPLES;
+  const examples = typewriter.own || (wake && view.route !== 'feedback' && view.route !== 'admin' ? ['Say “Exodia bench 100 for 5”'] : view.route === 'feedback' ? FEEDBACK_EXAMPLES : view.route === 'admin' ? CLAUDE_EXAMPLES : knowsTheBox() ? boxExamples() : EXAMPLES);
   typewriter.index %= examples.length;
   let delay = 70 + Math.random() * 60;
   const hintNow = document.querySelector('.dock:not(.onboardDock) .prompt .hint:not(.live):not(.noteHint)');
   if (Date.now() - (view.wakeLiveAt || 0) < 2500 || hintNow?.classList.contains('wakeProblem')) { typewriter.timer = setTimeout(tickTypewriter, 500); return; } /* Hey Exodia's words are showing */
-  if (typewriter.tips.length && hintNow) {
+  hintNow?.classList.toggle('says', Boolean(typewriter.own));
+  if (typewriter.tips.length && hintNow && !typewriter.own) {
     typewriter.fading = false;
     typewriter.length = 0;
     typewriter.html = '';
@@ -603,8 +610,14 @@ const tickTypewriter = () => {
     return;
   }
   const size = () => exampleSize(examples[typewriter.index]);
+  if (typewriter.own && typewriter.index === examples.length - 1 && (typewriter.fading || (reducedMotion.matches && typewriter.length))) { /* written: the examples again */
+    Object.assign(typewriter, { own: null, index: typewriter.back, length: 0, fading: false, text: '', html: '' });
+    if (hintNow) { hintNow.classList.remove('fading', 'says'); hintNow.innerHTML = ''; }
+    typewriter.timer = setTimeout(tickTypewriter, reducedMotion.matches ? 0 : 600);
+    return;
+  }
   if (reducedMotion.matches) {
-    typewriter.index = (typewriter.index + 1) % examples.length;
+    if (!typewriter.own || typewriter.length) typewriter.index = (typewriter.index + 1) % examples.length;
     typewriter.length = size();
     delay = 4500;
   } else if (typewriter.fading) {
