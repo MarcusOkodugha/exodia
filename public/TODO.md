@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**Next in line to ship (26 Dec, 13:10):** v827 is live (everything looked through in dark mode; it carried B, the lock and the line of speed for the calendar's fade; v814 is dropped). Ready after that: add yourself here and take v829. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship (26 Dec, 13:10):** v828 is live. v829 = the styling cleaned up: `styles.css` split by feature into `public/css/`, dead rules out, nothing looks different (branch `claude/project-thread-h5znti`, until about 15:30). Changing `styles.css` before that? Do it, small: it is taken along. Ready before v829: ship first and take the number. After that: add yourself here and take v830. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
