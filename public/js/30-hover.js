@@ -110,11 +110,11 @@ const partSays = () => {
 let partArea = null; /* where it lies: a note's name under it steps aside (27-rooms.js) */
 const partPut = (spot) => {
   partArea = null;
-  if (partSaying === null) return;
+  if (partSaying === null) { body3d?.brainRoom?.('part', null); return; }
   const { tag, wide, tall } = partTag(partSaying);
-  tag.style.opacity = spot ? '1' : '0'; if (!spot) return;
+  tag.style.opacity = spot ? '1' : '0'; if (!spot) { body3d.brainRoom('part', null); return; }
   const x = Math.max(8, Math.min(innerWidth - wide - 8, spot.x - wide / 2)), y = Math.max(8, spot.y - tall / 2);
-  tag.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; partArea = [x, y, x + wide, y + tall];
+  tag.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; partArea = [x, y, x + wide, y + tall]; body3d.brainRoom('part', partArea);
 };
 // The hand says it can be clicked: over a part, a dot or a note's name on the head. The name under it lights up.
 let overHead = false, overName = null; /* the mouse is on the picture; on this note's name */

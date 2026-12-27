@@ -35,6 +35,15 @@ Built, v908 or the next free number: the smoke swallows the page, then Mind come
 
 Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
 
+**Dark mode for everyone** (23:17)
+> Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
+
+Built: the switch in Settings, under Look. Nobody's page turns dark until they tap it. Live once `public/changes.json` on main says so. Branch `claude/project-thread-jz636c`.
+**The smoke into Mind, once** (23:17)
+> Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
+
+Built, v908 or the next free number: the smoke swallows the page, then Mind comes up softly without a second one (`once` in `throughDark`). The way out is as it was. Live when `public/changes.json` on main has the line "The smoke into Mind comes once". Branch `claude/project-thread-09umz7`. The map's way in still has smoke on both sides; he wasn't asked about that.
+
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
 
@@ -202,6 +211,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **What an icon at the right does, on the computer**: comes by itself from the button's `aria-label` in `.openTools` (styles/body.css).
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
+- **Light or dark**: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
 - **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
@@ -255,7 +265,10 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Days on a line (timeline)**, the only one, also on the Earth and by the clock at a body: `timeOpen(iso)`, `timeClose`, `view.time`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
 - **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
+- **Words over the brain, outside and inside**: never a shadow or a shade behind them; `makeClear` (`brain3d.js`) makes the dust quiet where they stand, told with `body3d.brainRoom(name, area)` outside, `inside.rooms` inside. **More of a note the closer you come**: `insideTold`, `insideTells` (29).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`). **The line round the picked part**: `makeRim`, the same file.
+- **A level-up or PR on screen until Done**: `moments`, `momentOpen` (38); the words about a lift's set, level and next level: `liftSetSays`, `levelBox`, `nextSays` (06).
+- **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 ### What a change can break
@@ -270,6 +283,10 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **Dark mode for everyone (27 Dec), v908.** A switch in Settings, under Look, with a sun and a moon; per device, light until you tap it. Held by `tools/dark-check.cjs`, which also looks at a friend's pages now.
+- [x] **Level-ups and PRs you can't miss (27 Dec), v908.** `public/js/38-moment.js`, held by `tools/moment-check.cjs`: opens the anatomy by itself, stays until Done, says the lift, the set, the level and the next one. His incline bench of 27 Dec comes once more.
+- [x] **Clean words and whole notes in Mind (27 Dec), v908, beta `brain`.** No black behind the text: `makeClear` in brain3d.js; a zone on the phone shows whole notes; coming closer inside unfolds a name into the note and its picture (`insideTold`, 29-inside.js). Held by `tools/air-check.cjs`. The computer's shade under the list on the right is the thread about wide screens.
+- [x] **Anatomy and CNS on together wherever the body stands (27 Dec), v910, beta `brain`.** Only the whole body in Mind had it (v893). `cnsRows`/`cnsTools` in 21-brain.js, held by `tools/flesh-check.cjs`. Marcus to confirm on his iPhone.
 - [x] **Two fingers turn the body on every page (Marcus, 27 Dec: "spin the dude with two fingers normally"), v908.** Sideways turns it, up and down scrolls as before (`wheelTurn` in body3d.js, held by `tools/letgo-check.cjs`). On the body itself sideways no longer goes back a page; beside it, it does. Marcus to confirm the pace on his Mac.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
@@ -514,6 +531,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## Done (recent)
 - [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v910.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
+- [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v907.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
+- [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **Recovery red is not Advanced red (Marcus, 27 Dec), v907.** Just trained is dusty rose #B9636A and the step after it #E0B0B2 (`--recoveryJustTrained`, `--recoveryRecovering` in theme.css), everywhere recovery shows. Advanced did not change. He can still pick another of the options he was shown.
 - [x] **Picking muscles in Train together says what a tap did (Marcus, 27 Dec), v904.** Pick muscles stands beside What to train (`pickLink` in 13-friends.js), not under the invite. Above the list: "Removed chest from workout" with Undo, under it "Select which muscles you want to train" (`pickSays`). A muscle you added yourself goes off for everyone with a second tap (`together.fresh` in `togetherMuscle`, 06); the cross under Planned still works. Several quick taps no longer flip a muscle back. Held by `tools/together-check.cjs`.
 - [x] **Mind from Train together is the same Mind (Marcus, 27 Dec), v903, beta `brain`.** Its Strength / Recovery switch lay in Mind and the box was gone. Behind the dark Home takes that page's place (`mindHome` and `underBack` in 21-brain.js), the cross brings it back as you left it. Held by `tools/leave-check.cjs`.

@@ -47,14 +47,19 @@ const levelKey = (where) => {
 const STRENGTH_TIERS = [[5, 'Elite', 'tierElite', 'Elite'], [4, 'Advanced', 'tierAdv', 'Adv.'], [3, 'Intermediate', 'tierInt', 'Int.'], [2, 'Novice', 'tierNov', 'Nov.'], [0.01, 'Beginner', 'tierBeg', 'Beg.']];
 // Worked out once per change of the log or the body, then remembered: a redraw asked for it five times (figure, list,
 // level-ups, head mark), about 100 ms each with a long log on a phone.
-const muscleLevels = () => remember(`muscleLevels|${state.body?.kg}|${state.body?.sex}|${state.body?.age}`, muscleLevelsFresh);
-const muscleLevelsFresh = () => {
+const muscleLevels = () => remember(`muscleLevels|${state.body?.kg}|${state.body?.sex}|${state.body?.age}`, () => muscleLevelsFresh(liftScores()));
+// Every lift that rates a muscle. A table can come from two lists (Calf Raise is in both, with different names): the better score
+// counts, so "Machine Calf Raise" isn't wiped out by a list that only knows "Calf Raise" (30 Nov).
+const ratedLifts = () => [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS.filter((lift) => Object.values(MUSCLE_LIFTS).some((lifts) => lift.key in lifts))];
+const liftScoresFresh = () => {
+  const body = state.body, scores = {};
+  if (body?.kg && body?.sex) for (const lift of ratedLifts()) scores[lift.key] = Math.max(scores[lift.key] || 0, liftStrength(lift, body).everScore || 0);
+  return scores;
+};
+const liftScores = () => remember(`liftScores|${state.body?.kg}|${state.body?.sex}|${state.body?.age}`, liftScoresFresh);
+const muscleLevelsFresh = (scores = liftScoresFresh()) => {
   const body = state.body;
   if (!body?.kg || !body?.sex) return null;
-  // A table can come from two lists (Calf Raise is in both, with different names): the better score counts, so
-  // "Machine Calf Raise" isn't wiped out by a list that only knows "Calf Raise" (30 Nov).
-  const scores = {};
-  for (const lift of [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS.filter((lift) => Object.values(MUSCLE_LIFTS).some((lifts) => lift.key in lifts))]) scores[lift.key] = Math.max(scores[lift.key] || 0, liftStrength(lift, body).everScore || 0);
   // A muscle's main lift (the biggest share: deadlift for the lower back) proves its level, and a weaker lift that
   // also trains it never pulls it below that (Marcus, 15 Nov: rows must not take a 300 kg deadlift's lower back
   // from Elite). Other lifts can still lift it higher through the weighted mix.
@@ -88,6 +93,7 @@ const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', '#B9636A'), 
 const body3dOn = () => featureOn('body3d') && body3dState !== 'failed';
 const reducedData = () => Boolean(navigator.connection?.saveData);
 const body3dPick = (key, index = 0) => {
+  if (view.moment) return; /* a level-up on screen: only its button does something */
   if (key === 'brain') { if (ownHead() && (view.route !== 'together' || index === Math.max(0, view.squadMe ?? 0))) nervesTap(); return; } /* only your own anatomy has the brain */
   if (view.brain && !view.brain.body) brainGo({ sel: null, note: null, body: true, stay: true }); /* tapped with the cord showing: the whole body, still in the dark, with that muscle and its info */
   if (view.route === 'together' && view.together?.picking && key) {
@@ -185,7 +191,7 @@ const loadBody3d = () => {
   body3dState = 'loading'; if (typeof coldAt === 'function') coldAt('list');
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; if (view.asideLate && asideFits()) asideDraw(view.aside ? 0 : view.asideFrom || 0); else drawOver(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, stay: () => Boolean(view.moment), onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; if (view.asideLate && asideFits()) asideDraw(view.aside ? 0 : view.asideFrom || 0); else drawOver(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready'; if (typeof coldAt === 'function') coldAt('figure');
@@ -211,45 +217,41 @@ const headMark = (levels) => {
   if (known.length < 8) return null;
   return known.every((level) => level >= 5) ? 'blue' : known.every((level) => level >= 4) ? 'clay' : null;
 };
-// Level-up (Marcus, 15 Nov). When a muscle reaches a higher level colour than you have ever been shown, it plays once
-// by itself on your Strength figure: the muscle builds up in its new colour, with a small "Lower back · Elite" in the
-// corner of the figure while it plays, gone with the animation (Marcus, 19 Nov: shown once, never over and over, and
-// nothing on the page moves). Until then the body keeps the old colour, so the change is seen as it happens.
-// What you've been shown is saved on your account (state.levelsSeen, the highest level per muscle), so a phone and the
+// Level-up (Marcus, 15 Nov). When a muscle or a lift reaches a higher level than you have been shown, it waits for you: it opens your
+// anatomy, builds the muscle up in its new colour and stays until you tap Done (Marcus, 27 Dec: "you can't miss it. I need to click
+// that button. You're going to show it to me until it's done"; it was seen the moment it started, wherever that was). 38-moment.js shows it.
+// What you've been shown is saved on your account (state.levelsSeen, "up:" and the muscle or lift, its highest level), so a phone and the
 // computer never show the same one again, and a level that drops and comes back is not news. The first look only
-// remembers the levels, so nobody opens to fifteen notices; a first level for a muscle is not a level-up either.
+// remembers the levels, so nobody opens to fifteen notices; a first level is not a level-up either.
 const TIER_RANK = { tierBeg: 1, tierNov: 2, tierInt: 3, tierAdv: 4, tierElite: 5 };
-let levelUpBusy = false;
-let levelUpPlaying = null; // the one on screen while its animation plays
+const LEVELS_AGAIN = '2026-12-26'; /* what went up from this day on is shown once more: the old way let Marcus miss his (27 Dec) */
+const upKey = (key) => `up:${key}`;
+const ranksOf = (scores) => Object.fromEntries(Object.entries({ ...(muscleLevelsFresh(scores) || {}), ...scores }).map(([key, level]) => [key, TIER_RANK[tierOf(level)?.[2]] || 0]));
+const ranksNow = () => remember(`ranks|${state.body?.kg}|${state.body?.sex}|${state.body?.age}`, () => ranksOf(liftScores()));
+const ranksBefore = (date) => {
+  const keep = state;
+  try { state = { ...keep, sessions: keep.sessions.filter((session) => session.date < date) }; return ranksOf(liftScoresFresh()); } finally { state = keep; }
+};
 const levelUps = () => {
   // A friend's figure (asPerson) is never news for you.
-  if (asFriend || view.sandbox || state.demo) return [];
-  const levels = state.body?.kg && state.body?.sex ? muscleLevels() : null;
-  if (!levels) return [];
-  const now = Object.fromEntries(MUSCLES.map(([key]) => [key, TIER_RANK[tierOf(levels[key] || 0)?.[2]] || 0]));
-  let seen = state.levelsSeen && Object.keys(state.levelsSeen).length ? state.levelsSeen : null;
-  if (!seen) {
-    // From before it was on the account: what this phone had seen, else today's levels with nothing to show.
-    let local = null;
-    try { local = JSON.parse(localStorage.getItem('exodia.tiers') || 'null'); } catch {}
-    seen = Object.fromEntries(MUSCLES.map(([key]) => [key, Math.max(Number(local?.[key]) || 0, local ? 0 : now[key])]));
-    state.levelsSeen = seen;
-    queueMicrotask(save);
-  }
-  // A muscle getting its first level is not a level-up: it is simply remembered.
-  const fresh = MUSCLES.filter(([key]) => !(seen[key] > 0) && now[key] > 0);
+  if (asFriend || view.sandbox || state.demo || !state.body?.kg || !state.body?.sex) return [];
+  const now = ranksNow(), seen = state.levelsSeen || {}, known = Object.keys(now).filter((key) => now[key] > 0);
+  const fresh = known.filter((key) => !(seen[upKey(key)] > 0));
   if (fresh.length) {
-    state.levelsSeen = { ...seen, ...Object.fromEntries(fresh.map(([key]) => [key, now[key]])) };
-    seen = state.levelsSeen;
+    // The first time with this way of keeping them: what the account (or, older still, this phone) had been shown.
+    let old = Object.keys(seen).length ? seen : null;
+    if (!old) try { old = JSON.parse(localStorage.getItem('exodia.tiers') || 'null'); } catch {}
+    const before = old && !Object.keys(seen).some((key) => key.startsWith('up:')) ? ranksBefore(LEVELS_AGAIN) : {};
+    state.levelsSeen = { ...seen, ...Object.fromEntries(fresh.map((key) => [upKey(key), Math.min(now[key], before[key] || 5, before[key] && Number(old?.[key]) || 5)])) };
     queueMicrotask(save);
   }
-  return MUSCLES.filter(([key]) => now[key] > seen[key]).map(([key]) => ({ key, from: seen[key] }));
+  return known.filter((key) => now[key] > state.levelsSeen[upKey(key)]).map((key) => ({ key, from: state.levelsSeen[upKey(key)], muscle: key in MUSCLE_LIFTS }));
 };
 // A level-up also comes as a notification on the phone (Marcus, 30 Nov), once per muscle and level; tapping it opens
 // Trends, where it plays. Only where notifications are already allowed: Exodia never asks just for this.
 const levelUpNotify = () => {
   if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
-  const ups = levelUps();
+  const ups = levelUps().filter((up) => up.muscle);
   if (!ups.length) return;
   let told = [];
   try { told = JSON.parse(localStorage.getItem('exodia.levelTold') || '[]'); } catch {}
@@ -260,97 +262,53 @@ const levelUpNotify = () => {
   const names = fresh.map((up) => `${MUSCLES.find(([one]) => one === up.key)?.[1]} ${up.tier}`);
   navigator.serviceWorker.getRegistration().then((registration) => registration?.showNotification(`Level up: ${names.join(', ')}`, { body: 'Tap to see it grow on your anatomy', tag: `exodia-levelup-${fresh.map((up) => up.key).join('-')}`, icon: '/icon-192.png', badge: '/favicon-64.png', data: { url: '/#/trends' } })).catch(() => {});
 };
-// A PR or a new level takes you to your anatomy at once and plays it (Marcus, 30 Nov: "don't ask, just do it"): a new
-// level grows as its level-up; a PR builds up the muscles that lift trains, one after another, the same animation.
-// Not while you're typing a set or editing a day: then the banner (tap it) or the pill does it.
+// The muscles a lift trains, the most trained first.
 const prMuscles = (name) => {
   const plain = liftName(name);
   const lift = [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS].find((one) => (one.names || []).map(liftName).includes(plain) || one.match?.test(plain));
   if (!lift) return [];
   return Object.entries(MUSCLE_LIFTS).map(([key, lifts]) => [key, lifts[lift.key] || 0]).filter(([, share]) => share >= 0.3).sort((one, two) => two[1] - one[1]).map(([key]) => key);
 };
-let prShowing = false;
-const prShow = async (name) => {
-  if (prShowing || !featureOn('body3d') || !state.body?.kg || !state.body?.sex) return;
-  prShowing = true;
-  if (view.toast?.pr) clearToast(); /* showing it: the banner goes */
-  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-  view.muscleMode = 'strength';
-  view.musclePick = null;
-  view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
-  if (view.route !== 'trends') location.hash = '#/trends'; else render();
-  try {
-    if (levelUps().length) return; /* a new level plays by itself on Trends */
-    const start = Date.now();
-    while ((!body3d || body3dState !== 'ready' || !document.querySelector('.trendsPage .body3dSlot.one')) && Date.now() - start < 8000) await wait(200);
-    await wait(900);
-    if (!body3d || view.route !== 'trends') return;
-    const levels = muscleLevels() || {};
-    for (const key of prMuscles(name)) {
-      const tier = tierOf(levels[key] || 0);
-      if (!tier || view.route !== 'trends') continue;
-      await Promise.race([body3d.levelUp(0, key, TIER_COLOURS[tier[2]], levels[key], levelFinish(levels[key])), wait(4500)]);
-    }
-  } finally {
-    prShowing = false;
-  }
-};
 const prBusy = () => Boolean(view.editDay || view.listening || view.menu || (document.activeElement?.matches?.('input, textarea') && !(document.activeElement.id === 'draft' && !view.draft.trim())));
-const levelUpNotice = () => {
-  if (asFriend) return ''; /* your level-up never shows on a friend's page */
-  const key = levelUpPlaying?.key;
-  const tier = key && tierOf(muscleLevels()?.[key] || 0);
-  const title = MUSCLES.find(([one]) => one === key)?.[1];
-  if (!tier || !title) return '';
-  // Fades in once; redraws while it plays leave it still.
-  const enter = !levelUpPlaying.drawn;
-  levelUpPlaying.drawn = true;
-  return `<div class="lvlUp${enter ? ' enter' : ''}" role="status"><i class="muscleSwatch ${tier[2]}"></i><span>${title} · ${tier[1]}</span></div>`;
-};
-const playLevelUp = (key) => {
-  if (levelUpBusy) return;
-  const tier = tierOf(muscleLevels()?.[key] || 0);
-  // Seen the moment it starts, on the account, so no device asks again.
-  const seenNow = () => {
-    state.levelsSeen = { ...(state.levelsSeen || {}), [key]: Math.max(Number(state.levelsSeen?.[key]) || 0, TIER_RANK[tier?.[2]] || 0) };
-    save();
-  };
-  if (!tier || body3dState === 'failed') { seenNow(); render(); return; }
-  if (body3dState !== 'ready' || !body3d) return; // still loading: it plays when the body is ready
-  levelUpBusy = true;
-  levelUpPlaying = levelUps().find((one) => one.key === key) || { key, from: (TIER_RANK[tier[2]] || 1) - 1 };
-  seenNow();
-  if (view.muscleMode !== 'strength' || view.musclePick) {
-    view.muscleMode = 'strength';
-    view.musclePick = null;
-    try { localStorage.setItem('exodia.muscleMode', 'strength'); } catch {}
-  }
-  render();
-  // Once, and at the latest after 6 s: a figure moved off screen mid-animation never held the colour back for good.
-  let ended = false;
-  const done = () => {
-    if (ended) return;
-    ended = true;
-    const notice = document.querySelector('.lvlUp');
-    const finish = () => { levelUpBusy = false; levelUpPlaying = null; render(); };
-    if (notice) { notice.classList.add('out'); setTimeout(finish, 320); } else finish();
-  };
-  requestAnimationFrame(() => {
-    document.querySelector('[data-body3d="one"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    body3d.levelUp(0, key, TIER_COLOURS[tier[2]], muscleLevels()[key], levelFinish(muscleLevels()[key])).then(done, done);
-    setTimeout(done, 6000);
-  });
-};
 const TIER_BY_RANK = Object.fromEntries(Object.entries(TIER_RANK).map(([name, rank]) => [rank, name]));
 const body3dPerson = (id, name, cm, colours, labels = null, extra = {}) => {
   const levels = state.body?.kg && state.body?.sex ? muscleLevels() : {};
-  // Your own Strength figure keeps a muscle in its old colour and size until its level-up has been played.
-  const held = id === 'me' && colours === strengthColour && !asFriend ? Object.fromEntries([...levelUps(), ...(levelUpPlaying ? [levelUpPlaying] : [])].map((one) => [one.key, one.from + 0.5])) : {};
+  // While a level-up is on screen its muscles start from the old colour and size; everywhere else the body is what the list says.
+  const held = id === 'me' && colours === strengthColour && !asFriend ? view.moment?.held || {} : {};
   // The head mark is about strength, so it shows only on the Strength figure, never on Recovery or Train together.
   return { ...(extra.picks ? {} : { pickHas: true }), ...extra, ...(id === 'me' && colours === strengthColour ? { head: headMark(levels), headMark: 'crest' } : {}), id, name, heightCm: Number(cm) || null, kg: Number(state.body?.kg) || null, sex: state.body?.sex || null, muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: colours(key, held[key] || levels[key]) || null, level: held[key] || levels[key] || null, label: labels ? labels(key, title, levels[key]) : title, ...(colours === strengthColour && levelFinish(held[key] || levels[key]) ? { fin: levelFinish(held[key] || levels[key]) } : {}) }])) };
 };
 // The line under an opened figure: "Traps · Elite 5.4" in Strength, "Quads · 2 days ago" in Recovery.
 const strengthLabel = (key, title, level) => (level ? `${title} · ${tierOf(level)?.[1] || ''} ${levelNumber(level)}` : title);
+// The words about a lift and its level, the same under a muscle and when you level up: its name, its best set, its level, what the next takes.
+const liftNamed = (part) => part.result.best?.name || libraryEntry(part.lift.label)?.name || part.lift.label;
+const liftWhen = (date) => parseIso(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: 'numeric' }) });
+const levelBox = (score) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${levelWord(score)} ${levelNumber(score)}</span>`;
+const liftSetSays = (part) => {
+  const { best } = part.result;
+  const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
+  if (part.lift.key === 'sit-ups' && best.weighted) return `${best.set.bodyweight ? 'Bodyweight' : `${kg} kg`} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
+  if (part.lift.reps) return best.weighted ? `+${kg} kg × ${reps}` : `${reps} reps in one set`;
+  return `${kg} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
+};
+const nextSays = (main, level) => {
+  const body = state.body;
+  const next = level < 1 ? 1 : Math.floor(level) + 1;
+  const marks = main.result.marks || standardAt(STANDARDS[main.lift.key]?.[body.sex], body.kg);
+  const age = ageFactor(body.age);
+  const mark = marks?.[Math.min(5, next) - 1];
+  const lower = liftNamed(main).toLowerCase();
+  const atBody = (target) => { const kg = Number(body.kg) || 0; for (let reps = 1; reps <= 60; reps += 1) if (estimate(kg, reps) >= target) return reps; return 0; };
+  const needs = !mark ? '' : main.lift.key === 'sit-ups' && main.result.weighted
+    ? `${lower} ${Math.ceil(mark)} kg e1RM${main.result.best?.set?.bodyweight && atBody(mark) ? `, about ${atBody(mark)} in one set at your bodyweight` : ''}`
+    : main.lift.reps
+    ? (main.result.weighted ? `${lower} with +${Math.ceil(mark)} kg` : `${Math.ceil(mark)} ${lower.endsWith('s') ? lower : `${lower}s`} in one set`)
+    : `${lower} ${Math.round(mark / age)} kg 1RM, about ${Math.ceil(weightFor(mark / age, 5) / 2.5) * 2.5} × 5`;
+  const who = `At ${round(Number(body.kg))} kg bodyweight, ${body.sex}${Number(body.age) ? `, ${Math.round(Number(body.age))}` : ''}.`;
+  return !needs ? '' : next > 5
+    ? `<p class="b3iHead">Past Elite</p><p class="b3iNext">Elite is ${esc(needs)}.</p><p class="b3iSet">${who}</p>`
+    : `<p class="b3iHead">Next: ${LEVELS[next - 1]} ${next}.0</p><p class="b3iNext">${esc(needs.charAt(0).toUpperCase() + needs.slice(1))}.</p><p class="b3iSet">${who}</p>`;
+};
 // The (i) next to a picked muscle in the opened Strength figure: which lifts set its level (each one's best set and
 // level, the main lift first) and what the main lift needs for the next level at your bodyweight, sex and age.
 const muscleWhy = (key) => {
@@ -363,43 +321,18 @@ const muscleWhy = (key) => {
     return lift && { lift, share, result: liftStrength(lift, body) };
   }).filter(Boolean);
   if (!parts.length) return '';
-  const nameOf = (part) => part.result.best?.name || libraryEntry(part.lift.label)?.name || part.lift.label;
-  const when = (date) => parseIso(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: 'numeric' }) });
-  const tierBox = (score) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${levelWord(score)} ${levelNumber(score)}</span>`;
-  const setLine = (part) => {
-    const { best } = part.result;
-    const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
-    if (part.lift.key === 'sit-ups' && best.weighted) return `${best.set.bodyweight ? 'Bodyweight' : `${kg} kg`} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
-    if (part.lift.reps) return best.weighted ? `+${kg} kg × ${reps}` : `${reps} reps in one set`;
-    return `${kg} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
-  };
   const done = parts.filter((part) => part.result.everScore > 0);
   // Never trained (the see-through muscle): just which lifts rate it (Marcus, 29 Nov).
   if (!done.length) {
-    const names = [...new Set(parts.map(nameOf))].slice(0, 3);
+    const names = [...new Set(parts.map(liftNamed))].slice(0, 3);
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0];
     return `<p class="b3iHead">Not rated yet</p><p class="b3iNext">${asFriend ? `Rated from ${esc(list)}.` : `Log a set of ${esc(list)} to get your rating.`}</p>`;
   }
-  const rows = done.map((part) => `<div class="b3iLift"><p class="b3iTop"><span class="b3iName">${esc(nameOf(part))}</span>${tierBox(part.result.everScore)}</p><p class="b3iSet num">${setLine(part)} · ${when(part.result.best.date)}</p></div>`).join('');
+  const rows = done.map((part) => `<div class="b3iLift"><p class="b3iTop"><span class="b3iName">${esc(liftNamed(part))}</span>${levelBox(part.result.everScore)}</p><p class="b3iSet num">${liftSetSays(part)} · ${liftWhen(part.result.best.date)}</p></div>`).join('');
   // The main lift (the biggest share) alone is enough for the next level: a muscle never sits below its main lift.
   // Not done yet while one other lift is: that one carries the level on its own, so it's the one to name.
   const main = parts[0].result.everScore > 0 || done.length !== 1 ? parts[0] : done[0];
-  const next = level < 1 ? 1 : Math.floor(level) + 1;
-  const marks = main.result.marks || standardAt(STANDARDS[main.lift.key]?.[body.sex], body.kg);
-  const age = ageFactor(body.age);
-  const mark = marks?.[Math.min(5, next) - 1];
-  const lower = nameOf(main).toLowerCase();
-  const atBody = (target) => { const kg = Number(body.kg) || 0; for (let reps = 1; reps <= 60; reps += 1) if (estimate(kg, reps) >= target) return reps; return 0; };
-  const needs = !mark ? '' : main.lift.key === 'sit-ups' && main.result.weighted
-    ? `${lower} ${Math.ceil(mark)} kg e1RM${main.result.best?.set?.bodyweight && atBody(mark) ? `, about ${atBody(mark)} in one set at your bodyweight` : ''}`
-    : main.lift.reps
-    ? (main.result.weighted ? `${lower} with +${Math.ceil(mark)} kg` : `${Math.ceil(mark)} ${lower.endsWith('s') ? lower : `${lower}s`} in one set`)
-    : `${lower} ${Math.round(mark / age)} kg 1RM, about ${Math.ceil(weightFor(mark / age, 5) / 2.5) * 2.5} × 5`;
-  const who = `At ${round(Number(body.kg))} kg bodyweight, ${body.sex}${Number(body.age) ? `, ${Math.round(Number(body.age))}` : ''}.`;
-  const nextLine = !needs ? '' : next > 5
-    ? `<p class="b3iHead">Past Elite</p><p class="b3iNext">Elite is ${esc(needs)}.</p><p class="b3iSet">${who}</p>`
-    : `<p class="b3iHead">Next: ${LEVELS[next - 1]} ${next}.0</p><p class="b3iNext">${esc(needs.charAt(0).toUpperCase() + needs.slice(1))}.</p><p class="b3iSet">${who}</p>`;
-  return `<p class="b3iHead">${done.length > 1 ? 'Set by these lifts' : 'Set by'}</p>${rows || `<p class="b3iNext">No ${esc(lower)} logged yet.</p>`}${nextLine}`;
+  return `<p class="b3iHead">${done.length > 1 ? 'Set by these lifts' : 'Set by'}</p>${rows || `<p class="b3iNext">No ${esc(liftNamed(main).toLowerCase())} logged yet.</p>`}${nextSays(main, level)}`;
 };
 // Your own figure on Trends and Home, or a friend's on their page, read from their log, bodyweight, sex and age.
 const body3dInfo = (key, index) => {
@@ -565,11 +498,7 @@ const placeBody3d = () => {
     body3d.setMode(mode);
   }
   if (beside) view.body3dGlide = false;
-  body3d.setSelected(want.selected);
-  // A level-up waiting: it plays by itself on your Strength figure, once.
-  const next = view.route === 'trends' && slot.dataset.body3d === 'one' ? levelUps().at(-1) : null;
-  /* only if Trends with your figure is still there when it fires (a friend opened meanwhile must not get your level-up) */
-  if (next && !levelUpBusy) setTimeout(() => { if (view.route === 'trends' && document.querySelector('.trendsPage [data-body3d="one"]')) playLevelUp(next.key); }, 600);
+  body3d.setSelected(want.selected); fleshShown();
   syncB3dList();
   // Picking muscles: the opened figure ends right above the muscle list, so the list never covers it.
   const pickPanel = document.querySelector('.pickPanel');
@@ -582,6 +511,7 @@ const syncB3dList = () => {
   document.querySelector('.b3dList')?.remove();
   /* Phone (Marcus, 2 Dec: "I stare at it trying to read and then it closes"): the muscle's info under the list went
      with every redraw (a sync, the clock) and nothing put it back. Every redraw now opens it again, at once, unmoved. */
+  if (view.moment) return; /* its own words stand there */
   if (!desktopQuery.matches || !view.body3dOpen) { syncB3dWhy(); return; }
   const list = document.querySelector('.body3dHost')?.closest('.muscles')?.querySelector('.muscleList');
   const side = document.createElement('div');
@@ -589,8 +519,7 @@ const syncB3dList = () => {
   if (list) side.appendChild(list.cloneNode(true));
   else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
   else return;
-  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
-  if (view.brain?.body) side.querySelector('.brainEntry')?.insertAdjacentHTML('afterend', fleshRow());
+  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', cnsRows());
   document.body.appendChild(side);
   syncB3dWhy();
 };
@@ -1064,7 +993,7 @@ const renderMuscles = () => {
     const shown = growing ? growLevels(growDate()) : levels;
     const me = timePerson() || (growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel));
     return `${toggle}
-    ${levels ? `<div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}${growing ? ' growing' : ''}">${body3dSlot('one', [me], '') || ''}${growing ? '' : levelUpNotice()}
+    ${levels ? `<div class="muscles${view.musclePick ? ' picking' : ''}${body3dOn() ? ' has3d' : ''}${growing ? ' growing' : ''}">${body3dSlot('one', [me], '') || ''}
       <div class="muscleList">${nervesRow()}${strengthRows(shown)}${strengthCells(growing ? growNow(growDate()) : todayNow())}</div>
     </div>
     <div class="anatomyFoot">${levelKey('body')}</div>

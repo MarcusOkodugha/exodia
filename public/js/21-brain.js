@@ -449,17 +449,29 @@ const brainPage = () => {
 // head. On, the muscles step back; then a tap on the brain goes in, and a tap beside goes back to the page as it was.
 const brainWhy = () => `<p class="b3iHead">Your brain and spinal cord, and the nerves out to your body</p><p class="b3iNext">Tap the brain to go into your Mind. Tap beside it to go back.</p>`;
 const bodyBrainRow = () => `<div class="muscleRow brainEntry${view.musclePick === 'brain' ? ' picked' : ''}" style="--rowc:var(--clay)" data-action="pick-muscle" data-muscle="brain" role="button" tabindex="0"><i class="muscleSwatch bnSwatch"></i><span>CNS</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">On</span></span></div>`;
-const nervesRow = () => (brainOn() && view.route === 'trends' && !asFriend ? bodyBrainRow() : '');
+const nervesRow = () => (brainOn() && view.route === 'trends' && !asFriend ? cnsRows() : '');
 const nervesTap = () => { if (view.musclePick === 'brain' || (view.route === 'home' && !view.body3dOpen) || (view.route === 'together' && view.together?.picking)) brainOpen(); else pickMuscle('brain'); };
 const NERVES_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7.2a4 4 0 1 1 8 0c0 1.6-1.6 2.6-4 2.6s-4-1-4-2.6z"/><path d="M12 9.800v11.700M12 13l-4.500 2.500M12 13l4.500 2.500M12 17l-3.500 2.500M12 17l3.500 2.500"/></svg>';
 const nervesTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool nervesTool${view.musclePick === 'brain' ? ' picked' : ''}" data-action="pick-muscle" data-muscle="brain" aria-label="CNS: brain and spinal cord, on or off">${NERVES_ICON}</button>` : '');
 // Anatomy (Marcus, 26 Dec: "I want to be able to toggle on the whole anatomy to show ... and have the CNS on at the same time"): in the
 // whole body in the dark every muscle stands there in its own colour. By itself it covers the cord; with CNS on too the nerves shine through it.
 // A row under CNS on the computer, a tool under CNS's on the phone; it stays as you left it until the app closes.
+// The same wherever your body stands (Marcus, 27 Dec: "I click on CNS, and I want to turn the body on too, and it doesn't work.
+// Consistency"): cnsRows() and cnsTools() are the only way to show either, so one is never there without the other (tools/flesh-check.cjs).
+// On a page the anatomy is on until you turn it off (view.bare, that page only), and it steps back for CNS or a picked muscle until you turn it on.
+const bareNow = () => !view.brain && !view.moment /* a level-up is shown on the muscles */ && view.bare === view.route && !growOn() && !view.time;
+const fleshOn = () => (view.brain || view.musclePick === 'brain' ? Boolean(view.flesh) : !view.musclePick && !bareNow());
+const fleshShown = () => { body3d?.anatomy?.(Boolean(view.flesh), bareNow()); const on = String(fleshOn()); for (const one of document.querySelectorAll('[data-flesh]')) if (one.getAttribute('aria-pressed') !== on) one.setAttribute('aria-pressed', on); };
 const FLESH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.600" r="2.100"/><path d="M12 9c-2.800 0-5 .6-5.600 2.200L5 16M12 9c2.800 0 5 .6 5.600 2.200L19 16M8.800 11.500l.7 4.500-.7 5.500M15.200 11.500l-.7 4.500.7 5.500M12 16.500v1.500"/></svg>';
-const fleshRow = () => `<div class="muscleRow fleshEntry" data-flesh role="button" tabindex="0" aria-pressed="${Boolean(view.flesh)}"><i class="muscleSwatch fleshSwatch"></i><span>Anatomy</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">On</span></span></div>`;
-const fleshTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool fleshTool" data-flesh aria-pressed="${Boolean(view.flesh)}" aria-label="Anatomy: every muscle, on or off">${FLESH_ICON}</button>` : '');
-const fleshSet = (on = !view.flesh) => { view.flesh = on; document.querySelectorAll('[data-flesh]').forEach((one) => one.setAttribute('aria-pressed', String(on))); if (view.brain) brainShow(); };
+const fleshRow = () => `<div class="muscleRow fleshEntry" data-flesh role="button" tabindex="0" aria-pressed="${fleshOn()}"><i class="muscleSwatch fleshSwatch"></i><span>Anatomy</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">On</span></span></div>`;
+const fleshTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool fleshTool" data-flesh aria-pressed="${fleshOn()}" aria-label="Anatomy: every muscle, on or off">${FLESH_ICON}</button>` : '');
+const cnsRows = () => bodyBrainRow() + fleshRow();
+const cnsTools = () => nervesTool() + fleshTool();
+const fleshSet = (on = !fleshOn()) => {
+  if (view.brain || view.musclePick === 'brain') { view.flesh = on; if (on) view.bare = null; }
+  else { view.bare = on ? null : view.route; if (!on) view.flesh = false; if (view.musclePick) pickMuscle(null); }
+  fleshShown(); if (view.brain) brainShow();
+};
 let brainListWas = null;
 const syncBrainList = () => {
   const old = document.querySelector('.b3dList');
@@ -520,7 +532,7 @@ const noteFront = (scrolled = false) => {
   frontAt ||= frontLines(page, [...page.querySelectorAll(desk ? '.mindAll .bnNote' : '.bnNote')]);
   if (!frontAt.length) { frontId = null; return; }
   const top = page.scrollTop, under = desk && scrolled ? top + mouseAt - page.getBoundingClientRect().top : 0;
-  const one = desk ? (scrolled && frontAt.findLast((at) => at.top <= under)) || frontAt.find((at) => at.id === frontId) : frontAt.reduce((best, at) => (Math.abs(at.top - top) < Math.abs(best.top - top) ? at : best));
+  const one = desk ? (scrolled && frontAt.findLast((at) => at.top <= under)) || frontAt.find((at) => at.id === frontId) : frontAt.reduce((best, at) => (Math.abs(at.top - top) < Math.abs(best.top - top) && (at.top <= top || at.top - top < page.clientHeight * 0.4) ? at : best)); /* in a long note you are at that note until the next one is well in sight */
   const picked = scrolled ? one : brain.note ? frontAt.find((at) => at.id === brain.note) : brain.sel === null && !frontId ? null : one;
   const id = picked?.id || null, fresh = id !== frontId;
   /* in Newest another name for it, which no rule looks for in the whole list: with hundreds of notes only two are drawn again */

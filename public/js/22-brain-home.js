@@ -1,5 +1,6 @@
 // The brain on Home: the card under the Exodia card, and the Dev menu on top of the page (light or dark, how fast the way
-// into the brain ran). Both only while brainOn() (21-brain.js); for everyone else Home is what it was.
+// into the brain ran). Both only while brainOn() (21-brain.js).
+// The dark page itself (nightNow, darkSet) is for everyone.
 const devSaved = (key) => { try { return localStorage.getItem(`exodia.${key}`); } catch { return null; } };
 const devSave = (key, value) => { try { localStorage.setItem(`exodia.${key}`, value); } catch { /* private mode: until the page closes */ } };
 view.night ??= devSaved('night') === '1';
@@ -174,8 +175,11 @@ const brainDev = () => (brainOn() ? `<div class="devTopIn">
     ${devRow('Mind card', [['Shown', 'mind', 'shown', !view.cardOff], ['Hidden', 'mind', 'hidden', view.cardOff]])}
     ${devPace()}
   </div>` : '');
+// Dark on this device: 'off', 'card' (the Mind card only, Developer list) or 'all'. The switch in Settings (darkRow, 08) and the Developer list both set it here.
+const devKeep = (key, on) => { view[key] = on; devSave(key, on ? '1' : ''); };
+const darkSet = (value) => { devKeep('night', value === 'all'); devKeep('cardNight', value !== 'off'); nightNow(); render(); };
 const nightNow = () => {
-  const night = Boolean(view.night || view.briefDark) && brainOn(), card = brainOn() && view.route === 'home' && !view.cardOff && !view.besideOpen;
+  const night = Boolean(view.night || view.briefDark), card = brainOn() && view.route === 'home' && !view.cardOff && !view.besideOpen;
   if (night !== document.documentElement.classList.contains('night')) {
     document.documentElement.classList.toggle('night', night);
     barTint();
@@ -186,8 +190,9 @@ document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('.devTopRow [data-switch]');
   if (!hit) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  const { switch: name, value } = hit.dataset, keep = (key, on) => { view[key] = on; devSave(key, on ? '1' : ''); };
-  if (name === 'dark') { keep('night', value === 'all'); keep('cardNight', value !== 'off'); } else keep('cardOff', value === 'hidden');
+  const { switch: name, value } = hit.dataset;
+  if (name === 'dark') { darkSet(value); return; }
+  devKeep('cardOff', value === 'hidden');
   nightNow(); render();
 }, true);
 const noteTap = (note) => { const tick = notesOn() ? noteTick(note) : ''; return `${tick && `<div class="inNoteRow${note.done ? ' done' : ''}">`}${tick}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${placeOf(note.place).colour})">${tick ? '' : '<i></i>'}<span>${esc(note.text)}</span></button>${tick && '</div>'}`; };

@@ -187,7 +187,7 @@ const started = Date.now();
           for (const one of document.querySelectorAll(hosts)) {
             if (!shownNow(one) || one.matches('[target="_blank"], [data-action="update-now"]')) continue; /* the new version: tools/update-check.cjs */
             const pick = ['mode', 'range', 'tab', 'filter', 'view', 'kind', 'key', 'panel', 'fold', 'style', 'hit'].filter((key) => one.dataset[key]).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('');
-            const key = one.dataset.switch ? `[data-switch="${one.dataset.switch}"][data-value="${one.dataset.value}"]` : one.dataset.action ? `[data-action="${one.dataset.action}"]${pick}` : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
+            const key = one.dataset.switch ? `[data-switch="${one.dataset.switch}"][data-value="${one.dataset.value}"]` : one.dataset.places !== undefined ? '[data-places]' : one.dataset.action ? `[data-action="${one.dataset.action}"]${pick}` : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
             if (key) all.set(key, all.get(key) !== false && Boolean(one.closest('.dock, .topBar, header')));
           }
           return [...all];
