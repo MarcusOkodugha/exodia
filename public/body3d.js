@@ -19,6 +19,7 @@
 //   view.destroy()
 //   view.stance(from)          how it stands (angle, speed, at rest); given another view's stance it takes that over
 //
+// stay(), optional: while it says true, a tap beside, Escape and the cross leave the opened figure open.
 // onOpen(index), optional: a figure that never opens itself; what would open it calls this instead (the one beside Home).
 // covered(), optional: true while something lies over it, so nothing is drawn.
 //
@@ -565,7 +566,7 @@ const breastGeo = (THREE) => { const g = new THREE.SphereGeometry(1, 40, 28), p 
 // something changes. Animations you started (a build, Aura) still play to the end.
 const calm = { on: false };
 if (typeof document !== 'undefined') document.addEventListener('exodiacalm', (event) => { calm.on = Boolean(event.detail); });
-export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info, onOpen, covered } = {}) {
+export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info, onOpen, covered, stay } = {}) {
   const strong = sizing === 'strong';
   const avgOf = (p, keys) => { const ls = keys.map((g) => (p.muscles || {})[g]?.level).filter((l) => l > 0); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : 0; };
   // Which shape someone stands in (see SHAPES), in quarter steps so only a few shapes are ever built.
@@ -1360,7 +1361,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (y !== whoTop) { whoTop = y; whoEl.style.top = `${Math.max(8, y)}px`; } };
   const setWho = (p) => { whoEl.textContent = p?.link && onWho ? p.name || '' : ''; whoEl.classList.toggle('link', Boolean(p?.link && onWho)); };
   whoEl.addEventListener('click', () => { const p = people[open]; if (p?.link && onWho) { doCollapse(); onWho(p.link); } });
-  const userCollapse = () => { if (brain.onTo && onBrain) { onBrain('close'); return; } if (doCollapse() && onCollapse) onCollapse(); };
+  const userCollapse = () => { if (stay?.()) return; if (brain.onTo && onBrain) { onBrain('close'); return; } if (doCollapse() && onCollapse) onCollapse(); };
   const onKey = (e) => { if (e.key === 'Escape' && infoOpen) setInfo(false); else if (e.key === 'Escape' && brain.onTo && onBrain) { if (brain.whole && selGroup && onPick) onPick(null, open); else onBrain('close'); } else if (e.key === 'Escape' && open >= 0) userCollapse(); };
   function mineAt(i) { const me = people.findIndex((p) => p.id === 'me'); return i === (me >= 0 ? me : 0); } /* your own figure: in Train together it can stand anywhere in the row */
   const openUp = (i) => { if (onOpen) onOpen(i); else if (doExpand(i) && onExpand) onExpand(i); };

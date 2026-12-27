@@ -12,7 +12,7 @@ const { FILE, fingerprint, passed } = require('./passed.cjs');
 const OUT = '/tmp/exodia-check', LIMIT = 420000;
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so two at a time */
-const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'away', 'tree', 'grab', 'same', 'map'];
+const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'away', 'tree', 'grab', 'same', 'map', 'moment'];
 const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
@@ -69,6 +69,7 @@ const ALONE = [
   ['tree', 'a tree in a picture becomes branches under its note, nothing of yours is lost', page('tree-check')],
   ['grab', 'the one line to drag for more or less text: follows the finger, stays where you left it', page('grab-check')],
   ['same', 'what looks the same is the same: every piece of the notes in Mind, outside and inside the brain; the dots; the Mind card under the mouse', page('same-check')],
+  ['moment', 'a level-up or PR opens your anatomy and stays until you tap Done, on the phone and the computer', page('moment-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
   ['map', 'the map: words beside the globe on the computer, a trip with its sun, everything with a place on it, always a way back', page('map-check')],

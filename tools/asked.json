@@ -450,6 +450,23 @@
      "yes": "Part of the ask: \"make recovery red a slightly different color from advanced red\", 27 Dec"
     }
    ]
+  },
+  "908": {
+   "asked": "\"I missed the animation. So sad about it [...] you can't miss it. I need to click that button. You're going to show it to me until it's done [...] It opens anatomy and shows me information: what lift did it, with how much, what I got to, and what it takes to the next level\", 27 Dec",
+   "also": [
+    {
+     "what": "A lift that reaches a new level counts as a level-up too (before, only a muscle did), so incline bench to Advanced shows even when no muscle changes level",
+     "yes": "Part of the ask: \"when I finally hit incline bench 100 for 11 and I moved to advanced\", 27 Dec"
+    },
+    {
+     "what": "After a PR or level-up you come back to the page you were on; before, you were left on Trends. The small line in the figure's corner is gone, its words stand in the panel",
+     "yes": "Part of the ask: \"You're going to show it to me until it's done\", 27 Dec"
+    },
+    {
+     "what": "Level-ups since 26 Dec are shown once more to everyone, seen or not",
+     "yes": "Part of the ask: \"I missed the animation\", 27 Dec"
+    }
+   ]
   }
  }
 }

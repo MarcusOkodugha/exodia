@@ -926,7 +926,7 @@ const mergeDay = (newestJson, otherJson) => {
     return newestJson;
   }
 };
-// Level-ups already shown (highest level colour per muscle, 1–5), so no device shows the same one twice.
+// Level-ups already shown (highest level per muscle, and with "up:" per muscle and lift, 1–5), so no device shows the same one twice.
 // Bodyweight on the days you said it ("bw 93" in a note): { 'YYYY-MM-DD': kg }, 30–250 kg, the last 400 days said.
 const cleanBodyLog = (log) => {
   if (!log || typeof log !== 'object') return {};
@@ -935,7 +935,7 @@ const cleanBodyLog = (log) => {
 };
 const cleanLevels = (raw) => {
   if (!raw || typeof raw !== 'object') return {};
-  const levels = Object.fromEntries(Object.entries(raw).filter(([key, rank]) => /^[a-zA-Z]{2,20}$/.test(key) && Number.isInteger(rank) && rank >= 0 && rank <= 5).slice(0, 30));
+  const levels = Object.fromEntries(Object.entries(raw).filter(([key, rank]) => /^(up:)?[a-zA-Z-]{2,30}$/.test(key) && Number.isInteger(rank) && rank >= 0 && rank <= 5).slice(0, 80));
   return Object.keys(levels).length ? { levelsSeen: levels } : {};
 };
 const mergeMeta = (currentJson, incomingJson, incomingNewer) => {

@@ -842,9 +842,8 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'pr-show') {
-    const name = view.toast?.name || '';
     clearToast();
-    prShow(name);
+    momentOpen();
     return;
   }
   if (action === 'copy-hide') {
@@ -858,11 +857,8 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
-  if (action === 'levelup-go') {
-    view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
-    location.hash = '#/trends';
-    return;
-  }
+  if (action === 'levelup-go') { momentOpen(); return; }
+  if (action === 'moment-done') { momentDone(); return; }
   if (action === 'anatomy-go') {
     view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
     location.hash = '#/trends';
@@ -1162,10 +1158,6 @@ document.addEventListener('click', (event) => {
       if (back !== (body3d.facing() === 'back')) body3d.setMode({ pick: true, face: back ? Math.PI : 0 });
     }
     togetherMuscle(plan, key, true);
-    return;
-  }
-  if (action === 'level-up') {
-    playLevelUp(target.dataset.muscle);
     return;
   }
   if (action === 'together-muscle-off') {

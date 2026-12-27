@@ -1562,6 +1562,7 @@ const squadSwitch = (show, focus) => `<div class="tgRadios" role="radiogroup" ar
 // An opened (full-screen) figure keeps the same switch at the bottom: Strength / Recovery on Trends and a friend's
 // page, Recovery / Strength / Focus in Train together.
 const openSwitch = () => {
+  if (view.moment?.on) return momentPanel();
   if (!view.body3dOpen || !body3d) return '';
   if (view.route === 'together' && view.together) {
     const plan = togetherPlan();

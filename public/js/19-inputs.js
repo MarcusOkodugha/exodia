@@ -556,6 +556,7 @@ const route = () => {
   view.body3dOpen = false;
   document.querySelector('.b3dList')?.remove();
   const name = location.hash.replace(/^#\/?/, '');
+  if (view.moment && name !== 'trends') view.moment = null; /* away from it another way than Done: it still waits */
   if (name === 'notes') { history.replaceState(null, '', '#/'); route(); if (notesOn()) { if (typeof mindGo === 'undefined') addEventListener('DOMContentLoaded', () => mindGo(), { once: true }); else mindGo(); } return; } /* the Notes page of before 26 Dec: your notes live in the brain */
   const profile = name.match(/^me\/([a-f0-9]{32})$/);
   if (profile) {
