@@ -43,8 +43,8 @@ const run = async (browser, desk) => {
   const on = await ev(() => ({ names: names.list.map((one) => [one.id, one.shown]), bead: body3d.brainBead('a') })); say(on.names.some(([id]) => id === 'a') && on.names.every(([id, shown]) => id !== 'a' || shown === '0'), 'the note you are at has no second name on the head', on);
   await ev(() => brainGo({ sel: 4, note: null })); await calm(600); const other = await ties(); say(other.some((words) => /Flowers/.test(words)), 'a tie to another place is there at once', other);
   /* the icons at the right */
-  const tools = () => ev(() => [...document.querySelectorAll('.openTools .b3dTool')].filter((one) => one.getClientRects().length && getComputedStyle(one).visibility !== 'hidden').map((one) => { const { left, top, right, bottom } = one.getBoundingClientRect(); return { name: one.getAttribute('aria-label'), left, top, right, bottom, play: one.dataset.mind === 'grow' }; }));
-  say((await tools())[0]?.play && !(await ev("document.querySelectorAll('.brainList [data-mind=\"grow\"]').length")), 'play is the first of the icons, and only there', await tools());
+  const tools = () => ev(() => [...document.querySelectorAll('.openTools .b3dTool')].filter((one) => one.getClientRects().length && getComputedStyle(one).visibility !== 'hidden').map((one) => { const { left, top, right, bottom } = one.getBoundingClientRect(); return { name: one.getAttribute('aria-label'), left, top, right, bottom, play: one.dataset.brief === 'play' }; }));
+  say((await tools())[0]?.play && !(await ev("document.querySelectorAll('.brainList [data-mind=\"grow\"]').length")), 'the brief is the first of the icons, and no play anywhere', await tools());
   if (desk) {
     const all = await tools();
     for (const one of all) {
