@@ -13,7 +13,7 @@ const checks = [
   { name: 'Every lift on the right muscles', ...run('node tools/muscle-check.cjs') },
   { name: 'Bodyweight in a note', ...run('node tools/note-check.cjs') },
   { name: 'No name defined twice', ...run('node tools/dupes.cjs') },
-  { name: 'Logging, Quick add, Import, /admin in Chrome', ok: Number(process.env.CORE) > 0, out: process.env.CORE ? `All ${process.env.CORE} core flow checks passed` : 'not run' },
+  { name: 'Logging, Quick add, Import, /admin in Chrome', ...(process.env.CORE ? { ok: Number(process.env.CORE) > 0, out: `All ${process.env.CORE} core flow checks passed` } : earlier('Logging, Quick add, Import, /admin in Chrome')) },
   { name: 'No lag on a 3-year log at phone speed', ...(process.env.LAG ? { ok: /passed/.test(process.env.LAG), out: process.env.LAG.split('\n')[0] } : earlier('No lag on a 3-year log at phone speed')) },
 ];
 fs.writeFileSync(path.join(root, 'public/health.json'), `${JSON.stringify({ version, at: new Date().toISOString(), checks }, null, 1)}\n`);

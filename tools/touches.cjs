@@ -18,13 +18,18 @@ const measure = async (names) => {
   /* a part of a check has a name of its own: taps:Marcus home, screens:trends */
   const known = all.map(([name]) => name), whole = (name) => name.split(':')[0], todo = all.filter(([name]) => !names.length || names.includes(name)).sort((a, b) => LONG.includes(b[0]) - LONG.includes(a[0]));
   const add = (name, file, index) => ((lines[file] ||= [])[index] ||= new Set()).add(name);
-  /* what is measured again starts empty; the rest stays, for files that didn't change since */
-  for (const file of Object.keys(old.files)) if (names.length && fs.existsSync(path.join(root, 'public', file)) && old.files[file].blob === blob(file)) linesOf(old, file).forEach((set, index) => set.forEach((name) => { if (known.includes(whole(name)) && !names.includes(whole(name))) add(name, file, index); }));
+  /* what is measured again starts empty; the rest stays */
+  const { movedLines } = require('./pick.cjs');
+  for (const file of Object.keys(old.files)) if (names.length && fs.existsSync(path.join(root, 'public', file))) {
+    const had = linesOf(old, file), was = old.files[file].blob === blob(file) ? (line) => line : movedLines(old.files[file].blob, path.join(root, 'public', file));
+    /* a line written since counts as the one above it, as in pick.cjs. (Until 27 Dec a file changed since was emptied here, so measuring one new check made pick forget what all others run.) */
+    for (let index = 0; index < sizeOf(file); index += 1) { let set = null; for (let line = index + 1; !set && line > Math.max(0, index - 59); line -= 1) { const at = was(line); if (at && had[at - 1]) set = had[at - 1]; } for (const name of set || []) if (known.includes(whole(name)) && !names.includes(whole(name))) add(name, file, index); }
+  }
   let next = 0; const work = fs.mkdtempSync(path.join(os.tmpdir(), 'exodia-touch-'));
   await Promise.all([0, 1, 2, 3].map(async () => {
     while (next < todo.length) {
       const [name, , [command, ...args], settings = {}] = todo[next++], out = path.join(work, name), at = Date.now(); fs.mkdirSync(out);
-      await new Promise((done) => { const child = spawn(command, args, { cwd: root, stdio: 'ignore', env: { ...process.env, ...settings, TOUCH_OUT: out, NODE_OPTIONS: `--require ${path.join(__dirname, 'touch-hook.cjs')}` } }); const stop = setTimeout(() => child.kill(), 900000); child.on('close', () => { clearTimeout(stop); done(); }); });
+      await new Promise((done) => { const child = spawn(command, args, { cwd: root, stdio: 'ignore', env: { ...process.env, ...settings, TOUCH_OUT: out, NODE_OPTIONS: `--require ${path.join(__dirname, 'touch-hook.cjs')}` } }); const stop = setTimeout(() => child.kill(), 900000); child.on('close', (code) => { clearTimeout(stop); if (code) console.log(`${name}: failed while it was measured`); done(); }); });
       let count = 0; for (const file of fs.readdirSync(out)) for (const [part, touched] of Object.entries(JSON.parse(fs.readFileSync(path.join(out, file), 'utf8')))) for (const [one, list] of Object.entries(touched)) for (const index of list) { add(part ? `${name}:${part}` : name, one, index); count += 1; }
       console.log(`${name}: ${count} lines (${Math.round((Date.now() - at) / 1000)} s)`);
     }

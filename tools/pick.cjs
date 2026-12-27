@@ -13,17 +13,25 @@ const WIDE = ['taps', 'clumsy', 'safari', 'speed', 'lag', 'screens'], QUICK = ['
 const git = (...args) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (error) { return args[0] === 'diff' && error.status === 1 ? error.stdout : null; } };
 const whole = (name) => name.split(':')[0];
 
-/* the last version that passed: what was refused on the way is still in the comparison */
-const lastPassed = () => {
-  for (const ref of (git('log', '--format=%h', '-40', '--', 'tools/passed.json') || '').split('\n').filter(Boolean)) {
+/* versions in the history of `from` that passed, newest first: what was refused on the way is still in the comparison */
+const passedIn = (from, most = 1) => {
+  const found = [];
+  for (const ref of (git('log', '--format=%h', '-40', ...from, '--', 'tools/passed.json') || '').split('\n').filter(Boolean)) {
     const at = fs.mkdtempSync(path.join(os.tmpdir(), 'exodia-passed-'));
-    try { execSync(`git archive ${ref} public src | tar -x -C ${at}`, { cwd: root, stdio: 'pipe' }); if (JSON.parse(git('show', `${ref}:tools/passed.json`)).files === fingerprint(at)) return ref; } catch { /* not that one */ } finally { fs.rmSync(at, { recursive: true, force: true }); }
+    try { execSync(`git archive ${ref} public src | tar -x -C ${at}`, { cwd: root, stdio: 'pipe' }); if (JSON.parse(git('show', `${ref}:tools/passed.json`)).files === fingerprint(at)) found.push(ref); } catch { /* not that one */ } finally { fs.rmSync(at, { recursive: true, force: true }); }
+    if (found.length >= most) break;
   }
-  return null;
+  return found;
 };
+/* What is live, when it is merged in here: everything of yours is compared with that, also what passed on your branch before (tools/kept.cjs) */
+const lastPassed = () => (git('merge-base', '--is-ancestor', 'origin/main', 'HEAD') !== null && passedIn(['origin/main'])[0]) || passedIn(['HEAD'])[0] || null;
+/* the versions of your own branch that passed and aren't live */
+const ownPassed = () => (git('rev-parse', '-q', '--verify', 'origin/main') ? passedIn(['HEAD', '^origin/main'], 2) : []);
 const hunks = (from, to) => [...(git('diff', '--no-color', '--no-index', '-U0', from, to) || '').matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)].map(([, a, b = 1, c, d = 1]) => [a, b, c, d].map(Number));
 /* where a line of the newer text stood in the older one; 0 = it wasn't there */
 const back = (list, line) => { let shift = 0; for (const [a, b, c, d] of list) { if (line < c + (d ? 0 : 1)) break; if (d && line < c + d) return b ? Math.min(a + line - c, a + b - 1) : 0; shift = a + b - (c + d) + (b ? 0 : 1) - (d ? 0 : 1); } return line + shift; };
+/* where each line of a file stood in an older copy of it (a git blob), 0 = it wasn't there; for touches.cjs */
+const movedLines = (blob, now) => { const text = git('cat-file', 'blob', blob); if (text === null) return () => 0; const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'exodia-moved-')), file = path.join(folder, 'old'); fs.writeFileSync(file, text); const list = hunks(file, now); fs.rmSync(folder, { recursive: true, force: true }); return (line) => back(list, line); };
 const quiet = (line) => !line.trim() || /^\s*(\/\/|\/\*|\*|[)\]}]+[;,]?\s*$)/.test(line);
 
 const pick = (base, after = null) => {
@@ -31,7 +39,7 @@ const pick = (base, after = null) => {
   const temp = (name, text) => { const file = path.join(work, name); fs.writeFileSync(file, text); return file; };
   const texts = (name) => (after ? git('show', `${after}:${name}`) : fs.existsSync(path.join(root, name)) ? fs.readFileSync(path.join(root, name), 'utf8') : null);
   const setsOf = (file) => (memo[file] ||= linesOf(map, file));
-  const why = {}, source = {}, parts = { taps: new Set(), screens: new Set() }, blind = [], wide = [];
+  const why = {}, source = {}, parts = { taps: new Set(), screens: new Set() }, blind = [], wide = [], names = new Set(), uses = {}; /* what the change is in, and what its new lines mention, place by place */
   const add = (name, reason) => { if (/\.css\)?$/.test(reason) && NOT_STYLE.includes(name)) return; (why[whole(name)] ||= new Set()).add(reason); };
   /* the checks that run lines of this file hardly anything else runs */
   const best = (file) => { const own = {}; for (const set of setsOf(file)) { const names = new Set(set.map(whole)); if (names.size && names.size <= 3) for (const one of names) own[one] = (own[one] || 0) + 1; } const all = setsOf(file).length; return Object.entries(own).filter(([name, count]) => !WIDE.includes(name) && count >= Math.max(5, all * 0.04)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name]) => name); };
@@ -84,6 +92,7 @@ const pick = (base, after = null) => {
       const wereAt = gone ? Array.from({ length: gone }, (_, i) => x + i) : [x, x + 1], fresh = b.slice(y - 1, y - 1 + came).filter((line) => !quiet(line)), left = a.slice(x - 1, x - 1 + gone).filter((line) => !quiet(line));
       if (!fresh.length && !left.length) continue; /* only comments */
       const where = place(b, came ? y : y + 1);
+      if (file.endsWith('.js')) { for (const [lines, at] of [[b, came ? y : y + 1], [a, x]]) { const name = /^([\w$]+) \(/.exec(place(lines, at))?.[1]; if (name) names.add(name); } for (const line of [...fresh, ...left]) { const name = /^(?:const|let|async function|function|class)\s+([\w$]+)/.exec(line)?.[1]; if (name) names.add(name); } for (const word of fresh.join('\n').match(/[A-Za-z_$][\w$]+/g) || []) (uses[where] ||= new Set()).add(word); }
       let found = wereAt.filter((line) => !gone || !quiet(a[line - 1] || '')).map(setAt).filter((set) => set?.length);
       if (!gone) found = found.sort((one, two) => new Set(one.map(whole)).size - new Set(two.map(whole)).size).slice(0, 1); /* put in between two lines: the one that says most */
       if (file.endsWith('.css') && (!found.length || !gone)) found = (fresh.length ? fresh : left).map((line) => rarest(namesIn(line))).filter(Boolean);
@@ -99,7 +108,7 @@ const pick = (base, after = null) => {
   fs.rmSync(work, { recursive: true, force: true });
   const every = (kind) => map.checks.filter((one) => one.startsWith(`${kind}:`)).map((one) => one.slice(kind.length + 1));
   const some = (kind) => { const all = every(kind), these = [...parts[kind]]; return !these.length || these.includes('*') || these.length > all.length * 0.8 ? null : these; };
-  return { base, names: Object.keys(why), why: Object.fromEntries(Object.entries(why).map(([name, set]) => [name, [...set]])), pages: some('taps'), screens: some('screens'), blind: [...new Set(blind)], wide: [...new Set(wide)], unmeasured: fresher, old: after ? [] : outdated(map) };
+  return { base, names: Object.keys(why), why: Object.fromEntries(Object.entries(why).map(([name, set]) => [name, [...set]])), pages: some('taps'), screens: some('screens'), blind: [...new Set(blind)], wide: [...new Set(wide)], unmeasured: fresher, changedNames: names, uses, old: after ? [] : outdated(map) };
 };
 /* files of the app that are new, or for more than a fifth rewritten, since the measuring */
 const outdated = (map) => fs.readdirSync(path.join(root, 'public'), { recursive: true }).filter((file) => /\.(js|css)$/.test(file) && !/^(sw\.js|lab\/|.*worker)/.test(file)).filter((file) => {
@@ -128,5 +137,5 @@ const who = (word) => {
   for (const [file, tops] of Object.entries(used)) console.log(`${file}: ${[...tops].join(', ')}`);
   console.log(checks.size ? `Checks that run it: ${[...checks].join(' ')}` : 'No check runs it.');
 };
-module.exports = { pick, say, lastPassed, ALWAYS };
+module.exports = { movedLines, pick, say, lastPassed, ownPassed, ALWAYS };
 if (require.main === module) { const [one, two] = process.argv.slice(2); if (one === '--who') who(two); else { const base = one || lastPassed(); if (!base) console.log('No version that passed in the history here: a full system check.'); else say(pick(base, two)); } }
