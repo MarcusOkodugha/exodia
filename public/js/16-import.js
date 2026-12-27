@@ -476,7 +476,15 @@ const aiImport = async (text, progress) => {
   }
   if (!added.size && !facts.bests.length && !Object.keys(facts.body).length && lastError && failed >= pieces.length) throw lastError;
   const kept = keepFacts(facts.bests, facts.body);
+  const was = lastSaved;
   await syncNow();
+  /* The server put these days in, so they came back like another device's: without a step of its own there was no Undo. */
+  const before = Object.fromEntries([...added.keys()].filter((date) => (lastSaved[date] ?? null) !== (was[date] ?? null)).map((date) => [date, was[date] ?? null]));
+  if (pieces.length === 1 && Object.keys(before).length) {
+    undoSteps = [...undoSteps, { at: Date.now(), title: importSummary(added.size, [...added.values()].reduce((sum, sets) => sum + sets, 0)), before }].slice(-30);
+    redoSteps = [];
+    keepUndoSoon();
+  }
   const did = [...(added.size || !kept.length ? [importSummary(added.size, [...added.values()].reduce((sum, sets) => sum + sets, 0))] : []), ...kept, ...(failed ? ['Some parts could not be read. Send them again to fill the gaps.'] : []), ...(text.length > AI_TEXT_LIMIT ? ['Only the first 400,000 characters were read. A CSV or Excel export brings everything.'] : []), ...(unclear.length ? [`Didn't understand: ${unclear.join(' ').slice(0, 300)}`] : [])];
   showResult(did, [...added.keys()].slice(-30).map((date) => ({ date, name: null })));
   return did;

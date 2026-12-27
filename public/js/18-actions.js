@@ -260,6 +260,7 @@ function pickMuscle(key) {
   if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
+  fleshShown();
   syncB3dWhy();
   if (asideRoute() && key !== 'brain') { if (key) asideOpen('muscle', key); else if (view.aside?.kind === 'muscle') asideGone(); } /* the computer's right side */
   if (view.squadFull) { view.pickAt = Date.now(); render(); } // the info beside the full screen squad follows the muscle
@@ -631,7 +632,13 @@ document.addEventListener('click', (event) => {
       for (const [lift, kg] of best) day.exercises.push({ name: lift, sets: [{ kg: String(kg), reps: '1', edited: true }] });
     }
     state.started = true;
-    save();
+    /* They stand in the log like anything you type, and are where your log starts: Undo stops after them and never takes them
+       away (27 Dec: a new friend's three lifts were gone, and nowhere in the log). */
+    if (best.length) {
+      const typed = { exercises: best.map(([name, kg]) => ({ name, sets: [{ kg, reps: 1 }] })) };
+      addLog(best.map(([lift, kg]) => `${lift} ${kg}`).join(', '), [describeAdd(typed, todayIso())], { raw: JSON.stringify(typed), by: 'phone' });
+      undoSteps = [];
+    } else save();
     dropOnboard();
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
     const parts = action === 'onboard-blank' ? [] : [view.onboard.file?.text, view.onboard.data.trim()].filter((part) => part?.trim());

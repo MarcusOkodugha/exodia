@@ -82,7 +82,7 @@ let body3dLookSig = '';
 // The muscles on the back of the figure (as body3d.js has them), to turn it round for one picked from the list.
 const BACK_MUSCLES = new Set(['rearDelts', 'traps', 'upperBack', 'lowerBack', 'triceps', 'glutes', 'hamstrings', 'calves']);
 let body3dWaited = false;
-const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', CLAY_HEX), recov3: themeColour('--recoveryRecovering', '#E2AF9C'), recov2: themeColour('--recoveryNearlyThere', '#D2DFCE'), recov1: themeColour('--recoveryRecovered', '#6F9B6A'), recovStone: themeColour('--recoveryStone', '#8E8B84') /* PRANK, delete after 12 Dec 2026 */ };
+const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', '#B9636A'), recov3: themeColour('--recoveryRecovering', '#E0B0B2'), recov2: themeColour('--recoveryNearlyThere', '#D2DFCE'), recov1: themeColour('--recoveryRecovered', '#6F9B6A'), recovStone: themeColour('--recoveryStone', '#8E8B84') /* PRANK, delete after 12 Dec 2026 */ };
 // Low Data Mode no longer swaps the 3D body for the old flat one (Marcus, 15 Nov: never show the flat figure); the model
 // downloads once and is kept on the phone.
 const body3dOn = () => featureOn('body3d') && body3dState !== 'failed';
@@ -565,7 +565,7 @@ const placeBody3d = () => {
     body3d.setMode(mode);
   }
   if (beside) view.body3dGlide = false;
-  body3d.setSelected(want.selected);
+  body3d.setSelected(want.selected); fleshShown();
   // A level-up waiting: it plays by itself on your Strength figure, once.
   const next = view.route === 'trends' && slot.dataset.body3d === 'one' ? levelUps().at(-1) : null;
   /* only if Trends with your figure is still there when it fires (a friend opened meanwhile must not get your level-up) */
@@ -589,8 +589,7 @@ const syncB3dList = () => {
   if (list) side.appendChild(list.cloneNode(true));
   else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
   else return;
-  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
-  if (view.brain?.body) side.querySelector('.brainEntry')?.insertAdjacentHTML('afterend', fleshRow());
+  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', cnsRows());
   document.body.appendChild(side);
   syncB3dWhy();
 };
