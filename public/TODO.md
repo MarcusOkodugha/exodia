@@ -16,6 +16,11 @@ So these are his own words. Most are dictated, so some words are misheard ("the 
 
 Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
 
+**The smoke into Mind, once** (23:17)
+> Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
+
+Built, v908 or the next free number: the smoke swallows the page, then Mind comes up softly without a second one (`once` in `throughDark`). The way out is as it was. Live when `public/changes.json` on main has the line "The smoke into Mind comes once". Branch `claude/project-thread-09umz7`. The map's way in still has smoke on both sides; he wasn't asked about that.
+
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
 
