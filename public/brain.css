@@ -60,9 +60,12 @@ html.brainDark .openTools .b3dTool.on { color: var(--clay); } /* orange says it 
 html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opacity: 1; }
 /* What the mouse unfolds (30-hover.js): the notes at the row's own left edge, each on one line. */
 .brainList .muscleRow:is(.peek, .over) > span:first-of-type { font-weight: 600; }
-.peekList.long { max-height: 142px; }
-.peekList { overflow-y: auto; scrollbar-width: none; --up: 0px; --more: 0px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); } /* the fifth row half in sight says there is more */
+.peekList.long { max-height: calc(var(--rows, 5) * 30px - 8px); }
+.peekList { overflow-y: auto; scrollbar-width: none; --up: 0px; --more: 0px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); } /* the last row half in sight says there is more */
 .peekList.up { --up: 16px; } .peekList.more { --more: 18px; } .peekList::-webkit-scrollbar { display: none; }
+.brainList .muscleRow :is(.num, .mindEnd) > svg { flex: none; width: 14px; height: 14px; margin: 0 -3px 0 6px; vertical-align: -2px; opacity: 0.45; transition: transform 0.26s ease, opacity 0.2s ease; } /* there is more in it (Marcus, 27 Dec: "it should be more clear that when you're hovering on projects, you can expand to see more") */
+.brainList .muscleRow:is(:hover, .peek, .over, .open) :is(.num, .mindEnd) > svg { opacity: 1; }
+.brainList .muscleRow:is(.peek, .open) :is(.num, .mindEnd) > svg { transform: rotate(90deg); }
 .brainList .inNote { min-height: 30px; padding: 3px 0; }
 .brainList .inNote i { display: none; }
 .brainList .inNote:hover { color: var(--onRoom); }
@@ -243,6 +246,8 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 /* The list keeps clear of the tools column, and the brain's row fits in with the muscles. */
 @media (min-width: 1024px) {
   .b3dList.brainList { right: 58px; }
+  html { --mindWide: min(460px, calc(26vw + 16px)); } /* mindWide() in 21-brain.js */
+  :is(.b3dList.brainList, html.inBrain .b3dList) { width: var(--mindWide); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
 /* In the brain the box takes notes, so it says so. */
@@ -341,7 +346,6 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
   html.brainInside .brainOne:not(.whole):has(.bnNote.on) .bnNote:not(.on) { display: none; }
   html.brainInside .body3dOver::after { display: none; }
 }
-@media (min-width: 1024px) { html.brainInside .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }
 
 /* What a note is tied to: a short name each, orange as everything here you can click (Marcus, 26 Dec: grey "looks like you can't click it"), its dot in its part's colour; a tap goes there. */
 .bnLinks { grid-column: 1 / -1; }
@@ -418,7 +422,7 @@ button.guideRow { cursor: pointer; }
   html.brainInside .mindGuide { padding-top: 44px; }
 }
 @media (min-width: 1024px) {
-  .mindGuide { top: calc(env(safe-area-inset-top) + 60px); bottom: auto; left: auto; right: 26px; width: min(356px, calc(26vw + 16px)); max-height: calc(100vh - 160px); padding: 0 8px; }
+  .mindGuide { top: calc(env(safe-area-inset-top) + 60px); bottom: auto; left: auto; right: 26px; width: var(--mindWide); max-height: calc(100vh - 160px); padding: 0 8px; }
   .mindGuide header { text-align: left; }
   .mindGuide nav { justify-content: flex-start; margin-left: -12px; }
   .mindGuide .guideShut { right: 0; }

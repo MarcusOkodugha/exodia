@@ -17,11 +17,11 @@ const open = async (browser, phone, moment = false) => {
   const context = await browser.newContext({ viewport: phone ? { width: 393, height: 852 } : { width: 1440, height: 900 }, ...(phone ? { hasTouch: true, isMobile: true } : {}), serviceWorkers: 'block' }), page = await context.newPage();
   page.on('pageerror', (error) => say(false, `error: ${error.message}`));
   await context.addInitScript((log) => { if (!localStorage.getItem('exodia.v1')) localStorage.setItem('exodia.v1', log); localStorage.setItem('exodia.highlightsSeen', 'x'); }, LOG);
+  if (!moment) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { momentTouch = Date.now() + 1e9; })); /* they wait, so the body is looked at with them unseen */
   await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
   await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
   await page.goto(`${process.env.BASE}/#/`);
   await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
-  if (!moment) await page.evaluate('momentTouch = Date.now() + 1e9'); /* they wait, so the body is looked at with them unseen */
   /* every muscle on the figure against its level now, read from what the figure itself draws with */
   const same = async (what, who = 'body3d') => {
     const wrong = await page.evaluate((name) => {

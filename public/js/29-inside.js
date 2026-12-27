@@ -97,7 +97,7 @@ const insideUnder = (one) => {
   return [...(at ? one.goes.map((_, i) => of(i + 1)).slice(1).reverse() : []), of(1), null];
 };
 const insideLaid = () => {
-  const { list, wide } = inside, sel = insideLit(), taken = inside.tools ? [inside.tools] : [], most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - Math.min(356, wide * 0.26 + 16) - 66 : wide; /* the list stands on the right */
+  const { list, wide } = inside, sel = insideLit(), taken = inside.tools ? [inside.tools] : [], most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - mindWide() - 8 : wide; /* the list stands on the right */
   let count = 0, fresh = 3, fresher = 3; inside.note = (peek || view.brain).note;
   const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel) && (desktopQuery.matches || !one.note || one.note !== inside.note) /* on the phone it has its ring, and its words stand right under it */).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === inside.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
   const now = new Set();
@@ -182,7 +182,8 @@ const insideTick = (now) => {
 /* words that stand still in here: the list or the guide under the brain on a phone, and the hint. The dust goes out under them (makeClear in brain3d.js) */
 const insideRooms = (panel) => {
   const { rooms, wide, high, low, box } = inside, hint = box.querySelector('.insideHint.on');
-  if (panel) rooms.set('list', [0, low + 38, wide, high + 40, 52]); else rooms.delete('list');
+  const side = desktopQuery.matches && document.querySelector('.brainList, .mindGuide')?.getBoundingClientRect(); /* on the computer the dust goes quiet right behind the list and nowhere else: a shade from the middle of the screen made a wide one dark (Marcus, 27 Dec) */
+  if (panel) rooms.set('list', [0, low + 38, wide, high + 40, 52]); else if (side?.width) rooms.set('list', [side.left - 6, side.top, wide, side.bottom, 40]); else rooms.delete('list');
   if (hint) { const top = insideTop(hint), half = 130; rooms.set('hint', [wide / 2 - half, top, wide / 2 + half, top + hint.offsetHeight]); } else rooms.delete('hint');
 };
 const insideTop = (element) => { const at = element?.getBoundingClientRect(); return at?.width ? Math.min(earthPoint({ clientX: at.left, clientY: at.top })[1], earthPoint({ clientX: at.right, clientY: at.bottom })[1]) : inside.high; };

@@ -4,7 +4,7 @@
 // its row unfolds. Inside the brain it is the same, and you fly there. A click picks it, as before. Computer only. Beta `brain`.
 //
 // Nothing slides away under the mouse: a row that unfolded stays so for as long as the mouse is in the list. There is nothing to
-// click for the rest (Marcus, 26 Dec: "Just scroll down would suffice"): all its notes are in it, from six on with the fifth half in sight,
+// click for the rest (Marcus, 26 Dec: "Just scroll down would suffice"): all its notes are in it, from as many on as the screen has room for with the last half in sight,
 // so you see that it goes on, and it scrolls right there ("you think there's only 3 things. There are 6", 26 Dec).
 const PEEK_MORE = 30, PEEK_REST = 130, PEEK_AWAY = 240, PEEK_FOLD = 280; /* ms: resting on a row, gone from the list, folding (0.26 s in styles.css) */
 let peek = null; /* { part, note }: what the brain shows while the mouse rests on it. Nothing is picked by it */
@@ -12,9 +12,11 @@ const peeked = new Set(); /* the rows the mouse unfolded */
 let peekTimer = 0, peekGone = 0, peekIn = false;
 /* Newest is a row as the others (Marcus, 27 Dec: "I want it to open like the other ones", "you don't have to open all of it on hover"): 'mind' */
 const peekKey = (row) => (row?.matches('.mindRow') ? 'mind' : Number(row?.dataset.brainPart ?? NaN)), peekNotes = (index) => (index === 'mind' ? mindNewest() : notesIn(index));
+/* as many notes as the screen has room for, so the rows below stay in sight (Marcus, 27 Dec: "the default for how much it expands is too small on the computer") */
+const peekRows = () => Math.max(5, Math.min(20, Math.floor((innerHeight - 620) / 30)));
 const peekBlock = (index, on) => {
-  const notes = peekNotes(index), { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
-  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? `<div class="peekList${notes.length > 5 ? ' long more' : ''}${top > 1 ? ' up' : ''}">${notes.slice(0, shown).map(noteTap).join('')}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
+  const notes = peekNotes(index), rows = peekRows(), long = notes.length > rows, { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
+  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? `<div class="peekList${long ? ' long more' : ''}${top > 1 ? ' up' : ''}"${long ? ` style="--rows:${rows}"` : ''}>${notes.slice(0, shown).map(noteTap).join('')}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
 };
 const peekAt = new Map(); /* part: { top, shown }: how far down its notes you are, also after the list is drawn again */
 const peekKept = (side) => { for (const [index, { top }] of peekAt) { const list = side.querySelector(`.peekWhy[data-block="${index}"] .peekList`); if (list) { list.scrollTop = top; peekEdge(list); } } };
