@@ -996,7 +996,7 @@ const steered = () => {
   return now;
 };
 const handsHome = () => document.querySelector('.body3dOver.on') || document.querySelector('.tgRadios') || document.querySelector('[data-beside]') || document.querySelector('.body3dSlot.one'); /* Train together: bottom left, on the Recovery / Workout / Aura line (Marcus, 29 Nov) */ // Train together: the free right end of the headline row; Trends: beside the figure
-// Each hand as dots only, no lines (Marcus, 29 Nov): right hand Exodia clay, left hand Elite blue. A pinching hand's
+// Each hand as dots only, no lines (Marcus, 29 Nov): right hand Exodia clay, left hand Exodia blue. A pinching hand's
 // dots grow a little, so you still see the grab. MediaPipe names hands as if the picture were mirrored; ours isn't,
 // so its "Left" is your right hand.
 const handsDraw = (lists, pinched, sides = []) => {
@@ -1006,7 +1006,7 @@ const handsDraw = (lists, pinched, sides = []) => {
   const g = view.getContext('2d'), W = view.width, H = view.height; g.clearRect(0, 0, W, H);
   lists.forEach((points, index) => {
     const at = (point) => [(1 - point.x) * W, point.y * H];
-    hands.ink ||= { right: themeColour('--levelElite'), left: themeColour('--clay') }; /* read once: a style read on every camera frame costs the page a recalculation */
+    hands.ink ||= { right: themeColour('--exodiaBlue'), left: themeColour('--clay') }; /* read once: a style read on every camera frame costs the page a recalculation */
     g.fillStyle = sides[index] === 'Right' ? hands.ink.right : hands.ink.left;
     g.globalAlpha = 0.9;
     const r = (pinched[index] ? 2.1 : 1.5) * W / (view.clientWidth || W); // the same dot size on screen at any width

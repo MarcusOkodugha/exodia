@@ -42,8 +42,8 @@ const SCENES = [
   ['log', '#/log', []], ['settings', '#/you', []], ['what is new', '#/', ['eval:view.changes = { 5: ["A line to read"], 6: ["Another line", "And one more"] }; keep(LOG_KEY, "4"); view.appVersion = 6; logOpen()']], ['help', '#/help', []], ['import', '#/import', []], ['friends', '#/friends', [`eval:${social}`]], ['a friend', '#/', [`eval:${social}; location.hash = "#/friend/${FRIEND}"`]], ['together', '#/', [`eval:${social}; location.hash = "#/together"`]], ['notifications', '#/', [`eval:${social}; location.hash = "#/notifications"`]],
   ['admin', '#/admin', []], ['developer', '#/admin', ['.adminLeftBtn[data-panel="dev"]']], ['welcome', '#/', ['fresh', '[data-action="onboard-bring"]']], ['how hands steer', '#/trends', ['eval:document.body.insertAdjacentHTML("beforeend", `<div class="handGuide on" style="opacity: 1; top: 200px; left: 8px">${HAND_HOW(false, true)}</div>`)']], ['the card over the body', '#/trends', ['eval:document.body.insertAdjacentHTML("beforeend", \'<div class="body3dInfo on"><p class="b3iHead">Set by</p><div class="b3iTop"><span class="b3iName">Bench Press</span></div><p class="b3iNext">Next: Elite</p></div>\')']]
 ];
-/* The stop button and the two dark pills of the light page turn light, as everything in the text's colour does; the second recovery step is a colour Marcus chose. */
-const ON_PURPOSE = /stopBtn|demoPill|testPill|recov2|muscleSwatch|fav\b|avatar/;
+/* The stop button and the two dark pills of the light page turn light, as everything in the text's colour does; the second recovery step is a colour Marcus chose, and Elite is his polished metal, as bright on both pages with a dark number on it (26 Dec). */
+const ON_PURPOSE = /stopBtn|demoPill|testPill|recov2|tierElite|muscleSwatch|fav\b|avatar/;
 /* The box and what stands on it glow, so just outside them is no plain page: their edge is looked at in the pictures of SHOTS. */
 const GLOWS = /\.(prompt|confirm|toast|newsCard|handGuide|body3dInfo)[^ ]*$/;
 const collect = () => {

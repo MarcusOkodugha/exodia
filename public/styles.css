@@ -498,7 +498,7 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 .muscleRow.muted .muscleSwatch { background: var(--line); }
 
 /* Anatomy: Recovery (sets, red = still recovering) or Strength (each muscle's level from your lifts). Two greys for
-   Beginner and Novice, light and full clay for Intermediate and Advanced, Exodia blue for Elite. */
+   Beginner and Novice, light and full clay for Intermediate and Advanced, polished metal for Elite. */
 .muscleSwatch.tierNone { background: var(--line); }
 .tierWord { font-size: 12px; color: var(--text2); }
 
@@ -509,7 +509,7 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 
 /* Strength level spider web: rings per level (Elite solid), clay shape for you, quiet labels at the corners. */
 .webCard { padding: 10px 8px 12px; }
-/* Strength web, bigger and in the anatomy's colours: Advanced ring orange, Elite ring Exodia blue, dots and level
+/* Strength web, bigger and in the anatomy's colours: Advanced ring orange, Elite ring metal, dots and level
    words coloured by tier, level names lined up on the vertical line to Squat. */
 .web { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; max-width: 360px; }
 
@@ -584,7 +584,21 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 .tierNov { fill: var(--tierNov); background: var(--tierNov); }
 .tierInt { fill: var(--tierInt); background: var(--tierInt); }
 .tierAdv { fill: var(--levelAdvanced); background: var(--levelAdvanced); }
-.tierElite { fill: var(--levelElite); background: var(--levelElite); }
+.tierElite { fill: var(--levelElite); background: var(--eliteMetal); }
+
+/* Elite is metal, not a flat box (Marcus, 26 Dec: "it needs to shine, it needs to pop more than what the box does"):
+   turned metal, an edge, and a light that runs over it now and then. One piece for every square of Elite: the lists,
+   the level key, the best lifts, the card of a muscle. Its shades are mixed from --levelElite in theme.css. */
+.muscleSwatch.tierElite, b.tierElite { position: relative; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--eliteEdge), 0 0 5px var(--levelElite); }
+.muscleSwatch.tierElite { width: 11px; height: 11px; margin: -1.5px; border-radius: 3px; }
+.muscleSwatch.tierElite::after, b.tierElite::after { content: ""; position: absolute; inset: -30%; background: linear-gradient(115deg, transparent 38%, var(--eliteLight) 50%, transparent 62%); transform: translateX(-130%); animation: eliteGlint 7s ease-in-out infinite; pointer-events: none; }
+b.tierElite { background: var(--eliteKey); isolation: isolate; } /* a number stands on it: no dark in it, and the light runs behind it */
+b.tierElite::after { z-index: -1; }
+.body3dName .muscleSwatch.tierElite { margin: -0.5px; }
+@keyframes eliteGlint { 0%, 62% { transform: translateX(-130%); } 78%, 100% { transform: translateX(130%); } }
+@media (prefers-reduced-motion: reduce) { .muscleSwatch.tierElite::after, b.tierElite::after { animation: none; } }
+.tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .eliteWords, .lvlUp .tierElite + span, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tierElite ~ .tierWord .tierNum, .eliteWords.featLevel .num { color: transparent; opacity: 1; }
 
 /* Strength card: intro and legend left, like every other card, on one line above the web. */
 .webTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px 8px 0; }
@@ -592,21 +606,21 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 .webTop .webLegend { margin: 0; justify-content: flex-start; gap: 12px; font-size: 14px; }
 
 .webDot.tierAdv { fill: var(--levelAdvanced); }
-.webDot.tierElite { fill: var(--levelElite); }
+.webDot.tierElite { fill: url(#eliteDot); stroke: var(--eliteEdge); stroke-width: 0.8; }
 
 .webSwatch { font-size: 12px; }
 .webSwatch.tierBeg { fill: var(--tierBeg); }
 .webSwatch.tierNov { fill: var(--tierNov); }
 .webSwatch.tierInt { fill: var(--tierInt); }
 .webSwatch.tierAdv { fill: var(--levelAdvanced); }
-.webSwatch.tierElite { fill: var(--levelElite); }
+.webSwatch.tierElite { fill: url(#eliteChip); }
 
 /* Strength web v260: rings in the level colours (Novice → Elite), no names inside; legend for the rings under it. */
 .webRing { stroke: var(--line); fill: none; stroke-width: 1.4; }
 .webRing.tierNov { stroke: var(--tierNov); }
 .webRing.tierInt { stroke: var(--tierInt); }
 .webRing.tierAdv { stroke: rgb(var(--clayRgb) / 0.55); }
-.webRing.tierElite { stroke: var(--levelElite); stroke-width: 2; }
+.webRing.tierElite { stroke: url(#eliteRing); stroke-width: 2.4; }
 
 /* Ring key: squares in the level colours (easier to see than thin lines), centred under the web. */
 .webRing.tierBeg { stroke: var(--tierBeg); }
@@ -640,6 +654,7 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 .levelKey b { display: inline-grid; place-items: center; border-radius: 4px; font-weight: 700; color: #FFFFFF; font-size: clamp(8px, 2.6cqw, 10px); width: clamp(11px, 3.6cqw, 15px); height: clamp(11px, 3.6cqw, 15px); }
 .levelKey b.tierBeg { color: #4A4740; }
 .levelKey b.tierNov { color: #2F4A33; }
+.levelKey b.tierElite, .levelRow b.tierElite { color: var(--onElite); }
 .webCard .levelKey { margin: 8px 0 4px; }
 
 /* Sized to its own box (phone page, card, the computer's narrow side panel), so it always stays one line. */
@@ -3157,7 +3172,6 @@ html.growFull .body3dName { opacity: 0; }
 .sumCell b[data-tier="tierNov"] { color: var(--levelNovice); }
 .sumCell b[data-tier="tierInt"] { color: var(--levelIntermediate); }
 .sumCell b[data-tier="tierAdv"] { color: var(--clayText, var(--clay)); }
-.sumCell b[data-tier="tierElite"] { color: var(--levelEliteText); }
 .sumCell .sumTier { font-weight: 500; }
 .sumLabelShort { display: none; }
 .sumUnder { margin: 3px 6px 0; text-align: right; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; }

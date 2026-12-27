@@ -869,7 +869,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'grow-open' && view.brain && !view.brain.body && !growHere(growOn)) brainBody(); /* the muscles are what grew: out to the whole body first */
-  if (action === 'grow-open' && doorsOn()) { if (time) timeClose(); else timeOpen(); return; } /* the one timeline (35-timeline.js) */
+  if (action === 'grow-open' && doorsOn()) { const beside = !time && target.closest('[data-beside]'); if (beside) besideOpen(); if (time) timeClose(); else timeOpen(); if (beside && time) time.full = false; return; } /* the one timeline (35-timeline.js); from the body beside Home that body flies out, and goes back when it closes */
   if (action === 'grow-open' && growHere(growToggleInPlace)) return;
   /* Total and Symmetry's (i): opens in place under them, like a muscle row; nothing else redraws */
   if (action === 'sum-why') {

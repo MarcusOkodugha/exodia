@@ -151,7 +151,7 @@ const timeFollow = () => {
 };
 const timeTrained = (iso) => { const days = growDays(); let low = 0, high = days.length; while (low < high) { const middle = (low + high) >> 1; if (days[middle] <= iso) low = middle + 1; else high = middle; } return days[Math.max(0, low - 1)]; };
 const timePerson = () => (time?.figure && asFriend === (time.route === 'friend') ? growPerson(timeTrained(view.time)) : null); /* the page draws the same figure while it is open */
-const timeFigure = (person = timePerson(), fade = 300) => { const sig = JSON.stringify([person]); if (body3d && person && sig !== body3dSig) { body3dSig = sig; body3d.setPeople([person], { fade }); } };
+const timeFigure = (person = timePerson(), fade = 300) => { if (person) growShown(person, fade); }; /* on the figure of the page, also the one beside Home */
 const timeToday = () => (view.muscleMode === 'recovery' && view.route === 'trends' ? body3dPerson('me', state.name || '', state.body?.cm, recoveryColour(muscleLoad()), recoveryLabel) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel)); /* the figure as the page has it without the timeline */
 const timeUntil = (note) => time?.host !== 'brain' || view.time >= time.today || noteOn(note).iso <= view.time; /* the notes you had by then; from today on, all of them */
 
