@@ -885,7 +885,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   let selGroup = 0; const sel = U.uSel.value;
   /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
      closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
-  const brain = { rooms: new Map(), made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, beadWas: -1, beadK: 1, w: new Float32Array(9), hov: -1, hovW: new Float32Array(9), hovK: 0, any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(9), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, restT: 0, line: 0.1, grow: 1, live: null, at: 0, home: 0, flesh: 0, fleshTo: 0, bare: 0, bareTo: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, said: null, paris: null, tour: null, tourAt: 0, tallTo: 0.3, turnV: 0, near: 0, dive: 0, at3: null };
+  const brain = { rooms: new Map(), made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, beadWas: -1, beadK: 1, w: new Float32Array(9), hov: -1, hovW: new Float32Array(9), hovK: 0, any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(9), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, shown: false, restWas: false, line: 0.1, grow: 1, live: null, at: 0, home: 0, flesh: 0, fleshTo: 0, bare: 0, bareTo: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, said: null, paris: null, tour: null, tourAt: 0, tallTo: 0.3, turnV: 0, near: 0, dive: 0, at3: null };
   /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
      three. A phone that still drops frames on the way in goes one step lower and remembers it. */
   /* how far to turn to see a part: its own side, or the nearer one when it is on both */
@@ -1248,12 +1248,16 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       if ((brain.on > 0 || brain.glow > 0 || (brain.thin && onScreen)) && !reduced.matches && !calm.on) moving = true; /* it never stands still: signals run between the parts and down the cord, thirty pictures a second */ }
     for (let i = 0; i < people.length; i++) { const to = open === i ? 1 : 0, t = ts[i] || 0; if (t !== to) { ts[i] = Math.max(0, Math.min(1, t + Math.sign(to - t) * ms / (reduced.matches ? 1 : 480))); anim = true; } }
     if (Math.abs(pickTo - pickOn) > 0.002) { pickOn += (pickTo - pickOn) * Math.min(1, 0.2 * dt); anim = true; } else pickOn = pickTo;
-    /* At rest the brain shows its side, where every part is seen, and turns a little to and fro. Turned by hand, it stays there. */
-    if (brain.onTo && brain.sel === null && !brain.lit.length && brain.on > 0) { if ((drag && !drag.held) || selGroup || steered || Math.abs(speed) > 0.008) { if (!drag || drag.held) spunSincePick = true; brain.rest = null; brain.turnV = 0; } /* the hands, the tilt and a throw turn it as they turn the body */ else { if (brain.rest === null) { brain.rest = angle; brain.restT = now; }
-        if (rest) brain.restT = now; /* put down by hand: it stays right there */
-        const to = brain.rest + (reduced.matches || calm.on ? 0 : 0.24 * Math.sin((now - brain.restT) / 2600) * sm(Math.min(1, (now - brain.restT) / 1800))) /* it sets off softly */, d = Math.atan2(Math.sin(to - angle), Math.cos(to - angle)); speed = 0;
+    /* In the mind the brain and the whole body turn all the way round by themselves, the same slow turn as every figure (idleSpeed; Marcus, 27 Dec:
+       "side to side, I don't like it. Just make it spin"; until v906 they went to and fro). brain.rest: where it goes first, by the short way; null: it
+       is there. Put down by hand it stays there (rest); at a note it was asked to show (brain.shown) it stands still. */
+    if (brain.onTo && brain.sel === null && !brain.lit.length && brain.on > 0) {
+      if ((drag && !drag.held) || selGroup || steered || Math.abs(speed) > 0.008) { if ((!drag || drag.held) && !selGroup) spunSincePick = true; brain.rest = null; brain.shown = false; brain.turnV = 0; } /* the hands, the tilt and a throw turn it as they turn the body */
+      else if (brain.rest === null) { if (!rest) { hold = false; face = null; spunSincePick = true; } }
+      else { const d = Math.atan2(Math.sin(brain.rest - angle), Math.cos(brain.rest - angle)); speed = 0;
         if (brain.tour !== null && !reduced.matches && !calm.on) { /* from note to note it sets off and lands softly, and never faster than a third of a turn a second, however fast you scroll */ const t = Math.min(ms, 50) / 1000; brain.turnV += (Math.max(-TOUR_MOST, Math.min(TOUR_MOST, d * 2.4)) - brain.turnV) * (1 - Math.exp(-t / 0.12)); angle += brain.turnV * t; if (Math.abs(d) > 0.03) anim = true; else moving = true; }
-        else if (Math.abs(d) > 0.03) { angle += d * (1 - Math.exp(-ms / 260)); anim = true; } else { angle += d; moving = true; } } }
+        else if (Math.abs(d) > 0.03) { angle += d * (1 - Math.exp(-ms / 260)); anim = true; }
+        else { if (!brain.shown && !brain.go) brain.rest = null; else angle += d; moving = true; } } }
     if (face !== null && (!drag || drag.held)) { const d = Math.atan2(Math.sin(face - angle), Math.cos(face - angle)); if (Math.abs(d) > 0.002) { angle += d * Math.min(1, 0.15 * dt); speed = 0; anim = true; } }
     if (people.some((p) => p.appear !== undefined && p.appear > 0 && p.appear < 1)) layout();
     if (anims.length) { anim = true; for (const a of anims.slice()) { if (a.t0 === null) a.t0 = now; if (a.steady) { a.el += a.last === null ? 0 : Math.min(34, now - a.last); a.last = now; } const u = Math.min(1, (a.steady ? a.el : now - a.t0) / a.ms); a.step(u); if (u >= 1) { anims.splice(anims.indexOf(a), 1); if (a.done) a.done(); } } }
@@ -1261,10 +1265,10 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (Math.abs(sy - sel.y) > 0.002 || sel.w > 0.002) { sel.y += (sy - sel.y) * Math.min(1, 0.2 * dt); sel.w += (0 - sel.w) * Math.min(1, 0.2 * dt); anim = true; } else { sel.y = sy; sel.w = 0; }
     if (inOver && open < 0 && !anim && ts.every((t) => !t)) { settle(); moving = false; }
     else if (moving || anim) {
-      // The slow turn by itself is drawn 60 times a second (Marcus, 25 Dec: at 30 it looked like lag), 30 on a phone that can't keep that up, with many people and on Home's card; anything the finger does gets every frame.
+      // The slow turn by itself is drawn 60 times a second (Marcus, 25 Dec: at 30 it looked like lag), 30 on a phone that can't keep that up, with many people, on Home's card and for a brain that stands still; anything the finger does gets every frame.
       const calm = (!drag || drag.held) && !anim && !dirty && !gliding && Math.abs(speed) < 0.008; /* gliding to the hands' aim gets every frame */
       /* Scrolling the page never stops a figure, on any page (Marcus, 23 and 26 Dec): v757 to v817 held it still meanwhile. */
-      if (!calm || now - lastDraw >= (filming ? 40 : brain.thin || brain.onTo || people.length > 3 || idleSlow ? 30 : 12)) { size(); render(); lastDraw = now; if (filming) filming(canvas, angle, now, calm && !inOver ? speed : 0); if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
+      if (!calm || now - lastDraw >= (filming ? 40 : brain.thin || (brain.onTo && (!speed || brainSlow)) || people.length > 3 || idleSlow ? 30 : 12)) { size(); render(); lastDraw = now; if (filming) filming(canvas, angle, now, calm && !inOver ? speed : 0); if (drag?.at) { const wait = performance.now() - drag.at, one = paces.touch ||= { n: 0, worst: 0, sum: 0 }; drag.at = 0; if (wait < 2000) { one.n++; one.sum += wait; one.worst = Math.max(one.worst, wait); } } }
     }
     // One loop only. An animation that ends inside this frame and starts the next (each step of a build, each person's
     // turn) calls kick(), which already asked for the next frame; asking again here started a second loop, and they
@@ -1273,12 +1277,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   };
   /* The phone measures itself (22 Dec): gaps between frames while it opens, turns, rests, and how long from the finger's
      first movement to the first picture that shows it. Only times, for brainPace and the app's own 'pace' event. */
-  const paces = {}; let seen = null, quickPhone = false, idleSlow = false, filming = null; /* filming: gets every picture drawn on the page, with where the figure stood */
+  const paces = {}; let seen = null, quickPhone = false, idleSlow = false, brainSlow = false, filming = null; /* filming: gets every picture drawn on the page, with where the figure stood */
   const watch = (now, what) => { const gap = seen && seen.what === what ? now - seen.now : 0; seen = { now, what }; if (gap <= 0 || gap > 1000) return;
     const one = paces[what] ||= { n: 0, slow: 0, worst: 0, sum: 0, run: 0 }; one.n++; one.sum += gap; if (gap > 4 && gap < 21) quickPhone = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > one.worst) one.worst = gap; if (gap > 25) { one.slow++; one.run++; } else one.run = Math.max(0, one.run - 0.2);
     if ((what === 'page' || (what === 'rest' && spinMost <= 2)) && quickPhone && one.run >= 12) idleSlow = true;
     if (!inOver || !quickPhone) return;
-    if (brain.onTo) { if (one.run >= 8 && calmPr > 1.5) { one.run = 0; calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } return; } /* the brain is points of light: a little less sharp is never seen, a slow turn is */
+    if (brain.onTo) { if (one.run >= 8 && what === 'brainrest' && !brainSlow) { one.run = 0; brainSlow = true; /* fewer pictures of the slow turn first, sharpness after that */ return; } if (one.run >= 8 && calmPr > 1.5) { one.run = 0; calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } return; } /* the brain is points of light: a little less sharp is never seen, a slow turn is */
     if ((what === 'turn' || what === 'open') && one.run >= 5 && moveMost > 1.25) { one.run = 0; moveMost = Math.max(1.25, moveMost - 0.25); keep('exodia.movePr', moveMost); }
     if (what === 'rest' && one.run >= 12 && spinMost > 2) { one.run = 0; spinMost = Math.max(2, spinMost - 0.5); keep('exodia.spinPr', spinMost); } };
   const kick = () => { if (!raf && live()) raf = requestAnimationFrame(tick); };
@@ -1520,18 +1524,18 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
     brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5, whole = false, turn = true, flesh } = {}) { if (!brain.made || dead) return; goEnd(); if (flesh !== undefined) brain.fleshTo = flesh ? 1 : 0;
       const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18)), first = on && !brain.onTo, out = on === false && brain.onTo;
-      if (on !== undefined) { brain.onTo = on ? 1 : 0; brain.darkTo = on ? 1 : 0; if (first) { brain.glow = brain.glowTo = brain.flesh = 0; pace.n = pace.slow = pace.worst = 0; pace.last = null; if (inOver) setPr(brainPr()); brain.rest = FIRST; brain.restT = performance.now(); hold = true; speed = 0; face = null; spunSincePick = false; if (selGroup) handle.setSelected(null); if (brain.on === 0) { brain.cz = handZoom; brain.cy = center.y; brain.cfx = 0.5; brain.cfy = 0.5; } } if (!on) { brain.sel = null; brain.lit = []; brain.dive = 0; beadTo(-1, true); hold = false; face = null; if (!rest) speed = reduced.matches ? 0 : 0.0001; } }
+      if (on !== undefined) { brain.onTo = on ? 1 : 0; brain.darkTo = on ? 1 : 0; if (first) { brain.glow = brain.glowTo = brain.flesh = 0; pace.n = pace.slow = pace.worst = 0; pace.last = null; if (inOver) setPr(brainPr()); brain.rest = FIRST; brain.restWas = rest; rest = false; /* another page: it turns, and the page's own figure stands again when you are back */ hold = true; speed = 0; face = null; spunSincePick = false; if (selGroup) handle.setSelected(null); if (brain.on === 0) { brain.cz = handZoom; brain.cy = center.y; brain.cfx = 0.5; brain.cfy = 0.5; } } if (!on) { brain.sel = null; brain.lit = []; brain.dive = 0; beadTo(-1, true); hold = false; face = null; rest ||= brain.restWas; brain.restWas = false; if (!rest) speed = reduced.matches ? 0 : 0.0001; } }
       if (selGroup && !whole) handle.setSelected(null); { const was = brain.whole; brain.whole = Boolean(on && whole); if (brain.whole && !was) brain.fresh = true; } if (bead !== undefined) beadTo(bead, first); if (lit !== undefined) brain.lit = lit;
-      if (s !== null || bead === -1 || first) { brain.tour = null; brain.turnV = 0; } brain.tallTo = tall;
-      if (s !== undefined && s !== brain.sel) { brain.sel = s; spunSincePick = false; if (s === null) { hold = true; face = null; speed = 0; brain.rest = SIDE(); brain.restT = performance.now(); } else { face = partFace(s); hold = true; speed = 0; } }
+      if (s !== null || bead === -1 || first) { brain.tour = null; brain.turnV = 0; brain.shown = false; } brain.tallTo = tall;
+      if (s !== undefined && s !== brain.sel) { brain.sel = s; spunSincePick = false; if (s === null) { hold = true; face = null; speed = 0; brain.rest = SIDE(); } else { face = partFace(s); hold = true; speed = 0; } }
       /* the whole body: it stands as with the cord picked, and as it is when a muscle brought you here */
-      if (brain.fresh) { brain.fresh = false; const near = [2.6, -2.6].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = null; speed = 0; hold = true; brain.rest = turn ? near : angle; brain.restT = performance.now(); }
+      if (brain.fresh) { brain.fresh = false; const near = [2.6, -2.6].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0]; face = null; speed = 0; hold = true; brain.rest = turn ? near : angle; }
       if (first || out || look3 !== brain.view) brain.reach = 1;
       brain.fx = fx; brain.fy = fy; const [y, w, h] = look3 === 'body' ? [center.y, height * WIDE, height * 1.02] : look3 === 'cord' ? [0.46, 0.5, 0.98] : [0.8, 0.2, 0.2];
       brain.y = y; brain.zoom = Math.max(look3 === 'body' ? 0.4 : 1, Math.min(9, Math.min(W * wide / w, H * tall / h) / ppu1)); if (first) { brain.at = performance.now(); brain.on = brain.dark = 1; brain.cz = handZoom = brain.zoom; brain.cy = brain.y; brain.cfx = fx; brain.cfy = fy; brain.line = 0; brain.view = look3; angle = face ?? brain.rest; tiltX = 0; panY = 0; anims.length = 0; if (open >= 0) ts[open] = 1; }
       if (out) { brain.on = brain.dark = brain.cz = brain.flesh = 0; handZoom = 1; brain.w.fill(0); brain.any = 0; brain.live = null; brain.grow = 1; setPr(inOver ? DPR_OPEN : DPR); movedAt = performance.now(); }
       brain.view = look3; dirty = true; kick(); },
-    brainLook(part) { if (dead) return; brain.tour = null; brain.turnV = 0; brain.rest = partFace(part); brain.restT = performance.now(); kick(); }, // turns the brain so this part faces you
+    brainLook(part) { if (dead) return; brain.tour = null; brain.turnV = 0; brain.shown = false; brain.rest = partFace(part); kick(); }, // turns the brain so this part faces you
     // A note picked by going through the list: its dot lights up and the head turns until the dot is on the side you see, by
     // the short way. A turn of your own still wins: the next note takes over from there.
     // tour: you go through all your notes, whatever part they are in: its part lights up, and the head comes a little closer there.
@@ -1539,7 +1543,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       if (tour && k >= 0) { brain.tour = brain.made.beads.geometry.getAttribute('aS').getX(k); brain.tourAt = performance.now(); }
       if (k >= 0 && !steered && eye.to === 0) { const at = brain.made.beads.geometry.getAttribute('position'), x = at.getX(k), z = at.getZ(k) + 0.014;
         if (Math.hypot(x, z) > 0.012) { const front = Math.atan2(-x, z), off = Math.atan2(Math.sin(angle - front), Math.cos(angle - front)), to = front + Math.max(-0.3, Math.min(0.3, off));
-          spunSincePick = false; speed = 0; hold = true; if (brain.sel === null) { face = null; brain.rest = to; brain.restT = performance.now(); } else face = to; } }
+          spunSincePick = false; speed = 0; hold = true; if (brain.sel === null) { face = null; brain.rest = to; brain.shown = true; } else face = to; } }
       kick(); },
     // From one note to another it is tied to, along the line between them (Marcus, 25 Dec): a light runs ahead, the head turns
     // with it and comes a little closer, and the other note's dot lights up as you get there. home: the part you come from.
@@ -1786,7 +1790,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     // Both fists (Marcus, 2 Dec): everything back as it started, in one glide: facing you, normal size, centred,
     // level, every muscle shown; then the slow turn again.
     reset(ms = 700) { if (dead) return; aimA = null; vA = 0; aimZ = null; steered = false;
-      if (brain.onTo) { const fromT = tiltX; brain.reach = 1; brain.rest = brain.whole ? 0.5 : FIRST; brain.restT = performance.now(); rest = false; hold = true; speed = 0; face = null; run(ms, (u) => { tiltX = fromT * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); return; }
+      if (brain.onTo) { const fromT = tiltX; brain.reach = 1; brain.shown = false; brain.rest = brain.whole ? 0.5 : FIRST; rest = false; hold = true; speed = 0; face = null; run(ms, (u) => { tiltX = fromT * (1 - sm(u)); dirty = true; }, () => { tiltX = 0; dirty = true; }); kick(); return; }
       const fromZ = handZoom, fromPan = panY, fromT = tiltX, fromA = angle, toA = Math.round((angle - 0.5) / (2 * Math.PI)) * 2 * Math.PI + 0.5;
       face = null; hold = true; speed = 0; handle.setSelected(null);
       run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },
