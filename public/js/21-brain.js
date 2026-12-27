@@ -168,6 +168,25 @@ const brainRetry = () => { body3dState = 'idle'; loadBody3d(); render(); };
 // (public/smoke.js), so it runs evenly however busy Exodia is; a phone that can't do that gets a plain soft dark.
 let veil = null, veilBusy = false, darkTook = null; /* how long the work behind the dark held the phone up (22-brain-home.js sends it) */
 let smoke = null; /* the worker, once it says it can draw */
+let smokeComing = null; /* the worker while it gets ready */
+// The computer or phone can take the graphics away (sleep, a long time in the background). The smoke then gets a new sheet and a new
+// worker by itself; before, one such loss left a plain dark until you reloaded (Marcus, 27 Dec: "Where is the doom smoke", tools/smoke-check.cjs).
+const smokeMake = () => {
+  if (smoke || smokeComing || !veil) return;
+  if (veil.classList.contains('on')) { setTimeout(smokeMake, 300); return; }
+  try {
+    const sheet = document.createElement('canvas'); veil.firstChild.replaceWith(sheet);
+    const worker = smokeComing = new Worker('/smoke.js'), canvas = sheet.transferControlToOffscreen();
+    const gone = () => { worker.terminate(); if (smoke === worker) smoke = null; if (smokeComing === worker) smokeComing = null; };
+    worker.onmessage = ({ data }) => {
+      if (data.ok) { smoke = worker; smokeComing = null; return; }
+      gone(); if (data.lost && !document.hidden) setTimeout(smokeMake, 300);
+    };
+    worker.onerror = gone;
+    worker.postMessage({ canvas }, [canvas]);
+  } catch { smokeComing = null; /* no worker that draws */ }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) smokeMake(); });
 const veilMade = () => {
   if (veil) return veil;
   veil = document.createElement('div');
@@ -182,12 +201,7 @@ const veilMade = () => {
     const door = under?.closest?.('[data-door]');
     if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (under?.closest?.('.body3dClose')) brainClose();
   });
-  try {
-    const worker = new Worker('/smoke.js'), canvas = veil.firstChild.transferControlToOffscreen();
-    worker.onmessage = ({ data }) => { smoke = data.ok ? worker : null; };
-    worker.onerror = () => { smoke = null; };
-    worker.postMessage({ canvas }, [canvas]);
-  } catch { /* no worker that draws */ }
+  smokeMake();
   return veil;
 };
 const toneOf = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -260,7 +274,7 @@ const throughDark = (way, change, until = null) => {
         if (gone) return; gone = true; veilRun = performance.now();
         if (live) smokeGo('lift', open, veilRun, drift, opens);
         cover.className = `${look} lift`; barWith('lift', open, veilRun, opens, barColour());
-        setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; placeCheck(); }, open + 40);
+        setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; placeCheck(); smokeMake(); }, open + 40);
       };
       nextFrames(3, lift); setTimeout(lift, 700); /* a page that is out of sight gets no frames */
     }
@@ -272,6 +286,7 @@ let veilSkip = null;
 const placeCheck = (again = false) => {
   if (veilBusy) return;
   if (view.brain && !document.querySelector('.body3dOver.on')) { view.brain = null; view.body3dOpen = false; brainShow(); render(); }
+  if (!view.brain && underBack()) render(); /* never left on Home's page with another page's address */
   barTint(); if (again && !document.documentElement.classList.contains('menuOpen')) barPaint(barColour(), true);
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && brainOn()) setTimeout(placeCheck, 60, true); });
@@ -283,12 +298,19 @@ let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view
 // the brain, or past the end of its list, moved the page behind it too. Every way out goes through brainShow, which puts it back.
 let pageStood = null, mindFrom = null; /* mindFrom: the page Mind left for Home, for the browser's Back */
 const pageBack = () => { if (pageStood === null) return; const top = pageStood; pageStood = null; if (scroller().scrollTop !== top) scrollPage(top); };
+// Mind is Home's on every page, so nothing of another page can stand in it (Marcus, 27 Dec: from Train together its Strength / Recovery
+// switch lay in Mind, and the box was gone). Train together has figures of its own: behind the dark Home takes its place, the address and
+// all you picked there stay, and the cross brings it back. Held by tools/leave-check.cjs.
+let mindUnder = null;
+const mindHome = () => { mindUnder = view.route; if (view.musclePick) pickMuscle(null); body3d.brainShut(); document.querySelector('.b3dList')?.remove(); view.route = 'home'; view.body3dOpen = true; render(); }; /* open from the start: hands and tilt stay on */
+const underBack = () => { if (!mindUnder) return false; view.route = mindUnder; mindUnder = null; return true; };
 // What changes behind the dark, in and out (26-doors.js goes here from the Earth too).
 const brainEnter = (into = { sel: null, note: null }) => {
   brainOpenedAt = performance.now();
   mindFrom = null;
   if (!ownHead()) { mindFrom = { hash: location.hash, top: scroller().scrollTop }; history.pushState(null, '', '#/'); route(); } /* the other pages have no figure, and without one Mind is empty: it is Home's, behind the dark, and Home is the way back */
   pageStood = scroller().scrollTop;
+  if (view.route === 'together') mindHome();
   if (!view.body3dOpen || !document.querySelector('.body3dOver.on')) {
     view.body3dOpen = true; body3d.brainSoon?.();
     if (!body3d.expand(ownFigure())) { render(); if (!body3d?.expand(ownFigure())) { view.body3dOpen = false; return; } } /* a figure just built has nobody in it until the page is drawn; without its page there would be no way out */
@@ -304,10 +326,11 @@ const brainLeave = () => {
   mindGrowEnd(); doneHere.clear(); orderHere.clear();
   if (view.musclePick) pickMuscle(null);
   view.brain = null; brainLive = null;
+  const top = pageStood, under = underBack();
   beadsNow(); brainShow();
   view.body3dOpen = false; body3d.brainShut?.(); /* the cross is the way out, always to the page (Marcus, 22 Dec) */
   if (view.route === 'home') body3d.pose?.(HEAD_POSE, null, SPIN); /* the card shows your face again, not the back of the head */
-  syncBrainList(); if (notesWere === notesNow()) { drawOver(); syncDock(); } else render(); /* Home's card counts your notes */
+  syncBrainList(); if (under) { render(); scrollPage(top || 0); } else if (notesWere === notesNow()) { drawOver(); syncDock(); } else render(); /* Home's card counts your notes */
 };
 const brainOpen = (into = { sel: null, note: null }) => {
   if (body3dState === 'failed') { brainRetry(); return; }
@@ -619,7 +642,7 @@ const takeList = (text) => {
 // In the brain, what you write or say in the box is a note. Everywhere else the box works as always. Sets the phone
 // reads by itself and commands are never kept as notes: they leave the brain and go the box's normal way.
 const forTheLog = (text) => /^\s*\//.test(text) || !(notesOn() && saysTodo(text)) && Boolean(parseLocally(text)?.exercises.length);
-const leaveBrain = () => { brainGo(null); body3d?.brainShut?.(); view.body3dOpen = false; };
+const leaveBrain = () => { underBack(); brainGo(null); body3d?.brainShut?.(); view.body3dOpen = false; };
 const takeNote = () => {
   const draft = document.getElementById('draft');
   const text = draft?.value.trim();
