@@ -3,6 +3,7 @@
 .timeline { --ground: var(--bg); --timeSun: var(--avatar2); position: fixed; z-index: 85; left: 0; right: 0; bottom: 130px; padding: 56px 16px 0; color: var(--text); font-size: 15px; line-height: 20px; background: linear-gradient(transparent, var(--ground) 50px); pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .timeline.onEarth { position: relative; z-index: auto; inset: auto; padding: 0; background: none; } /* in the flow under the words of the sun: the map stays clear right up to them */
 .timeline.onEarth::after { display: none; }
+.onEarth .timeScroll { touch-action: pan-x pan-y; overscroll-behavior: contain auto; } /* a finger going up scrolls the words it stands in */
 .timeline.noBox { bottom: calc(env(safe-area-inset-bottom) + 20px); }
 .timeline::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: var(--ground); z-index: -1; }
 .timeline:is(.inMind, .onEarth) { --ground: var(--room); color: var(--onRoom); }

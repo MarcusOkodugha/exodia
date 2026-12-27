@@ -29,10 +29,10 @@ const MUSCLE_LIFTS = {
 // The five level colours from theme.css (SVG gradients and the 3D body need the values themselves).
 const TIER_VARS = { tierBeg: '--levelBeginner', tierNov: '--levelNovice', tierInt: '--levelIntermediate', tierAdv: '--levelAdvanced', tierElite: '--levelElite' };
 const TIER_COLOURS = {};
-const readTierColours = () => Object.assign(TIER_COLOURS, { tierBeg: themeColour('--levelBeginner', '#BDB7AA'), tierNov: themeColour('--levelNovice', '#A9C4A6'), tierInt: themeColour('--levelIntermediate', '#A88FB5'), tierAdv: themeColour('--levelAdvanced', CLAY_HEX), tierElite: themeColour('--levelElite', '#7CA3DD') });
+const readTierColours = () => Object.assign(TIER_COLOURS, { tierBeg: themeColour('--levelBeginner', '#BDB7AA'), tierNov: themeColour('--levelNovice', '#A9C4A6'), tierInt: themeColour('--levelIntermediate', '#A88FB5'), tierAdv: themeColour('--levelAdvanced', CLAY_HEX), tierElite: themeColour('--levelElite', '#E6D1A3') });
 readTierColours();
-/* a strength level's finish on the 3D body (dev colours): 1 titanium, 2 chrome */
-const levelFinish = (level) => look.finish?.[TIER_VARS[tierOf(level)?.[2]]] || 0;
+/* a strength level's finish on the 3D body: 1 titanium, 2 chrome (Elite) */
+const levelFinish = (level) => finishOf(TIER_VARS[tierOf(level)?.[2]]);
 // The level key, the same under the anatomy and under the strength web: the level's number in its colour, then its name.
 // Tap a level (or the i) for what each level means; it opens under the key that was tapped.
 const levelKey = (where) => {
@@ -190,7 +190,7 @@ const loadBody3d = () => {
 };
 // A person as the 3D body wants them: each muscle's colour (strength level or recovery) and level (for its size).
 // The Exodia mark on your own 3D head (Marcus, 15 Nov): only for strength, never for an Exodia hit. Clay when every
-// muscle is Advanced or better, Exodia blue when every muscle is Elite.
+// muscle is Advanced or better, Elite's own colour when every muscle is Elite.
 const headMark = (levels) => {
   const known = Object.values(levels).filter(Boolean);
   if (known.length < 8) return null;
@@ -274,7 +274,7 @@ const prShow = async (name) => {
     for (const key of prMuscles(name)) {
       const tier = tierOf(levels[key] || 0);
       if (!tier || view.route !== 'trends') continue;
-      await Promise.race([body3d.levelUp(0, key, TIER_COLOURS[tier[2]], levels[key]), wait(4500)]);
+      await Promise.race([body3d.levelUp(0, key, TIER_COLOURS[tier[2]], levels[key], levelFinish(levels[key])), wait(4500)]);
     }
   } finally {
     prShowing = false;
@@ -322,7 +322,7 @@ const playLevelUp = (key) => {
   };
   requestAnimationFrame(() => {
     document.querySelector('[data-body3d="one"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    body3d.levelUp(0, key, TIER_COLOURS[tier[2]], muscleLevels()[key]).then(done, done);
+    body3d.levelUp(0, key, TIER_COLOURS[tier[2]], muscleLevels()[key], levelFinish(muscleLevels()[key])).then(done, done);
     setTimeout(done, 6000);
   });
 };
@@ -350,7 +350,7 @@ const muscleWhy = (key) => {
   if (!parts.length) return '';
   const nameOf = (part) => part.result.best?.name || libraryEntry(part.lift.label)?.name || part.lift.label;
   const when = (date) => parseIso(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: 'numeric' }) });
-  const tierBox = (score) => `<span class="b3iLevel"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${levelWord(score)} ${levelNumber(score)}</span>`;
+  const tierBox = (score) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${levelWord(score)} ${levelNumber(score)}</span>`;
   const setLine = (part) => {
     const { best } = part.result;
     const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
@@ -470,7 +470,7 @@ const placeBody3d = () => {
   const lookSig = JSON.stringify(look);
   if (lookSig !== body3dLookSig) {
     body3dLookSig = lookSig;
-    body3d.setLook({ plain: themeColour('--bodyPlain'), skin: themeColour('--bodySkin'), plainFin: look.finish?.['--bodyPlain'] || 0, skinFin: look.finish?.['--bodySkin'] || 0 });
+    body3d.setLook({ plain: themeColour('--bodyPlain'), skin: themeColour('--bodySkin'), plainFin: finishOf('--bodyPlain'), skinFin: finishOf('--bodySkin') });
   }
   const sig = JSON.stringify(want.people);
   if (sig !== body3dSig) {
@@ -513,6 +513,7 @@ const syncB3dList = () => {
   else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
   else return;
   if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
+  if (view.brain?.body) side.querySelector('.brainEntry')?.insertAdjacentHTML('afterend', fleshRow());
   document.body.appendChild(side);
   syncB3dWhy();
 };
