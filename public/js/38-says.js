@@ -17,7 +17,8 @@ const SAYS = { /* what stands on the button: what it is for, in plain words. Onl
 };
 const SAY_REST = 140, SAY_HOLD = 600, SAY_STAY = 2200; /* ms: the mouse resting, a finger holding, how long the words stay after it */
 const SAY_ACTS = '.rowPlus, .roundBtn.send'; /* logging never waits: held long, these still do their job when the finger lifts */
-const sayMouse = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)');
+const sayQuery = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)');
+let sayMouse = sayQuery.matches; sayQuery.addEventListener('change', () => { sayMouse = sayQuery.matches; }); /* asked once: asking in every tap makes the browser work out the page */
 const iconOf = (at) => {
   const one = at?.closest?.('button, a[href], [role="button"], label.nameEdit');
   if (!one || one.closest('svg') || one.title || one.matches('.dot')) return null; /* a point in a chart; a day in the calendar says its own */
@@ -58,14 +59,14 @@ const sayShow = (one, x, y) => {
 
 /* the computer */
 document.addEventListener('mouseover', ({ target, clientX, clientY }) => {
-  if (!sayMouse.matches) return;
+  if (!sayMouse) return;
   const one = iconOf(target);
   if (one && one === sayOn) return;
   const next = Boolean(sayOn); sayHide(); /* from one icon to the next its words come at once */
   if (one) sayTimer = setTimeout(() => sayShow(one, clientX, clientY), next ? 0 : SAY_REST);
 }, { passive: true });
 document.documentElement.addEventListener('mouseleave', sayHide);
-document.addEventListener('focusin', ({ target }) => { if (!sayMouse.matches || !target.matches?.(':focus-visible')) return; sayHide(); const one = iconOf(target); if (one === target) sayShow(one); });
+document.addEventListener('focusin', ({ target }) => { if (!sayMouse || !target.matches?.(':focus-visible')) return; sayHide(); const one = iconOf(target); if (one === target) sayShow(one); });
 document.addEventListener('keydown', sayHide, { capture: true, passive: true });
 for (const type of ['wheel', 'scroll']) document.addEventListener(type, () => { if (sayOn && !sayHeld) sayHide(); }, { capture: true, passive: true });
 

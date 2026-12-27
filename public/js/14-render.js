@@ -32,7 +32,7 @@ const showTipOnce = () => {
   const days = state.sessions.filter((session) => session.exercises.length || session.cardio).length;
   if (days < 3 && tipOnce('log', 'Try "bench 100x5", or tap + for a lift')) return;
   if (days >= 1 && tipOnce('edit', 'Hold a day to change it', 'Swipe a set left to delete it')) return;
-  if (days >= 1 && !sayMouse.matches) tipOnce('icons', 'Hold an icon to see what it does');
+  if (days >= 1 && !sayMouse) tipOnce('icons', 'Hold an icon to see what it does');
 };
 const showDoneOnce = () => {
   if (view.toast || view.route !== 'home' || state.demo || view.sandbox || onboarding()) return;
