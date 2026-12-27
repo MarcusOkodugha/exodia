@@ -16,7 +16,7 @@ const maybe = (...list) => { try { return git(...list); } catch { return null; }
 const stop = (why) => { console.log(`NOT SHIPPED: ${why}`); process.exit(1); };
 const say = (line) => console.log(`${new Date().toLocaleTimeString('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit' })} ${line}`);
 const commit = (message) => git('-c', 'user.name=Marcus Okodugha', '-c', 'user.email=marcus.okodugha247@gmail.com', 'commit', '-q', '--no-verify', '-m', message);
-const MARKS = ['tools/passed.json', 'public/health.json'], WRITTEN = ['public/sw.js', 'public/changes.json', 'tools/asked.json', 'public/TODO.md', 'public/styles.css', ...MARKS];
+const MARKS = ['tools/passed.json', 'public/health.json', 'tools/touches.json'] /* main's; a new check of yours is measured again by itself */, WRITTEN = ['public/sw.js', 'public/changes.json', 'tools/asked.json', 'public/TODO.md', 'public/styles.css', ...MARKS];
 const numberIn = (sw) => Number(/exodia-v(\d+)/.exec(sw)?.[1]);
 const listOf = (name, ref) => { const all = JSON.parse(git('show', `${ref}:${name}`)); return name === 'tools/asked.json' ? all.versions : all; };
 /* the lines of your own versions: what stands in yours and not, or differently, where the two parted */

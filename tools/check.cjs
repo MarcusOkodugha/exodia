@@ -46,6 +46,7 @@ const ALONE = [
   ['anatomy', 'the anatomy\'s controls as Marcus signed them off', page('anatomy-check')],
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
+  ['metal', 'Elite is metal from the first frame to the last, never flat yellow while something moves', page('metal-check')],
   ['still', 'the quick way to draw the body looks the same to the pixel', page('still-check')],
   ['inside', 'inside the brain a tap on a part picks it', page('inside-check')],
   ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],
@@ -80,6 +81,8 @@ fs.writeFileSync(LOCK, String(process.pid)); process.on('exit', () => fs.rmSync(
 const { pick, say, lastPassed, ownPassed } = require('./pick.cjs'), { snapshot, script, passedNow, forget, holding } = require('./kept.cjs');
 const args = process.argv.slice(2), full = args[0] === 'all', plus = args.indexOf('+'), wanted = full || plus === 0 ? [] : args, extra = plus === 0 ? args.slice(1) : [], known = [...TOGETHER, ...ALONE].map(([name]) => name);
 for (const name of [...wanted, ...extra].filter((one) => one !== 'screens')) if (!known.includes(name)) { console.log(`No check called ${name}. There are: ${known.join(' ')}`); process.exit(1); }
+/* the list pick.cjs looks in must know what nearly every check runs: from 26 to 27 Dec it had forgotten most, and the versions of that day ran too few checks */
+{ const { read, linesOf } = require('./touches.cjs'), seen = new Set(linesOf(read(), 'js/14-render.js').flat().map((one) => one.split(':')[0])); if (!full && !wanted.length && seen.size < known.length * 0.6) { console.log(`tools/touches.json only knows ${seen.size} of ${known.length} checks: take the one on main (git checkout origin/main -- tools/touches.json). If that is the same one: node tools/touches.cjs`); process.exit(1); } }
 const files = fingerprint(), thought = (process.env.THOUGHT || '').trim();
 /* which checks: all, the ones named, or the ones the change needs */
 const base = full || wanted.length ? null : lastPassed(), found = base && pick(base);

@@ -36,6 +36,21 @@ const run = async (desk) => {
     if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, Mind from ${from || 'home'}${within ? ', inside the brain' : ''}, out by ${way}: ${same ? 'where you were' : `on ${to}`}, nothing left over it`, ok ? '' : JSON.stringify([came, before, after]));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${desk ? 'computer' : 'phone'}-${from || 'home'}-${way}${within ? '-inside' : ''}.png`) });
   }
+  /* Marcus, 27 Dec: Home "scrolled down when you never did it". Back put the other page's place on Home; the wheel went through the map and the body full screen */
+  const home = async (top) => { await ev(() => { location.hash = '#/help'; }); await until("view.route === 'help'"); await ev((to) => { view.homeScroll = to; location.hash = '#/'; }, top); await until("view.route === 'home'"); await wait(250); };
+  const said = async (what, want) => { const { top } = await at(), ok = top === want; if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, ${what}`, ok ? '' : `at ${top}, not ${want}`); };
+  await home(250); await ev(() => { location.hash = '#/trends'; }); await until("view.route === 'trends'"); await wait(200); await ev(() => scrollPage(900)); await wait(150);
+  await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'"); await wait(200); await ev(() => history.back()); await until("view.route === 'trends'"); await wait(300); await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'"); await wait(300);
+  await said('Back to a page that was scrolled, then Home: Home where you left it', 250);
+  if (desk) {
+    const wheel = async () => { for (const [x, y] of [[550, 300], [900, 500]]) { await page.mouse.move(x, y); for (let step = 0; step < 4; step += 1) { await page.mouse.wheel(0, 500); await wait(40); } } await wait(200); };
+    await home(0); await ev(() => earthOpen()); await until('earth && !veilBusy'); await wheel(); await ev(() => earthClose()); await until('!earth && !veilBusy'); await wait(300); await said('the wheel over the map', 0);
+    await ev(() => { location.hash = '#/trends'; }); await until("view.route === 'trends'"); await wait(400); await ev(() => { body3d.expand(0); view.body3dOpen = true; drawOver(); }); await wait(500); await wheel(); await said('the wheel over the body full screen', 0);
+    await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'");
+  }
+  await home(0); await ev(() => mindGo()); await until('view.brain && !veilBusy'); await ev(() => scrollPage(600)); await wait(100);
+  const kept = await ev(() => { let scroll = null; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === RESUME_KEY) { scroll = JSON.parse(value).scroll; throw 0; } return put.call(this, key, value); }; reloadInPlace(); return scroll; }).catch(() => 'lost');
+  if (kept !== 0) fails += 1; console.log(`${kept === 0 ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, an update while you are in Mind keeps Home's own place`, kept === 0 ? '' : kept);
   if (errors.length) { fails += 1; console.log('FAIL no errors', errors.slice(0, 3)); }
   await browser.close();
 };
