@@ -24,7 +24,7 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "880": {
+  "883": {
    "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
    "also": [
     {
@@ -36,7 +36,7 @@
      "yes": "Part of the ask: \"What is selected, it needs to be more clear\", 26 Dec"
     },
     {
-     "what": "On a narrow phone the row of dots stands up to 26 px further left for the longest names, clear of the icons",
+     "what": "On a narrow phone the row of dots stands up to 26 px further left for the longest names, one pixel closer together, clear of the icons",
      "yes": "Part of the ask: \"that little play button gets on top of another icon, which is ugly. It needs to be fixed\", 26 Dec"
     },
     {
@@ -312,6 +312,10 @@
   },
   "867": {
    "asked": "it would be nice to be able to see in the past that you trained, when you had trained together, to see in the past that you did have that and that when scrolling back in time, 26 Dec",
+   "also": []
+  },
+  "879": {
+   "asked": "I look and I see left temporal lobe on two sides? Like, why even put right and left? Why?, 26 Dec",
    "also": []
   }
  }
