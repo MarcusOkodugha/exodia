@@ -12,53 +12,36 @@ Marcus, 27 Dec 23:09: "Make sure to put handoff: what you've been tasked to work
 
 So these are his own words. Most are dictated, so some words are misheard ("the mine" is Mind, "a node" is a note, "unhover" is on hover). **[…]** is something left out because this repo is public: a name, his training or his private notes. Times are Stockholm.
 
-### What he asked for on 27 Dec, and where it stood at 23:40
+### What he asked for on 27 Dec: all of it is live since v913 (28 Dec)
 
-Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
+His words, newest first. Nine unfinished branches of the other account were put together in v913, and wide screens in Mind was built anew (its code never reached GitHub).
 
 **Dark mode for everyone** (23:17)
 > Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
 
-Built, not live. The switch is in Settings, under Look; nobody's page turns dark until they tap it. On top of v909 it passed its 18 checks, and only Settings looked different, as meant. Merged with v912 since, as v913; those checks were stopped at 23:54 because Marcus asked for the branch only. To ship: `SEEN="393-settings 1440-settings" THOUGHT="…" node tools/ship.cjs dark`. Branch `claude/project-thread-jz636c`.
+Live, v913.
+
 **The smoke into Mind, once** (23:17)
 > Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
 
-Built, v908 or the next free number: the smoke swallows the page, then Mind comes up softly without a second one (`once` in `throughDark`). The way out is as it was. Live when `public/changes.json` on main has the line "The smoke into Mind comes once". Branch `claude/project-thread-09umz7`. The map's way in still has smoke on both sides; he wasn't asked about that.
-**The short version, 23:40**
-
-- Live: v907 recovery's red, v908 two fingers on the body everywhere, v909 lost lifts, Undo and the log, v910 old prompts. Since 23:35 a version only stops when a tap is 0.05 s slower than v780 (his yes, 23:29).
-- Branch `claude/project-thread-a0l6gn` (v916) holds seven together, made before v910 went live: the X in Mind, whole notes in Mind, one smoke, level-ups, dark mode for everyone, old prompts, Anatomy with CNS everywhere. Its checks were running and it goes live by itself if they pass, so it may be live when you read this: `git log origin/main` says.
-- Branch `claude/project-thread-mciyqk`: icon texts on hover, not live.
-- Built but not found on GitHub: body colors, spin in Mind, the decision tree, the to-do list, wide screens in Mind. Marcus was asked at 23:40 to have those pushed, so their branches may have come since (the command above lists them).
+Live, v912. The map's way in still has smoke on both sides; he wasn't asked about that.
 
 **All of it live** (23:30)
 > make it all go live now
 
-**One smoke, and dark mode for everyone** (23:17)
-> Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner. Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
-
-Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
-
-**Dark mode for everyone** (23:17)
-> Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
-
-Built: the switch in Settings, under Look. Nobody's page turns dark until they tap it. Live once `public/changes.json` on main says so. Branch `claude/project-thread-jz636c`.
-**The smoke into Mind, once** (23:17)
-> Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
-
-Built, v908 or the next free number: the smoke swallows the page, then Mind comes up softly without a second one (`once` in `throughDark`). The way out is as it was. Live when `public/changes.json` on main has the line "The smoke into Mind comes once". Branch `claude/project-thread-09umz7`. The map's way in still has smoke on both sides; he wasn't asked about that.
+Live, v913.
 
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
 
-Built, not live. 21 of 22 checks passed; the tap speed check failed on different taps each time, and the live version failed it against itself too. Branch `claude/project-thread-mciyqk`.
+Live, v913.
 
 **Colors, black app, flicker** (22:45, with a picture of the body in the dark: its list said Advanced for muscles the body drew purple, and the calves were nearly white)
 > Okay, you see, my […] should be advanced, so the color is wrong. The calves look like a weird color. Colors never should fail. They should never fail.
 >
 > Also, my apps became black one time, and now they are. I don't know what this color is in the screenshot. Make sure this never fails. Something's happening where it's always reloading, and then at the top to the right, where it says My Rear Delts, Chest, Upper Back, that list flickers sometimes.
 
-Colors, flicker and reloading: built, in its checks, not live. A muscle kept its old level's color until its level-up had played, which never happened beside Home or in Mind. The app staying black was never reproduced, only about 4 seconds of black when the computer takes the graphics away. That is still there. Its branch was not on GitHub yet.
+Live, v913. The app staying black was never reproduced; about 4 seconds of black when the computer takes the graphics away is still there.
 
 **Recovery's red** (22:45)
 > Also, make recovery red a slightly different color from advanced red so people don't get confused. Show me some options for that, but for now, pick the one that looks best. It can't look better than advanced. You understand?
@@ -68,7 +51,7 @@ Live, v907: dusty rose.
 **A friend's lifts that vanished** (22:45)
 > My friend […], you can see him in the database. He created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log.
 
-The same loss was made with a made-up new user and fixed: live, v909. The friend's own three lifts are not back: the database can't be read from a cloud session, so Marcus was given a command that only reads, to run on his Mac. No answer yet.
+Live, v909. The friend's own three lifts are not back: he has a command that only reads, to run on his Mac.
 
 **Old prompts** (22:45)
 > Clicking on an old prompt, you should get options to add it to the prompt box, redo it so it does again, those kinds of things, copy it, all those normal things, and edit it also.
@@ -78,17 +61,17 @@ Live, v910: Copy, Edit, Put in box, Do it again.
 **Spinning in Mind** (22:45)
 > What's up with spinning, not spinning in the brain? At least show when you show the whole body. Why don't you reuse the old spin that we have? This one, side to side, I don't like it. Just make it spin.
 
-Built, in its checks, not live. Its branch was not on GitHub yet.
+Live, v913.
 
 **The decision tree** (22:50)
 > Just build a tree and put it in. Don't ask me to add a screenshot and remove the old text and the screenshot. Show me the tree only. Have it interactive, so when I have a decision to make, I type in what it is, and then we can drag it to different states, or it moves to different states automatically.
 
-Built, being looked at on the computer, not live. Its branch was not on GitHub yet.
+Live, v913.
 
 **The X in Mind, and what is orange** (22:53)
 > X button is removed or something is gone from the mind. You can't exit it. It's so bad that one can disappear. It's absolutely insane. It cannot happen. Maybe it's dark mode or something messing up. Why is a play button for evening brief orange? I never said that. And when you, for example, maybe are inside the brain, then that one should be orange because it's on. If a node is locked, you know what I mean.
 
-Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange are built. Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
+Live, v911.
 
 **The to-do list in Mind** (22:58, with a picture of the To do zone: one to-do stood there both ticked off and open, "Turns a plan into action" under the title, a project as its own row under its to-do, one row without a checkbox)
 > Why do we say "[…]" two times? That's so bad. Fix it.
@@ -97,21 +80,21 @@ Cause of the X found (close the body, go to Mind right after, and it never comes
 >
 > […] project: we need to somehow make it so it feels like that is connected to […]. […] needs to feel a bit more connected to that one, and it doesn't even have a box to tick when it's done.
 
-Built, being looked at, not live. The double came from a save cut off halfway that came back as if someone else had written it. Its branch was not on GitHub yet.
+Live, v913.
 
 **Wide screens in Mind** (22:58)
 > Maybe you can widen it a little bit on the computer, like the whole thing, just a little bit. Still, if you can, when the screen is super full screen and we have so much extra space, the head should still be centered. Dynamic, but try to keep it centered if it's possible.
 >
 > When you're inside the Mind, I don't really like how it feels. When in ultra-wide screen, it feels too dark over there under the notes, and it should be more clear that when you're hovering on projects, you can expand to see more. The default for how much it expands is too small on the computer. Use space, be smart with space on different screen sizes, and that.
 
-Built, in its checks, not live. Its branch was not on GitHub yet.
+Live, v913.
 
 **Level-ups** (23:01)
 > Today, when I finally hit […] and I moved to advanced, I missed the animation. So sad about it. I was looking forward to seeing it, but with our flow, we need to really be: you can't miss it. I need to click that button. You're going to show it to me until it's done.
 >
 > Especially for a user who maybe it's not their first time using the app, they really had a new PR. I don't want to miss it. I want to see it, and it doesn't lag. It opens anatomy and shows me information: what lift did it, with how much, what I got to, and what it takes to the next level. We already have all those components. I just need you to really open them up in a nice order and show them.
 
-The animation counted as seen the moment it started, wherever that was. Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
+Live, v913.
 
 **Reading notes inside Mind** (23:01)
 > Something about the text now, when you're inside the mine: there's some kind of black behind the text, which I get because you want to see them, but it feels cheap and old. The blur or something. I needed to look at the whole app. It's super ultra clean, so we need to have that feeling.
@@ -120,7 +103,7 @@ The animation counted as seen the moment it started, wherever that was. Built, n
 >
 > Don't make up new stuff. Make it hard to use. Make it easier to use. You can zoom in and start to see. You zoom into a zone and start to see more of the details, even more.
 
-Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top). Zooming the head from outside does not unfold notes yet.
+Live, v913. Zooming the head from outside does not unfold notes yet.
 
 **Two fingers on the body** (23:09)
 > I'm preaching consistency, always, yeah, always. Spinning works now with two fingers in some places, but it doesn't work on anatomy. Come on, make it so you can still back. Don't break anything, scrolling or whatever. I just want to be able to spin the dude with two fingers normally, like people are used to.
@@ -130,7 +113,12 @@ Live, v908.
 **Anatomy and CNS on together** (23:10)
 > Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency, consistency, consistency.
 
-Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
+Live, v913.
+
+**The time of the update** (28 Dec 00:05)
+> When I click the Exodia appeal, I need to see the damn time that update was. That's like the most important thing. And you don't have to show me V912 always. But you need to show me the time. The appeal can become wider to the right and have all those information in a clean way.
+
+Live, v913: `pillSays`, `pillFit` (11-dock.js), held by `tools/update-check.cjs`.
 
 ### Asked him, no answer yet
 
@@ -287,13 +275,12 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
-- [x] **Dark mode for everyone (27 Dec), v908.** A switch in Settings, under Look, with a sun and a moon; per device, light until you tap it. Held by `tools/dark-check.cjs`, which also looks at a friend's pages now.
-- [x] **Level-ups and PRs you can't miss (27 Dec), v908.** `public/js/38-moment.js`, held by `tools/moment-check.cjs`: opens the anatomy by itself, stays until Done, says the lift, the set, the level and the next one. His incline bench of 27 Dec comes once more.
-- [x] **Clean words and whole notes in Mind (27 Dec), v908, beta `brain`.** No black behind the text: `makeClear` in brain3d.js; a zone on the phone shows whole notes; coming closer inside unfolds a name into the note and its picture (`insideTold`, 29-inside.js). Held by `tools/air-check.cjs`. The computer's shade under the list on the right is the thread about wide screens.
-- [x] **Anatomy and CNS on together wherever the body stands (27 Dec), v910, beta `brain`.** Only the whole body in Mind had it (v893). `cnsRows`/`cnsTools` in 21-brain.js, held by `tools/flesh-check.cjs`. Marcus to confirm on his iPhone.
-- [x] **Clean words and whole notes in Mind (27 Dec), v912, beta `brain`.** No black behind the text: `makeClear` in brain3d.js; a zone on the phone shows whole notes; coming closer inside unfolds a name into the note and its picture (`insideTold`, 29-inside.js). Held by `tools/air-check.cjs`. The computer's shade under the list on the right is the thread about wide screens.
-- [x] **Dark mode for everyone (27 Dec), v913, not live yet: ship it from branch `claude/project-thread-jz636c`.** A switch in Settings, under Look, with a sun and a moon; per device, light until you tap it. Held by `tools/dark-check.cjs`, which also looks at a friend's pages now.
-- [x] **Body colors never fail, no flicker, no reload in sight (27 Dec), v907.** Muscles kept an old level's color until their level-up had played, which never happens beside Home or in Mind (`body3dPerson` in 06-body.js); the opened body's list was made new at every redraw (`syncB3dList`); a version loaded while Exodia stood beside another window (`outOfSight` in 12-shell.js). Held by `tools/colours-check.cjs`.
+- [x] **Level-ups and PRs you can't miss (27 Dec), v913.** `public/js/38-moment.js`, held by `tools/moment-check.cjs`: opens the anatomy by itself, stays until Done, says the lift, the set, the level and the next one. His incline bench of 27 Dec comes once more.
+- [x] **Anatomy and CNS on together wherever the body stands (27 Dec), v913, beta `brain`.** Only the whole body in Mind had it (v893). `cnsRows`/`cnsTools` in 21-brain.js, held by `tools/flesh-check.cjs`. Marcus to confirm on his iPhone.
+- [x] **Clean words and whole notes in Mind (27 Dec), v913, beta `brain`.** No black behind the text: `makeClear` in brain3d.js; a zone on the phone shows whole notes; coming closer inside unfolds a name into the note and its picture (`insideTold`, 29-inside.js). Held by `tools/air-check.cjs`. The computer's shade under the list on the right is the thread about wide screens.
+- [x] **Dark mode for everyone (27 Dec), v913.** A switch in Settings, under Look, with a sun and a moon; per device, light until you tap it. Held by `tools/dark-check.cjs`, which also looks at a friend's pages now.
+- [x] **Wide screens in Mind, and the time in the Exodia 2.0 pill (27 and 28 Dec), v913.** `mindWide`, `headX` (21), `peekRows` (30), the list's own quiet place inside in `insideRooms` (29), held by `tools/hover-check.cjs`; `pillSays`, `pillFit` (11), held by `tools/update-check.cjs`.
+- [x] **Body colors never fail, no flicker, no reload in sight (27 Dec), v913.** Muscles kept an old level's color until their level-up had played, which never happens beside Home or in Mind (`body3dPerson` in 06-body.js); the opened body's list was made new at every redraw (`syncB3dList`); a version loaded while Exodia stood beside another window (`outOfSight` in 12-shell.js). Held by `tools/colours-check.cjs`.
 - [ ] **The app turning black once on a computer (27 Dec).** Not reproduced. Known: when the computer takes the graphics away, the opened body is black for about 4 s and then comes back.
 - [x] **Two fingers turn the body on every page (Marcus, 27 Dec: "spin the dude with two fingers normally"), v908.** Sideways turns it, up and down scrolls as before (`wheelTurn` in body3d.js, held by `tools/letgo-check.cjs`). On the body itself sideways no longer goes back a page; beside it, it does. Marcus to confirm the pace on his Mac.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
@@ -541,13 +528,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
-- [x] **The brain and the whole body in Mind spin all the way round (Marcus, 27 Dec), v907, beta `brain`.** They went to and fro since v737 (nobody had asked for it); now `idleSpeed` in body3d.js, the turn every figure has. Still at a note, a picked part or muscle, and where you put it down. Held by `tools/spin-check.cjs`. How smooth it feels on his iPhone is not confirmed.
+- [x] **The brain and the whole body in Mind spin all the way round (Marcus, 27 Dec), v913, beta `brain`.** They went to and fro since v737 (nobody had asked for it); now `idleSpeed` in body3d.js, the turn every figure has. Still at a note, a picked part or muscle, and where you put it down. Held by `tools/spin-check.cjs`. How smooth it feels on his iPhone is not confirmed.
 - [x] **The to-do list in the mind is clean (Marcus, 27 Dec), betas `brain` and `notes`.** An open part says its name and then come its notes. A linked note hangs from its note. A to-do about more days has its checkbox. A note stood twice when Exodia closed before the server's answer came: its own earlier words then counted as another device's (`sent` in 17d-notesync.js); what already stands twice goes as the notes open (`onceOnly` in 17b-notes.js). Held by `tools/tick-check.cjs`.
 - ✓ His decision-making tree is a tree he uses: only the tree (old lines became its branches, the screenshot is off the note), a decision is typed in, dragged, or moves on when he answers (v912)
-- [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v910.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
-- [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v907.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
-- [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **Recovery red is not Advanced red (Marcus, 27 Dec), v907.** Just trained is dusty rose #B9636A and the step after it #E0B0B2 (`--recoveryJustTrained`, `--recoveryRecovering` in theme.css), everywhere recovery shows. Advanced did not change. He can still pick another of the options he was shown.
 - [x] **Picking muscles in Train together says what a tap did (Marcus, 27 Dec), v904.** Pick muscles stands beside What to train (`pickLink` in 13-friends.js), not under the invite. Above the list: "Removed chest from workout" with Undo, under it "Select which muscles you want to train" (`pickSays`). A muscle you added yourself goes off for everyone with a second tap (`together.fresh` in `togetherMuscle`, 06); the cross under Planned still works. Several quick taps no longer flip a muscle back. Held by `tools/together-check.cjs`.
 - [x] **Mind from Train together is the same Mind (Marcus, 27 Dec), v903, beta `brain`.** Its Strength / Recovery switch lay in Mind and the box was gone. Behind the dark Home takes that page's place (`mindHome` and `underBack` in 21-brain.js), the cross brings it back as you left it. Held by `tools/leave-check.cjs`.
