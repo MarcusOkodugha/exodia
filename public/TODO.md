@@ -16,6 +16,11 @@ So these are his own words. Most are dictated, so some words are misheard ("the 
 
 Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
 
+**Dark mode for everyone** (23:17)
+> Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
+
+Built: the switch in Settings, under Look. Nobody's page turns dark until they tap it. Live once `public/changes.json` on main says so. Branch `claude/project-thread-jz636c`.
+
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
 
@@ -184,6 +189,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **What an icon at the right does, on the computer**: comes by itself from the button's `aria-label` in `.openTools` (styles/body.css).
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
+- **Light or dark**: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
 - **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
@@ -251,6 +257,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **Dark mode for everyone (27 Dec), v908.** A switch in Settings, under Look, with a sun and a moon; per device, light until you tap it. Held by `tools/dark-check.cjs`, which also looks at a friend's pages now.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
 - [x] **Elite as metal (27 Nov, his colour 26 Dec), v890.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.

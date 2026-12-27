@@ -40,7 +40,9 @@ const SCENES = [
   ['remove?', '#/', [ask('{ confirm: { result: {}, text: "Bench Press today" } }')]], ['a variant?', '#/', [ask('{ variantAsk: [{ variant: "Pause Bench", name: "Bench Press" }] }')]], ['a message', '#/', ['[data-action="edit-day"]', '[data-action="delete-exercise"]']],
   ['trends', '#/trends', []], ['recovery', '#/trends', ['eval:view.muscleMode = "recovery"; render()']], ['levels', '#/trends', ['[data-action="level-info"]']], ['anatomy through time', '#/trends', ['eval:if (doorsOn()) timeOpen(); else { view.growOpen = true; render(); }']],
   ['log', '#/log', []], ['settings', '#/you', []], ['what is new', '#/', ['eval:view.changes = { 5: ["A line to read"], 6: ["Another line", "And one more"] }; keep(LOG_KEY, "4"); view.appVersion = 6; logOpen()']], ['help', '#/help', []], ['import', '#/import', []], ['friends', '#/friends', [`eval:${social}`]], ['a friend', '#/', [`eval:${social}; location.hash = "#/friend/${FRIEND}"`]], ['together', '#/', [`eval:${social}; location.hash = "#/together"`]], ['notifications', '#/', [`eval:${social}; location.hash = "#/notifications"`]],
-  ['admin', '#/admin', []], ['developer', '#/admin', ['.adminLeftBtn[data-panel="dev"]']], ['welcome', '#/', ['fresh', '[data-action="onboard-bring"]']], ['how hands steer', '#/trends', ['eval:document.body.insertAdjacentHTML("beforeend", `<div class="handGuide on" style="opacity: 1; top: 200px; left: 8px">${HAND_HOW(false, true)}</div>`)']], ['the card over the body', '#/trends', ['eval:document.body.insertAdjacentHTML("beforeend", \'<div class="body3dInfo on"><p class="b3iHead">Set by</p><div class="b3iTop"><span class="b3iName">Bench Press</span></div><p class="b3iNext">Next: Elite</p></div>\')']]
+  ['admin', '#/admin', []], ['developer', '#/admin', ['.adminLeftBtn[data-panel="dev"]']], ['welcome', '#/', ['fresh', '[data-action="onboard-bring"]']], ['how hands steer', '#/trends', ['eval:document.body.insertAdjacentHTML("beforeend", `<div class="handGuide on" style="opacity: 1; top: 200px; left: 8px">${HAND_HOW(false, true)}</div>`)']], ['the card over the body', '#/trends', ['eval:document.body.insertAdjacentHTML("beforeend", \'<div class="body3dInfo on"><p class="b3iHead">Set by</p><div class="b3iTop"><span class="b3iName">Bench Press</span></div><p class="b3iNext">Next: Elite</p></div>\')']],
+  /* the same page for someone without the betas: dark mode is everyone's since 27 Dec */
+  ...[['home', '#/'], ['trends', '#/trends'], ['log', '#/log'], ['settings', '#/you'], ['friends', '#/friends']].map(([name, hash]) => [`${name}, a friend's phone`, hash, [], 'friend'])
 ];
 /* The stop button and the two dark pills of the light page turn light, as everything in the text's colour does; the second recovery step is a colour Marcus chose, and Elite is his polished metal, as bright on both pages with a dark number on it (26 Dec). */
 const ON_PURPOSE = /stopBtn|demoPill|testPill|recov2|tierElite|muscleSwatch|fav\b|avatar/;
@@ -89,17 +91,34 @@ const judging = () => {
     const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage(); await page.addInitScript(() => localStorage.setItem('exodia.night', '1')); await page.route('**/js/*.js', (route) => route.abort()); await page.goto(`${BASE}/`);
     const first = await page.evaluate(() => [getComputedStyle(document.querySelector('.boot')).backgroundColor, document.querySelector('meta[name="theme-color"]').content].join(' ')); say(first === 'rgb(22, 22, 20) #161614', `the dark page starts dark: ${first}`); await page.context().close();
   }
+  /* the switch in Settings, for a friend: a finger on it, dark at once, dark after a reload, and light again; nothing moves under the finger */
+  if (!ONLY || ONLY === 'switch') {
+    const context = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), page = await context.newPage();
+    await context.addInitScript((log) => { if (!localStorage.getItem('exodia.v1')) localStorage.setItem('exodia.v1', log); }, LOG);
+    await context.route((url) => !url.href.startsWith(BASE), (route) => route.abort());
+    await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : /friends|social/.test(route.request().url()) ? SOCIAL : { admin: false, cursor: 1, sessions: [], meta: null }) }));
+    const is = () => page.evaluate(() => { const row = document.querySelector('[data-action="dark-toggle"]'), { x, y } = row.getBoundingClientRect(); return { dark: `${row.getAttribute('aria-checked')} ${document.documentElement.classList.contains('night')} ${getComputedStyle(document.body).backgroundColor} ${document.querySelector('meta[name="theme-color"]').content}`, at: `${x} ${y}` }; });
+    const open = async () => { await page.goto('about:blank'); await page.goto(`${BASE}/#/you`); await page.waitForSelector('[data-action="dark-toggle"]', { timeout: 20000 }); await page.waitForTimeout(1200); };
+    const LIGHT = 'false false rgb(250, 249, 245) #FAF9F5', DARK = 'true true rgb(22, 22, 20) #161614';
+    await open(); const first = await is(); say(first.dark === LIGHT, `nobody is dark until they tap it: ${first.dark}`);
+    await page.tap('[data-action="dark-toggle"]'); await page.waitForTimeout(500); const on = await is(); say(on.dark === DARK && on.at === first.at, `one tap on the switch is dark: ${on.dark}, at ${first.at} then ${on.at}`);
+    const glide = await page.evaluate(async () => { const knob = () => document.querySelector('.darkSwitch svg').getBoundingClientRect().x, seen = new Set(), tap = () => document.querySelector('[data-action="dark-toggle"]').click(); tap(); for (let end = performance.now() + 400; performance.now() < end;) { await new Promise(requestAnimationFrame); seen.add(Math.round(knob())); } tap(); return seen.size; });
+    say(glide > 3, `the knob glides over, seen in ${glide} places`);
+    await open(); const again = await is(); say(again.dark === DARK, `still dark after a reload: ${again.dark}`);
+    await page.tap('[data-action="dark-toggle"]'); await page.waitForTimeout(500); const off = await is(); say(off.dark === LIGHT && off.at === again.at, `the next tap is light again: ${off.dark}`);
+    await context.close();
+  }
   const work = async () => {
     const lab = await (await browser.newContext()).newPage(); await lab.evaluate(judging);
     for (let scene = left.shift(); scene; scene = left.shift()) {
-      const [name, hash, steps] = scene, context = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' }), page = await context.newPage();
+      const [name, hash, steps, who] = scene, admin = who !== 'friend', context = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' }), page = await context.newPage();
       page.on('pageerror', (error) => { if (!/auraNameFit/.test(error.message)) say(false, `${name}: error: ${error.message}`); }); /* that one: a slow start, in TODO.md */
       await context.addInitScript(([log, friends]) => { window.SOCIAL = friends; if (log) localStorage.setItem('exodia.v1', log); localStorage.setItem('exodia.night', '1'); localStorage.setItem('exodia.highlightsSeen', 'hands,instant,paste,seethrough'); localStorage.setItem('exodia.tips', '["log","edit","top"]'); }, [steps[0] === 'fresh' ? '' : LOG, SOCIAL]);
       await context.route((url) => !url.href.startsWith(BASE), (route) => route.abort());
-      await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d', 'cardio', 'notifications'] } : /friends|social/.test(route.request().url()) ? SOCIAL : { admin: true, cursor: 1, sessions: [], meta: null }) }));
+      await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d', 'cardio', 'notifications'] } : /friends|social/.test(route.request().url()) ? SOCIAL : { admin, cursor: 1, sessions: [], meta: null }) }));
       try {
         await page.goto(`${BASE}/${hash}`);
-        await page.waitForFunction(() => window.__exodiaBooted && view.isAdmin, null, { timeout: 20000 }); await page.waitForTimeout(300);
+        await page.waitForFunction((boss) => window.__exodiaBooted && Boolean(view.isAdmin) === boss, admin, { timeout: 20000 }); await page.waitForTimeout(300);
         for (const step of steps) {
           if (step === 'fresh') continue;
           if (step.startsWith('eval:')) await page.evaluate(step.slice(5)); else if (step.startsWith('type:')) await page.keyboard.type(step.slice(5)); else { await page.locator(step).first().waitFor({ timeout: 4000 }); await page.evaluate((what) => document.querySelector(what).scrollIntoView({ block: 'center' }), step); await page.waitForTimeout(80); await page.locator(step).first().click({ timeout: 4000, force: true }); }

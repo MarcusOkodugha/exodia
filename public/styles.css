@@ -2402,6 +2402,12 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .fxSwitch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--line); transition: background-color 0.2s ease; }
 .fxSwitch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
+/* Dark mode's switch: a sun lies on the knob in the light, a moon in the dark. */
+.darkSwitch svg { position: absolute; z-index: 1; top: 6px; left: 6px; color: #8F8C81; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease; }
+.darkSwitch svg + svg { opacity: 0; }
+.fxSet[aria-checked="true"] .darkSwitch svg { transform: translateX(18px); opacity: 0; color: #4A4740; }
+.fxSet[aria-checked="true"] .darkSwitch svg + svg { opacity: 1; }
+
 .fxNever { flex: none; font-size: 13px; color: var(--text2); }
 
 /* A friend's page: read only, the way back where your box sits. */

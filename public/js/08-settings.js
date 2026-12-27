@@ -30,6 +30,9 @@ const groupSettings = (html) => {
   const parts = html.slice(0, end).split('<p class="section">');
   return parts[0] + parts.slice(1).map((part) => `<section class="setGroup"><p class="section">${part}</section>`).join('') + html.slice(end);
 };
+// Light or dark, for everyone (Marcus, 27 Dec: "Give everyone dark mode. Put that in settings also. The button has a moon on it or
+// something, and then a sun"): the same switch as every setting, a sun on its knob in the light and a moon in the dark.
+const darkRow = () => `<p class="section">Look</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${Boolean(view.night)}" data-action="dark-toggle"><span class="fxSetText"><b>Dark mode</b><small>On this device</small></span><i class="fxSwitch darkSwitch" aria-hidden="true">${ICONS.sun}${ICONS.moon}</i></button></div>`;
 const renderYou = () => {
   loadChanges();
   return groupSettings(`<main class="page youPage">
@@ -41,6 +44,7 @@ const renderYou = () => {
       <a class="row setLink" href="#/feedback"><span>Help &amp; feedback</span><span class="muted">How it works, ideas, bugs</span>${ICONS.chevRight}</a>
       <a class="row setLink" href="#/import"><span>Add your data</span><span class="muted">Files from other apps</span>${ICONS.chevRight}</a>
     </section>
+    ${darkRow()}
     ${settingsToggles()}
     ${wakeRow()}
     ${placesRow()}

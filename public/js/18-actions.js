@@ -1021,6 +1021,13 @@ document.addEventListener('click', (event) => {
     location.hash = '#/you';
     return;
   }
+  if (action === 'dark-toggle') {
+    darkSet(view.night ? 'off' : 'all');
+    /* the page was drawn anew: its switch starts where the old one stood, so the knob glides over */
+    const row = document.querySelector('[data-action="dark-toggle"]');
+    if (row) { row.setAttribute('aria-checked', String(!view.night)); row.getAnimations?.({ subtree: true }).forEach((one) => one.finish()); row.setAttribute('aria-checked', String(Boolean(view.night))); }
+    return;
+  }
   if (action === 'wake-toggle') {
     try { localStorage.setItem(WAKE_KEY, wakeOn() ? '0' : '1'); } catch {}
     wakeRefused = 0;

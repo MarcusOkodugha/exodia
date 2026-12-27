@@ -114,7 +114,7 @@
   --tierElite: var(--levelElite);
 }
 
-/* Dark, a first try behind the Dev menu (html.night). Only the page's own names change; levels and brand stay. */
+/* Dark, for everyone with the switch in Settings (html.night). Only the page's own names change; levels and brand stay. */
 html.night {
   color-scheme: dark;
   --bg: #161614;
