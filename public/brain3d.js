@@ -37,6 +37,8 @@ const ROUTES = { traps: [0.69, []], shoulders: [0.65, [A, [0.16, 0.575, -0.03]]]
 // Down to the foot it goes inside the shin and the ankle: straight from the calf to the toes it ran through the air (Marcus, 26 Dec: "some
 // kind of nerve going from the calf to the foot that is outside the body"; tools/flesh-check.cjs).
 const ANKLE = [[0.09, -0.6, -0.05], [0.094, -0.72, -0.05], [0.088, -0.79, -0.048], [0.085, -0.835, -0.02]];
+// Out to the shoulders the same: down inside the neck first, never across the air between the neck and the shoulder.
+const NECK = [[0.028, 0.645, -0.03], [0.042, 0.6, -0.05]];
 
 const NOISE = `float h31(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`;
 // Where the brain is hot: soft clouds, a few centimetres wide, that drift slowly through it (about 0 to 1).
@@ -250,9 +252,9 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
     for (const side of [1, -1]) { const mine = verts.filter((v) => v[0] * side > 0.008); if (!mine.length) continue;
       for (let s = 0; s < 11; s++) { const end = mine[(rnd() * mine.length) | 0], y = y0 + (rnd() - 0.5) * 0.05, f = Math.min(0.985, Math.max(0.02, (0.742 - y) / 0.537)), root = spine.getPoint(f), j = () => (rnd() - 0.5) * 0.012;
         const last = via.length ? via[via.length - 1] : [0.03, root.y - 0.005, root.z]; const pts = [root, V([side * 0.022, root.y - 0.012 + j() * 0.3, root.z - 0.004])];
-        if (key === 'traps') pts.push(V([side * 0.05, y - 0.03, -0.035])); for (const v of via) pts.push(V([side * (v[0] + j()), v[1] + j(), v[2] + j()]));
+        const down = key === 'traps' && end[1] < 0.64; if (down) for (const v of NECK) pts.push(V([side * (v[0] + j() * 0.5), v[1] + j() * 0.5, v[2] + j() * 0.5])); for (const v of via) pts.push(V([side * (v[0] + j()), v[1] + j(), v[2] + j()]));
         const low = key === 'calves' && end[1] < ANKLE[0][1] + 0.06; if (low) for (const v of ANKLE) if (v[1] > end[1] + 0.012) pts.push(V([side * (v[0] + j() * 0.4), v[1] + j() * 0.4, v[2] + j() * 0.4]));
-        if (!low) pts.push(V([(side * last[0] + end[0]) / 2 + j(), (last[1] + end[1]) / 2 + j(), (last[2] + end[2]) / 2 + j()]), V(end)); const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 34, r = rnd(); routes.push([path, g]); let was = null;
+        if (!low && !down) pts.push(V([(side * last[0] + end[0]) / 2 + j(), (last[1] + end[1]) / 2 + j(), (last[2] + end[2]) / 2 + j()]), V(end)); const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 34, r = rnd(); routes.push([path, g]); let was = null;
         for (let i = 0; i <= N; i++) { const p = path.getPoint(i / N); if (was) { lp.push(was.x, was.y, was.z, p.x, p.y, p.z); lt.push((i - 1) / N, i / N); lg.push(g, g); lr.push(r, r); } was = p; } } } }
   const nerveGeo = new THREE.BufferGeometry(); for (const [name, arr, size] of [['position', lp, 3], ['aT', lt, 1], ['aG', lg, 1], ['aR', lr, 1]]) nerveGeo.setAttribute(name, new THREE.Float32BufferAttribute(arr, size));
   const NV = `uniform vec3 uPal[16]; uniform float uLitG[16]; uniform float uTime, uShow, uDark, uWave, uAnyLit; uniform float uSel[9]; attribute float aT, aG, aR; varying vec4 vC;
