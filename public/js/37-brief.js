@@ -202,8 +202,9 @@ const briefToday = async (mine, { todo }) => {
 };
 // What it is tied to: into the brain, and along the line of light from one to the other.
 const briefInside = async (mine, note) => {
-  const evening = mine.time === 'evening', tied = briefTied(note).filter((one) => !evening || !['todo', 'work'].includes(one.place))[0];
-  briefList(mine, false); await briefMind(mine, { sel: null, note: null });
+  const listed = document.documentElement.classList.contains('briefList'), evening = mine.time === 'evening', tied = briefTied(note).filter((one) => !evening || !['todo', 'work'].includes(one.place))[0];
+  briefList(mine, false); if (listed) await briefWait(mine, 380); /* gone before another one stands there */
+  await briefMind(mine, { sel: null, note: null });
   briefSay(mine, null); insideOpen(true);
   for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
   if (inside) insideHintOff(true);
@@ -289,6 +290,8 @@ const briefFriends = async (mine, { date, next, names, handles }) => {
   const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
   body3d.appearIn(apart, 1800, 0, 0, 0, null, true);
   await briefWait(mine, apart * (people - 1) + 2300);
+  /* a slower phone builds them slower: the light waits until the last one stands, and their name with them */
+  for (let at = 0; at < 60 && ![...document.querySelectorAll('.tgStage .tgNames > *')].every((name) => Number(getComputedStyle(name).opacity) > 0.5); at++) await briefWait(mine, 100);
   body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8);
   await briefWait(mine, 3600);
   body3d.scatter(1300); await briefWait(mine, 1000);
