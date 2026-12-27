@@ -1,23 +1,31 @@
 {
- "files": "741cccd067d70e2aad21807e",
- "at": "2026-12-27T14:11:02.131Z",
+ "files": "40d119d405d6c9c540e9a1e7",
+ "at": "2026-12-27T14:28:17.107Z",
  "full": false,
  "ran": [
   "rules",
   "core",
   "plan",
-  "song",
   "twice"
  ],
- "skipped": [
+ "kept": [
   "taps",
   "clumsy",
   "safari",
-  "plus",
   "last",
   "together",
   "later-sets",
   "names",
+  "dark",
+  "percent",
+  "css",
+  "speed",
+  "lag",
+  "brief"
+ ],
+ "skipped": [
+  "plus",
+  "song",
   "turn",
   "muscles",
   "notes",
@@ -25,14 +33,9 @@
   "write",
   "dates",
   "day-note",
-  "dark",
   "ideas",
-  "percent",
   "beside",
-  "css",
   "updates",
-  "speed",
-  "lag",
   "anatomy",
   "graphics",
   "letgo",
@@ -51,7 +54,6 @@
   "guide",
   "bright",
   "mind",
-  "brief",
   "smoke",
   "leave",
   "away",
@@ -63,6 +65,6 @@
   "map",
   "hand"
  ],
- "since": "5c97de5",
- "thought": "Only the server's answer for the Aura song changed. The brief plays the same song and seeks in it: whole-file requests still get 200 with the same bytes, tried in Chrome and WebKit with plain, piece and missing song. No song is still 404, so the beat plays. A real iPhone is not proven here."
+ "since": "ebe519f",
+ "thought": "Plans without friends, a plan somebody else changed, a muscle added another day, tapping quickly on a slow line, Undo of both kinds: played through in together-check on phone and computer, 1024 and 360 wide too. Adding friends uses the same queue: plan added. Speed measured against v903 as well: about the same."
 }
