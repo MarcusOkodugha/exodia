@@ -70,7 +70,7 @@ const insideNames = () => {
 // stays a little longer, so nothing flickers.
 const TOLD = [1, 0.88, 0.76], TOLD_KEEPS = 1.06, insideNear = ({ at, spot }) => spot.far / Math.hypot(...at.map((v, i) => v - inside.rest[i]));
 const insideTold = (one) => {
-  const note = view.brainNotes.find((it) => it.id === one.note), words = [note?.text, ...(notesOn() ? note?.lines || [] : []).map((line) => line.text)].filter(Boolean).join('\n').trim(), pic = notesOn() && note?.files?.find(isPic);
+  const note = view.brainNotes.find((it) => it.id === one.note), words = [note?.text, ...(notesOn() ? note?.lines || [] : []).map((line) => line.text)].filter(Boolean).join('\n').replace(/\n\s*\n/g, '\n').trim(), pic = notesOn() && note?.files?.find(isPic);
   one.told = [{ wide: one.wide, tall: one.tall }]; one.level = 0;
   const add = (html, name) => { const box = document.createElement('div'); box.className = `tells ${name}`; box.innerHTML = html; one.tag.appendChild(box); one.told.push({ box, wide: box.offsetWidth, tall: box.offsetHeight }); };
   if (words.length > one.name.length + 2) add(`<p>${esc(words)}</p>`, 'some'); else one.told.push(one.told[0]);
