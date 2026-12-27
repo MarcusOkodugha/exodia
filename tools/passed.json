@@ -1,28 +1,24 @@
 {
- "files": "98adce7b1172ed5ab1a64312",
- "at": "2026-12-27T01:55:40.066Z",
+ "files": "acb0a0ca5385a7fbf3d168b3",
+ "at": "2026-12-27T02:07:01.431Z",
  "full": false,
  "ran": [
   "rules",
-  "taps",
-  "safari",
   "core",
-  "dates",
-  "dark",
-  "css",
   "twice",
-  "speed",
   "travel",
+  "links",
   "whole",
   "guide",
   "away",
   "tree",
   "same",
-  "timeline",
-  "hand"
+  "timeline"
  ],
  "skipped": [
+  "taps",
   "clumsy",
+  "safari",
   "plus",
   "last",
   "together",
@@ -34,11 +30,15 @@
   "notes",
   "files",
   "write",
+  "dates",
   "day-note",
+  "dark",
   "ideas",
   "percent",
   "beside",
+  "css",
   "updates",
+  "speed",
   "lag",
   "anatomy",
   "graphics",
@@ -53,8 +53,9 @@
   "mind",
   "leave",
   "grab",
-  "tick"
+  "tick",
+  "hand"
  ],
- "since": "8ed6992",
- "thought": "An update reloading on the Earth or with the strip open (resume time and strip), a friend's log leaking into yours (growHere round every late call), friends without the betas (clock strip kept, compared in timeline even), dark page, small phone and computer looked at in pictures, a trip open over the strip, full screen closing. v881 changed only how a new version loads, v880 only the hand on the computer: neither touches the strip"
+ "since": "576f32f",
+ "thought": "Who uses relatedTo and notePairs: the lines in the brain, the rows under a note, the names by the dots, the lines while you write, the folds of Same topic on a day, the timeline: all read the one function, so they agree. Links are worked out from the notes and never stored, so old notes follow and nothing is lost. Before the word list is there fewer links stand, never a wrong one that goes away. 1,200 notes: 31 ms. Mind, tick and hover passed on the same lines before the merge. No links by hand exist; a note that came from another always stays tied (links-check)."
 }
