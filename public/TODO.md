@@ -12,7 +12,9 @@ Marcus, 27 Dec 23:09: "Make sure to put handoff: what you've been tasked to work
 
 So these are his own words. Most are dictated, so some words are misheard ("the mine" is Mind, "a node" is a note, "unhover" is on hover). **[…]** is something left out because this repo is public: a name, his training or his private notes. Times are Stockholm.
 
-### What he asked for on 27 Dec, and where it stood at 23:11
+### What he asked for on 27 Dec, and where it stood at 23:12
+
+Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
 
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
@@ -54,7 +56,7 @@ Built, being looked at on the computer, not live. Its branch was not on GitHub y
 **The X in Mind, and what is orange** (22:53)
 > X button is removed or something is gone from the mind. You can't exit it. It's so bad that one can disappear. It's absolutely insane. It cannot happen. Maybe it's dark mode or something messing up. Why is a play button for evening brief orange? I never said that. And when you, for example, maybe are inside the brain, then that one should be orange because it's on. If a node is locked, you know what I mean.
 
-Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange were being built. Its branch was not on GitHub yet.
+Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange are built (v908), not live. Branch `claude/project-thread-lm3nzi`.
 
 **The to-do list in Mind** (22:58, with a picture of the To do zone: one to-do stood there both ticked off and open, "Turns a plan into action" under the title, a project as its own row under its to-do, one row without a checkbox)
 > Why do we say "[…]" two times? That's so bad. Fix it.
@@ -93,6 +95,11 @@ Being built. Its branch was not on GitHub yet.
 
 Started. Its branch was not on GitHub yet.
 
+**Anatomy and CNS on together** (23:10)
+> Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency, consistency, consistency.
+
+Started. Its branch was not on GitHub yet.
+
 ### Asked him, no answer yet
 
 - Stop a version only when a tap gets 0.05 s slower, or keep it as strict as now (about 0.02 s)?
@@ -100,6 +107,62 @@ Started. Its branch was not on GitHub yet.
 - Keep trying the speed check for the icons?
 - Is the sound in Aura back on his iPhone since v905?
 - Heads are cut off on a short phone in Train together.
+
+### What he said about how we work (21 to 27 Dec, picked from what he wrote, word for word)
+
+**Reuse and consistency**
+> do you understand our bigest enmy is now i dont enmven know how to use this becos ypu build everything from scratch when i wanted maximum reuse so you feel familjen (26 Dec 09:46, after the first morning brief had its own swipe, scroll and tap)
+
+> And what drives me absolutely crazy is that we added this, like you did not think about to add that thing that expands what you see more of notes first time, even though we have that bar before. And then in the next view literally in notes that looks exactly the same, it's gone. This makes me lose hope in this whole project. […] it's pretty much harder to not add it on both than add it on both. […] Can you take this as an example of what not to do? (26 Dec 18:47)
+
+> it seems like you misunderstood that note is something special, that you think I want note to work one way on training, one way in here, and one way in the brain. I want all those to work the same way once. So I don't have to learn how to use it. (26 Dec 11:12)
+
+> I feel like next time I'm gonna say an idea and you're gonna rebuild it from scratch without looking at what is already on GitHub, what's already someone already built that is good that we can clone. And that you don't really look at it from where is this useful? Is this gonna require more steps to use and be more annoying? Then we really shouldn't add it like that. (26 Dec 13:11)
+
+> and I said minimum clicks. […] You added more code and made it worse. (26 Dec 14:32)
+
+**Changes he didn't ask for, and things that disappear**
+> i never said to cnage it bit it was thst is the bigest problem woth how we wprk stuff becomig worse and chenged for no reson wothout mi knowledge fix it (26 Dec 09:31)
+
+> And when I click update, I should be able to see the change log with that orange glow. I asked for it before and it gets deleted. I asked for it, it gets deleted. (26 Dec 18:47)
+
+> Where is the doom smoke, that awesome animation we had when we clicked to go to the mind? I do not understand how you can remove this. (27 Dec 13:11; back since v901)
+
+> how many times have we fixed the brain layout and I look and I see left temporal lobe on two sides? […] I know how I wanted it to work is already in there. Just read what I said before. (26 Dec 23:55)
+
+**How to talk to him**
+> You know I don't read this information. You need to be max 30% of the output you do right now when it comes to text. (25 Dec 20:42)
+
+> I cannot make decisions on your text. Be concise, use more pictures. If you need to have more context for me to read, that will probably not read, put it under something that I can expand to read it. (25 Dec 20:56)
+
+> instead of saying I don't think it's a good idea, just say I think bad idea. So even less for me to read. You understand? I'm really like this. (26 Dec 13:11)
+
+> when you want to mention a decision that been made and they have input, so just show it to me right here. I don't want to go anywhere else. […] Give me that box so I can click on one, two, three, or four, and have screenshots there. (26 Dec 13:19)
+
+> Can ypu pit v and time so i know when what is addded in your reports highest denity way (26 Dec 09:40)
+
+> when you're unsure, when you want to give me a number, just give me a number and say that you're this percent unsure. (27 Dec 01:38)
+
+**Testing and usage**
+> I want it to actually be more reliable. […] really go around, click around in your test environment with your test user and click where humans probably won't click or accidentally shake their phone, accidentally open keyboard and close it […] And then I want to see screenshot, GIFs or something that with my eye, within 5 seconds, I can understand what you found and how you want to fix it. (21 Dec 12:08)
+
+> The checks, we don't want to do useless checks. […] if we make a feature and we check in the index that this feature touches these components, those, we should check those. And then do one reasoning round if there's any else we need to check. […] Until I say, hey, I want a full system check. (26 Dec 13:21)
+
+> And those 40-minute checks, like I think we probably, obviously don't want to break anything, but come on. If you're wasting all our usage, then we are gonna have a worse app anyway. (27 Dec 01:38)
+
+**This list**
+> can you keep it in a way where imagine when the next cloud takes over from this is going to understand. I really think we should have shared thing in I don't know, maybe the to do […] So we don't have so many files to keep track of what is shared. (26 Dec 13:15)
+
+> Like when I say I want to summarize this or whatever we do, think about links, screenshots, they need to come too. (21 Dec 22:40)
+
+**What he liked**
+> But wow, amazing morning brief. Obviously, there's some things we can do better, but overall, absolutely fantastic job. (27 Dec 12:57)
+
+> But, great job, really. Many things super improved. […] Great job, Claude. Amazing. I am so happy, very impressed. (26 Dec 23:44)
+
+### How the work went
+
+He wrote, or talked, in one chat. Each ask got a Claude session of its own with its own branch, and each shipped with `tools/ship.cjs`. The decisions of those days stand in CLAUDE.md, in the lines below and beside the code. His screenshots and the before/after pictures are not in this repo, because they show people's names and training: they are in the files of his Claude project "Exodia", which another account can't open. What his pictures of 27 Dec showed is described above.
 
 ## Shared pieces (read before you build anything)
 
@@ -189,6 +252,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **Two fingers turn the body on every page (Marcus, 27 Dec: "spin the dude with two fingers normally"), v908.** Sideways turns it, up and down scrolls as before (`wheelTurn` in body3d.js, held by `tools/letgo-check.cjs`). On the body itself sideways no longer goes back a page; beside it, it does. Marcus to confirm the pace on his Mac.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
 - [x] **Elite as metal (27 Nov, his colour 26 Dec), v890.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.

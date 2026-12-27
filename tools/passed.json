@@ -1,34 +1,26 @@
 {
- "files": "9455dec13748d3b1c7dbf307",
- "at": "2026-12-27T22:22:19.604Z",
+ "files": "a64057e40bee0b75e0926ca9",
+ "at": "2026-12-27T22:20:08.712Z",
  "full": false,
  "ran": [
   "rules",
-  "taps",
   "safari",
   "core",
-  "said",
-  "dark",
-  "beside",
   "twice",
-  "speed",
-  "lag",
-  "hand"
+  "letgo",
+  "hover",
+  "leave"
  ],
- "kept": [
+ "skipped": [
+  "taps",
   "clumsy",
   "plus",
   "last",
-  "names",
-  "percent",
-  "css",
-  "updates"
- ],
- "skipped": [
   "together",
   "plan",
   "song",
   "later-sets",
+  "names",
   "turn",
   "muscles",
   "notes",
@@ -36,14 +28,19 @@
   "write",
   "dates",
   "day-note",
+  "dark",
   "ideas",
+  "percent",
+  "beside",
+  "css",
+  "updates",
+  "speed",
+  "lag",
   "anatomy",
   "graphics",
-  "letgo",
   "metal",
   "still",
   "inside",
-  "hover",
   "clear",
   "memory",
   "look",
@@ -57,15 +54,15 @@
   "mind",
   "brief",
   "smoke",
-  "leave",
   "away",
   "tree",
   "grab",
   "same",
   "tick",
   "timeline",
-  "map"
+  "map",
+  "hand"
  ],
  "since": "7272643",
- "thought": "Your own old words as buttons: could shift the page or panel, log twice, land as a note for someone with notes on, or lose a half typed line. said-check holds all of these on a phone, also as Marcus's user; looked at pictures light, dark, panel and computer. beside failed once on a timed scroll, passed on its own; the version before fails it now and then too."
+ "thought": "A slanted scroll could turn the body or stop its spin, a turn could scroll the page or go back, scrolling right after a turn could stick, the mind and full screen share the handler: all tried with the wheel in letgo on Trends, beside Home and full screen; hover holds the mind, leave the wheel in full screen. Touch never sends a wheel, a pinch (ctrl) is left alone. The pace on a real trackpad only his Mac shows."
 }
