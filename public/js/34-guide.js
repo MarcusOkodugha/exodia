@@ -18,7 +18,7 @@ const guideButtons = () => [...document.querySelectorAll('.openTools button')].f
 const GUIDE = [
   { title: 'Your mind', page: () => ['Write or say what you want to keep. It finds its own place.', 'As you write, the word beside + says where it goes. Tap it to choose another place.', 'What belongs together is tied with a line of light.'].map((line) => `<p>${line}</p>`).join('') },
   { title: 'Every kind has its place', page: () => BRAIN_PARTS.map((part, index) => `<button class="guideRow" data-guide="part" data-part="${index}" aria-pressed="${view.brain?.sel === index}" style="--place:var(${part.color})"><i></i><span>${part.name}<small>${part.why}</small></span><em>${part.where}</em></button>`).join('') },
-  { title: 'Look around', page: () => `${(inside ? insideHow() : desktopQuery.matches ? ['Drag the brain to turn it', 'Rest on a part to see it, click to open it'] : ['Swipe over the brain to turn it', 'Tap a part to open it']).map((line) => `<p>${line}</p>`).join('')}${guideButtons().map((one) => `<div class="guideRow">${one.querySelector('svg').outerHTML}<span>${esc(one.getAttribute('aria-label'))}</span></div>`).join('')}` }
+  { title: 'Look around', page: () => `${(inside ? insideHow() : desktopQuery.matches ? ['Two fingers or a drag turn the brain', 'Rest on a part to see it, click to open it'] : ['Swipe over the brain to turn it', 'Tap a part to open it']).map((line) => `<p>${line}</p>`).join('')}${guideButtons().map((one) => `<div class="guideRow">${one.querySelector('svg').outerHTML}<span>${esc(one.getAttribute('aria-label'))}</span></div>`).join('')}` }
 ];
 const guideDraw = (fresh = false) => {
   let box = document.querySelector('.mindGuide');
