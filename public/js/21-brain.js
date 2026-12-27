@@ -52,11 +52,11 @@ const brainNotes = () => (loadBrainNotes(), view.brainNotes).filter((note) => vi
 const notesIn = (part) => { const list = brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (note.id === view.brain?.note || listed(note))); return notesOn() ? byDay(list) : list; };
 const listed = (note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id)); /* a note folded into another shows in its part only while it is open: you came to it by a link */
 const doneHere = new Set(); /* done while you are in the brain: it stays in its list until you leave */
-// A dot for every note, and a line between two that belong together: the same person, place, topic or project, or one that
-// came from the other. The newest 80 notes, at most two lines out of each. Worked out once per change of the list.
+// A dot for every note, and a line between two that really belong together (relatedTo in 17b-notes.js: about the same thing, or one
+// came from the other; never only the same project, topic or person). The newest 80 notes, at most two lines out of each. Worked out once per change of the list.
 let pairsWere = { key: '', pairs: [] };
 const notePairs = () => {
-  const list = brainNotes(), key = `${list.length}|${list[0]?.id}|${notesOn() ? notesStamp : 0}|${view.unlocked}`;
+  const list = brainNotes(), key = `${list.length}|${list[0]?.id}|${notesOn() ? notesStamp : 0}|${view.unlocked}|${typeof WORDS_EN}`;
   if (pairsWere.key === key) return pairsWere.pairs;
   const pairs = new Map(), add = (one, two) => pairs.set([one, two].sort().join('|'), [one, two]);
   for (const note of list.slice(0, 80)) { if (note.under) add(note.id, note.under); if (notesOn() && note.tags) for (const other of relatedTo(note, 2)) add(note.id, other.id); }
@@ -378,11 +378,13 @@ const noteLinks = (note) => {
   if (back > 0) found.unshift(...found.splice(back, 1));
   return found;
 };
+// A tie to a note of the same place waits until its note is open, as it stands in this very list, and never says that place again (Marcus,
+// 26 Dec: "don't say things twice everywhere, like you click on sand and sand that moves"). A tie to another place is always there.
 // Each is a row that looks like what it is, something to click (Marcus, 26 Dec: "the least clickable thing when it's the one I want them
 // to click the most"): its name in its part's colour, the arrow every row that opens something has, and a to do has its checkbox.
 const linkLine = (note) => {
-  const found = noteLinks(note), about = notesOn() ? aboutLinks(note) : ''; /* the first three, the rest when it is open */
-  return found.length || about ? `<div class="bnLinks">${found.slice(0, 12).map((one, at) => `<div class="bnLinkRow${at > 2 ? ' more' : ''}${one.done ? ' done' : ''}"><button class="bnLink" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})">${placeDot(note, one)}<span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span><em>${BRAIN_PARTS[partOf(one.place)].name}</em>${ICONS.chevRight}</button>${noteTick(one, 'data-note-done')}</div>`).join('')}${about}</div>` : '';
+  const near = (one) => one.place === note.place, all = noteLinks(note), found = [...all.filter((one) => !near(one)), ...all.filter(near)], about = notesOn() ? aboutLinks(note) : ''; /* the first three, the rest when it is open */
+  return found.length || about ? `<div class="bnLinks">${found.slice(0, 12).map((one, at) => `<div class="bnLinkRow${at > 2 || near(one) ? ' more' : ''}${one.done ? ' done' : ''}"><button class="bnLink" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})">${placeDot(note, one)}<span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span>${near(one) ? '' : `<em>${BRAIN_PARTS[partOf(one.place)].name}</em>`}${ICONS.chevRight}</button>${noteTick(one, 'data-note-done')}</div>`).join('')}${about}</div>` : '';
 };
 const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${placeOf(note.place).colour})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${noteTick(note, 'data-note-done')}${notesOn() && note.lines?.length ? `<div class="bnLines">${note.lines.map((line) => lineHtml(line, [], note.id, note.lines)).join('')}</div>` : ''}${linkLine(note)}${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
 const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class="bnText" ${editable} role="textbox" aria-label="Write in ${part.name}" data-text="new" data-empty="Write in ${part.name}"></span></div>`;
@@ -440,6 +442,7 @@ const syncBrainList = () => {
   }
   const lock = document.querySelector('[data-brain-lock]');
   if (lock) lock.outerHTML = lockTool();
+  document.querySelectorAll('.openTools .mindPlay').forEach((tool) => { tool.outerHTML = mindPlay(); });
   if (old?.classList.contains('brainList') && old.contains(document.activeElement) && (document.activeElement.isContentEditable || document.activeElement.matches('.madePanel input'))) return true; // someone is writing: nothing moves under the cursor
   const top = old?.classList.contains('brainList') ? old.scrollTop : 0;
   if (!desktopQuery.matches) {

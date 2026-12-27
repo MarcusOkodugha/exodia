@@ -77,8 +77,8 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     await page.evaluate(() => brainGo({ sel: partOf('todo'), note: null })); await page.waitForTimeout(900); await straight('to do', '.brainList', 6);
     /* the dot of a linked note: not when it lives where you are */
     await page.evaluate(() => brainGo({ sel: partOf('work'), note: null })); await page.waitForTimeout(900);
-    const dots = await page.evaluate(() => [...document.querySelectorAll('.brainList .bnLink:not(.about)')].map((link) => `${link.querySelector('em').textContent} ${Boolean(link.querySelector('i'))}`).sort().filter((one, index, all) => all.indexOf(one) === index).join());
-    say(dots === 'Projects false,To do true', `${at}, Projects: a dot only on what lives somewhere else`, dots);
+    const dots = await page.evaluate(() => [...document.querySelectorAll('.brainList .bnLink:not(.about)')].map((link) => `${link.querySelector('em')?.textContent || 'here'} ${Boolean(link.querySelector('i'))}`).sort().filter((one, index, all) => all.indexOf(one) === index).join());
+    say(dots === 'To do true,here false', `${at}, Projects: a dot and a place only on what lives somewhere else`, dots);
     await page.evaluate(() => brainClose()); await page.waitForFunction(() => !view.brain && !veilBusy, null, { timeout: 15000 });
     await page.evaluate(() => { view.composer = true; view.noteForce = 'note'; render(); }); await page.waitForTimeout(700); await straight('box', '.notePanel', 5); await shot('box-straight');
     await context.close();

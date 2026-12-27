@@ -550,15 +550,41 @@ const matchNotes = (query, among = seenNotes()) => {
   return scored.sort((one, two) => two.taught - one.taught || two.points - one.points || lastAt(two.note) - lastAt(one.note)).map(({ note }) => note);
 };
 const lastAt = (note) => Math.max(note.at, ...(note.lines || []).map((line) => line.at));
+// Which notes really belong together (Marcus, 27 Dec: "Just because they're the same category don't mean they're linked"): they are about
+// the same thing, in one part of the mind or in two. One came from the other, or they share a word that says what they are about
+// (helicopter), or a person or place and more besides. The same project, topic or person alone is no link, nor are words that fit anywhere.
+const LINK_ENOUGH = 2, LINK_LONG = 3.5; /* two long texts share a word or two by chance */
+const SAYS_LITTLE = new Set('idea ideas idé idéer note notes list lista app apps feature features thing things stuff something anything everything someone everyone nothing maybe perhaps probably always never often sometimes already together better worse nicer easier faster bigger smaller same different other another every each both while where which because without between around instead almost enough least first second third half couple bunch kind sort type part piece lots little small large whole full empty early late later soon ago month months year years hour hours minute minutes weekend tonight monday tuesday wednesday thursday friday saturday sunday måndag tisdag onsdag torsdag fredag lördag söndag imorgon ikväll idag vecka månad timmar check checked start started stop stopped finish finished learn learned keep keeps move moved change changed work works worked look looks looked find found feel feels felt show shows showed talk talked speak spoke bring brought happen happened love loves loved hate hates enjoy wants wanted needs needed tried visit visited watch watched read listen buy bought order ordered book booked call called send sent fix fixed remember forget pay paid return ask asked clean pick print reply plan plans planned planning super amazing awesome perfect cool beautiful favourite favorite funny weird boring tired happy recommended recommend suggested suggestion food foods restaurant restaurants restaurang eat eating lunch dinner breakfast brunch middag tasty delicious film films movie movies series serie episode trailer podcast podcasts podd episode novel author song songs article video videos exodia people person friend friends family house home place places shop store money price cheap expensive måste behöver borde kanske alltid aldrig något någon ingenting annan andra samma bättre mindre större gillar älskar köpa ringa boka skicka fixa titta lyssna läsa smooth smoother heavy heavier light lighter soft softer strong stronger weak hard harder quick quickly slow slower dark darker bright brighter clear calm quiet loud warm cold wide wider narrow long longer short shorter high higher deep deeper simple simpler easy difficult sharp fresh thick thin wrong right true real nice gentle proud excited nervous worried sick interesting annoying turn think thought sleep slept walk walked stand build built write wrote written cook play open close spend spent waste save remind explain improve create compare explore decide choose chose remove replace solve wonder realize realise notice prepare organize organise schedule update hurt hurts sore count focus discuss combine connect include consider collect trying tänka tänker bygga skriva öppna spara svår lätt tung snabb långsam'.split(' '));
+const SHORT_BUT_CLEAR = new Set('dog cat car boat bike bil båt hund katt cykel'.split(' '));
+const linkWeight = (word) => {
+  const base = stem(word);
+  if (SHORT_BUT_CLEAR.has(word) || SHORT_BUT_CLEAR.has(base)) return LINK_ENOUGH;
+  if (/^\d+$/.test(word) || SAYS_LITTLE.has(word) || SAYS_LITTLE.has(base) || COMMON.has(base) || (word.length > 5 && /ly$/.test(word))) return 0;
+  const ranks = wordRank(), rank = Math.min(ranks.get(word) || 1e5, ranks.get(base) || 1e5);
+  return !ranks.size || SEED.has(word) ? 0.75 : rank <= 300 ? 0 : rank <= 1000 ? 0.75 : LINK_ENOUGH;
+};
+/* what a note is about: each word that says something with how much it says, kept until its words change */
+const aboutWere = new WeakMap();
+const aboutOf = (note) => {
+  const text = fullText(note), known = wordRank().size, was = aboutWere.get(note);
+  if (was && was.text === text && was.known === known) return was;
+  const said = new Set(note.tags.flatMap((tag) => wordsIn(tag.name).map(stem))), words = new Map(), all = new Set(wordsIn(text));
+  for (const word of all) if ((word.length > 3 || SHORT_BUT_CLEAR.has(word)) && !COMMON.has(word) && !said.has(stem(word.replace(/['’]s$/, '')))) { const weight = linkWeight(word); if (weight) words.set(stem(word), weight); }
+  const made = { text, known, words, size: all.size }; aboutWere.set(note, made); return made;
+};
 const relatedTo = (note, count = 3) => {
-  const own = new Set(note.tags.map((tag) => tag.id)), words = new Set(wordsIn(fullText(note)).filter((word) => word.length > 3 && !COMMON.has(word)).map(stem));
+  const own = new Set(note.tags.map((tag) => tag.id)), about = aboutOf(note), among = seenNotes(), many = new Map();
+  for (const other of among) for (const word of aboutOf(other).words.keys()) if (about.words.has(word)) many.set(word, (many.get(word) || 0) + 1);
+  const most = Math.max(8, among.length * 0.1); /* a word on that many of your notes is a category too */
   const body = needsOf(note).map((one) => NEEDS[one.id][1]);
-  return seenNotes().filter((other) => other.id !== note.id).map((other) => {
-    let points = other.tags.filter((tag) => own.has(tag.id)).length * 3 + (note.topic && other.topic === note.topic ? 2 : 0) + (note.project && other.project === note.project ? 2 : 0) + (other.under === note.id || note.under === other.id ? 9 : 0);
-    for (const word of new Set(wordsIn(fullText(other)).map(stem))) if (words.has(word)) points += 1;
-    if (body.length && !other.due) { const low = fold(fullText(other)); for (const said of body) if (said.test(low)) points += 2; }
-    return { other, points };
-  }).filter(({ points }) => points >= 2).sort((one, two) => two.points - one.points || two.other.at - one.other.at).slice(0, count).map(({ other }) => other);
+  return among.filter((other) => other.id !== note.id).map((other) => {
+    if (other.under === note.id || note.under === other.id) return { other, points: 99 };
+    const theirs = aboutOf(other);
+    let points = other.tags.filter((tag) => own.has(tag.id)).length * 1.25;
+    for (const word of theirs.words.keys()) if (about.words.has(word)) points += many.get(word) > most ? 0.75 : about.words.get(word);
+    if (body.length && !other.due) { const low = fold(fullText(other)); for (const said of body) if (said.test(low)) points += 1; }
+    return { other, points: points >= (Math.min(about.size, theirs.size) > 40 ? LINK_LONG : LINK_ENOUGH) ? points : 0 };
+  }).filter(({ points }) => points).sort((one, two) => two.points - one.points || two.other.at - one.other.at).slice(0, count).map(({ other }) => other);
 };
 
 /* ---------- saving ---------- */

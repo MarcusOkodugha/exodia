@@ -8,7 +8,7 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
 let fails = 0;
 const say = (ok, what, more = '') => { if (!ok) fails++; if (!ok || process.env.SAY) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, more); };
 const LOG = JSON.stringify({ version: 1, deviceId: 'travel-check', name: 'Travel test', started: true, bests: {}, log: [], sessions: [{ date: '2026-01-05', exercises: [{ name: 'Bench Press', sets: [{ kg: '90', reps: '5' }] }] }], body: { kg: 82, cm: 180, sex: 'male', birth: 1990 } });
-const NOTES = [['work', 'Army exercise in week 6, pack the rucksack'], ['work', 'Launch plan with Sara'], ['ideas', 'Notify works for army exercise reminders'], ['people', 'Sara likes sushi'], ['todo', 'Buy wool socks for the army exercise'], ['finds', 'Sushi place in Hornstull'], ['thoughts', 'Long walks clear the head']];
+const NOTES = [['work', 'Army exercise in week 6, pack the rucksack'], ['work', 'Rocket launch plan with Sara'], ['ideas', 'Notify works for army exercise reminders'], ['people', 'Sara likes sushi, and the rocket launch'], ['todo', 'Buy wool socks for the army exercise'], ['finds', 'Sushi place in Hornstull'], ['thoughts', 'Long walks clear the head']];
 const run = async (name, screen) => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ ...screen, serviceWorkers: 'block' }), page = await context.newPage();

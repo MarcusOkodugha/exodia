@@ -221,6 +221,7 @@ const checks = {
     const drawn = () => page.evaluate(async () => { const cache = await caches.open(STILLS); return [await cache.match('/still/light'), await cache.match('/film/light')].filter(Boolean).length; });
     await start('old');
     await page.evaluate(async (path) => { await (await caches.open('exodia-3d-1')).put(path, new Response('the brain of 23 Dec')); }, MODEL); await film();
+    await page.evaluate(async () => (await caches.open(STILLS)).delete('/still/models')); /* a version from before v881 never noted which models its pictures were made of; what is released now does */
     net.version = 'one'; await look(); await sleep(2500); await shut();
     net.off = true; await open(1500); const saw = [await has(), await drawn()]; net.off = false; /* there before it opens, also offline */
     await inUse(); await film(); net.version = 'two'; net.sent.length = 0; await look(); await sleep(2500);
