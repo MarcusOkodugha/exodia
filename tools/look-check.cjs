@@ -20,7 +20,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'look-check', name: 'Look tes
     await page.goto(`${process.env.BASE}/#/`);
     await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 40000 });
     const calm = async (ms = 1200) => { await page.waitForTimeout(200); await page.waitForFunction('!veilBusy', null, { timeout: 30000 }); await page.waitForTimeout(ms); };
-    await page.evaluate('brainOpen()'); await calm(2500); await shot('out-rest');
+    await page.evaluate('brainOpen()'); await calm(300); await shot('out-rest'); /* before it has turned far: it spins since 27 Dec */
     if (SHOTS) { await page.evaluate('brainGo({ sel: 7, note: null })'); await calm(2500); await shot('out-picked'); await page.evaluate('brainGo({ sel: null, note: null })'); }
     /* from outside: a finger on the gold glow means Memories, beside it the part it glows through */
     const picked = await page.evaluate(() => { const canvas = document.querySelector('.body3dOver.on canvas')?.getBoundingClientRect(); return canvas ? { w: canvas.width } : null; }); say(picked, 'the brain is on screen');

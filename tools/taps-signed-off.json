@@ -134,6 +134,7 @@
  "Marcus settings | a[href=\"#/feedback\"]": "goes to #/feedback · changes route setupNote",
  "Marcus settings | a[href=\"#/friends\"]": "goes to #/friends · changes avatarLook everyone everyoneLoading friendStates route setupNote",
  "Marcus settings | a[href=\"#/import\"]": "goes to #/import · changes route setupNote",
+ "Marcus together added | .iconBtn.b3dTool.fleshTool": "changes bare flesh",
  "Marcus together added | .tgCta.wait": "nothing",
  "Marcus together added | [data-action=\"body3d-expand\"]": "changes body3dOpen together",
  "Marcus together added | [data-action=\"hands-toggle\"]": "shows it",
