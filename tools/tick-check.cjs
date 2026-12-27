@@ -47,9 +47,9 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     };
     await holds('home', '.brainCard', 'a', async () => say(await page.evaluate(() => !view.brain), `${at}, home: Mind stays closed`));
     await page.evaluate(() => { dayGo(todayIso()); }); await page.waitForTimeout(1200);
-    await page.evaluate(() => noteAction('note-open', { dataset: { id: 'd' } })); await page.evaluate(() => { view.topicOpen = 'd|todo'; render(); }); await page.waitForTimeout(500);
+    await page.evaluate(() => noteAction('note-open', { dataset: { id: 'd' } })); await page.waitForTimeout(400); await page.locator('#note-d [data-action="note-topic"][data-group="todo"]').first().click(); await page.waitForTimeout(500); /* the cursor is in the note since v891: a real click on its topic */
     await holds('same-topic', '.topicIn', 'e');
-    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(600);
+    await page.evaluate(() => { document.activeElement?.blur?.(); view.noteOpen2 = null; location.hash = '#/'; }); await page.waitForTimeout(600);
     await page.evaluate(() => { view.composer = true; view.noteForce = 'note'; render(); }); await page.waitForTimeout(700);
     await holds('box', '.notePanel', 'c');
     await page.evaluate(() => { view.composer = false; view.noteForce = null; dayGo(todayIso()); }); await page.waitForTimeout(1200);
