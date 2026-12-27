@@ -1,42 +1,40 @@
 {
- "files": "45a9cd8fde5f1a1fe56f0544",
- "at": "2026-12-27T22:32:50.424Z",
+ "files": "2ab6c7d3ff1143b7eaddbfaa",
+ "at": "2026-12-27T22:23:11.201Z",
  "full": false,
  "ran": [
   "rules",
-  "taps",
-  "clumsy",
   "safari",
   "core",
-  "said",
+  "twice"
+ ],
+ "kept": [
+  "taps",
+  "clumsy",
   "names",
+  "muscles",
+  "notes",
+  "write",
+  "ideas",
   "percent",
-  "twice",
   "speed",
   "lag"
  ],
- "kept": [
+ "skipped": [
   "plus",
   "last",
-  "dark",
-  "beside",
-  "css",
-  "updates",
-  "hand"
- ],
- "skipped": [
   "together",
   "plan",
   "song",
   "later-sets",
   "turn",
-  "muscles",
-  "notes",
   "files",
-  "write",
   "dates",
   "day-note",
-  "ideas",
+  "dark",
+  "beside",
+  "css",
+  "updates",
   "anatomy",
   "graphics",
   "letgo",
@@ -64,8 +62,9 @@
   "same",
   "tick",
   "timeline",
-  "map"
+  "map",
+  "hand"
  ],
- "since": "0c60b3b",
- "thought": "Your own old words as buttons: could shift the page or panel, log twice, land as a note for someone with notes on, or lose a half typed line. said-check holds all of these on a phone, also as Marcus's user; looked at pictures light, dark, panel and computer. beside failed once on a timed scroll, passed on its own; the version before fails it now and then too."
+ "since": "2e0ad60",
+ "thought": "Looked at: a change he does ask for (change, remove, was) still replaces and removes, tried on the real worker with a made-up database; an answer to Exodia's question may still replace its own waiting sets; editing a day keeps its own older rule; Undo kept on the phone is dropped for a day that changed since, for another profile, and after a day, and is written after the tap, not in it; example data and the admin's sandbox write nothing; a pasted workout gets one Undo step; notes in the box (beta) never reach this path; the banner after a removal is the one a tap uses."
 }

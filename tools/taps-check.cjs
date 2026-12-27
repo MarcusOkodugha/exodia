@@ -5,7 +5,7 @@
 //   · keep what is under the finger. An iPhone drops a tap when something is put in, taken out, swapped or laid over the button between
 //     the finger landing and lifting; Chrome doesn't, so that is what is looked for here (v782 did it to every button)
 //   · do what it did when this list was last looked at (tools/taps-signed-off.json), without an error
-// Then the most used taps are timed on a 3-year log at a phone's speed: none may be slower than in v780.
+// Then the most used taps are timed on a 3-year log at a phone's speed: none may be 0.05 s slower than in v780 (Marcus, 27 Dec).
 // Use: sh tools/with-server.sh node tools/taps-check.cjs     ONLY=trends: one page (part of its name)    PAGES='Marcus home;friend home': exactly these (tools/pick.cjs)    SPEED=0 / SWEEP=0: leave a half out
 //      SIGN=1 writes the list anew. Only for buttons you meant to add, take away or change; the diff of that file says which in git.
 const { chromium } = require('playwright');
@@ -270,7 +270,7 @@ const started = Date.now();
       /* tap for tap, as opening and closing cost differently; and the quickest of each, which a busy moment can't touch */
       const least = (list, odd) => Math.min(...list.filter((_, index) => index % 2 === odd)), apartNow = () => Math.min(middle(times[1].map((took, index) => took - times[0][index])), Math.max(...[0, 1].map((odd) => least(times[1], odd) - least(times[0], odd))));
       const apart = () => (first === null ? apartNow() : (first + apartNow()) / 2);
-      const limit = () => Math.max(16, middle(times[0]) * 0.15); /* a frame, or 15% */
+      const limit = () => 50; /* Marcus, 27 Dec, said Yes to "stop from 0.05 s slower" than v780, what a finger can feel (it was a frame or 15%, and the live app itself failed). Less is said below and goes on the open list, tools/check.cjs */
       await round(4);
       /* Looks slower: once more with the pages opened the other way round, as the one opened last is always a little slower (v810 against
          itself: 27 ms), and both ways count the same. Then look longer before saying so. */
@@ -279,6 +279,7 @@ const started = Date.now();
       const [was, now] = times.map((list) => Math.round(middle(list)));
       if (lost || !now) return fail(`${name}: ${lost} taps got no answer`);
       lines.push(`${name} ${now} ms (was ${was})`);
+      if (apart() > 16 && apart() <= limit()) console.log(`SLOWER ${name} ${Math.round(apart())} ms`);
       if (apart() > limit()) fail(`${name} got ${Math.round(apart())} ms slower: ${now} ms, it was ${was} ms in the version Marcus calls fast`);
     };
     for (const one of [...SPEED].sort((a, b) => (a[1] < b[1] ? -1 : 1))) { for (const hash of Object.keys(pairs)) if (hash !== one[1]) { for (const page of pairs[hash]) await shut(page); delete pairs[hash]; } try { await speed(one); } catch (error) { fail(`speed of ${one[0]}: ${error.message.split('\n')[0]}`); } }
