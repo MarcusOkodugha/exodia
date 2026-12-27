@@ -16,6 +16,11 @@ So these are his own words. Most are dictated, so some words are misheard ("the 
 
 Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
 
+**The smoke into Mind, once** (23:17)
+> Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
+
+Built, v908 or the next free number: the smoke swallows the page, then Mind comes up softly without a second one (`once` in `throughDark`). The way out is as it was. Live when `public/changes.json` on main has the line "The smoke into Mind comes once". Branch `claude/project-thread-09umz7`. The map's way in still has smoke on both sides; he wasn't asked about that.
+
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
 
@@ -238,6 +243,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Words over the brain, outside and inside**: never a shadow or a shade behind them; `makeClear` (`brain3d.js`) makes the dust quiet where they stand, told with `body3d.brainRoom(name, area)` outside, `inside.rooms` inside. **More of a note the closer you come**: `insideTold`, `insideTells` (29).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`). **The line round the picked part**: `makeRim`, the same file.
+- **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 ### What a change can break
@@ -253,6 +259,8 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 Not urgent, never deleted. Marcus decides these when he wants.
 
 - [x] **Clean words and whole notes in Mind (27 Dec), v908, beta `brain`.** No black behind the text: `makeClear` in brain3d.js; a zone on the phone shows whole notes; coming closer inside unfolds a name into the note and its picture (`insideTold`, 29-inside.js). Held by `tools/air-check.cjs`. The computer's shade under the list on the right is the thread about wide screens.
+- [x] **Anatomy and CNS on together wherever the body stands (27 Dec), v910, beta `brain`.** Only the whole body in Mind had it (v893). `cnsRows`/`cnsTools` in 21-brain.js, held by `tools/flesh-check.cjs`. Marcus to confirm on his iPhone.
+- [x] **Two fingers turn the body on every page (Marcus, 27 Dec: "spin the dude with two fingers normally"), v908.** Sideways turns it, up and down scrolls as before (`wheelTurn` in body3d.js, held by `tools/letgo-check.cjs`). On the body itself sideways no longer goes back a page; beside it, it does. Marcus to confirm the pace on his Mac.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
 - [x] **Elite as metal (27 Nov, his colour 26 Dec), v890.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.
@@ -312,6 +320,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
+- [ ] **That friend's three lifts back (27 Dec).** Needs the live database, which a cloud session can't reach: read `commands` and `sessions` first, then ask Marcus before writing.
 - [ ] **No sound in Aura (27 Dec), v905.** Not reproduced: it plays in Chrome's and Safari's engine in the cloud. The server sent the song only whole, an iPhone asks for pieces; it gives pieces now (`/api/aura-song`, `tools/song-check.cjs`). Open until Marcus hears it on his phone; if not: do the figures move while it is silent?
 
 - [x] **A note from a screenshot: one time on it, Delete for the whole note with Undo, a tree drawn as branches (Marcus, 26 Dec), v865, betas `brain` and `notes`.** Held by `tools/tree-check.cjs` and `tools/away-check.cjs`.
@@ -489,6 +499,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **Recovery red is not Advanced red (Marcus, 27 Dec), v907.** Just trained is dusty rose #B9636A and the step after it #E0B0B2 (`--recoveryJustTrained`, `--recoveryRecovering` in theme.css), everywhere recovery shows. Advanced did not change. He can still pick another of the options he was shown.
 - [x] **Picking muscles in Train together says what a tap did (Marcus, 27 Dec), v904.** Pick muscles stands beside What to train (`pickLink` in 13-friends.js), not under the invite. Above the list: "Removed chest from workout" with Undo, under it "Select which muscles you want to train" (`pickSays`). A muscle you added yourself goes off for everyone with a second tap (`together.fresh` in `togetherMuscle`, 06); the cross under Planned still works. Several quick taps no longer flip a muscle back. Held by `tools/together-check.cjs`.
 - [x] **Mind from Train together is the same Mind (Marcus, 27 Dec), v903, beta `brain`.** Its Strength / Recovery switch lay in Mind and the box was gone. Behind the dark Home takes that page's place (`mindHome` and `underBack` in 21-brain.js), the cross brings it back as you left it. Held by `tools/leave-check.cjs`.

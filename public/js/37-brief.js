@@ -385,7 +385,9 @@ document.addEventListener('click', (event) => {
   if (hit === 'play') { briefPlay(); return; }
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
-  briefStop();
+  /* the cross stays in sight in Mind and is the way out of it, also while the brief plays (Marcus, 27 Dec) */
+  const cross = view.brain && !hit && !brief.sand ? document.querySelector('.body3dOver .body3dClose')?.getBoundingClientRect() : null, out = cross && event.clientX >= cross.left && event.clientX <= cross.right && event.clientY >= cross.top && event.clientY <= cross.bottom;
+  briefStop(); if (out) brainClose();
 }, true);
 document.addEventListener('pointerup', (event) => { if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
 
