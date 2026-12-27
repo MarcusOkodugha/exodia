@@ -168,6 +168,25 @@ const brainRetry = () => { body3dState = 'idle'; loadBody3d(); render(); };
 // (public/smoke.js), so it runs evenly however busy Exodia is; a phone that can't do that gets a plain soft dark.
 let veil = null, veilBusy = false, darkTook = null; /* how long the work behind the dark held the phone up (22-brain-home.js sends it) */
 let smoke = null; /* the worker, once it says it can draw */
+let smokeComing = null; /* the worker while it gets ready */
+// The computer or phone can take the graphics away (sleep, a long time in the background). The smoke then gets a new sheet and a new
+// worker by itself; before, one such loss left a plain dark until you reloaded (Marcus, 27 Dec: "Where is the doom smoke", tools/smoke-check.cjs).
+const smokeMake = () => {
+  if (smoke || smokeComing || !veil) return;
+  if (veil.classList.contains('on')) { setTimeout(smokeMake, 300); return; }
+  try {
+    const sheet = document.createElement('canvas'); veil.firstChild.replaceWith(sheet);
+    const worker = smokeComing = new Worker('/smoke.js'), canvas = sheet.transferControlToOffscreen();
+    const gone = () => { worker.terminate(); if (smoke === worker) smoke = null; if (smokeComing === worker) smokeComing = null; };
+    worker.onmessage = ({ data }) => {
+      if (data.ok) { smoke = worker; smokeComing = null; return; }
+      gone(); if (data.lost && !document.hidden) setTimeout(smokeMake, 300);
+    };
+    worker.onerror = gone;
+    worker.postMessage({ canvas }, [canvas]);
+  } catch { smokeComing = null; /* no worker that draws */ }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) smokeMake(); });
 const veilMade = () => {
   if (veil) return veil;
   veil = document.createElement('div');
@@ -182,12 +201,7 @@ const veilMade = () => {
     const door = under?.closest?.('[data-door]');
     if (door) doorGo(door.dataset.door); else if (under?.closest?.('.earthClose')) earthClose(); else if (under?.closest?.('.body3dClose')) brainClose();
   });
-  try {
-    const worker = new Worker('/smoke.js'), canvas = veil.firstChild.transferControlToOffscreen();
-    worker.onmessage = ({ data }) => { smoke = data.ok ? worker : null; };
-    worker.onerror = () => { smoke = null; };
-    worker.postMessage({ canvas }, [canvas]);
-  } catch { /* no worker that draws */ }
+  smokeMake();
   return veil;
 };
 const toneOf = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -260,7 +274,7 @@ const throughDark = (way, change, until = null) => {
         if (gone) return; gone = true; veilRun = performance.now();
         if (live) smokeGo('lift', open, veilRun, drift, opens);
         cover.className = `${look} lift`; barWith('lift', open, veilRun, opens, barColour());
-        setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; placeCheck(); }, open + 40);
+        setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; placeCheck(); smokeMake(); }, open + 40);
       };
       nextFrames(3, lift); setTimeout(lift, 700); /* a page that is out of sight gets no frames */
     }

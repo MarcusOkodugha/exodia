@@ -403,7 +403,7 @@
     }
    ]
   },
-  "898": {
+  "902": {
    "asked": "\"How am I inside mine and in the bottom it says strength and recovery, like a toggle? It's super ugly and the wrong color. I don't want to see it\" and \"when I open it from Train Together, that's when it's become broken. And you already had it\", 27 Dec",
    "also": [
     {
@@ -414,6 +414,10 @@
   },
   "897": {
    "asked": "\"There is like a split second before my titanium becomes shiny in animations and that. Can we cut that down so it's never this yellow weird looking color for a second, like it goes straight to titanium?\", 27 Dec",
+   "also": []
+  },
+  "901": {
+   "asked": "\"Where is the doom smoke, that awesome animation we had when we clicked to go to the mind? ... Put it back right away.\", 27 Dec",
    "also": []
   }
  }
