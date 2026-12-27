@@ -47,6 +47,7 @@ const ALONE = [
   ['anatomy', 'the anatomy\'s controls as Marcus signed them off', page('anatomy-check')],
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
+  ['spin', 'the brain and the whole body in the mind turn all the way round, never to and fro', page('spin-check')],
   ['metal', 'Elite is metal from the first frame to the last, never flat yellow while something moves', page('metal-check')],
   ['still', 'the quick way to draw the body looks the same to the pixel', page('still-check')],
   ['inside', 'inside the brain a tap on a part picks it', page('inside-check')],
