@@ -19,7 +19,7 @@ Where it says "not on GitHub yet", the branch may have come later. Newest first,
 **Dark mode for everyone** (23:17)
 > Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
 
-Built, not live. The switch is in Settings, under Look; nobody's page turns dark until they tap it. As v909 it passed its 18 checks, and only Settings looked different, as meant. Merged with v912 since, as v913; those checks were stopped at 23:54 because Marcus asked for the branch only. To ship: `SEEN="393-settings 1440-settings" THOUGHT="…" node tools/ship.cjs dark`. Branch `claude/project-thread-jz636c`.
+Built, not live. The switch is in Settings, under Look; nobody's page turns dark until they tap it. On top of v909 it passed its 18 checks, and only Settings looked different, as meant. Merged with v912 since, as v913; those checks were stopped at 23:54 because Marcus asked for the branch only. To ship: `SEEN="393-settings 1440-settings" THOUGHT="…" node tools/ship.cjs dark`. Branch `claude/project-thread-jz636c`.
 **The smoke into Mind, once** (23:17)
 > Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
 
