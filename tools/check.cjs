@@ -48,6 +48,7 @@ const ALONE = [
   ['still', 'the quick way to draw the body looks the same to the pixel', page('still-check')],
   ['inside', 'inside the brain a tap on a part picks it', page('inside-check')],
   ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],
+  ['clear', 'Mind: the part you are at is outlined, nothing is said twice, no icon lies on another, every icon says what it does', page('clear-check')],
   ['memory', 'an old picture comes back in Mind, never a locked one', page('memory-check')],
   ['look', 'inside the brain a swipe looks around, hold and push walks, Memories is seen and tapped', page('look-check')],
   ['travel', 'a linked note: you go along the line from wherever you tap it, outside, inside and from a page; a tap on the way is never late', page('travel-check')],

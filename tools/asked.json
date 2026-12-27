@@ -24,6 +24,48 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "887": {
+   "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
+   "also": [
+    {
+     "what": "Notes tied to each other in the same place show under a note once it is open, not under every note in the list; a tie to another place shows as before",
+     "yes": "Part of the ask: \"don't say things twice everywhere, like you click on sand and sand that moves a base\", 26 Dec"
+    },
+    {
+     "what": "A part you picked glows through where it is turned away from you, so its outline is never empty",
+     "yes": "Part of the ask: \"What is selected, it needs to be more clear\", 26 Dec"
+    },
+    {
+     "what": "On a narrow phone the row of dots stands up to 26 px further left for the longest names, one pixel closer together, clear of the icons",
+     "yes": "Part of the ask: \"that little play button gets on top of another icon, which is ugly. It needs to be fixed\", 26 Dec"
+    },
+    {
+     "what": "The icons' explanation is the same on the full size body, the same row of icons",
+     "yes": "Part of the ask: \"On computer, hovering them explains what they do\", 26 Dec"
+    }
+   ]
+  },
+  "881": {
+   "asked": "I'm sick and tired of having my to-dos in both the left side of the brain and the right side of the brain. Do you understand this? This needs to be fixed, 27 Dec",
+   "also": []
+  },
+  "877": {
+   "asked": "when you swipe around ... You should probably use 2 fingers to navigate inside the brain ... rather than having to click. So use something else easy to understand for zooming in and out, that cool way that you did / it's only saying like to do, and it doesn't say left motor cortex. That I think that could show at the same time before hovering / there's some kind of line going there to somewhere else. It's not clear ... inside the actual brain, where it says notify work, there should be that same thing that you can click ... it being grayed out looks like you can't click it ... Maybe it should be orange, 26 Dec",
+   "also": [
+    {
+     "what": "Linked notes are orange on the phone too, and the lines inside the brain are clearer there too: it is the same piece",
+     "yes": "Part of the ask: \"Maybe it should be orange or something\" and \"It's not clear, like you can't see it\", 26 Dec"
+    },
+    {
+     "what": "On the computer an ordinary mouse wheel inside the brain looks up and down; closer is Ctrl or Cmd with the wheel, or a pinch",
+     "yes": "Part of the ask: \"use something else easy to understand for zooming in and out\", 26 Dec"
+    }
+   ]
+  },
+  "871": {
+   "asked": "I don't no longer want bottom front box to expand when clicking Exodia 2.0. Instead, that 1000x faster than 1.0, you can just write that out where the typewriter is. And Exodia 1.0 legacy not being clickable, we don't need that at all, 26 Dec",
+   "also": []
+  },
   "866": {
    "asked": "Chose \"Only the next set, only its numbers\" on \"Make last time's grey sets harder to log by mistake?\" and \"Yes, put it in Mind\" on \"Drop the morning brief as a page of its own?\", 26 Dec",
    "also": []
@@ -272,7 +314,7 @@
     }
    ]
   },
-  "876": {
+  "889": {
    "asked": "anything I have done that has a spot where I said it should be able to be shown on the map ... on the computer, that bottom section is too big and it darkens everything out. Once you have clicked around in the map, you can't find yourself back to where you probably were. That map page needs to be easier to use. Like you can click to get to stuff and see stuff ... I click on Stockholm to Gdansk, and then I have to click X to see the sun thing. Like we could easily, especially on the computer, see both, and maybe on the phone to be able to scroll to see both, 26 Dec",
    "also": [
     {
@@ -285,7 +327,15 @@
    "asked": "it would be nice to be able to see in the past that you trained, when you had trained together, to see in the past that you did have that and that when scrolling back in time, 26 Dec",
    "also": []
   },
-  "872": {
+  "879": {
+   "asked": "I look and I see left temporal lobe on two sides? Like, why even put right and left? Why?, 26 Dec",
+   "also": []
+  },
+  "880": {
+   "asked": "I can't click on the hand when I'm not on the phone, on the computer, when I'm not in trance. I think I was in settings ... I want to click on the hand and it didn't work. So it needs to work, 26 Dec",
+   "also": []
+  },
+  "884": {
    "asked": "And I really thought that the timeline was going to be unified. I go into the sun thing and it looks like one way. I go into anatomy train and you see how you grew, and it's all different. Like we had one beautiful thing that should be the same, and you should access everything and see the dates and everything from the same thing, scrolling it to see more about dates and be able to open things, 26 Dec",
    "also": [
     {
