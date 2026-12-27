@@ -24,19 +24,6 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "907": {
-   "asked": "\"created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log\", 27 Dec",
-   "also": [
-    {
-     "what": "A typed note that doesn't ask for a change never replaces, removes or moves what is logged: sets the AI would drop stay beside the new ones, and a removal nobody asked for is asked about first with the same Yes or No card as a spoken one, or left alone when the note adds something",
-     "yes": "Part of the ask: \"added stuff to the workout, and boom, his three squat, bench, and deadlift were gone\", 27 Dec"
-    },
-    {
-     "what": "Undo is kept on the phone for a day, so it works after a reload; it works after a pasted workout; and when a note removes something the banner with Undo shows, as after a delete by tap. Undo no longer goes back past the lifts typed at the start",
-     "yes": "Part of the ask: \"Undo it did not work\", 27 Dec"
-    }
-   ]
-  },
   "894": {
    "asked": "\"I think maybe we don't have the play, and we have one thing called brief. You can, depending on if it's morning or noon or whatever, evening brief\" and \"when you click brief, it really goes and checks some stuff that you need to do and looks at what it's connected to and brings up a song and plays it and shows the sand and then zooms out and sees your latest improvement\" and \"Don't break anything, but really make it wow and use what we already have\", 26 Dec",
    "also": []
@@ -452,6 +439,28 @@
     {
      "what": "A second tap on a muscle you added yourself takes it off for everyone; before, it only left it out for you while your friend kept it. The figure on the picking page is a little smaller, for the two lines above the list",
      "yes": "Part of the ask: \"accidentally tapped on traps, and I wanted to remove it, and I have to remove for everyone down there\", 27 Dec"
+    }
+   ]
+  },
+  "907": {
+   "asked": "\"make recovery red a slightly different color from advanced red so people don't get confused. Show me some options for that, but for now, pick the one that looks best. It can't look better than advanced\", 27 Dec",
+   "also": [
+    {
+     "what": "The lighter step after it (still recovering) went from light clay to light rose, so the two still belong together",
+     "yes": "Part of the ask: \"make recovery red a slightly different color from advanced red\", 27 Dec"
+    }
+   ]
+  },
+  "908": {
+   "asked": "\"created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log\", 27 Dec",
+   "also": [
+    {
+     "what": "A typed note that doesn't ask for a change never replaces, removes or moves what is logged: sets the AI would drop stay beside the new ones, and a removal nobody asked for is asked about first with the same Yes or No card as a spoken one, or left alone when the note adds something",
+     "yes": "Part of the ask: \"added stuff to the workout, and boom, his three squat, bench, and deadlift were gone\", 27 Dec"
+    },
+    {
+     "what": "Undo is kept on the phone for a day, so it works after a reload; it works after a pasted workout; and when a note removes something the banner with Undo shows, as after a delete by tap. Undo no longer goes back past the lifts typed at the start",
+     "yes": "Part of the ask: \"Undo it did not work\", 27 Dec"
     }
    ]
   }
