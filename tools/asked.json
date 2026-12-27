@@ -452,6 +452,28 @@
    ]
   },
   "908": {
+   "asked": "\"I'm preaching consistency, always\" and \"Spinning works now with two fingers in some places, but it doesn't work on anatomy\" and \"Don't break anything, scrolling or whatever. I just want to be able to spin the dude with two fingers normally, like people are used to\", 27 Dec",
+   "also": [
+    {
+     "what": "With the pointer on the body, two fingers sideways turn it and no longer go back a page in Chrome; beside the body they still go back",
+     "yes": "Part of the ask: \"I just want to be able to spin the dude with two fingers normally\", 27 Dec"
+    }
+   ]
+  },
+  "909": {
+   "asked": "\"created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log\", 27 Dec",
+   "also": [
+    {
+     "what": "A typed note that doesn't ask for a change never replaces, removes or moves what is logged: sets the AI would drop stay beside the new ones, and a removal nobody asked for is asked about first with the same Yes or No card as a spoken one, or left alone when the note adds something",
+     "yes": "Part of the ask: \"added stuff to the workout, and boom, his three squat, bench, and deadlift were gone\", 27 Dec"
+    },
+    {
+     "what": "Undo is kept on the phone for a day, so it works after a reload; it works after a pasted workout; and when a note removes something the banner with Undo shows, as after a delete by tap. Undo no longer goes back past the lifts typed at the start",
+     "yes": "Part of the ask: \"Undo it did not work\", 27 Dec"
+    }
+   ]
+  },
+  "910": {
    "asked": "\"Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.\", 27 Dec",
    "also": []
   }
