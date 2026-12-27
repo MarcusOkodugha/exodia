@@ -24,6 +24,19 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "877": {
+   "asked": "when you swipe around ... You should probably use 2 fingers to navigate inside the brain ... rather than having to click. So use something else easy to understand for zooming in and out, that cool way that you did / it's only saying like to do, and it doesn't say left motor cortex. That I think that could show at the same time before hovering / there's some kind of line going there to somewhere else. It's not clear ... inside the actual brain, where it says notify work, there should be that same thing that you can click ... it being grayed out looks like you can't click it ... Maybe it should be orange, 26 Dec",
+   "also": [
+    {
+     "what": "Linked notes are orange on the phone too, and the lines inside the brain are clearer there too: it is the same piece",
+     "yes": "Part of the ask: \"Maybe it should be orange or something\" and \"It's not clear, like you can't see it\", 26 Dec"
+    },
+    {
+     "what": "On the computer an ordinary mouse wheel inside the brain looks up and down; closer is Ctrl or Cmd with the wheel, or a pinch",
+     "yes": "Part of the ask: \"use something else easy to understand for zooming in and out\", 26 Dec"
+    }
+   ]
+  },
   "871": {
    "asked": "I don't no longer want bottom front box to expand when clicking Exodia 2.0. Instead, that 1000x faster than 1.0, you can just write that out where the typewriter is. And Exodia 1.0 legacy not being clickable, we don't need that at all, 26 Dec",
    "also": []
@@ -280,7 +293,11 @@
    "asked": "it would be nice to be able to see in the past that you trained, when you had trained together, to see in the past that you did have that and that when scrolling back in time, 26 Dec",
    "also": []
   },
-  "873": {
+  "879": {
+   "asked": "I look and I see left temporal lobe on two sides? Like, why even put right and left? Why?, 26 Dec",
+   "also": []
+  },
+  "882": {
    "asked": "\"I liked on computer when you could have a home page in the middle and you can scroll down to see yourself in the right sidebar\" and \"these round checkboxes ... look out of place when they're on the right side ... they should be on the left side. But still, it needs to be visually balanced where the text is and that square dotted thing is\", 26 Dec",
    "also": [
     {
