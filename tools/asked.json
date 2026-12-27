@@ -441,6 +441,15 @@
      "yes": "Part of the ask: \"accidentally tapped on traps, and I wanted to remove it, and I have to remove for everyone down there\", 27 Dec"
     }
    ]
+  },
+  "907": {
+   "asked": "\"Clicking on an old prompt, you should get options to add it to the prompt box, redo it so it does again, those kinds of things, copy it, all those normal things, and edit it also.\", 27 Dec",
+   "also": [
+    {
+     "what": "A tap on an old message opens the options first; before, it put the words straight in the box to correct them (now Edit)",
+     "yes": "Part of the ask: \"Clicking on an old prompt, you should get options\", 27 Dec"
+    }
+   ]
   }
  }
 }

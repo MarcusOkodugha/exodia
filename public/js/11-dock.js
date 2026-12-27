@@ -47,7 +47,7 @@ const quickAdd = () => `<div class="quickAdd"><p class="section quickHead">Quick
 
 // On Admin and Feedback the panel above the box shows that page's own conversation, never training or exercises.
 const typingBubble = () => `<div class="bubbleOut" role="status"><p>${writingLine()}</p></div>`;
-const feedbackChat = () => `${(state.feedback || []).map((item) => `<div class="chatItem"><div class="bubbleIn">${esc(item.said)}</div><div class="bubbleOut"><p>Sent to Marcus · ${item.kind === 'bug' ? 'Bug' : 'Idea'}: ${esc(item.title)}</p></div></div>`).join('')}${view.pending.filter((pending) => pending.feedback).map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div>${typingBubble()}</div>`).join('')}` || '<p class="empty">Say or type an idea or a bug.</p>';
+const feedbackChat = () => `${(state.feedback || []).map((item) => `<div class="chatItem">${saidBubble(item, 'feedback', esc(item.said))}<div class="bubbleOut"><p>Sent to Marcus · ${item.kind === 'bug' ? 'Bug' : 'Idea'}: ${esc(item.title)}</p></div></div>`).join('')}${view.pending.filter((pending) => pending.feedback).map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div>${typingBubble()}</div>`).join('')}` || '<p class="empty">Say or type an idea or a bug.</p>';
 
 // Quick add gets the whole panel when it shows; the log stays on the Log page.
 // The open box shows your log with Quick add under it, also while you type (only a lift name switches to picks).
@@ -62,7 +62,7 @@ const sheetBody = () => (view.route === 'feedback' ? `<div class="chat">${feedba
   ? `<div class="picks">${renderPicks()}</div>`
   : quickShown()
   // Your log runs above Quick add in the same scroll: the panel opens on Quick add with the latest messages just above
-  // it, and you scroll up for older ones (tap one to fix it). A small line says the log is up there.
+  // it, and you scroll up for older ones (tap one for what you can do with it). A small line says the log is up there.
   ? `${(view.route !== 'admin' && ((state.log || []).length || view.pending.length)) ? `<div class="chat quickLog">${chatList((state.log || []).map((entry, index) => ({ entry, index })).slice(0, 60).reverse(), true)}${pendingChat()}</div><p class="logHint"><span class="logWords">${ICONS.up}Your log<span aria-hidden="true">·</span>more below<span class="logDown">${ICONS.up}</span></span></p>` : ''}${quickAdd()}`
   : `<div class="chat">${chatList((state.log || []).map((entry, index) => ({ entry, index })).reverse(), true)}${pendingChat()}</div>`);
 

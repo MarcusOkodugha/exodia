@@ -64,6 +64,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Mic**: `startListening`, `stopRecording` (15).
 
 ### Messages and movement
+- **Something you once said, with Copy, Edit, Put in box, Do it again under it**: `saidBubble` (06), wherever your own words stand in a chat.
 - **Banner**: `note` (15). **A change you can undo**: `changeWithUndo` (15). **A one-time tip in the box**: `tipOnce` (14).
 - **Tick under the finger**: `buzz` (01). **Something new grows in**: `growIn` (18), with the one curve `GLIDE` (17). **Less movement asked for**: `reducedMotion` (01).
 - **Into the dark or out of it**: `throughDark` (21).
@@ -329,6 +330,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v907.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
 - [x] **Picking muscles in Train together says what a tap did (Marcus, 27 Dec), v904.** Pick muscles stands beside What to train (`pickLink` in 13-friends.js), not under the invite. Above the list: "Removed chest from workout" with Undo, under it "Select which muscles you want to train" (`pickSays`). A muscle you added yourself goes off for everyone with a second tap (`together.fresh` in `togetherMuscle`, 06); the cross under Planned still works. Several quick taps no longer flip a muscle back. Held by `tools/together-check.cjs`.
 - [x] **Mind from Train together is the same Mind (Marcus, 27 Dec), v903, beta `brain`.** Its Strength / Recovery switch lay in Mind and the box was gone. Behind the dark Home takes that page's place (`mindHome` and `underBack` in 21-brain.js), the cross brings it back as you left it. Held by `tools/leave-check.cjs`.
 - [x] **Elite is metal from the first frame (Marcus, 27 Dec), v897.** A muscle being built, fading or changing colour lost its finish and stood flat yellow until the animation ended (`vFin` in body3d.js); now the metal goes along (`vMet`, `uMet`), in the dust too, and on the head, hands and feet while they fade. At rest nothing differs, to the pixel. Held by `tools/metal-check.cjs` (10 s). Seen, not changed: the grains of dust take their colour from the wrong muscle (`grp.push` stands there twice in `dustFor`).

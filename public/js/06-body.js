@@ -1218,6 +1218,22 @@ const engineName = (engine) => {
   const gemini = engine.match(/^gemini-(.+?)(-lite)?$/);
   return gemini ? `${brand('Gemini')} ${gemini[1].split('-').map((part) => (/^\d/.test(part) ? part : part[0].toUpperCase() + part.slice(1))).join(' ')}${gemini[2] ? '-Lite' : ''}` : view.isAdmin ? engine : 'Exodia';
 };
+// What you once said, tapped (Marcus, 27 Dec: "clicking on an old prompt, you should get options"): one place for the Log,
+// the panel over the box, Feedback and your /admin requests, so it works the same wherever your words stand.
+/* The words to use again: what was typed, without the "Fix: " a correction gets; a bodyweight stands in the log as "93 kg". */
+const saidWords = (entry) => {
+  const said = String(entry.said || '').replace(/^(Fix: )+/, '');
+  return said === 'Voice note' || said === VOICE_WAIT ? '' : /^[\d.,]+ kg$/.test(said) && /^Bodyweight /.test([].concat(entry.did || '')[0] || '') ? `bw ${said.replace(/ kg$/, '')}` : said;
+};
+/* Only your words themselves can be done again: an import's line is a file's name or the start of a long text. */
+const saidAgain = (entry) => Boolean(!entry.manual && !OFF_LINE.test(entry.did?.[0] || '') && (entry.by || entry.raw || howAnswer(saidWords(entry))));
+const SAID_FROM = { log: () => state.log, run: () => state.claudeRuns, feedback: () => state.feedback };
+const saidEntry = (target) => (SAID_FROM[target.dataset.from]?.() || []).find((entry) => entry.at === Number(target.dataset.at));
+const saidBubble = (entry, from, html) => {
+  if (!entry.at || (!saidWords(entry) && !entry.voiceId)) return `<div class="bubbleIn">${html}</div>`;
+  const key = `${from}${entry.at}`, open = view.saidOpen === key, act = (name, words) => `<button class="textBtn" data-action="said-${name}" data-from="${from}" data-at="${entry.at}">${words}</button>`;
+  return `<button class="bubbleIn" data-action="said-open" data-from="${from}" data-at="${entry.at}" aria-expanded="${open}">${html}</button>${open ? `<div class="noteActs saidActs">${act('copy', 'Copy')}${from === 'log' && !entry.manual ? act('edit', 'Edit') : ''}${act('box', 'Put in box')}${from === 'log' && saidAgain(entry) ? act('again', 'Do it again') : ''}</div>` : ''}`;
+};
 const chatEntry = ({ at, stamp, who, said, heard, voice, did, raw, by, fixIndex: index, voiceId, compact, manual, theirs, laterId, fresh }) => {
   const fixIndex = manual ? undefined : index;
   const handled = engineName(by || (raw && /"engine":"([^"]+)"/.exec(raw)?.[1]) || '');
@@ -1230,7 +1246,7 @@ const chatEntry = ({ at, stamp, who, said, heard, voice, did, raw, by, fixIndex:
   // In Admin, other people's messages sit on the left under their own name, so they never look like Marcus's.
   return `<div class="chatItem${off ? ' off' : ''}${theirs ? ' theirs' : ''}${fresh ? ' fresh' : ''}">
   ${theirs ? `${stamp ? `<p class="chatTime">${stamp}</p>` : ''}<p class="chatWho">${esc(who || 'Someone')}</p>` : stamp || who ? `<p class="chatTime">${[stamp, who && esc(who)].filter(Boolean).join(' · ')}</p>` : ''}
-  ${fixIndex === undefined ? `<div class="bubbleIn">${youSaid}</div>` : `<button class="bubbleIn" data-action="edit-said" data-index="${fixIndex}">${youSaid}</button>`}
+  ${index === undefined ? `<div class="bubbleIn">${youSaid}</div>` : saidBubble({ at, said, did: lines, raw, by, manual, voiceId }, 'log', youSaid)}
   <div class="bubbleOut"><p>${laterId && laterJobs().some((job) => job.id === laterId) ? `<span class="ghostText">${esc(lines.join(' · '))}</span>` : esc(lines.join(' · '))}</p>${handled ? `<p class="handledBy">${failed ? `Tried by ${esc(handled)}${/Didn.t understand|Nothing to log/.test(lines.join(' ')) && !/phone|import/.test(handled) ? ` · ${view.isAdmin ? 'needs a stronger model' : 'needs a stronger Exodia, Marcus can turn one on'}` : ''}` : `Handled by ${esc(handled)}`}</p>` : ''}${compact ? '' : rawDetails(raw)}${voiceId ? `<button class="textBtn" data-action="retry-voice" data-voice="${voiceId}">Try again</button>` : failed && fixIndex !== undefined && said !== 'Voice note' ? `<button class="textBtn" data-action="retry-said" data-index="${fixIndex}">Try again</button>` : ''}${failed && fixIndex !== undefined && /Didn't understand/.test(lines[0]) && said.split(/\s+/).length >= 8 ? `<button class="textBtn" data-action="said-feedback" data-index="${fixIndex}">Send as feedback</button>` : ''}${failed && fixIndex !== undefined && view.isAdmin && said !== 'Voice note' ? `<button class="textBtn" data-action="said-builder" data-index="${fixIndex}">Ask Exodia builder</button>` : ''}${theirs && view.isAdmin && at && said && said !== 'Voice note' && (failed || !lines.some(Boolean) || /"(error|unclear)"/.test(raw || '')) ? ((state.claudeRuns || []).some((run) => run.fixFor === `${who}|${at}`) ? '<p class="handledBy">Sent to Exodia builder</p>' : `<button class="textBtn" data-action="fix-for" data-who="${esc(who)}" data-said="${esc(said)}" data-did="${esc(lines.join(' · ') || 'nothing logged')}" data-at="${at}">Fix it</button>`) : ''}</div>
 </div>`;
 };
