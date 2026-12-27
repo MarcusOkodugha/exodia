@@ -1,5 +1,5 @@
 // The anatomy in the dark (Marcus, 26 Dec): Anatomy and CNS each go on and off by themselves, also both at once, on the phone and on
-// the computer; and no nerve of the cord runs outside the leg ("some kind of nerve going from the calf to the foot that is outside the body").
+// the computer, wherever your body stands (27 Dec: "Consistency"); and no nerve of the cord runs outside the leg ("some kind of nerve going from the calf to the foot that is outside the body").
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/flesh-check.cjs      SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -42,6 +42,32 @@ const one = async (browser, wide) => {
   await press('flesh'); await is(0, true, 'CNS alone');
   await press('cns'); await is(0, false, 'both off again');
   await press('flesh'); await page.evaluate('brainBack()'); await page.waitForFunction('body3d.brainState().flesh === 0', null, { timeout: 20000 }).catch(() => {}); say((await now())[0] === 0, `${wide}: back at the brain the muscles are away`);
+  /* the same everywhere else your body stands: on the page and full screen, Strength and Recovery, Home, Train together */
+  await page.evaluate("view.musclePick = null; view.flesh = false; brainLeave()"); await page.waitForFunction('!view.brain && !veilBusy', null, { timeout: 30000 });
+  const state = () => page.evaluate(() => { const at = body3d.brainState(); return [1 - at.bare, at.flesh, at.picked].join(); });
+  const tour = async (name, row) => {
+    const flesh = `${row} [data-flesh]`, cns = `${row} [data-muscle="brain"]`;
+    await page.waitForFunction((list) => list.every((sel) => [...document.querySelectorAll(sel)].some((one) => one.checkVisibility({ visibilityProperty: true }))), [flesh, cns], { timeout: 15000 }).catch(() => {});
+    const tap = async (sel) => { const box = await page.evaluate((one) => { const el = [...document.querySelectorAll(one)].find((x) => x.checkVisibility({ visibilityProperty: true })); if (!el) return null; el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); if (!box) { say(false, `${wide} ${name}: ${sel} is not there`); return false; } await page.mouse.click(...box); return true; };
+    const said = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((one) => one.getAttribute('aria-pressed')).join(), flesh);
+    const step = async (sel, want, word, what) => { if (!await tap(sel)) return; for (let k = 0; k < 40 && await state() !== want; k++) await page.waitForTimeout(150); const at = await state(), words = await said(); say(at === want && words.split(',').every((one) => one === word), `${wide} ${name}: ${what}`, `${at} (${want}) ${words}`); if (SHOTS) { await page.waitForTimeout(1500); await page.screenshot({ path: `${SHOTS}/${name}-${what}-${wide}.png`.replace(/ /g, '-') }); } };
+    say(await state() === '1,0,false' && (await said()).split(',').every((one) => one === 'true'), `${wide} ${name}: it starts with the anatomy on`, `${await state()} ${await said()}`);
+    await step(cns, '1,0,true', 'false', 'CNS alone');
+    await step(flesh, '1,1,true', 'true', 'both at once');
+    await step(flesh, '1,0,true', 'false', 'CNS alone again');
+    await step(flesh, '1,1,true', 'true', 'both again');
+    await page.evaluate('pickMuscle(null)'); await page.waitForTimeout(700); say(await state() === '1,0,false' && /true/.test(await said()), `${wide} ${name}: CNS off, the anatomy stays`, await state());
+    await step(flesh, '0,0,false', 'false', 'both off');
+    await step(flesh, '1,0,false', 'true', 'anatomy back');
+    await page.evaluate("pickMuscle('chest')"); say(/false/.test(await said()), `${wide} ${name}: a picked muscle: the others step back`); await step(flesh, '1,0,false', 'true', 'the whole anatomy after one muscle');
+  };
+  const go = async (to) => { await page.evaluate((hash) => { view.musclePick = null; location.hash = hash; }, to); await page.waitForTimeout(1200); };
+  await go('#/trends');
+  await tour('Trends', '.muscleList');
+  await page.evaluate("view.muscleMode = 'recovery'; render()"); await page.waitForTimeout(500); await tour('Recovery', '.muscleList');
+  await page.evaluate("view.muscleMode = 'strength'; render()");
+  const open = async () => { await page.evaluate(() => (document.querySelector('[data-beside]') ? besideOpen() : body3d.expand(0) && ((view.body3dOpen = true), drawOver()))); await page.waitForTimeout(1500); };
+  await open(); await tour('full screen', phone ? '.openTools' : '.b3dList');
   await context.close();
 };
 (async () => {

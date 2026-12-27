@@ -260,6 +260,7 @@ function pickMuscle(key) {
   if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
+  fleshShown();
   syncB3dWhy();
   if (asideRoute() && key !== 'brain') { if (key) asideOpen('muscle', key); else if (view.aside?.kind === 'muscle') asideGone(); } /* the computer's right side */
   if (view.squadFull) { view.pickAt = Date.now(); render(); } // the info beside the full screen squad follows the muscle

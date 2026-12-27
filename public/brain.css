@@ -3,7 +3,7 @@
 .muscleList .brainEntry .num { color: var(--text2); font-size: 13px; }
 .brainEntry:not(.picked) .nsOn, .brainEntry.picked .nsOff { display: none; }
 .nervesTool.picked { color: var(--clayText); }
-html.inBrain:not(.brainBody) .nervesTool, html:not(.brainBody) .fleshTool { display: none; }
+html.inBrain:not(.brainBody) :is(.nervesTool, .fleshTool) { display: none; }
 html.brainDark .openTools .b3dTool:is(.nervesTool.picked, .fleshTool[aria-pressed="true"]) { color: var(--avatar2); }
 .fleshEntry .num { color: var(--text2); font-size: 13px; }
 .fleshEntry[aria-pressed="false"] .nsOn, .fleshEntry[aria-pressed="true"] .nsOff { display: none; }
