@@ -58,22 +58,43 @@ const insideNames = () => {
   BRAIN_PARTS.forEach((part, index) => { const { x, y, z } = made.centre[index]; inside.list.push({ part: index, name: part.name, at: [x, y, z] }); });
   ids.forEach((id, i) => { const note = known.get(id); inside.list.push({ note: id, part: note ? partOf(note.place) : 0, name: note && !note.locked && !note.done ? shortName(note.text) : '', at: [spots.getX(i), spots.getY(i), spots.getZ(i)] }); });
   for (const one of inside.list) { if (!one.name) continue; one.tag = document.createElement('span'); one.tag.textContent = one.name; if (!one.note) { one.tag.className = 'part'; one.tag.style.setProperty('--place', `var(${BRAIN_PARTS[one.part].color})`); one.tag.insertAdjacentHTML('beforeend', `<em>${BRAIN_PARTS[one.part].latin}</em>`); } names.appendChild(one.tag); }
-  for (const one of inside.list) if (one.tag) { one.wide = one.tag.offsetWidth; one.tall = one.tag.offsetHeight; }
+  for (const one of inside.list) if (one.tag) { one.wide = one.tag.offsetWidth; one.tall = one.tag.offsetHeight; if (!one.note && desktopQuery.matches) { const { offsetWidth: w, offsetHeight: h } = one.tag.lastElementChild; one.under = { wide: w, tall: h, aside: (one.wide - w) / 2 }; } }
   inside.laid = 0;
+};
+// On the computer a name says more by itself, nothing to rest on first (Marcus, 26 Dec): a part has the brain's own name under it, and
+// a note the notes it is tied to, as in the list (linkLine): a tap on one takes you along the line. One each, three under the note you
+// are at. They are made when a name first comes into view, a few at a time, so coming in stays quick.
+const INSIDE_GOES = 3;
+const insideGoes = (one) => {
+  const note = view.brainNotes.find((it) => it.id === one.note), box = document.createElement('span'); box.className = 'goes';
+  one.goes = (note ? noteLinks(note) : []).filter((it) => !it.locked && !it.done).slice(0, INSIDE_GOES).map((it) => {
+    const row = document.createElement('span'), part = BRAIN_PARTS[partOf(it.place)]; row.className = 'go'; row.innerHTML = `${esc(shortName(it.text) || part.name)}<em>${part.name}</em>${ICONS.chevRight}`; box.appendChild(row); return { id: it.id, row };
+  });
+  if (!one.goes.length) return;
+  one.tag.appendChild(box); one.goes.forEach((go) => { go.wide = go.row.offsetWidth; go.top = box.offsetTop + go.row.offsetTop; go.tall = go.row.offsetHeight; });
+};
+/* what hangs under a name, from the most there is to nothing: the most that has room is shown */
+const insideUnder = (one) => {
+  if (one.under) return [one.under];
+  if (!one.goes?.length) return [null];
+  const at = inside.note === one.note, of = (n) => ({ n, wide: Math.max(...one.goes.slice(0, n).map((go) => go.wide)), tall: one.goes[n - 1].top + one.goes[n - 1].tall - one.tall, aside: 0 });
+  return [...(at ? one.goes.map((_, i) => of(i + 1)).slice(1).reverse() : []), of(1), null];
 };
 const insideLaid = () => {
   const { list, wide } = inside, sel = insideLit(), taken = inside.tools ? [inside.tools] : [], most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - Math.min(356, wide * 0.26 + 16) - 66 : wide; /* the list stands on the right */
-  let count = 0;
-  const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel)).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === (peek || view.brain).note ? 1 : 0) })).sort((a, b) => a.score - b.score);
+  let count = 0, fresh = 3; inside.note = (peek || view.brain).note;
+  const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel)).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === inside.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
   const now = new Set();
   for (const { one } of seen) {
     if (count >= most) break;
+    if (one.note && !one.goes && desktopQuery.matches && fresh-- > 0) insideGoes(one);
     const sides = one.note ? [[14, -one.tall / 2], [-14 - one.wide, -one.tall / 2]] : [[-one.wide / 2, -one.tall / 2]];
     if (one.on && one.dx === sides[1]?.[0]) sides.reverse();
-    for (const [dx, dy] of sides) {
-      const x = one.spot.x + dx, y = one.spot.y + dy, area = [x - 5, y - 3, x + one.wide + 5, y + one.tall + 3];
+    for (const [[dx, dy], under] of insideUnder(one).flatMap((it) => sides.map((side) => [side, it]))) {
+      const x = one.spot.x + dx, y = one.spot.y + dy, out = under?.aside || 0, area = [x + Math.min(0, out) - 5, y - 3, x + Math.max(one.wide, out + (under?.wide || 0)) + 5, y + one.tall + (under?.tall || 0) + 3];
       if (area[0] < 4 || area[2] > edge - 4 || area[3] > end || taken.some((other) => area[0] < other[2] && area[2] > other[0] && area[1] < other[3] && area[3] > other[1])) continue;
       if (one.on && one.dx !== dx) break; /* it goes away and comes back on the other side, never jumps over */
+      if (one.goes?.length && one.open !== (under?.n || 0)) { one.open = under?.n || 0; one.goes.forEach((go, i) => go.row.classList.toggle('on', i < one.open)); }
       one.dx = dx; one.dy = dy; taken.push(area); now.add(one); count++; break;
     }
   }
@@ -128,7 +149,7 @@ const insideTick = (now) => {
   const far = Math.hypot(...eye.map((v, i) => (v - ROOM_AT[i]) / ROOM[i])); if (far > 1) for (let i = 0; i < 3; i++) eye[i] = ROOM_AT[i] + (eye[i] - ROOM_AT[i]) / far;
   if (inside.fly) { let left = 0; for (let i = 0; i < 3; i++) { const to = inside.fly[i] - eye[i]; eye[i] += to * soft(320); left += Math.abs(to); } if (left < 0.0004) inside.fly = null; }
   insideFrame(ms);
-  const { note } = peek || view.brain, sel = insideLit(), over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
+  const note = (peek || view.brain).note || inside.overNote, sel = insideLit(), over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
   for (let i = 0; i < 9; i++) light(U.uSel.value, i, sel === i || (i === 8 && sel === 6) ? 1 : over === i || (i === 8 && over === 6) ? 0.55 : 0);
   inside.made.fullStep(now); U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go?.way && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
   if (inside.paris) { const u = (now - inside.paris.from) / PARIS_MS; U.uParis.value[inside.paris.part] = u >= 1 ? 0 : Math.min(1, u * 9) * (1 - within(Math.max(0, (u - 0.72) / 0.28), 1)); if (u >= 1) inside.paris = null; }
@@ -147,6 +168,7 @@ const insideSize = () => { const { clientWidth: w, clientHeight: h } = inside.bo
 const insideHit = (x, y) => {
   const near = inside.list.filter((one) => one.spot && one.spot.off < 0.7), name = near.find((one) => one.on && x > one.spot.x + one.dx - 6 && x < one.spot.x + one.dx + one.wide + 6 && y > one.spot.y + one.dy - 9 && y < one.spot.y + one.dy + one.tall + 9);
   if (name) return name;
+  for (const one of near) if (one.on && one.open) { const left = one.spot.x + one.dx, top = one.spot.y + one.dy, go = one.goes.slice(0, one.open).find((it) => x > left - 6 && x < left + it.wide + 6 && y > top + it.top && y < top + it.top + it.tall); if (go) return { ...one, go }; }
   return near.filter((one) => one.note).map((one) => ({ one, far: Math.hypot(one.spot.x - x, one.spot.y - y) })).filter(({ far }) => far < 26).sort((a, b) => a.far - b.far)[0]?.one || null;
 };
 // ----- A trip -----
@@ -221,10 +243,10 @@ const insideTap = (x, y) => {
     if (part !== null && (part !== sel || note)) brainGo({ sel: part, note: null }); else if (sel !== null) brainGo({ sel: null, note: null });
     return;
   }
-  const note = hit.note && view.brainNotes.find((one) => one.id === hit.note);
-  if (note) brainTo(note); else brainGo({ sel: hit.part, note: null });
+  const to = hit.go?.id || hit.note, note = to && view.brainNotes.find((one) => one.id === to);
+  if (note) brainTo(note, hit.go ? hit.note : null); else brainGo({ sel: hit.part, note: null });
   if (inside.go) return; /* the way there turns you */
-  insideFlyTo(hit);
+  if (!hit.go) insideFlyTo(hit);
 };
 // You turn to a part or a note and come closer to it (Marcus, 25 Dec). A part is shown whole, in the room over its name (Marcus, 26 Dec:
 // "they don't show fully", "like you see everything"): from as close as it still fits, else a little wider.
@@ -286,11 +308,13 @@ const insideFly = (part, note = null, glide = false) => {
 let insideOverAt = 0;
 const insideOver = (event, [x, y]) => {
   const now = performance.now(); if (event.pointerType !== 'mouse' || !desktopQuery.matches || now - insideOverAt < 100) return; insideOverAt = now;
-  const part = (insideHit(x, y) || { part: insideSection(x, y) }).part ?? -1;
+  const hit = insideHit(x, y), part = (hit || { part: insideSection(x, y) }).part ?? -1; inside.overNote = hit?.note || null; insideGoOver(hit?.go);
   if (part !== inside.over) { inside.over = part; brainOver(part); }
 };
-const insideOff = () => { if (inside && inside.over !== -1) { inside.over = -1; brainOver(-1); } };
+const insideGoOver = (go) => { if (inside.overGo === go) return; inside.overGo?.row.classList.remove('under'); go?.row.classList.add('under'); inside.overGo = go; };
+const insideOff = () => { if (!inside) return; inside.overNote = null; insideGoOver(); if (inside.over !== -1) { inside.over = -1; brainOver(-1); } };
 const HOLD_WALKS = 300; /* ms: a finger that has been still this long pushes you, a swipe looks around */
+const insideRad = () => 2 / (inside.art.U.uView.value.x * inside.wide / 2); /* a pixel on the screen, in radians: what you hold stays under the finger */
 const insideFinger = (event) => {
   const { type, pointerId: id, timeStamp: at } = event, [x, y] = earthPoint(event), { fingers } = inside; event.stopPropagation();
   if (type === 'pointerdown') {
@@ -306,7 +330,7 @@ const insideFinger = (event) => {
     if (!push || push.id !== id) return;
     push.x = x; push.y = y;
     if (!push.moved && Math.hypot(x - push.x0, y - push.y0) > 8) { push.moved = true; push.walks = Boolean(inside.sense.raw || insideStill()) && at - push.at > HOLD_WALKS; if (push.walks) { push.x0 = x; push.y0 = y; } insideHintOff(); }
-    if (push.moved && !push.walks) { const { roll } = inside.view, sr = Math.sin(roll), cr = Math.cos(roll), aside = dx * cr + dy * sr, down = dy * cr - dx * sr, rad = 2 / (inside.art.U.uView.value.x * inside.wide / 2), ms = Math.max(4, at - (push.last || at - 16)); insideSwipe(-aside * rad, down * rad); inside.spin = [within(-aside * rad / ms, 0.006), within(down * rad / ms, 0.006)]; push.last = at; }
+    if (push.moved && !push.walks) { const { roll } = inside.view, sr = Math.sin(roll), cr = Math.cos(roll), aside = dx * cr + dy * sr, down = dy * cr - dx * sr, rad = insideRad(), ms = Math.max(4, at - (push.last || at - 16)); insideSwipe(-aside * rad, down * rad); inside.spin = [within(-aside * rad / ms, 0.006), within(down * rad / ms, 0.006)]; push.last = at; }
     return;
   }
   fingers.delete(id); inside.apart = 0;
@@ -315,7 +339,14 @@ const insideFinger = (event) => {
   if (push.walks || at - (push.last || 0) > 90) inside.spin = [0, 0]; /* put down, not thrown */
   if (type === 'pointerup' && !push.moved && !veilBusy) insideTap(x, y);
 };
-const insideWheel = (event) => { event.preventDefault(); event.stopPropagation(); insideStop(); insideMove(within(-event.deltaY * (event.ctrlKey ? 6 : 1), 90) * 0.00012, 0); insideHintOff(); };
+// On a trackpad, as everywhere on a Mac (Marcus, 26 Dec): two fingers move what you see, no click, with the Mac's own glide after them;
+// a pinch comes closer (Chrome gives it as a wheel with Ctrl), at the pace it had. With a wheel: Ctrl or Cmd held is closer.
+const insideWheel = (event) => {
+  event.preventDefault(); event.stopPropagation(); insideStop(); insideHintOff(); inside.spin = [0, 0];
+  if (event.ctrlKey || event.metaKey) { insideMove(within(-event.deltaY * (event.ctrlKey ? 6 : 1), 90) * 0.00012, 0); return; }
+  const rad = insideRad() * (event.deltaMode ? 30 : 1); inside.fit = null; insideOff(); /* the mouse stands still while the brain goes by under it */
+  insideSwipe(event.deltaX * rad, -event.deltaY * rad);
+};
 const insideKey = (event) => {
   const walk = { ArrowUp: 1, ArrowDown: -1 }[event.key] || 0, turn = { ArrowRight: 1, ArrowLeft: -1 }[event.key] || 0;
   if (!walk && !turn) return;
@@ -325,11 +356,11 @@ const insideKey = (event) => {
 };
 
 // ----- In and out -----
-const INSIDE_HINTS = 'exodia.insideHints2'; /* 2: a swipe looks around, so everyone sees the hint again */
+const INSIDE_HINTS = () => `exodia.insideHints${desktopQuery.matches ? 3 : 2}`; /* 2: a swipe looks around, so everyone sees the hint again. 3: two fingers on the computer */
 /* the hint and the guide (34-guide.js) say the same */
-const insideHow = () => (desktopQuery.matches ? ['Drag to look around', 'Scroll to walk'] : inside?.sense.raw ? ['Turn or swipe to look around', 'Hold, then push to walk'] : inside && insideStill() ? ['Swipe to look around', 'Hold, then push to walk'] : ['Drag to look around', 'Two fingers to walk']);
+const insideHow = () => (desktopQuery.matches ? ['Two fingers to look around', 'Pinch to come closer'] : inside?.sense.raw ? ['Turn or swipe to look around', 'Hold, then push to walk'] : inside && insideStill() ? ['Swipe to look around', 'Hold, then push to walk'] : ['Drag to look around', 'Two fingers to walk']);
 const insideHint = () => {
-  let shown = 0; try { shown = Number(localStorage.getItem(INSIDE_HINTS)) || 0; if (shown < 3) localStorage.setItem(INSIDE_HINTS, shown + 1); } catch { /* private mode */ }
+  let shown = 0; try { shown = Number(localStorage.getItem(INSIDE_HINTS())) || 0; if (shown < 3) localStorage.setItem(INSIDE_HINTS(), shown + 1); } catch { /* private mode */ }
   if (shown >= 3) return;
   const hint = inside.box.querySelector('.insideHint');
   hint.innerHTML = insideHow().join('<br>');
