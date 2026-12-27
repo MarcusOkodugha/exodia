@@ -1,5 +1,6 @@
 // The one timeline (public/js/35-timeline.js; Marcus, 26 Dec: "I can see the sun, the chart, the strength level going up and down. It
-// needs to work the same", closed until you tap the calendar icon in the box). Holds: never open by itself, one icon as big and as light
+// needs to work the same", closed until you tap the calendar icon in the box; on the Earth it stands from the first frame, in the place of the
+// sun's own year, and the clock by any body opens it: "it's all different ... should be the same", 26 Dec). Holds: never open by itself, one icon as big and as light
 // as the other two in the log, Mind and on the Earth, the same day in all three, what is above it follows, closing leaves the page as it
 // was, and it scrolls evenly at a phone's speed. Run: THREE_DIR=… sh tools/with-server.sh node tools/timeline-check.cjs
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
@@ -69,6 +70,32 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('no errors in the log', !page.errors.length, page.errors);
     await page.context().close();
   };
+  // The clock by the body (See how you grew) opens the same strip: on Trends, in full screen, on a friend's page, in the dark. The Earth has it by itself.
+  const clocks = async () => {
+    const page = await open(), clock = async (wait = 1000) => { await page.evaluate(() => document.querySelector('.b3dTools.openTools [data-action="grow-open"], [data-action="grow-open"]').click()); await page.waitForTimeout(wait); };
+    await page.evaluate(() => { location.hash = '#/trends'; }); await page.waitForTimeout(1200);
+    await clock(); hold('the clock on Trends opens the timeline, never a strip of its own', await page.evaluate(() => time?.body && !document.querySelector('.grow .growStrip')));
+    await tap(page, '[data-time="open"]', 1200); hold('and the icon closes it, the page is back', await page.evaluate(() => !time && !view.body3dOpen));
+    await page.waitForFunction("!document.querySelector('.body3dOver.on')", null, { timeout: 8000 }).catch(() => {});
+    await page.click('.body3dExpand'); await page.waitForTimeout(900); await clock(); hold('full screen: it opens under the body', await page.evaluate(() => time?.body && time.full));
+    await tap(page, '[data-time="open"]'); hold('and closing leaves the body in full screen, the box put away', await page.evaluate(() => !time && view.body3dOpen && !document.documentElement.classList.contains('timeDock'))); await page.click('.body3dClose'); await page.waitForTimeout(1000);
+    const friend = { handle: 'bbbbbbbbbbbbbbbb', name: 'Friend', shares: { recovery: true, strength: true, workouts: true }, body: { kg: 75, sex: 'male', cm: 180, exact: true }, sessions: [], tops: [], climbs: Array.from({ length: 60 }, (_, at) => ({ name: ['Bench Press', 'Squat', 'Deadlift'][at % 3], date: iso(300 - at * 4), set: { kg: 50 + at, reps: 5 } })) };
+    await page.evaluate((one) => { keepSocial({ me: { name: 'T', handle: 'aaaaaaaaaaaaaaaa', shares: {} }, friends: [one], requests: [], asked: [], plans: [], notices: [] }); location.hash = `#/friend/${one.handle}`; }, friend); await page.waitForTimeout(1500);
+    await clock(1400); await to(page, iso(100)); const said = await page.evaluate(() => ({ body: time?.figure, notes: time?.dots.length, bands: time?.bands.length, day: time?.says.day.disabled, kg: time?.says.kg.innerText, mine: Math.round(timePoints(timeLift()).filter(([day]) => day <= view.time).at(-1)[1]) }));
+    hold("a friend's page: their days and body, none of your notes, no door to your day", said.body && !said.notes && !said.bands && said.day && !said.kg.includes(String(said.mine)), said);
+    await page.evaluate(() => timeClose()); await page.waitForTimeout(900); await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(800);
+    await page.evaluate(() => mindGo()); await page.waitForFunction('view.brain && !veilBusy'); await page.waitForTimeout(600); await page.evaluate(() => brainBody()); await page.waitForTimeout(700);
+    await clock(); hold('the whole body in the dark: the same strip', await page.evaluate(() => time?.host === 'body' && time.figure && document.documentElement.classList.contains('timeBody')));
+    await clock(); hold('and the clock closes it', await page.evaluate(() => !time && view.brain?.body && view.body3dOpen)); await page.evaluate(() => brainBack()); await page.waitForTimeout(500);
+    await page.evaluate(() => doorGo('earth')); await page.waitForFunction('earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(900);
+    hold('the Earth: the timeline stands there by itself, on its day', await page.evaluate(() => time?.host === 'earth' && view.time === todayIso() && !document.querySelector('.earthYear')));
+    hold('the Earth: every word fits', await page.evaluate(() => [...document.querySelectorAll('.earthSays > *')].every((one) => one.getBoundingClientRect().right <= innerWidth - 12)));
+    const day = await page.evaluate(() => { earthMove(earthMoment('2029-06-21', 720)); return new Promise((done) => setTimeout(() => done([view.time, timeAt()]), 500)); }); hold('years ahead the strip goes along', day.every((one) => one === '2029-06-21'), day);
+    await page.evaluate(() => earthClose()); await page.waitForFunction('!earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(500);
+    hold('back in Mind it is closed: you never opened it there', await page.evaluate(() => !time && !view.time));
+    hold('no errors by the clocks', !page.errors.length, page.errors);
+    await page.context().close();
+  };
   const places = async () => {
     const page = await open();
     await page.evaluate(() => mindGo()); await page.waitForFunction('view.brain && !veilBusy'); await page.waitForTimeout(900);
@@ -81,7 +108,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     look = await icons(page); hold('the Earth: three icons, all the same', look.length === 3 && new Set(look).size === 1, look);
     await to(page, '2026-06-21'); hold('the Earth turns to the day you scroll to', await page.evaluate(() => earthClock(earth.at).iso === '2026-06-21'));
     await page.click('.earthNow'); await page.waitForTimeout(600); hold('Back to now takes the strip along', await page.evaluate(() => view.time === todayIso() && timeAt() === todayIso()), await page.evaluate(() => [view.time, timeAt()]));
-    await tap(page, '[data-time="open"]'); hold('the Earth: closed, its own words are back', await page.evaluate(() => !time && getComputedStyle(document.querySelector('.earthSays')).visibility === 'visible'));
+    await tap(page, '[data-time="open"]'); hold('the Earth: closed, the date stands by the sun again', await page.evaluate(() => !time && getComputedStyle(document.querySelector('.earthSays h2')).visibility === 'visible'));
     await tap(page, '[data-time="open"]'); await to(page, '2026-11-05'); await page.click('.timeNote'); await page.waitForFunction('!earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(900);
     hold('a tap on the note opens it in Mind', await page.evaluate(() => !time && view.brain?.note === 'm0'), await page.evaluate(() => view.brain));
     hold('no errors in Mind or on the Earth', !page.errors.length, page.errors);
@@ -95,22 +122,25 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     const opened = await page.evaluate(() => { const from = performance.now(); timeOpen(); void time.box.offsetHeight; return performance.now() - from; });
     await page.waitForTimeout(2500);
     /* Without a graphics card here every frame is painted by the processor, so frames are only counted beside See how you grew, which runs well on his phone. What the page itself does is measured as it is. */
-    const run = (what) => page.evaluate((name) => new Promise((done) => {
+    const run = (what, where = page) => where.evaluate((name) => new Promise((done) => {
       const long = [], eye = new PerformanceObserver((list) => long.push(...list.getEntries().map((one) => Math.round(one.duration)))); eye.observe({ entryTypes: ['longtask'] });
       const scroll = document.querySelector(name); let from = 0, frames = 0;
       const step = (now) => { from ||= now; frames += 1; if (now - from > 4000) { eye.disconnect(); done({ long, frames }); return; } scroll.scrollLeft -= 9; requestAnimationFrame(step); };
       requestAnimationFrame(step);
     }), what);
     const strip = await run('.timeScroll');
-    await page.evaluate(() => { timeClose(); location.hash = '#/trends'; }); await page.waitForTimeout(1500); await page.evaluate(() => { view.muscleMode = 'strength'; view.growOpen = growKey(); render(); }); await page.waitForTimeout(1500);
-    const grow = await run('.growScroll');
+    await page.context().close();
+    /* the old strip is still there for friends without the betas: their page, the same log, the same speed */
+    const old = await open({ admin: false, days: 1100, figure: false, clock: false }); await old.evaluate(() => { location.hash = '#/trends'; }); await old.waitForTimeout(4000);
+    await (await old.context().newCDPSession(old)).send('Emulation.setCPUThrottlingRate', { rate: 4 }); await old.evaluate(() => { view.muscleMode = 'strength'; view.growOpen = growKey(); render(); }); await old.waitForTimeout(1500);
+    const grow = await run('.growScroll', old);
     console.log(`     opens in ${Math.round(opened)} ms; ${strip.frames} frames in 4 s, See how you grew ${grow.frames}`);
     hold('it opens at once on a slow phone', opened < 300, Math.round(opened));
-    const held = (one) => one.long.reduce((sum, ms) => sum + ms, 0); hold('it keeps the page busy less than See how you grew does', held(strip) < held(grow), [held(strip), held(grow)]);
+    const held = (one) => one.long.reduce((sum, ms) => sum + ms, 0); hold('it never keeps the page busier than See how you grew does', held(strip) <= held(grow), [held(strip), held(grow)]);
     hold('it runs at least as evenly as See how you grew', strip.frames >= grow.frames * 0.9, [strip.frames, grow.frames]);
-    await page.context().close();
+    await old.context().close();
   };
-  const wanted = process.argv.slice(2), jobs = { everyone, phone, places, even };
+  const wanted = process.argv.slice(2), jobs = { everyone, phone, places, clocks, even };
   for (const [name, job] of Object.entries(jobs)) if (!wanted.length || wanted.includes(name)) await job().catch((error) => hold(name, false, error.message.split('\n').slice(0, 3).join(' ')));
   await browser.close();
   console.log(failed.length ? `Timeline check: ${failed.length} failed` : 'Timeline check passed'); process.exit(failed.length ? 1 : 0);

@@ -14,7 +14,7 @@ const doorsHtml = (here = placeNow()) => {
   if (!doorsOn()) return '';
   return `<nav class="doors" aria-label="Go to">${timeDoor()}${[here === 'brain' ? 'log' : 'brain', here === 'earth' ? 'log' : 'earth'].map((place) => `<button class="roundBtn door" data-door="${place}" aria-label="${DOORS[place][0]}">${DOORS[place][1]}</button>`).join('')}</nav>`;
 };
-// On the Earth: in the same place on the screen as in the box, which is still there under it. The year ends above them.
+// On the Earth: in the same place on the screen as in the box, which is still there under it. The timeline ends above them.
 const doorsOver = () => {
   const over = earth?.box.querySelector('.doors'), bar = document.querySelector('.dock .promptButtons')?.getBoundingClientRect();
   if (!over || !bar?.width) return;
@@ -42,7 +42,7 @@ const doorGo = (place) => {
     if (spot?.trip) { earthOpen(spot.earth || null, 0, spot.trip); return; }
     if (!earthLeft || (earthLeft.live && !earthLeft.trip && !earthLeft.cam)) { earthOpen(); return; }
     earthLoad();
-    throughDark(here === 'brain' ? 'out' : 'in', () => earthShow(earthLeft.live ? Date.now() : earthLeft.at, earthLeft.live, false, earthLeft.trip, earthLeft.cam));
+    throughDark(here === 'brain' ? 'out' : 'in', () => earthShow(earthLeft.live ? Date.now() : earthLeft.at, earthLeft.live, false, earthLeft.trip, earthLeft.cam, earthLeft.strip));
     return;
   }
   if (here !== 'earth') { if (place === 'log') brainClose(); else brainOpen(brainLeft || undefined); return; }
