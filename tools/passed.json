@@ -1,19 +1,12 @@
 {
- "files": "acb0a0ca5385a7fbf3d168b3",
- "at": "2026-12-27T02:07:01.431Z",
+ "files": "b4d7812c6c59967795485b06",
+ "at": "2026-12-27T01:54:17.786Z",
  "full": false,
  "ran": [
   "rules",
   "core",
   "twice",
-  "travel",
-  "links",
-  "whole",
-  "guide",
-  "away",
-  "tree",
-  "same",
-  "timeline"
+  "updates"
  ],
  "skipped": [
   "taps",
@@ -37,7 +30,6 @@
   "percent",
   "beside",
   "css",
-  "updates",
   "speed",
   "lag",
   "anatomy",
@@ -46,16 +38,24 @@
   "still",
   "inside",
   "hover",
+  "clear",
   "memory",
   "look",
+  "travel",
+  "whole",
   "zones",
+  "guide",
   "bright",
   "mind",
   "leave",
+  "away",
+  "tree",
   "grab",
+  "same",
   "tick",
+  "timeline",
   "hand"
  ],
- "since": "576f32f",
- "thought": "Who uses relatedTo and notePairs: the lines in the brain, the rows under a note, the names by the dots, the lines while you write, the folds of Same topic on a day, the timeline: all read the one function, so they agree. Links are worked out from the notes and never stored, so old notes follow and nothing is lost. Before the word list is there fewer links stand, never a wrong one that goes away. 1,200 notes: 31 ms. Mind, tick and hover passed on the same lines before the merge. No links by hand exist; a note that came from another always stays tied (links-check)."
+ "since": "848a63f",
+ "thought": "Only v881 came in since the last full round (sw.js, seal, the update check). What could break: a changed 3D model or brain3d.js not coming along with the new version (updates), Mind with the new model name (clear, bright, zones). The update check itself played an older phone with v881, put right"
 }

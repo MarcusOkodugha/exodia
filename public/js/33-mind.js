@@ -53,7 +53,10 @@ const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.bra
 const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
 const mindSaid = () => (growing ? growing.said : String((view.brain.find ? mindFound() : mindNewest()).length));
-const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : brainNotes().length > 1 ? `<button class="mindTool" data-mind="grow" aria-pressed="${Boolean(growing)}" aria-label="Watch your notes grow">${growing ? ICONS.stop : PLAY}</button>` : '');
+const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : '');
+// Watching your notes grow is one of the icons at the right (Marcus, 26 Dec), above the others, so none of them moves for it. In the heading it
+// lay on top of them on a phone when the box was tall, and on the computer it only showed after a click on Newest.
+const mindPlay = () => (brainOn() ? `<button class="iconBtn b3dTool mindPlay${growing ? ' on' : ''}" data-mind="grow" aria-pressed="${Boolean(growing)}" aria-label="${growing ? 'Stop: all your notes back' : 'Watch your notes grow'}"${view.brain && brainNotes().length > 1 ? '' : ' hidden'}>${growing ? ICONS.stop : PLAY}</button>` : '');
 // The computer has room for the parts under each other; this row stands above them.
 const mindRow = () => {
   const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindSeen() : [];
