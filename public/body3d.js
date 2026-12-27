@@ -1347,7 +1347,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
       inOver = true; fit(); pr = full = brain.soon ? brainPr() : DPR_OPEN; movedAt = performance.now(); brain.soon = false; W = H = 0; if (!over.parentNode) document.body.appendChild(over);
       over.insertBefore(canvas, over.firstChild); over.classList.add('on'); document.addEventListener('keydown', onKey);
       size(); if (!brain.onTo && full === DPR_OPEN) softTo(movePr()); render(); requestAnimationFrame(() => { if (open >= 0) over.classList.add('in'); });
-    }
+    } else over.classList.add('in'); /* opened again while the last one still flew back: its cross stayed away for good (Marcus, 27 Dec: "You can't exit it") */
     dirty = true; kick(); return true;
   };
   const doCollapse = () => { if (open < 0) return false; open = -1; setInfo(false); over.classList.remove('in'); dirty = true; kick(); return true; };
