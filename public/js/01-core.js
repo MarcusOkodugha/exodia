@@ -297,6 +297,32 @@ const writeLocal = () => {
 let undoSteps = [];
 let redoSteps = [];
 let replaying = false;
+/* The steps are kept on the phone for a day, so Undo still works after a reload or an update (27 Dec: someone's lifts were
+   gone and Undo did nothing). A step for a day that has changed since then is dropped: it would wipe what came after it. */
+const UNDO_KEY = 'exodia.undo';
+let undoTimer = 0;
+const keepUndo = () => {
+  clearTimeout(undoTimer);
+  undoTimer = 0;
+  if (view.sandbox || view.preview || state.demo) return;
+  const steps = [], days = {};
+  let size = 0;
+  for (const step of [...undoSteps].reverse()) {
+    size += JSON.stringify(step.before).length;
+    if (size > 200000) break;
+    steps.unshift(step);
+    for (const date of Object.keys(step.before)) days[date] = fingerprint(lastSaved[date] ?? null);
+  }
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify({ profile: syncState.profile, steps, days })); } catch { /* no room: Undo lasts this visit, as before */ }
+};
+/* After the tap, never in it: a big log takes a moment to write. */
+const keepUndoSoon = () => { undoTimer ||= setTimeout(keepUndo, 400); };
+try {
+  const kept = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null');
+  if (kept?.profile === syncState.profile) undoSteps = kept.steps.filter((step) => Date.now() - step.at < 24 * 3600000 && Object.keys(step.before).every((date) => fingerprint(lastSaved[date] ?? null) === kept.days[date]));
+} catch { undoSteps = []; }
+window.addEventListener('pagehide', () => { if (undoTimer) keepUndo(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && undoTimer) keepUndo(); });
 const recordStep = (before, now) => {
   const last = undoSteps.at(-1);
   // Typing a number fires many saves; changes within a moment of each other are one step. A step that already has
@@ -414,7 +440,7 @@ const save = () => {
     }
   }
   if (!replaying && !view.sandbox && Object.keys(before).length) recordStep(before, now);
-  if (Object.keys(before).length) lastSaved = current;
+  if (Object.keys(before).length) { lastSaved = current; keepUndoSoon(); }
   const meta = metaJson();
   if (meta !== lastMeta) syncState.metaStamp = now;
   lastMeta = meta;
@@ -490,6 +516,7 @@ const applyIncoming = (result) => {
     }
   }
   if (changed) lastSaved = localJson(); /* the same object while nothing changed: what's worked out from the log is kept (every quiet sync threw it away, 22 Dec) */
+  if (changed) keepUndoSoon();
   lastMeta = metaJson();
   return changed;
 };

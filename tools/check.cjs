@@ -12,7 +12,7 @@ const { FILE, fingerprint, passed } = require('./passed.cjs');
 const OUT = '/tmp/exodia-check', LIMIT = 420000;
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so two at a time */
-const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'away', 'tree', 'grab', 'same', 'map', 'air'];
+const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air'];
 const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
@@ -20,6 +20,7 @@ const TOGETHER = [
   ['safari', 'the most used taps in Safari\'s engine', page('safari-check')],
   ['core', 'logging, Quick add, Import, /admin', plain('core-flows')],
   ['plus', '+ on a set: every fast tap counts, nothing leaves the finger', page('plus-check')],
+  ['said', 'your old words, tapped: Copy, Edit, Put in box, Do it again; nothing moves, once is once', page('said-check')],
   ['last', 'last time\'s sets in grey: only the next one, a tap on its numbers logs it', page('last-check')],
   ['together', 'Train together: its row, normal and full screen', page('together-check')],
   ['plan', 'Train together: who, when, what; one tap adds a friend, Undo tells nobody', page('plan-check')],
@@ -42,7 +43,7 @@ const TOGETHER = [
   ['updates', 'an older version takes this one, and shows it only out of sight', plain('update-check')]
 ];
 const ALONE = [
-  ['speed', 'no tap slower than in v780', page('taps-check'), { SWEEP: '0' }],
+  ['speed', 'no tap 0.05 s slower than in v780', page('taps-check'), { SWEEP: '0' }],
   ['lag', 'a 3-year log at phone speed', page('lag-check')],
   ['anatomy', 'the anatomy\'s controls as Marcus signed them off', page('anatomy-check')],
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
@@ -65,6 +66,7 @@ const ALONE = [
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],
+  ['cross', 'the way out of Mind is always there and works; orange only for what is on', page('cross-check')],
   ['leave', 'out of Mind by any way: nothing of it stays, the page stands where it was', page('leave-check')],
   ['away', 'a whole note is deleted from any of its lines and comes back whole', page('away-check')],
   ['tree', 'a tree in a picture becomes branches under its note, nothing of yours is lost', page('tree-check')],
@@ -99,6 +101,13 @@ const still = holding({ checks: [...everyCheck, SCREENS], needs: partial ? needs
 for (const [name, one] of Object.entries(still.held)) if (one.exact || partial) { done.ok[name] = one.said || 'passed'; kept[name] = one; }
 const tapsLeft = (partial && still.pages.taps) || pages, shotsLeft = (partial && still.pages.screens) || shots;
 const clock = (at) => new Date(at).toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/* taps a little slower than in v780, too little to stop a version: one line on the open list, written anew each time (Marcus, 27 Dec) */
+const slowerTaps = (text) => {
+  const file = path.join(__dirname, '../public/TODO.md'), head = '- **Taps a little slower than in v780**', list = [...text.matchAll(/^SLOWER (.+)$/gm)].map((one) => one[1]);
+  const rest = fs.readFileSync(file, 'utf8').split('\n').filter((line) => !line.startsWith(head)), at = rest.indexOf('## To do (Claude)');
+  if (list.length && at >= 0) rest.splice(at + 2, 0, `${head} (measured by itself, stops a version from 50 ms): ${list.join(', ')}.`);
+  fs.writeFileSync(file, rest.join('\n')); if (list.length) console.log(`     a little slower than in v780, on the open list: ${list.join(', ')}`);
+};
 const failed = [], shaky = [], started = Date.now();
 const run = (check, last = false) => new Promise((finish) => {
   const [name, proves, [command, ...args], settings = {}] = check, by = script(check);
@@ -111,7 +120,7 @@ const run = (check, last = false) => new Promise((finish) => {
     clearTimeout(stop);
     out.end(() => {
       const text = fs.readFileSync(log, 'utf8'), skipped = /check skipped/i.test(text), ok = code === 0 && !skipped, seconds = Math.round((Date.now() - at) / 1000);
-      if (ok) { done.ok[name] = text.trim().split('\n').at(-1).slice(0, 200); if (!process.env.ONLY && !process.env.PAGES) passedNow(name, { tree, files, by, said: done.ok[name], pages: name === 'taps' ? pages : null }); console.log(`ok   ${name}: ${proves} (${seconds} s)`); return finish(); }
+      if (ok) { done.ok[name] = text.trim().split('\n').at(-1).slice(0, 200); if (!process.env.ONLY && !process.env.PAGES) passedNow(name, { tree, files, by, said: done.ok[name], pages: name === 'taps' ? pages : null }); if (name === 'speed') slowerTaps(text); console.log(`ok   ${name}: ${proves} (${seconds} s)`); return finish(); }
       if (!last) { shaky.push(name); console.log(`...  ${name}: failed, tried once more on its own at the end`); return finish(); }
       failed.push(name); forget(name);
       const lines = text.split('\n').filter((line) => /FAIL|too slow|rror|skipped/.test(line)), shown = (lines.length ? lines : text.trim().split('\n').slice(-6)).slice(0, 8).map((line) => `       ${line.trim().slice(0, 260)}`);
