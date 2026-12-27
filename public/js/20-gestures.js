@@ -16,12 +16,10 @@ const mindGrab = () => {
     size: () => list.offsetHeight, usual, least: GRAB_LEAST, most: Math.round(bottom - GRAB_TOP + room),
     set: (height, animate) => {
       list.style.transition = animate && !reducedMotion.matches ? 'top 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
-      grabKeep(name, height === usual ? null : Math.round(bottom - height + room)); mindBack(); mindLines(); frontAt = null;
+      grabKeep(name, height === usual ? null : Math.round(bottom - height + room)); mindBack(); frontAt = null;
     }
   };
 };
-/* An opened note shows eight lines; with the list pulled up, as many as there is room for. */
-const mindLines = () => { const top = grabLeft.mindTop; setVar('--mindLines', String(top ? Math.max(8, Math.floor((window.innerHeight - top - 290) / 20)) : 8)); };
 const boxGrab = () => {
   const draft = document.getElementById('draft'), box = draft.closest('.prompt').getBoundingClientRect(), whole = draft.scrollHeight;
   const most = Math.max(BOX_USUAL, Math.round(Math.min((window.visualViewport?.height || window.innerHeight) - 240, view.brain ? window.innerHeight * 0.57 - 270 : Infinity))); /* as --draftHigh */
@@ -37,7 +35,7 @@ const sheetGrab = (grab) => {
 };
 const grabOf = (grab) => ({ mind: mindGrab, box: boxGrab }[grab.dataset.grab] || sheetGrab)(grab);
 const grabTap = (grab) => { const it = grabOf(grab); it.set(Math.abs(it.size() - it.usual) > 4 ? it.usual : it.most, true); grabSave(); };
-mindBack(); mindLines();
+mindBack();
 for (const [name, value] of Object.entries(grabLeft)) if (value) grabKeep(name, value);
 document.addEventListener('mousedown', (event) => { if (event.target.closest?.('.grabber[data-grab]')) event.preventDefault(); }, true); /* the cursor and the keyboard stay */
 

@@ -103,7 +103,7 @@ button.wnDay { cursor: pointer; }
 .tgNoteField { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--field); font: inherit; font-size: 15px; color: var(--text); }
 .tgNoteField:focus { outline: none; box-shadow: 0 0 0 2px rgb(var(--clayRgb) / 0.35); }
 
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) p { margin: 0; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) p { margin: 0; }
 
 .body3dSlot.squad { margin: 0 0 4px; }
 

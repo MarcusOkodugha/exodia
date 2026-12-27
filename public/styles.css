@@ -597,7 +597,7 @@ b.tierElite::after { z-index: -1; }
 .body3dName .muscleSwatch.tierElite { margin: -0.5px; }
 @keyframes eliteGlint { 0%, 62% { transform: translateX(-130%); } 78%, 100% { transform: translateX(130%); } }
 @media (prefers-reduced-motion: reduce) { .muscleSwatch.tierElite::after, b.tierElite::after { animation: none; } }
-.tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .eliteWords, .lvlUp .tierElite + span, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .eliteWords, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tierElite ~ .tierWord .tierNum, .eliteWords.featLevel .num { color: transparent; opacity: 1; }
 
 /* Strength card: intro and legend left, like every other card, on one line above the web. */
@@ -769,13 +769,7 @@ b.tierElite::after { z-index: -1; }
   .rightTotal .sbdTotal { justify-items: end; }
 }
 
-.lvlUp { position: absolute; top: 0; left: 0; z-index: 4; display: inline-flex; align-items: center; gap: 6px; max-width: 60%; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease; }
-.lvlUp span { overflow: hidden; text-overflow: ellipsis; }
-.lvlUp .muscleSwatch { flex: none; }
-.lvlUp.enter { animation: lvlIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.lvlUp.out { opacity: 0; transform: translateY(-4px); }
 
-@keyframes lvlIn { from { opacity: 0; transform: translateY(4px); } }
 
 /* A training day: its row, lifts, sets, swipe, the day's note, last time's sets in grey, a note on its way in. */
 
@@ -2595,7 +2589,7 @@ button.wnDay { cursor: pointer; }
 .tgNoteField { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--field); font: inherit; font-size: 15px; color: var(--text); }
 .tgNoteField:focus { outline: none; box-shadow: 0 0 0 2px rgb(var(--clayRgb) / 0.35); }
 
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) p { margin: 0; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) p { margin: 0; }
 
 .body3dSlot.squad { margin: 0 0 4px; }
 
@@ -2878,9 +2872,6 @@ body:has(.desk) .handGuide { left: 0; }
 
 /* Compact anatomy: the figures and list share one short block so the lifts start higher. */
 /* Muscle list: a swatch in the body's colour, the count right after the name, soft zebra rows to follow across. */
-/* Level-up: the notice over the anatomy ("Rear delts just moved to Advanced"); a tap plays it on the 3D body. */
-/* Level-up: a small line in the figure's top corner while the muscle builds up, gone with the animation. Laid over
-   the figure, so nothing on the page moves when it comes or goes. */
 .muscles { display: grid; gap: 6px 10px; align-items: center; margin: 2px 0 6px; grid-template-columns: auto auto minmax(0, 150px); justify-content: space-between; position: relative; }
 
 .right .muscles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -2995,14 +2986,14 @@ body:has(.desk) .handGuide { left: 0; }
 @media (max-width: 1023px) { .body3dName { left: 16px; right: 16px; top: auto; bottom: max(8px, calc(env(safe-area-inset-bottom) - 4px)); max-width: none; justify-content: center; transform: translateY(4px); } }
 
 .body3dInfo.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iHead { margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) * + .b3iHead { margin-top: 14px; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iLift + .b3iLift { margin-top: 8px; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
-:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy) .b3iNext { font-size: 14px; line-height: 19px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iHead { margin-bottom: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) * + .b3iHead { margin-top: 14px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iLift + .b3iLift { margin-top: 8px; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iTop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
+:is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iNext { font-size: 14px; line-height: 19px; }
 
 @media (max-width: 1023px) { .body3dInfo { top: auto; bottom: max(36px, calc(env(safe-area-inset-bottom) + 28px)); transform: translate(-50%, 4px); } }
 @media (min-width: 1024px) {
@@ -3209,6 +3200,22 @@ html.growFull .body3dName { opacity: 0; }
 /* the (i) sits just left of the hand button, in a fixed place: it never pushes a button and never moves (Marcus, 2 Dec) */
 .b3dHandPair { position: relative; display: flex; }
 .b3dHandPair [data-action="hand-guide"] { position: absolute; right: 100%; top: 0; }
+
+/* A level-up or PR (38-moment.js): the panel of Pick muscles under your opened figure, beside it on the computer. Every line has its place
+   from the first frame and fades in when its turn comes; the only way out is its button. */
+body:has(.momentPanel) .body3dClose { display: none; }
+.momentSays { padding: 0 8px; }
+.momentLift { font-size: 20px; line-height: 26px; font-weight: 600; }
+.momentGot { margin-top: 14px; }
+.momentLevel { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 34px; color: var(--text2); }
+.momentLevel + .b3iLift { margin-top: 10px; }
+.momentLevel .b3iLevel { gap: 10px; font-size: 28px; font-weight: 600; }
+.momentLevel .b3iLevel:not(.eliteWords) { color: var(--text); }
+.momentLevel .muscleSwatch { width: 16px; height: 16px; border-radius: 5px; }
+.momentNext { margin-top: 14px; }
+.momentGot, .momentNext { transition: opacity 0.6s ease; }
+.momentPanel[data-step="0"] .momentGot, .momentPanel:not([data-step="2"]) .momentNext { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .momentGot, .momentNext { transition: none; } }
 
 /* The one timeline (js/35-timeline.js): a strip of days over the box, the same in the log, Mind and on the Earth. Only the colours it
    stands on differ. What is above it stays in sight; it fades up from the page's own colour, no box round it. */

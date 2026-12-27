@@ -12,7 +12,7 @@ const { FILE, fingerprint, passed } = require('./passed.cjs');
 const OUT = '/tmp/exodia-check', LIMIT = 420000;
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so two at a time */
-const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'away', 'tree', 'grab', 'same', 'map'];
+const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air', 'moment'];
 const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
@@ -56,6 +56,7 @@ const ALONE = [
   ['look', 'inside the brain a swipe looks around, hold and push walks, Memories is seen and tapped', page('look-check')],
   ['travel', 'a linked note: you go along the line from wherever you tap it, outside, inside and from a page; a tap on the way is never late', page('travel-check')],
   ['links', 'only notes about the same thing are linked, never just the same category, project or person', page('links-check')],
+  ['air', 'reading in Mind: nothing dark behind the words, whole notes in a zone, more of a note the closer you come', page('air-check')],
   ['whole', 'inside the brain a swipe shows every part whole, the words stand still', page('whole-check')],
   ['zones', 'the brain: every kind of note in one direction, Projects straight ahead, one button back there', page('zones-check')],
   ['flesh', 'Anatomy and CNS go on and off by themselves in the whole body in the mind, no nerve runs outside the leg', page('flesh-check')],
@@ -64,11 +65,13 @@ const ALONE = [
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],
+  ['cross', 'the way out of Mind is always there and works; orange only for what is on', page('cross-check')],
   ['leave', 'out of Mind by any way: nothing of it stays, the page stands where it was', page('leave-check')],
   ['away', 'a whole note is deleted from any of its lines and comes back whole', page('away-check')],
   ['tree', 'a tree in a picture becomes branches under its note, nothing of yours is lost', page('tree-check')],
   ['grab', 'the one line to drag for more or less text: follows the finger, stays where you left it', page('grab-check')],
   ['same', 'what looks the same is the same: every piece of the notes in Mind, outside and inside the brain; the dots; the Mind card under the mouse', page('same-check')],
+  ['moment', 'a level-up or PR opens your anatomy and stays until you tap Done, on the phone and the computer', page('moment-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
   ['map', 'the map: words beside the globe on the computer, a trip with its sun, everything with a place on it, always a way back', page('map-check')],
