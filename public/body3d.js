@@ -1422,6 +1422,16 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   /* The finger scrolled the page after all: it was never meant for the figure, which turns on as it did (Marcus, 26 Dec). One that stood still stays so. */
   const cancel = () => { if (drag) { dragging(false); if (!drag.held) goOnAsBefore(drag); } drag = null; kick(); };
   const listen = (el, on) => { for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', cancel]]) el[on ? 'addEventListener' : 'removeEventListener'](n, f); };
+  // On a trackpad two fingers turn the head from outside too, no click, as they look around inside (29-inside.js; Marcus, 27 Dec): the side you
+  // see goes with your fingers, with the Mac's own glide after them, and it stands still where it lands. Only in the mind; elsewhere they scroll the page.
+  const WHEEL_TURN = 0.006;
+  canvas.addEventListener('wheel', (e) => {
+    if (open < 0 || !brain.onTo || e.ctrlKey || e.metaKey) return;
+    e.preventDefault(); /* sideways is also Chrome's way back a page */
+    if (!e.deltaX || drag || steered || aimA !== null) return;
+    if (brain.go) { brain.go.turn = false; goEnd(); }
+    face = null; hold = false; rest = spunSincePick = true; brain.rest = null; brain.turnV = speed = 0; angle -= e.deltaX * (e.deltaMode ? 30 : 1) * WHEEL_TURN; dirty = true; kick();
+  }, { passive: false });
   listen(canvas, true); // the opened figure; in its slot the slot itself listens (see attach)
   // A lost GPU context usually comes back; if it hasn't after 3 s (iOS after the app was in the background), the app
   // is told so it can build a new view instead of leaving an empty frame.
