@@ -122,23 +122,38 @@ const body3dRestart = () => {
 };
 // Picking muscles for a plan. On yourself: a muscle nobody has yet is added for everyone; one you have is left out
 // just for you while others still train it (an injury), or taken off when you were the only one; tapping a muscle
-// you left out brings it back. On a friend's figure: added or taken off for everyone.
+// you left out brings it back. On a friend's figure: added or taken off for everyone. A muscle you added here yourself goes
+// off for everyone with a second tap, on the same spot (Marcus, 27 Dec: "accidentally tapped on traps", and he had to take
+// it off for everyone at the bottom of the page). What a tap did stands above the list, with Undo (pickSays in 13).
 const togetherMuscle = (plan, key, mine) => {
+  const together = view.together;
   // Nothing picked yet: start from the day's usual muscles (pull: back, rear delts, biceps…), not from nothing.
   const all = plan.muscles?.length ? plan.muscles : [...(KIND_MUSCLES[plan.kind] || [])];
   const me = plan.members.find((member) => member.me) || {};
   const skip = me.skip || [];
   const othersHave = plan.members.some((member) => !member.me && !(member.skip || []).includes(key));
+  const fresh = together.fresh?.plan === plan.id ? together.fresh.keys : [];
+  const said = together.muscleSaid = { plan: plan.id, key, added: !all.includes(key) || (mine && skip.includes(key)), own: mine && othersHave && all.includes(key) && !fresh.includes(key), was: { all, skip, fresh } };
   if (mine && skip.includes(key)) {
     me.skip = skip.filter((muscle) => muscle !== key);
     togetherSend({ action: 'skip', muscles: me.skip });
-  } else if (mine && all.includes(key) && othersHave) {
+  } else if (said.own) {
     me.skip = [...skip, key];
     togetherSend({ action: 'skip', muscles: me.skip });
   } else {
     plan.muscles = all.includes(key) ? all.filter((muscle) => muscle !== key) : [...all, key];
+    together.fresh = { plan: plan.id, keys: all.includes(key) ? fresh.filter((muscle) => muscle !== key) : [...fresh, key] };
     togetherSend({ action: 'muscles', muscles: plan.muscles });
   }
+  render();
+};
+const togetherMuscleUndo = (plan) => {
+  const said = view.together.muscleSaid, me = plan.members.find((member) => member.me);
+  if (!said || said.plan !== plan.id) return;
+  view.together.muscleSaid = null;
+  view.together.fresh = { plan: plan.id, keys: said.was.fresh };
+  if (said.own && me) { me.skip = said.was.skip; togetherSend({ action: 'skip', muscles: me.skip }); }
+  else { plan.muscles = said.was.all; togetherSend({ action: 'muscles', muscles: plan.muscles }); }
   render();
 };
 // Friends' bodies are built in the background as soon as both the 3D body and the friends list are here, so Train
