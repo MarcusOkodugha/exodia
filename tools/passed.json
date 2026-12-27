@@ -1,22 +1,18 @@
 {
- "files": "a7bb7a52c2d444cfc7fd0c53",
- "at": "2026-12-27T13:02:59.221Z",
+ "files": "a8f6380bde67415fc25ce1a6",
+ "at": "2026-12-27T13:08:44.502Z",
  "full": false,
  "ran": [
   "rules",
-  "taps",
-  "clumsy",
-  "safari",
   "core",
   "twice",
-  "speed",
-  "lag",
-  "graphics",
-  "metal",
   "smoke",
   "leave"
  ],
  "skipped": [
+  "taps",
+  "clumsy",
+  "safari",
   "plus",
   "last",
   "together",
@@ -36,8 +32,12 @@
   "beside",
   "css",
   "updates",
+  "speed",
+  "lag",
   "anatomy",
+  "graphics",
   "letgo",
+  "metal",
   "still",
   "inside",
   "hover",
@@ -62,6 +62,6 @@
   "map",
   "hand"
  ],
- "since": "c0f7637",
- "thought": "The graphics lost while the smoke moves: the full dark still closes and opens, a new sheet waits until it is off the page. No graphics at all: no endless retries, plain dark as before. Clocks apart after sleep: it begins now. Ways out of Mind run in leave, graphics loss of the body in graphics. The taps list was signed for v896 only (homeScroll noted while scrolling; v897 without this change differs the same way)."
+ "since": "d7dd4fb",
+ "thought": "What else uses these lines: every way into and out of Mind (box, menu, a note, the brief, the map, a set typed in Mind, Back, a link), Train together on Workout, with your figure opened and while picking muscles; hands and tilt stay on. Opened on phone and computer and compared with Mind from Home, pictures looked at. With v901: the smoke only changed how it comes back, not what happens behind it. A real iPhone was not tried."
 }
