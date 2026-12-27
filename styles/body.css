@@ -248,6 +248,15 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .b3dTools .b3dInfoBtn, .tgTools .b3dInfoBtn { color: var(--text2); opacity: 0.55; }
 
 /* An opened (zoomed in) figure keeps its tilt, hand and (i) in the bottom-right corner, over the sheet. */
+/* On the computer an icon says what it does while the mouse rests on it (Marcus, 26 Dec): beside it, to the left, so no other icon is ever
+   covered. The words are the button's own name, so they are never written twice. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .openTools .b3dTool { position: relative; }
+  .openTools .b3dTool::before { content: attr(aria-label); position: absolute; right: 100%; top: 50%; transform: translateY(-50%); padding: 8px 6px 8px 40px; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; color: var(--text); background: linear-gradient(90deg, transparent, var(--bg) 34px); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+  .openTools .b3dTool:is(:hover, :focus-visible)::before { opacity: 1; }
+  html.brainDark .openTools .b3dTool::before { color: var(--onRoom); background: linear-gradient(90deg, transparent, var(--room) 34px); }
+  html.brainDark .openTools .b3dTool:hover { color: var(--onRoom); }
+}
 .b3dTools.openTools { position: fixed; z-index: 82; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom) + 16px); }
 body:has(.body3dModes) .b3dTools.openTools { bottom: calc(env(safe-area-inset-bottom) + 84px); }
 body:not(:has(.body3dOver.on)) .b3dTools.openTools { display: none; }
@@ -303,7 +312,6 @@ html.growFull .body3dName { opacity: 0; }
 .sumCell b[data-tier="tierNov"] { color: var(--levelNovice); }
 .sumCell b[data-tier="tierInt"] { color: var(--levelIntermediate); }
 .sumCell b[data-tier="tierAdv"] { color: var(--clayText, var(--clay)); }
-.sumCell b[data-tier="tierElite"] { color: var(--levelEliteText); }
 .sumCell .sumTier { font-weight: 500; }
 .sumLabelShort { display: none; }
 .sumUnder { margin: 3px 6px 0; text-align: right; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; }

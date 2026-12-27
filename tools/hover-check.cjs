@@ -48,6 +48,8 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'hover-check', name: 'Inside 
       await rest(row(1), 400); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(400); is = await now(); say(is.sel === 1, `${where}: a click picks it`, JSON.stringify(is));
       await page.mouse.move(400, 860); await page.waitForTimeout(600);
     }
+    /* still flying there, on a slow computer: what lies under the mouse is then somewhere else a moment later */
+    await page.waitForFunction(() => { const at = [inside.view.turn, inside.view.up, ...inside.eye], was = window.stoodAt; window.stoodAt = at; return was && at.every((v, i) => Math.abs(v - was[i]) < 1e-4); }, null, { polling: 200, timeout: 8000 });
     const over = await page.evaluate(() => { for (const y of [400, 600, 680, 200]) for (let x = 200; x < 900; x += 60) { const part = insideHit(x, y) ? null : insideSection(x, y); if (part !== null && part !== 1) return { x, y, part }; } return null; });
     say(over, 'a part to rest on'); if (over) { await page.mouse.move(over.x, over.y); await page.waitForTimeout(150); await page.mouse.move(over.x + 1, over.y); await page.waitForTimeout(500); const is = await now(); say(is.open === String(over.part) && is.sel === 1 && await page.evaluate("document.documentElement.classList.contains('brainPoint')"), 'inside: resting on a part unfolds its row, and the pointer is a hand', JSON.stringify([over, is, await page.evaluate(([x, y]) => [document.elementFromPoint(x, y)?.className, overHead, overPart, document.documentElement.className], [over.x, over.y])])); }
     /* Marcus, 26 Dec: two fingers look around without a click, a pinch comes closer; what a part is called and what a note is tied to stand there before you rest on anything */

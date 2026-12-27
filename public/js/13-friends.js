@@ -987,7 +987,7 @@ const handsPanel = (on) => {
 // It lives in the bottom-left corner of the figures' own area (the Aura squad, full screen or the Trends figure), out
 // of everyone's way (Marcus, 29 Nov), and follows that area when the page draws again.
 const handsHome = () => document.querySelector('.body3dOver.on') || document.querySelector('.tgRadios') || document.querySelector('.body3dSlot.one'); /* Train together: bottom left, on the Recovery / Workout / Aura line (Marcus, 29 Nov) */ // Train together: the free right end of the headline row; Trends: beside the figure
-// Each hand as dots only, no lines (Marcus, 29 Nov): right hand Exodia clay, left hand Elite blue. A pinching hand's
+// Each hand as dots only, no lines (Marcus, 29 Nov): right hand Exodia clay, left hand Exodia blue. A pinching hand's
 // dots grow a little, so you still see the grab. MediaPipe names hands as if the picture were mirrored; ours isn't,
 // so its "Left" is your right hand.
 const handsDraw = (lists, pinched, sides = []) => {
@@ -997,7 +997,7 @@ const handsDraw = (lists, pinched, sides = []) => {
   const g = view.getContext('2d'), W = view.width, H = view.height; g.clearRect(0, 0, W, H);
   lists.forEach((points, index) => {
     const at = (point) => [(1 - point.x) * W, point.y * H];
-    hands.ink ||= { right: themeColour('--levelElite'), left: themeColour('--clay') }; /* read once: a style read on every camera frame costs the page a recalculation */
+    hands.ink ||= { right: themeColour('--exodiaBlue'), left: themeColour('--clay') }; /* read once: a style read on every camera frame costs the page a recalculation */
     g.fillStyle = sides[index] === 'Right' ? hands.ink.right : hands.ink.left;
     g.globalAlpha = 0.9;
     const r = (pinched[index] ? 2.1 : 1.5) * W / (view.clientWidth || W); // the same dot size on screen at any width
@@ -1267,7 +1267,7 @@ const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const tiltTool = () => { const on = Boolean(inside ? inside.moves : tilt); return `<button class="iconBtn b3dTool tiltTool${on ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${on}" aria-label="${inside ? (on ? 'Keep the view still when the phone moves' : 'Look around by moving the phone') : on ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${inside && !on ? TILT_ICON.replace('</svg>', '<path d="M4 3.500 20 20.500"/></svg>') : TILT_ICON}</button>`; };
 const steerTools = () => `${tiltTool()}<button class="iconBtn b3dTool${lookMode ? ' on' : ''}" data-action="look-toggle" aria-pressed="${Boolean(lookMode)}" aria-label="${lookMode ? 'Stop the 3D view' : '3D view: look around with your head'}">${LOOK_ICON}</button><span class="b3dHandPair">${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}<button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button></span>`;
 // The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
-const openTools = () => `<div class="b3dTools openTools">${guideTool()}${centreTool()}${insideTool()}${nervesTool()}${lockTool()}${growTool()}${steerTools()}</div>`;
+const openTools = () => `<div class="b3dTools openTools">${mindPlay()}${guideTool()}${centreTool()}${insideTool()}${nervesTool()}${lockTool()}${growTool()}${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {

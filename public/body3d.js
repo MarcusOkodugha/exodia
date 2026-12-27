@@ -43,7 +43,7 @@ const GROUP = (n) => /hamstring/.test(n) ? 'hamstrings' : /pec/.test(n) ? 'chest
 // Colours from theme.css (the hex after each is only used if the theme can't be read).
 const theme = (name, fallback) => { try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch { return fallback; } };
 const PLAIN = theme('--bodyPlain', '#E9E5DC'), SKIN = theme('--bodySkin', '#F1EEE7'), CLAY = theme('--clay', '#C96442');
-// Finishes (the dev colours): 0 matte, 1 titanium, 2 Silver Surfer chrome. The metal reflects a made-up studio (dark
+// Finishes: 0 matte, 1 titanium, 2 Silver Surfer chrome (Elite). The metal reflects a made-up studio (dark
 // floor, bright sky, a horizon line and two soft lights) that stays put while the body turns, so the light slides
 // over it. It takes the colour after the fibres, grooves and creases are drawn, so the detail is the same as matte.
 const METAL = `
@@ -657,7 +657,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // The Exodia mark on the head (person.head: 'blue' with Exodia, 'clay' when all Advanced). The head takes the
   // logo's own colours: its fill all over, and the hand drawn in the logo's lighter line colour, with the eye on
   // the face and the plain hand on the back of the head, as the flat figure had it.
-  const HEADS = {}, readHeads = () => Object.assign(HEADS, { blue: [theme('--levelElite', '#7CA3DD'), theme('--bodyHeadBlueLight', '#D3E1F6')], clay: [theme('--levelAdvanced', '#C96442'), theme('--bodyHeadClayLight', '#F2B594')] }); readHeads(); // the level colours themselves, so the body is one colour with Elite or Advanced muscles
+  const HEADS = {}, readHeads = () => Object.assign(HEADS, { blue: [theme('--levelElite', '#E6D1A3'), theme('--bodyHeadBlueLight', '#F6EFDF')], clay: [theme('--levelAdvanced', '#C96442'), theme('--bodyHeadClayLight', '#F2B594')] }); readHeads(); // the level colours themselves, so the body is one colour with Elite or Advanced muscles
   // headMark 'crest' (lab, the better mark): the real logo at full sharpness, laid round the head's own curve
   // (measured as angles from the middle of the head, so it does not stretch at the sides): on the forehead with
   // the eye, on the back of the head without it. The hand is a shade deeper than the head and its lines stand up
@@ -1102,8 +1102,10 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const cord = show2 > 0.01, night = dk > 0.01, inside = brain.on > 0.01;
     for (const [part, on] of [['glass', night], ['flow', true], ['cord', cord], ['nerves', cord && body > 0.02], ['sparks', cord && body > 0.02], ['beads', inside && made.beadIds().length > 0], ['links', inside && made.links.geometry.getAttribute('position')?.count > 0]]) made[part].visible = on;
     brain.solid.visible = !brain.unlit && (night || cord || inside); /* only the cord, the nerves and the glass can be covered: by day on the page none is drawn, and this was a sixth of the whole picture for nothing */ brain.solid.geometry = muscle.geometry; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); renderer.clearDepth(); renderer.render(brain.scene, cam);
+    if (brain.on > 0.5) { const { part, power } = brain.rimOf(brain.w), { z: wide2, w: high2 } = renderer.getViewport(rimView); made.rim.draw(renderer, cam, { part, power: power * sm(brain.on) * (1 - Math.min(1, brain.dive * 3)), tone: made.U.uCol.value[part], wide: wide2 * full / pr, high: high2 * full / pr, px: pr, view: [cam.projectionMatrix, cam.matrixWorld, brain.fig.matrixWorld], at: brain.fig.matrixWorld }); } /* the line round the part you are at */
     if (brain.said && brain.on > 0.5) brain.said.put(brain.dive > 0.04 ? null : placeOn(beadV.copy(made.centre[brain.said.part]), r));
     if (brain.named && brain.on > 0.5) brain.named.put(brain.dive > 0.04 ? null : brain.named.ids.map((id) => beadOn(made.beadIds().indexOf(id), r))); };
+  const rimView = new THREE.Vector4();
   // Where a note's dot is on the screen, and how much it faces you.
   const beadV = new THREE.Vector3(), beadN = new THREE.Vector3();
   const placeOn = (v, r) => { brain.fig.localToWorld(v).project(cam); return { x: (v.x + 1) / 2 * r.w + r.x, y: (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y }; };
@@ -1311,7 +1313,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const showName = () => { const key = GROUPS[selGroup - 1];
     if (!key && brain.glowTo) { const sw = document.createElement('i'), text = document.createElement('span'); sw.style.background = theme('--clay', CLAY); text.textContent = 'CNS'; nameEl.replaceChildren(sw, text); nameEl.classList.add('on'); setInfo(false); return; }
     if (key) { const p = people[open >= 0 ? open : 0], c = p?.pal[selGroup], hex = c && c !== plainC ? '#' + c.getHexString() : CLAY;
-      const sw = document.createElement('i'), text = document.createElement('span'); sw.style.background = hex; text.textContent = p?.labels[key] || LABEL[key];
+      const sw = document.createElement('i'), text = document.createElement('span'); if (String(hex).toLowerCase() === theme('--levelElite', '').toLowerCase()) sw.className = 'muscleSwatch tierElite'; else sw.style.background = hex; text.textContent = p?.labels[key] || LABEL[key];
       const about = info && open >= 0 ? info(key, open) : '';
       nameEl.replaceChildren(sw, text, ...(about ? [infoBtn] : [])); nameEl.classList.add('on');
       if (about) infoEl.innerHTML = about; else setInfo(false); }
@@ -1439,12 +1441,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     // or out of the brain, the picked part, the muscles a note is about, where on the screen it sits (0 to 1) and how
     // much of the screen it takes. brainNotes([{ id, section }]): a bead each. brainFile(section, done): a note travels up the
     // cord and lands in its part.
-    async addBrain() { if (brain.made || dead) return Boolean(brain.made); const { makeBrain } = await import('/brain3d.js');
+    async addBrain() { if (brain.made || dead) return Boolean(brain.made); const { makeBrain, rimOf } = await import('/brain3d.js'); brain.rimOf = rimOf;
       const pa = muscleGeo.getAttribute('position'), ga = muscleGeo.getAttribute('aGroup'), by = Array.from({ length: 16 }, () => []); for (let i = 0; i < pa.count; i += 7) by[Math.round(ga.getX(i))].push([pa.getX(i), pa.getY(i), pa.getZ(i)]);
       const made = await makeBrain(THREE, { groups: GROUPS, theme, groupVerts: (g) => by[g] }); if (dead) { made.dispose(); return false; }
       brain.scene = new THREE.Scene(); brain.pivot = new THREE.Group(); brain.fig = new THREE.Group(); brain.fig.position.copy(center).negate(); brain.pivot.add(brain.fig); brain.scene.add(brain.pivot); brain.fig.add(...made.parts);
       brain.solid = new THREE.Mesh(muscle.geometry, new THREE.ShaderMaterial({ colorWrite: false, side: THREE.DoubleSide, uniforms: { uPick: U.uPick, uSel: U.uSel }, vertexShader: 'uniform float uPick[16]; uniform vec4 uSel; attribute float aGroup; varying float vS; void main(){ vS = uSel.y > 0.5 ? 1.0 - step(0.5, abs(aGroup - uSel.x)) : uPick[int(aGroup + 0.5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vS; void main(){ if (vS < 0.6) discard; gl_FragColor = vec4(0.0); }' })); brain.solid.renderOrder = -1; brain.solid.frustumCulled = false; brain.fig.add(brain.solid);
-      try { await breathe(); made.setHead(brain.headOf = ctx.geometry); await breathe(); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam)]);
+      try { await breathe(); made.setHead(brain.headOf = ctx.geometry); await breathe(); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam), made.rim.ready(renderer, cam)]);
         /* and drawn once, one point large, so the phone has everything on its graphics chip */
 await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       } catch {} /* made ready before anyone taps; without it the first way in is only slower */
@@ -1595,12 +1597,12 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     },
     // Level-up. The figure turns to the side the muscle is on; the muscle drains from the top down, takes the new
     // colour and size, builds up from the bottom slice by slice with a lit edge, then one shimmer runs over it.
-    levelUp(index, key, color, level) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
+    levelUp(index, key, color, level, fin = 0) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
       return new Promise((res) => { const fx = p.fx = { on: new Array(16).fill(0), t: 1.001, s: -1, k: 0 }; fx.on[g] = 1;
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
         const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
         run(560, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
-          p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
+          p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.fin = p.fin.slice(); p.fin[g] = fin; p.finOwn = p.finOwn.slice(); p.finOwn[g] = fin; p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
           run(1800, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
             run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
     // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle

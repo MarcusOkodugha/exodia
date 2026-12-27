@@ -112,11 +112,14 @@ html.brainBody.growFull .right :is(.grow, .muscles) { visibility: visible; }
 html.brainDark .overlay::before { background: var(--room); }
 /* On a phone: the brain in the middle, its cord down the whole screen, and one thing at a time under it. */
 .brainOne { --slide: 0px; }
-.brainOne header { position: relative; padding-bottom: 4px; }
-.brainOne nav { display: flex; justify-content: center; }
-.brainOne nav button { --open: 0; display: flex; align-items: center; flex: none; min-width: 20px; height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+/* The dots stand in the middle, but never under the icons at the right, which come up beside them when the box is tall (Marcus, 26 Dec:
+   "gets on top of another icon, which is ugly"): then they give way to the left. */
+.brainOne header { --clear: 26px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(var(--clear), 1fr); padding-bottom: 4px; }
+.brainOne header:has(.mindTool) { --clear: 64px; }
+.brainOne nav { grid-column: 2; min-width: 0; display: flex; justify-content: center; }
+.brainOne nav button { --open: 0; display: flex; align-items: center; flex: none; min-width: 19px; height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .brainOne nav [aria-pressed="true"] { --open: 1; flex: 0 1 auto; }
-.brainOne nav i { flex: none; width: 7px; height: 7px; margin: 0 6.5px; border-radius: 50%; background: var(--rowc); opacity: calc(0.55 + 0.45 * var(--open)); transform: scale(calc(1 + 0.3 * var(--open))); transition: transform 0.28s ease, opacity 0.28s ease; }
+.brainOne nav i { flex: none; width: 7px; height: 7px; margin: 0 6px; border-radius: 50%; background: var(--rowc); opacity: calc(0.55 + 0.45 * var(--open)); transform: scale(calc(1 + 0.3 * var(--open))); transition: transform 0.28s ease, opacity 0.28s ease; }
 .mindDot { flex: 0 1 auto; min-width: 0; width: calc(var(--wide, 0px) * var(--open)); overflow: hidden; opacity: var(--open); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 10px), transparent); transition: width 0.28s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.28s ease; }
 .mindDot > span { display: inline-flex; align-items: baseline; gap: 7px; padding: 0 12px 0 1px; white-space: nowrap; line-height: 24px; }
 .mindDot b { font-size: 17px; font-weight: 600; }
@@ -285,8 +288,8 @@ html.brainOn .brainNames .far { color: color-mix(in srgb, var(--onRoom) 72%, var
 
 /* ----- Inside the brain (js/29-inside.js) ----- */
 /* Its icon is first in the column, so the tools under it stand where they stood. Only in the brain itself. */
-.insideTool, .centreTool, .guideTool { display: none; }
-html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool) { display: grid; }
+.insideTool, .centreTool, .guideTool, .mindPlay { display: none; }
+html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool, .mindPlay:not([hidden])) { display: grid; }
 .insideBox { position: absolute; inset: 0; overflow: hidden; background: var(--room); touch-action: none; cursor: grab; }
 .insideBox:active { cursor: grabbing; }
 .insideBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -304,7 +307,7 @@ html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool
 .insideHint { position: absolute; left: 24px; right: 24px; bottom: calc(var(--dock-h, 130px) + 44px); margin: 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--inkOnDark); text-shadow: 0 0 10px var(--room), 0 0 4px var(--room); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 .insideHint.on { opacity: 1; }
 html.brainDark.brainInside .openTools :is(.insideTool, .tiltTool.on) { color: var(--onRoom); }
-html.brainInside .openTools > :not(.insideTool, .centreTool, .guideTool, .tiltTool) { visibility: hidden; order: 1; } /* the phone's switch stands right under the way out */
+html.brainInside .openTools > :not(.insideTool, .centreTool, .guideTool, .tiltTool, .mindPlay) { visibility: hidden; order: 1; } /* the phone's switch stands right under the way out */
 html.brainInside :is(.brainNames, .handView, .handGuide) { display: none; }
 @media (max-width: 1023px) { html.brainInside:not(.insideOpen) .brainList { opacity: 0; visibility: hidden; pointer-events: none; } }
 html.brainInside .brainList { transition: opacity 0.22s ease; }
@@ -352,7 +355,7 @@ html.brainDark .dock.open { box-shadow: none !important; }
 @media (max-width: 1023px) { html.brainInside .bnMemory { display: none; } }
 
 /* ---------- everything the Notes page had, in the brain (33-mind.js) ---------- */
-.brainOne header .mindTool { position: absolute; right: -14px; top: -4px; width: 44px; height: 44px; }
+.brainOne header .mindTool { position: absolute; right: 24px; top: -4px; width: 44px; height: 44px; }
 .mindTool { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--softOnDark, var(--text2)); cursor: pointer; }
 .brainList .mindRow .mindName { white-space: nowrap; overflow: hidden; }
 .mindEnd { display: flex; align-items: center; } .mindEnd .mindTool { width: 32px; height: 32px; margin: -6px 2px; }
