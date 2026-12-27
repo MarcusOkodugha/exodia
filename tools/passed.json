@@ -1,17 +1,13 @@
 {
- "files": "2d1e728dd026b41493cd581d",
- "at": "2026-12-27T00:00:03.803Z",
+ "files": "b5f9c81f5bdc35a2cad90f93",
+ "at": "2026-12-27T00:19:37.208Z",
  "full": false,
  "ran": [
   "rules",
-  "taps",
-  "safari",
   "core",
-  "dark",
-  "css",
+  "beside",
   "twice",
-  "updates",
-  "speed",
+  "anatomy",
   "whole",
   "guide",
   "away",
@@ -20,7 +16,9 @@
   "timeline"
  ],
  "skipped": [
+  "taps",
   "clumsy",
+  "safari",
   "plus",
   "last",
   "together",
@@ -34,11 +32,13 @@
   "write",
   "dates",
   "day-note",
+  "dark",
   "ideas",
   "percent",
-  "beside",
+  "css",
+  "updates",
+  "speed",
   "lag",
-  "anatomy",
   "graphics",
   "letgo",
   "still",
@@ -55,6 +55,6 @@
   "tick",
   "hand"
  ],
- "since": "a8666ae",
- "thought": "The words on a phone too narrow for the version beside the pill, in the brain (its box is 7px taller and has its own hint), on the dark page and dark brain (the clay was too dark there, fixed), with less motion, while a redraw or the update's reload comes in between: new check in updates measures box, pill and mic at 393, 375, 360, 1440 and in the brain, pictures looked at by hand in light and dark. With text in the box or a question open the words stay away and only the pill answers."
+ "since": "82ee1cd",
+ "thought": "The one line that decides when hands, tilt and the 3D view stop is shared with the phone: anatomy added, it presses all three there on Trends and in the big figure. On the computer the camera now also stays on from page to page until the hand is clicked, 5 minutes pass or the window is hidden, as it did between Home and Trends. Looked at Settings with the hand on: the instructions stand beside the hand as on Trends. Friends without the betas are clicked through too. away failed once on a list redrawn while the test scrolled to it: v871 fails the same way beside it, so not from this change."
 }
