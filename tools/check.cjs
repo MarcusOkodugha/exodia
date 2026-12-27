@@ -53,7 +53,7 @@ const ALONE = [
   ['travel', 'a linked note: you go along the line from wherever you tap it, outside, inside and from a page; a tap on the way is never late', page('travel-check')],
   ['whole', 'inside the brain a swipe shows every part whole, the words stand still', page('whole-check')],
   ['zones', 'the brain: every kind of note in one direction, Projects straight ahead, one button back there', page('zones-check')],
-  ['guide', 'the guide in the mind says what the app has, empty zones are dim with examples that land there', page('guide-check')],
+  ['guide', 'the guide in the mind says what the app has, empty zones are dim with nothing made up in them', page('guide-check')],
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['leave', 'out of Mind by any way: nothing of it stays, the page stands where it was', page('leave-check')],

@@ -324,7 +324,16 @@
   },
   "886": {
    "asked": "\"why did this test data get into my phone and I can't even delete it? ... It's super inconsistent. Where is to delete? ... when you click it, it fills your box with that text. And then when you have to remove it, you have to hold backspace ... Fix. I want this to be nice to use. Make notes nice to use. Simple.\", 27 Dec",
-   "also": []
+   "also": [
+    {
+     "what": "A note opened beside Home, or by the line under it in the calendar, has the cursor in it, so Delete and Done stand in the box there too",
+     "yes": "Part of the ask: \"It's super inconsistent ... Make notes nice to use. Simple.\", 27 Dec"
+    },
+    {
+     "what": "Done closes a note in the calendar and beside Home, as it does in the mind",
+     "yes": "Part of the ask: \"It's super inconsistent ... Make notes nice to use. Simple.\", 27 Dec"
+    }
+   ]
   }
  }
 }
