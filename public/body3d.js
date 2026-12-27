@@ -1425,17 +1425,28 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (d.far < 6) { if (!d.held) speed = 0.0001 * Math.sign(d.a - angle || 1); tap(e); } else if (d.page) { /* it scrolled: nothing was put down */ } else if (e.timeStamp - d.lt > 80 || reduced.matches || Math.abs(speed) < 0.004 || fling(d) < FLICK) { speed = 0; rest = true; } else rest = false; kick(); };
   /* The finger scrolled the page after all: it was never meant for the figure, which turns on as it did (Marcus, 26 Dec). One that stood still stays so. */
   const cancel = () => { if (drag) { dragging(false); if (!drag.held) goOnAsBefore(drag); } drag = null; kick(); };
-  const listen = (el, on) => { for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', cancel]]) el[on ? 'addEventListener' : 'removeEventListener'](n, f); };
-  // On a trackpad two fingers turn the head from outside too, no click, as they look around inside (29-inside.js; Marcus, 27 Dec): the side you
-  // see goes with your fingers, with the Mac's own glide after them, and it stands still where it lands. Only in the mind; elsewhere they scroll the page.
-  const WHEEL_TURN = 0.006;
-  canvas.addEventListener('wheel', (e) => {
-    if (open < 0 || !brain.onTo || e.ctrlKey || e.metaKey) return;
-    e.preventDefault(); /* sideways is also Chrome's way back a page */
-    if (!e.deltaX || drag || steered || aimA !== null) return;
+  const listen = (el, on) => { for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', cancel], ['wheel', wheelTurn]]) el[on ? 'addEventListener' : 'removeEventListener'](n, f, n === 'wheel' ? { passive: false } : undefined); };
+  // On a trackpad two fingers sideways turn the figure, no click, wherever it stands: on every page, full screen and in the mind (Marcus, 27 Dec: "I'm
+  // preaching consistency", "like people are used to"; the way they look around inside, 29-inside.js). The side you see goes with your fingers, with
+  // the Mac's own glide after them, and it stands still where it lands. Up and down stays the page's: a scroll in a slant neither turns the figure nor
+  // stops one that turns. In the mind nothing scrolls under it, so there every step sideways counts.
+  const WHEEL_TURN = 0.006, wheel = { at: -999, way: '', side: 0, up: 0, sum: 0 };
+  const sidewaysBy = (e) => { /* how far this step turns it; null: it is the page's */
+    const unit = e.deltaMode ? 30 : 1, x = e.deltaX * unit, y = e.deltaY * unit, w = wheel;
+    if (e.timeStamp - w.at > 180) Object.assign(w, { way: '', side: 0, up: 0, sum: 0 }); w.at = e.timeStamp;
+    w.side = w.side * 0.8 + Math.abs(x); w.up = w.up * 0.8 + Math.abs(y);
+    if (!w.way) { w.sum += x; if (Math.max(w.side, w.up) < 4) return w.side > w.up ? 0 : null; w.way = w.side > w.up ? 'turn' : 'page'; return w.way === 'turn' ? w.sum : null; }
+    if (w.way === 'turn' ? w.up > 12 && w.up > 2 * w.side : w.side > 24 && w.side > 2 * w.up) w.way = w.way === 'turn' ? 'page' : 'turn'; /* the fingers clearly went the other way without a pause */
+    return w.way === 'turn' ? x : null;
+  };
+  const wheelTurn = (e) => {
+    if (e.ctrlKey || e.metaKey || (e.target !== canvas && e.target !== hostEl) || (e.currentTarget === canvas) !== (open >= 0)) return; /* in its slot the slot listens, opened the canvas */
+    const by = open >= 0 && brain.onTo ? e.deltaX * (e.deltaMode ? 30 : 1) : sidewaysBy(e); if (by === null) return;
+    if (e.cancelable) e.preventDefault(); /* sideways is also Chrome's way back a page */
+    if (!by || drag || steered || aimA !== null) return;
     if (brain.go) { brain.go.turn = false; goEnd(); }
-    face = null; hold = false; rest = spunSincePick = true; brain.rest = null; brain.turnV = speed = 0; angle -= e.deltaX * (e.deltaMode ? 30 : 1) * WHEEL_TURN; dirty = true; kick();
-  }, { passive: false });
+    face = null; hold = false; rest = spunSincePick = true; brain.rest = null; brain.turnV = speed = 0; angle -= by * WHEEL_TURN; dirty = true; kick();
+  };
   listen(canvas, true); // the opened figure; in its slot the slot itself listens (see attach)
   // A lost GPU context usually comes back; if it hasn't after 3 s (iOS after the app was in the background), the app
   // is told so it can build a new view instead of leaving an empty frame.

@@ -6,6 +6,164 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **Next in line to ship:** **No more waiting in line (27 Dec 14:25): commit, then `THOUGHT="…" node tools/ship.cjs` in the background; it merges, numbers, checks and pushes by itself (CLAUDE.md, step 4). If `tools/touches.json` clashes when you merge, take the one on main: older ones had forgotten most checks.** **v902 is being checked and goes out about 14:30 (27 Dec, was v898: two fingers in Mind, the cross, Newest on hover), before v899, v900 and v905: what ships next is above 902.** **v905 is ready and goes out after v898 to v901 (27 Dec, every icon says what it does, `38-says`, branch claude/project-thread-mciyqk): what ships next is above 905.** **v901 IS OUT (27 Dec 14:04, the smoke into Mind comes back by itself): what ships next is above 901, also what was in line as v898, v899 and v900.** **v903 IS OUT (27 Dec, Mind from Train together, was in line as v899): what ships next is above 903, also what was in line as v898, v900 and v902.** **v896 IS OUT (27 Dec, Home stays where you left it): what ships next is above 896.** **v893 IS OUT (27 Dec, Anatomy beside CNS, no nerve outside the body): what ships next is above 893.** **v892 IS OUT (27 Dec 04:16, the map easier to use, and the body never draws while the graphics are gone): what ships next is above 892.** **v895 IS OUT (27 Dec, your body beside Home, checkboxes left; a row with a checkbox has the class `ticks`): what ships next is above 895.** **v894 IS OUT (27 Dec 05:12, Brief in Mind instead of play): what ships next is above 894.** **v891 IS OUT (27 Dec, one Delete for a note, nothing made up in empty zones): what ships next is above 891.** **v890 IS OUT (27 Dec, Elite as metal): what ships next is above 890.** **v888 IS OUT (27 Dec 03:20, only notes that belong together are linked; the examples in `clear` and `travel` are about the same thing now): what ships next is above 888.** **v887 IS OUT (27 Dec, what is selected in Mind is outlined; the update check is put right in it): what ships next is above 887.** **v881 IS OUT (27 Dec 02:31, To do on one side of the brain on every device; only sw.js, seal.cjs and update-check.cjs): what ships next is above 881.** **v880 IS OUT (27 Dec, the hand on the computer): what ships next is above 880, whatever number it has here.** Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
+## Handoff (27 Dec 2026)
+
+Marcus, 27 Dec 23:09: "Make sure to put handoff: what you've been tasked to work out or whatever, because weekly usage is now at 94%. Put it in a GitHub document, the one we always say that we use, whatever is called the to-do or whatever, so that it learns how we worked. We had a really good session in this one. We made lots of progress, so another Claude is ready to take over. Don't tell it what to do. Tell it what I told you."
+
+So these are his own words. Most are dictated, so some words are misheard ("the mine" is Mind, "a node" is a note, "unhover" is on hover). **[…]** is something left out because this repo is public: a name, his training or his private notes. Times are Stockholm.
+
+### What he asked for on 27 Dec, and where it stood at 23:12
+
+Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
+
+**Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
+> unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
+
+Built, not live. 21 of 22 checks passed; the tap speed check failed on different taps each time, and the live version failed it against itself too. Branch `claude/project-thread-mciyqk`.
+
+**Colors, black app, flicker** (22:45, with a picture of the body in the dark: its list said Advanced for muscles the body drew purple, and the calves were nearly white)
+> Okay, you see, my […] should be advanced, so the color is wrong. The calves look like a weird color. Colors never should fail. They should never fail.
+>
+> Also, my apps became black one time, and now they are. I don't know what this color is in the screenshot. Make sure this never fails. Something's happening where it's always reloading, and then at the top to the right, where it says My Rear Delts, Chest, Upper Back, that list flickers sometimes.
+
+Colors, flicker and reloading: built, in its checks, not live. A muscle kept its old level's color until its level-up had played, which never happened beside Home or in Mind. The app staying black was never reproduced, only about 4 seconds of black when the computer takes the graphics away. That is still there. Its branch was not on GitHub yet.
+
+**Recovery's red** (22:45)
+> Also, make recovery red a slightly different color from advanced red so people don't get confused. Show me some options for that, but for now, pick the one that looks best. It can't look better than advanced. You understand?
+
+Live, v907: dusty rose.
+
+**A friend's lifts that vanished** (22:45)
+> My friend […], you can see him in the database. He created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log.
+
+The same loss was made with a made-up new user and fixed: built, in its checks, not live. Branch `claude/project-thread-6vt7wd`. The friend's own three lifts are not back: the database can't be read from a cloud session, so Marcus was given a command that only reads, to run on his Mac. No answer yet.
+
+**Old prompts** (22:45)
+> Clicking on an old prompt, you should get options to add it to the prompt box, redo it so it does again, those kinds of things, copy it, all those normal things, and edit it also.
+
+Built (Copy, Edit, Put in box, Do it again), in its checks, not live. Branch `claude/project-thread-2owywx`.
+
+**Spinning in Mind** (22:45)
+> What's up with spinning, not spinning in the brain? At least show when you show the whole body. Why don't you reuse the old spin that we have? This one, side to side, I don't like it. Just make it spin.
+
+Built, in its checks, not live. Its branch was not on GitHub yet.
+
+**The decision tree** (22:50)
+> Just build a tree and put it in. Don't ask me to add a screenshot and remove the old text and the screenshot. Show me the tree only. Have it interactive, so when I have a decision to make, I type in what it is, and then we can drag it to different states, or it moves to different states automatically.
+
+Built, being looked at on the computer, not live. Its branch was not on GitHub yet.
+
+**The X in Mind, and what is orange** (22:53)
+> X button is removed or something is gone from the mind. You can't exit it. It's so bad that one can disappear. It's absolutely insane. It cannot happen. Maybe it's dark mode or something messing up. Why is a play button for evening brief orange? I never said that. And when you, for example, maybe are inside the brain, then that one should be orange because it's on. If a node is locked, you know what I mean.
+
+Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange are built (v908), not live. Branch `claude/project-thread-lm3nzi`.
+
+**The to-do list in Mind** (22:58, with a picture of the To do zone: one to-do stood there both ticked off and open, "Turns a plan into action" under the title, a project as its own row under its to-do, one row without a checkbox)
+> Why do we say "[…]" two times? That's so bad. Fix it.
+>
+> We are wasting vertical space having to do motor cortex turns, plan into action, right into do. What do you mean? What do you mean, "right into do"? Remove it. Have it clear: what is the title, what is the what, and what is the what and? Whatever, so you can more easily be in here.
+>
+> […] project: we need to somehow make it so it feels like that is connected to […]. […] needs to feel a bit more connected to that one, and it doesn't even have a box to tick when it's done.
+
+Built, being looked at, not live. The double came from a save cut off halfway that came back as if someone else had written it. Its branch was not on GitHub yet.
+
+**Wide screens in Mind** (22:58)
+> Maybe you can widen it a little bit on the computer, like the whole thing, just a little bit. Still, if you can, when the screen is super full screen and we have so much extra space, the head should still be centered. Dynamic, but try to keep it centered if it's possible.
+>
+> When you're inside the Mind, I don't really like how it feels. When in ultra-wide screen, it feels too dark over there under the notes, and it should be more clear that when you're hovering on projects, you can expand to see more. The default for how much it expands is too small on the computer. Use space, be smart with space on different screen sizes, and that.
+
+Built, in its checks, not live. Its branch was not on GitHub yet.
+
+**Level-ups** (23:01)
+> Today, when I finally hit […] and I moved to advanced, I missed the animation. So sad about it. I was looking forward to seeing it, but with our flow, we need to really be: you can't miss it. I need to click that button. You're going to show it to me until it's done.
+>
+> Especially for a user who maybe it's not their first time using the app, they really had a new PR. I don't want to miss it. I want to see it, and it doesn't lag. It opens anatomy and shows me information: what lift did it, with how much, what I got to, and what it takes to the next level. We already have all those components. I just need you to really open them up in a nice order and show them.
+
+Being built. The animation counted as seen the moment it started, wherever that was. Its branch was not on GitHub yet.
+
+**Reading notes inside Mind** (23:01)
+> Something about the text now, when you're inside the mine: there's some kind of black behind the text, which I get because you want to see them, but it feels cheap and old. The blur or something. I needed to look at the whole app. It's super ultra clean, so we need to have that feeling.
+>
+> Inside the mine or on the mine, when you click on the zone, you can start to see more stuff, not only the titles. You can really read the notes from in there. You can expand and see everything about that in there, and pictures and everything with good mechanics that we already have, so people feel at home.
+>
+> Don't make up new stuff. Make it hard to use. Make it easier to use. You can zoom in and start to see. You zoom into a zone and start to see more of the details, even more.
+
+Being built. Its branch was not on GitHub yet.
+
+**Two fingers on the body** (23:09)
+> I'm preaching consistency, always, yeah, always. Spinning works now with two fingers in some places, but it doesn't work on anatomy. Come on, make it so you can still back. Don't break anything, scrolling or whatever. I just want to be able to spin the dude with two fingers normally, like people are used to.
+
+Started. Its branch was not on GitHub yet.
+
+**Anatomy and CNS on together** (23:10)
+> Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency, consistency, consistency.
+
+Started. Its branch was not on GitHub yet.
+
+### Asked him, no answer yet
+
+- Stop a version only when a tap gets 0.05 s slower, or keep it as strict as now (about 0.02 s)?
+- With four people in Train together, make everyone a little smaller so the icons stop covering the fourth person?
+- Keep trying the speed check for the icons?
+- Is the sound in Aura back on his iPhone since v905?
+- Heads are cut off on a short phone in Train together.
+
+### What he said about how we work (21 to 27 Dec, picked from what he wrote, word for word)
+
+**Reuse and consistency**
+> do you understand our bigest enmy is now i dont enmven know how to use this becos ypu build everything from scratch when i wanted maximum reuse so you feel familjen (26 Dec 09:46, after the first morning brief had its own swipe, scroll and tap)
+
+> And what drives me absolutely crazy is that we added this, like you did not think about to add that thing that expands what you see more of notes first time, even though we have that bar before. And then in the next view literally in notes that looks exactly the same, it's gone. This makes me lose hope in this whole project. […] it's pretty much harder to not add it on both than add it on both. […] Can you take this as an example of what not to do? (26 Dec 18:47)
+
+> it seems like you misunderstood that note is something special, that you think I want note to work one way on training, one way in here, and one way in the brain. I want all those to work the same way once. So I don't have to learn how to use it. (26 Dec 11:12)
+
+> I feel like next time I'm gonna say an idea and you're gonna rebuild it from scratch without looking at what is already on GitHub, what's already someone already built that is good that we can clone. And that you don't really look at it from where is this useful? Is this gonna require more steps to use and be more annoying? Then we really shouldn't add it like that. (26 Dec 13:11)
+
+> and I said minimum clicks. […] You added more code and made it worse. (26 Dec 14:32)
+
+**Changes he didn't ask for, and things that disappear**
+> i never said to cnage it bit it was thst is the bigest problem woth how we wprk stuff becomig worse and chenged for no reson wothout mi knowledge fix it (26 Dec 09:31)
+
+> And when I click update, I should be able to see the change log with that orange glow. I asked for it before and it gets deleted. I asked for it, it gets deleted. (26 Dec 18:47)
+
+> Where is the doom smoke, that awesome animation we had when we clicked to go to the mind? I do not understand how you can remove this. (27 Dec 13:11; back since v901)
+
+> how many times have we fixed the brain layout and I look and I see left temporal lobe on two sides? […] I know how I wanted it to work is already in there. Just read what I said before. (26 Dec 23:55)
+
+**How to talk to him**
+> You know I don't read this information. You need to be max 30% of the output you do right now when it comes to text. (25 Dec 20:42)
+
+> I cannot make decisions on your text. Be concise, use more pictures. If you need to have more context for me to read, that will probably not read, put it under something that I can expand to read it. (25 Dec 20:56)
+
+> instead of saying I don't think it's a good idea, just say I think bad idea. So even less for me to read. You understand? I'm really like this. (26 Dec 13:11)
+
+> when you want to mention a decision that been made and they have input, so just show it to me right here. I don't want to go anywhere else. […] Give me that box so I can click on one, two, three, or four, and have screenshots there. (26 Dec 13:19)
+
+> Can ypu pit v and time so i know when what is addded in your reports highest denity way (26 Dec 09:40)
+
+> when you're unsure, when you want to give me a number, just give me a number and say that you're this percent unsure. (27 Dec 01:38)
+
+**Testing and usage**
+> I want it to actually be more reliable. […] really go around, click around in your test environment with your test user and click where humans probably won't click or accidentally shake their phone, accidentally open keyboard and close it […] And then I want to see screenshot, GIFs or something that with my eye, within 5 seconds, I can understand what you found and how you want to fix it. (21 Dec 12:08)
+
+> The checks, we don't want to do useless checks. […] if we make a feature and we check in the index that this feature touches these components, those, we should check those. And then do one reasoning round if there's any else we need to check. […] Until I say, hey, I want a full system check. (26 Dec 13:21)
+
+> And those 40-minute checks, like I think we probably, obviously don't want to break anything, but come on. If you're wasting all our usage, then we are gonna have a worse app anyway. (27 Dec 01:38)
+
+**This list**
+> can you keep it in a way where imagine when the next cloud takes over from this is going to understand. I really think we should have shared thing in I don't know, maybe the to do […] So we don't have so many files to keep track of what is shared. (26 Dec 13:15)
+
+> Like when I say I want to summarize this or whatever we do, think about links, screenshots, they need to come too. (21 Dec 22:40)
+
+**What he liked**
+> But wow, amazing morning brief. Obviously, there's some things we can do better, but overall, absolutely fantastic job. (27 Dec 12:57)
+
+> But, great job, really. Many things super improved. […] Great job, Claude. Amazing. I am so happy, very impressed. (26 Dec 23:44)
+
+### How the work went
+
+He wrote, or talked, in one chat. Each ask got a Claude session of its own with its own branch, and each shipped with `tools/ship.cjs`. The decisions of those days stand in CLAUDE.md, in the lines below and beside the code. His screenshots and the before/after pictures are not in this repo, because they show people's names and training: they are in the files of his Claude project "Exodia", which another account can't open. What his pictures of 27 Dec showed is described above.
+
 ## Shared pieces (read before you build anything)
 
 What Exodia already has. Use the piece; never build a second one. If nothing here or in the code fits, ask Marcus first ("maximum reuse", 25 and 26 Dec). One line each: what it is, its name in the code, its file in `public/js/` by number. Open the code only when you need the piece: `grep -n "const noteTick" public/js/*.js`. What uses it, and which checks run it: `node tools/pick.cjs --who noteTick` (worked out from the code, so never written here). Read only this section: `sed -n '/^## Shared pieces/,/^## Waiting/p' public/TODO.md`.
@@ -93,6 +251,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **Two fingers turn the body on every page (Marcus, 27 Dec: "spin the dude with two fingers normally"), v908.** Sideways turns it, up and down scrolls as before (`wheelTurn` in body3d.js, held by `tools/letgo-check.cjs`). On the body itself sideways no longer goes back a page; beside it, it does. Marcus to confirm the pace on his Mac.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
 - [x] **Elite as metal (27 Nov, his colour 26 Dec), v890.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.
@@ -152,6 +311,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
+- [ ] **That friend's three lifts back (27 Dec).** Needs the live database, which a cloud session can't reach: read `commands` and `sessions` first, then ask Marcus before writing.
 - [ ] **No sound in Aura (27 Dec), v905.** Not reproduced: it plays in Chrome's and Safari's engine in the cloud. The server sent the song only whole, an iPhone asks for pieces; it gives pieces now (`/api/aura-song`, `tools/song-check.cjs`). Open until Marcus hears it on his phone; if not: do the figures move while it is silent?
 
 - [x] **A note from a screenshot: one time on it, Delete for the whole note with Undo, a tree drawn as branches (Marcus, 26 Dec), v865, betas `brain` and `notes`.** Held by `tools/tree-check.cjs` and `tools/away-check.cjs`.
@@ -330,6 +491,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] **The brain and the whole body in Mind spin all the way round (Marcus, 27 Dec), v907, beta `brain`.** They went to and fro since v737 (nobody had asked for it); now `idleSpeed` in body3d.js, the turn every figure has. Still at a note, a picked part or muscle, and where you put it down. Held by `tools/spin-check.cjs`. How smooth it feels on his iPhone is not confirmed.
+- [x] **Recovery red is not Advanced red (Marcus, 27 Dec), v907.** Just trained is dusty rose #B9636A and the step after it #E0B0B2 (`--recoveryJustTrained`, `--recoveryRecovering` in theme.css), everywhere recovery shows. Advanced did not change. He can still pick another of the options he was shown.
 - [x] **Picking muscles in Train together says what a tap did (Marcus, 27 Dec), v904.** Pick muscles stands beside What to train (`pickLink` in 13-friends.js), not under the invite. Above the list: "Removed chest from workout" with Undo, under it "Select which muscles you want to train" (`pickSays`). A muscle you added yourself goes off for everyone with a second tap (`together.fresh` in `togetherMuscle`, 06); the cross under Planned still works. Several quick taps no longer flip a muscle back. Held by `tools/together-check.cjs`.
 - [x] **Mind from Train together is the same Mind (Marcus, 27 Dec), v903, beta `brain`.** Its Strength / Recovery switch lay in Mind and the box was gone. Behind the dark Home takes that page's place (`mindHome` and `underBack` in 21-brain.js), the cross brings it back as you left it. Held by `tools/leave-check.cjs`.
 - [x] **Elite is metal from the first frame (Marcus, 27 Dec), v897.** A muscle being built, fading or changing colour lost its finish and stood flat yellow until the animation ended (`vFin` in body3d.js); now the metal goes along (`vMet`, `uMet`), in the dust too, and on the head, hands and feet while they fade. At rest nothing differs, to the pixel. Held by `tools/metal-check.cjs` (10 s). Seen, not changed: the grains of dust take their colour from the wrong muscle (`grp.push` stands there twice in `dustFor`).
