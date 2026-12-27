@@ -19,7 +19,7 @@ Where it says "not on GitHub yet", the branch may have come later. Newest first,
 **Dark mode for everyone** (23:17)
 > Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
 
-Built: the switch in Settings, under Look. Nobody's page turns dark until they tap it. Live once `public/changes.json` on main says so. Branch `claude/project-thread-jz636c`.
+Built, not live. The switch is in Settings, under Look; nobody's page turns dark until they tap it. As v909 it passed its 18 checks, and only Settings looked different, as meant. Merged with v912 since, as v913; those checks were stopped at 23:54 because Marcus asked for the branch only. To ship: `SEEN="393-settings 1440-settings" THOUGHT="…" node tools/ship.cjs dark`. Branch `claude/project-thread-jz636c`.
 **The smoke into Mind, once** (23:17)
 > Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
 
@@ -275,7 +275,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
-- [x] **Dark mode for everyone (27 Dec), v908.** A switch in Settings, under Look, with a sun and a moon; per device, light until you tap it. Held by `tools/dark-check.cjs`, which also looks at a friend's pages now.
+- [x] **Dark mode for everyone (27 Dec), v913, not live yet: ship it from branch `claude/project-thread-jz636c`.** A switch in Settings, under Look, with a sun and a moon; per device, light until you tap it. Held by `tools/dark-check.cjs`, which also looks at a friend's pages now.
 - [x] **Two fingers turn the body on every page (Marcus, 27 Dec: "spin the dude with two fingers normally"), v908.** Sideways turns it, up and down scrolls as before (`wheelTurn` in body3d.js, held by `tools/letgo-check.cjs`). On the body itself sideways no longer goes back a page; beside it, it does. Marcus to confirm the pace on his Mac.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
