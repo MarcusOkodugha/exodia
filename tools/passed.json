@@ -1,19 +1,12 @@
 {
- "files": "99c343abd196f22583850b08",
- "at": "2026-12-27T00:50:10.926Z",
+ "files": "ef6d93e5227a8b4b2f44ddd8",
+ "at": "2026-12-27T01:30:39.653Z",
  "full": false,
  "ran": [
   "rules",
   "core",
-  "beside",
   "twice",
-  "anatomy",
-  "whole",
-  "guide",
-  "away",
-  "tree",
-  "same",
-  "timeline"
+  "updates"
  ],
  "skipped": [
   "taps",
@@ -35,10 +28,11 @@
   "dark",
   "ideas",
   "percent",
+  "beside",
   "css",
-  "updates",
   "speed",
   "lag",
+  "anatomy",
   "graphics",
   "letgo",
   "still",
@@ -47,14 +41,20 @@
   "memory",
   "look",
   "travel",
+  "whole",
   "zones",
+  "guide",
   "bright",
   "mind",
   "leave",
+  "away",
+  "tree",
   "grab",
+  "same",
   "tick",
+  "timeline",
   "hand"
  ],
- "since": "1829a78",
- "thought": "The one line that decides when hands, tilt and the 3D view stop is shared with the phone: anatomy added, it presses all three there on Trends and in the big figure. On the computer the camera now also stays on from page to page until the hand is clicked, 5 minutes pass or the window is hidden, as it did between Home and Trends. Looked at Settings with the hand on: the instructions stand beside the hand as on Trends. Friends without the betas are clicked through too. The delete check failed on and off, also on v871 without this change: it scrolled to a list while it was redrawn, now it scrolls at once."
+ "since": "6566bdd",
+ "thought": "An old page open while the new version lands keeps its own brain; offline right after the update; a server without the list; stills and film of the old brain; friends without the brain never download it. Looked with the real v757 brain saved by a real older version, worker on, 3D drawn: To do 2472/3026 before, 11121/0 after; the rest is in the new updates check."
 }

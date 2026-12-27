@@ -1,5 +1,5 @@
-const CACHE = 'exodia-v880';
-const BUILT = '2026-12-27T01:37'; // when this version shipped (Stockholm time): bump with CACHE
+const CACHE = 'exodia-v881';
+const BUILT = '2026-12-27T02:26'; // when this version shipped (Stockholm time): bump with CACHE
 const PIECES = ['palm', 'thumb-left', 'index', 'middle', 'ring', 'thumb-right'].flatMap((name) => [`/fist/${name}-line.png`, `/fist/${name}-fill.png`]);
 const SHELL = ['/', '/theme.css', '/styles.css', '/brain.css', '/notes.css', '/earth.css', '/fonts/sans.woff2', '/fonts/serif.woff2', '/js/01-core.js', '/js/02-history.js', '/js/03-days.js', '/js/04-exodia-card.js', '/js/05-recovery.js', '/js/06-body.js', '/js/07-admin.js', '/js/08-settings.js', '/js/09-strength.js', '/js/10-ask.js', '/js/11-dock.js', '/js/12-shell.js', '/js/13-friends.js', '/js/21-brain.js', '/js/22-brain-home.js', '/js/23-earth.js', '/js/24-calendar.js', '/js/25-travels.js', '/js/26-doors.js', '/js/27-rooms.js', '/js/28-week.js', '/js/29-inside.js', '/js/30-hover.js', '/js/31-memory.js', '/js/33-mind.js', '/js/34-guide.js', '/js/35-timeline.js', '/js/36-tree.js', '/inside3d.js', '/streets.js', '/js/14-render.js', '/js/15-logging.js', '/js/16-import.js', '/js/17-send.js', '/js/17a-plans.js', '/js/17b-notes.js', '/js/17d-notesync.js', '/js/17e-made.js', '/js/17f-read.js', '/js/17g-files.js', '/js/17h-write.js', '/js/17i-ideas.js', '/js/18-actions.js', '/js/19-inputs.js', '/js/20-gestures.js', '/manifest.webmanifest', '/changes.json', '/body3d.js', '/brain3d.js', '/earth3d.js', '/smoke.js', '/film.js', '/hands-worker.js', '/head-light.webp', '/head-dark.webp', '/favicon-64.png', '/logo.png', '/logo-blue.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/hamsa-512.png', '/hamsa-512-blue.png', '/hamsa-mask.png', '/hamsa-mask-back.png', ...PIECES];
 
@@ -31,7 +31,9 @@ const installSet = async () => {
     await cache.put(path, got);
   };
   await Promise.all(SHELL.filter((path) => path !== '/').map(bring));
+  await cache.put('/files.json', new Response(JSON.stringify(list))); /* which 3D models belong to this version (modelOf) */
   await bring('/');
+  await bringModels(list.models || {});
 };
 self.addEventListener('install', (event) => event.waitUntil(installSet().then(() => keepOpenPages().catch(() => {})).then(() => self.skipWaiting())));
 
@@ -63,18 +65,54 @@ const tidySets = async () => {
     if (living.has(request.url.split('/page/')[1]) || Date.now() - at < 60000) needed.add(set); else await kept.delete(request);
   }
   await Promise.all((await caches.keys()).filter((name) => !needed.has(name) && setNumber(name) <= setNumber(CACHE)).map((name) => caches.delete(name)));
+  await tidyModels([...needed].filter(setNumber));
 };
 
 // The saved copy was thrown away (the phone was full, or the rescue in index.html): it's put back whole, for opening offline.
 const mendSet = async () => { if (!await caches.match('/', { cacheName: CACHE })) await installSet(); };
 
-// The 3D body's big files (the 2 MB model and three.js, pinned to one version) keep their own cache that a new
-// version of the app doesn't empty, so after an update the body still opens straight from the phone. Bump the
-// number here only when the model itself changes.
+// The 3D body's big files (the models and three.js, pinned to one version) keep their own cache that a new version of the app
+// doesn't empty, so after an update the body still opens straight from the phone. A model is kept under its fingerprint from
+// files.json, so a changed one arrives by itself, with the version it belongs to. Until v880 it was kept under its name alone:
+// a phone that had the brain from 23 Dec never got the new map, and To do lay on both sides under its new name (Marcus, 27 Dec).
 const BIG = 'exodia-3d-1';
 const STREETS = 'exodia-streets-1'; // squares of the street map (streets.js)
 const STILLS = 'exodia-still-8'; // the still picture of this phone's own figure (js/22-brain-home.js), kept between versions
-const big = (url) => url.pathname.startsWith('/models/') || url.href.startsWith('https://cdn.jsdelivr.net/npm/three@0.170.0/');
+const big = (url) => url.href.startsWith('https://cdn.jsdelivr.net/npm/three@0.170.0/');
+const modelsOf = async (set) => (await (await caches.match('/files.json', { cacheName: set }))?.json())?.models || {}; /* none: a version from before v880, or a server without the list */
+/* the saved copy of exactly this model, also one saved under its name alone, when it is the right one */
+const modelKept = async (cache, path, print) => {
+  const kept = await cache.match(`${path}?${print}`); if (kept) return kept;
+  const plain = await cache.match(path); if (!plain || await printOf(plain.clone()) !== print) return null;
+  await cache.put(`${path}?${print}`, plain.clone()); return plain;
+};
+const modelOf = async (path, set) => {
+  const cache = await caches.open(BIG), print = (await modelsOf(set))[path], kept = print ? await modelKept(cache, path, print) : await cache.match(path);
+  if (kept) return kept;
+  const got = await fetch(path, { cache: 'no-cache' });
+  if (got.ok && (!print || await printOf(got.clone()) === print)) await cache.put(print ? `${path}?${print}` : path, got.clone()).catch(() => {}); /* a full phone still shows it */
+  return got;
+};
+/* A model this phone uses is there before the version opens, also for offline. Failing here never holds a version back: modelOf brings it later. */
+const bringModels = async (models) => {
+  const cache = await caches.open(BIG);
+  await Promise.all(Object.entries(models).map(async ([path, print]) => { if (await cache.match(path, { ignoreSearch: true }) && !await modelKept(cache, path, print)) await modelOf(path, CACHE); }).map((one) => one.catch(() => {})));
+};
+/* the still picture and the film were made of the models this phone had then: with other models they go, before the page can show them */
+const stillsFit = async () => {
+  const now = JSON.stringify(await modelsOf(CACHE)), cache = await caches.open(STILLS), was = await (await cache.match('/still/models'))?.text();
+  if (was === now) return;
+  await Promise.all((await cache.keys()).map((one) => cache.delete(one)));
+  await cache.put('/still/models', new Response(now));
+};
+const tidyModels = async (sets) => {
+  const cache = await caches.open(BIG), lists = await Promise.all(sets.map(modelsOf)), wanted = new Set(lists.flatMap((list) => Object.entries(list).map(([path, print]) => `${path}?${print}`)));
+  const mine = (await cache.keys()).map((request) => new URL(request.url)).filter((url) => url.origin === location.origin), there = new Set(mine.map((url) => url.pathname + url.search));
+  if (!wanted.size) return;
+  /* one saved under its name alone stays while an older version is open, or until its own copy is there */
+  const old = lists.some((list) => !Object.keys(list).length);
+  await Promise.all(mine.filter((url) => (url.search ? !wanted.has(url.pathname + url.search) : !old && [...there].some((one) => wanted.has(one) && one.startsWith(`${url.pathname}?`)))).map((url) => cache.delete(url.pathname + url.search)));
+};
 
 // Takes over at once; old copies are cleared after, so the open app isn't kept waiting for that.
 self.addEventListener('activate', (event) => {
@@ -95,6 +133,10 @@ self.addEventListener('fetch', (event) => {
     })));
     return;
   }
+  if (event.request.method === 'GET' && url.origin === location.origin && url.pathname.startsWith('/models/')) {
+    event.respondWith(setOf(event.clientId).then((set) => modelOf(url.pathname, set)));
+    return;
+  }
   if (url.origin === location.origin && url.pathname.startsWith('/still/')) {
     event.respondWith(caches.open(STILLS).then((cache) => cache.match(url.pathname)).then((picture) => picture || Response.error()));
     return;
@@ -106,7 +148,7 @@ self.addEventListener('fetch', (event) => {
   // deploy one open could mix new and old files of the same app (a new 11-dock.js with an old 06-body.js). A new
   // version now arrives only as a whole: the new worker installs every file at once and takes over.
   if (event.request.mode === 'navigate' && event.resultingClientId && (self.registration.installing || self.registration.waiting)) event.waitUntil(keepSet(event.resultingClientId, CACHE)); /* opening just as a new version takes over */
-  event.respondWith((event.request.mode === 'navigate' ? Promise.resolve(CACHE) : setOf(event.clientId)).then((set) => caches.open(set)).then(async (cache) => {
+  event.respondWith((event.request.mode === 'navigate' ? stillsFit().catch(() => {}).then(() => CACHE) : setOf(event.clientId)).then((set) => caches.open(set)).then(async (cache) => {
     const cached = await cache.match(key, { ignoreSearch: event.request.mode === 'navigate' });
     if (cached) return cached;
     return fetch(event.request).then((response) => {
