@@ -260,6 +260,37 @@ const checks = [
     if (!/1025 kg/.test(seen.ask)) throw new Fail(`1025 in the box: ${JSON.stringify(seen)}`);
     await box.fill('105'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(700); seen = await look();
     if (seen.ask) throw new Fail(`still asking after 105: ${JSON.stringify(seen)}`);
+  }],
+  /* 27 Dec: a new friend typed three lifts at the start, added a workout, and the three were gone; Undo did nothing and the log never had them. */
+  ['Lifts typed at the start stay when a workout is added, stand in the log, and Undo works, also after a reload', { name: 'Olle' }, async (page, context, base) => {
+    let answer = {};
+    await page.route('**/api/parse', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ exercises: [], engine: 'gemini', ...answer }) }));
+    const open = async () => { await page.goto('about:blank'); await page.goto(`${base}/#/`); };
+    await page.addInitScript(() => { if (sessionStorage.getItem('new')) return; sessionStorage.setItem('new', '1'); localStorage.removeItem('exodia.v1'); localStorage.removeItem('exodia.sync'); });
+    await open(); await page.waitForSelector('#onboardName', { timeout: 8000 });
+    await page.fill('#onboardName', 'Olle'); await page.fill('#onboardLast', 'Ny'); await page.fill('input[aria-label*="Bodyweight"]', '82');
+    for (const [lift, kg] of [['Squat', '140'], ['Bench', '100'], ['Deadlift', '180']]) await page.fill(`input[aria-label*="Best ${lift}"]`, kg);
+    await page.locator('[data-action="onboard-start"]').tap(); await page.waitForFunction(() => state.started, null, { timeout: 8000 }); await page.waitForTimeout(900);
+    const START = 'Squat:140x1 Bench Press:100x1 Deadlift:180x1', day = async () => (await state(page)).today.join(' ');
+    const said = async (text, result) => { answer = result; await typeIn(page, text); await page.locator('.dock [data-action="send"]').first().tap({ force: true }); await page.waitForTimeout(1500); };
+    if (await day() !== START) throw new Fail(`at the start: ${await day()}`);
+    if (!/Added Squat.*Bench Press.*Deadlift/.test((await state(page)).log.join())) throw new Fail(`not in the log: ${(await state(page)).log.join()}`);
+    await page.evaluate(() => { undoStep(); render(); });
+    if (await day() !== START) throw new Fail(`Undo took the first lifts: ${await day()}`);
+    const today = iso(0);
+    await said('did squat three sets of five on 100', { replace: [{ date: today, exercise: 'Squat', sets: sets(100, 5, 3) }] });
+    if (await day() !== 'Squat:140x1,100x5,100x5,100x5 Bench Press:100x1 Deadlift:180x1') throw new Fail(`replace nobody asked for: ${await day()}`);
+    await said('leg press two hundred for three tens', { exercises: [{ name: 'Leg Press', sets: sets(200, 10, 3) }], remove: [{ date: today }] });
+    if (!/Squat:140x1.*Deadlift:180x1 Leg Press:200x10/.test(await day())) throw new Fail(`remove nobody asked for: ${await day()}`);
+    await said('change the squats to one fifty please', { replace: [{ date: today, exercise: 'Squat', sets: sets(150, 1, 1) }] });
+    if (!/^Squat:150x1 Bench/.test(await day())) throw new Fail(`a change he asked for: ${await day()}`);
+    await open(); await page.waitForFunction(() => typeof undoStep === 'function' && document.getElementById('draft'), null, { timeout: 8000 });
+    await page.evaluate(() => { undoStep(); render(); });
+    if (!/^Squat:140x1,100x5,100x5,100x5 Bench/.test(await day())) throw new Fail(`Undo after a reload: ${await day()}`);
+    await said('remove everything i did here', { remove: [{ date: today }] });
+    if (await day()) throw new Fail(`still there: ${await day()}`);
+    await page.locator('.toast [data-action="undo-change"]').tap(); await page.waitForTimeout(500);
+    if (!/^Squat:140x1/.test(await day())) throw new Fail(`Undo after remove: ${await day()}`);
   }]
 ];
 

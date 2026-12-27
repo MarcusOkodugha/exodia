@@ -461,6 +461,19 @@
    ]
   },
   "909": {
+   "asked": "\"created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log\", 27 Dec",
+   "also": [
+    {
+     "what": "A typed note that doesn't ask for a change never replaces, removes or moves what is logged: sets the AI would drop stay beside the new ones, and a removal nobody asked for is asked about first with the same Yes or No card as a spoken one, or left alone when the note adds something",
+     "yes": "Part of the ask: \"added stuff to the workout, and boom, his three squat, bench, and deadlift were gone\", 27 Dec"
+    },
+    {
+     "what": "Undo is kept on the phone for a day, so it works after a reload; it works after a pasted workout; and when a note removes something the banner with Undo shows, as after a delete by tap. Undo no longer goes back past the lifts typed at the start",
+     "yes": "Part of the ask: \"Undo it did not work\", 27 Dec"
+    }
+   ]
+  },
+  "910": {
    "asked": "\"Clicking on an old prompt, you should get options to add it to the prompt box, redo it so it does again, those kinds of things, copy it, all those normal things, and edit it also.\", 27 Dec",
    "also": [
     {
