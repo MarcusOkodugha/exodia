@@ -481,6 +481,19 @@
      "yes": "Part of the ask: \"Clicking on an old prompt, you should get options\", 27 Dec"
     }
    ]
+  },
+  "911": {
+   "asked": "\"Colors never should fail. They should never fail.\" and \"my apps became black one time ... Make sure this never fails. Something's happening where it's always reloading, and ... that list flickers sometimes\", 27 Dec",
+   "also": [
+    {
+     "what": "A muscle shows its new level's color at once; before, it kept the old color until its level-up animation had played on Trends. The animation still plays once",
+     "yes": "Part of the ask: \"Colors never should fail\", 27 Dec"
+    },
+    {
+     "what": "On the computer a new version waits until Exodia is out of sight; before, it also loaded while Exodia stood beside another window. With Mind or your body open it waits too. A tap on Exodia 2.0 still updates at once",
+     "yes": "Part of the ask: \"it's always reloading\", 27 Dec"
+    }
+   ]
   }
  }
 }

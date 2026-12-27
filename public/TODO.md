@@ -266,6 +266,8 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **Body colors never fail, no flicker, no reload in sight (27 Dec), v907.** Muscles kept an old level's color until their level-up had played, which never happens beside Home or in Mind (`body3dPerson` in 06-body.js); the opened body's list was made new at every redraw (`syncB3dList`); a version loaded while Exodia stood beside another window (`outOfSight` in 12-shell.js). Held by `tools/colours-check.cjs`.
+- [ ] **The app turning black once on a computer (27 Dec).** Not reproduced. Known: when the computer takes the graphics away, the opened body is black for about 4 s and then comes back.
 - [x] **Two fingers turn the body on every page (Marcus, 27 Dec: "spin the dude with two fingers normally"), v908.** Sideways turns it, up and down scrolls as before (`wheelTurn` in body3d.js, held by `tools/letgo-check.cjs`). On the body itself sideways no longer goes back a page; beside it, it does. Marcus to confirm the pace on his Mac.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
