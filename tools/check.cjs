@@ -12,7 +12,7 @@ const { FILE, fingerprint, passed } = require('./passed.cjs');
 const OUT = '/tmp/exodia-check', LIMIT = 420000;
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so two at a time */
-const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air', 'moment'];
+const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air', 'moment', 'colours'];
 const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
@@ -50,6 +50,7 @@ const ALONE = [
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
   ['metal', 'Elite is metal from the first frame to the last, never flat yellow while something moves', page('metal-check')],
+  ['colours', 'every muscle on the body has the colour its list says, the list stands still, no reload in sight', page('colours-check')],
   ['still', 'the quick way to draw the body looks the same to the pixel', page('still-check')],
   ['inside', 'inside the brain a tap on a part picks it', page('inside-check')],
   ['hover', 'the brain with a mouse: parts unfold, you fly there', page('hover-check')],

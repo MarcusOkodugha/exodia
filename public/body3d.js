@@ -1809,6 +1809,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       setAngle(a) { aimA = null; vA = 0; angle = a; speed = 0; hold = true; dirty = true; size(); render(); },
       state: () => ({ angle, open, inOver, W, H, hostW, hostH, running: Boolean(raf), dpr: DPR, pr, full, low: low ? [low.width, low.height] : null, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, lost: renderer.getContext().isContextLost(), canvas }),
       still: (on) => { if (on !== undefined) stillOn = on; return stillOn; }, // the quicker way to draw solid muscles, on or off
+      colours: () => people.map((p) => Object.fromEntries(GROUPS.map((key, i) => [key, { colour: p.pal[i + 1].getHexString(), fin: p.fin[i + 1] }]))), // what each muscle is drawn with (tools/colours-check.cjs)
       slides: () => people.map((p) => Math.round((p.slideX || 0) * (p.slideK ?? 1))),
       pick: (i, x, y) => { const g = pick(i, x, y); return typeof g === 'string' || !g ? g : GROUPS[g - 1]; },
     },

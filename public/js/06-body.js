@@ -126,6 +126,14 @@ const body3dRestart = () => {
   render();
   loadBody3d();
 };
+// A body that could not be made stayed gone until the app was reloaded. The graphics are mostly back once you come back to
+// Exodia, so then it is tried again (Marcus, 27 Dec: "make sure this never fails").
+const bodyAgain = () => {
+  if (document.hidden) return;
+  if (body3dState === 'failed') { body3dState = 'idle'; loadBody3d(); } else if (besideState === 'failed') { besideState = 'idle'; besideBuild(); }
+};
+document.addEventListener('visibilitychange', bodyAgain);
+window.addEventListener('online', bodyAgain);
 // Picking muscles for a plan. On yourself: a muscle nobody has yet is added for everyone; one you have is left out
 // just for you while others still train it (an injury), or taken off when you were the only one; tapping a muscle
 // you left out brings it back. On a friend's figure: added or taken off for everyone. A muscle you added here yourself goes
@@ -220,6 +228,8 @@ const headMark = (levels) => {
 // Level-up (Marcus, 15 Nov). When a muscle or a lift reaches a higher level than you have been shown, it waits for you: it opens your
 // anatomy, builds the muscle up in its new colour and stays until you tap Done (Marcus, 27 Dec: "you can't miss it. I need to click
 // that button. You're going to show it to me until it's done"; it was seen the moment it started, wherever that was). 38-moment.js shows it.
+// Only while it's on screen do its muscles start from the old colour; before and after, the body always has the colour the list says
+// (Marcus, 27 Dec: "colors never should fail", held by tools/colours-check.cjs).
 // What you've been shown is saved on your account (state.levelsSeen, "up:" and the muscle or lift, its highest level), so a phone and the
 // computer never show the same one again, and a level that drops and comes back is not news. The first look only
 // remembers the levels, so nobody opens to fifteen notices; a first level is not a level-up either.
@@ -424,7 +434,7 @@ const besideBuild = () => {
     if (view.brain || view.body3dOpen || document.hidden || (!headLive && !view.cardOff)) { later(700); return; }
     import('/body3d.js').then(({ createBodyView }) => createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES), onPick: body3dPick, onOpen: besideOpen, covered: () => Boolean(view.brain || view.body3dOpen || earth), onLost: () => { try { bodyBeside?.destroy(); } catch { /* it was gone already */ } bodyBeside = null; besideState = 'idle'; besideSig = ['', '', '']; render(); } }))
       .then((made) => { bodyBeside = made; besideState = 'ready'; document.querySelector('[data-beside]')?.classList.add('b3dFade'); render(); })
-      .catch(() => { besideState = 'failed'; }); /* the list beside it says the same */
+      .catch(() => { besideState = 'failed'; }); /* the list beside it says the same; tried again when you come back (bodyAgain) */
   };
   later(600);
 };
@@ -433,7 +443,7 @@ const placeBeside = (want, glide) => {
   if (!slot || !want) return;
   if (!bodyBeside) { besideBuild(); return; }
   bodyBeside.attach(slot, view.route);
-  const signs = [JSON.stringify(look), JSON.stringify(want.people), String(document.documentElement.classList.contains('night'))], was = besideSig;
+  const signs = [lookSigNow(), JSON.stringify(want.people), String(document.documentElement.classList.contains('night'))], was = besideSig;
   besideSig = signs;
   if (signs[0] !== was[0]) bodyBeside.setLook(lookNow());
   if (signs[1] !== was[1]) bodyBeside.setPeople(want.people, glide ? { fade: 420 } : undefined);
@@ -461,6 +471,8 @@ const besideBack = () => {
   nightNow(); lastPageHtml = ''; render();
   if (besideHead) body3d?.stance(besideHead);
 };
+/* the plain muscles' colour is another one on the dark page: switching it colours them anew (27 Dec: they kept the other page's) */
+const lookSigNow = () => JSON.stringify([look, document.documentElement.classList.contains('night')]);
 const lookNow = () => ({ plain: themeColour('--bodyPlain'), skin: themeColour('--bodySkin'), plainFin: finishOf('--bodyPlain'), skinFin: finishOf('--bodySkin') });
 const placeBody3d = () => {
   if (view.besideOpen && !document.querySelector('[data-beside]')) { view.besideOpen = false; document.documentElement.classList.remove('besideOpen'); nightNow(); } /* another page */
@@ -476,7 +488,7 @@ const placeBody3d = () => {
     slot.classList.add('b3dFade');
   }
   body3d.attach(slot, view.route);
-  const lookSig = JSON.stringify(look);
+  const lookSig = lookSigNow();
   if (lookSig !== body3dLookSig) {
     body3dLookSig = lookSig;
     body3d.setLook(lookNow());
@@ -508,19 +520,24 @@ const placeBody3d = () => {
 // to its right (tap a row to pick that muscle, as on the page). Phone: the figure has the screen to itself.
 const syncB3dList = () => {
   if (view.brain && syncBrainList()) return;
-  document.querySelector('.b3dList')?.remove();
+  /* the same list stays standing and only what changed is written in it: made new at every redraw (a sync, a friend) it faded in
+     from nothing each time, so it flickered (Marcus, 27 Dec) */
+  let side = document.querySelector('.b3dList');
+  if (side?.classList.contains('brainList')) { side.remove(); side = null; }
   /* Phone (Marcus, 2 Dec: "I stare at it trying to read and then it closes"): the muscle's info under the list went
      with every redraw (a sync, the clock) and nothing put it back. Every redraw now opens it again, at once, unmoved. */
-  if (view.moment) return; /* its own words stand there */
-  if (!desktopQuery.matches || !view.body3dOpen) { syncB3dWhy(); return; }
+  if (view.moment) { side?.remove(); return; } /* its own words stand there */
+  if (!desktopQuery.matches || !view.body3dOpen) { side?.remove(); syncB3dWhy(); return; }
   const list = document.querySelector('.body3dHost')?.closest('.muscles')?.querySelector('.muscleList');
-  const side = document.createElement('div');
-  side.className = 'b3dList';
-  if (list) side.appendChild(list.cloneNode(true));
-  else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
-  else return;
-  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', cnsRows());
-  document.body.appendChild(side);
+  const next = document.createElement('div');
+  if (list) next.appendChild(list.cloneNode(true));
+  else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) next.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
+  else { side?.remove(); return; }
+  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !next.querySelector('.brainEntry')) next.firstElementChild.insertAdjacentHTML('afterbegin', cnsRows());
+  const html = next.innerHTML;
+  if (!side) { side = document.createElement('div'); side.className = 'b3dList'; document.body.appendChild(side); }
+  if (side.page !== html) { const top = side.scrollTop; side.innerHTML = side.page = html; side.scrollTop = top; }
+  else side.querySelectorAll('[data-muscle]').forEach((row) => row.classList.toggle('picked', row.dataset.muscle === view.musclePick));
   syncB3dWhy();
 };
 // The strength list under the figure: a row per muscle, its level in its colour.

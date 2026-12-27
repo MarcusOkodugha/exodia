@@ -201,11 +201,13 @@ document.addEventListener('click', (event) => {
   }
 }, true);
 // A new version is never put in front of you: it loads only while Exodia is out of sight (another app, the phone
-// locked, another window on a computer) and nothing would be lost (no text typed, nothing being sent, recorded or
+// locked, a window that covers it on a computer: Chrome says that by itself) and nothing would be lost (no text typed, nothing being sent, recorded or
 // edited). The page, scroll position, open days and the lift on the chart are kept, so you come back where you were,
 // already on the new version. While you're looking, the old version keeps running untouched.
 const RESUME_KEY = 'exodia.resume';
-const outOfSight = () => document.hidden || !document.hasFocus();
+/* Beside another window Exodia is still in sight: it reloaded there in front of you with every version, a black page in the
+   dark (Marcus, 27 Dec: "always reloading"). In Mind or with your body opened it waits too: a reload closed them. */
+const outOfSight = () => document.hidden && !view.brain && !view.body3dOpen;
 // A day's name or cardio numbers still being typed are kept when the app goes out of sight: iPhone can close it there, and
 // a new version loads there, and both threw them away (22 Dec).
 const keepTyped = () => {
