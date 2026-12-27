@@ -121,7 +121,7 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 /* Only on what really scrolls: on everything inside, a name cut off with "…" kept the scroll to itself, and the friends list
    stood still whenever the mouse or finger was on a name (Marcus, 25 Dec). */
 .side, .fxScroll, #drawerList { overscroll-behavior: contain; }
-html.menuOpen #app { overflow: hidden; }
+html.menuOpen #app, html.brainDark #app, html:has(.body3dOver.on) #app { overflow: hidden; }
 
 /* The version stamp after an update (Marcus only): small black text at the top right, fades in and out. It sits under
    everything that opens (menu, panels, sheets, toasts), so it never covers them (Marcus, 29 Nov). */
@@ -145,3 +145,5 @@ body:has(.desk) .verCorner { display: none; }
    the menu scrolls by itself, and lists inside it stop at their ends instead of passing the scroll on. */
 html.menuOpen, html.menuOpen body { overflow: hidden; }
 html.menuOpen .scrim { touch-action: none; }
+/* The same for Mind, the map and your body full screen: the wheel over them scrolled the page behind (Marcus, 26 and 27 Dec). */
+html.brainDark, html:has(.body3dOver.on) { overflow: hidden; }
