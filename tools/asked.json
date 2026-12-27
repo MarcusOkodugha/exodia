@@ -24,7 +24,7 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "873": {
+  "880": {
    "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
    "also": [
     {
@@ -45,7 +45,7 @@
     }
    ]
   },
-  "868": {
+  "877": {
    "asked": "when you swipe around ... You should probably use 2 fingers to navigate inside the brain ... rather than having to click. So use something else easy to understand for zooming in and out, that cool way that you did / it's only saying like to do, and it doesn't say left motor cortex. That I think that could show at the same time before hovering / there's some kind of line going there to somewhere else. It's not clear ... inside the actual brain, where it says notify work, there should be that same thing that you can click ... it being grayed out looks like you can't click it ... Maybe it should be orange, 26 Dec",
    "also": [
     {
@@ -57,6 +57,10 @@
      "yes": "Part of the ask: \"use something else easy to understand for zooming in and out\", 26 Dec"
     }
    ]
+  },
+  "871": {
+   "asked": "I don't no longer want bottom front box to expand when clicking Exodia 2.0. Instead, that 1000x faster than 1.0, you can just write that out where the typewriter is. And Exodia 1.0 legacy not being clickable, we don't need that at all, 26 Dec",
+   "also": []
   },
   "866": {
    "asked": "Chose \"Only the next set, only its numbers\" on \"Make last time's grey sets harder to log by mistake?\" and \"Yes, put it in Mind\" on \"Drop the morning brief as a page of its own?\", 26 Dec",

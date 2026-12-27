@@ -17,10 +17,11 @@ html.inBrain .nervesTool { display: none; }
    you added as one line high, and long ones were printed over each other (Marcus, 26 Dec: "this can not happen"; tools/safari-check.cjs). */
 .brainList .bnNote > :is(.bnLines, .bnLinks, .bnTools, .bnMore, .bnSaid, .noteSaid, .needRow, .nextRow, .madePanel, .noteFiles) { align-self: start; }
 .brainList .bnNote time { grid-column: 3; font-size: 13px; color: var(--text2); white-space: nowrap; }
-/* the others step back, but not what can be clicked under them: dimmed it looked grey and dead (Marcus, 26 Dec) */
-:where(.brainList .bnNote > *) { transition: opacity 0.2s ease; }
-.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :not(.bnLinks) { opacity: 0.5; }
-.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :not(.bnLinks) { opacity: 0.5; }
+/* The others step back, but not what can be clicked under them (.bnLinks): dimmed it looked grey and dead (Marcus, 26 Dec). Each piece by
+   name, never `> *`: a rule that any element could match made every tap in the app 30 to 40 ms slower. */
+.brainList .bnNote > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { transition: opacity 0.2s ease; }
+.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
+.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
 /* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
    letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
 .brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
@@ -240,9 +241,11 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
 /* In the brain the box takes notes, so it says so. */
-html.inBrain .dock .hint { font-size: 0 !important; }
-html.inBrain .dock .hint > * { display: none; }
-html.inBrain .dock .hint::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
+html.inBrain .dock .hint:not(.says) { font-size: 0 !important; }
+html.inBrain .dock .hint:not(.says) > * { display: none; }
+html.inBrain .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
+html.inBrain .dock .hint.says { min-height: 51px; line-height: 27px; } /* as tall as "Write a note", so the box stands still while Exodia 2.0 says what it is */
+html.brainDark .dock .hint.says .slashCmd { color: var(--clay); }
 html.brainDark .dock .hint::before { color: var(--softOnDark); }
 
 /* The dark page, a first try (Dev, on top of Home). Only what theme.css can't reach by name. */
@@ -250,7 +253,6 @@ html.night .prompt .promptBar button:not(.send, .mic, .stopBtn, .door, .modelVer
 html.night .roundBtn:not(.send, .mic, .stopBtn, .door, :last-child) { background: var(--field); color: var(--text); }
 /* The Exodia 2.0 pill and Legacy step off the dark box as they do off the white one (Marcus, 25 Dec). */
 html.night .modelTag { background: var(--field); }
-html.brainDark .dock .prompt .modelLegacy { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
 html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 /* On the brain card the picture melts into the card on every side but the right, so nothing ends in a straight cut. */
 .brainCard .ideaFig { overflow: hidden; width: 196px; margin-left: -50px; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); -webkit-mask-composite: source-in; mask-composite: intersect; }

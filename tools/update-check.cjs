@@ -120,15 +120,15 @@ const checks = {
     await sleep(2000);
     return [looking.from === 'one' && looking.ready && (await seen()).from === 'two', looking, await seen()];
   },
-  'Tapping Exodia 2.0 takes a newer version that is ready, card closed or open, and the pill itself says Update without a redraw': async () => {
+  'Tapping Exodia 2.0 takes a newer version that is ready, also while the box writes, and the pill itself says Update without a redraw': async () => {
     const saw = [];
-    for (const open of [false, true]) {
+    for (const writes of [false, true]) {
       await start('one'); await inUse();
-      await page.evaluate((card) => { view.listening = false; view.modelOpen = card; render(); Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); }, open);
+      await page.evaluate((says) => { view.listening = false; render(); if (says) modelSays(); Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); }, writes);
       net.version = 'two'; await look(); await sleep(2500);
       /* the pill itself says it, nothing beside it (Marcus, 26 Dec) */ const word = await page.evaluate(() => { const pill = document.querySelector('.dock .modelTag.ready'), beside = document.querySelectorAll('.dock .promptBar [data-action="update-now"]').length; return beside ? 'beside' : pill?.dataset.word || 'nothing'; }), before = (await seen()).from;
       await page.click('.dock .modelTag'); await sleep(2500);
-      saw.push([before, word, (await seen()).from, await page.evaluate(() => Boolean(view.modelOpen))].join(' '));
+      saw.push([before, word, (await seen()).from, await page.evaluate(() => Boolean(typewriter.own))].join(' '));
       await shut(); fs.rmSync(at('phone'), { recursive: true, force: true });
     }
     await open(500);
@@ -143,20 +143,40 @@ const checks = {
     await page.click('.dock .modelTag'); await sleep(3500);
     return [same && (await seen()).from === 'two', same, await seen()];
   },
-  'Every tap on Exodia 2.0 looks, also the one that closes the card, and says so all the way, through a redraw': async () => {
+  'Every tap on Exodia 2.0 looks, and says so all the way, through a redraw': async () => {
     await start('one');
-    await page.evaluate(() => { Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); view.modelOpen = true; render(); });
+    await page.evaluate(() => { Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); render(); });
     const word = () => page.evaluate(() => document.querySelector('.dock .modelTag').dataset.word || document.querySelector('.dock .modelVer').innerText), tap = () => page.click('.dock .modelTag'), until = async (want) => { for (let i = 0; i < 150; i += 1) { if (await word().catch(() => '') === want) return want; await sleep(40); } return `never ${want}`; };
     const said = [];
     await tap(); said.push(await word(), await until('Newest'), /^v\d+$/.test(await until(`v${first}`)));
     net.off = true; await tap(); said.push(await until('Try again')); await until(`v${first}`); net.off = false;
     Object.assign(net, { version: 'two', wait: 150, kbps: 3000 });
-    await page.evaluate(() => { view.modelOpen = true; render(); });
-    await tap(); said.push(await page.evaluate(() => Boolean(view.modelOpen)), await until('Updating…'));
+    await tap(); said.push(await until('Updating…'));
     /* one word at a time in the pill, on the light page, the dark page and in the dark brain (26 Dec: the name showed through in the dark) */
     said.push(await page.evaluate(() => ['', 'night', 'brainDark'].map((page) => { const root = document.documentElement, was = root.className, pill = document.querySelector('.dock .modelTag'); if (page) root.classList.add('brainOn', page); const clear = (part, pseudo) => /, 0\)$/.test(getComputedStyle(part, pseudo).webkitTextFillColor), one = clear(pill) && !clear(pill, '::after'); root.className = was; return one; }).join('+')));
     await page.evaluate(() => render()); said.push(await word(), await until('Updated'), (await seen()).from, await until(`v${first + 1}`));
-    return [said.join() === ['Checking…', 'Newest', true, 'Try again', false, 'Updating…', 'true+true+true', 'Updating…', 'Updated', 'two', `v${first + 1}`].join(), said];
+    return [said.join() === ['Checking…', 'Newest', true, 'Try again', 'Updating…', 'true+true+true', 'Updating…', 'Updated', 'two', `v${first + 1}`].join(), said];
+  },
+  /* Marcus, 26 Dec: "I don't no longer want bottom front box to expand when clicking Exodia 2.0": the words come where the examples are typed. */
+  'The box never grows from a tap on Exodia 2.0: it writes what it is, whole, in the examples\' line, also in the brain, and the examples come back': async () => {
+    const saw = [], words = '100,000× faster than 1.0/Half your notes log at once,/on your phone; the AI reads the rest';
+    await start('one');
+    for (const [width, inBrain, still] of [[393], [375], [360, false, true], [393, true], [1440]]) {
+      await page.setViewportSize({ width, height: 852 }); await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
+      await page.evaluate((on) => { document.documentElement.classList.toggle('inBrain', Boolean(on)); render(); }, inBrain); await sleep(700);
+      /* the pill gives way a little under the finger, as every button: its size without that */
+      const box = () => page.evaluate(() => window.__box = () => ['.prompt', '.modelTag', '.promptButtons'].map((sel) => { const part = document.querySelector(`.dock ${sel}`), { left, top } = part.getBoundingClientRect(); return [...(sel === '.modelTag' ? [] : [left, top].map(Math.round)), part.offsetWidth, part.offsetHeight].join(); }).join(' ')).then(() => page.evaluate(() => window.__box()));
+      const before = await box();
+      await page.click('.dock .modelTag');
+      const boxes = [before]; for (let i = 0; i < 12; i += 1) { boxes.push(await box()); await sleep(60); } /* Checking…, Newest */
+      /* its clock turned by hand, a redraw in between */
+      const run = await page.evaluate(() => { const boxes = [], lines = []; let cut = false; for (let i = 0; typewriter.own && i < 400; i += 1) { if (i === 9) render(); const hint = document.querySelector('.dock .hint'); boxes.push(window.__box()); if (hint.textContent) lines.push(hint.textContent); cut ||= hint.scrollWidth > hint.clientWidth + 1 || (Boolean(hint.textContent) && !parseFloat(getComputedStyle(hint).fontSize)) || Boolean(document.querySelector('.dock .newsLog')); tickTypewriter(); } return { boxes, lines, cut, after: Boolean(typewriter.own) || document.querySelector('.dock .hint').classList.contains('says') }; });
+      const whole = [...new Set(run.lines)].filter((one, index, all) => !all.some((two) => two !== one && two.startsWith(one))).map((one) => one.replace(/^v\d+ · .+/, 'version'));
+      const all = [...new Set([...boxes, ...run.boxes])];
+      saw.push([width, inBrain ? 'brain' : '', all.length === 1 ? 'still' : all.join(' > '), run.cut, run.after, whole.join('/')].join(' '));
+      await sleep(2000);
+    }
+    return [saw.join('|') === [`393  still false false ${words}`, `375  still false false version/${words}`, `360  still false false version/${words}`, `393 brain still false false ${words}`, `1440  still false false ${words}`].join('|'), saw];
   },
   'A version that took over while the phone slept, unheard by the page, still comes with a tap': async () => {
     await start('one'); await inUse();
@@ -209,7 +229,7 @@ const [part, parts] = (process.env.PART || '1/1').split('/').map(Number);
     Object.assign(net, { wait: 0, kbps: 0, off: false, free: 0 });
     const [ok, ...saw] = await check().catch((error) => [false, error.message]);
     if (!ok) failed += 1;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` (saw: ${JSON.stringify(saw).slice(0, 400)})`}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` (saw: ${JSON.stringify(saw).slice(0, 1500)})`}`);
     await shut().catch(() => {});
   }
   fs.rmSync(work, { recursive: true, force: true });
