@@ -66,10 +66,10 @@ const run = async (desk) => {
   say(tour.shown[0] === 1 && tour.shown[1] >= 0.7 && tour.shown[1] < 0.9, 'the note you are at is clear, the others still read', tour.shown);
   say(tour.last === tour.end && (desk || tour.front === tour.end), 'down to the very last note', tour); await shot('tour');
   await ev(() => { const kinds = notes.filter((note) => note.id[0] === 'z'); kinds.forEach((note) => { note.place = 'thoughts'; }); saveNotes(); });
-  /* watch them grow */
-  await ev(() => brainGo({ sel: null, note: null, all: innerWidth > 1000 })); await calm(300); await press('[data-mind="grow"]'); await page.waitForTimeout(1500);
+  /* watch them grow: the brief does it since 26 Dec (Marcus: no play button, one thing called brief) */
+  await ev(() => brainGo({ sel: null, note: null, all: innerWidth > 1000 })); await calm(300); await ev(() => { mindGrow(); }); await page.waitForTimeout(1500);
   say(/^\d+ \w+$/.test(await ev(() => growing?.said || '')), 'the notes grow, with the day', await ev(() => growing?.said)); await shot('grow');
-  await press('[data-mind="grow"]'); say(await ev(() => !growing && beadList().length === brainNotes().length), 'and a tap stops it, all of them back');
+  await ev(() => mindGrowEnd()); say(await ev(() => !growing && beadList().length === brainNotes().length), 'and ended half way, all of them are back');
   /* a note opened, all about Sara */
   await ev(() => mindNote(notes.find((note) => note.id === 'a'))); await calm(700); await press('.bnNote.on [data-mind="about"]'); await calm(600);
   const about = await ev(() => [view.brain.find?.query, [...document.querySelectorAll('.brainList .bnPage .bnNote, .brainList .mindAll .bnNote')].map((line) => line.dataset.line).sort().join(), beadList().length]);

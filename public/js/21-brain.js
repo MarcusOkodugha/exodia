@@ -449,7 +449,6 @@ const syncBrainList = () => {
   }
   const lock = document.querySelector('[data-brain-lock]');
   if (lock) lock.outerHTML = lockTool();
-  document.querySelectorAll('.openTools .mindPlay').forEach((tool) => { tool.outerHTML = mindPlay(); });
   if (old?.classList.contains('brainList') && old.contains(document.activeElement) && (document.activeElement.isContentEditable || document.activeElement.matches('.madePanel input'))) return true; // someone is writing: nothing moves under the cursor
   const top = old?.classList.contains('brainList') ? old.scrollTop : 0;
   if (!desktopQuery.matches) {

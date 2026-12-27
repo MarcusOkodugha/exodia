@@ -295,8 +295,8 @@ html.brainOn .brainNames .far { color: color-mix(in srgb, var(--onRoom) 72%, var
 
 /* ----- Inside the brain (js/29-inside.js) ----- */
 /* Its icon is first in the column, so the tools under it stand where they stood. Only in the brain itself. */
-.insideTool, .centreTool, .guideTool, .mindPlay { display: none; }
-html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool, .mindPlay:not([hidden])) { display: grid; }
+.insideTool, .centreTool, .guideTool, .briefTool { display: none; }
+html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool, .briefTool) { display: grid; }
 .insideBox { position: absolute; inset: 0; overflow: hidden; background: var(--room); touch-action: none; cursor: grab; }
 .insideBox:active { cursor: grabbing; }
 .insideBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -314,7 +314,7 @@ html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool
 .insideHint { position: absolute; left: 24px; right: 24px; bottom: calc(var(--dock-h, 130px) + 44px); margin: 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--inkOnDark); text-shadow: 0 0 10px var(--room), 0 0 4px var(--room); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 .insideHint.on { opacity: 1; }
 html.brainDark.brainInside .openTools :is(.insideTool, .tiltTool.on) { color: var(--onRoom); }
-html.brainInside .openTools > :not(.insideTool, .centreTool, .guideTool, .tiltTool, .mindPlay) { visibility: hidden; order: 1; } /* the phone's switch stands right under the way out */
+html.brainInside .openTools > :not(.insideTool, .centreTool, .guideTool, .briefTool, .tiltTool) { visibility: hidden; order: 1; } /* the phone's switch stands right under the way out */
 html.brainInside :is(.brainNames, .handView, .handGuide) { display: none; }
 @media (max-width: 1023px) { html.brainInside:not(.insideOpen) .brainList { opacity: 0; visibility: hidden; pointer-events: none; } }
 html.brainInside .brainList { transition: opacity 0.22s ease; }
@@ -407,3 +407,36 @@ button.guideRow { cursor: pointer; }
   .guidePage { padding-right: 0; }
 }
 html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
+
+/* The brief (js/37-brief.js): it plays on Exodia's own pages. Over them lie only its words, where the box stands, and the sand. The box,
+   the tools and the crosses step back while it plays and keep their places. */
+.b3dTools.openTools .briefTool, html.brainDark .openTools .briefTool { color: var(--clay); }
+.briefOver { position: fixed; inset: 0; z-index: 400; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: default; }
+.briefBar { position: absolute; left: var(--briefLeft, 16px); width: var(--briefWide, calc(100% - 32px)); bottom: var(--briefLow, 16px); height: var(--briefTall, 100px); display: flex; align-items: flex-end; box-sizing: border-box; color: var(--onRoom); opacity: 0; transition: opacity 0.4s ease; }
+/* the words stay easy to read over anything bright */
+.briefBar::before { content: ''; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -56px; bottom: -60px; background: linear-gradient(to top, var(--room) 45%, color-mix(in srgb, var(--room) 0%, transparent)); opacity: 0.8; pointer-events: none; }
+.briefOver.on .briefBar { opacity: 1; }
+.briefBar .iconBtn { flex: none; width: 44px; height: 44px; margin: 0 -4px -6px 0; color: var(--softOnDark); }
+.briefBar [data-brief="mute"] .off, .briefBar [data-brief="mute"][aria-pressed="true"] .on { display: none; }
+.briefBar [data-brief="mute"][aria-pressed="true"] .off { display: inline; }
+.briefSaid { flex: 1; min-width: 0; align-self: stretch; padding-right: 8px; opacity: 0; transform: translateY(6px); transition: opacity 0.26s ease, transform 0.26s ease; }
+.briefSaid.on { opacity: 1; transform: none; transition-duration: 0.5s; }
+.briefSaid p { margin: 0; }
+.briefWhat { display: flex; align-items: center; gap: 6px; height: 22px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--softOnDark); }
+.briefWhat svg { width: 18px; height: 18px; color: var(--clay); }
+.briefLine { margin-top: 4px !important; font-size: 20px; line-height: 26px; font-weight: 600; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.briefHello { position: absolute; left: 0; right: 0; top: 52%; margin: 0; padding: 0 16px; text-align: center; color: var(--onRoom); }
+@media (min-width: 1024px) { .briefHello { left: 60%; right: 24px; top: 44%; } }
+.briefHello span { display: inline-block; opacity: 0; transition: opacity 0.5s ease; }
+.briefHello .on { opacity: 1; }
+.briefSand { position: absolute; inset: 0; background: var(--room); opacity: 0; transition: opacity 0.7s ease; }
+.briefSand.on { opacity: 1; }
+.briefSand canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease; }
+.briefSand canvas.on { opacity: 1; }
+html.briefing :is(.dock, .openTools, .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthAll, .earthBack, .earthFoot > .tripHead, .tripList, .earthPlaces) { transition: opacity 0.35s ease; opacity: 0 !important; }
+html.briefing .timeline { pointer-events: none; }
+/* on the Earth the box is one row: what stands over it makes room for the words */
+@media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }
+html.briefing .brainList { transition: opacity 0.35s ease; }
+html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }

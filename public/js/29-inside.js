@@ -156,7 +156,7 @@ const insideTick = (now) => {
   art.aim(at.turn, at.up, at.roll, eye); art.draw((now - inside.from) / 1000 % 3600 + 20);
   if (inside.ids !== inside.made.beadIds() || inside.stamp !== view.brainNotes.length) { inside.stamp = view.brainNotes.length; insideNames(); }
   for (const one of inside.list) one.spot = art.spot(...one.at);
-  if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; inside.tools = insideArea('.openTools .mindPlay', '.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
+  if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; inside.tools = insideArea('.openTools .briefTool', '.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
   for (const one of inside.list) if (one.tag && (one.on || now - one.gone < 240) && one.spot) one.tag.style.transform = `translate3d(${(one.spot.x + one.dx).toFixed(1)}px,${(one.spot.y + one.dy).toFixed(1)}px,0)`;
 };
 const insideTop = (element) => { const at = element?.getBoundingClientRect(); return at?.width ? Math.min(earthPoint({ clientX: at.left, clientY: at.top })[1], earthPoint({ clientX: at.right, clientY: at.bottom })[1]) : inside.high; };
@@ -400,9 +400,10 @@ const insideMotion = async () => {
   mine.sense.raw = null; if (on) { mine.aimed = false; mine.joined = true; } insideListen(on, true);
   insideToolNow(); insideSays(on ? 'Moving the phone looks around' : 'Only your finger looks around');
 };
-const insideOpen = async () => {
+/* still: the brief goes in by itself (37-brief.js), so nothing is asked and the phone doesn't move the view */
+const insideOpen = async (still = false) => {
   if (inside || veilBusy || !view.brain) return;
-  const moves = !insideStill() && await insideAsks();
+  const moves = !still && !insideStill() && await insideAsks();
   const made3 = body3d?.brainMade?.();
   if (inside || veilBusy || !view.brain || !made3) return;
   document.activeElement?.blur?.();

@@ -1,7 +1,7 @@
-// The moving sand (it lay behind the morning brief, v810 to v865; kept for songs, loaded by nothing now), in a worker of its own, so it never waits for the page and the
+// The moving sand: a song in the brief (js/37-brief.js) moves it. In a worker of its own, so it never waits for the page and the
 // page never waits for it. A round plate that rings in one or a few of its own shapes; every grain is thrown where the plate
-// moves and walks to where it stands still, so the shapes draw themselves. There is no sound yet: the plate changes its tune
-// slowly by itself. Gets { canvas, colours, day } once, then { wide, high, x, y, size, top, clear, still } in pixels of
+// moves and walks to where it stands still, so the shapes draw themselves. With { loud, tone } it follows a song: how loud it is throws
+// the grains, a beat rings the next shape, a high sound a finer one. Without, the plate changes its tune slowly by itself. Gets { canvas, colours, day } once, then { wide, high, x, y, size, top, clear, still } in pixels of
 // the page, { top, clear } alone when the words scroll, and { rest } while
 // something lies over it.
 //
@@ -53,9 +53,18 @@ const tune = (index, now) => {
   FIGURES[figure].forEach((mode, place) => { const shape = shapeOf(mode), much = place ? 0.6 : 1; for (let k = 0; k < target.length; k++) target[k] += much * shape[k]; });
 };
 /* one shape glides into the next in two seconds; loud then, and quiet once the sand lies */
+let song = null; /* { loud, quiet, at }: what is playing right now, and how loud it has been on the whole */
+const BEAT_APART = 1500; /* ms: at most this often another shape, so each one gets time to be seen */
+const hears = ({ loud, tone }, now) => {
+  song ||= { loud: 0, quiet: 0 };
+  const jump = loud > song.quiet * 1.22 + 0.03;
+  song.loud = loud; song.quiet += (loud - song.quiet) * 0.06; song.at = now;
+  if (jump && now - changed > BEAT_APART) { let to = Math.round(Math.min(1, tone) * (FIGURES.length - 1)); if (Math.abs(to - figure) < 2) to = (to + 3 + (now | 0) % 3) % FIGURES.length; tune(to, now); }
+};
 const ringAt = (now) => {
   const past = now - changed, t = Math.min(1, past / 2000), soft = t * t * (3 - 2 * t);
   if (soft < 1 || !wave.done) { for (let k = 0; k < wave.length; k++) wave[k] = from[k] + (target[k] - from[k]) * soft; wave.done = soft === 1; }
+  if (song && now - song.at < 400) return 0.16 + 0.55 * Math.exp(-Math.max(0, past - 300) / 700) + 0.75 * song.loud;
   return 0.3 + 0.7 * Math.exp(-Math.max(0, past - 700) / 2200) + 0.05 * Math.sin(now / 900);
 };
 
@@ -122,6 +131,7 @@ const frame = () => {
 self.onmessage = ({ data }) => {
   if (data.canvas) { let ok = false; try { ok = start(data.canvas, data.colours); } catch { /* the plain dark does it */ } if (!ok) { gl = null; self.postMessage({ ok }); return; } tune(data.day || 0, performance.now()); return; }
   if (!gl) return;
+  if ('loud' in data) { hears(data, performance.now()); return; }
   if ('rest' in data) { resting = data.rest; if (!resting && !still && !going) { going = true; last = performance.now(); next(frame); } return; }
   if (data.wide) {
     const k = data.sharp; gl.canvas.width = Math.round(data.wide * k); gl.canvas.height = Math.round(data.high * k); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);

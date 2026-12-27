@@ -53,10 +53,7 @@ const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.bra
 const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
 const mindSaid = () => (growing ? growing.said : String((view.brain.find ? mindFound() : mindNewest()).length));
-const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : '');
-// Watching your notes grow is one of the icons at the right (Marcus, 26 Dec), above the others, so none of them moves for it. In the heading it
-// lay on top of them on a phone when the box was tall, and on the computer it only showed after a click on Newest.
-const mindPlay = () => (brainOn() ? `<button class="iconBtn b3dTool mindPlay${growing ? ' on' : ''}" data-mind="grow" aria-pressed="${Boolean(growing)}" aria-label="${growing ? 'Stop: all your notes back' : 'Watch your notes grow'}"${view.brain && brainNotes().length > 1 ? '' : ' hidden'}>${growing ? ICONS.stop : PLAY}</button>` : '');
+const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : ''); /* watching them grow is the opening of the brief (37-brief.js; Marcus, 26 Dec: "maybe we don't have the play, and we have one thing called brief") */
 // The computer has room for the parts under each other; this row stands above them.
 const mindRow = () => {
   const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindSeen() : [];
@@ -92,7 +89,7 @@ const GROW_MS = 7000, GROW_STEP = 120, GROW_DAY = new Intl.DateTimeFormat('en-GB
 let growing = null; /* { from, list, shown, at, said } */
 const growSaid = () => { const said = mindSaid(); document.querySelectorAll('.brainOne nav .num, .mindRow .mindCount').forEach((line) => { line.textContent = said; }); const list = document.querySelector('.brainOne'); if (list) dotsMeasure(list); };
 const mindGrowEnd = () => { if (!growing) return; cancelAnimationFrame(growing.frame); growing = null; if (view.brain) { beadsNow(); syncBrainList(); } };
-const mindGrow = () => {
+const mindGrow = (long = GROW_MS) => {
   if (growing) { mindGrowEnd(); return; }
   const list = [...brainNotes()].sort((one, two) => one.at - two.at);
   if (list.length < 2) return;
@@ -100,7 +97,7 @@ const mindGrow = () => {
   const run = growing = { from: performance.now(), list, shown: 0, at: -GROW_STEP, frame: 0, said: '' }, first = list[0].at, span = Date.now() - first, pairs = notePairs();
   const step = (now) => {
     if (growing !== run || !view.brain) return;
-    const share = Math.min(1, (now - run.from) / GROW_MS), day = first + span * share;
+    const share = Math.min(1, (now - run.from) / long), day = first + span * share;
     let shown = run.shown; while (shown < list.length && list[shown].at <= day) shown += 1;
     if (share === 1) { mindGrowEnd(); return; }
     if (shown !== run.shown && now - run.at >= GROW_STEP) { run.shown = shown; run.at = now; body3d.brainNotes(list.slice(0, shown).map((note) => ({ id: note.id, section: partOf(note.place) })), pairs, list[shown - 1].id, true); }
@@ -118,8 +115,7 @@ document.addEventListener('click', (event) => {
   if (performance.now() - swipedAt < 60) return;
   const { mind, tag, name } = hit.dataset, { element } = writing || {};
   if (element) { leaveNote(); element.blur(); }
-  if (mind === 'grow') mindGrow();
-  else if (mind === 'clear') brainGo({ sel: null, note: null });
+  if (mind === 'clear') brainGo({ sel: null, note: null });
   else if (mind === 'all') brainGo({ sel: null, note: null, all: !view.brain.all });
   else if (mind === 'about') brainGo({ sel: null, note: null, find: { query: name, tag } });
 }, true);
