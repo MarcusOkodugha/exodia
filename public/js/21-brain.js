@@ -459,7 +459,7 @@ const nervesTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTo
 // The same wherever your body stands (Marcus, 27 Dec: "I click on CNS, and I want to turn the body on too, and it doesn't work.
 // Consistency"): cnsRows() and cnsTools() are the only way to show either, so one is never there without the other (tools/flesh-check.cjs).
 // On a page the anatomy is on until you turn it off (view.bare, that page only), and it steps back for CNS or a picked muscle until you turn it on.
-const bareNow = () => !view.brain && view.bare === view.route && !growOn() && !view.time;
+const bareNow = () => !view.brain && !view.moment /* a level-up is shown on the muscles */ && view.bare === view.route && !growOn() && !view.time;
 const fleshOn = () => (view.brain || view.musclePick === 'brain' ? Boolean(view.flesh) : !view.musclePick && !bareNow());
 const fleshShown = () => { body3d?.anatomy?.(Boolean(view.flesh), bareNow()); const on = String(fleshOn()); for (const one of document.querySelectorAll('[data-flesh]')) if (one.getAttribute('aria-pressed') !== on) one.setAttribute('aria-pressed', on); };
 const FLESH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.600" r="2.100"/><path d="M12 9c-2.800 0-5 .6-5.600 2.200L5 16M12 9c2.800 0 5 .6 5.600 2.200L19 16M8.800 11.500l.7 4.500-.7 5.500M15.200 11.500l-.7 4.500.7 5.500M12 16.500v1.500"/></svg>';
