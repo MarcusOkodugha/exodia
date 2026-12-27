@@ -250,6 +250,19 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 @property --cutLeft { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --cutRight { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
+/* What an icon does (38-says.js): only the words, on the page's own colour that fades out at the ends. Never under the mouse or a finger. */
+.iconSays { --sayBg: var(--bg); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 8px)); padding: 10px 30px; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; font-size: 14px; line-height: 20px; text-align: center; color: var(--text); background: linear-gradient(90deg, transparent, var(--sayBg) 26px, var(--sayBg) calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); }
+.iconSays.inBox { --sayBg: var(--card); padding-top: 2px; padding-bottom: 2px; -webkit-mask-image: none; mask-image: none; } /* inside the box's own edge */
+.iconSays.on { opacity: 1; }
+.iconSays b { display: block; font-weight: 500; }
+.iconSays span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
+.iconSays[data-side="left"] { text-align: right; padding: 10px 6px 10px 40px; background: linear-gradient(90deg, transparent, var(--sayBg) 34px); }
+.iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
+html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
+html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
+/* held with a finger: the phone's own menu and text selection stay out of it */
+.iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+
 /* Trends: the charts, the range row, the list of lifts under them. */
 
 .trendsPage .list { gap: 0; }
@@ -3126,13 +3139,7 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 .b3dTools .b3dInfoBtn, .tgTools .b3dInfoBtn { color: var(--text2); opacity: 0.55; }
 
 /* An opened (zoomed in) figure keeps its tilt, hand and (i) in the bottom-right corner, over the sheet. */
-/* On the computer an icon says what it does while the mouse rests on it (Marcus, 26 Dec): beside it, to the left, so no other icon is ever
-   covered. The words are the button's own name, so they are never written twice. */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-  .openTools .b3dTool { position: relative; }
-  .openTools .b3dTool::before { content: attr(aria-label); position: absolute; right: 100%; top: 50%; transform: translateY(-50%); padding: 8px 6px 8px 40px; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; color: var(--text); background: linear-gradient(90deg, transparent, var(--bg) 34px); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
-  .openTools .b3dTool:is(:hover, :focus-visible)::before { opacity: 1; }
-  html.brainDark .openTools .b3dTool::before { color: var(--onRoom); background: linear-gradient(90deg, transparent, var(--room) 34px); }
   html.brainDark .openTools .b3dTool:hover { color: var(--onRoom); }
 }
 .b3dTools.openTools { position: fixed; z-index: 82; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom) + 16px); }

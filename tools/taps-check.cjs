@@ -40,7 +40,7 @@ const SPEED = [
   ['Home to Trends', '#/', 'a.iconBtn[href="#/trends"]', 'location.hash = "#/"'], ['Trends to Home', '#/trends', 'a.iconBtn[href="#/"]', 'location.hash = "#/trends"'], ['A day in Trends', '#/trends', '[data-action="visit-day"]'], ['Strength or Recovery', '#/trends', '[data-action="muscle-mode"][aria-pressed="false"]'], ['Trends range', '#/trends', '[data-action="range"][aria-pressed="false"]']
 ];
 const browserSide = ([data, notes, soc, now]) => {
-  if (window === window.top) { localStorage.clear(); localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'hands,instant,paste,seethrough'); localStorage.setItem('exodia.bodyAsked', '1'); localStorage.setItem('exodia.bodyPill', 'done'); localStorage.setItem('exodia.tips', '["log","edit","top"]'); localStorage.setItem('exodia.notes.new', notes); }
+  if (window === window.top) { localStorage.clear(); localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'hands,instant,paste,seethrough'); localStorage.setItem('exodia.bodyAsked', '1'); localStorage.setItem('exodia.bodyPill', 'done'); localStorage.setItem('exodia.tips', '["log","edit","top","icons"]'); localStorage.setItem('exodia.notes.new', notes); }
   window.SOCIAL = soc;
   /* Shown at all: not hidden, see-through or inside something folded shut. A card still tucked away appears as you scroll to it. */
   window.shownNow = (one) => { if (!one.getClientRects().length || one.disabled || one.closest('[inert], .swipeDel') || !one.checkVisibility({ opacityProperty: !one.closest('.tucked'), visibilityProperty: true })) return false; let { left, top, right, bottom } = one.getBoundingClientRect(); for (let up = one.parentElement; up && up !== document.body; up = up.parentElement) { const style = getComputedStyle(up); if (style.overflowY === 'hidden' || style.overflowY === 'clip') { const box = up.getBoundingClientRect(); top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom); if (bottom - top < 2) return false; } } return right > left; };
@@ -95,8 +95,9 @@ const told = (before, after) => {
   return did;
 };
 const HOSTS = '[data-action], button, a[href], .chip, [role="button"]';
+module.exports = { SCENES, PEOPLE, browserSide, stateOf, NOTES, SOCIAL, NOW, IPHONE, HOSTS }; /* tools/icons-check.cjs looks at the same pages */
 const started = Date.now();
-(async () => {
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   const open = async (person, scene, { days = 60, slow = 0, base = process.env.BASE } = {}) => {
     const context = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, userAgent: IPHONE, serviceWorkers: 'block', reducedMotion: slow ? 'no-preference' : 'reduce' });

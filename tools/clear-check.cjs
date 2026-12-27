@@ -48,9 +48,9 @@ const run = async (browser, desk) => {
   if (desk) {
     const all = await tools();
     for (const one of all) {
-      await page.mouse.move(one.left + 18, one.top + 18); await page.waitForFunction((name) => Number(getComputedStyle([...document.querySelectorAll('.openTools .b3dTool')].find((it) => it.getAttribute('aria-label') === name), '::before').opacity) > 0.95, one.name, { timeout: 6000 }).catch(() => {});
-      const tip = await ev((name) => { const button = [...document.querySelectorAll('.openTools .b3dTool')].find((it) => it.getAttribute('aria-label') === name), look = getComputedStyle(button, '::before'); return { words: look.content, light: Number(look.opacity), right: button.getBoundingClientRect().left - 0, wide: parseFloat(look.width) }; }, one.name);
-      say(tip.words === `"${one.name}"` && tip.light > 0.9 && tip.right <= Math.min(...all.map((it) => it.left)) + 0.5, `${one.name}: said to the left, over no icon`, tip);
+      await page.mouse.move(one.left + 18, one.top + 18); await page.waitForFunction((name) => { const tip = document.querySelector('.iconSays.on'); return tip?.querySelector('b').textContent === name && Number(getComputedStyle(tip).opacity) > 0.95; }, one.name, { timeout: 6000 }).catch(() => {});
+      const tip = await ev(() => { const box = document.querySelector('.iconSays'), { right } = box.getBoundingClientRect(); return { words: box.querySelector('b').textContent, light: Number(getComputedStyle(box).opacity), right }; });
+      say(tip.words === one.name && tip.light > 0.9 && tip.right <= Math.min(...all.map((it) => it.left)) + 0.5, `${one.name}: said to the left, over no icon`, tip);
     }
     await page.mouse.move(60, 780);
   } else {
