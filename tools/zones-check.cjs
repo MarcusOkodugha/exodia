@@ -60,6 +60,8 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'zones-check', name: 'Zones t
     const names = await page.evaluate(() => { const out = {}; for (const one of inside.list) if (!one.note) (out[one.name] ||= []).push(Math.sign(Math.round(one.at[0] * 1000))); return out; });
     say(JSON.stringify(names) === JSON.stringify({ Projects: [0], 'To do': [1], Ideas: [-1], Finds: [1], People: [-1], Thoughts: [0], Movement: [0], Memories: [1] }), 'inside: each name once, on its own side', JSON.stringify(names));
     const unlike = await page.evaluate(() => ['name', 'latin', 'where', 'why', 'color'].filter((key) => new Set(BRAIN_PARTS.map((part) => part[key])).size !== BRAIN_PARTS.length || BRAIN_PARTS.some((part) => !part[key])));
+    const sided = await page.evaluate(() => BRAIN_PARTS.filter((part) => /\b(left|right)\b/i.test(part.latin)).map((part) => part.latin));
+    say(!sided.length, 'no brain part says left or right (Marcus, 26 Dec: "why even put right and left?")', sided.join());
     say(!unlike.length, 'no two zones share a name, a brain part, a direction or a colour', unlike.join());
     /* the phone turns once around you, from wherever it pointed: every zone comes by once, Projects first (until v833 it was twice) */
     const round = await page.evaluate(async () => {
