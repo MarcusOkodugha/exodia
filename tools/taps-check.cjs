@@ -95,8 +95,9 @@ const told = (before, after) => {
   return did;
 };
 const HOSTS = '[data-action], button, a[href], .chip, [role="button"]';
+module.exports = { SCENES, PEOPLE, browserSide, stateOf, NOTES, SOCIAL, NOW, IPHONE, HOSTS }; /* tools/icons-check.cjs looks at the same pages */
 const started = Date.now();
-(async () => {
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   const open = async (person, scene, { days = 60, slow = 0, base = process.env.BASE } = {}) => {
     const context = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, userAgent: IPHONE, serviceWorkers: 'block', reducedMotion: slow ? 'no-preference' : 'reduce' });

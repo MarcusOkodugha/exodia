@@ -23,7 +23,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 
 ### Buttons and choices
 - **Every tap**: `data-action="…"`, handled in 18. **Icons**: `ICONS` (01), never a new drawing of one that is there.
-- **What an icon at the right does, on the computer**: comes by itself from the button's `aria-label` in `.openTools` (styles/body.css).
+- **What an icon does** (mouse resting, finger holding): comes by itself from the button's `aria-label` (38); a line more for one that needs it: `SAYS`. Never a `title`.
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.

@@ -24,6 +24,23 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "896": {
+   "asked": "\"unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. ... you did it in the mind, but not everywhere, which is the problem. Everywhere.\", 27 Dec",
+   "also": [
+    {
+     "what": "Holding an icon on the phone for 0.6 s shows its words and letting go does nothing else, where it used to count as a tap; +, Speak and Log it still do their job, and icons in a day on Home still open the day for editing",
+     "yes": "Part of the ask: \"some mechanic for the phone\", 27 Dec"
+    },
+    {
+     "what": "In the mind the words on an icon come in the same way as everywhere else: after a tenth of a second, some with a second line",
+     "yes": "Part of the ask: \"to keep it consistent\", 27 Dec"
+    },
+    {
+     "what": "The box shows once ever, on the phone: Hold an icon to see what it does",
+     "yes": "Part of the ask: \"some mechanic for the phone\", 27 Dec"
+    }
+   ]
+  },
   "894": {
    "asked": "\"I think maybe we don't have the play, and we have one thing called brief. You can, depending on if it's morning or noon or whatever, evening brief\" and \"when you click brief, it really goes and checks some stuff that you need to do and looks at what it's connected to and brings up a song and plays it and shows the sand and then zooms out and sees your latest improvement\" and \"Don't break anything, but really make it wow and use what we already have\", 26 Dec",
    "also": []

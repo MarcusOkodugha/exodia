@@ -247,3 +247,16 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 /* the row's own: handed down, every new value restyled all the days in it and a tap on Trends took a second layout */
 @property --cutLeft { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --cutRight { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+/* What an icon does (38-says.js): only the words, on the page's own colour that fades out at the ends. Never under the mouse or a finger. */
+.iconSays { --sayBg: var(--bg); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 8px)); padding: 10px 30px; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; font-size: 14px; line-height: 20px; text-align: center; color: var(--text); background: linear-gradient(90deg, transparent, var(--sayBg) 26px, var(--sayBg) calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); }
+.iconSays.inBox { --sayBg: var(--card); }
+.iconSays.on { opacity: 1; }
+.iconSays b { display: block; font-weight: 500; }
+.iconSays span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }
+.iconSays[data-side="left"] { text-align: right; padding: 10px 6px 10px 40px; background: linear-gradient(90deg, transparent, var(--sayBg) 34px); }
+.iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
+html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
+html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
+/* held with a finger: the phone's own menu and text selection stay out of it */
+.iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
