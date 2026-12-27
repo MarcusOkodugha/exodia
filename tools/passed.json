@@ -1,25 +1,23 @@
 {
- "files": "f5c87ac755a66841d7584d6b",
- "at": "2026-12-27T00:27:45.806Z",
+ "files": "8eec19f33f6dfc9e38e31ccf",
+ "at": "2026-12-27T00:21:32.871Z",
  "full": false,
  "ran": [
   "rules",
   "taps",
   "safari",
   "core",
-  "dates",
   "dark",
-  "css",
   "twice",
   "speed",
-  "travel",
+  "hover",
   "whole",
   "guide",
+  "mind",
   "away",
   "tree",
   "same",
-  "timeline",
-  "hand"
+  "timeline"
  ],
  "skipped": [
   "clumsy",
@@ -34,10 +32,12 @@
   "notes",
   "files",
   "write",
+  "dates",
   "day-note",
   "ideas",
   "percent",
   "beside",
+  "css",
   "updates",
   "lag",
   "anatomy",
@@ -45,16 +45,16 @@
   "letgo",
   "still",
   "inside",
-  "hover",
   "memory",
   "look",
+  "travel",
   "zones",
   "bright",
-  "mind",
   "leave",
   "grab",
-  "tick"
+  "tick",
+  "hand"
  ],
  "since": "82ee1cd",
- "thought": "An update reloading on the Earth or with the strip open (resume time and strip), a friend's log leaking into yours (growHere round every late call), friends without the betas (clock strip kept, compared in timeline even), dark page, small phone and computer looked at in pictures, a trip open over the strip, full screen closing; v871's box says line keeps its own resume"
+ "thought": "Trackpad and pinch as Chrome sends them (wheel, wheel with Ctrl), tried in hover-check; the glide a Mac adds after two fingers only a real Mac shows. Notes without links, a locked or done linked note (left out), a name with no room for its links (they hide, not clickable). The first round showed taps 30 to 40 ms slower: a rule any element could match; each piece by name now, timed beside v867. A note in a part and in Newest looked at. inside, look, bright, zones, travel and leave passed on the same scripts an hour ago, only the dimming in brain.css changed since."
 }
