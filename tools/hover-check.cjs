@@ -25,8 +25,18 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'hover-check', name: 'Inside 
     const spot = (what) => page.evaluate((one) => { const { left, top, height } = document.querySelector(`.brainList ${one}`).getBoundingClientRect(); return [left + 60, top + height / 2]; }, what);
     const rest = async (what, ms = 900) => { const at = await spot(what); await page.mouse.move(...at); await page.waitForTimeout(ms); const after = await spot(what); say(Math.abs(at[1] - after[1]) < 1, `${what} stays under the mouse`, `${at[1]} ${after[1]}`); };
     const row = (part) => `.muscleRow[data-brain-part="${part}"]`;
+    /* Marcus, 27 Dec: two fingers turn the head from outside too, and it stands still where they left it */
+    const way = () => page.evaluate('body3d.brainState().angle'); await page.mouse.move(60, 300); const stood = await way(); await page.mouse.wheel(120, 0); await page.waitForTimeout(400); const turned = await way(); await page.waitForTimeout(900); const stays = await way();
+    say(Math.abs(turned - stood + 0.72) < 0.05 && Math.abs(stays - turned) < 0.005 && (await now()).sel === null, 'outside: two fingers turn the head, and it stays there', JSON.stringify([stood, turned, stays]));
     for (const where of ['outside', 'inside']) {
       if (where === 'inside') { await page.evaluate('brainGo({ sel: null, note: null }); insideOpen()'); await page.waitForFunction('inside?.frame', null, { timeout: 40000 }); await calm(); }
+      if (where === 'inside') { const cross = await page.evaluate(() => { const one = document.querySelector('.body3dOver .body3dClose'), box = one.getBoundingClientRect(), look = getComputedStyle(one), probe = document.createElement('i'); probe.style.color = 'var(--onRoom)'; document.body.append(probe); const bright = getComputedStyle(probe).color; probe.remove(); return one.contains(document.elementFromPoint(box.left + 24, box.top + 24)) && look.opacity === '1' && look.color === bright && /gradient/.test(look.backgroundImage); }); say(cross, 'inside: the cross is bright, on a dark spot of its own, over everything'); }
+      /* Newest opens as the parts do, a few notes and the rest by scrolling (Marcus, 27 Dec) */
+      await rest('.mindRow'); const newest = await page.evaluate(() => { const one = document.querySelector('.mindRow + .peekWhy .peekList'), end = one?.getBoundingClientRect(); return one && { ids: [...one.querySelectorAll('.inNote')].map((it) => it.dataset.brainNote).join(), want: mindNewest().map((it) => it.id).join(), tall: end.height, more: one.classList.contains('more'), all: view.brain.all || null, sel: view.brain.sel }; });
+      say(newest && newest.ids === newest.want && newest.tall > 100 && newest.tall < 150 && newest.more && !newest.all && newest.sel === null, `${where}: resting on Newest unfolds the first few, nothing is picked`, JSON.stringify(newest));
+      await rest('.mindRow + .peekWhy .inNote[data-brain-note="n1hover"]'); let on = await now(); say(on.peek?.note === 'n1hover' && on.peek.part === 0 && on.open === 'mind', `${where}: a note in Newest lights up in the brain`, JSON.stringify(on));
+      await page.evaluate('syncBrainList()'); say(await page.evaluate("Boolean(document.querySelector('.mindRow.peek + .peekWhy.on'))"), `${where}: drawn again Newest stays unfolded`);
+      await page.mouse.move(400, 860); await page.waitForTimeout(700); await page.waitForFunction("!document.querySelector('.brainList .peekWhy')", null, { timeout: 5000 }).catch(() => {});
       const from = await now();
       await rest(row(0)); let is = await now();
       say(is.sel === null && is.peek?.part === 0 && is.lit === 0 && is.open === '0', `${where}: resting on Projects shows it, nothing is picked`, JSON.stringify(is));

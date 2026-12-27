@@ -1,5 +1,31 @@
 {
-  "905": ["Every icon says what it does. On the computer: rest the mouse on it. On the phone: hold it, nothing else happens when you let go", "The 3D view, the hand, the map, the timeline and more say in a line what they are for"],
+  "911": ["Every icon says what it does. On the computer: rest the mouse on it. On the phone: hold it, nothing else happens when you let go", "The 3D view, the hand, the map, the timeline and more say in a line what they are for"],
+  "910": [
+    "Tap anything you once said in the log: Copy, Edit, Put in box or Do it again. Do it again logs it as a new message, with Undo"
+  ],
+  "909": [
+    "The best lifts you type when you start stand in your log, and Undo never takes them away",
+    "What you logged stays when you add more to a workout. If Exodia thinks something should go and you didn't ask for it, it asks first or leaves it",
+    "Undo still works after an update or when you open the app again, up to a day, and after a pasted workout"
+  ],
+  "908": [
+    "On the computer two fingers sideways turn the body on every page and full screen, as they already did in the mind; up and down scrolls the page as before"
+  ],
+  "907": [
+    "Recovery: just trained is a dusty rose now, so it no longer looks like Advanced in Strength"
+  ],
+  "906": [
+    "Train together: Pick muscles stands right beside What to train",
+    "Picking muscles says what your tap did, like Removed chest from workout, with Undo. A muscle you added by accident goes off for everyone when you tap it again"
+  ],
+  "905": [
+    "Aura in Train together: the song is sent in pieces, the way an iPhone asks for it"
+  ],
+  "904": [
+    "In the mind on the computer two fingers turn the brain from outside too, and it stands still where you leave it (beta)",
+    "Inside the brain the cross is bright again, on a dark spot of its own, on the phone and the computer (beta)",
+    "Rest the mouse on Newest and it unfolds its first few notes, the rest by scrolling right there (beta)"
+  ],
   "903": [
     "Mind opened from Train together is the same Mind as everywhere else: the box to write in is there and the Strength and Recovery switch is not (beta)"
   ],

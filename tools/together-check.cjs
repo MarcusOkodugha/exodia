@@ -51,6 +51,50 @@ const state = JSON.stringify({ version: 1, deviceId: 'together-check', name: 'Te
     if (Math.abs(fits.off) > 2) fails.push(`${w}: the dust does not fit the names after another width`);
     await page.close();
   }
+  /* Picking muscles (Marcus, 27 Dec): the button beside What to train, every tap says what it did with Undo, a muscle added by
+     accident goes off for everyone on the same spot, nothing moves, and the longest line fits. */
+  await Promise.all([[393, 852, 360], [1440, 900, 1024]].map(async ([w, h, slim]) => {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), sent = [];
+    const plan = { id: 'p1', date, kind: 'Push', by: 'me', mine: true, sent: true, edited: false, note: '', muscles: [], members: [{ me: true, going: 'yes', owner: true, skip: [] }, { handle: 'bbbbbbbbbbbbbbbb', name: 'Friend', going: 'yes', skip: [] }] };
+    await page.addInitScript((saved) => { localStorage.setItem('exodia.v1', saved); localStorage.setItem('exodia.highlightsSeen', 'x'); }, state);
+    await page.route('**/api/**', async (r) => {
+      let answer = { admin: true, cursor: 1, sessions: [], meta: null };
+      if (r.request().url().includes('/api/friends')) answer = { ...social, plans: [plan] };
+      if (r.request().url().includes('/api/together')) { const body = r.request().postDataJSON(); sent.push(body); if (body.action === 'muscles') plan.muscles = body.muscles; if (body.action === 'skip') plan.members[0].skip = body.muscles; answer = { plan, plans: [plan] }; }
+      if (r.request().url().includes('/api/together')) await new Promise((done) => setTimeout(done, 150));
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) });
+    });
+    await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, r.request().url().split('three@0.170.0/')[1])) }));
+    await page.goto(`${process.env.BASE}/#/`); await page.waitForTimeout(1200);
+    await page.evaluate((soc) => { keepSocial(soc); location.hash = '#/together'; }, { ...social, plans: [plan] });
+    await page.waitForFunction(() => body3d && document.querySelector('.tgSquad'), null, { timeout: 30000 }); await page.waitForTimeout(1500);
+    const gap = await page.evaluate(() => document.querySelector('.tgWhat').getBoundingClientRect().top - document.querySelector('[data-action="together-muscles"]').getBoundingClientRect().bottom);
+    if (gap > 10) fails.push(`${w}: Pick muscles stands ${Math.round(gap)} px from What to train`);
+    await page.evaluate(() => document.querySelector('[data-action="together-muscles"]').click());
+    await page.waitForSelector('.pickList', { timeout: 30000 });
+    const look = () => page.evaluate(() => { const line = document.querySelector('.pickDid'), end = line.lastElementChild.getBoundingClientRect().right; return { says: line.innerText.replace(/\s+/g, ' ').trim(), at: Math.round(document.querySelector('.pickList').getBoundingClientRect().top), on: [...document.querySelectorAll('.pickList .picked')].map((one) => one.dataset.muscle).sort().join(), fits: end <= Math.min(innerWidth, line.getBoundingClientRect().right + 1) }; });
+    const start = await look();
+    const step = async (name, sel, says, on, last) => {
+      await page.evaluate((one) => document.querySelector(one).click(), sel); await page.waitForFunction(() => !view.together.pending, null, { timeout: 20000 }); await page.waitForTimeout(150);
+      const now = await look(), got = `${sent.at(-1)?.action} ${sent.at(-1)?.muscles}`;
+      if (now.says !== says || now.on !== on || now.at !== start.at || !now.fits || got !== last) fails.push(`${w} ${name}: ${JSON.stringify(now)} sent ${got}`);
+    };
+    const row = (key) => `[data-action="together-pick"][data-muscle="${key}"]`, undo = '[data-action="together-muscle-undo"]', push = 'chest,shoulders,triceps';
+    await step('chest off', row('chest'), 'Removed chest from workout Undo', 'shoulders,triceps', 'skip chest');
+    await step('undo', undo, 'Push day', push, 'skip ');
+    await step('traps on', row('traps'), 'Added traps to workout Undo', 'chest,shoulders,traps,triceps', `muscles ${push},traps`);
+    await step('traps off, for everyone', row('traps'), 'Removed traps from workout Undo', push, `muscles ${push}`);
+    await step('hamstrings on', row('hamstrings'), 'Added hamstrings to workout Undo', 'chest,hamstrings,shoulders,triceps', `muscles ${push},hamstrings`);
+    await page.evaluate(() => { view.together.fresh = null; }); /* added another day */
+    await step('hamstrings off, only you', row('hamstrings'), 'Removed hamstrings from workout Undo', push, 'skip hamstrings');
+    const quick = await page.evaluate(async (rows) => { const seen = []; for (const one of rows) { document.querySelector(one).click(); await new Promise((done) => setTimeout(done, 100)); seen.push(rows.slice(0, rows.indexOf(one) + 1).every((each) => document.querySelector(each).classList.contains('picked'))); } while (view.together.pending) { await new Promise((done) => setTimeout(done, 20)); seen.push(rows.every((each) => document.querySelector(each).classList.contains('picked'))); } return seen.every(Boolean); }, ['abs', 'calves', 'glutes', 'quads'].map(row));
+    if (!quick || !['abs', 'calves', 'glutes', 'quads'].every((key) => plan.muscles.includes(key))) fails.push(`${w}: a muscle flips back while you tap several quickly (${plan.muscles})`);
+    await page.setViewportSize({ width: slim, height: 740 }); await page.evaluate(() => { view.together.muscleSaid.key = 'hamstrings'; Object.assign(view.together.muscleSaid, { own: true, added: false }); render(); }); await page.waitForTimeout(300);
+    if (!(await look()).fits) fails.push(`${slim}: the longest line about a muscle does not fit`);
+    console.log(`${w} picking muscles: ${sent.length} taps told and saved`);
+    await page.close();
+  }));
   await browser.close();
   if (fails.length) { console.log(`Together check failed: ${fails.join('; ')}`); process.exit(1); }
   console.log('Together check passed.');

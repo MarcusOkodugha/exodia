@@ -1,24 +1,34 @@
 {
- "files": "a8f6380bde67415fc25ce1a6",
- "at": "2026-12-27T13:08:44.502Z",
+ "files": "45a9cd8fde5f1a1fe56f0544",
+ "at": "2026-12-27T22:39:05.195Z",
  "full": false,
  "ran": [
   "rules",
-  "core",
-  "twice",
-  "smoke",
-  "leave"
- ],
- "skipped": [
   "taps",
   "clumsy",
   "safari",
+  "core",
+  "said",
+  "names",
+  "percent",
+  "twice",
+  "speed",
+  "lag"
+ ],
+ "kept": [
   "plus",
   "last",
+  "dark",
+  "beside",
+  "css",
+  "updates",
+  "hand"
+ ],
+ "skipped": [
   "together",
   "plan",
+  "song",
   "later-sets",
-  "names",
   "turn",
   "muscles",
   "notes",
@@ -26,14 +36,7 @@
   "write",
   "dates",
   "day-note",
-  "dark",
   "ideas",
-  "percent",
-  "beside",
-  "css",
-  "updates",
-  "speed",
-  "lag",
   "anatomy",
   "graphics",
   "letgo",
@@ -53,15 +56,16 @@
   "bright",
   "mind",
   "brief",
+  "smoke",
+  "leave",
   "away",
   "tree",
   "grab",
   "same",
   "tick",
   "timeline",
-  "map",
-  "hand"
+  "map"
  ],
- "since": "d7dd4fb",
- "thought": "What else uses these lines: every way into and out of Mind (box, menu, a note, the brief, the map, a set typed in Mind, Back, a link), Train together on Workout, with your figure opened and while picking muscles; hands and tilt stay on. Opened on phone and computer and compared with Mind from Home, pictures looked at. With v901: the smoke only changed how it comes back, not what happens behind it. A real iPhone was not tried."
+ "since": "0c60b3b",
+ "thought": "Your own old words as buttons: could shift the page or panel, log twice, land as a note for someone with notes on, or lose a half typed line. said-check holds all of these on a phone, also as Marcus's user; looked at pictures light, dark, panel and computer. beside failed once on a timed scroll, passed on its own; the version before fails it now and then too."
 }

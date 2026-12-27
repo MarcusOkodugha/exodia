@@ -2449,7 +2449,13 @@ export default {
       // Whatever the file was (mp3, m4a, wav), say what it really is so every browser plays it.
       const head = new Uint8Array(song.slice(0, 12)), text = (from, to) => String.fromCharCode(...head.slice(from, to));
       const type = text(4, 8) === 'ftyp' ? 'audio/mp4' : text(0, 4) === 'RIFF' ? 'audio/wav' : text(0, 4) === 'OggS' ? 'audio/ogg' : 'audio/mpeg';
-      return new Response(song, { headers: { 'content-type': type, 'cache-control': 'public, max-age=300' } });
+      const headers = { 'content-type': type, 'cache-control': 'public, max-age=300', 'accept-ranges': 'bytes' }, size = song.byteLength;
+      // An iPhone asks for a song in pieces (first its first two bytes) and may stay silent when it gets the whole file instead.
+      const asked = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
+      if (!asked || !(asked[1] || asked[2])) return new Response(song, { headers });
+      const from = asked[1] ? Number(asked[1]) : Math.max(0, size - Number(asked[2])), to = asked[1] && asked[2] ? Math.min(Number(asked[2]), size - 1) : size - 1;
+      if (from > to) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
+      return new Response(song.slice(from, to + 1), { status: 206, headers: { ...headers, 'content-range': `bytes ${from}-${to}/${size}` } });
     }
     if (url.pathname === '/api/notes') return notesRoute(request, env);
     if (url.pathname === '/api/note-change') return noteChange(request, env);

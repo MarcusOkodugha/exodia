@@ -19,8 +19,8 @@
   --eliteWords: linear-gradient(100deg, var(--eliteDark), var(--eliteEdge) 40%, var(--eliteDeep) 56%, var(--eliteEdge) 72%, var(--eliteDark));
 
   /* Recovery, from just trained to recovered. */
-  --recoveryJustTrained: #C96442;
-  --recoveryRecovering: #E2AF9C;
+  --recoveryJustTrained: #B9636A; /* dusty rose, so nobody takes it for Advanced, and quieter than it (Marcus, 27 Dec: "slightly different color from advanced red so people don't get confused") */
+  --recoveryRecovering: #E0B0B2; /* the same rose, lighter */
   --recoveryNearlyThere: #D2DFCE;
   --recoveryRecovered: #6F9B6A;
   --recoveryStone: #8E8B84; /* PRANK, delete after 12 Dec 2026: Romi's glutes, turned to stone by hip thrusts */

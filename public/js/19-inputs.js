@@ -715,7 +715,7 @@ const resume = (() => {
     return null;
   }
 })();
-if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.log ? { changeLog: { ...resume.log, at: 0 } } : {}), updateTapped: Boolean(resume.tapped) });
+if (resume) Object.assign(view, { open: new Set(resume.open || []), plusAt: resume.plusAt || null, trendOpen: resume.trendOpen ?? view.trendOpen, trendMore: Boolean(resume.trendMore), saidOpen: resume.saidOpen || null, ...(resume.draft ? { draft: resume.draft } : {}), ...(resume.log ? { changeLog: { ...resume.log, at: 0 } } : {}), updateTapped: Boolean(resume.tapped) });
 if (resume?.says) modelSays(); /* it was writing what Exodia 2.0 is: it still does */
 if (view.changeLog) loadChanges(); /* it was open when a newer version came: still there */
 if (!view.draft) {

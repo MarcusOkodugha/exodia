@@ -82,7 +82,7 @@ let body3dLookSig = '';
 // The muscles on the back of the figure (as body3d.js has them), to turn it round for one picked from the list.
 const BACK_MUSCLES = new Set(['rearDelts', 'traps', 'upperBack', 'lowerBack', 'triceps', 'glutes', 'hamstrings', 'calves']);
 let body3dWaited = false;
-const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', CLAY_HEX), recov3: themeColour('--recoveryRecovering', '#E2AF9C'), recov2: themeColour('--recoveryNearlyThere', '#D2DFCE'), recov1: themeColour('--recoveryRecovered', '#6F9B6A'), recovStone: themeColour('--recoveryStone', '#8E8B84') /* PRANK, delete after 12 Dec 2026 */ };
+const RECOVERY_HEX = { recov4: themeColour('--recoveryJustTrained', '#B9636A'), recov3: themeColour('--recoveryRecovering', '#E0B0B2'), recov2: themeColour('--recoveryNearlyThere', '#D2DFCE'), recov1: themeColour('--recoveryRecovered', '#6F9B6A'), recovStone: themeColour('--recoveryStone', '#8E8B84') /* PRANK, delete after 12 Dec 2026 */ };
 // Low Data Mode no longer swaps the 3D body for the old flat one (Marcus, 15 Nov: never show the flat figure); the model
 // downloads once and is kept on the phone.
 const body3dOn = () => featureOn('body3d') && body3dState !== 'failed';
@@ -122,23 +122,38 @@ const body3dRestart = () => {
 };
 // Picking muscles for a plan. On yourself: a muscle nobody has yet is added for everyone; one you have is left out
 // just for you while others still train it (an injury), or taken off when you were the only one; tapping a muscle
-// you left out brings it back. On a friend's figure: added or taken off for everyone.
+// you left out brings it back. On a friend's figure: added or taken off for everyone. A muscle you added here yourself goes
+// off for everyone with a second tap, on the same spot (Marcus, 27 Dec: "accidentally tapped on traps", and he had to take
+// it off for everyone at the bottom of the page). What a tap did stands above the list, with Undo (pickSays in 13).
 const togetherMuscle = (plan, key, mine) => {
+  const together = view.together;
   // Nothing picked yet: start from the day's usual muscles (pull: back, rear delts, biceps…), not from nothing.
   const all = plan.muscles?.length ? plan.muscles : [...(KIND_MUSCLES[plan.kind] || [])];
   const me = plan.members.find((member) => member.me) || {};
   const skip = me.skip || [];
   const othersHave = plan.members.some((member) => !member.me && !(member.skip || []).includes(key));
+  const fresh = together.fresh?.plan === plan.id ? together.fresh.keys : [];
+  const said = together.muscleSaid = { plan: plan.id, key, added: !all.includes(key) || (mine && skip.includes(key)), own: mine && othersHave && all.includes(key) && !fresh.includes(key), was: { all, skip, fresh } };
   if (mine && skip.includes(key)) {
     me.skip = skip.filter((muscle) => muscle !== key);
     togetherSend({ action: 'skip', muscles: me.skip });
-  } else if (mine && all.includes(key) && othersHave) {
+  } else if (said.own) {
     me.skip = [...skip, key];
     togetherSend({ action: 'skip', muscles: me.skip });
   } else {
     plan.muscles = all.includes(key) ? all.filter((muscle) => muscle !== key) : [...all, key];
+    together.fresh = { plan: plan.id, keys: all.includes(key) ? fresh.filter((muscle) => muscle !== key) : [...fresh, key] };
     togetherSend({ action: 'muscles', muscles: plan.muscles });
   }
+  render();
+};
+const togetherMuscleUndo = (plan) => {
+  const said = view.together.muscleSaid, me = plan.members.find((member) => member.me);
+  if (!said || said.plan !== plan.id) return;
+  view.together.muscleSaid = null;
+  view.together.fresh = { plan: plan.id, keys: said.was.fresh };
+  if (said.own && me) { me.skip = said.was.skip; togetherSend({ action: 'skip', muscles: me.skip }); }
+  else { plan.muscles = said.was.all; togetherSend({ action: 'muscles', muscles: plan.muscles }); }
   render();
 };
 // Friends' bodies are built in the background as soon as both the 3D body and the friends list are here, so Train
@@ -1203,6 +1218,22 @@ const engineName = (engine) => {
   const gemini = engine.match(/^gemini-(.+?)(-lite)?$/);
   return gemini ? `${brand('Gemini')} ${gemini[1].split('-').map((part) => (/^\d/.test(part) ? part : part[0].toUpperCase() + part.slice(1))).join(' ')}${gemini[2] ? '-Lite' : ''}` : view.isAdmin ? engine : 'Exodia';
 };
+// What you once said, tapped (Marcus, 27 Dec: "clicking on an old prompt, you should get options"): one place for the Log,
+// the panel over the box, Feedback and your /admin requests, so it works the same wherever your words stand.
+/* The words to use again: what was typed, without the "Fix: " a correction gets; a bodyweight stands in the log as "93 kg". */
+const saidWords = (entry) => {
+  const said = String(entry.said || '').replace(/^(Fix: )+/, '');
+  return said === 'Voice note' || said === VOICE_WAIT ? '' : /^[\d.,]+ kg$/.test(said) && /^Bodyweight /.test([].concat(entry.did || '')[0] || '') ? `bw ${said.replace(/ kg$/, '')}` : said;
+};
+/* Only your words themselves can be done again: an import's line is a file's name or the start of a long text. */
+const saidAgain = (entry) => Boolean(!entry.manual && !OFF_LINE.test(entry.did?.[0] || '') && (entry.by || entry.raw || howAnswer(saidWords(entry))));
+const SAID_FROM = { log: () => state.log, run: () => state.claudeRuns, feedback: () => state.feedback };
+const saidEntry = (target) => (SAID_FROM[target.dataset.from]?.() || []).find((entry) => entry.at === Number(target.dataset.at));
+const saidBubble = (entry, from, html) => {
+  if (!entry.at || (!saidWords(entry) && !entry.voiceId)) return `<div class="bubbleIn">${html}</div>`;
+  const key = `${from}${entry.at}`, open = view.saidOpen === key, act = (name, words) => `<button class="textBtn" data-action="said-${name}" data-from="${from}" data-at="${entry.at}">${words}</button>`;
+  return `<button class="bubbleIn" data-action="said-open" data-from="${from}" data-at="${entry.at}" aria-expanded="${open}">${html}</button>${open ? `<div class="noteActs saidActs">${act('copy', 'Copy')}${from === 'log' && !entry.manual ? act('edit', 'Edit') : ''}${act('box', 'Put in box')}${from === 'log' && saidAgain(entry) ? act('again', 'Do it again') : ''}</div>` : ''}`;
+};
 const chatEntry = ({ at, stamp, who, said, heard, voice, did, raw, by, fixIndex: index, voiceId, compact, manual, theirs, laterId, fresh }) => {
   const fixIndex = manual ? undefined : index;
   const handled = engineName(by || (raw && /"engine":"([^"]+)"/.exec(raw)?.[1]) || '');
@@ -1215,7 +1246,7 @@ const chatEntry = ({ at, stamp, who, said, heard, voice, did, raw, by, fixIndex:
   // In Admin, other people's messages sit on the left under their own name, so they never look like Marcus's.
   return `<div class="chatItem${off ? ' off' : ''}${theirs ? ' theirs' : ''}${fresh ? ' fresh' : ''}">
   ${theirs ? `${stamp ? `<p class="chatTime">${stamp}</p>` : ''}<p class="chatWho">${esc(who || 'Someone')}</p>` : stamp || who ? `<p class="chatTime">${[stamp, who && esc(who)].filter(Boolean).join(' · ')}</p>` : ''}
-  ${fixIndex === undefined ? `<div class="bubbleIn">${youSaid}</div>` : `<button class="bubbleIn" data-action="edit-said" data-index="${fixIndex}">${youSaid}</button>`}
+  ${index === undefined ? `<div class="bubbleIn">${youSaid}</div>` : saidBubble({ at, said, did: lines, raw, by, manual, voiceId }, 'log', youSaid)}
   <div class="bubbleOut"><p>${laterId && laterJobs().some((job) => job.id === laterId) ? `<span class="ghostText">${esc(lines.join(' · '))}</span>` : esc(lines.join(' · '))}</p>${handled ? `<p class="handledBy">${failed ? `Tried by ${esc(handled)}${/Didn.t understand|Nothing to log/.test(lines.join(' ')) && !/phone|import/.test(handled) ? ` · ${view.isAdmin ? 'needs a stronger model' : 'needs a stronger Exodia, Marcus can turn one on'}` : ''}` : `Handled by ${esc(handled)}`}</p>` : ''}${compact ? '' : rawDetails(raw)}${voiceId ? `<button class="textBtn" data-action="retry-voice" data-voice="${voiceId}">Try again</button>` : failed && fixIndex !== undefined && said !== 'Voice note' ? `<button class="textBtn" data-action="retry-said" data-index="${fixIndex}">Try again</button>` : ''}${failed && fixIndex !== undefined && /Didn't understand/.test(lines[0]) && said.split(/\s+/).length >= 8 ? `<button class="textBtn" data-action="said-feedback" data-index="${fixIndex}">Send as feedback</button>` : ''}${failed && fixIndex !== undefined && view.isAdmin && said !== 'Voice note' ? `<button class="textBtn" data-action="said-builder" data-index="${fixIndex}">Ask Exodia builder</button>` : ''}${theirs && view.isAdmin && at && said && said !== 'Voice note' && (failed || !lines.some(Boolean) || /"(error|unclear)"/.test(raw || '')) ? ((state.claudeRuns || []).some((run) => run.fixFor === `${who}|${at}`) ? '<p class="handledBy">Sent to Exodia builder</p>' : `<button class="textBtn" data-action="fix-for" data-who="${esc(who)}" data-said="${esc(said)}" data-did="${esc(lines.join(' · ') || 'nothing logged')}" data-at="${at}">Fix it</button>`) : ''}</div>
 </div>`;
 };

@@ -315,6 +315,9 @@ html.inBrain:not(.brainBody) .openTools :is(.insideTool, .centreTool, .guideTool
 .insideHint.on { opacity: 1; }
 html.brainDark.brainInside .openTools :is(.insideTool, .tiltTool.on) { color: var(--onRoom); }
 html.brainInside .openTools > :not(.insideTool, .centreTool, .guideTool, .briefTool, .tiltTool) { visibility: hidden; order: 1; } /* the phone's switch stands right under the way out */
+/* The way out stands on a dark spot of its own, bright: the dots all around it swallowed it (Marcus, 27 Dec: "I can't see my X button anymore"). */
+html.brainInside .body3dOver .body3dClose { color: var(--onRoom); background: radial-gradient(circle, var(--room) 30%, transparent 70%); }
+html.brainInside .body3dClose path { stroke-width: 2; }
 html.brainInside :is(.brainNames, .handView, .handGuide) { display: none; }
 @media (max-width: 1023px) { html.brainInside:not(.insideOpen) .brainList { opacity: 0; visibility: hidden; pointer-events: none; } }
 html.brainInside .brainList { transition: opacity 0.22s ease; }

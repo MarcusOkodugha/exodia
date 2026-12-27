@@ -28,6 +28,9 @@
 .tgBodies figcaption { font-size: 12.5px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .tgLabel { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+/* Pick muscles at the end of that line: a whole finger high, the line itself keeps its height. */
+.tgWhatTop { display: flex; height: 16px; justify-content: space-between; align-items: center; }
+.tgWhatTop .textBtn { min-height: 44px; margin: -14px 0; padding: 0 0 0 16px; font-size: 14px; font-weight: 600; color: var(--clayText); }
 
 .segment.tgWhat { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; }
 .segment.tgWhat .segmentOption { padding: 0 2px; font-size: 14px; white-space: nowrap; }
@@ -94,13 +97,9 @@ button.wnDay { cursor: pointer; }
 
 /* Train together extras (optional): a note and the muscles you'll train, quiet until used. */
 .tgPlanExtras { margin: -12px 0 22px; }
-.tgExtras { display: flex; gap: 18px; margin: 0; }
-.tgExtras .textBtn { min-height: 0; padding: 0; font-size: 14px; font-weight: 500; color: var(--text2); }
 
 .tgPlanExtras .tgWhy { margin: 0 0 8px; }
 
-/* Add a note and Pick muscles read as buttons: clay, like the app's other text buttons. */
-.tgExtras .textBtn.clay { color: var(--clayText); font-weight: 600; }
 .tgNoteField { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--field); font: inherit; font-size: 15px; color: var(--text); }
 .tgNoteField:focus { outline: none; box-shadow: 0 0 0 2px rgb(var(--clayRgb) / 0.35); }
 
