@@ -566,7 +566,8 @@ const route = () => {
     return;
   }
   // Leaving Home remembers how far down you were; coming back puts you there again, not at the top.
-  if (view.route === 'home') view.homeScroll = scroller().scrollTop;
+  // Kept while you scroll (homeKept), never read here: on the browser's Back the page already stands where the other page was, and Home
+  // took that over and opened scrolled down (Marcus, 27 Dec: "for no reason when you never did it").
   const planDay = name.match(/^together\/(\d{4}-\d{2}-\d{2})$/);
   if (planDay) {
     startTogether();
@@ -642,6 +643,8 @@ document.addEventListener('submit', (event) => {
   calendarSend(plan, note);
 });
 window.addEventListener('hashchange', route);
+const homeKept = ({ target }) => { if ((target === document || target.id === 'app') && view.route === 'home' && /^#?\/?$/.test(location.hash) && !document.documentElement.classList.contains('brainDark')) view.homeScroll = scroller().scrollTop; };
+document.addEventListener('scroll', homeKept, { passive: true, capture: true });
 desktopQuery.addEventListener('change', render);
 view.focusDraft = desktopQuery.matches;
 // /Patrik: an invite with a name. Fill it in on a fresh device and say hello by name.
