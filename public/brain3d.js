@@ -74,8 +74,8 @@ export function makeRim(THREE, { pieces, uniforms = {}, see = 'vec4 see(vec3 p){
     vertexShader: BOX,
     fragmentShader: `uniform sampler2D uShape; uniform vec3 uTone; uniform float uA, uPx; varying vec2 vUv;
       void main(){ vec2 one = texture2D(uShape, vUv).rg; float here = one.r, far = (here - 0.5) / max(length(vec2(dFdx(here), dFdy(here))) * uPx, 0.004), edge = 1.0 - smoothstep(0.55, 1.45, abs(far)); /* far: px from the edge */
-        float glow = 0.34 * one.g * (1.0 - smoothstep(0.35, 0.65, here)); if (edge + glow < 0.004) discard;
-        gl_FragColor = vec4(mix(uTone, vec3(1.0, 0.985, 0.955), 0.62 * edge), 1.0);
+        float glow = 0.46 * one.g * (1.0 - smoothstep(0.35, 0.65, here)); if (edge + glow < 0.004) discard;
+        gl_FragColor = vec4(mix(uTone, vec3(1.0, 0.985, 0.955), 0.42 * edge), 1.0);
         #include <colorspace_fragment>
         float a = min(1.0, edge + glow) * uA; gl_FragColor = vec4(gl_FragColor.rgb * a, a * edge); }` })); line.frustumCulled = false; scene.add(line);
   const B = { uBox, uShape: { value: null }, uStep: { value: new THREE.Vector2() }, uRound: { value: new THREE.Vector2() } }, soft = new THREE.Scene(), softMat = new THREE.ShaderMaterial({ /* uStep: across, then down; 0 at last, which lays the glow round it beside it */ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: B, vertexShader: BOX,
