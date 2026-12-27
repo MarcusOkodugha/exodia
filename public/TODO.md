@@ -4,7 +4,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
-**Next in line to ship:** **v868** (the brain easier on the computer, branch claude/project-thread-sztc2i, checks running from 27 Dec 00:35). Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship:** **v877 IS OUT (27 Dec): what ships next is above 877, whatever number it has here.** **v877** (the hand on every page on the computer, branch claude/project-thread-gg4ipv, checks running from 27 Dec 01:02), **v872** (Elite as metal, branch claude/project-thread-v6a3k7, checks passed, last round after v871 from 27 Dec 01:15, goes first; the timeline takes the next free number), **next free number** (the one timeline on the Earth and by every body, branch claude/project-thread-7lcxcm; `.earthYear` is gone, `.earthDays` holds the strip; checks running), **v873** (your body beside Home, checkboxes on the left, branch claude/project-thread-njqzfg, checks running from 27 Dec 00:38) **v875** (Brief in Mind instead of play, branch claude/project-thread-q7z4do; stands on the timeline of v872), **v876** (the map easier to use: `.earthTrip` is gone, `.earthFoot` holds the trip, the sun, the timeline and the places, beside the globe on the computer; branch claude/project-thread-163kp7, stands on v872, built, waits its turn). **v878** (Anatomy beside CNS, the nerve outside the leg, branch claude/project-thread-sl1ty1, checks running from 27 Dec 01:15). Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
@@ -39,7 +39,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Hold**: `hold` (20). **Swipe a pill away**: `pillSwipe` (20). **Drag the panel over the box**: `setSheet` (11).
 - **Line to drag for more or less text**: `grabLine` (11) with its sizes in `grabOf` (20): the panel, the notes in Mind, a long text in the box.
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
-- **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **A linked note as a row to tap**: `linkLine` (21).
+- **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **A linked note as a row to tap**: `linkLine` (21), under a name inside the brain `insideGoes` (29).
 - **A part of the head lit from the page**: `brainPeek` (body3d.js) while the mouse rests, `brainLand` for a moment; its name on the card: `partNamed` (27).
 - **Scroll the page**: `scrollPage` and `scroller` (11), also right when the phone lies sideways. **Keep what you tapped under the finger**: `KEEP_STILL` (17).
 - **Where the finger is**: `uiPoint` (11), the same.
@@ -153,7 +153,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Mind with a mouse: names on the head, To do scrolls right there, a linked note is a row to tap (Marcus, 26 Dec), v859, beta `brain`.** Held by `tools/hover-check.cjs`.
 - [x] **Swiping between zones inside shows each one whole (Marcus, 26 Dec), v856, beta `brain`.** Held by `tools/whole-check.cjs`.
 - [ ] **Turning with the phone inside, and the keyboard over the list in there: check on a real iPhone (26 Dec).**
-- [x] **No brain part says left or right (Marcus, 26 Dec), v874, beta `brain`.** He saw "Left temporal lobe" on two sides: that was a version before v860, which had both the words and the brain coming by twice. Held by `tools/zones-check.cjs`.
+- [x] **No brain part says left or right (Marcus, 26 Dec), v879, beta `brain`.** He saw "Left temporal lobe" on two sides: that was a version before v860, which had both the words and the brain coming by twice. Held by `tools/zones-check.cjs`.
 - [x] **Every kind of note in one direction in the brain (Marcus, 26 Dec), v860, beta `brain`.** Inside, one turn of the phone was two of the brain, so To do and People came by twice; now one is one. Projects straight ahead, To do, Finds and Memories left, Ideas and People right, Thoughts behind, Movement below. Only a real iPhone shows how turning feels.
 - [x] **You come in looking at Projects, and a button goes back there (Marcus, 26 Dec), v860.**
 - [x] **Someone without notes: zones dim until something is in them, examples to tap (Marcus, 26 Dec), v860.**
@@ -320,6 +320,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **The brain easier on the computer (Marcus, 26 Dec), v877.** Two fingers look around inside, a pinch comes closer; every part says what it is called before you rest on it; a note inside the brain has the note it is tied to under it in orange (`insideGoes` in 29-inside.js), and its line is clear. Held by `tools/hover-check.cjs`.
+
+- [x] **A tap on Exodia 2.0 no longer makes the box bigger (26 Dec), v871.** The card from 29 Nov is gone, with Exodia 1.0. What it said is written where the examples are typed (`modelSays` in 11-dock.js), the version and time light up beside the pill (first line in the box where the phone is too narrow), the pill still says Checking, Updating, Updated, and the change log still comes after an update. Held by `tools/update-check.cjs`.
 - [x] **Past days you trained together (Marcus, 26 Dec), v867.** The friend's face on the closed day, their name on the open one, the timeline and the day on the Earth. From the plan (they said Going) or their log that day; `pastWith` in the worker, held by `tools/plan-check.cjs`. Not there: trainings together without a plan in Train together.
 - [x] **One timeline (Marcus, 26 Dec), v858.** The calendar icon in the box opens a strip of days, the same in the log, Mind and on the Earth. Held by `tools/timeline-check.cjs`. Next, if he asks: more lifts than one at a time was drawn and is too messy.
 - [x] **Version and time as you come in (Marcus, 26 Dec), v854.** Under the number beside Exodia 2.0, for 6 seconds at every opening and every return from another app: the time it shipped, or the day when that was not today. `verShow` in 12-shell.js, held by `tools/update-check.cjs`.
