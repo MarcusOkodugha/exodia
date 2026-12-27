@@ -136,7 +136,7 @@ const tripsRead = () => {
     if (from !== NOTES_KEY()) return;
     saveNotes();
     if (!changed) return;
-    if (earth) { earthTrips(); earth.day = ''; earth.said = false; earth.drawn = ''; earthYear(); } else if (!editing()) render();
+    if (earth) { earthTrips(); earth.day = ''; earth.said = false; } else if (!editing()) render();
   });
 };
 // Towns noted by the location switch: { iso, name, land, lat, lon }, one row a town and day.
