@@ -171,9 +171,10 @@ let renderHeld = false;
 /* Not in the very moment you let go: the figure is still turning from your throw, and a redraw would make it stutter. */
 document.addEventListener('b3ddragend', () => { if (renderHeld) { renderHeld = false; setTimeout(render, 400); } });
 /* Hands, tilt and the 3D view work wherever a figure with their buttons is on screen: also the one opened from Home on a
-   phone. That one was forgotten when it came (22 Dec): they were switched off in the same moment they were switched on. */
+   phone. That one was forgotten when it came (22 Dec): they were switched off in the same moment they were switched on. The computer has a figure on the right of every page, so
+   there they work on every page (Marcus, 26 Dec: in Settings a click on the hand did nothing; tools/beside-check.cjs). */
 const steerOff = () => {
-  if (!(hands || tilt || lookMode) || ['trends', 'together', 'friend'].includes(view.route) || (view.route === 'home' && (desktopQuery.matches || view.body3dOpen))) return;
+  if (!(hands || tilt || lookMode) || desktopQuery.matches || ['trends', 'together', 'friend'].includes(view.route) || (view.route === 'home' && view.body3dOpen)) return;
   handsStop(); tiltStop(); lookStop();
 };
 /* Opening or closing the big figure changes only what lies over it (its tools). The page under it stays as it is, so nothing is
@@ -297,8 +298,8 @@ const render = () => {
   keepPrivateUrl();
   showAnatomyOnce(); /* before the page is drawn, so the pill shows in this same draw */
   if (aura && view.route !== 'together') auraStop(true); // Aura belongs to Train together: leaving stops the music
-  // The camera and the sensor stop with the figures' pages: Trends, Train together, a friend's page, and Home on the
-  // computer, whose right panel has your figure with the same hand and tilt as Trends (Marcus, 29 Nov).
+  // The camera and the sensor stop when you leave the figures' pages: Trends, Train together, a friend's page. On the
+  // computer every page has your figure on the right, with the same hand and tilt as Trends (Marcus, 29 Nov and 26 Dec).
   steerOff();
   body3dWant = null;
   const app = document.getElementById('app');
