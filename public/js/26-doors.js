@@ -40,9 +40,9 @@ const doorGo = (place) => {
     made.innerHTML = note ? placeSpot(note) : '';
     const spot = made.content.querySelector('[data-earth]')?.dataset;
     if (spot?.trip) { earthOpen(spot.earth || null, 0, spot.trip); return; }
-    if (!earthLeft || (earthLeft.live && !earthLeft.trip && !earthLeft.cam)) { earthOpen(); return; }
+    if (!earthLeft || (earthLeft.live && !earthLeft.trip && !earthLeft.cam && !earthLeft.steps?.length)) { earthOpen(); return; }
     earthLoad();
-    throughDark(here === 'brain' ? 'out' : 'in', () => earthShow(earthLeft.live ? Date.now() : earthLeft.at, earthLeft.live, false, earthLeft.trip, earthLeft.cam, earthLeft.strip));
+    throughDark(here === 'brain' ? 'out' : 'in', () => earthShow(earthLeft.live ? Date.now() : earthLeft.at, earthLeft.live, false, earthLeft.trip, earthLeft.cam, earthLeft.strip, earthLeft.steps));
     return;
   }
   if (here !== 'earth') { if (place === 'log') brainClose(); else brainOpen(brainLeft || undefined); return; }

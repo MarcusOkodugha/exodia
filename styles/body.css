@@ -312,7 +312,6 @@ html.growFull .body3dName { opacity: 0; }
 .sumCell b[data-tier="tierNov"] { color: var(--levelNovice); }
 .sumCell b[data-tier="tierInt"] { color: var(--levelIntermediate); }
 .sumCell b[data-tier="tierAdv"] { color: var(--clayText, var(--clay)); }
-.sumCell b[data-tier="tierElite"] { color: var(--levelEliteText); }
 .sumCell .sumTier { font-weight: 500; }
 .sumLabelShort { display: none; }
 .sumUnder { margin: 3px 6px 0; text-align: right; font-size: 13px; line-height: 18px; color: var(--text2); white-space: nowrap; }

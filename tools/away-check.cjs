@@ -21,6 +21,7 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
     const ev = (what, arg) => page.evaluate(what, arg), rest = (ms) => page.waitForTimeout(ms), shot = async (name) => { if (SHOTS) await ev(() => clearTimeout(view.toastTimer)); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `away-${name}-${wide}.png`) }); };
     const calm = async () => { await rest(200); await page.waitForFunction('!veilBusy', null, { timeout: 40000 }); await rest(900); };
     const row = '.brainList [data-line="tree"]', whole = () => ev(() => notes.map((note) => JSON.stringify(Object.entries(note).filter(([name]) => name !== 'tripNo').sort())).join('\n')), kept = () => ev(() => JSON.parse(localStorage.getItem(NOTES_KEY())).map((note) => note.id).join());
+    const deletes = () => ev(() => [...document.querySelectorAll('button')].filter((one) => /^Delete/.test(one.textContent.trim()) && !one.matches('.swipeDel') && one.checkVisibility({ visibilityProperty: true })).map((one) => (one.closest('.dock') ? 'box' : one.parentElement.className)).join()); /* where Delete stands */
     const press = async (spot) => { await ev(() => clearTimeout(view.toastTimer)); /* drawn slowly here: Undo waits for the test */ await (phone ? page.tap(spot) : page.click(spot)); };
     try {
       await page.goto(`${process.env.BASE}/#/`);
@@ -38,7 +39,7 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
         say(times.join() === '0,2', `${at}, ${name}: a note that came in one go has no time on each line, lines written one by one keep theirs`, times); await shot(`${name}-closed`);
         const line = `${row} .noteLineRow:nth-child(2) .noteText`, top = () => ev((spot) => Math.round(document.querySelector(spot).getBoundingClientRect().top), line);
         await ev((spot) => document.querySelector(spot).scrollIntoView({ block: 'center' }), line) /* at once: a list redrawn in between failed it for nothing */; await rest(200); const was = await top(); await press(line); await rest(600);
-        say(await page.locator(`${row} .bnTools [data-note-delete]`).count() === 1, `${at}, ${name}: a tap on a line under a note shows what you can do with the note`);
+        say(await page.locator(`${row} .bnTools [data-note-lock]`).count() === 1, `${at}, ${name}: a tap on a line under a note shows what you can do with the note`);
         if (!phone) say(Math.abs(await top() - was) < 2, `${at}, ${name}: the line you tapped stays where it is`, [was, await top()]);
         const seen = await ev(() => { const box = document.querySelector('.dock [data-write="delete"]')?.getBoundingClientRect(), hit = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return Boolean(hit?.closest('[data-write="delete"]')); });
         say(seen, `${at}, ${name}: Delete stands in the box, in sight`); await shot(`${name}-line`);
@@ -46,12 +47,16 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
         say(await kept() === 'first,last,day' && await page.locator(row).count() === 0, `${at}, ${name}: one tap and the whole note is gone`, await kept()); await shot(`${name}-gone`);
         await press('.toast [data-action="undo-change"]'); await rest(700);
         say(await whole() === before && await page.locator(row).count() === 1, `${at}, ${name}: Undo brings all of it back, in its place`, (await whole()).split('\n').filter((one) => !before.includes(one)));
-        /* the Delete that stood under the note already */
-        await press(`${row} .bnText`); await rest(600); await ev((spot) => document.querySelector(spot).click(), `${row} [data-note-delete]`); await rest(500); await ev(() => clearTimeout(view.toastTimer));
-        const gone = await kept(); await press('.toast [data-action="undo-change"]'); await rest(600);
-        say(gone === 'first,last,day' && await whole() === before, `${at}, ${name}: Delete under the note does the same`, gone);
+        /* it has one place (Marcus, 27 Dec: "super inconsistent. Where is to delete?") */
+        await press(`${row} .bnText`); await rest(600); say(await deletes() === 'box', `${at}, ${name}: one Delete, in the box and nowhere else`, await deletes());
       }
       if (only === 'Newest') { await context.close(); return; }
+      /* on the computer a note opens beside Home too */
+      if (!phone) {
+        await ev(() => { leaveBrain(); }); await page.waitForFunction('!view.brain && !veilBusy'); await rest(900); const card = '.brainCard [data-brain-note]', id = await ev((spot) => document.querySelector(spot).dataset.brainNote, card);
+        await press(card); await rest(700); say(await deletes() === 'box' && await ev((id) => writingIn()?.dataset.id === id, id), `${at}, beside Home: a note you open has its Delete in the box`, await deletes()); await shot('beside');
+        await press('.dock [data-write="delete"]'); await rest(600); const out = await kept(); await press('.toast [data-action="undo-change"]'); await rest(500); say(!out.split(',').includes(id) && await whole() === before, `${at}, beside Home: deleted, and Undo`, out);
+      }
       /* a note's words also stand on its training day: both go, both come back */
       await ev(() => mindGo({ sel: partOf('training'), note: null })); await calm();
       const day = () => ev(() => sessionFor('2026-01-05').note || '');
@@ -66,7 +71,10 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
       /* the same button in the calendar and on a training day */
       await ev(() => { leaveBrain(); }); await rest(1500); await ev(() => dayGo(noteOn(notes.find((note) => note.id === 'tree')).iso, 'tree')); await rest(1500);
       if (await page.locator('#note-tree .noteText').count()) {
-        await press('#note-tree .noteText'); await rest(500); await press('.dock [data-write="delete"]'); await rest(600); const out = await kept(); await press('.toast [data-action="undo-change"]'); await rest(500);
+        await press('#note-tree .noteText'); await rest(500); say(await deletes() === 'box', `${at}, calendar: one Delete, in the box and nowhere else`, await deletes());
+        await press('.dock [data-write="done"]'); await rest(500); say(await page.locator('#note-tree .noteActs').count() === 0, `${at}, calendar: Done closes the note, as in the mind`);
+        await press('#note-tree .noteMeta'); await rest(600); say(await deletes() === 'box' && await page.locator('#note-tree .noteActs').count() === 1, `${at}, calendar: opened by the line under it, Delete stands in the box too`, await deletes());
+        await press('.dock [data-write="delete"]'); await rest(600); const out = await kept(); await press('.toast [data-action="undo-change"]'); await rest(500);
         say(out === 'first,last,day' && await whole() === before, `${at}, calendar: Delete in the box, and Undo`, out); await shot('calendar');
       } else say(false, `${at}, calendar: the note is there`);
       await ev(() => { location.hash = '#/'; }); await rest(900); await ev(() => { homeDay('2026-01-05'); render(); }); await rest(600); const words = '.dayWords[data-day="2026-01-05"]';

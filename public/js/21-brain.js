@@ -11,16 +11,16 @@ const brainOn = () => featureOn('brain');
 // find all the things about that category. Only the symmetrical one, like maybe projects can be big in the center" (Marcus, 26 Dec).
 // No brain part says left or right (Marcus, 26 Dec: "why even put right and left?"): each is in one place, and from outside, face to face, its left is on your right.
 // So Projects (in front), Thoughts (at the back) and Movement (underneath) are in the middle, the others on one side. `where` is how you
-// find it from inside, looking at Projects; `tries` is what an empty one shows to start with (34-guide.js). Where a note goes, the first yes wins: something to do, an idea, my body, a project, a person, a thing or a place; else it is a thought.
+// find it from inside, looking at Projects. Where a note goes, the first yes wins: something to do, an idea, my body, a project, a person, a thing or a place; else it is a thought.
 const BRAIN_PARTS = [
-  { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', where: 'Straight ahead', why: 'Plans what comes next', color: '--clay', tries: ['New website, launch in March', 'Meeting with the client went well'] },
-  { id: 'todo', name: 'To do', latin: 'Motor cortex', where: 'Left', why: 'Turns a plan into action', color: '--exodiaInk', tries: ['Buy milk', 'Call the bank tomorrow'] },
-  { id: 'ideas', name: 'Ideas', latin: 'Parietal lobe', where: 'Right', why: 'Puts things together in a new way', color: '--mindIdeas', tries: ['Idea: a table made of old doors', 'What if we cook outside all summer'] },
-  { id: 'finds', name: 'Finds', latin: 'Temporal lobe', where: 'Left, low', why: 'Knows what things are called', color: '--mindFinds', tries: ['Good ramen place in Hornstull', 'A podcast about sleep: https://…'] },
-  { id: 'people', name: 'People', latin: 'Fusiform gyrus', where: 'Right, low', why: 'Knows faces', color: '--mindPeople', tries: ['Sara likes tulips', 'Dad is allergic to nuts'] },
-  { id: 'thoughts', name: 'Thoughts', latin: 'Precuneus', where: 'Behind you', why: 'Where your mind wanders', color: '--mindThoughts', tries: ['The light was nice this morning', 'Happy about how today went'] },
-  { id: 'training', name: 'Movement', latin: 'Cerebellum, spinal cord', where: 'Below', why: 'Training, sleep, food and how it feels', color: '--avatar4', tries: ['Slept eight hours', 'Knees sore after squats'] },
-  { id: 'memories', name: 'Memories', latin: 'Hippocampus', where: 'Left, deep', why: 'What you have lived, deep inside', color: '--mindMemories', tries: ['Remember when we swam in the lake', 'Christmas 2009 at the cabin'] }
+  { id: 'work', name: 'Projects', latin: 'Prefrontal cortex', where: 'Straight ahead', why: 'Plans what comes next', color: '--clay' },
+  { id: 'todo', name: 'To do', latin: 'Motor cortex', where: 'Left', why: 'Turns a plan into action', color: '--exodiaInk' },
+  { id: 'ideas', name: 'Ideas', latin: 'Parietal lobe', where: 'Right', why: 'Puts things together in a new way', color: '--mindIdeas' },
+  { id: 'finds', name: 'Finds', latin: 'Temporal lobe', where: 'Left, low', why: 'Knows what things are called', color: '--mindFinds' },
+  { id: 'people', name: 'People', latin: 'Fusiform gyrus', where: 'Right, low', why: 'Knows faces', color: '--mindPeople' },
+  { id: 'thoughts', name: 'Thoughts', latin: 'Precuneus', where: 'Behind you', why: 'Where your mind wanders', color: '--mindThoughts' },
+  { id: 'training', name: 'Movement', latin: 'Cerebellum, spinal cord', where: 'Below', why: 'Training, sleep, food and how it feels', color: '--avatar4' },
+  { id: 'memories', name: 'Memories', latin: 'Hippocampus', where: 'Left, deep', why: 'What you have lived, deep inside', color: '--mindMemories' }
 ];
 const partOf = (id) => BRAIN_PARTS.findIndex((part) => part.id === id);
 const LOCK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
@@ -52,11 +52,11 @@ const brainNotes = () => (loadBrainNotes(), view.brainNotes).filter((note) => vi
 const notesIn = (part) => { const list = brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (note.id === view.brain?.note || listed(note))); return notesOn() ? byDay(list) : list; };
 const listed = (note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id)); /* a note folded into another shows in its part only while it is open: you came to it by a link */
 const doneHere = new Set(); /* done while you are in the brain: it stays in its list until you leave */
-// A dot for every note, and a line between two that belong together: the same person, place, topic or project, or one that
-// came from the other. The newest 80 notes, at most two lines out of each. Worked out once per change of the list.
+// A dot for every note, and a line between two that really belong together (relatedTo in 17b-notes.js: about the same thing, or one
+// came from the other; never only the same project, topic or person). The newest 80 notes, at most two lines out of each. Worked out once per change of the list.
 let pairsWere = { key: '', pairs: [] };
 const notePairs = () => {
-  const list = brainNotes(), key = `${list.length}|${list[0]?.id}|${notesOn() ? notesStamp : 0}|${view.unlocked}`;
+  const list = brainNotes(), key = `${list.length}|${list[0]?.id}|${notesOn() ? notesStamp : 0}|${view.unlocked}|${typeof WORDS_EN}`;
   if (pairsWere.key === key) return pairsWere.pairs;
   const pairs = new Map(), add = (one, two) => pairs.set([one, two].sort().join('|'), [one, two]);
   for (const note of list.slice(0, 80)) { if (note.under) add(note.id, note.under); if (notesOn() && note.tags) for (const other of relatedTo(note, 2)) add(note.id, other.id); }
@@ -388,7 +388,7 @@ const linkLine = (note) => {
 };
 const noteLine = (note) => `<div class="bnNote${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${placeOf(note.place).colour})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${noteTick(note, 'data-note-done')}${notesOn() && note.lines?.length ? `<div class="bnLines">${note.lines.map((line) => lineHtml(line, [], note.id, note.lines)).join('')}</div>` : ''}${linkLine(note)}${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
 const newLine = (part) => `<div class="bnNote bnNew" data-line="new"><span class="bnText" ${editable} role="textbox" aria-label="Write in ${part.name}" data-text="new" data-empty="Write in ${part.name}"></span></div>`;
-const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : peeked.has(index) ? ' peek' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name} <span class="muscleLatin">${part.latin}</span></span><span class="num">${notesIn(index).filter(listed).length}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" data-block="${index}" style="--rowc:var(${part.color})"><div class="b3dWhyIn"><p class="b3iHead">${part.why}</p>${newLine(part)}${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${mindSeen().map(noteLine).join('')}${mindSeen().length ? '' : tryRows(index)}</div></div>` : peeked.has(index) ? peekBlock(index, true) : ''}`;
+const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : peeked.has(index) ? ' peek' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name} <span class="muscleLatin">${part.latin}</span></span><span class="num">${notesIn(index).filter(listed).length}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" data-block="${index}" style="--rowc:var(${part.color})"><div class="b3dWhyIn"><p class="b3iHead">${part.why}</p>${newLine(part)}${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${mindSeen().map(noteLine).join('')}</div></div>` : peeked.has(index) ? peekBlock(index, true) : ''}`;
 // On a phone: one thing at a time under the brain. First your newest notes from everywhere; swipe, tap a part of the brain or
 // a dot in the row to see one part. While you write: where the note is going and what it goes with.
 // The row of dots is the heading too (Marcus, 26 Dec: "maybe those dots can expand", "less stuff in the most expensive place"): the dot of
@@ -416,7 +416,7 @@ const brainPage = () => {
   const quiet = find && !brainLive ? 'Nothing about that yet' : brainLive ? 'Nothing it goes with yet' : sel === null ? 'Write or say what is on your mind. It finds its own place' : part.why;
   return `${grabLine('mind')}<header>
     <nav aria-label="Parts">${[null, ...BRAIN_PARTS.keys()].map((index) => `<button data-brain-page="${index ?? ''}" aria-label="${index === null ? 'Newest' : BRAIN_PARTS[index].name}" aria-pressed="${index === at}" style="--rowc:var(${index === null ? '--onRoom' : BRAIN_PARTS[index].color})"><i></i><span class="mindDot"><span>${index === null ? `<b>${find ? esc(find.query) : brainNotes().length ? 'Newest' : 'Mind'}</b>${brainNotes().length ? `<em class="num">${mindSaid()}</em>` : ''}` : `<b>${BRAIN_PARTS[index].name}</b><em>${live?.length ? 'Goes with' : partSaid(index)}</em>`}</span></span></button>`).join('')}</nav>${at === null && !brainLive ? mindTool() : ''}</header>
-    <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${at === null && !brainLive && !find ? cutLine() : ''}${memory}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>${brainLive || find ? '' : tryRows(at)}`}</div>`;
+    <div class="bnPage${at === null ? ' all' : ''}">${view.brainGone && part && view.brainGone.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${at === null && !brainLive && !find ? cutLine() : ''}${memory}${list.length ? list.map(noteLine).join('') : `<p class="bnQuiet">${quiet}</p>`}</div>`;
 };
 // The brain is one more row in the anatomy, picked, explained and let go by the same code as the muscles (Marcus, 22 Dec: one
 // anatomy, one set of mechanics). Only the way in to your notes is its own.
@@ -816,7 +816,7 @@ document.addEventListener('click', (event) => {
     const note = view.brainNotes.find((one) => one.id === hit.dataset.brainNote);
     if (!note) return;
     /* the computer: a note on Home's card opens on the right side, the head still goes into the brain (Marcus, 26 Dec) */
-    if (notesOn() && asideFits() && hit.closest('.brainCard')) { if (view.aside?.key === note.id) asideGone(); else { view.musclePick = null; view.noteOpen2 = note.id; asideOpen('note', note.id); } return; }
+    if (notesOn() && asideFits() && hit.closest('.brainCard')) { if (view.aside?.key === note.id) asideGone(); else { view.musclePick = null; view.noteOpen2 = note.id; asideOpen('note', note.id); noteInto(note.id, document.querySelector('.asideIn')); } return; }
     const again = view.brain?.note === note.id;
     const into = { sel: partOf(note.place), note: again ? null : note.id };
     if (view.brain) brainGo(into); else brainOpen(into);

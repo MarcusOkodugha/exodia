@@ -249,7 +249,7 @@ const lookPickShow = (row) => {
 };
 const lookPanelHtml = () => `<div class="lookHead"><b>Colours</b><button class="iconBtn lookClose" data-look="close" aria-label="Close">${ICONS.close}</button></div>
   ${LOOK_PARTS.map(([name, label]) => `<div class="lookRow" data-part="${name}"><span class="lookName">${label}</span><input class="lookWheel" type="color" value="${lookHex(name)}" aria-label="${label} colour"><input class="lookHex num" value="${lookHex(name).toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="${label} hex"><button class="iconBtn lookOpen" data-look="pick" aria-expanded="false" aria-label="${label}: pick by dragging">${ICONS.chev}</button>
-    <div class="segment lookFin" role="group" aria-label="${label} finish">${LOOK_FINISHES.map((finish, index) => `<button class="segmentOption" data-look="finish" data-fin="${index}" aria-pressed="${(look.finish?.[name] || 0) === index}">${finish}</button>`).join('')}</div></div>`).join('')}
+    <div class="segment lookFin" role="group" aria-label="${label} finish">${LOOK_FINISHES.map((finish, index) => `<button class="segmentOption" data-look="finish" data-fin="${index}" aria-pressed="${finishOf(name) === index}">${finish}</button>`).join('')}</div></div>`).join('')}
   <button class="lookReset" data-look="reset">Reset</button>`;
 let lookFrame = 0;
 const setLook = (change) => {
@@ -295,7 +295,7 @@ const openLookPanel = () => {
     }
     const row = button.closest('.lookRow'), fin = Number(button.dataset.fin);
     row.querySelectorAll('[data-fin]').forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
-    setLook((next) => { next.finish = { ...next.finish, [row.dataset.part]: fin }; if (!fin) delete next.finish[row.dataset.part]; });
+    setLook((next) => { next.finish = { ...next.finish, [row.dataset.part]: fin }; if (fin === (LOOK_FINISH[row.dataset.part] || 0)) delete next.finish[row.dataset.part]; });
   });
   panel.addEventListener('input', (event) => {
     event.stopPropagation();
