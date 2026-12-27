@@ -24,8 +24,33 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "881": {
+  "889": {
    "asked": "\"I think maybe we don't have the play, and we have one thing called brief. You can, depending on if it's morning or noon or whatever, evening brief\" and \"when you click brief, it really goes and checks some stuff that you need to do and looks at what it's connected to and brings up a song and plays it and shows the sand and then zooms out and sees your latest improvement\" and \"Don't break anything, but really make it wow and use what we already have\", 26 Dec",
+   "also": []
+  },
+  "887": {
+   "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
+   "also": [
+    {
+     "what": "Notes tied to each other in the same place show under a note once it is open, not under every note in the list; a tie to another place shows as before",
+     "yes": "Part of the ask: \"don't say things twice everywhere, like you click on sand and sand that moves a base\", 26 Dec"
+    },
+    {
+     "what": "A part you picked glows through where it is turned away from you, so its outline is never empty",
+     "yes": "Part of the ask: \"What is selected, it needs to be more clear\", 26 Dec"
+    },
+    {
+     "what": "On a narrow phone the row of dots stands up to 26 px further left for the longest names, one pixel closer together, clear of the icons",
+     "yes": "Part of the ask: \"that little play button gets on top of another icon, which is ugly. It needs to be fixed\", 26 Dec"
+    },
+    {
+     "what": "The icons' explanation is the same on the full size body, the same row of icons",
+     "yes": "Part of the ask: \"On computer, hovering them explains what they do\", 26 Dec"
+    }
+   ]
+  },
+  "881": {
+   "asked": "I'm sick and tired of having my to-dos in both the left side of the brain and the right side of the brain. Do you understand this? This needs to be fixed, 27 Dec",
    "also": []
   },
   "877": {
@@ -298,6 +323,14 @@
    "also": []
   },
   "879": {
+   "asked": "I look and I see left temporal lobe on two sides? Like, why even put right and left? Why?, 26 Dec",
+   "also": []
+  },
+  "880": {
+   "asked": "I can't click on the hand when I'm not on the phone, on the computer, when I'm not in trance. I think I was in settings ... I want to click on the hand and it didn't work. So it needs to work, 26 Dec",
+   "also": []
+  },
+  "884": {
    "asked": "And I really thought that the timeline was going to be unified. I go into the sun thing and it looks like one way. I go into anatomy train and you see how you grew, and it's all different. Like we had one beautiful thing that should be the same, and you should access everything and see the dates and everything from the same thing, scrolling it to see more about dates and be able to open things, 26 Dec",
    "also": [
     {

@@ -53,7 +53,7 @@ const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.bra
 const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
 const mindSaid = () => (growing ? growing.said : String((view.brain.find ? mindFound() : mindNewest()).length));
-const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : ''); /* watching them grow is the opening of the brief (37-brief.js; Marcus, 27 Dec: "maybe we don't have the play, and we have one thing called brief") */
+const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="clear" aria-label="Back to all notes">${ICONS.close}</button>` : ''); /* watching them grow is the opening of the brief (37-brief.js; Marcus, 26 Dec: "maybe we don't have the play, and we have one thing called brief") */
 // The computer has room for the parts under each other; this row stands above them.
 const mindRow = () => {
   const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindSeen() : [];
