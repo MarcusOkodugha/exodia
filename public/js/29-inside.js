@@ -57,13 +57,29 @@ const insideNames = () => {
   names.textContent = ''; inside.ids = ids; inside.list = [];
   BRAIN_PARTS.forEach((part, index) => { const { x, y, z } = made.centre[index]; inside.list.push({ part: index, name: part.name, at: [x, y, z] }); });
   ids.forEach((id, i) => { const note = known.get(id); inside.list.push({ note: id, part: note ? partOf(note.place) : 0, name: note && !note.locked && !note.done ? shortName(note.text) : '', at: [spots.getX(i), spots.getY(i), spots.getZ(i)] }); });
-  for (const one of inside.list) { if (!one.name) continue; one.tag = document.createElement('span'); one.tag.textContent = one.name; if (!one.note) { one.tag.className = 'part'; one.tag.style.setProperty('--place', `var(${BRAIN_PARTS[one.part].color})`); one.tag.insertAdjacentHTML('beforeend', `<em>${BRAIN_PARTS[one.part].latin}</em>`); } names.appendChild(one.tag); }
+  for (const one of inside.list) { if (!one.name) continue; one.tag = document.createElement('span'); if (one.note) one.tag.innerHTML = `<b>${esc(one.name)}</b>`; else one.tag.textContent = one.name; if (!one.note) { one.tag.className = 'part'; one.tag.style.setProperty('--place', `var(${BRAIN_PARTS[one.part].color})`); one.tag.insertAdjacentHTML('beforeend', `<em>${BRAIN_PARTS[one.part].latin}</em>`); } names.appendChild(one.tag); }
   for (const one of inside.list) if (one.tag) { one.wide = one.tag.offsetWidth; one.tall = one.tag.offsetHeight; if (!one.note && desktopQuery.matches) { const { offsetWidth: w, offsetHeight: h } = one.tag.lastElementChild; one.under = { wide: w, tall: h, aside: (one.wide - w) / 2 }; } }
-  inside.laid = 0;
+  inside.laid = 0; inside.rooms.clear();
 };
 // On the computer a name says more by itself, nothing to rest on first (Marcus, 26 Dec): a part has the brain's own name under it, and
 // a note the notes it is tied to, as in the list (linkLine): a tap on one takes you along the line. One each, three under the note you
 // are at. They are made when a name first comes into view, a few at a time, so coming in stays quick.
+// The closer you come, the more of a note you read right there (Marcus, 27 Dec: "you zoom into a zone and start to see more of the details,
+// even more"): its name, then its first lines, then all of it with its picture. As far as there is room; the one you look at first. A tap
+// opens it in the list, as on its name. TOLD: how much of the way from where you first saw it (inside.rest) is left; what has unfolded
+// stays a little longer, so nothing flickers.
+const TOLD = [1, 0.88, 0.76], TOLD_KEEPS = 1.06, insideNear = ({ at, spot }) => spot.far / Math.hypot(...at.map((v, i) => v - inside.rest[i]));
+const insideTold = (one) => {
+  const note = view.brainNotes.find((it) => it.id === one.note), words = [note?.text, ...(notesOn() ? note?.lines || [] : []).map((line) => line.text)].filter(Boolean).join('\n').trim(), pic = notesOn() && note?.files?.find(isPic);
+  one.told = [{ wide: one.wide, tall: one.tall }]; one.level = 0;
+  const add = (html, name) => { const box = document.createElement('div'); box.className = `tells ${name}`; box.innerHTML = html; one.tag.appendChild(box); one.told.push({ box, wide: box.offsetWidth, tall: box.offsetHeight }); };
+  if (words.length > one.name.length + 2) add(`<p>${esc(words)}</p>`, 'some'); else one.told.push(one.told[0]);
+  const some = one.told[1].box?.firstChild; if (pic || (some && some.scrollHeight > some.clientHeight + 2)) add(`<p>${esc(words)}</p>${pic ? `<div class="toldPic" style="aspect-ratio:${picShape(pic).toFixed(3)}"><note-pic data-file="${esc(pic.id)}"></note-pic></div>` : ''}`, 'whole'); else one.told.push(one.told[1]);
+};
+const insideTells = (one, level) => {
+  if (one.level === level) return; one.told[one.level].box?.classList.remove('on'); one.level = level; const { box, wide, tall } = one.told[level]; box?.classList.add('on');
+  one.tag.classList.toggle('told', Boolean(box)); Object.assign(one, { wide, tall }); if (one.goesBox) one.goesBox.style.top = `${tall}px`;
+};
 const INSIDE_GOES = 3;
 const insideGoes = (one) => {
   const note = view.brainNotes.find((it) => it.id === one.note), box = document.createElement('span'); box.className = 'goes';
@@ -71,34 +87,37 @@ const insideGoes = (one) => {
     const row = document.createElement('span'), part = BRAIN_PARTS[partOf(it.place)]; row.className = 'go'; row.innerHTML = `${esc(shortName(it.text) || part.name)}<em>${part.name}</em>${ICONS.chevRight}`; box.appendChild(row); return { id: it.id, row };
   });
   if (!one.goes.length) return;
-  one.tag.appendChild(box); one.goes.forEach((go) => { go.wide = go.row.offsetWidth; go.top = box.offsetTop + go.row.offsetTop; go.tall = go.row.offsetHeight; });
+  one.tag.appendChild(box); one.goesBox = box; box.style.top = `${one.tall}px`; one.goes.forEach((go) => { go.wide = go.row.offsetWidth; go.top = go.row.offsetTop; go.tall = go.row.offsetHeight; }); /* top: from the end of the words above it */
 };
 /* what hangs under a name, from the most there is to nothing: the most that has room is shown */
 const insideUnder = (one) => {
   if (one.under) return [one.under];
   if (!one.goes?.length) return [null];
-  const at = inside.note === one.note, of = (n) => ({ n, wide: Math.max(...one.goes.slice(0, n).map((go) => go.wide)), tall: one.goes[n - 1].top + one.goes[n - 1].tall - one.tall, aside: 0 });
+  const at = inside.note === one.note, of = (n) => ({ n, wide: Math.max(...one.goes.slice(0, n).map((go) => go.wide)), tall: one.goes[n - 1].top + one.goes[n - 1].tall, aside: 0 });
   return [...(at ? one.goes.map((_, i) => of(i + 1)).slice(1).reverse() : []), of(1), null];
 };
 const insideLaid = () => {
   const { list, wide } = inside, sel = insideLit(), taken = inside.tools ? [inside.tools] : [], most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - Math.min(356, wide * 0.26 + 16) - 66 : wide; /* the list stands on the right */
-  let count = 0, fresh = 3; inside.note = (peek || view.brain).note;
+  let count = 0, fresh = 3, fresher = 3; inside.note = (peek || view.brain).note;
   const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel) && (desktopQuery.matches || !one.note || one.note !== inside.note) /* on the phone it has its ring, and its words stand right under it */).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === inside.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
   const now = new Set();
   for (const { one } of seen) {
     if (count >= most) break;
     if (one.note && !one.goes && desktopQuery.matches && fresh-- > 0) insideGoes(one);
-    const sides = one.note ? [[14, -one.tall / 2], [-14 - one.wide, -one.tall / 2]] : [[-one.wide / 2, -one.tall / 2]];
-    if (one.on && one.dx === sides[1]?.[0]) sides.reverse();
-    for (const [[dx, dy], under] of insideUnder(one).flatMap((it) => sides.map((side) => [side, it]))) {
-      const x = one.spot.x + dx, y = one.spot.y + dy, out = under?.aside || 0, area = [x + Math.min(0, out) - 5, y - 3, x + Math.max(one.wide, out + (under?.wide || 0)) + 5, y + one.tall + (under?.tall || 0) + 3];
-      if (area[0] < 4 || area[2] > edge - 4 || area[3] > end || taken.some((other) => area[0] < other[2] && area[2] > other[0] && area[1] < other[3] && area[3] > other[1])) continue;
-      if (one.on && one.dx !== dx) break; /* it goes away and comes back on the other side, never jumps over */
+    /* how near you are says how much of it you read; the note you are at stands in the list as it is */
+    let level = 0; if (one.note && one.note !== inside.note) { const near = insideNear(one); level = near < TOLD[2] * (one.level > 1 ? TOLD_KEEPS : 1) ? 2 : near < TOLD[1] * (one.level ? TOLD_KEEPS : 1) ? 1 : 0; if (level && !one.told) { if (fresher-- > 0) insideTold(one); else level = 0; } }
+    const ways = []; for (let at = level; at >= 0; at--) { const { wide: w, tall: h } = one.told?.[at] || one, sides = one.note ? [[14, -10, 0], [-14 - w, -10, 1]] : [[-w / 2, -h / 2, 0]]; if (at) { const mid = Math.max(9 - one.spot.x, Math.min(edge - 9 - w - one.spot.x, -w / 2)); high = Math.max(10 - h, Math.min(-10, Math.max(60 - one.spot.y, Math.min(-h / 2, end - 6 - h - one.spot.y)))); sides.push([14, high, 2], [-14 - w, high, 3], [mid, 18, 4], [mid, -18 - h, 5]); } /* a block of words has more ways to lie by its dot: beside it, over it, under it */
+      const was = one.on ? sides.findIndex((side) => side[2] === one.side) : -1; if (was > 0) sides.unshift(...sides.splice(was, 1)); for (const it of insideUnder(one)) for (const side of sides) ways.push([side, it, at, w, h]); }
+    for (const [[dx, dy, side], under, at, w, h] of ways) {
+      const x = one.spot.x + dx, y = one.spot.y + dy, out = under?.aside || 0, area = [x + Math.min(0, out) - 5, y - 3, x + Math.max(w, out + (under?.wide || 0)) + 5, y + h + (under?.tall || 0) + 3];
+      if (area[0] < 4 || area[2] > edge - 4 || area[3] > end || (at && area[1] < 56) || taken.some((other) => area[0] < other[2] && area[2] > other[0] && area[1] < other[3] && area[3] > other[1])) continue;
+      if (one.on && one.side !== side && one.side < 2 && side < 2) break; /* it goes away and comes back on the other side, never jumps over */
+      if (one.told) insideTells(one, at);
       if (one.goes?.length && one.open !== (under?.n || 0)) { one.open = under?.n || 0; one.goes.forEach((go, i) => go.row.classList.toggle('on', i < one.open)); }
-      one.dx = dx; one.dy = dy; taken.push(area); now.add(one); count++; break;
+      one.dx = dx; one.dy = dy; one.side = side; one.room = [area[0] - x + 4, 1, area[2] - x - 4, area[3] - y - 4]; taken.push(area); now.add(one); count++; break;
     }
   }
-  for (const one of list) if (one.tag && Boolean(one.on) !== now.has(one)) { one.on = now.has(one); one.tag.classList.toggle('on', one.on); one.gone = one.on ? 0 : performance.now(); }
+  for (const one of list) if (one.tag && Boolean(one.on) !== now.has(one)) { one.on = now.has(one); one.tag.classList.toggle('on', one.on); one.gone = one.on ? 0 : performance.now(); if (!one.on) inside.rooms.delete(one); }
 };
 
 // ----- Looking around with a finger -----
@@ -116,7 +135,7 @@ const insideCoast = (ms) => { const { spin, push } = inside; if (push || Math.ab
 // points now is the front from here on. Your own finger wins.
 const HOME_UP = 0.2; /* Projects is a little above your eyes */
 const insideFront = () => { const { sense, view: at, swiped } = inside; sense.base = sense.raw.way; swiped[0] = turnGap(at.turn, 0); swiped[1] = at.up - insideTilt(); };
-const insideHome = () => { if (inside.sense.raw) insideFront(); insideTrip({ eye: [...EYE_AT], turn: 0, up: HOME_UP, fit: { zoom: 1, lift: 0 } }); };
+const insideHome = () => { if (inside.sense.raw) insideFront(); insideTrip({ eye: [...EYE_AT], turn: 0, up: HOME_UP, fit: { zoom: 1, lift: 0 }, rest: EYE_AT }); };
 
 // ----- One picture after the other -----
 const insideTick = (now) => {
@@ -153,11 +172,18 @@ const insideTick = (now) => {
   for (let i = 0; i < 9; i++) light(U.uSel.value, i, sel === i || (i === 8 && sel === 6) ? 1 : over === i || (i === 8 && over === 6) ? 0.55 : 0);
   inside.made.fullStep(now); U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go?.way && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
   if (inside.paris) { const u = (now - inside.paris.from) / PARIS_MS; U.uParis.value[inside.paris.part] = u >= 1 ? 0 : Math.min(1, u * 9) * (1 - within(Math.max(0, (u - 0.72) / 0.28), 1)); if (u >= 1) inside.paris = null; }
-  art.aim(at.turn, at.up, at.roll, eye); art.draw((now - inside.from) / 1000 % 3600 + 20);
+  art.aim(at.turn, at.up, at.roll, eye); art.clear(now, inside.rooms, reducedMotion.matches); art.draw((now - inside.from) / 1000 % 3600 + 20);
   if (inside.ids !== inside.made.beadIds() || inside.stamp !== view.brainNotes.length) { inside.stamp = view.brainNotes.length; insideNames(); }
   for (const one of inside.list) one.spot = art.spot(...one.at);
-  if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; inside.tools = insideArea('.openTools .briefTool', '.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
+  if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; insideRooms(panel); inside.tools = insideArea('.openTools .briefTool', '.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
   for (const one of inside.list) if (one.tag && (one.on || now - one.gone < 240) && one.spot) one.tag.style.transform = `translate3d(${(one.spot.x + one.dx).toFixed(1)}px,${(one.spot.y + one.dy).toFixed(1)}px,0)`;
+  for (const one of inside.list) if (one.on && one.spot) { const x = one.spot.x + one.dx, y = one.spot.y + one.dy, [l, t, r, b] = one.room; inside.rooms.set(one, [x + l, y + t, x + r, y + b]); }
+};
+/* words that stand still in here: the list or the guide under the brain on a phone, and the hint. The dust goes out under them (makeClear in brain3d.js) */
+const insideRooms = (panel) => {
+  const { rooms, wide, high, low, box } = inside, hint = box.querySelector('.insideHint.on');
+  if (panel) rooms.set('list', [0, low + 38, wide, high + 40, 52]); else rooms.delete('list');
+  if (hint) { const top = insideTop(hint), half = 130; rooms.set('hint', [wide / 2 - half, top, wide / 2 + half, top + hint.offsetHeight]); } else rooms.delete('hint');
 };
 const insideTop = (element) => { const at = element?.getBoundingClientRect(); return at?.width ? Math.min(earthPoint({ clientX: at.left, clientY: at.top })[1], earthPoint({ clientX: at.right, clientY: at.bottom })[1]) : inside.high; };
 const insideArea = (...found) => { const at = found.map((one) => document.querySelector(one)?.getBoundingClientRect()).filter((one) => one?.width).flatMap((one) => [earthPoint({ clientX: one.left, clientY: one.top }), earthPoint({ clientX: one.right, clientY: one.bottom })]); return at.length ? [Math.min(...at.map(([x]) => x)), Math.min(...at.map(([, y]) => y)), Math.max(...at.map(([x]) => x)), Math.max(...at.map(([, y]) => y))] : null; };
@@ -168,7 +194,7 @@ const insideSize = () => { const { clientWidth: w, clientHeight: h } = inside.bo
 const insideHit = (x, y) => {
   const near = inside.list.filter((one) => one.spot && one.spot.off < 0.7), name = near.find((one) => one.on && x > one.spot.x + one.dx - 6 && x < one.spot.x + one.dx + one.wide + 6 && y > one.spot.y + one.dy - 9 && y < one.spot.y + one.dy + one.tall + 9);
   if (name) return name;
-  for (const one of near) if (one.on && one.open) { const left = one.spot.x + one.dx, top = one.spot.y + one.dy, go = one.goes.slice(0, one.open).find((it) => x > left - 6 && x < left + it.wide + 6 && y > top + it.top && y < top + it.top + it.tall); if (go) return { ...one, go }; }
+  for (const one of near) if (one.on && one.open) { const left = one.spot.x + one.dx, top = one.spot.y + one.dy, go = one.goes.slice(0, one.open).find((it) => x > left - 6 && x < left + it.wide + 6 && y > top + one.tall + it.top && y < top + one.tall + it.top + it.tall); if (go) return { ...one, go }; }
   return near.filter((one) => one.note).map((one) => ({ one, far: Math.hypot(one.spot.x - x, one.spot.y - y) })).filter(({ far }) => far < 26).sort((a, b) => a.far - b.far)[0]?.one || null;
 };
 // ----- A trip -----
@@ -180,12 +206,12 @@ const insideHit = (x, y) => {
 // Where a trip ends, in one place: a part whole over its name, a note a little closer, looking at it.
 const insideLit = () => (inside.go && inside.go.e < 0.5 ? inside.go.home : peek ? peek.part : view.brain.sel); /* the part that is lit: on the way the one you leave, then the one you come to */
 const insideSeat = ({ at, part, note }) => {
-  if (!note && !desktopQuery.matches) { const { eye, look, fit } = insideWhole(part); return { eye, ...look, fit }; } /* a part: the whole of it */
-  const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3); return { eye, ...insideToward(at.map((v, i) => v - eye[i])), fit: desktopQuery.matches ? null : {} };
+  if (!note && !desktopQuery.matches) { const { eye, look, fit } = insideWhole(part); return { eye, ...look, fit, rest: eye }; } /* a part: the whole of it */
+  const eye = ROOM_AT.map((v, i) => v + (at[i] - v) * 0.3); return { eye, ...insideToward(at.map((v, i) => v - eye[i])), fit: desktopQuery.matches ? null : {}, rest: note ? null : eye };
 };
 const insideStop = () => { inside.go = inside.fly = inside.face = null; };
 const insideTrip = (seat, line = null) => {
-  const { view: at, made } = inside, { Vector3 } = body3d.brainMade().THREE; insideStop(); inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fit = seat.fit;
+  const { view: at, made } = inside, { Vector3 } = body3d.brainMade().THREE; insideStop(); inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fit = seat.fit; if (seat.rest) inside.rest = [...seat.rest];
   let by = turnGap(seat.turn, at.turn); const rise = seat.up - at.up;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { insideSwipe(by, rise); inside.eye = [...seat.eye]; insideFrame(Infinity); inside.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); return; } /* less motion: no flight, you are there */
   if (line && Math.abs(by) > 2.2) { /* nearly behind you: round on the side the light takes */
@@ -298,7 +324,7 @@ const insideFlyTo = (one) => insideTrip(insideSeat(one));
 /* the mouse resting on a row (30-hover.js) only glides there; with the phone in the room you turn to that yourself */
 const insideGlide = (one) => {
   if (inside.sense.raw) return;
-  const { eye, turn, up, fit } = insideSeat(one); inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = eye; inside.face = { turn, up }; inside.fit = fit;
+  const { eye, turn, up, fit, rest } = insideSeat(one); if (rest) inside.rest = [...rest]; inside.spin = [0, 0]; inside.glide = [0, 0, 0]; inside.fly = eye; inside.face = { turn, up }; inside.fit = fit;
 };
 const insideFly = (part, note = null, glide = false) => {
   const to = (note && inside.list.find((one) => one.note === note)) || inside.list.find((one) => !one.note && one.part === part);
@@ -408,7 +434,7 @@ const insideOpen = async (still = false) => {
   if (inside || veilBusy || !view.brain || !made3) return;
   document.activeElement?.blur?.();
   const box = document.createElement('div'); box.className = 'insideBox'; box.innerHTML = '<div class="insideNames" aria-hidden="true"></div><p class="insideHint"></p>';
-  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: HOME_UP, roll: 0 }, eye: [...EYE_AT], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, zoom: 1, lift: 0, fit: null, laid: 0, low: innerHeight, from: performance.now(), moves });
+  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: HOME_UP, roll: 0 }, eye: [...EYE_AT], rest: [...EYE_AT], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), rooms: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, zoom: 1, lift: 0, fit: null, laid: 0, low: innerHeight, from: performance.now(), moves });
   if (moves) insideListen(true, true); /* it knows the way you hold the phone before the dark opens */
   const facing = async () => { for (let i = 0; moves && i < 14 && !mine.sense.raw; i++) await new Promise((done) => setTimeout(done, 50)); };
   throughDark('in', () => insideEnter(mine), Promise.all([insideBuild(made3).then((one) => { mine.art = one.art; mine.canvas = one.canvas; }).catch(() => {}), facing()]));

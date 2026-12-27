@@ -450,6 +450,19 @@
      "yes": "Part of the ask: \"make recovery red a slightly different color from advanced red\", 27 Dec"
     }
    ]
+  },
+  "908": {
+   "asked": "\"there's some kind of black behind the text ... it feels cheap and old. The blur or something. ... It's super ultra clean, so we need to have that feeling\" and \"when you click on the zone, you can start to see more stuff, not only the titles. You can really read the notes from in there. You can expand and see everything about that in there, and pictures and everything with good mechanics that we already have\" and \"You zoom into a zone and start to see more of the details, even more\", 27 Dec",
+   "also": [
+    {
+     "what": "An opened note on the phone is no longer cut at eight lines: it stands there whole and you scroll; Newest keeps its two lines a note",
+     "yes": "Part of the ask: \"You can really read the notes from in there. You can expand and see everything about that in there\", 27 Dec"
+    },
+    {
+     "what": "The names on the head from outside lost their dark shadow too, so outside and inside look the same",
+     "yes": "Part of the ask: \"some kind of black behind the text ... it feels cheap and old\", 27 Dec"
+    }
+   ]
   }
  }
 }

@@ -518,7 +518,7 @@ const noteFront = (scrolled = false) => {
   frontAt ||= frontLines(page, [...page.querySelectorAll(desk ? '.mindAll .bnNote' : '.bnNote')]);
   if (!frontAt.length) { frontId = null; return; }
   const top = page.scrollTop, under = desk && scrolled ? top + mouseAt - page.getBoundingClientRect().top : 0;
-  const one = desk ? (scrolled && frontAt.findLast((at) => at.top <= under)) || frontAt.find((at) => at.id === frontId) : frontAt.reduce((best, at) => (Math.abs(at.top - top) < Math.abs(best.top - top) ? at : best));
+  const one = desk ? (scrolled && frontAt.findLast((at) => at.top <= under)) || frontAt.find((at) => at.id === frontId) : frontAt.reduce((best, at) => (Math.abs(at.top - top) < Math.abs(best.top - top) && (at.top <= top || at.top - top < page.clientHeight * 0.4) ? at : best)); /* in a long note you are at that note until the next one is well in sight */
   const picked = scrolled ? one : brain.note ? frontAt.find((at) => at.id === brain.note) : brain.sel === null && !frontId ? null : one;
   const id = picked?.id || null, fresh = id !== frontId;
   /* in Newest another name for it, which no rule looks for in the whole list: with hundreds of notes only two are drawn again */
