@@ -1,23 +1,25 @@
 {
- "files": "def897cb2b1420c7548512d0",
- "at": "2026-12-27T12:22:33.158Z",
+ "files": "a7bb7a52c2d444cfc7fd0c53",
+ "at": "2026-12-27T13:02:59.221Z",
  "full": false,
  "ran": [
   "rules",
-  "core",
-  "together",
-  "twice",
-  "metal",
-  "still",
-  "flesh",
-  "brief"
- ],
- "skipped": [
   "taps",
   "clumsy",
   "safari",
+  "core",
+  "twice",
+  "speed",
+  "lag",
+  "graphics",
+  "metal",
+  "smoke",
+  "leave"
+ ],
+ "skipped": [
   "plus",
   "last",
+  "together",
   "plan",
   "later-sets",
   "names",
@@ -34,11 +36,9 @@
   "beside",
   "css",
   "updates",
-  "speed",
-  "lag",
   "anatomy",
-  "graphics",
   "letgo",
+  "still",
   "inside",
   "hover",
   "clear",
@@ -48,10 +48,11 @@
   "links",
   "whole",
   "zones",
+  "flesh",
   "guide",
   "bright",
   "mind",
-  "leave",
+  "brief",
   "away",
   "tree",
   "grab",
@@ -61,6 +62,6 @@
   "map",
   "hand"
  ],
- "since": "e764023",
- "thought": "Every place that hands colours to the body (levels, glide, level-up, Aura build and sweep, dust, row of many) read through; at rest compared with v895 pixel by pixel: 0 differ; Aura, Brief, CNS and the quick drawing run as extra checks; an iPhone's own graphics are not testable here"
+ "since": "c0f7637",
+ "thought": "The graphics lost while the smoke moves: the full dark still closes and opens, a new sheet waits until it is off the page. No graphics at all: no endless retries, plain dark as before. Clocks apart after sleep: it begins now. Ways out of Mind run in leave, graphics loss of the body in graphics. The taps list was signed for v896 only (homeScroll noted while scrolling; v897 without this change differs the same way)."
 }
