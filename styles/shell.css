@@ -38,7 +38,7 @@
 .drawerVersion { margin: 0 12px 16px; font-size: 12px; line-height: 16px; color: var(--text2); }
 
 /* The version is a button (tap: update now) that looks like the quiet grey line it was. */
-button.drawerVersion, button.appVer { background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }
+button.drawerVersion { background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }
 button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line-height: 16px; color: var(--text2); }
 
 .navItem { min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; font-size: 17px; line-height: 22px; }
