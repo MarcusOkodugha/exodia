@@ -20,6 +20,10 @@ Where it says "not on GitHub yet", the branch may have come later. Newest first,
 > Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
 
 Built: the switch in Settings, under Look. Nobody's page turns dark until they tap it. Live once `public/changes.json` on main says so. Branch `claude/project-thread-jz636c`.
+**The smoke into Mind, once** (23:17)
+> Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
+
+Built, v908 or the next free number: the smoke swallows the page, then Mind comes up softly without a second one (`once` in `throughDark`). The way out is as it was. Live when `public/changes.json` on main has the line "The smoke into Mind comes once". Branch `claude/project-thread-09umz7`. The map's way in still has smoke on both sides; he wasn't asked about that.
 **The short version, 23:40**
 
 - Live: v907 recovery's red, v908 two fingers on the body everywhere, v909 lost lifts, Undo and the log, v910 old prompts. Since 23:35 a version only stops when a tap is 0.05 s slower than v780 (his yes, 23:29).
@@ -333,6 +337,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## To do (Claude)
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 21 ms, Home to Trends 41 ms.
+- **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Home to Trends 29 ms, Trends range 18 ms.
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): + on a set 39 ms, Menu 30 ms, Edit a day 46 ms, Home to Trends 37 ms, A day in Trends 47 ms.
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Home to Trends 28 ms, Trends to Home 18 ms, Trends range 21 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.

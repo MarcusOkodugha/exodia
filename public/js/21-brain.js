@@ -251,14 +251,16 @@ const BAR_AHEAD = 60; /* ms: the phone looks at the strip a frame or two later a
 const SMOKE_FLOW = 1.1; let veilRun = 0; /* how fast it drifts, as in smoke.js; which movement is going on */
 const nextFrames = (count, then) => (count ? requestAnimationFrame(() => nextFrames(count - 1, then)) : then());
 // until: something the change waits for (the figure still being built right after Exodia opens): it stays dark that long.
-const throughDark = (way, change, until = null) => {
+// once: the smoke comes once, over the page you leave; what is behind it then comes up softly out of the dark, without a second smoke
+// (Marcus, 27 Dec, on the way into Mind: "I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.").
+const throughDark = (way, change, until = null, once = false) => {
   if (veilBusy) return;
   veilBusy = true;
   const cover = veilMade(), still = matchMedia('(prefers-reduced-motion: reduce)').matches, live = smoke && !still;
   const shut = live ? (way === 'in' ? 420 : 240) : 180, open = live ? (way === 'in' ? 480 : 320) : 260; /* quick, and out quicker still: slower, the bar on top was felt as a thing of its own (Marcus, 23 Dec) */
   const look = `brainVeil on ${live ? 'live' : 'plain'}`, flow = Math.random() * 40;
   cover.style.setProperty('--shut', `${shut}ms`); cover.style.setProperty('--open', `${open}ms`);
-  const drift = flow + shut / 1000 * SMOKE_FLOW, [closes, opens] = [topOf('close', shut, flow, live), topOf('lift', open, drift, live)];
+  const drift = flow + shut / 1000 * SMOKE_FLOW, [closes, opens] = [topOf('close', shut, flow, live), topOf('lift', open, drift, live && !once)];
   veilRun = performance.now();
   if (live) smokeGo('close', shut, veilRun, flow, closes);
   cover.className = look; barWith('close', shut, veilRun, closes, barWas || barColour());
@@ -272,8 +274,8 @@ const throughDark = (way, change, until = null) => {
       let gone = false;
       const lift = () => {
         if (gone) return; gone = true; veilRun = performance.now();
-        if (live) smokeGo('lift', open, veilRun, drift, opens);
-        cover.className = `${look} lift`; barWith('lift', open, veilRun, opens, barColour());
+        if (live) smokeGo('lift', once ? 1 : open, veilRun, drift, opens); /* once: only wipes the sheet, unseen, for the next time */
+        cover.className = `${look} lift${once ? ' once' : ''}`; barWith('lift', open, veilRun, opens, barColour());
         setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; placeCheck(); smokeMake(); }, open + 40);
       };
       nextFrames(3, lift); setTimeout(lift, 700); /* a page that is out of sight gets no frames */
@@ -342,7 +344,7 @@ const brainOpen = (into = { sel: null, note: null }) => {
   throughDark('in', () => {
     if (!brainReady()) { if (into.note) mindMissed(into); return; } /* it never came (no network, no graphics): back out, the card says so */
     brainEnter(into); coldSend({ tap: brainOpenedAt - tapped });
-  }, early ? brainComing() : null);
+  }, early ? brainComing() : null, true);
 };
 const brainClose = () => {
   clearTimeout(closeSoon);
