@@ -3188,9 +3188,11 @@ html.growFull .body3dName { opacity: 0; }
 /* The one timeline (js/35-timeline.js): a strip of days over the box, the same in the log, Mind and on the Earth. Only the colours it
    stands on differ. What is above it stays in sight; it fades up from the page's own colour, no box round it. */
 .timeline { --ground: var(--bg); --timeSun: var(--avatar2); position: fixed; z-index: 85; left: 0; right: 0; bottom: 130px; padding: 56px 16px 0; color: var(--text); font-size: 15px; line-height: 20px; background: linear-gradient(transparent, var(--ground) 50px); pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.timeline.onEarth { position: relative; z-index: auto; inset: auto; padding: 0; background: none; } /* in the flow under the words of the sun: the map stays clear right up to them */
+.timeline.onEarth::after { display: none; }
+.timeline.noBox { bottom: calc(env(safe-area-inset-bottom) + 20px); }
 .timeline::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: var(--ground); z-index: -1; }
 .timeline:is(.inMind, .onEarth) { --ground: var(--room); color: var(--onRoom); }
-.earth > .timeline.onEarth { position: absolute; z-index: 1; }
 .timeline.in { animation: timeIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes timeIn { from { opacity: 0; transform: translateY(14px); } }
 .timeIn { max-width: 1080px; margin: 0 auto; pointer-events: auto; }
@@ -3220,13 +3222,12 @@ html.keyboard .timeline { visibility: hidden; }
 html.timeBody .body3dOver { bottom: var(--timeH); }
 html.timeDock .dock { z-index: 86; } /* also while the body still flies back */
 html.timeDock .dock::before, html.timeDock .dock .anatomyGo, html.timeDock .dock .newsCard { display: none; }
-html.timeBody .b3dList, html.timeBody [data-action="grow-open"] { display: none; }
+html.timeBody .b3dList, html.timeDock [data-action="grow-open"] { display: none; } /* without the box the clock closes it */
 html.timeBody .b3dTools.openTools { z-index: 86; bottom: calc(var(--timeH) + 12px); }
-/* In Mind it takes the place of the list; on the Earth that of the day's words and the year. */
+/* In Mind it takes the place of the list; on the Earth it has its own place. */
 html.timeOn.inBrain :is(.brainList, .brainAll) { visibility: hidden !important; }
 html.timeOn.inBrain:not(.brainBody) .b3dTools.openTools { z-index: 91; bottom: calc(var(--timeH) + 6px); }
-html.timeOn .earth > :is(.earthSays, .earthYear, .earthThings) { visibility: hidden; }
-.earth.picked > .timeline.onEarth { visibility: hidden; }
+html.timeOn .earth > .earthThings, html.timeOn .earthSays h2, .timeline.onEarth .timeSun { visibility: hidden; } /* the day and what it holds are said once, by the strip; the sun by the words above it */
 @media (prefers-reduced-motion: reduce) { .timeline.in { animation: none; } }
 @media (max-width: 419px) { .promptBar:has(.doors) .modelVer { display: none; } } /* three icons: a narrow phone has no room for the version beside the pill */
 @media (min-width: 1024px) { html.timeOn.inBrain:not(.brainBody) .body3dOver { bottom: var(--timeH); } } /* the computer's bigger head stands above it whole */
