@@ -203,7 +203,7 @@ const briefToday = async (mine, { todo }) => {
 // What it is tied to: into the brain, and along the line of light from one to the other.
 const briefInside = async (mine, note) => {
   const listed = document.documentElement.classList.contains('briefList'), evening = mine.time === 'evening', tied = briefTied(note).filter((one) => !evening || !['todo', 'work'].includes(one.place))[0];
-  briefList(mine, false); if (listed) await briefWait(mine, 380); /* gone before another one stands there */
+  briefSay(mine, null); briefList(mine, false); if (listed) await briefWait(mine, 380); /* gone before another one stands there */
   await briefMind(mine, { sel: null, note: null });
   briefSay(mine, null); insideOpen(true);
   for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
