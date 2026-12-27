@@ -1,6 +1,6 @@
 // Out of Mind, whichever way (Marcus, 26 Dec: note names lay over Admin after Back, "after exiting Mind I always find myself scrolled
 // down"): nothing of Mind stays on the page, and the page is where it was before, also after scrolling in there.
-//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/leave-check.cjs      SHOTS=<folder> keeps pictures
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/leave-check.cjs      SHOTS=<folder> keeps pictures, AT=phone or computer, PART=out or same: only that, ONLY=picking: from that page
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
@@ -9,7 +9,7 @@ let fails = 0;
 const iso = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
 const LOG = JSON.stringify({ version: 1, deviceId: 'leave-check', name: 'Leave test', started: true, bests: {}, log: [], sessions: Array.from({ length: 30 }, (_, index) => ({ date: iso(index * 2 + 1), exercises: [{ name: 'Bench Press', sets: [{ kg: '90', reps: '5' }] }, { name: 'Squat', sets: [{ kg: '120', reps: '5' }] }] })), body: { kg: 82, cm: 180, sex: 'male', birth: 1990 } });
 /* from which page, how far down, the way out, the page you should be on, inside the brain or not */
-const WAYS = [['', 'cross', 'home'], ['', 'escape', 'home'], ['', 'link', 'you'], ['trends', 'back', 'help'], ['trends', 'cross', 'trends'], ['you', 'back', 'you'], ['', 'back', 'help', true], ['', 'cross', 'home', true]];
+const WAYS = [['together', 'cross', 'together'], ['together', 'back', 'help'], ['together', 'link', 'you'], ['', 'cross', 'home'], ['', 'escape', 'home'], ['', 'link', 'you'], ['trends', 'back', 'help'], ['trends', 'cross', 'trends'], ['you', 'back', 'you'], ['', 'back', 'help', true], ['', 'cross', 'home', true]];
 const run = async (desk) => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ viewport: desk ? { width: 1100, height: 760 } : { width: 393, height: 700 }, deviceScaleFactor: SHOTS ? 2 : 1, colorScheme: process.env.DARK ? 'dark' : 'light', hasTouch: !desk, isMobile: !desk, serviceWorkers: 'block' }), page = await context.newPage(), errors = [];
@@ -24,7 +24,7 @@ const run = async (desk) => {
   await ev(() => { const now = Date.now(); openNotes(); notes = Array.from({ length: 40 }, (_, index) => wholeNote({ id: `z${index}`, place: ['work', 'todo', 'people', 'finds', 'ideas'][index % 5], text: `Small note ${index}`, at: now - index * 36e5, moved: true })); saveNotes(); beadsNow(); render(); for (const id of ['z1', 'z2', 'z3']) noteUsed(id); }); /* opened before, so their names stand by the brain (since v888 only notes about the same thing are linked, which these are not) */
   const at = () => ev(() => ({ page: view.route, top: Math.round(scroller().scrollTop), names: document.querySelectorAll('.brainNames, .insideNames').length, left: Boolean(view.brain || view.body3dOpen || document.querySelector('.body3dOver.in') || document.documentElement.classList.contains('inBrain') || document.documentElement.classList.contains('brainInside')) }));
   const OUT = { cross: () => ev(() => brainClose()), escape: () => page.keyboard.press('Escape'), back: () => ev(() => history.back()), link: () => ev(() => { location.hash = '#/you'; }) };
-  for (const [from, way, to, within] of WAYS) {
+  if (process.env.PART !== 'same') for (const [from, way, to, within] of WAYS) {
     await ev(() => { location.hash = '#/help'; }); await until("view.route === 'help'"); await ev((hash) => { view.homeScroll = 0; location.hash = `#/${hash}`; }, from); await until(`view.route === '${from || 'home'}'`); await wait(250);
     await ev(() => scrollPage(250)); await wait(100); const before = await at();
     await ev(() => mindGo()); const came = await until('view.brain && !veilBusy && document.querySelector(".brainNames")');
@@ -36,7 +36,33 @@ const run = async (desk) => {
     if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, Mind from ${from || 'home'}${within ? ', inside the brain' : ''}, out by ${way}: ${same ? 'where you were' : `on ${to}`}, nothing left over it`, ok ? '' : JSON.stringify([came, before, after]));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${desk ? 'computer' : 'phone'}-${from || 'home'}-${way}${within ? '-inside' : ''}.png`) });
   }
+  /* Mind is the same Mind from every page (Marcus, 27 Dec: from Train together its Strength / Recovery switch lay in it, and no box): what
+     you see and can tap, in the brain and with the whole body and Anatomy on, is what Home's shows. Then back on that page as it was. */
+  const iso = (ahead) => new Date(Date.now() + ahead * 864e5).toISOString().slice(0, 10);
+  const inMind = () => ev(() => { const see = (one) => one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0; return { shown: [...document.querySelectorAll('.openTools button, .body3dModes, .b3dList .muscleRow, .brainOne header, .dock .prompt, .dock .door, .segment')].filter((one) => see(one) && (!one.closest('.page, .right') || one.closest('.body3dOver'))).map((one) => `${one.className.replace(/ (on|picked|open|still)\b/g, '')}|${one.getAttribute('aria-label') || ''}`), floor: Math.round(innerHeight - document.querySelector('.body3dOver').getBoundingClientRect().bottom), people: body3d.debug?.state?.().people ?? null }; });
+  const friend = { handle: 'b'.repeat(16), name: 'Alva', shares: { strength: true, recovery: true }, sessions: [], body: { kg: 65, cm: 170, sex: 'female', exact: true }, tops: [] };
+  let home = null; const only = process.env.ONLY;
+  if (process.env.PART !== 'out') for (const [name, hash, first] of [['Home', '', null], ['Trends', 'trends', null], ['Settings', 'you', null], ['Train together on Workout', 'together', () => { view.together.show = 'focus'; render(); }], ['Train together, your figure opened', 'together', () => { body3d.expand(ownFigure()); view.body3dOpen = true; render(); }], ['Train together, picking muscles', 'together', () => { keepSocial({ ...view.social, plans: [{ id: 'plan', date: view.together.date, kind: 'Push', by: 'me', version: 1, sent: true, muscles: [], members: [{ me: true, name: 'Test', going: 'yes', skip: [] }, { handle: 'b'.repeat(16), name: 'Alva', going: 'yes', skip: [] }] }] }); render(); document.querySelector('[data-action="together-muscles"]').click(); }]].filter(([name]) => !only || name === 'Home' || name.includes(only))) {
+    await ev((to) => { location.hash = '#/help'; return to; }, hash); await until("view.route === 'help'"); await ev((to) => { location.hash = `#/${to}`; }, hash); await until(`view.route === '${hash || 'home'}'`);
+    if (hash === 'together') { await ev(([who, day]) => { keepSocial({ me: { name: 'Test', handle: 'a'.repeat(16), shares: {} }, friends: [who] }); view.together.people = new Set([who.handle]); view.together.date = day; view.together.chosen = true; render(); }, [friend, iso(2)]); await wait(600); if (first) await ev(first); await wait(700); }
+    const was = await ev(() => [view.together?.date, view.together?.show, view.together?.picking, location.hash]);
+    await ev(() => mindGo()); await until('view.brain && !veilBusy'); await wait(900); const brain = await inMind(); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `in-${desk ? 'computer' : 'phone'}-${name.replace(/\W+/g, '-')}.png`) });
+    await ev(() => { brainBody(); fleshSet(true); }); await until("getComputedStyle(document.querySelector('.dock')).visibility === 'hidden'"); await wait(SHOTS ? 4000 : 900); const body = await inMind(); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `body-${desk ? 'computer' : 'phone'}-${name.replace(/\W+/g, '-')}.png`) }); await ev(() => fleshSet(false));
+    const seen = JSON.stringify([brain, body]); home ||= seen; const alike = seen === home && brain.shown.some((one) => one.startsWith('prompt'));
+    if (!alike) fails += 1; console.log(`${alike ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, Mind from ${name} is Home's Mind, box and all`, alike ? '' : `${home}\n     ${seen}`);
+    await ev(() => brainClose()); await until('!veilBusy && !view.brain'); await wait(500); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `out-${desk ? 'computer' : 'phone'}-${name.replace(/\W+/g, '-')}.png`) });
+    if (hash !== 'together') continue;
+    const now = await ev(() => [view.together?.date, view.together?.show, view.together?.picking, location.hash]); await ev(() => { if (view.together.picking) document.querySelector('[data-action="together-muscles"]').click(); }); await wait(200);
+    const page2 = await ev(() => { const on = view.route === 'together' && Boolean(document.querySelector('.tgSquad .body3dSlot')) && !view.body3dOpen; body3d.expand(ownFigure()); view.body3dOpen = true; render(); const back = Boolean(document.querySelector('.body3dModes [data-show="strength"]')); body3d.collapse(); view.body3dOpen = false; render(); return [on, back]; });
+    const right = JSON.stringify(was) === JSON.stringify(now) && page2[0] && page2[1]; if (!right) fails += 1; console.log(`${right ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, back in ${name}: as you left it, and an opened figure has its Strength / Recovery`, right ? '' : JSON.stringify([was, now, page2]));
+  }
+  /* a set typed in Mind goes to the log and out of the dark, to Home where the day is */
+  await ev(() => { location.hash = '#/help'; }); await until("view.route === 'help'"); await ev(() => { location.hash = '#/together'; }); await until("view.route === 'together'");
+  await ev(() => mindGo()); await until('view.brain && !veilBusy'); await wait(500);
+  await page.locator('#draft').click(); await page.keyboard.type('bench 60 5'); await wait(300); await page.keyboard.press('Enter'); await until("!view.brain && !veilBusy && view.route === 'home'"); await wait(500);
+  const typed = await ev(() => [view.route, location.hash, state.sessions[state.sessions.length - 1]?.date === todayIso() || state.sessions[0]?.date === todayIso(), document.documentElement.classList.contains('inBrain')]), stays = typed.join() === 'home,#/,true,false';
+  if (!stays) fails += 1; console.log(`${stays ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, a set typed in Mind from Train together is logged, and you see it on Home`, stays ? '' : JSON.stringify(typed));
   if (errors.length) { fails += 1; console.log('FAIL no errors', errors.slice(0, 3)); }
   await browser.close();
 };
-Promise.all([run(true), run(false)]).then(() => { console.log(fails ? `${fails} wrong` : 'Out of Mind you are where you were, with nothing left over the page'); process.exit(fails ? 1 : 0); }, (error) => { console.log('FAIL', error.message); process.exit(1); });
+Promise.all((process.env.AT ? [process.env.AT === 'computer'] : [true, false]).map(run)).then(() => { console.log(fails ? `${fails} wrong` : 'Out of Mind you are where you were, with nothing left over the page'); process.exit(fails ? 1 : 0); }, (error) => { console.log('FAIL', error.message); process.exit(1); });
