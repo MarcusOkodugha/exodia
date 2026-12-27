@@ -1,31 +1,26 @@
 {
- "files": "40d119d405d6c9c540e9a1e7",
- "at": "2026-12-27T14:28:17.107Z",
+ "files": "6bc279808e9c1f74dd94066e",
+ "at": "2026-12-27T21:58:50.361Z",
  "full": false,
  "ran": [
   "rules",
-  "core",
-  "plan",
-  "twice"
- ],
- "kept": [
   "taps",
-  "clumsy",
   "safari",
-  "last",
-  "together",
-  "later-sets",
-  "names",
+  "core",
   "dark",
-  "percent",
-  "css",
+  "twice",
   "speed",
-  "lag",
-  "brief"
+  "lag"
  ],
  "skipped": [
+  "clumsy",
   "plus",
+  "last",
+  "together",
+  "plan",
   "song",
+  "later-sets",
+  "names",
   "turn",
   "muscles",
   "notes",
@@ -34,7 +29,9 @@
   "dates",
   "day-note",
   "ideas",
+  "percent",
   "beside",
+  "css",
   "updates",
   "anatomy",
   "graphics",
@@ -54,6 +51,7 @@
   "guide",
   "bright",
   "mind",
+  "brief",
   "smoke",
   "leave",
   "away",
@@ -65,6 +63,6 @@
   "map",
   "hand"
  ],
- "since": "ebe519f",
- "thought": "Plans without friends, a plan somebody else changed, a muscle added another day, tapping quickly on a slow line, Undo of both kinds: played through in together-check on phone and computer, 1024 and 360 wide too. Adding friends uses the same queue: plan added. Speed measured against v903 as well: about the same."
+ "since": "01a5fab",
+ "thought": "Train together, friends and the computer's right side read the same recovery colours; picked muscles there use the clay on purpose and are untouched. Looked at Strength and Recovery in light and dark, before and after."
 }
