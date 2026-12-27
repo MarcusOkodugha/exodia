@@ -258,7 +258,7 @@ const tripAbout = (trip, alone) => {
   }
   const far = trip.stops[0], there = far ? sunDay(trip.from, far).minutes : 0, apart = there - sunDay(trip.from).minutes, gap = Math.abs(apart);
   return `<section class="tripOne"><button class="tripWhen" data-trip-day="${trip.from}" aria-label="${tripWhen(trip)}, see the day"><span class="num">${tripWhen(trip)}</span>${ICONS.chevRight}</button>${flights}
-    ${[...written].filter((note) => note !== trip.note || /\p{Ll}{3}/u.test(note.text)).slice(0, 8).map((note) => mapNote(note)).join('')}
+    ${[...written].filter((note) => note !== trip.note || /\p{Ll}{3}/u.test(note.text)).slice(0, 8).map(mapNote).join('')}
     ${trained.length ? `<p class="tripSaid">${esc(trained.join(', '))}</p>` : ''}
     ${far && alone ? `<p class="tripSaid num">${hoursMinutes(there)} of sun in ${esc(far.name)}${gap ? `, ${gap >= 60 ? hoursMinutes(gap) : `${gap} min`} ${apart > 0 ? 'more' : 'less'} than in ${EARTH_PLACE.name}` : ''}</p>` : ''}</section>`;
 };

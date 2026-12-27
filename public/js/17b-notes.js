@@ -739,7 +739,9 @@ const shopLink = (note) => (note.place === 'todo' && /\b(buy|köp|order|beställ
 // The one checkbox of a to-do, the same wherever a to-do is shown (Marcus, 26 Dec: "every to do"). Never build another one.
 // how: only where the list around it takes its own taps. What it does is always `note-done` below.
 const TICK_ROWS = '.noteMini, .inNoteRow, .bnTopicRow, .bnNote, .noteRow';
-const noteTick = (note, how = 'data-action="note-done" data-id') => (note.place === 'todo' && !note.until ? `<button class="plusDot noteTick" ${how}="${note.id}" data-tick="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : '');
+/* has one: its row says so with the class ticks (never :has in a style: the browser then worked out every redraw for longer, 18 ms a tap on a phone) */
+const hasTick = (note) => note.place === 'todo' && !note.until;
+const noteTick = (note, how = 'data-action="note-done" data-id') => (hasTick(note) ? `<button class="plusDot noteTick" ${how}="${note.id}" data-tick="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : '');
 const tickShow = (note) => { for (const tick of document.querySelectorAll(`.noteTick[data-tick="${CSS.escape(note.id)}"]`)) { tick.setAttribute('aria-pressed', Boolean(note.done)); tick.innerHTML = note.done ? ICONS.check : ''; tick.closest(TICK_ROWS)?.classList.toggle('done', Boolean(note.done)); } };
 
 // One line in the panel over the box and under "Goes with".
@@ -859,7 +861,7 @@ const noteOpened = (note) => {
 const noteRow = (note, words = [], dated = false) => {
   const open = view.noteOpen2 === note.id, lines = note.lines || [], last = note.lines?.at(-1);
   const meta = `${dot(note.place)}${note.under && note.due && !note.done ? '' : `<span>${madePlace(note, whereOf(note))}</span>`}${note.tags.filter((tag) => tag.kind === 'spot').slice(0, 2).map((tag) => `<span>${esc(tag.name)}</span>`).join('')}${note.due && !note.done ? `<span class="noteDue">${madeDue(note, dueText(note))}</span>` : ''}${note.locked ? LOCK : ''}`;
-  return `<article class="noteRow${open ? ' open' : ''}${note.done ? ' done' : ''}${view.noteFresh?.id === note.id ? ' justIn' : ''}" id="note-${note.id}">${noteTick(note)}
+  return `<article class="noteRow${hasTick(note) ? ' ticks' : ''}${open ? ' open' : ''}${note.done ? ' done' : ''}${view.noteFresh?.id === note.id ? ' justIn' : ''}" id="note-${note.id}">${noteTick(note)}
     <div class="noteFace"><div class="noteBody">
         <p class="noteText${note.meeting ? ' strong' : ''}${note.text.length > 150 || note.text.split('\n').length > 4 ? ' long' : ''}" ${editable} data-id="${note.id}">${madeWords(note, note.text, { show: (part) => noteWords(part, words) })}</p>
         <button class="noteMeta" data-action="note-open" data-id="${note.id}" aria-expanded="${open}" aria-label="More about this note">${meta}</button>

@@ -68,22 +68,22 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteMini > .noteTick { position: absolute; top: 7px; left: 12px; }
 .noteMini > .noteMiniMain { padding-left: 43px; }
 .noteMini .searchLine { margin-left: -24px; padding-left: 24px; }
-.noteRow:has(> .noteTick) { position: relative; padding-left: 31px !important; }
+.noteRow.ticks { position: relative; padding-left: 31px !important; }
 .noteRow > .noteTick { position: absolute; margin-left: -31px; }
-:is(.noteMini .searchLine, .noteRow:has(> .noteTick) .noteMeta) > .noteDot { margin: 0 16px 0 -24px; }
+:is(.noteMini .searchLine, .noteRow.ticks .noteMeta) > .noteDot { margin: 0 16px 0 -24px; }
 :is(.inNoteRow, .bnTopicRow, .bnLinkRow) { display: flex; align-items: center; gap: 9px; }
 :is(.inNoteRow, .bnTopicRow, .bnLinkRow) > button:not(.noteTick) { flex: 1; min-width: 0; }
 .brainCard .inNote > i { margin: 0 6.5px; }
 .bnTopicRow .bnAsk > i { margin: 0 7px; }
 .noteTick + .bnAsk > i, .noteTick + .bnLink > i { display: none; }
-.bnLinks:has(.noteTick) .bnLink > i { margin: 0 9.5px 0 7.5px; }
-.bnLinks:has(.noteTick) .bnLinkRow > .bnLink:first-child > span:first-child { margin-left: 31px; }
+.bnLinks.ticks .bnLink > i { margin: 0 9.5px 0 7.5px; }
+.bnLinks.ticks .bnLinkRow > .bnLink:first-child > span:first-child { margin-left: 31px; }
 .earth .noteTick { float: left; z-index: 1; margin: 6px 0 0; }
-.earth :has(> .noteTick) > .tripNote { margin-left: 31px; }
+.earth .tripNote.ticks { margin-left: 31px; }
 .brainList .bnNote { position: relative; }
 .bnNote > .noteTick { position: absolute; top: 6px; left: 0; }
 @media (hover: none) { .bnNote > .noteTick { top: 9px; } }
-@media (max-width: 1023px) { .brainOne .bnPage:has(.bnNote > .noteTick) .bnNote { padding-left: 31px; } }
+@media (max-width: 1023px) { .brainOne .bnPage.ticks .bnNote { padding-left: 31px; } }
 :is(.inNoteRow.done .inNote > span, .noteMini.done .noteMiniText, .noteTick[aria-pressed="true"] + .tripNote, .bnTopicRow.done .bnAsk > span) { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
 .noteLink { color: var(--clayText); font-weight: 600; text-decoration: none; }
 .noteMore .section { margin: 12px 0 0; }

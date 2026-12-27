@@ -131,7 +131,7 @@ html.brainDark .overlay::before { background: var(--room); }
 .brainOne .bnNote { scroll-snap-align: start; }
 .brainOne:has(:focus) .bnPage { scroll-snap-type: none; }
 .brainOne .bnPage.all .bnNote { padding-left: 31px; background: radial-gradient(circle at 11px 20px, var(--rowc) 3.5px, transparent 4px) no-repeat; }
-.brainOne .bnPage.all .bnNote:has(> .noteTick) { background: none; }
+.brainOne .bnPage.all .bnNote.ticks { background: none; }
 .brainOne .bnQuiet { max-width: 260px; margin: 6px auto 0; text-align: center; font-size: 15px; line-height: 21px; color: var(--softOnDark, var(--text2)); }
 .bnProject { grid-column: 2; font-style: normal; font-size: 13px; color: var(--text2); }
 html.brainDark .bnProject { color: var(--softOnDark); }
@@ -320,7 +320,7 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 .bnLink span { min-width: 0; overflow: hidden; white-space: nowrap; }
 .bnLink em { flex: none; font-style: normal; font-size: 13px; font-weight: 400; color: var(--softOnDark); }
 /* its checkbox says To do by itself */
-.bnLinkRow:has(> .noteTick) em { display: none; }
+.noteTick + .bnLink em { display: none; }
 .bnLinkRow.done .bnLink span { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
 @media (hover: none) { .bnLink { min-height: 36px; } }
 @media (hover: hover) { .bnLink:hover span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } .bnLink:hover .exChev { transform: translateX(3px); opacity: 1; } }
