@@ -24,6 +24,8 @@ const first = Number(/exodia-v(\d+)/.exec(fs.readFileSync(at('old/sw.js'), 'utf8
   fs.cpSync(path.join(repo, 'public'), at(name), { recursive: true });
   fs.writeFileSync(at(name, 'sw.js'), fs.readFileSync(at(name, 'sw.js'), 'utf8').replace(/^const CACHE = .*$/m, `const CACHE = 'exodia-v${first + index}';`));
 });
+/* two and three have another brain than one, under the same name */
+for (const name of ['two', 'three']) fs.appendFileSync(at(name, 'models/brain-dust.bin'), 'another brain');
 /* what each version says is new */
 for (const name of ['one', 'two', 'three']) fs.writeFileSync(at(name, 'changes.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(at(name, 'changes.json'), 'utf8')), ...Object.fromEntries(['one', 'two', 'three'].map((one, index) => [first + index, [`New in ${one}`]])) }));
 for (const name of ['old', 'one', 'two', 'three']) {
@@ -210,6 +212,26 @@ const checks = {
     await page.click('.newsLog [data-action="news-go"]'); await sleep(900);
     saw.push(await page.evaluate(() => [view.route, document.querySelector('.whatsNewGlow').classList.contains('flash'), Boolean(document.querySelector('.newsLog'))].join(' ')));
     return [saw.join() === ['none', 'two', `v${first + 1} New in two true`, 'none', 'none', 'three', 'none', `v${first + 2} New in three true`, 'you true false'].join(), saw];
+  },
+  /* Marcus, 27 Dec: "I'm sick and tired of having my to-dos in both the left side of the brain and the right side": the first brain a phone saved was kept for good. */
+  'A changed 3D model comes with its version by itself, over an old one the phone saved, with no picture or film of the old one; an unchanged one is not fetched again': async () => {
+    const MODEL = '/models/brain-dust.bin', print = (name) => crypto.createHash('sha256').update(fs.readFileSync(at(name, MODEL))).digest('hex');
+    const has = () => page.evaluate(async (path) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(path)).arrayBuffer()))].map((byte) => byte.toString(16).padStart(2, '0')).join(''), MODEL).then((sum) => ['one', 'two'].find((name) => print(name) === sum) || 'an old one');
+    const film = () => page.evaluate(async () => { for (const url of ['/still/light', '/film/light']) await (await caches.open(STILLS)).put(url, new Response('drawn')); });
+    const drawn = () => page.evaluate(async () => { const cache = await caches.open(STILLS); return [await cache.match('/still/light'), await cache.match('/film/light')].filter(Boolean).length; });
+    await start('old');
+    await page.evaluate(async (path) => { await (await caches.open('exodia-3d-1')).put(path, new Response('the brain of 23 Dec')); }, MODEL); await film();
+    net.version = 'one'; await look(); await sleep(2500); await shut();
+    net.off = true; await open(1500); const saw = [await has(), await drawn()]; net.off = false; /* there before it opens, also offline */
+    await inUse(); await film(); net.version = 'two'; net.sent.length = 0; await look(); await sleep(2500);
+    saw.push(await has(), net.sent.filter((name) => name.startsWith('/models/')).join()); /* the open page keeps its own */
+    await shut(); await open(1500); saw.push(await has(), await drawn());
+    await film(); net.version = 'three'; net.sent.length = 0; await look(); await sleep(2500); await shut(); await open(2500);
+    saw.push((await seen()).from, await has(), await drawn(), net.sent.filter((name) => name.startsWith('/models/')).length, /* and what no page needs any more goes, a minute later */ await page.evaluate(async (path) => {
+      const pages = await caches.open('exodia-pages'); for (const one of await pages.keys()) await pages.put(one, new Response(JSON.stringify({ ...await (await pages.match(one)).json(), at: 0 })));
+      navigator.serviceWorker.controller.postMessage('version'); await new Promise((done) => setTimeout(done, 800));
+      return (await (await caches.open('exodia-3d-1')).keys()).filter((one) => new URL(one.url).pathname === path).length; }, MODEL));
+    return [saw.join() === ['one', 0, 'one', MODEL, 'two', 0, 'three', 'two', 2, 0, 1].join(), saw];
   },
   'Saved copies thrown away come back whole, for offline': async () => {
     await start('one');

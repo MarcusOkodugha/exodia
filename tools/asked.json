@@ -24,6 +24,7 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+<<<<<<< HEAD
   "887": {
    "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
    "also": [
@@ -44,6 +45,11 @@
      "yes": "Part of the ask: \"On computer, hovering them explains what they do\", 26 Dec"
     }
    ]
+=======
+  "881": {
+   "asked": "I'm sick and tired of having my to-dos in both the left side of the brain and the right side of the brain. Do you understand this? This needs to be fixed, 27 Dec",
+   "also": []
+>>>>>>> origin/claude/project-thread-7lcxcm
   },
   "877": {
    "asked": "when you swipe around ... You should probably use 2 fingers to navigate inside the brain ... rather than having to click. So use something else easy to understand for zooming in and out, that cool way that you did / it's only saying like to do, and it doesn't say left motor cortex. That I think that could show at the same time before hovering / there's some kind of line going there to somewhere else. It's not clear ... inside the actual brain, where it says notify work, there should be that same thing that you can click ... it being grayed out looks like you can't click it ... Maybe it should be orange, 26 Dec",
