@@ -1,35 +1,37 @@
 {
- "files": "6bc279808e9c1f74dd94066e",
- "at": "2026-12-27T21:58:50.361Z",
+ "files": "0b244a71cd878dae2ea48704",
+ "at": "2026-12-27T22:21:54.896Z",
  "full": false,
  "ran": [
   "rules",
   "taps",
   "safari",
   "core",
-  "dark",
   "twice",
   "speed",
   "lag"
  ],
- "skipped": [
+ "kept": [
   "clumsy",
+  "names",
+  "muscles",
+  "notes",
+  "write",
+  "ideas",
+  "percent"
+ ],
+ "skipped": [
   "plus",
   "last",
   "together",
   "plan",
   "song",
   "later-sets",
-  "names",
   "turn",
-  "muscles",
-  "notes",
   "files",
-  "write",
   "dates",
   "day-note",
-  "ideas",
-  "percent",
+  "dark",
   "beside",
   "css",
   "updates",
@@ -63,6 +65,6 @@
   "map",
   "hand"
  ],
- "since": "01a5fab",
- "thought": "Train together, friends and the computer's right side read the same recovery colours; picked muscles there use the clay on purpose and are untouched. Looked at Strength and Recovery in light and dark, before and after."
+ "since": "7272643",
+ "thought": "Looked at: a change he does ask for (change, remove, was) still replaces and removes, tried on the real worker with a made-up database; an answer to Exodia's question may still replace its own waiting sets; editing a day keeps its own older rule; Undo kept on the phone is dropped for a day that changed since, for another profile, and after a day, and is written after the tap, not in it; example data and the admin's sandbox write nothing; a pasted workout gets one Undo step; notes in the box (beta) never reach this path; the banner after a removal is the one a tap uses."
 }
