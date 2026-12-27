@@ -106,13 +106,13 @@ const versionStamp = (version) => {
   requestAnimationFrame(() => requestAnimationFrame(() => stamp.classList.add('on')));
   setTimeout(() => { stamp.classList.remove('on'); setTimeout(() => stamp.remove(), 700); }, 10000);
 };
-/* Every time you come in (opened, or back from another app) the version beside the pill lights up with when it shipped, then the time goes
-   again and the number is quiet as before (Marcus, 26 Dec). On the page's root, so a redraw meanwhile neither ends it nor starts it over. */
+/* Every time you come in (opened, or back from another app) the time beside the pill, when your version was put out, lights up and is quiet
+   again after a few seconds (Marcus, 26 Dec). On the page's root, so a redraw meanwhile neither ends it nor starts it over. */
 const VER_MS = 6000;
 let verTimer = 0;
 const verShow = () => {
   if (document.hidden || !view.appBuilt || view.reloading) return;
-  pillPaint(); /* the number and time of the version that runs now */
+  pillPaint(); /* the time of the version that runs now */
   document.querySelector('.modelVer')?.getBoundingClientRect(); /* it starts from nothing, so it fades in */
   document.documentElement.dataset.cameIn = '';
   clearTimeout(verTimer);
@@ -128,7 +128,7 @@ const noteUpdate = async () => {
   view.appBuilt = runningBuilt;
   verShow();
   if (!kept(LOG_KEY)) keep(LOG_KEY, String(before || version));
-  if (view.updateTapped && before && version > before) { updateSay('Updated', 2500); logOpen(); }
+  if (view.updateTapped && before && version > before) { updateSay('Updated', 6000); logOpen(); }
   if (document.querySelector('.drawerVersion')) document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = versionText(); });
   // On a computer (mouse or trackpad), any window size: the version stays bottom left, always (under Undo and Redo with the sidebar).
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -230,13 +230,18 @@ const reloadInPlace = (tapped = false) => {
 // Newest, Offline, Try again. Every tap looks. The word lives in view.updateSays, so a
 // redraw never loses it. Held by tools/update-check.cjs.
 let updateSaysTimer = 0;
-const pillPaint = () => document.querySelectorAll('.dock .modelTag[data-action="model-info"]').forEach((pill) => {
-  const word = pillWord(), slot = pill.closest('.destSlot'), beside = pill.parentElement.querySelector('.modelVer');
-  if (beside) beside.outerHTML = modelVer(); else pill.insertAdjacentHTML('afterend', modelVer()); /* the number is the new one after an update */
-  pill.classList.toggle('ready', Boolean(word));
-  if (word) { pill.dataset.word = word; pill.setAttribute('aria-label', pillLabel()); } else { delete pill.dataset.word; pill.removeAttribute('aria-label'); }
-  if (slot) slot.dataset.html = modelButton();
-});
+const pillPaint = () => {
+  view.pillFit = view.updateSays ? pillFit() : null;
+  document.querySelectorAll('.dock .modelTag[data-action="model-info"]').forEach((pill) => {
+    const slot = pill.closest('.destSlot'), beside = pill.parentElement.querySelector('.modelVer'), was = pill.offsetWidth, hold = document.createElement('div');
+    hold.innerHTML = modelButton(); const [next, time] = hold.children;
+    if (beside) { if (time) beside.replaceWith(time); else beside.remove(); } else if (time) pill.after(time); /* the time is the new one's after an update */
+    for (const name of ['class', 'style', 'aria-label', 'data-word', 'data-says', 'data-wide']) { const value = next.getAttribute(name); if (value === null) pill.removeAttribute(name); else pill.setAttribute(name, value); } /* the same button stays under the finger */
+    const now = pill.offsetWidth, own = pill.dataset.wide ? view.pillOwn : now;
+    if (was !== now && was && !reducedMotion.matches) pill.animate([{ width: `${was}px`, marginRight: `${own - was}px` }, { width: `${now}px`, marginRight: `${own - now}px` }], { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
+    if (slot) slot.dataset.html = modelButton();
+  });
+};
 const updateSay = (word, ms = 0) => {
   clearTimeout(updateSaysTimer);
   view.updateSays = word;
@@ -289,7 +294,7 @@ const updateFromPill = async (fresh = false) => {
       return reloadInPlace(true);
     }
     if (found === 'newest') logOpen(); /* the newest came by itself earlier: what is new since you last looked */
-    updateSay(found === 'newest' ? 'Newest' : navigator.onLine ? 'Try again' : 'Offline', 2500);
+    updateSay(found === 'newest' ? 'Newest' : navigator.onLine ? 'Try again' : 'Offline', found === 'newest' ? 6000 : 2500);
   } catch {
     updateSay('Try again', 2500);
   } finally {

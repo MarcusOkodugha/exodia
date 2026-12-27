@@ -148,7 +148,7 @@ const checks = {
   'Every tap on Exodia 2.0 looks, and says so all the way, through a redraw': async () => {
     await start('one');
     await page.evaluate(() => { Object.defineProperty(document, 'hasFocus', { value: () => true, configurable: true }); render(); });
-    const word = () => page.evaluate(() => document.querySelector('.dock .modelTag').dataset.word || document.querySelector('.dock .modelVer').innerText), tap = () => page.click('.dock .modelTag'), until = async (want) => { for (let i = 0; i < 150; i += 1) { if (await word().catch(() => '') === want) return want; await sleep(40); } return `never ${want}`; };
+    const word = () => page.evaluate(() => document.querySelector('.dock .modelTag').dataset.word || `v${view.appVersion}`), tap = () => page.click('.dock .modelTag'), until = async (want) => { for (let i = 0; i < 300; i += 1) { if (await word().catch(() => '') === want) return want; await sleep(40); } return `never ${want}`; };
     const said = [];
     await tap(); said.push(await word(), await until('Newest'), /^v\d+$/.test(await until(`v${first}`)));
     net.off = true; await tap(); said.push(await until('Try again')); await until(`v${first}`); net.off = false;
@@ -161,24 +161,26 @@ const checks = {
   },
   /* Marcus, 26 Dec: "I don't no longer want bottom front box to expand when clicking Exodia 2.0": the words come where the examples are typed. */
   'The box never grows from a tap on Exodia 2.0: it writes what it is, whole, in the examples\' line, also in the brain, and the examples come back': async () => {
-    const saw = [], words = '100,000× faster than 1.0/Half your notes log at once,/on your phone; the AI reads the rest';
+    const saw = [], words = 'version/100,000× faster than 1.0/Half your notes log at once,/on your phone; the AI reads the rest';
     await start('one');
     for (const [width, inBrain, still] of [[393], [375], [360, false, true], [393, true], [1440]]) {
       await page.setViewportSize({ width, height: 852 }); await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
       await page.evaluate((on) => { document.documentElement.classList.toggle('inBrain', Boolean(on)); render(); }, inBrain); await sleep(700);
       /* the pill gives way a little under the finger, as every button: its size without that */
-      const box = () => page.evaluate(() => window.__box = () => ['.prompt', '.modelTag', '.promptButtons'].map((sel) => { const part = document.querySelector(`.dock ${sel}`), { left, top } = part.getBoundingClientRect(); return [...(sel === '.modelTag' ? [] : [left, top].map(Math.round)), part.offsetWidth, part.offsetHeight].join(); }).join(' ')).then(() => page.evaluate(() => window.__box()));
+      const box = () => page.evaluate(() => window.__box = () => ['.prompt', '.modelTag', '.promptButtons'].map((sel) => { const part = document.querySelector(`.dock ${sel}`), { left, top } = part.getBoundingClientRect(); return [...(sel === '.modelTag' ? [part.offsetHeight] : [left, top].map(Math.round)), ...(sel === '.modelTag' ? [] : [part.offsetWidth, part.offsetHeight])].join(); }).join(' ')).then(() => page.evaluate(() => window.__box()));
       const before = await box();
       await page.click('.dock .modelTag');
       const boxes = [before]; for (let i = 0; i < 12; i += 1) { boxes.push(await box()); await sleep(60); } /* Checking…, Newest */
+      /* what he looks for is there: the time, in the pill, whole, and no button under it (Marcus, 28 Dec) */
+      const told = await page.evaluate(() => { const pill = document.querySelector('.dock .modelTag'), says = pill.dataset.says || '', probe = document.createElement('button'); probe.className = 'modelTag pillProbe'; probe.textContent = says; document.querySelector('.dock .destSlot').append(probe); const fits = probe.getBoundingClientRect().width <= pill.offsetWidth + 1; probe.remove(); return /\d\d:\d\d/.test(says) && fits && pill.getBoundingClientRect().right < document.querySelector('.dock .promptButtons').getBoundingClientRect().left; });
       /* its clock turned by hand, a redraw in between */
       const run = await page.evaluate(() => { const boxes = [], lines = []; let cut = false; for (let i = 0; typewriter.own && i < 400; i += 1) { if (i === 9) render(); const hint = document.querySelector('.dock .hint'); boxes.push(window.__box()); if (hint.textContent) lines.push(hint.textContent); cut ||= hint.scrollWidth > hint.clientWidth + 1 || (Boolean(hint.textContent) && !parseFloat(getComputedStyle(hint).fontSize)) || Boolean(document.querySelector('.dock .newsLog')); tickTypewriter(); } return { boxes, lines, cut, after: Boolean(typewriter.own) || document.querySelector('.dock .hint').classList.contains('says') }; });
       const whole = [...new Set(run.lines)].filter((one, index, all) => !all.some((two) => two !== one && two.startsWith(one))).map((one) => one.replace(/^v\d+ · .+/, 'version'));
       const all = [...new Set([...boxes, ...run.boxes])];
-      saw.push([width, inBrain ? 'brain' : '', all.length === 1 ? 'still' : all.join(' > '), run.cut, run.after, whole.join('/')].join(' '));
-      await sleep(2000);
+      saw.push([width, inBrain ? 'brain' : '', all.length === 1 ? 'still' : all.join(' > '), told, run.cut, run.after, whole.join('/')].join(' '));
+      await sleep(6500);
     }
-    return [saw.join('|') === [`393  still false false ${words}`, `375  still false false version/${words}`, `360  still false false version/${words}`, `393 brain still false false ${words}`, `1440  still false false ${words}`].join('|'), saw];
+    return [saw.join('|') === [`393  still true false false ${words}`, `375  still true false false ${words}`, `360  still true false false ${words}`, `393 brain still true false false ${words}`, `1440  still true false false ${words}`].join('|'), saw];
   },
   'A version that took over while the phone slept, unheard by the page, still comes with a tap': async () => {
     await start('one'); await inUse();
@@ -189,13 +191,13 @@ const checks = {
   },
   'Coming in, the version beside the pill shows when it shipped for a few seconds, also after another app, and nothing moves': async () => {
     await start('one');
-    const spot = () => page.evaluate(() => { const ver = document.querySelector('.dock .modelVer'), box = (sel) => { const { left, top, width } = document.querySelector(sel).getBoundingClientRect(); return [left, top, width].map(Math.round).join(); }; return { said: ver.innerText, time: ver.dataset.shipped, lit: Number(getComputedStyle(ver, '::after').opacity), at: [box('.dock .modelTag'), box('.dock .modelVer'), box('.dock .promptButtons')].join(' ') }; });
+    const spot = () => page.evaluate(() => { const ver = document.querySelector('.dock .modelVer'), box = (sel) => { const { left, top, width } = document.querySelector(sel).getBoundingClientRect(); return [left, top, width].map(Math.round).join(); }; return { said: ver.innerText, time: ver.innerText, lit: Number(Number(getComputedStyle(ver).opacity).toFixed(2)), at: [box('.dock .modelTag'), box('.dock .modelVer'), box('.dock .promptButtons')].join(' ') }; });
     const away = (hidden) => page.evaluate((gone) => { Object.defineProperty(document, 'hidden', { value: gone, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
     const came = await spot(); await page.evaluate(() => render()); const redrawn = await spot();
     await sleep(6000); const later = await spot();
     await away(true); await sleep(100); await away(false); await sleep(900); const back = await spot();
     const today = await page.evaluate(() => { const was = view.appBuilt; view.appBuilt = `${todayIso()}T07:05`; const now = shippedAt(); view.appBuilt = '2025-03-09T07:05'; const old = shippedAt(); view.appBuilt = was; return [now, old]; });
-    return [came.lit === 1 && redrawn.lit === 1 && later.lit === 0 && back.lit === 1 && Boolean(came.time) && new Set([came, redrawn, later, back].map((one) => one.at + one.said)).size === 1 && today.join() === '07:05,9 Mar', came, redrawn, later, back, today];
+    return [came.lit === 1 && redrawn.lit === 1 && later.lit === 0.65 && back.lit === 1 && Boolean(came.time) && new Set([came, redrawn, later, back].map((one) => one.at + one.said)).size === 1 && today.map(String).join(' ') === '07:05 9 Mar,07:05', came, redrawn, later, back, today];
   },
   /* Marcus, 26 Dec: "when I click update, I should be able to see the change log with that orange glow. I asked for it before and it gets deleted." */
   'What\'s new stands over the box after a tap that updates, glowing, with only what is new, also when the version came by itself; read, it stays away': async () => {

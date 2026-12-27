@@ -381,13 +381,12 @@ const slashOffer = () => {
 // The numbers are measured (29 Nov): 81 of 159 real training notes (50.9%) are read on the phone, about 0.007 ms each on
 // a computer; the AI took a median 9.4 s on six live notes (1.3 to 10.9 s).
 const MODEL_LINES = [{ lead: '100,000× faster', rest: ' than 1.0' }, 'Half your notes log at once,', 'on your phone; the AI reads the rest'];
-/* The version and when it shipped light up beside the pill, as when you come in; where the pill has no room beside it they are the
-   first line. A tap while it writes lets it write on. */
+/* Its first line is the version with its day and time, whole. A tap while it writes lets it write on. */
 const modelSays = () => {
   verShow();
   if (typewriter.own) return;
-  const beside = document.querySelector('.dock .modelVer'), version = versionText();
-  typewriter.own = !beside?.offsetWidth && version ? [version, ...MODEL_LINES] : MODEL_LINES;
+  const version = versionText();
+  typewriter.own = version ? [version, ...MODEL_LINES] : MODEL_LINES;
   Object.assign(typewriter, { index: 0, length: 0, fading: false, text: '', html: '', back: typewriter.index });
   tickTypewriter();
 };
@@ -443,15 +442,31 @@ const adminDockLine = () => {
   if (run && Date.now() - (run.doneAt || run.at) < 10 * 60000) return runStatus(run);
   return 'Exodia builds whatever you write or say here';
 };
-/* When it shipped (Marcus, 26 Dec: "when I enter Exodia, just show the version and time, and it goes away"): the time in Stockholm, or the
-   day when that was not today. It lies under the number without taking room, lit for a few seconds as you come in (verShow in 12-shell). */
-const shippedAt = () => remember(`shippedAt|${view.appBuilt || ''}|${todayIso()}`, () => { const built = view.appBuilt || ''; return !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(built) ? '' : built.slice(0, 10) === todayIso() ? built.slice(11, 16) : new Date(`${built.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }); /* worked out once, not in every redraw */
-/* The version this phone runs, quiet beside the name; the pill itself says Update when a newer one is ready, never a word or button beside it (Marcus, 26 Dec). From the first frame the number is the one kept on the phone, so nothing shifts when it is confirmed. */
-const modelVer = () => { const version = view.appVersion || installedVersion(); return !version ? '' : `<span class="modelVer num" aria-hidden="true" data-shipped="${shippedAt()}">v${version}</span>`; };
+/* When the version you run was put out, in Stockholm time, is what stands beside the pill and what a tap on it says; the number isn't always
+   needed (Marcus, 28 Dec: "I need to see the damn time that update was ... you don't have to show me v912 always"). Today: the time. Else the day with it. */
+const shippedAt = () => remember(`shippedAt|${view.appBuilt || ''}|${todayIso()}`, () => { const built = view.appBuilt || ''; return !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(built) ? [] : [...(built.slice(0, 10) === todayIso() ? [] : [new Date(`${built.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })]), built.slice(11, 16)]; }); /* worked out once, not in every redraw */
+/* Its room is there from the first frame, so nothing shifts when the time is known. It lights up for a few seconds as you come in (verShow in 12-shell). */
+const modelVer = () => (!(view.appVersion || installedVersion()) ? '' : `<span class="modelVer num" aria-hidden="true">${shippedAt().map((line) => `<span>${line}</span>`).join('')}</span>`);
 /* The one word in the pill: what a tap on it is doing (updateSay in 12-shell), else Update when a newer one is ready. */
 const pillWord = () => view.updateSays || (view.updateReady ? 'Update' : '');
-const pillLabel = () => (view.updateSays ? `Exodia 2.0, ${view.updateSays}` : 'Exodia 2.0, update now');
-const modelButton = () => `<button class="modelTag${pillWord() ? ' ready' : ''}" data-action="model-info"${pillWord() ? ` data-word="${pillWord()}" aria-label="${pillLabel()}"` : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`;
+/* Done looking, it says the time too, and the pill grows to the right over what stands beside it, as far as there is room; no button moves. */
+const pillSays = () => {
+  const word = pillWord(), when = shippedAt();
+  if (!/^(Newest|Updated)$/.test(word) || !when.length) return [word];
+  const time = when.join(' '), version = view.appVersion || installedVersion();
+  return [`${word} · ${time} · v${version}`, `${word} · ${time}`, ...(when.length > 1 ? [time] : [`${word} ${time}`]), when.at(-1)];
+};
+const pillFit = () => {
+  const says = pillSays(), pill = says.length > 1 && document.querySelector('.dock .modelTag[data-action="model-info"]'), end = pill && document.querySelector('.dock .promptButtons');
+  if (!end) return { says: says.at(-1), wide: 0 };
+  const probe = document.createElement('button'); probe.className = 'modelTag pillProbe'; pill.parentElement.appendChild(probe);
+  const room = end.getBoundingClientRect().left - pill.getBoundingClientRect().left - 6, own = view.pillOwn = pill.dataset.wide ? view.pillOwn : pill.offsetWidth;
+  let found = { says: says.at(-1), wide: 0 };
+  for (const one of says) { probe.textContent = one; const wide = Math.ceil(probe.getBoundingClientRect().width); if (wide <= room) { found = { says: one, wide: wide > own ? wide : 0 }; break; } }
+  probe.remove(); return found;
+};
+const pillLabel = () => (view.updateSays ? `Exodia 2.0, ${view.pillFit?.says || view.updateSays}` : 'Exodia 2.0, update now');
+const modelButton = () => { const fit = view.updateSays && view.pillFit, says = fit?.says || pillWord(); return `<button class="modelTag${pillWord() ? ' ready' : ''}" data-action="model-info"${pillWord() ? ` data-word="${pillWord()}" data-says="${says}" aria-label="${pillLabel()}"` : ''}${fit?.wide ? ` data-wide="${fit.wide}" style="width:${fit.wide}px;margin-right:${view.pillOwn - fit.wide}px"` : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`; };
 const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writingIn() ? ' noteWriting' : ''}">${anatomyPill()}
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}

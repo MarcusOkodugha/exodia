@@ -50,10 +50,11 @@ const ON_PURPOSE = /stopBtn|demoPill|testPill|recov2|tierElite|muscleSwatch|fav\
 const GLOWS = /\.(prompt|confirm|toast|newsCard|handGuide|body3dInfo)[^ ]*$/;
 const collect = () => {
   const out = [], name = (one) => { const path = []; for (let up = one, at = 0; up && up !== document.body && at < 3; up = up.parentElement, at += 1) path.unshift(`${up.tagName.toLowerCase()}${[...up.classList].map((word) => `.${word}`).join('')}${up.dataset?.action ? `[${up.dataset.action}]` : ''}`); return path.join(' > '); };
+  const veil = document.querySelector('.dock .prompt')?.getBoundingClientRect().top - 48; /* right above the box the page fades away under a blur, light and dark: what is there is looked at one step further down */
   for (const one of document.querySelectorAll('body *')) {
     if ((one.closest('svg') && one.tagName !== 'svg') || !one.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const box = one.getBoundingClientRect(); if (box.width < 3 || box.height < 3) continue;
-    const x = Math.max(0, box.x), y = Math.max(0, box.y), w = Math.min(innerWidth, box.right) - x, h = Math.min(innerHeight, box.bottom) - y; if (w < 3 || h < 3 || h < box.height * 0.9) continue;
+    const x = Math.max(0, box.x), y = Math.max(0, box.y), w = Math.min(innerWidth, box.right) - x, h = Math.min(innerHeight, box.bottom) - y; if (w < 3 || h < 3 || h < box.height * 0.9 || (box.top < veil + 48 && box.bottom > veil && box.height < 60 && !one.closest('.dock'))) continue;
     const top = document.elementFromPoint(x + w / 2, y + h / 2); if (!top || !(top === one || one.contains(top) || top.contains(one))) continue;
     const look = getComputedStyle(one), seen = { x, y, w, h, name: name(one) };
     if (/^(svg|INPUT|TEXTAREA|IMG)$/.test(one.tagName) || [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) out.push({ ...seen, kind: 'ink' });
