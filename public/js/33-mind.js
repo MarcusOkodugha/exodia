@@ -63,7 +63,7 @@ const mindMore = () => {
   if (!view.brain || view.brain.body || brainLive || (desktopQuery.matches && mindKey() === null)) return;
   const list = mindHere();
   if (mindShown >= list.length) return;
-  const lines = document.querySelectorAll('.brainList .bnNote:not(.bnNew)'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
+  const lines = document.querySelectorAll('.brainList .bnNote'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
   if (!last || last.getBoundingClientRect().top > box.getBoundingClientRect().bottom + MIND_AHEAD) return;
   const from = mindShown; mindShown += MIND_MORE;
   const shown = new Set([...lines].map((line) => line.dataset.line));

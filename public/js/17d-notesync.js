@@ -4,10 +4,10 @@
 //
 // The device's own list stays the one you see and write in, so notes work without internet and saving never waits.
 // What the server has is remembered per note: u its version, f how the note looked then, t its words then. A note that looks
-// different is sent. A note that is gone without being deleted here (storage cleared) is fetched again, never deleted.
+// different is sent; sent holds its words on the way there until the answer comes. A note that is gone without being deleted here (storage cleared) is fetched again, never deleted.
 const NOTESYNC_KEY = () => `exodia.notesync.${syncState?.profile || 'new'}`;
 const noteSyncOn = () => notesOn() && Boolean(view.isAdmin || (view.launched || []).includes('notes')) && Boolean(syncState?.profile) && !view.sandbox;
-const noteSyncRead = () => { try { const kept = JSON.parse(localStorage.getItem(NOTESYNC_KEY()) || '{}'); return { cursor: kept.cursor || 0, met: kept.met || 0, had: kept.had || {}, gone: kept.gone || {} }; } catch { return { cursor: 0, met: 0, had: {}, gone: {} }; } };
+const noteSyncRead = () => { try { const kept = JSON.parse(localStorage.getItem(NOTESYNC_KEY()) || '{}'); return { cursor: kept.cursor || 0, met: kept.met || 0, had: kept.had || {}, gone: kept.gone || {}, sent: kept.sent || {} }; } catch { return { cursor: 0, met: 0, had: {}, gone: {}, sent: {} }; } };
 const noteSyncWrite = (kept) => { try { localStorage.setItem(NOTESYNC_KEY(), JSON.stringify(kept)); return true; } catch { return false; } };
 // Each device reads flights and places out of the words by itself, so those stay out.
 // Memories came on 26 Dec: a device still on an older version doesn't know the place, so it travels as a thought with its zone beside it.
@@ -52,17 +52,18 @@ const noteChanges = (kept) => {
 
 /* ---------- what other devices changed ---------- */
 // Both sides wrote on the same note: nothing you wrote is dropped. Lines from both; if both changed the words, yours stay
-// and the other version becomes a line under it.
-const noteMerged = (mine, theirs, had) => {
+// and the other version becomes a line under it. Never what says nothing new (Marcus, 27 Dec: "Why do we say it two times?"): Exodia closed
+// before the answer came, so the words this device had sent itself (own) came back as if someone else wrote them.
+const noteMerged = (mine, theirs, had, own = []) => {
   const lines = new Map([...(theirs.lines || []), ...(mine.lines || [])].map((line) => [line.at, line]));
   const merged = { ...theirs, ...mine, at: Math.min(mine.at || theirs.at, theirs.at || mine.at), ...(mine.edited || theirs.edited ? { edited: Math.max(mine.edited || 0, theirs.edited || 0) } : {}) };
   if (mine.text !== theirs.text) {
     if (had?.t && fingerprint(mine.text) === had.t) { merged.text = theirs.text; for (const key of ['said', 'due', 'timed', 'until', 'timedTo', 'from', 'to', 'dated', 'tags', 'topic', 'look']) { delete merged[key]; if (theirs[key] !== undefined) merged[key] = theirs[key]; } }
-    else if (fingerprint(theirs.text) !== had?.t && ![...lines.values()].some((line) => line.text === theirs.text)) lines.set(Date.now() + lines.size, { at: Date.now() + lines.size, text: theirs.text });
+    else if (fingerprint(theirs.text) !== had?.t && !own.includes(fingerprint(theirs.text)) && ![...lines.values()].some((line) => line.text === theirs.text)) lines.set(Date.now() + lines.size, { at: Date.now() + lines.size, text: theirs.text });
   }
   if (mine.files || theirs.files) { const read = new Map((theirs.files || []).map((file) => [file.id, file])); for (const file of mine.files || []) read.set(file.id, { ...read.get(file.id), ...file }); merged.files = [...read.values()]; } /* what one device read in a picture stays */
   if (lines.size) merged.lines = [...lines.values()].sort((one, two) => one.at - two.at);
-  return merged;
+  return onceOnly(merged);
 };
 const noteBecomes = (note, next) => { const { trip, tripNo } = note; for (const key of Object.keys(note)) delete note[key]; Object.assign(note, next, trip ? { trip } : {}, tripNo !== undefined ? { tripNo } : {}); return wholeNote(note); };
 const takeNoteRows = (rows, cursor) => {
@@ -92,14 +93,14 @@ const takeNoteRows = (rows, cursor) => {
       const locked = mine.locked;
       if (locked && fingerprint(mine.text) !== had.t && mine.text !== theirs.text) { mine.id = newId(); notes.push(wholeNote(theirs)); } /* unlocked elsewhere, changed here: yours stays locked, as its own note */
       else if (locked || had?.f === notePrint(mine)) noteBecomes(mine, theirs);
-      else noteBecomes(mine, noteMerged(mine, theirs, had));
+      else noteBecomes(mine, noteMerged(mine, theirs, had, kept.sent[id]));
     } else {
       /* written or pasted on both devices before they knew of each other: one note */
       const twin = first && notes.find((note) => !note.locked && !kept.had[note.id] && note.text === theirs.text && (note.date || '') === (theirs.date || ''));
       if (twin) { for (const note of notes) if (note.under === twin.id) note.under = id; noteBecomes(twin, noteMerged(twin, theirs, null)); twin.id = id; } else notes.push(wholeNote(theirs));
     }
     changed = true;
-    delete kept.gone[id];
+    delete kept.gone[id]; delete kept.sent[id];
     kept.had[id] = { u: seq, f: notePrint(wholeNote(theirs)), t: fingerprint(theirs.text) };
   }
   kept.cursor = Math.max(kept.cursor, cursor);
@@ -145,6 +146,8 @@ const syncNotes = async (leaving = false) => {
   if (lost) { kept.cursor = 0; noteSyncWrite(kept); }
   /* the first time, a device looks at what is there before it sends, so the same note never comes twice */
   const changes = kept.met ? noteChanges(kept) : [];
+  for (const { id, data, t } of changes) if (data) kept.sent[id] = [...(kept.sent[id] || []).filter((one) => one !== t), t].slice(-6);
+  if (changes.length) noteSyncWrite(kept);
   let again = false;
   noteSyncing = (async () => {
     const body = JSON.stringify({ since: kept.cursor, changes: changes.map(({ id, base, data, locked }) => ({ id, base, ...(locked ? { locked: true } : { data }) })) });
@@ -157,7 +160,7 @@ const syncNotes = async (leaving = false) => {
     for (const change of changes) {
       if (!saved[change.id]) continue;
       sent += 1;
-      now.had[change.id] = { u: saved[change.id], f: change.locked ? 'locked' : change.data ? change.f : null, t: change.t };
+      now.had[change.id] = { u: saved[change.id], f: change.locked ? 'locked' : change.data ? change.f : null, t: change.t }; delete now.sent[change.id];
       if (!change.data && !change.locked) delete now.gone[change.id];
     }
     noteSyncWrite(now);

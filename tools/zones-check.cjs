@@ -52,7 +52,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'zones-check', name: 'Zones t
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${wide}-all.png` });
     for (let part = 0; part < 8; part++) {
       await page.evaluate((sel) => brainGo({ sel, note: null }), part); await calm(SHOTS ? 2200 : 500);
-      const { sel, count, head } = await page.evaluate(() => ({ sel: body3d.brainState().sel, count: BRAIN_PARTS.length, head: document.querySelector('.brainList').textContent.includes(document.querySelector('.brainOne nav') ? partSaid(view.brain.sel) : BRAIN_PARTS[view.brain.sel].latin) }));
+      const { sel, count, head } = await page.evaluate(() => ({ sel: body3d.brainState().sel, count: BRAIN_PARTS.length, head: document.querySelector('.brainList').textContent.includes(BRAIN_PARTS[view.brain.sel].name) }));
       say(sel === part && count === 8 && head, `part ${part} lights up with its name`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${wide}-part${part}.png` });
     }

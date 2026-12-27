@@ -66,8 +66,6 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
       await ev(() => mindGo({ sel: partOf('finds'), note: null })); await calm(); await press('.brainList [data-line="last"] .bnText'); await rest(500);
       await ev(() => { writingIn().textContent = ''; writingIn().blur(); setTimeout(() => clearTimeout(view.toastTimer), 300); }); await rest(700); const emptied = await kept(); await press('.toast [data-action="undo-change"]'); await rest(500);
       say(emptied === 'first,tree,day' && await whole() === before, `${at}: a note left without words is deleted, and Undo brings its words back`, emptied);
-      /* a new note has nothing to delete yet */
-      if (!phone) { await press('.brainList [data-text="new"]'); await rest(400); say(await page.locator('.dock [data-write="delete"]').count() === 0, `${at}: no Delete while there is no note yet`); await page.keyboard.press('Escape'); }
       /* the same button in the calendar and on a training day */
       await ev(() => { leaveBrain(); }); await rest(1500); await ev(() => dayGo(noteOn(notes.find((note) => note.id === 'tree')).iso, 'tree')); await rest(1500);
       if (await page.locator('#note-tree .noteText').count()) {
