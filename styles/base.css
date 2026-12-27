@@ -250,7 +250,7 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 
 /* What an icon does (38-says.js): only the words, on the page's own colour that fades out at the ends. Never under the mouse or a finger. */
 .iconSays { --sayBg: var(--bg); position: fixed; z-index: 390; left: 0; top: 0; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 8px)); padding: 10px 30px; pointer-events: none; opacity: 0; transition: opacity 0.15s ease; font-size: 14px; line-height: 20px; text-align: center; color: var(--text); background: linear-gradient(90deg, transparent, var(--sayBg) 26px, var(--sayBg) calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); mask-image: linear-gradient(transparent, #000 9px, #000 calc(100% - 9px), transparent); }
-.iconSays.inBox { --sayBg: var(--card); }
+.iconSays.inBox { --sayBg: var(--card); padding-top: 2px; padding-bottom: 2px; -webkit-mask-image: none; mask-image: none; } /* inside the box's own edge */
 .iconSays.on { opacity: 1; }
 .iconSays b { display: block; font-weight: 500; }
 .iconSays span { display: block; font-size: 13px; line-height: 18px; color: var(--text2); text-wrap: balance; }

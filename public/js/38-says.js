@@ -40,15 +40,16 @@ const sayShow = (one, x, y) => {
   sayTip.innerHTML = `<b>${esc(name)}</b>${why ? `<span>${esc(why)}</span>` : ''}`;
   const at = sayBox(one), across = document.body.clientWidth, down = document.documentElement.classList.contains('turned') ? innerWidth : innerHeight;
   const others = [...document.querySelectorAll('button, a[href], [role="button"]')].filter((other) => other !== one && other.getClientRects().length && iconOf(other) === other).map(sayBox);
+  const box = one.closest('.dock .prompt'), edge = box ? sayBox(box) : { left: 2, right: across - 2 }; /* in the box the words stay inside its line */
+  sayTip.classList.toggle('inBox', Boolean(box));
   /* beside the icons at the right, above the others; never over another icon when there is a side where it isn't */
   const spot = (side) => {
     sayTip.dataset.side = side; sayTip.style.maxWidth = side === 'left' ? `${Math.min(300, Math.max(150, Math.floor(at.left)))}px` : '';
-    const wide = sayTip.offsetWidth, tall = sayTip.offsetHeight, x = Math.max(4, Math.min(across - wide - 4, (at.left + at.right - wide) / 2)), y = Math.max(4, Math.min(down - tall - 4, (at.top + at.bottom - tall) / 2));
+    const wide = sayTip.offsetWidth, tall = sayTip.offsetHeight, x = Math.max(edge.left + 2, Math.min(edge.right - wide - 2, (at.left + at.right - wide) / 2)), y = Math.max(4, Math.min(down - tall - 4, (at.top + at.bottom - tall) / 2));
     const [left, top] = { left: [at.left - wide, y], up: [x, at.top - tall - 2], down: [x, at.bottom + 2], right: [at.right, y] }[side];
     const out = left < 0 || top < 0 || left + wide > across || top + tall > down, over = others.filter((box) => box.left < left + wide - 12 && box.right > left + 12 && box.top < top + tall - 4 && box.bottom > top + 4).length;
     return { side, left, top, cost: (out ? 1000 : 0) + over };
   };
-  sayTip.classList.toggle('inBox', Boolean(one.closest('.dock .prompt')));
   let best = null;
   for (const side of one.closest('.b3dTools, .tgTools') ? ['left', 'up', 'down', 'right'] : ['up', 'down', 'left', 'right']) { const next = spot(side); if (!best || next.cost < best.cost) best = next; if (!best.cost) break; }
   spot(best.side); sayTip.style.left = `${Math.round(best.left)}px`; sayTip.style.top = `${Math.round(best.top)}px`;
