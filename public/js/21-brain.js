@@ -52,11 +52,11 @@ const brainNotes = () => (loadBrainNotes(), view.brainNotes).filter((note) => vi
 const notesIn = (part) => { const list = brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && (note.id === view.brain?.note || listed(note))); return notesOn() ? byDay(list) : list; };
 const listed = (note) => (!note.under || note.own) && (!note.done || doneHere.has(note.id)); /* a note folded into another shows in its part only while it is open: you came to it by a link */
 const doneHere = new Set(); /* done while you are in the brain: it stays in its list until you leave */
-// A dot for every note, and a line between two that belong together: the same person, place, topic or project, or one that
-// came from the other. The newest 80 notes, at most two lines out of each. Worked out once per change of the list.
+// A dot for every note, and a line between two that really belong together (relatedTo in 17b-notes.js: about the same thing, or one
+// came from the other; never only the same project, topic or person). The newest 80 notes, at most two lines out of each. Worked out once per change of the list.
 let pairsWere = { key: '', pairs: [] };
 const notePairs = () => {
-  const list = brainNotes(), key = `${list.length}|${list[0]?.id}|${notesOn() ? notesStamp : 0}|${view.unlocked}`;
+  const list = brainNotes(), key = `${list.length}|${list[0]?.id}|${notesOn() ? notesStamp : 0}|${view.unlocked}|${typeof WORDS_EN}`;
   if (pairsWere.key === key) return pairsWere.pairs;
   const pairs = new Map(), add = (one, two) => pairs.set([one, two].sort().join('|'), [one, two]);
   for (const note of list.slice(0, 80)) { if (note.under) add(note.id, note.under); if (notesOn() && note.tags) for (const other of relatedTo(note, 2)) add(note.id, other.id); }

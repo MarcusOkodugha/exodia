@@ -51,6 +51,7 @@ const ALONE = [
   ['memory', 'an old picture comes back in Mind, never a locked one', page('memory-check')],
   ['look', 'inside the brain a swipe looks around, hold and push walks, Memories is seen and tapped', page('look-check')],
   ['travel', 'a linked note: you go along the line from wherever you tap it, outside, inside and from a page; a tap on the way is never late', page('travel-check')],
+  ['links', 'only notes about the same thing are linked, never just the same category, project or person', page('links-check')],
   ['whole', 'inside the brain a swipe shows every part whole, the words stand still', page('whole-check')],
   ['zones', 'the brain: every kind of note in one direction, Projects straight ahead, one button back there', page('zones-check')],
   ['guide', 'the guide in the mind says what the app has, empty zones are dim with examples that land there', page('guide-check')],
