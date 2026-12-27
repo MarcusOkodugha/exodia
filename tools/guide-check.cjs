@@ -1,6 +1,6 @@
 // The guide in the mind says what the app really has (Marcus, 26 Dec: "when stuff changes, it needs to update"): every zone with its own
 // name, what it is for and where it is, every button you see with its own icon and label; it opens by itself once, only without notes.
-// An empty zone is dim with examples that land in it, and lights up with the first note. Nothing on the page moves.
+// An empty zone is dim, has nothing made up in it, and lights up with the first note. Nothing on the page moves.
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/guide-check.cjs      SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -36,18 +36,16 @@ const run = async (browser, width, height) => {
   await press('.guideNext'); await page.waitForTimeout(400);
   const zones = await page.evaluate(() => [[...document.querySelectorAll('.mindGuide button.guideRow')].map((row) => [row.querySelector('span').firstChild.textContent, row.querySelector('small').textContent, row.querySelector('em').textContent, getComputedStyle(row).getPropertyValue('--place').trim()].join('|')), BRAIN_PARTS.map((part) => [part.name, part.why, part.where, getComputedStyle(document.documentElement).getPropertyValue(part.color).trim()].join('|'))]);
   say(zones[0].length > 5 && zones[0].join() === zones[1].join(), `${at}, every zone is in the guide as it is in the brain`, JSON.stringify(zones));
-  say(await page.evaluate('BRAIN_PARTS.every((part) => part.where && part.why && part.tries?.length)'), `${at}, every zone says where it is and has examples`);
+  say(await page.evaluate('BRAIN_PARTS.every((part) => part.where && part.why)'), `${at}, every zone says where it is`);
   await press('.guideRow[data-part="1"]'); await page.waitForTimeout(500); say(await page.evaluate('view.brain.sel') === 1 && await title(), `${at}, a tap on a zone in the guide shows it in the brain, the guide stays`); await shot('zones');
   await press('.guideTool'); await page.waitForTimeout(300); say(await title() === null, `${at}, the ? closes it`);
   const both = await page.evaluate(() => { guideOpen(); timeOpen(); const one = [Boolean(document.querySelector('.mindGuide')), Boolean(document.querySelector('.timeline'))]; guideOpen(); const two = [Boolean(document.querySelector('.mindGuide')), Boolean(document.querySelector('.timeline'))]; guideClose(); return [...one, ...two].join(); }); say(both === 'false,true,true,false', `${at}, the guide and the timeline never stand over each other`, both); await page.waitForTimeout(900); let after = await places(); for (let i = 0; i < 15 && after !== before; i++) { await page.waitForTimeout(200); after = await places(); } /* the button you pressed grows back first */ say(after === before, `${at}, no button moved`, `${before}\n${after}`);
   await page.evaluate('brainGo({ sel: null, note: null })'); await press('.guideTool'); await page.waitForTimeout(400); say(await title() === 'Your mind', `${at}, and opens it again from the start`); await lastStep('outside');
   await press('.guideNext'); await page.waitForTimeout(300); say(await title() === null, `${at}, after the last step it is gone`);
-  /* the examples: each lands in its own zone, by the rule every note goes by */
-  const wrong = await page.evaluate(() => { brainGo({ sel: null, note: null }); return BRAIN_PARTS.flatMap((part) => part.tries.map((text) => [part.id, placeGoes(text), text])).filter(([own, goes]) => own !== goes); });
-  say(!wrong.length, `${at}, every example lands in its own zone`, JSON.stringify(wrong));
   say(await page.evaluate("partsFull().join('')") === '00000000', `${at}, nothing in it: every zone is dim`);
-  if (!phone) { await page.evaluate('brainGo({ sel: 0, note: null })'); await page.waitForTimeout(600); } /* there the examples stand under their own zone */
-  const example = await page.evaluate("document.querySelector('.bnTry').dataset.text"); await press('.bnTry'); await page.waitForTimeout(300); say(await page.evaluate("[draft.value, document.activeElement.id].join('|')") === `${example}|draft`, `${at}, a tap on an example puts it in the box`); 
+  /* nothing made up stands in an empty zone (Marcus, 27 Dec: "why did this test data get into my phone and I can't even delete it?") */
+  for (const sel of [null, 0, 4]) { await page.evaluate((sel) => brainGo({ sel, note: null }), sel); await page.waitForTimeout(500); const said = await page.evaluate(() => [draft.value, ...[...document.querySelectorAll('.brainList .bnLink, .brainList .bnNote:not(.bnNew), .brainList [data-text]:not([data-text="new"])')].map((one) => one.textContent)].join('')); say(said === '', `${at}, an empty zone (${sel ?? 'Newest'}) has nothing that looks like a note`, said); }
+  await page.evaluate('brainGo({ sel: 0, note: null })'); await page.waitForTimeout(400); await press('#draft'); await page.keyboard.type('New website, launch in March'); await page.waitForTimeout(300);
   await press('.dock [data-action="send"]'); await page.waitForTimeout(900); say(await page.evaluate("partsFull().join('')") === '10000000', `${at}, the first note lights its zone and no other`, await page.evaluate("partsFull().join('')")); await shot('unlocked');
   await page.evaluate("brainGo({ sel: null, note: null }); insideOpen()"); await page.waitForFunction('inside?.frame', null, { timeout: 40000 }); await calm(); await press('.guideTool'); await page.waitForTimeout(400); await lastStep('inside');
   /* once is once, and never for someone with notes */
@@ -59,6 +57,6 @@ const run = async (browser, width, height) => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   await Promise.all([[393, 852], [1440, 900]].map((size) => run(browser, ...size).catch((error) => say(false, `stopped at ${size[0]}: ${error.message.slice(0, 300)}`))));
   await browser.close();
-  console.log(fails ? `Guide check: ${fails} things are wrong.` : 'Guide check passed: the guide says what the app has, an empty zone is dim with examples that land in it.');
+  console.log(fails ? `Guide check: ${fails} things are wrong.` : 'Guide check passed: the guide says what the app has, an empty zone is dim and empty.');
   process.exit(fails ? 1 : 0);
 })();
