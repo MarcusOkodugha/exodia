@@ -1473,15 +1473,58 @@ document.addEventListener('click', (event) => {
     view.fixing = null;
     view.replacing = null;
   }
-  else if (action === 'edit-said') {
-    const entry = state.log?.[Number(target.dataset.index)];
+  else if (action === 'said-open') {
+    const entry = saidEntry(target);
     if (!entry) return;
-    const failed = OFF_LINE.test(entry.did[0] || '');
-    if (failed && entry.voiceId && entry.said === 'Voice note') {
-      target.closest('.chatItem').querySelector('[data-action="retry-voice"]')?.click();
+    /* a recording nobody could hear has no words to use: a tap sends it once more, as before */
+    if (!saidWords(entry)) { target.closest('.chatItem').querySelector('[data-action="retry-voice"]')?.click(); return; }
+    const key = `${target.dataset.from}${entry.at}`;
+    view.saidOpen = view.saidOpen === key ? null : key;
+    const panel = target.closest('.sheetBody');
+    if (panel) delete panel.dataset.rest; /* the panel doesn't settle again under your finger */
+    render();
+    keepAnchor(anchor);
+    if (view.saidOpen) growIn(document.querySelector('.saidActs'));
+    return;
+  }
+  else if (action === 'said-copy') {
+    const entry = saidEntry(target);
+    if (entry) navigator.clipboard?.writeText(saidWords(entry)).then(() => { target.textContent = 'Copied'; }, () => note('Not copied', 'The browser said no. Put it in the box instead.'));
+    return;
+  }
+  else if (action === 'said-box') {
+    const entry = saidEntry(target);
+    if (!entry) return;
+    /* what you are typing stays, the old words come under it */
+    const typed = view.draft.trimEnd();
+    view.draft = typed ? `${typed}\n${saidWords(entry)}` : saidWords(entry);
+    view.saidOpen = null;
+    if (target.dataset.from === 'log' && notesOn()) view.noteForce = 'training';
+    openChat();
+    view.focusDraft = true;
+  }
+  else if (action === 'said-again') {
+    const entry = saidEntry(target);
+    if (!entry) return;
+    if (view.draft.trim()) {
+      view.status = 'Send or clear what you are typing first.';
+      render();
       return;
     }
-    if (view.draft.trim() && view.draft !== entry.said) {
+    /* A new message of its own: never the answer to a question, a correction or a note. Undo on the day takes it back, as for any message. */
+    view.saidOpen = null;
+    view.fixing = null;
+    view.replacing = null;
+    view.asked = null;
+    if (notesOn()) view.noteForce = 'training';
+    view.draft = saidWords(entry);
+    return send();
+  }
+  else if (action === 'said-edit') {
+    const entry = saidEntry(target);
+    if (!entry) return;
+    const failed = OFF_LINE.test(entry.did[0] || ''), words = saidWords(entry);
+    if (view.draft.trim() && view.draft !== words) {
       view.status = 'Send or clear what you are typing first.';
       render();
       return;
@@ -1489,7 +1532,8 @@ document.addEventListener('click', (event) => {
     view.fixing = failed ? null : { said: entry.said, did: entry.did.join('; ') };
     view.replacing = failed ? entry.at : null;
     view.editContext = null;
-    view.draft = entry.said === 'Voice note' ? '' : entry.said;
+    view.saidOpen = null;
+    view.draft = words;
     openChat();
     view.focusDraft = true;
     view.selectDraft = true;
