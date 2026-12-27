@@ -2512,6 +2512,9 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .tgBodies figcaption { font-size: 12.5px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .tgLabel { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+/* Pick muscles at the end of that line: a whole finger high, the line itself keeps its height. */
+.tgWhatTop { display: flex; height: 16px; justify-content: space-between; align-items: center; }
+.tgWhatTop .textBtn { min-height: 44px; margin: -14px 0; padding: 0 0 0 16px; font-size: 14px; font-weight: 600; color: var(--clayText); }
 
 .segment.tgWhat { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; }
 .segment.tgWhat .segmentOption { padding: 0 2px; font-size: 14px; white-space: nowrap; }
@@ -2578,13 +2581,9 @@ button.wnDay { cursor: pointer; }
 
 /* Train together extras (optional): a note and the muscles you'll train, quiet until used. */
 .tgPlanExtras { margin: -12px 0 22px; }
-.tgExtras { display: flex; gap: 18px; margin: 0; }
-.tgExtras .textBtn { min-height: 0; padding: 0; font-size: 14px; font-weight: 500; color: var(--text2); }
 
 .tgPlanExtras .tgWhy { margin: 0 0 8px; }
 
-/* Add a note and Pick muscles read as buttons: clay, like the app's other text buttons. */
-.tgExtras .textBtn.clay { color: var(--clayText); font-weight: 600; }
 .tgNoteField { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--field); font: inherit; font-size: 15px; color: var(--text); }
 .tgNoteField:focus { outline: none; box-shadow: 0 0 0 2px rgb(var(--clayRgb) / 0.35); }
 
@@ -3085,6 +3084,13 @@ body:has(.b3dList) .body3dName, body:has(.b3dList) .body3dWho { display: none; }
 .pickList { width: 100%; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(8, auto); column-gap: 12px; row-gap: 0; padding: 0; font-size: 15px; line-height: 20px; }
 .pickList .muscleRow { grid-template-columns: 10px minmax(0, 1fr); min-height: 28px; padding: 0 8px; }
 
+/* What the last tap did, with Undo, over what to do: both lines always there, so nothing moves. */
+.pickSays { padding: 0 8px; }
+.pickSays p { margin: 0; }
+.pickDid { display: flex; align-items: center; height: 24px; font-size: min(16px, 4.1vw); line-height: 24px; font-weight: 600; white-space: nowrap; }
+.pickDid .tgUndo { height: 44px; margin: -10px 0; }
+.pickAsk { font-size: 14px; line-height: 20px; color: var(--text2); }
+
 @media (min-width: 1024px) { .body3dModes.pickPanel { left: auto; right: 0; top: 0; bottom: 0; width: calc(min(340px, 26vw) + 68px); box-sizing: border-box; grid-template-columns: 100%; align-content: center; padding: 0 34px; gap: 16px; transform: none; } }
 
 .pickDone { justify-self: center; width: min(360px, 100%); height: 46px; font-size: 16px; font-weight: 600; border-radius: 14px; }
@@ -3092,8 +3098,10 @@ body:has(.pickPanel) .body3dOver { bottom: var(--pickH, calc(env(safe-area-inset
 
 @media (min-width: 1024px) {
   .pickList { width: 100%; grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; gap: 4px; font-size: 17px; line-height: 24px; }
-  .pickList .muscleRow { min-height: min(42px, calc((100vh - 170px) / 16 - 4px)); border-radius: 10px; }
+  .pickList .muscleRow { min-height: min(42px, calc((100vh - 230px) / 16 - 4px)); border-radius: 10px; }
   .pickDone { width: 100%; }
+  .pickSays { margin-right: -26px; padding-right: 0; }
+  .pickDid { font-size: min(16px, 1.3vw); }
   body:has(.pickPanel) .body3dOver { bottom: 0; right: calc(min(340px, 26vw) + 68px); }
 }
 

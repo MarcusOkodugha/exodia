@@ -301,7 +301,9 @@ const togetherSend = (body) => {
         if (!ok) together.added = null;
         else Object.assign(added, { joined: Boolean(data?.joined), folded: Boolean(data?.folded) });
       }
-      if (data?.plans) view.social = { ...(view.social || {}), plans: data.plans };
+      /* more muscles tapped since: this answer is already old, taking it would flip them back (27 Dec); the last answer has them all */
+      const old = ['muscles', 'skip'].includes(body.action) && together.pending > 1;
+      if (data?.plans && !old) view.social = { ...(view.social || {}), plans: data.plans };
       if (status === 409 && data?.conflict && data.plan) together.conflict = { plan: data.plan, wanted: body.kind };
       else if (!ok && status !== 409) { together.note = data?.error || 'Exodia could not save that. Try again.'; together.failed = true; }
       else { together.note = ''; together.failed = false; }
@@ -1544,8 +1546,16 @@ const planExtras = (plan) => {
   const muscles = together.picking
     ? `<p class="tgWhy">Tap a muscle to add it to the workout.</p>${list}${skips ? `<p class="tgWhy">${skips.trim()}</p>` : ''}`
     : `${list}${skips ? `<p class="tgWhy">${skips.trim()}</p>` : ''}`;
-  const links = `<p class="tgExtras"><button class="textBtn clay" data-action="together-muscles">${together.picking ? 'Done' : chosen.length ? 'Change muscles' : 'Pick muscles'}</button></p>`;
-  return `<div class="tgPlanExtras">${note}${muscles}${links}</div>`;
+  return muscles ? `<div class="tgPlanExtras">${note}${muscles}</div>` : '';
+};
+// Pick muscles stands in the row of What to train, right above the kinds of day (Marcus, 27 Dec: "that button is too far away").
+const pickLink = (plan) => (plan ? `<button class="textBtn clay" data-action="together-muscles">${view.together.picking ? 'Done' : plan.muscles?.length ? 'Change muscles' : 'Pick muscles'}</button>` : '');
+// What the last tap did, with Undo, and what to do (Marcus, 27 Dec: "it should say removed chest from workout, and then select
+// which muscles you want to train"). Two lines from the first frame, so a tap moves nothing.
+const pickSays = (plan) => {
+  const said = view.together.muscleSaid?.plan === plan.id ? view.together.muscleSaid : null;
+  const name = said && (MUSCLES.find(([key]) => key === said.key)?.[1] || said.key).toLowerCase();
+  return `<div class="pickSays"><p class="pickDid"><span role="status">${said ? `${said.added ? 'Added' : 'Removed'} ${esc(name)} ${said.added ? 'to' : 'from'} workout` : `${esc(plan.kind)} day`}</span>${said ? '<button class="tgUndo" data-action="together-muscle-undo">Undo</button>' : ''}</p><p class="pickAsk">Select which muscles you want to train</p></div>`;
 };
 // The radios under an opened figure: the same as under the squad, without Aura (Aura keeps playing if it's on).
 const squadSwitch = (show, focus) => `<div class="tgRadios" role="radiogroup" aria-label="Showing">${[['recovery', 'Recovery'], ['focus', 'Workout'], ['strength', 'Strength']].map(([key, label]) => `<button class="tgRadio${view.together?.showAt && Date.now() - view.together.showAt < 1800 && show === key ? ' just' : ''}" role="radio" data-action="together-show" data-show="${key}" aria-checked="${show === key}"${key === 'focus' && !focus ? ' disabled' : ''}><i aria-hidden="true"></i>${label}</button>`).join('')}</div>`;
@@ -1561,7 +1571,7 @@ const openSwitch = () => {
       const on = new Set((plan.muscles?.length ? plan.muscles : KIND_MUSCLES[plan.kind] || []).filter((key) => !(me.skip || []).includes(key)));
       // The same muscle rows as on Trends: a picked one glows clay, tapping a row adds or leaves it out like a tap on the
       // figure. Phone: two columns under the figure; computer: one column to its right.
-      return `<div class="body3dModes pickPanel"><div class="muscleList pickList">${MUSCLES.map(([key, label]) => `<div class="muscleRow${on.has(key) ? ' picked' : ' muted'}" data-action="together-pick" data-muscle="${key}" role="button" tabindex="0" aria-pressed="${on.has(key)}"><i class="muscleSwatch"></i><span>${esc(label)}</span></div>`).join('')}</div><button class="fxBtn clay pickDone" data-action="together-muscles">Done</button></div>`;
+      return `<div class="body3dModes pickPanel">${pickSays(plan)}<div class="muscleList pickList">${MUSCLES.map(([key, label]) => `<div class="muscleRow${on.has(key) ? ' picked' : ' muted'}" data-action="together-pick" data-muscle="${key}" role="button" tabindex="0" aria-pressed="${on.has(key)}"><i class="muscleSwatch"></i><span>${esc(label)}</span></div>`).join('')}</div><button class="fxBtn clay pickDone" data-action="together-muscles">Done</button></div>`;
     }
     const kind = view.together.kind || view.together.fit;
     const focus = Boolean(plan?.muscles?.length || (KIND_MUSCLES[plan?.kind || kind] || []).length);
@@ -1663,7 +1673,7 @@ const renderTogether = () => {
   const status = addedStatus() || back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);
   const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}${aura ? `<span class="auraName${aura.nameOn ? ' on' : ''}" aria-live="polite">${esc(aura.name || '')}</span>` : ''}</p>${status}</div>`; // Aura: the muscle being painted, beside the headline
   const conflict = together.conflict;
-  const what = `<p class="tgLabel">What to train</p>
+  const what = `<div class="tgLabel tgWhatTop">What to train${pickLink(plan)}</div>
     <div class="segment full tgWhat" role="group" aria-label="What to train">${PLAN_KINDS.map((kind) => `<button class="segmentOption" data-action="together-kind" data-kind="${kind}" aria-pressed="${picked === kind}">${kind}</button>`).join('')}</div>
     <div class="tgMarks" aria-hidden="true">${PLAN_KINDS.map((kind) => `<span class="${kind === fit.best ? 'best' : ''}">${kind === fit.best ? 'Best fit' : kind === fit.second ? 'Also good' : ''}</span>`).join('')}</div>
     ${conflict ? (() => { const others = (conflict.plan.members || []).filter((member) => !member.me).map((member) => member.name); return `<p class="tgWhy">${conflict.plan.by === 'me' ? 'Change' : `${esc(conflict.plan.by)} picked <b>${esc(conflict.plan.kind)}</b>. Change`} it to <b>${esc(conflict.wanted)}</b>?<span class="tgAsk"><button class="textBtn clay" data-action="together-confirm" data-kind="${esc(conflict.wanted)}">Change to ${esc(conflict.wanted)}</button><button class="textBtn" data-action="together-keep">Keep ${esc(conflict.plan.kind)}</button></span></p>`; })()

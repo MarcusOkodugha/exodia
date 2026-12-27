@@ -398,6 +398,15 @@
      "yes": "Part of the ask: \"visually balanced where the text is and that square dotted thing is\", 26 Dec"
     }
    ]
+  },
+  "896": {
+   "asked": "\"when you're in train together and you do pick muscles, that button is too far away\" and \"it should say removed chest from workout, and then select which muscles you want to train, so you understand what's happening\" and \"accidentally tapped on traps, and I wanted to remove it, and I have to remove for everyone down there\", 27 Dec",
+   "also": [
+    {
+     "what": "A second tap on a muscle you added yourself takes it off for everyone; before, it only left it out for you while your friend kept it. The figure on the picking page is a little smaller, for the two lines above the list",
+     "yes": "Part of the ask: \"accidentally tapped on traps, and I wanted to remove it, and I have to remove for everyone down there\", 27 Dec"
+    }
+   ]
   }
  }
 }

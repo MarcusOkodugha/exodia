@@ -1173,8 +1173,14 @@ document.addEventListener('click', (event) => {
     if (plan) togetherMuscle(plan, target.dataset.muscle, false);
     return;
   }
+  if (action === 'together-muscle-undo') {
+    const plan = togetherPlan();
+    if (plan) togetherMuscleUndo(plan);
+    return;
+  }
   if (action === 'together-muscles') {
     view.together.picking = !view.together.picking;
+    view.together.muscleSaid = null;
     // Picking opens your own figure full screen (it stops turning); Done closes it again.
     if (view.together.picking) {
       setTimeout(() => {
