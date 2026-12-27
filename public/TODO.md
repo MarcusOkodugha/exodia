@@ -79,6 +79,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`). **The line round the picked part**: `makeRim`, the same file.
+- **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 ### What a change can break
@@ -93,6 +94,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **Anatomy and CNS on together wherever the body stands (27 Dec), v910, beta `brain`.** Only the whole body in Mind had it (v893). `cnsRows`/`cnsTools` in 21-brain.js, held by `tools/flesh-check.cjs`. Marcus to confirm on his iPhone.
 - [x] **Two fingers turn the brain from outside, a bright cross inside, Newest opens on hover (27 Dec), v904, beta `brain`.** The wheel in body3d.js, `peekKey` in 30-hover.js, held by `tools/hover-check.cjs`. Marcus to confirm the pace on his Mac.
 - [x] **Notes simple to use (27 Dec), v891.** The examples in an empty zone are gone (they looked like his notes and filled the box); Delete stands in one place, in the box beside Done, wherever a note is opened; Done closes a note in the calendar and beside Home too. Marcus to confirm on his iPhone and computer.
 - [x] **Elite as metal (27 Nov, his colour 26 Dec), v890.** #E6D1A3 with the Silver Surfer finish for everybody; on everything flat it is `--eliteMetal`: lists, level key, strength web, best lifts, the card of a muscle, Total.

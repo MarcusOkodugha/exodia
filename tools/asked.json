@@ -450,6 +450,19 @@
      "yes": "Part of the ask: \"make recovery red a slightly different color from advanced red\", 27 Dec"
     }
    ]
+  },
+  "910": {
+   "asked": "\"Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency\", 27 Dec",
+   "also": [
+    {
+     "what": "Trends' muscle list has one more row, Anatomy, under CNS. The rows are 1.5 px lower for it, so the page is as high as before and nothing under it moved",
+     "yes": "\"you should be able to turn the anatomy on\", 27 Dec"
+    },
+    {
+     "what": "With CNS off, Anatomy can be turned off too: the muscles are see-through on that page until you turn it on again",
+     "yes": "\"Consistency\", 27 Dec: in Mind it goes on and off by itself"
+    }
+   ]
   }
  }
 }
