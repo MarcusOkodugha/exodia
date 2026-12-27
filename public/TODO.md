@@ -14,6 +14,8 @@ So these are his own words. Most are dictated, so some words are misheard ("the 
 
 ### What he asked for on 27 Dec, and where it stood at 23:12
 
+Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
+
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
 
@@ -54,7 +56,7 @@ Built, being looked at on the computer, not live. Its branch was not on GitHub y
 **The X in Mind, and what is orange** (22:53)
 > X button is removed or something is gone from the mind. You can't exit it. It's so bad that one can disappear. It's absolutely insane. It cannot happen. Maybe it's dark mode or something messing up. Why is a play button for evening brief orange? I never said that. And when you, for example, maybe are inside the brain, then that one should be orange because it's on. If a node is locked, you know what I mean.
 
-Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange were being built. Its branch was not on GitHub yet.
+Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange are built (v908), not live. Branch `claude/project-thread-lm3nzi`.
 
 **The to-do list in Mind** (22:58, with a picture of the To do zone: one to-do stood there both ticked off and open, "Turns a plan into action" under the title, a project as its own row under its to-do, one row without a checkbox)
 > Why do we say "[…]" two times? That's so bad. Fix it.

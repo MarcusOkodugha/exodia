@@ -1,18 +1,18 @@
 {
- "files": "a64057e40bee0b75e0926ca9",
- "at": "2026-12-27T22:19:59.053Z",
+ "files": "6bc279808e9c1f74dd94066e",
+ "at": "2026-12-27T21:58:50.361Z",
  "full": false,
  "ran": [
   "rules",
+  "taps",
   "safari",
   "core",
+  "dark",
   "twice",
-  "letgo",
-  "hover",
-  "leave"
+  "speed",
+  "lag"
  ],
  "skipped": [
-  "taps",
   "clumsy",
   "plus",
   "last",
@@ -28,19 +28,18 @@
   "write",
   "dates",
   "day-note",
-  "dark",
   "ideas",
   "percent",
   "beside",
   "css",
   "updates",
-  "speed",
-  "lag",
   "anatomy",
   "graphics",
+  "letgo",
   "metal",
   "still",
   "inside",
+  "hover",
   "clear",
   "memory",
   "look",
@@ -54,6 +53,7 @@
   "mind",
   "brief",
   "smoke",
+  "leave",
   "away",
   "tree",
   "grab",
@@ -63,6 +63,6 @@
   "map",
   "hand"
  ],
- "since": "7272643",
- "thought": "A slanted scroll could turn the body or stop its spin, a turn could scroll the page or go back, scrolling right after a turn could stick, the mind and full screen share the handler: all tried with the wheel in letgo on Trends, beside Home and full screen; hover holds the mind, leave the wheel in full screen. Touch never sends a wheel, a pinch (ctrl) is left alone. The pace on a real trackpad only his Mac shows."
+ "since": "01a5fab",
+ "thought": "Train together, friends and the computer's right side read the same recovery colours; picked muscles there use the clay on purpose and are untouched. Looked at Strength and Recovery in light and dark, before and after."
 }
