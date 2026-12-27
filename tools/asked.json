@@ -450,6 +450,15 @@
      "yes": "Part of the ask: \"make recovery red a slightly different color from advanced red\", 27 Dec"
     }
    ]
+  },
+  "908": {
+   "asked": "\"I'm preaching consistency, always\" and \"Spinning works now with two fingers in some places, but it doesn't work on anatomy\" and \"Don't break anything, scrolling or whatever. I just want to be able to spin the dude with two fingers normally, like people are used to\", 27 Dec",
+   "also": [
+    {
+     "what": "With the pointer on the body, two fingers sideways turn it and no longer go back a page in Chrome; beside the body they still go back",
+     "yes": "Part of the ask: \"I just want to be able to spin the dude with two fingers normally\", 27 Dec"
+    }
+   ]
   }
  }
 }

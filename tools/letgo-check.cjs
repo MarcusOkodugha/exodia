@@ -61,6 +61,30 @@ const SLOWING = [[3, 12], [2, 12], [2, 14], [1, 14], [1, 16], [1, 16], [1, 16]];
     await show(); await drag(...TURN); await see('a flick at the end', true);
     await drag([0, 60]); await run(() => pickMuscle(null)); await see('a tap beside', false); await run(() => render()); await see('a tap beside, then a redraw', false);
     await rest(); await run(() => { location.hash = '#/'; }); await wait(700); await run(() => { location.hash = '#/trends'; }); await wait(1200); await show(); await see('another page and back', true);
+    /* Two fingers on a trackpad (Marcus, 27 Dec: "spin the dude with two fingers normally", "don't break anything, scrolling"): sideways turns it wherever it stands and
+       it stands still there, the page doesn't move; up and down scrolls the page as before, also in a slant, also right after a turn, and never stops one that turns. */
+    if (by === 'mouse') {
+      const top = () => run(() => scrollY + (document.getElementById('app')?.scrollTop || 0) + (document.querySelector('.right')?.scrollTop || 0)) /* the right side scrolls by itself */, it = (beside) => run(`(${beside ? 'bodyBeside' : 'body3d'}).debug.state().angle`);
+      const swipe = async (steps, spot) => { for (const [dx, dy] of steps) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...spot, deltaX: dx, deltaY: dy }); await wait(16); } };
+      const good = (ok, what) => { checked++; if (!ok) fails.push(`two fingers: ${what}`); };
+      const SIDE = Array(12).fill([12, 1]), UP = [[1, 0], [1, 3], ...Array(12).fill([4, 14]), [1, 1], [1, 0], [1, 0]];
+      const turn = async (where, spot, beside) => {
+        await wait(250); const from = await it(beside), stood = await top(), hash = await run(() => location.hash); await swipe(SIDE, spot); await wait(150); const to = await it(beside); await wait(500); const later = await it(beside);
+        good(to < from - 0.6 && to > from - 1.2, `${where}: sideways turned it ${(to - from).toFixed(2)}, not about -0.86`); good(Math.abs(later - to) < 0.01, `${where}: it goes on after the fingers stopped`);
+        good(await top() === stood && await run(() => location.hash) === hash, `${where}: the page moved under a turn`);
+      };
+      const spotOf = async (what) => { const box = await page.locator(what).first().boundingBox(); return { x: box.x + box.width / 2 + 60, y: box.y + box.height * 0.45 }; };
+      await page.setViewportSize({ width: 1440, height: 900 }); await wait(900);
+      for (const [where, hash, slot, beside] of [['Trends', '#/trends', '.body3dSlot:not([data-beside])', false], ['beside Home', '#/', '[data-beside]', true]]) {
+        await run(`location.hash = ${JSON.stringify(hash)}`); await page.waitForSelector(`${slot} canvas`, { state: 'attached', timeout: 60000 }); await wait(1500);
+        const show = () => run(`document.querySelector(${JSON.stringify(slot)}).scrollIntoView({ block: 'center' })`); await show(); await wait(400);
+        const slant = async (what, turns) => { await show(); await wait(400); const spot = await spotOf(slot), start = await top(), a = await it(beside); await swipe(UP, spot); await wait(100); const moved = Math.abs(await top() - start), b = await it(beside); await wait(400); const c = await it(beside);
+          good(moved > 60, `${where}: ${what}: the page scrolled ${moved} px`); good(turns ? Math.abs(c - b) > 0.02 : Math.abs(c - a) < 0.01, `${where}: ${what}: the scroll ${turns ? 'stopped it' : 'turned it'}`); };
+        await slant('a scroll in a slant while it turns', true); await show(); await wait(400); await turn(where, await spotOf(slot), beside); await slant('a scroll right after a turn', false);
+      }
+      await run(() => { location.hash = '#/trends'; }); await page.waitForSelector('.body3dSlot:not([data-beside]) canvas', { state: 'attached' }); await wait(1200); await run(() => { body3d.expand(0); view.body3dOpen = true; drawOver(); }); await wait(1200);
+      await turn('full screen', { x: 720, y: 400 }, false);
+    }
     await context.close();
   }));
   await browser.close();
