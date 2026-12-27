@@ -12,7 +12,7 @@ Marcus, 27 Dec 23:09: "Make sure to put handoff: what you've been tasked to work
 
 So these are his own words. Most are dictated, so some words are misheard ("the mine" is Mind, "a node" is a note, "unhover" is on hover). **[…]** is something left out because this repo is public: a name, his training or his private notes. Times are Stockholm.
 
-### What he asked for on 27 Dec, and where it stood at 23:12
+### What he asked for on 27 Dec, and where it stood at 23:40
 
 Where it says "not on GitHub yet", the branch may have come later. Newest first, with what each is about: `git fetch && git log --remotes='origin/claude/*' --not origin/main --no-walk --format='%cd %D %s'`.
 
@@ -20,6 +20,20 @@ Where it says "not on GitHub yet", the branch may have come later. Newest first,
 > Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
 
 Built: the switch in Settings, under Look. Nobody's page turns dark until they tap it. Live once `public/changes.json` on main says so. Branch `claude/project-thread-jz636c`.
+**The short version, 23:40**
+
+- Live: v907 recovery's red, v908 two fingers on the body everywhere, v909 lost lifts, Undo and the log, v910 old prompts. Since 23:35 a version only stops when a tap is 0.05 s slower than v780 (his yes, 23:29).
+- Branch `claude/project-thread-a0l6gn` (v916) holds seven together, made before v910 went live: the X in Mind, whole notes in Mind, one smoke, level-ups, dark mode for everyone, old prompts, Anatomy with CNS everywhere. Its checks were running and it goes live by itself if they pass, so it may be live when you read this: `git log origin/main` says.
+- Branch `claude/project-thread-mciyqk`: icon texts on hover, not live.
+- Built but not found on GitHub: body colors, spin in Mind, the decision tree, the to-do list, wide screens in Mind. Marcus was asked at 23:40 to have those pushed, so their branches may have come since (the command above lists them).
+
+**All of it live** (23:30)
+> make it all go live now
+
+**One smoke, and dark mode for everyone** (23:17)
+> Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner. Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.
+
+Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
 
 **Icons that explain themselves** (13:00, with a picture of the icons beside four bodies in Train together; the square box is the 3D view)
 > unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. So yeah, help me out. Tell me what it does. And I asked for some unhover thing before. So to keep it consistent, yeah, you did it in the mind, but not everywhere, which is the problem. Everywhere.
@@ -41,12 +55,12 @@ Live, v907: dusty rose.
 **A friend's lifts that vanished** (22:45)
 > My friend […], you can see him in the database. He created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log.
 
-The same loss was made with a made-up new user and fixed: built, in its checks, not live. Branch `claude/project-thread-6vt7wd`. The friend's own three lifts are not back: the database can't be read from a cloud session, so Marcus was given a command that only reads, to run on his Mac. No answer yet.
+The same loss was made with a made-up new user and fixed: live, v909. The friend's own three lifts are not back: the database can't be read from a cloud session, so Marcus was given a command that only reads, to run on his Mac. No answer yet.
 
 **Old prompts** (22:45)
 > Clicking on an old prompt, you should get options to add it to the prompt box, redo it so it does again, those kinds of things, copy it, all those normal things, and edit it also.
 
-Built (Copy, Edit, Put in box, Do it again), in its checks, not live. Branch `claude/project-thread-2owywx`.
+Live, v910: Copy, Edit, Put in box, Do it again.
 
 **Spinning in Mind** (22:45)
 > What's up with spinning, not spinning in the brain? At least show when you show the whole body. Why don't you reuse the old spin that we have? This one, side to side, I don't like it. Just make it spin.
@@ -61,7 +75,7 @@ Built, being looked at on the computer, not live. Its branch was not on GitHub y
 **The X in Mind, and what is orange** (22:53)
 > X button is removed or something is gone from the mind. You can't exit it. It's so bad that one can disappear. It's absolutely insane. It cannot happen. Maybe it's dark mode or something messing up. Why is a play button for evening brief orange? I never said that. And when you, for example, maybe are inside the brain, then that one should be orange because it's on. If a node is locked, you know what I mean.
 
-Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange are built (v908), not live. Branch `claude/project-thread-lm3nzi`.
+Cause of the X found (close the body, go to Mind right after, and it never comes back); the fix and the orange are built. Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
 
 **The to-do list in Mind** (22:58, with a picture of the To do zone: one to-do stood there both ticked off and open, "Turns a plan into action" under the title, a project as its own row under its to-do, one row without a checkbox)
 > Why do we say "[…]" two times? That's so bad. Fix it.
@@ -84,7 +98,7 @@ Built, in its checks, not live. Its branch was not on GitHub yet.
 >
 > Especially for a user who maybe it's not their first time using the app, they really had a new PR. I don't want to miss it. I want to see it, and it doesn't lag. It opens anatomy and shows me information: what lift did it, with how much, what I got to, and what it takes to the next level. We already have all those components. I just need you to really open them up in a nice order and show them.
 
-Being built. The animation counted as seen the moment it started, wherever that was. Its branch was not on GitHub yet.
+The animation counted as seen the moment it started, wherever that was. Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
 
 **Reading notes inside Mind** (23:01)
 > Something about the text now, when you're inside the mine: there's some kind of black behind the text, which I get because you want to see them, but it feels cheap and old. The blur or something. I needed to look at the whole app. It's super ultra clean, so we need to have that feeling.
@@ -93,25 +107,24 @@ Being built. The animation counted as seen the moment it started, wherever that 
 >
 > Don't make up new stuff. Make it hard to use. Make it easier to use. You can zoom in and start to see. You zoom into a zone and start to see more of the details, even more.
 
-Being built. Its branch was not on GitHub yet.
+Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top). Zooming the head from outside does not unfold notes yet.
 
 **Two fingers on the body** (23:09)
 > I'm preaching consistency, always, yeah, always. Spinning works now with two fingers in some places, but it doesn't work on anatomy. Come on, make it so you can still back. Don't break anything, scrolling or whatever. I just want to be able to spin the dude with two fingers normally, like people are used to.
 
-Started. Its branch was not on GitHub yet.
+Live, v908.
 
 **Anatomy and CNS on together** (23:10)
 > Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency, consistency, consistency.
 
-Started. Its branch was not on GitHub yet.
+Built, not live at 23:40: one of the seven in branch `claude/project-thread-a0l6gn` (v916, see the top).
 
 ### Asked him, no answer yet
 
-- Stop a version only when a tap gets 0.05 s slower, or keep it as strict as now (about 0.02 s)?
-- With four people in Train together, make everyone a little smaller so the icons stop covering the fourth person?
-- Keep trying the speed check for the icons?
-- Is the sound in Aura back on his iPhone since v905?
+- With four people in Train together, make room for the icons beside the fourth person (everyone a little smaller)?
 - Heads are cut off on a short phone in Train together.
+- The friend's own three lifts that vanished: the command to read them is with Marcus.
+- Is the sound in Aura back on his iPhone since v905?
 
 ### What he said about how we work (21 to 27 Dec, picked from what he wrote, word for word)
 
@@ -320,6 +333,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## To do (Claude)
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 21 ms, Home to Trends 41 ms.
+- **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): + on a set 39 ms, Menu 30 ms, Edit a day 46 ms, Home to Trends 37 ms, A day in Trends 47 ms.
+- **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Home to Trends 28 ms, Trends to Home 18 ms, Trends range 21 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
 - [ ] **That friend's three lifts back (27 Dec).** Needs the live database, which a cloud session can't reach: read `commands` and `sessions` first, then ask Marcus before writing.
 - [ ] **No sound in Aura (27 Dec), v905.** Not reproduced: it plays in Chrome's and Safari's engine in the cloud. The server sent the song only whole, an iPhone asks for pieces; it gives pieces now (`/api/aura-song`, `tools/song-check.cjs`). Open until Marcus hears it on his phone; if not: do the figures move while it is silent?
@@ -499,7 +514,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v907.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
+- [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
+- [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v910.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
 - [x] **Recovery red is not Advanced red (Marcus, 27 Dec), v907.** Just trained is dusty rose #B9636A and the step after it #E0B0B2 (`--recoveryJustTrained`, `--recoveryRecovering` in theme.css), everywhere recovery shows. Advanced did not change. He can still pick another of the options he was shown.
 - [x] **Picking muscles in Train together says what a tap did (Marcus, 27 Dec), v904.** Pick muscles stands beside What to train (`pickLink` in 13-friends.js), not under the invite. Above the list: "Removed chest from workout" with Undo, under it "Select which muscles you want to train" (`pickSays`). A muscle you added yourself goes off for everyone with a second tap (`together.fresh` in `togetherMuscle`, 06); the cross under Planned still works. Several quick taps no longer flip a muscle back. Held by `tools/together-check.cjs`.
 - [x] **Mind from Train together is the same Mind (Marcus, 27 Dec), v903, beta `brain`.** Its Strength / Recovery switch lay in Mind and the box was gone. Behind the dark Home takes that page's place (`mindHome` and `underBack` in 21-brain.js), the cross brings it back as you left it. Held by `tools/leave-check.cjs`.
