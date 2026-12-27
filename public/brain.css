@@ -17,10 +17,11 @@ html.inBrain .nervesTool { display: none; }
    you added as one line high, and long ones were printed over each other (Marcus, 26 Dec: "this can not happen"; tools/safari-check.cjs). */
 .brainList .bnNote > :is(.bnLines, .bnLinks, .bnTools, .bnMore, .bnSaid, .noteSaid, .needRow, .nextRow, .madePanel, .noteFiles) { align-self: start; }
 .brainList .bnNote time { grid-column: 3; font-size: 13px; color: var(--text2); white-space: nowrap; }
-/* the others step back, but not what can be clicked under them: dimmed it looked grey and dead (Marcus, 26 Dec) */
-:where(.brainList .bnNote > *) { transition: opacity 0.2s ease; }
-.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :not(.bnLinks) { opacity: 0.5; }
-.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :not(.bnLinks) { opacity: 0.5; }
+/* The others step back, but not what can be clicked under them (.bnLinks): dimmed it looked grey and dead (Marcus, 26 Dec). Each piece by
+   name, never `> *`: a rule that any element could match made every tap in the app 30 to 40 ms slower. */
+.brainList .bnNote > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { transition: opacity 0.2s ease; }
+.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
+.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
 /* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
    letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
 .brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
