@@ -54,12 +54,15 @@ const frame = () => {
   go = null; /* closed: it stands still behind the dark; lifted: nothing left of it */
 };
 self.onmessage = ({ data }) => {
-  if (data.canvas) { let ok = false; try { ok = start(data.canvas); if (ok) { gl.uniform2f(at.uSize, 1, 1); draw(0); } } catch { /* the plain dark does it */ } self.postMessage({ ok }); return; }
-  if (!gl || gl.isContextLost()) { self.postMessage({ ok: false }); return; }
+  if (data.canvas) { let ok = false; try { ok = start(data.canvas); if (ok) { gl.uniform2f(at.uSize, 1, 1); draw(0); } } catch { /* the plain dark does it */ } self.postMessage({ ok });
+    data.canvas.addEventListener('webglcontextlost', () => self.postMessage({ ok: false, lost: true })); return; } /* the page makes a new one at once */
+  if (!gl || gl.isContextLost()) { self.postMessage({ ok: false, lost: true }); return; }
   const { wide, high, room, light } = data, k = Math.min(0.6, Math.sqrt(170000 / (wide * high))), w = Math.round(wide * k), h = Math.round(high * k);
   if (gl.canvas.width !== w || gl.canvas.height !== h) { gl.canvas.width = w; gl.canvas.height = h; gl.viewport(0, 0, w, h); }
   gl.uniform2f(at.uSize, wide, high); gl.uniform3fv(at.uRoom, room); gl.uniform3fv(at.uLight, light);
   const running = Boolean(go);
-  go = { way: data.way, ms: data.ms, flow: data.flow, top: data.top, from: data.from - performance.timeOrigin };
+  /* a worker made after the computer slept can count from another moment than the page: then it begins now, or it would be over before it is seen */
+  const now = performance.now(), told = data.from - performance.timeOrigin, from = told > now + 20 || told < now - 200 ? now : told;
+  go = { way: data.way, ms: data.ms, flow: data.flow, top: data.top, from };
   if (!running) frame();
 };
