@@ -443,6 +443,105 @@
    ]
   },
   "907": {
+   "asked": "\"make recovery red a slightly different color from advanced red so people don't get confused. Show me some options for that, but for now, pick the one that looks best. It can't look better than advanced\", 27 Dec",
+   "also": [
+    {
+     "what": "The lighter step after it (still recovering) went from light clay to light rose, so the two still belong together",
+     "yes": "Part of the ask: \"make recovery red a slightly different color from advanced red\", 27 Dec"
+    }
+   ]
+  },
+  "908": {
+   "asked": "\"I'm preaching consistency, always\" and \"Spinning works now with two fingers in some places, but it doesn't work on anatomy\" and \"Don't break anything, scrolling or whatever. I just want to be able to spin the dude with two fingers normally, like people are used to\", 27 Dec",
+   "also": [
+    {
+     "what": "With the pointer on the body, two fingers sideways turn it and no longer go back a page in Chrome; beside the body they still go back",
+     "yes": "Part of the ask: \"I just want to be able to spin the dude with two fingers normally\", 27 Dec"
+    }
+   ]
+  },
+  "909": {
+   "asked": "\"created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log\", 27 Dec",
+   "also": [
+    {
+     "what": "A typed note that doesn't ask for a change never replaces, removes or moves what is logged: sets the AI would drop stay beside the new ones, and a removal nobody asked for is asked about first with the same Yes or No card as a spoken one, or left alone when the note adds something",
+     "yes": "Part of the ask: \"added stuff to the workout, and boom, his three squat, bench, and deadlift were gone\", 27 Dec"
+    },
+    {
+     "what": "Undo is kept on the phone for a day, so it works after a reload; it works after a pasted workout; and when a note removes something the banner with Undo shows, as after a delete by tap. Undo no longer goes back past the lifts typed at the start",
+     "yes": "Part of the ask: \"Undo it did not work\", 27 Dec"
+    }
+   ]
+  },
+  "910": {
+   "asked": "\"Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency\", 27 Dec",
+   "also": [
+    {
+     "what": "Trends' muscle list has one more row, Anatomy, under CNS. The rows are 1.5 px lower for it, so the page is as high as before and nothing under it moved",
+     "yes": "\"you should be able to turn the anatomy on\", 27 Dec"
+    },
+    {
+     "what": "With CNS off, Anatomy can be turned off too: the muscles are see-through on that page until you turn it on again",
+     "yes": "\"Consistency\", 27 Dec: in Mind it goes on and off by itself"
+    }
+   ]
+  },
+  "911": {
+   "asked": "\"X button is removed or something is gone from the mind. You can't exit it. It's so bad that one can disappear. ... It cannot happen. ... Why is a play button for evening brief orange? I never said that. And when you, for example, maybe are inside the brain, then that one should be orange because it's on. If a node is locked, you know what I mean.\", 27 Dec",
+   "also": [
+    {
+     "what": "The cross is as bright outside the brain as inside; it stays in sight while the brief plays, and a tap on it then leaves the mind",
+     "yes": "Part of the ask: \"X button is removed or something is gone from the mind. You can't exit it. ... It cannot happen\", 27 Dec"
+    },
+    {
+     "what": "On a low screen with the timeline open the icons at the right stand a little closer together, or in a second row, so none lies on the cross",
+     "yes": "Part of the ask: \"X button is removed or something is gone from the mind. You can't exit it. ... It cannot happen\", 27 Dec"
+    },
+    {
+     "what": "The other icons that are on in the mind are the same orange instead of peach or white",
+     "yes": "Part of the ask: \"that one should be orange because it's on\", 27 Dec"
+    }
+   ]
+  },
+  "912": {
+   "asked": "\"Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.\", 27 Dec",
+   "also": []
+  },
+  "913": {
+   "asked": "\"there's some kind of black behind the text ... it feels cheap and old. The blur or something. ... It's super ultra clean, so we need to have that feeling\" and \"when you click on the zone, you can start to see more stuff, not only the titles. You can really read the notes from in there. You can expand and see everything about that in there, and pictures and everything with good mechanics that we already have\" and \"You zoom into a zone and start to see more of the details, even more\", 27 Dec",
+   "also": [
+    {
+     "what": "An opened note on the phone is no longer cut at eight lines: it stands there whole and you scroll; Newest keeps its two lines a note",
+     "yes": "Part of the ask: \"You can really read the notes from in there. You can expand and see everything about that in there\", 27 Dec"
+    },
+    {
+     "what": "The names on the head from outside lost their dark shadow too, so outside and inside look the same",
+     "yes": "Part of the ask: \"some kind of black behind the text ... it feels cheap and old\", 27 Dec"
+    }
+   ]
+  },
+  "914": {
+   "asked": "\"I missed the animation. So sad about it [...] you can't miss it. I need to click that button. You're going to show it to me until it's done [...] It opens anatomy and shows me information: what lift did it, with how much, what I got to, and what it takes to the next level\", 27 Dec",
+   "also": [
+    {
+     "what": "A lift that reaches a new level counts as a level-up too (before, only a muscle did), so incline bench to Advanced shows even when no muscle changes level",
+     "yes": "Part of the ask: \"when I finally hit incline bench 100 for 11 and I moved to advanced\", 27 Dec"
+    },
+    {
+     "what": "After a PR or level-up you come back to the page you were on; before, you were left on Trends. The small line in the figure's corner is gone, its words stand in the panel",
+     "yes": "Part of the ask: \"You're going to show it to me until it's done\", 27 Dec"
+    },
+    {
+     "what": "Level-ups since 26 Dec are shown once more to everyone, seen or not",
+     "yes": "Part of the ask: \"I missed the animation\", 27 Dec"
+    }
+   ]
+  },
+  "915": {
+   "asked": "\"Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.\", 27 Dec",
+   "also": []
+  },
+  "916": {
    "asked": "\"Clicking on an old prompt, you should get options to add it to the prompt box, redo it so it does again, those kinds of things, copy it, all those normal things, and edit it also.\", 27 Dec",
    "also": [
     {

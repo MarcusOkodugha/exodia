@@ -146,6 +146,8 @@ const ICONS = {
   mic: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   up: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   clip: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>',
+  sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M5.4 18.6l1.4-1.4M17.2 6.8l1.4-1.4"/></svg>',
+  moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/></svg>',
   plusThin: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   trophy: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 3.5M16 6h2.5a2.5 2.5 0 0 1-2.6 3.5"/><path d="M12 13v4M9 20h6M10 17h4"/></svg>'
@@ -297,6 +299,32 @@ const writeLocal = () => {
 let undoSteps = [];
 let redoSteps = [];
 let replaying = false;
+/* The steps are kept on the phone for a day, so Undo still works after a reload or an update (27 Dec: someone's lifts were
+   gone and Undo did nothing). A step for a day that has changed since then is dropped: it would wipe what came after it. */
+const UNDO_KEY = 'exodia.undo';
+let undoTimer = 0;
+const keepUndo = () => {
+  clearTimeout(undoTimer);
+  undoTimer = 0;
+  if (view.sandbox || view.preview || state.demo) return;
+  const steps = [], days = {};
+  let size = 0;
+  for (const step of [...undoSteps].reverse()) {
+    size += JSON.stringify(step.before).length;
+    if (size > 200000) break;
+    steps.unshift(step);
+    for (const date of Object.keys(step.before)) days[date] = fingerprint(lastSaved[date] ?? null);
+  }
+  try { localStorage.setItem(UNDO_KEY, JSON.stringify({ profile: syncState.profile, steps, days })); } catch { /* no room: Undo lasts this visit, as before */ }
+};
+/* After the tap, never in it: a big log takes a moment to write. */
+const keepUndoSoon = () => { undoTimer ||= setTimeout(keepUndo, 400); };
+try {
+  const kept = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null');
+  if (kept?.profile === syncState.profile) undoSteps = kept.steps.filter((step) => Date.now() - step.at < 24 * 3600000 && Object.keys(step.before).every((date) => fingerprint(lastSaved[date] ?? null) === kept.days[date]));
+} catch { undoSteps = []; }
+window.addEventListener('pagehide', () => { if (undoTimer) keepUndo(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && undoTimer) keepUndo(); });
 const recordStep = (before, now) => {
   const last = undoSteps.at(-1);
   // Typing a number fires many saves; changes within a moment of each other are one step. A step that already has
@@ -414,7 +442,7 @@ const save = () => {
     }
   }
   if (!replaying && !view.sandbox && Object.keys(before).length) recordStep(before, now);
-  if (Object.keys(before).length) lastSaved = current;
+  if (Object.keys(before).length) { lastSaved = current; keepUndoSoon(); }
   const meta = metaJson();
   if (meta !== lastMeta) syncState.metaStamp = now;
   lastMeta = meta;
@@ -490,6 +518,7 @@ const applyIncoming = (result) => {
     }
   }
   if (changed) lastSaved = localJson(); /* the same object while nothing changed: what's worked out from the log is kept (every quiet sync threw it away, 22 Dec) */
+  if (changed) keepUndoSoon();
   lastMeta = metaJson();
   return changed;
 };

@@ -1,40 +1,39 @@
 {
- "files": "40d119d405d6c9c540e9a1e7",
- "at": "2026-12-27T14:28:17.107Z",
+ "files": "2ab6c7d3ff1143b7eaddbfaa",
+ "at": "2026-12-27T22:23:11.201Z",
  "full": false,
  "ran": [
   "rules",
+  "safari",
   "core",
-  "plan",
   "twice"
  ],
  "kept": [
   "taps",
   "clumsy",
-  "safari",
-  "last",
-  "together",
-  "later-sets",
   "names",
-  "dark",
+  "muscles",
+  "notes",
+  "write",
+  "ideas",
   "percent",
-  "css",
   "speed",
-  "lag",
-  "brief"
+  "lag"
  ],
  "skipped": [
   "plus",
+  "last",
+  "together",
+  "plan",
   "song",
+  "later-sets",
   "turn",
-  "muscles",
-  "notes",
   "files",
-  "write",
   "dates",
   "day-note",
-  "ideas",
+  "dark",
   "beside",
+  "css",
   "updates",
   "anatomy",
   "graphics",
@@ -54,6 +53,7 @@
   "guide",
   "bright",
   "mind",
+  "brief",
   "smoke",
   "leave",
   "away",
@@ -65,6 +65,6 @@
   "map",
   "hand"
  ],
- "since": "ebe519f",
- "thought": "Plans without friends, a plan somebody else changed, a muscle added another day, tapping quickly on a slow line, Undo of both kinds: played through in together-check on phone and computer, 1024 and 360 wide too. Adding friends uses the same queue: plan added. Speed measured against v903 as well: about the same."
+ "since": "2e0ad60",
+ "thought": "Looked at: a change he does ask for (change, remove, was) still replaces and removes, tried on the real worker with a made-up database; an answer to Exodia's question may still replace its own waiting sets; editing a day keeps its own older rule; Undo kept on the phone is dropped for a day that changed since, for another profile, and after a day, and is written after the tap, not in it; example data and the admin's sandbox write nothing; a pasted workout gets one Undo step; notes in the box (beta) never reach this path; the banner after a removal is the one a tap uses."
 }

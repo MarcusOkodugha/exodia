@@ -260,6 +260,7 @@ function pickMuscle(key) {
   if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(key));
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
+  fleshShown();
   syncB3dWhy();
   if (asideRoute() && key !== 'brain') { if (key) asideOpen('muscle', key); else if (view.aside?.kind === 'muscle') asideGone(); } /* the computer's right side */
   if (view.squadFull) { view.pickAt = Date.now(); render(); } // the info beside the full screen squad follows the muscle
@@ -631,7 +632,13 @@ document.addEventListener('click', (event) => {
       for (const [lift, kg] of best) day.exercises.push({ name: lift, sets: [{ kg: String(kg), reps: '1', edited: true }] });
     }
     state.started = true;
-    save();
+    /* They stand in the log like anything you type, and are where your log starts: Undo stops after them and never takes them
+       away (27 Dec: a new friend's three lifts were gone, and nowhere in the log). */
+    if (best.length) {
+      const typed = { exercises: best.map(([name, kg]) => ({ name, sets: [{ kg, reps: 1 }] })) };
+      addLog(best.map(([lift, kg]) => `${lift} ${kg}`).join(', '), [describeAdd(typed, todayIso())], { raw: JSON.stringify(typed), by: 'phone' });
+      undoSteps = [];
+    } else save();
     dropOnboard();
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
     const parts = action === 'onboard-blank' ? [] : [view.onboard.file?.text, view.onboard.data.trim()].filter((part) => part?.trim());
@@ -842,9 +849,8 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'pr-show') {
-    const name = view.toast?.name || '';
     clearToast();
-    prShow(name);
+    momentOpen();
     return;
   }
   if (action === 'copy-hide') {
@@ -858,11 +864,8 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
-  if (action === 'levelup-go') {
-    view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
-    location.hash = '#/trends';
-    return;
-  }
+  if (action === 'levelup-go') { momentOpen(); return; }
+  if (action === 'moment-done') { momentDone(); return; }
   if (action === 'anatomy-go') {
     view.scrollTo = { route: 'trends', sel: '.trendsPage .anatomySwitch' };
     location.hash = '#/trends';
@@ -1021,6 +1024,13 @@ document.addEventListener('click', (event) => {
     location.hash = '#/you';
     return;
   }
+  if (action === 'dark-toggle') {
+    darkSet(view.night ? 'off' : 'all');
+    /* the page was drawn anew: its switch starts where the old one stood, so the knob glides over */
+    const row = document.querySelector('[data-action="dark-toggle"]');
+    if (row) { row.setAttribute('aria-checked', String(!view.night)); row.getAnimations?.({ subtree: true }).forEach((one) => one.finish()); row.setAttribute('aria-checked', String(Boolean(view.night))); }
+    return;
+  }
   if (action === 'wake-toggle') {
     try { localStorage.setItem(WAKE_KEY, wakeOn() ? '0' : '1'); } catch {}
     wakeRefused = 0;
@@ -1162,10 +1172,6 @@ document.addEventListener('click', (event) => {
       if (back !== (body3d.facing() === 'back')) body3d.setMode({ pick: true, face: back ? Math.PI : 0 });
     }
     togetherMuscle(plan, key, true);
-    return;
-  }
-  if (action === 'level-up') {
-    playLevelUp(target.dataset.muscle);
     return;
   }
   if (action === 'together-muscle-off') {

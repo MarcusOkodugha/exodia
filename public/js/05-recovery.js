@@ -70,7 +70,7 @@ const muscleLoad = (today = todayIso()) => {
   const stone = todayIso() < '2026-12-13' && /^romi\b/i.test(String(state.name || '').trim());
   return { sets, fatigue, fresh, remaining, stone };
 };
-// Two states you can tell apart at a glance: clay while a muscle is still recovering (deeper the more is left), and
+// Two states you can tell apart at a glance: rose while a muscle is still recovering (deeper the more is left), and
 // the plain body grey once it's ready, the same as a muscle you haven't trained.
 // Four clear steps: full red the day you train it, lighter red, lighter green, then our green once it's recovered.
 // A muscle you've never trained stays the plain body grey.

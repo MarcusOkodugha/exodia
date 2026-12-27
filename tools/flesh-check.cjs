@@ -1,5 +1,5 @@
 // The anatomy in the dark (Marcus, 26 Dec): Anatomy and CNS each go on and off by themselves, also both at once, on the phone and on
-// the computer; and no nerve of the cord runs outside the leg ("some kind of nerve going from the calf to the foot that is outside the body").
+// the computer, wherever your body stands (27 Dec: "Consistency"); and no nerve of the cord runs outside the leg ("some kind of nerve going from the calf to the foot that is outside the body").
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/flesh-check.cjs      SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -7,14 +7,16 @@ const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
 let fails = 0;
 const say = (ok, what, more = '') => { if (!ok) fails++; if (!ok || process.env.SAY) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, more); };
 const LOG = JSON.stringify({ version: 1, deviceId: 'flesh-check', name: 'Flesh test', started: true, bests: {}, log: [], sessions: [{ date: '2026-01-05', exercises: [{ name: 'Bench Press', sets: [{ kg: '90', reps: '5' }] }, { name: 'Squat', sets: [{ kg: '140', reps: '5' }] }] }], body: { kg: 82, cm: 180, sex: 'male', birth: 1990 } });
-const one = async (browser, wide) => {
+const SOCIAL = { me: { name: 'Test', handle: 'aaaaaaaaaaaaaaaa', shares: {} }, friends: [{ handle: 'bbbbbbbbbbbbbbbb', name: 'Friend', shares: { recovery: true, strength: true, workouts: true }, body: { kg: 75, sex: 'male', cm: 180, exact: true }, sessions: [], tops: [] }] };
+const one = async (browser, wide, part) => {
   const phone = wide === 393, context = await browser.newContext({ viewport: { width: wide, height: phone ? 852 : 900 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' }), page = await context.newPage();
   page.on('pageerror', (error) => say(false, `error: ${error.message}`));
   await context.addInitScript((data) => { localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); }, LOG);
   await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
   if (THREE) await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
-  await page.goto(`${process.env.BASE}/#/`);
+  await page.goto(`${process.env.BASE}/#/${part === 'mind' ? '' : 'trends'}`);
   await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 40000 });
+  if (part === 'mind') {
   if (phone) {
     /* every point of a nerve below the knee, against the body's own surface at that height: outside when the surface leaves more than half the way round open */
     const out = await page.evaluate(() => { const { made } = body3d.brainMade(), skin = body3d.brainSkin(), at = made.nerves.geometry.getAttribute('position'), rows = new Map(), far = [];
@@ -42,11 +44,38 @@ const one = async (browser, wide) => {
   await press('flesh'); await is(0, true, 'CNS alone');
   await press('cns'); await is(0, false, 'both off again');
   await press('flesh'); await page.evaluate('brainBack()'); await page.waitForFunction('body3d.brainState().flesh === 0', null, { timeout: 20000 }).catch(() => {}); say((await now())[0] === 0, `${wide}: back at the brain the muscles are away`);
+  } else {
+  /* the same everywhere else your body stands: on the page and full screen, Strength and Recovery, Home, Train together */
+  const state = () => page.evaluate(() => { const at = body3d.brainState(); return [1 - at.bare, at.flesh, at.picked].join(); });
+  const tour = async (name, row) => {
+    const flesh = `${row} [data-flesh]`, cns = `${row} [data-muscle="brain"]`;
+    await page.waitForFunction((list) => list.every((sel) => [...document.querySelectorAll(sel)].some((one) => one.checkVisibility({ visibilityProperty: true }))), [flesh, cns], { timeout: 15000 }).catch(() => {});
+    const tap = async (sel) => { const box = await page.evaluate((one) => { const el = [...document.querySelectorAll(one)].find((x) => x.checkVisibility({ visibilityProperty: true })); if (!el) return null; el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); if (!box) { say(false, `${wide} ${name}: ${sel} is not there`); return false; } await page.mouse.click(...box); return true; };
+    const said = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((one) => one.getAttribute('aria-pressed')).join(), flesh);
+    const step = async (sel, want, word, what) => { if (!await tap(sel)) return; for (let k = 0; k < 40 && await state() !== want; k++) await page.waitForTimeout(150); const at = await state(), words = await said(); say(at === want && words.split(',').every((one) => one === word), `${wide} ${name}: ${what}`, `${at} (${want}) ${words}`); if (SHOTS) { await page.waitForTimeout(1500); await page.screenshot({ path: `${SHOTS}/${name}-${what}-${wide}.png`.replace(/ /g, '-') }); } };
+    say(await state() === '1,0,false' && (await said()).split(',').every((one) => one === 'true'), `${wide} ${name}: it starts with the anatomy on`, `${await state()} ${await said()}`);
+    await step(cns, '1,0,true', 'false', 'CNS alone');
+    await step(flesh, '1,1,true', 'true', 'both at once');
+    await step(flesh, '1,0,true', 'false', 'CNS alone again');
+    await step(flesh, '1,1,true', 'true', 'both again');
+    await page.evaluate('pickMuscle(null)'); for (let k = 0; k < 40 && await state() !== '1,0,false'; k++) await page.waitForTimeout(150); say(await state() === '1,0,false' && /true/.test(await said()), `${wide} ${name}: CNS off, the anatomy stays`, await state());
+    await step(flesh, '0,0,false', 'false', 'both off');
+    await step(flesh, '1,0,false', 'true', 'anatomy back');
+    await page.evaluate("pickMuscle('chest')"); say(/false/.test(await said()), `${wide} ${name}: a picked muscle: the others step back`); await step(flesh, '1,0,false', 'true', 'the whole anatomy after one muscle');
+  };
+  await page.evaluate('closeTray()'); await page.waitForTimeout(800);
+  if (part === 'together') { await page.evaluate((soc) => { keepSocial(soc); location.hash = '#/together'; }, SOCIAL); await page.waitForTimeout(2000); await tour('Train together', '.tgTools'); await context.close(); return; }
+  await tour('Trends', '.muscleList');
+  await page.evaluate("view.muscleMode = 'recovery'; render()"); await page.waitForTimeout(500); await tour('Recovery', '.muscleList');
+  await page.evaluate("view.muscleMode = 'strength'; render()");
+  const open = async () => { await page.evaluate(() => (document.querySelector('[data-beside]') ? besideOpen() : body3d.expand(0) && ((view.body3dOpen = true), drawOver()))); await page.waitForTimeout(1500); };
+  await open(); await tour('full screen', phone ? '.openTools' : '.b3dList');
+  }
   await context.close();
 };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  await Promise.all((process.env.WIDE ? [Number(process.env.WIDE)] : [393, 1440]).map((wide) => one(browser, wide).catch((error) => say(false, `${wide}: ${error.message.split('\n')[0]}`))));
+  await Promise.all((process.env.WIDE ? [Number(process.env.WIDE)] : [393, 1440]).flatMap((wide) => (process.env.PART ? [process.env.PART] : ['mind', 'pages', 'together']).map((part) => one(browser, wide, part).catch((error) => say(false, `${wide}: ${error.message.split('\n')[0]}`)))));
   await browser.close();
   console.log(fails ? `${fails} wrong` : 'Anatomy and CNS: fine'); process.exit(fails ? 1 : 0);
 })();

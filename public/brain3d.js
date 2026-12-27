@@ -70,20 +70,20 @@ export const LAMP = `uniform vec4 uLamp; float lamp(vec3 p){ if (uLamp.w < 0.01)
 // a clear line of light all the way round it, the same outside and inside. The part is drawn as one flat shape into a small picture
 // nobody sees, and the line is where that shape ends, so it follows the part from every side. Only while a part is picked.
 // calm: how much the line smooths over small folds, in px. fine: how many px one point of that small picture is. see: how a place in the brain becomes a place on the screen; pieces: [part, geometry] of what is a part, with aIn: how much of it a point is.
-export function makeRim(THREE, { pieces, uniforms = {}, see = 'vec4 see(vec3 p){ return projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', add = false, calm = 1.4, fine = 1 }) {
+export function makeRim(THREE, { pieces, uniforms = {}, see = 'vec4 see(vec3 p){ return projectionMatrix * modelViewMatrix * vec4(p, 1.0); }', add = false, calm = 1.4, fine = 1, clear }) {
   const shape = new THREE.Scene(), scene = new THREE.Scene(), cam = new THREE.Camera(), flat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms, vertexShader: `${see} attribute float aIn; varying float vOut, vIn; void main(){ gl_Position = see(position); vOut = step(8.0, gl_Position.x); vIn = aIn; }`, fragmentShader: 'varying float vOut, vIn; void main(){ if (vOut > 0.0 || vIn < 0.5) discard; gl_FragColor = vec4(1.0); }' });
   const meshes = pieces.map(([part, geometry]) => { const one = new THREE.Mesh(geometry, flat); one.part = part; one.frustumCulled = false; one.matrixAutoUpdate = false; shape.add(one); return one; }); shape.matrixWorldAutoUpdate = false;
   /* everything is worked out only in the box the part lies in, and the shape only when it or the view moved */
   const uBox = { value: new THREE.Vector4(0, 0, 1, 1) }, BOX = 'uniform vec4 uBox; varying vec2 vUv; void main(){ vUv = mix(uBox.xy, uBox.zw, uv); gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0); }';
-  const U = { uBox, uShape: { value: null }, uTone: { value: new THREE.Color() }, uA: { value: 0 }, uPx: { value: 1 } };
+  const U = { uBox, uShape: { value: null }, uTone: { value: new THREE.Color() }, uA: { value: 0 }, uPx: { value: 1 }, ...clear.uniforms };
   const line = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: add ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, uniforms: U,
     vertexShader: BOX,
-    fragmentShader: `uniform sampler2D uShape; uniform vec3 uTone; uniform float uA, uPx; varying vec2 vUv;
+    fragmentShader: `${CLEAR} uniform sampler2D uShape; uniform vec3 uTone; uniform float uA, uPx; varying vec2 vUv;
       void main(){ vec2 one = texture2D(uShape, vUv).rg; float here = one.r, far = (here - 0.5) / max(length(vec2(dFdx(here), dFdy(here))) * uPx, 0.004), edge = 1.0 - smoothstep(0.55, 1.45, abs(far)); /* far: px from the edge */
         float glow = 0.46 * one.g * (1.0 - smoothstep(0.35, 0.65, here)); if (edge + glow < 0.004) discard;
         gl_FragColor = vec4(mix(uTone, vec3(1.0, 0.985, 0.955), 0.42 * edge), 1.0);
         #include <colorspace_fragment>
-        float a = min(1.0, edge + glow) * uA; gl_FragColor = vec4(gl_FragColor.rgb * a, a * edge); }` })); line.frustumCulled = false; scene.add(line);
+        float a = min(1.0, edge + glow) * uA * airy(vec4(vUv * 2.0 - 1.0, 0.0, 1.0), 0.5); gl_FragColor = vec4(gl_FragColor.rgb * a, a * edge); }` })); line.frustumCulled = false; scene.add(line);
   const B = { uBox, uShape: { value: null }, uStep: { value: new THREE.Vector2() }, uRound: { value: new THREE.Vector2() } }, soft = new THREE.Scene(), softMat = new THREE.ShaderMaterial({ /* uStep: across, then down; 0 at last, which lays the glow round it beside it */ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: B, vertexShader: BOX,
     fragmentShader: 'uniform sampler2D uShape; uniform vec2 uStep, uRound; varying vec2 vUv; void main(){ float sum = 0.0, all = 0.0; if (uRound.x > 0.0) { for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854 + 0.2; sum += texture2D(uShape, vUv + vec2(cos(a), sin(a)) * uRound).r; } gl_FragColor = vec4(texture2D(uShape, vUv).r, sum / 8.0, 0.0, 1.0); return; } for (int i = -4; i <= 4; i++) { float k = float(i) / 1.8, w = exp(-0.5 * k * k); sum += w * texture2D(uShape, vUv + uStep * k).r; all += w; } gl_FragColor = vec4(sum / all, 0.0, 0.0, 1.0); }' }); { const one = new THREE.Mesh(line.geometry, softMat); one.frustumCulled = false; soft.add(one); }
   let picture = null, half = null; const clearWas = new THREE.Color();
@@ -105,6 +105,35 @@ export function makeRim(THREE, { pieces, uniforms = {}, see = 'vec4 see(vec3 p){
       renderer.setRenderTarget(target); renderer.setClearColor(clearWas, alpha); U.uShape.value = half.texture; }
     renderer.render(scene, cam); renderer.autoClear = auto; };
   return { draw, ready: (renderer, camera) => Promise.all([renderer.compileAsync(shape, camera), renderer.compileAsync(soft, cam), renderer.compileAsync(scene, cam)]), dispose() { picture?.dispose(); half?.dispose(); softMat.dispose(); flat.dispose(); line.material.dispose(); line.geometry.dispose(); } };
+}
+// Words in the brain stand in clear air (Marcus, 27 Dec: "there's some kind of black behind the text ... it feels cheap and old"): nothing
+// dark is laid behind them, the dust itself goes quiet where they stand, one grain sooner than the next so no edge shows, and wakes when
+// they move on. A little of its colour stays under a name, or it looked like a black box again; under the list it goes out. One small
+// picture of the screen says where, 8 px to a point: red under a name, green under the list, where the notes' own dots go out too.
+// CLEAR for a shader: airy(where it is on the screen, the grain's own number 0 to 1) is how much of the light is left; airyDot for a note's dot.
+export const CLEAR = `uniform sampler2D uClear; uniform vec4 uClearAt; vec2 clearOf(vec4 p){ return texture2D(uClear, (p.xy / p.w * vec2(0.5, -0.5) + 0.5) * uClearAt.zw + uClearAt.xy).rg; } float airy(vec4 p, float r){ vec2 c = clearOf(p); return (1.0 - 0.84 * smoothstep(0.5 * r, 0.5 * r + 0.5, c.r)) * (1.0 - smoothstep(0.4 * r, 0.4 * r + 0.6, c.g)); } float airyDot(vec4 p){ return 1.0 - clearOf(p).g; }`;
+const CLEAR_PX = 8, CLEAR_SOFT = 30, CLEAR_MS = 90;
+export function makeClear(THREE) {
+  const uniforms = { uClear: { value: null }, uClearAt: { value: new THREE.Vector4(0, 0, 1, 1) } }, held = new Map(); let wide = 0, high = 0, data = null, last = 0, drawn = '';
+  const sized = (w, h) => { [wide, high] = [Math.max(1, Math.ceil(w / CLEAR_PX)), Math.max(1, Math.ceil(h / CLEAR_PX))]; data = new Uint8Array(wide * high * 2); uniforms.uClear.value?.dispose(); const one = new THREE.DataTexture(data, wide, high, THREE.RGFormat); one.minFilter = one.magFilter = THREE.LinearFilter; one.unpackAlignment = 1; one.needsUpdate = true; uniforms.uClear.value = one; };
+  sized(1, 1);
+  /* areas: name -> [left, top, right, bottom] in px of a screen of w by h, and a fifth, how softly its top begins, for the list. True while it still changes */
+  const step = (w, h, now, areas, at = false) => {
+    if (!areas.size && !held.size) return false;
+    if (wide !== Math.ceil(w / CLEAR_PX) || high !== Math.ceil(h / CLEAR_PX)) { sized(w, h); drawn = ''; }
+    const k = at ? 1 : 1 - Math.exp(-Math.min(60, Math.max(0, now - last)) / CLEAR_MS); last = now; let moves = false;
+    for (const [name, area] of areas) { const one = held.get(name); if (one) one.area = area; else held.set(name, { area, much: 0 }); }
+    for (const [name, one] of held) { const to = areas.has(name) ? 1 : 0; one.much += (to - one.much) * k; if (Math.abs(to - one.much) < 0.02) one.much = to; else moves = true; if (!to && !one.much) held.delete(name); }
+    const is = [...held.values()].map(({ area, much }) => `${area.map(Math.round)} ${much.toFixed(2)}`).join(); if (is === drawn) return moves; drawn = is;
+    data.fill(0);
+    for (const { area: [l, t, r, b, soft], much } of held.values()) {
+      const by = soft || CLEAR_SOFT, x0 = Math.max(0, Math.floor((l - CLEAR_SOFT) / CLEAR_PX)), x1 = Math.min(wide - 1, Math.ceil((r + CLEAR_SOFT) / CLEAR_PX)), y0 = Math.max(0, Math.floor((t - by) / CLEAR_PX)), y1 = Math.min(high - 1, Math.ceil((b + CLEAR_SOFT) / CLEAR_PX));
+      for (let y = y0; y <= y1; y++) { const py = (y + 0.5) * CLEAR_PX, dy = Math.max((t - py) / by, (py - b) / CLEAR_SOFT, 0); if (dy >= 1) continue;
+        for (let x = x0; x <= x1; x++) { const px = (x + 0.5) * CLEAR_PX, dx = Math.max(l - px, px - r, 0) / CLEAR_SOFT, off = Math.min(1, Math.hypot(dx, dy)), v = 255 * much * (1 - off * off * (3 - 2 * off)), i = (y * wide + x) * 2 + (soft ? 1 : 0); if (v > data[i]) data[i] = v; } }
+    }
+    uniforms.uClear.value.needsUpdate = true; return moves;
+  };
+  return { uniforms, step, dispose() { uniforms.uClear.value.dispose(); } };
 }
 /* how strong a part's light must be before its line shows: on the way from one part to the next only one has it */
 export const rimOf = (lights) => { let part = 0; for (let i = 1; i < 8; i++) if (lights[i] > lights[part]) part = i; const k = Math.max(0, (lights[part] - 0.6) / 0.4); return { part, power: k * k * (3 - 2 * k) }; };
@@ -131,7 +160,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, visible: false })); mesh.visible = false; /* both: when the phone took the graphics away in the middle of getting ready, it stayed on and the brain was one white shape (Marcus, 23 Dec) */
 
   const col = SECTIONS.map((s) => new THREE.Color(theme(s.color, '#C96442')));
-  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uIn: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uFull: { value: new Array(9).fill(1) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) }, uDive: { value: new THREE.Vector4() }, uHole: { value: 1 }, uLamp: { value: new THREE.Vector4() } };
+  const U = { uCol: { value: col }, uOn: { value: new Array(9).fill(1) }, uSel: { value: new Array(9).fill(0) }, uAny: { value: 0 }, uDark: { value: 0 }, uSeen: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uFine: { value: 0 }, uNear: { value: 1 }, uDeep: { value: 0 }, uIn: { value: 0 }, uDpr: { value: 1 }, uHit: { value: new Array(9).fill(0) }, uFull: { value: new Array(9).fill(1) }, uParis: { value: new Array(9).fill(0) }, uWake: { value: 9 }, uStem: { value: new THREE.Vector4() }, uBg: { value: new THREE.Color(theme('--bg', '#FAF9F5')) }, uDive: { value: new THREE.Vector4() }, uHole: { value: 1 }, uLamp: { value: new THREE.Vector4() } }, clear = makeClear(THREE); Object.assign(U, clear.uniforms);
   // Day and night colours: at night each part is a light, so its colour is lifted until it glows on black.
   const day = SECTIONS.map(() => new THREE.Color()), night = SECTIONS.map(() => new THREE.Color()), hsl = {};
   const recolour = () => SECTIONS.forEach((part, i) => { day[i].set(theme(part.color, '#C96442')); day[i].getHSL(hsl, THREE.SRGBColorSpace); const pale = hsl.l > 0.72; if (pale) night[i].setHSL((hsl.h + 0.97) % 1, Math.min(1, hsl.s * 1.05), 0.80, THREE.SRGBColorSpace); else night[i].setHSL(hsl.h, Math.min(0.86, hsl.s * 1.25 + 0.12), Math.min(0.84, 0.5 + (hsl.l - 0.35) * 0.76), THREE.SRGBColorSpace); }); /* a pale colour stays light, never brown; the others get clean and bright; dark blue stays the darkest */
@@ -151,7 +180,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const dots = new THREE.BufferGeometry(); dots.setAttribute('position', new THREE.BufferAttribute(gp, 3)); dots.setAttribute('normal', new THREE.BufferAttribute(gn, 3, true)); dots.setAttribute('aR', new THREE.BufferAttribute(gr, 1)); dots.setAttribute('aO', new THREE.BufferAttribute(go, 1, true));
   U.uGrain = { value: 1 };
   const grain = new THREE.Points(dots, new THREE.ShaderMaterial({ uniforms: U, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${HOT} ${PARIS} ${LAMP} uniform float uNear, uDeep, uIn, uTime, uDpr, uGrain, uWake, uSeen, uHole, uSel[9], uParis[9], uFull[9]; uniform vec4 uStem, uDive; attribute float aR, aO; varying vec4 vC;
+    vertexShader: `${FADE} ${HOT} ${PARIS} ${LAMP} ${CLEAR} uniform float uNear, uDeep, uIn, uTime, uDpr, uGrain, uWake, uSeen, uHole, uSel[9], uParis[9], uFull[9]; uniform vec4 uStem, uDive; attribute float aR, aO; varying vec4 vC;
       void main(){ int code = int(aR), kind = code / 16, s = code - kind * 16; float r1 = fract(aR) / 0.98, r2 = fract(r1 * 91.7), r3 = fract(r1 * 437.3), heat = hot(position, uTime), sel = uSel[s], shore = kind == 1 ? 1.0 : 0.0, thread = kind == 2 ? 1.0 : 0.0;
         vec3 n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position + normal * 0.0012, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0004 * gl_Position.w;
         float face = smoothstep(-0.05, 0.75, n.z);
@@ -172,7 +201,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         day = min(1.0, day + 0.5 * woke); night += 0.6 * woke;
         night = night * (1.0 - 0.28 * lights) + 3.4 * glint; day = min(1.0, day + 0.25 * lights + glint); keep = max(keep, min(1.0, 0.7 * lights * uAny + glint)); cn = mix(cn, vec3(1.0, 0.985, 0.96), min(1.0, 1.6 * glint));
         float near2 = lamp(position); night += 1.5 * near2; keep = max(keep, min(1.0, near2)); cn = mix(cn, vec3(1.0, 0.97, 0.92), 0.4 * min(1.0, near2));
-        float a = clamp(mix(day, night * mix(0.75, 1.0, uNear), uDark) * keep, 0.0, 1.0) * uSeen * open; vC = vec4(mix(cd, cn, uDark) * (1.0 + uHit[s] * 1.5), a);
+        float a = clamp(mix(day, night * mix(0.75, 1.0, uNear), uDark) * keep, 0.0, 1.0) * uSeen * open; float air = airy(gl_Position, r2); a *= air; cn = mix(pure, cn, air); vC = vec4(mix(cd, cn, uDark) * (1.0 + uHit[s] * 1.5), a);
         gl_PointSize = a < 0.02 ? 0.0 : clamp(uDpr * uGrain * mix(0.7, 1.0, face) * (0.86 + 0.55 * r2 + 1.75 * big + 0.9 * star + 1.1 * flash - 0.15 * thread + 0.5 * wave * thread) * (1.0 + (0.30 + 0.35 * deep) * sel) * (1.0 + 0.75 * woke) + uDpr * glint * (3.0 + 4.6 * r2) * mix(0.7, 1.0, uNear), uDpr * 0.9, 20.0); }`,
     fragmentShader: `uniform float uDark, uAny; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = vC.a * smoothstep(1.0, 0.45, r); if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb, 1.0);
         #include <colorspace_fragment>
@@ -206,10 +235,10 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
       }` })); beads.renderOrder = 8; beads.frustumCulled = false; beads.visible = false;
   // Notes that belong together: a thin stream of light from dot to dot, from the one part's colour into the other's.
   const linkGeo = new THREE.BufferGeometry(), STREAM = 110, links = new THREE.Points(linkGeo, new THREE.ShaderMaterial({ uniforms: BU, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${FADE} ${PICKED} uniform float uPx, uDpr, uBeads, uTime, uGrow, uLive, uGo, uGoK, uSel[9]; uniform vec2 uGoE; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
+    vertexShader: `${FADE} ${PICKED} ${CLEAR} uniform float uPx, uDpr, uBeads, uTime, uGrow, uLive, uGo, uGoK, uSel[9]; uniform vec2 uGoE; attribute vec4 aL; attribute vec2 aE; varying vec4 vC;
       void main(){ float t = aL.x; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float live = max(1.0 - step(0.5, abs(aE.x - uLive)), 1.0 - step(0.5, abs(aE.y - uLive))), mine = max(live, max(picked(aE.x), picked(aE.y)));
         float part = max(uSel[int(aL.y + 0.5)], uSel[int(aL.z + 0.5)]), rest = mix(0.42, mix(0.10, 0.55, part), uAny), pulse = exp(-pow((t - fract(uTime * 0.28 + aL.w) * 1.4 + 0.2) / 0.07, 2.0));
-        float a = mix(mix(rest, 0.12, uLive > -0.5 ? 1.0 : max(uPickBead < -0.5 ? 0.0 : uPickK, uPickWas < -0.5 ? 0.0 : 1.0 - uPickK)), 0.95, mine) * (0.55 + 1.3 * pulse) * uBeads; a *= mix(1.0, step(t, uGrow) * (1.0 + 3.0 * exp(-pow((t - uGrow) / 0.05, 2.0)) * step(uGrow, 0.999)), live);
+        float a = mix(mix(rest, 0.12, uLive > -0.5 ? 1.0 : max(uPickBead < -0.5 ? 0.0 : uPickK, uPickWas < -0.5 ? 0.0 : 1.0 - uPickK)), 0.95, mine) * (0.55 + 1.3 * pulse) * uBeads * airy(gl_Position, 0.5); a *= mix(1.0, step(t, uGrow) * (1.0 + 3.0 * exp(-pow((t - uGrow) / 0.05, 2.0)) * step(uGrow, 0.999)), live);
         vec3 c = mix(uCol[int(aL.y + 0.5)], uCol[int(aL.z + 0.5)], smoothstep(0.25, 0.75, t)); c = mix(c, vec3(1.0, 0.97, 0.93), uDark * (0.18 + 0.4 * pulse));
         /* you go along this one to the note at its other end: a light runs ahead with a tail behind it */
         ${TRIP}
@@ -332,7 +361,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   let other = 11; const F = 48000, fk = new Float32Array(F * 3), ft = new Float32Array(F), fr = new Float32Array(F); for (let i = 0; i < F; i++) { const more = i % 12 === 11; if (more) [seed, other] = [other, seed]; const kind = more ? 0 : rnd(), k = kind < 0.46 ? routes.length - CR + ((rnd() * CR) | 0) : kind < 0.76 ? NR + ((rnd() * tracts.length) | 0) : (rnd() * NR) | 0; fk[i * 3] = k; fk[i * 3 + 1] = rnd() - 0.5; fk[i * 3 + 2] = rnd() - 0.5; ft[i] = rnd(); fr[i] = rnd(); if (more) [seed, other] = [other, seed]; }
   const flowGeo = new THREE.BufferGeometry(); flowGeo.setAttribute('position', new THREE.BufferAttribute(fk, 3)); flowGeo.setAttribute('aT', new THREE.BufferAttribute(ft, 1)); flowGeo.setAttribute('aR', new THREE.BufferAttribute(fr, 1));
   const flow = new THREE.Points(flowGeo, new THREE.ShaderMaterial({ uniforms: NU, ...GLOW, depthWrite: false, depthTest: false,
-    vertexShader: `${PARIS} uniform float uParis[9]; uniform sampler2D uPath; uniform vec3 uPal[16], uCol[9]; uniform float uLitG[16], uSel[9]; uniform float uTime, uShow, uDark, uAnyLit, uPx, uDpr, uAny, uWave, uNear, uSeen; attribute float aT, aR; varying vec4 vC;
+    vertexShader: `${PARIS} ${CLEAR} uniform float uParis[9]; uniform sampler2D uPath; uniform vec3 uPal[16], uCol[9]; uniform float uLitG[16], uSel[9]; uniform float uTime, uShow, uDark, uAnyLit, uPx, uDpr, uAny, uWave, uNear, uSeen; attribute float aT, aR; varying vec4 vC;
       void main(){ int k = int(position.x + 0.5); float r2 = fract(aR * 53.3), t = fract(aT + uTime * (0.012 + 0.022 * r2) * (k >= ${routes.length - CR} ? ${1 - ROOT} : 1.0)), f = t * ${PATH - 1}.0; int i = int(f); vec4 a = texelFetch(uPath, ivec2(i, k), 0), b = texelFetch(uPath, ivec2(min(i + 1, ${PATH - 1}), k), 0); int g = int(a.w + 0.5); bool cord = g == 0;
         vec3 p = mix(a.xyz, b.xyz, f - float(i)); float off = cord ? 0.0008 : 0.0022 + 0.004 * t; p += vec3(position.y, position.z, fract(aR * 17.0) - 0.5) * off;
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
@@ -343,7 +372,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
         vec3 from = mix(uCol[int(fract(aR * 13.7) * 7.99)], uCol[6], max(max(max(uSel[8], uParis[6]), uAnyLit), cord ? 1.0 - smoothstep(0.0, 0.10, q) : 0.0));
         vec3 c = tract ? mix(uCol[sA], uCol[sB], t) : cord ? mix(from, vec3(1.0, 0.97, 0.92), mix(0.8 * smoothstep(-0.03, 0.06, q), 0.02 + 0.30 * spark, uDark)) : mix(uCol[6], uPal[g] * 1.15, smoothstep(0.04, 0.45, t)); c = mix(c, vec3(1.0), 0.10 * pulse * uDark);
         float al = mix(0.8, 1.0, uDark) * (tract ? 1.0 : uShow) * lit * (tract ? 0.55 * step(0.93, r2) : cord ? (0.10 + 0.42 * r2 * r2) * mix(1.0, 0.35 + 0.9 * max(uSel[8], uParis[6]), uAny) : (0.28 + 0.60 * r2 * r2) * (1.0 - 0.55 * t)) * (0.7 + 0.9 * pulse) + spark * 0.45 * (tract ? 0.6 : uShow) * lit + w * 1.2;
-        al *= mix(0.40, 1.0, uNear) * uSeen; al *= smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.9, t) * (cord ? mix(0.42, 1.0, smoothstep(-0.12, 0.05, q)) : 1.0); /* they stand closer where they gather */ float glint = cord ? paris(aR, uParis[6], uTime) * uShow : 0.0; al += 1.2 * glint; c = mix(c, mix(c, vec3(1.0, 0.985, 0.96), uDark), min(1.0, 1.6 * glint)); vC = vec4(c, min(al, 1.2)); gl_PointSize = al < 0.01 ? 0.0 : clamp(uPx * (0.00045 + 0.00060 * r2 * r2 + 0.0006 * spark) + uDpr * glint * (1.6 + 2.4 * r2), uDpr * 1.1, 9.0); }`,
+        al *= mix(0.40, 1.0, uNear) * uSeen * airy(gl_Position, r2); al *= smoothstep(0.0, 0.03, t) * smoothstep(1.0, 0.9, t) * (cord ? mix(0.42, 1.0, smoothstep(-0.12, 0.05, q)) : 1.0); /* they stand closer where they gather */ float glint = cord ? paris(aR, uParis[6], uTime) * uShow : 0.0; al += 1.2 * glint; c = mix(c, mix(c, vec3(1.0, 0.985, 0.96), uDark), min(1.0, 1.6 * glint)); vC = vec4(c, min(al, 1.2)); gl_PointSize = al < 0.01 ? 0.0 : clamp(uPx * (0.00045 + 0.00060 * r2 * r2 + 0.0006 * spark) + uDpr * glint * (1.6 + 2.4 * r2), uDpr * 1.1, 9.0); }`,
     fragmentShader: `uniform float uDark; varying vec4 vC; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0, a = smoothstep(1.0, 0.35, r) * vC.a; if (a < 0.01) discard; gl_FragColor = vec4(vC.rgb * mix(1.0, a, uDark), 1.0);
         #include <colorspace_fragment>
         a = min(a, 1.0) * (1.0 - uDark); gl_FragColor = vec4(gl_FragColor.rgb * mix(a, 1.0, uDark), a);
@@ -388,7 +417,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   tube.setAttribute('aIn', new THREE.BufferAttribute(new Uint8Array(tube.getAttribute('position').count).fill(255), 1, true)); tube.computeBoundingBox();
   /* the box round only its own points: the list of points is shared by all of them */
   for (const [, shape] of rimPieces) { const box = new THREE.Box3(), at = shape.getAttribute('position'), spot = new THREE.Vector3(); for (const i of shape.index.array) box.expandByPoint(spot.fromBufferAttribute(at, i)); shape.boundingBox = box; await rest(); }
-  rimPieces.push([6, tube]); const rim = makeRim(THREE, { pieces: rimPieces });
+  rimPieces.push([6, tube]); const rim = makeRim(THREE, { pieces: rimPieces, clear });
   const parts = [mesh, grain, beads, cord, nerves, sparks, glass, haze, flow, links, blast];
   /* how many grains: as many as the size on screen can show (share 0 to 1) */
   dots.computeBoundingBox(); { const { min, max } = dots.boundingBox; U.uStem.value.set((min.x + max.x) / 2, min.y, (min.z + max.z) / 2, Math.hypot(max.y - min.y, (max.z - min.z) / 2)); }
@@ -402,6 +431,6 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
   const tripLight = (ms, going) => { const k = BU.uGoK; if (fan && !going) { fan.u = Math.min(1, fan.u + Math.min(ms, 50) / FAN); BU.uGo.value = 1 - (1 - fan.u) ** 2; if (fan.u >= 1) fan = null; going = true; }
     if (going) k.value = 1; else if (k.value > 0) { k.value = Math.max(0, k.value - ms / EBB); if (!k.value) { BU.uGoE.value.set(-9, -9); lampWay = null; blastGeo.setDrawRange(0, 0); } }
     const { value: L } = U.uLamp; if (lampWay && k.value > 0) { lampWay.at(BU.uGo.value, lampSpot); L.set(lampSpot.x, lampSpot.y, lampSpot.z, k.value * k.value); } else L.w = 0; blast.visible = k.value > 0; return k.value > 0; }, lampSpot = new THREE.Vector3();
-  return { rim, rimPieces, tripLight, tripOn, landed, blast, faceOf, setFull, fullStep, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
-    dispose() { for (const p of parts) { p.material.dispose(); p.geometry.dispose(); } pathTex.dispose(); rim.dispose(); for (const [, shape] of rimPieces) shape.dispose(); } };
+  return { clear, rim, rimPieces, tripLight, tripOn, landed, blast, faceOf, setFull, fullStep, parts, mesh, grain, beads, links, cord, nerves, sparks, glass, haze, flow, BU, beadIds: () => beadIds, setHead, crowd, wake, U, NU, centre, setNotes, wayOf, recolour, tone(dark) { for (let i = 0; i < 9; i++) col[i].copy(day[i]).lerp(night[i], dark); },
+    dispose() { for (const p of parts) { p.material.dispose(); p.geometry.dispose(); } pathTex.dispose(); rim.dispose(); clear.dispose(); for (const [, shape] of rimPieces) shape.dispose(); } };
 }

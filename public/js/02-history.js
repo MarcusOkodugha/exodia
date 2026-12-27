@@ -862,7 +862,7 @@ const checkPr = (name, date = todayIso()) => {
   const shown = view.toast;
   buzz([12, 60, 12]);
   parisFor(6, 2500); /* a best is Training's: its part of the brain and the cord sparkle (27-rooms.js) */
-  setTimeout(() => { if (!prBusy()) prShow(name); }, 1500); /* straight to the anatomy to see it (Marcus, 30 Nov) */
+  prWaits(name, date, top); /* your anatomy opens with it by itself and it stays until you tap Done (38-moment.js; Marcus, 30 Nov and 27 Dec) */
   setTimeout(() => {
     if (view.toast === shown) clearToast();
   }, top.kind === 'max' ? 6000 : 3500);

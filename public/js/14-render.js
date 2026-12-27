@@ -78,7 +78,7 @@ const pillGone = (key) => {
   else if (key === 'visits') keep('exodia.visitsPill', '');
   else if (key === 'cut') view.cutHidden = true; /* the text itself still waits */
   else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), `${key.slice(5).split(':')[0]}:${todayIso()}`].slice(-20).join('|')); /* that friend, for the day */
-  else if (key.startsWith('up-')) { const muscle = key.slice(3), level = muscleLevels()?.[muscle] || 0; state.levelsSeen = { ...(state.levelsSeen || {}), [muscle]: Math.max(Number(state.levelsSeen?.[muscle]) || 0, TIER_RANK[tierOf(level)?.[2]] || 0) }; save(); }
+  else if (key.startsWith('up-')) momentSeen(moments()[0]);
 };
 // Training together today and a friend in it logged something you don't have (Marcus, 30 Nov): the pill opens into
 // their lifts, each with its own +. While it's open it stays over your day as you copy, one lift after another.
@@ -110,10 +110,10 @@ const pillNow = () => {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
     else if (view.route === 'home' || view.route === 'trends') return { key: 'body', label: state.body?.kg ? 'Add your height' : 'Add your height and weight', action: 'body-go', dir: 'left' };
   }
-  // A muscle went up a level and you haven't seen it grow (Marcus, 30 Nov: a friend never went to Trends and missed it):
-  // the pill says which and takes you to Trends, where it plays once.
-  const up = view.route !== 'trends' ? levelUps()[0] : null;
-  if (up) { const level = muscleLevels()?.[up.key] || 0; return { key: `up-${up.key}`, label: `${MUSCLES.find(([one]) => one === up.key)?.[1]}: ${tierOf(level)?.[1] || 'up a level'}`, action: 'levelup-go', dir: 'right' }; }
+  // A level-up or PR you haven't seen (Marcus, 30 Nov: a friend never went to Trends and missed it). It opens by itself as soon as you're
+  // not in the middle of something (38-moment.js); until then the pill says which, and a tap opens it.
+  const up = view.route !== 'trends' && !view.moment ? moments()[0] : null;
+  if (up) return { key: `up-${up.id}`, label: momentPill(up), action: 'levelup-go', dir: 'right' };
   // The big things (Settings → What's new): once per new highlight, on Home, for 10 seconds, with an × (Marcus, 30 Nov:
   // it never went away); shown, closed or opened, it's done for good.
   const fresh = HIGHLIGHTS.filter(([id]) => !kept('exodia.highlightsSeen').split(',').includes(id));
@@ -413,6 +413,7 @@ const render = () => {
   /* Strength and Recovery keep the taller of the two once switched on this page (set in muscle-mode), through every redraw */
   if (view.anatomyMin) { const box = document.querySelector('.anatomySwitch')?.parentElement; if (box) box.style.minHeight = `${Math.round(view.anatomyMin)}px`; }
   levelUpNotify();
+  momentSoon();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
   if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
   visitsPillCheck();
