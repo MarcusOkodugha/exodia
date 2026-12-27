@@ -502,6 +502,79 @@
   "912": {
    "asked": "\"Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.\", 27 Dec",
    "also": []
+  },
+  "913": {
+   "asked": "\"I missed the animation. So sad about it [...] you can't miss it. I need to click that button. You're going to show it to me until it's done [...] It opens anatomy and shows me information: what lift did it, with how much, what I got to, and what it takes to the next level\", 27 Dec\n\"Give everyone dark mode. Put that in settings also. The button has a moon on it or something, and then a sun and that.\", 27 Dec\n\"there's some kind of black behind the text ... it feels cheap and old. The blur or something. ... It's super ultra clean, so we need to have that feeling\" and \"when you click on the zone, you can start to see more stuff, not only the titles. You can really read the notes from in there. You can expand and see everything about that in there, and pictures and everything with good mechanics that we already have\" and \"You zoom into a zone and start to see more of the details, even more\", 27 Dec\n\"Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency\", 27 Dec\n\"unhover on these things, and maybe even some mechanic for the phone. They should be explained. Like this square box on computer, I forgot what it even does. ... you did it in the mind, but not everywhere, which is the problem. Everywhere.\", 27 Dec\n\"Colors never should fail. They should never fail.\" and \"my apps became black one time ... Make sure this never fails. Something's happening where it's always reloading, and ... that list flickers sometimes\", 27 Dec\n\"Why don't you reuse the old spin that we have? This one, side to side, I don't like it. Just make it spin.\" (27 Dec)\n\"Why do we say [a note] two times? That's so bad. Fix it.\", \"We are wasting vertical space ... Remove it. Have it clear: what is the title\", \"we need to somehow make it so it feels like that is connected\" and \"it doesn't even have a box to tick when it's done\", 27 Dec\n\"Just build a tree and put it in. Don't ask me to add a screenshot and remove the old text and the screenshot. Show me the tree only. Have it interactive, so when I have a decision to make, I type in what it is, and then we can drag it to different states, or it moves to different states automatically.\", 27 Dec",
+   "also": [
+    {
+     "what": "A lift that reaches a new level counts as a level-up too (before, only a muscle did), so incline bench to Advanced shows even when no muscle changes level",
+     "yes": "Part of the ask: \"when I finally hit incline bench 100 for 11 and I moved to advanced\", 27 Dec"
+    },
+    {
+     "what": "After a PR or level-up you come back to the page you were on; before, you were left on Trends. The small line in the figure's corner is gone, its words stand in the panel",
+     "yes": "Part of the ask: \"You're going to show it to me until it's done\", 27 Dec"
+    },
+    {
+     "what": "Level-ups since 26 Dec are shown once more to everyone, seen or not",
+     "yes": "Part of the ask: \"I missed the animation\", 27 Dec"
+    },
+    {
+     "what": "An opened note on the phone is no longer cut at eight lines: it stands there whole and you scroll; Newest keeps its two lines a note",
+     "yes": "Part of the ask: \"You can really read the notes from in there. You can expand and see everything about that in there\", 27 Dec"
+    },
+    {
+     "what": "The names on the head from outside lost their dark shadow too, so outside and inside look the same",
+     "yes": "Part of the ask: \"some kind of black behind the text ... it feels cheap and old\", 27 Dec"
+    },
+    {
+     "what": "Trends' muscle list has one more row, Anatomy, under CNS. The rows are 1.5 px lower for it, so the page is as high as before and nothing under it moved",
+     "yes": "\"you should be able to turn the anatomy on\", 27 Dec"
+    },
+    {
+     "what": "With CNS off, Anatomy can be turned off too: the muscles are see-through on that page until you turn it on again",
+     "yes": "\"Consistency\", 27 Dec: in Mind it goes on and off by itself"
+    },
+    {
+     "what": "Holding an icon on the phone for 0.6 s shows its words and letting go does nothing else, where it used to count as a tap; +, Speak and Log it still do their job, and icons in a day on Home still open the day for editing",
+     "yes": "Part of the ask: \"some mechanic for the phone\", 27 Dec"
+    },
+    {
+     "what": "In the mind the words on an icon come in the same way as everywhere else: after a tenth of a second, some with a second line",
+     "yes": "Part of the ask: \"to keep it consistent\", 27 Dec"
+    },
+    {
+     "what": "The box shows once ever, on the phone: Hold an icon to see what it does",
+     "yes": "Part of the ask: \"some mechanic for the phone\", 27 Dec"
+    },
+    {
+     "what": "A muscle shows its new level's color at once; before, it kept the old color until its level-up animation had played on Trends. The animation still plays once",
+     "yes": "Part of the ask: \"Colors never should fail\", 27 Dec"
+    },
+    {
+     "what": "On the computer a new version waits until Exodia is out of sight; before, it also loaded while Exodia stood beside another window. With Mind or your body open it waits too. A tap on Exodia 2.0 still updates at once",
+     "yes": "Part of the ask: \"it's always reloading\", 27 Dec"
+    },
+    {
+     "what": "At a note you scrolled to in the list the brain stands still; before, it went a little side to side there too. Coming into Mind it turns, also when you had stopped the figure on the page",
+     "yes": "Part of the ask: \"side to side, I don't like it. Just make it spin\", 27 Dec"
+    },
+    {
+     "what": "In every open part of the mind, not only To do, the brain name, the line about what it is for and the empty line to write in are gone; a new note is written in the box. On the phone the open dot says only the name",
+     "yes": "Part of the ask: \"Remove it. Have it clear: what is the title\", 27 Dec"
+    },
+    {
+     "what": "A line under any note that only repeats four or more words of that note is taken away when the notes open",
+     "yes": "Part of the ask: \"Why do we say it two times? ... Fix it.\", 27 Dec"
+    },
+    {
+     "what": "The word Done under an opened to-do about more days is gone, its checkbox does that",
+     "yes": "Part of the ask: \"it doesn't even have a box to tick when it's done\", 27 Dec"
+    },
+    {
+     "what": "Any other tree in a note that asks a question takes decisions the same way",
+     "yes": "Part of the ask: \"Have it interactive\", 27 Dec, and his rule \"What looks the same is the same\", 26 Dec"
+    }
+   ]
   }
  }
 }
