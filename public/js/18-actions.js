@@ -300,7 +300,6 @@ document.addEventListener('click', (event) => {
   }
   const changeLog = document.querySelector('.newsLog');
   if (view.changeLog && changeLog && !event.target.closest('.newsLog')) { logShut(); changeLog.classList.add('pillAway'); setTimeout(() => changeLog.remove(), 220); } /* read: gone with a tap beside it, which still does what it was for */
-  if (view.modelOpen && !event.target.closest('[data-action="model-info"], .modelInfo, .newsLog')) { view.modelOpen = false; render(); return; }
   // The Copy pill (a friend logged something). A tap beside it is a no for that friend for the rest of the day, even
   // when they log more (Marcus, 30 Nov: it asked too many times). Only a tap within 1.5 s of it showing, before it
   // could be read, puts it aside until you're next on Home, once. The tap still does what it was for.
@@ -900,7 +899,6 @@ document.addEventListener('click', (event) => {
     const log = Boolean(view.changeLog);
     if (log) logShut();
     view.newsOpen = false;
-    view.modelOpen = false;
     view.flashNews = log ? 'log' : 'big'; /* the big things, or the list of versions, glow orange once in Settings, so the eye lands there */
     setTimeout(() => { view.flashNews = ''; }, 2500);
     view.scrollTo = { route: 'you', sel: log ? '.whatsNewGlow' : '.whatsNewHead' };
@@ -1030,10 +1028,8 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'model-info') {
-    view.modelOpen = view.updateReady || !view.modelOpen; /* a newer one is ready: the tap takes it, also with the card already open */
-    view.modelOpenAt = view.modelOpen ? Date.now() : 0;
-    render();
-    updateFromPill(); /* every tap, also the one that closes the card (Marcus, 26 Dec) */
+    modelSays();
+    updateFromPill(); /* every tap (Marcus, 26 Dec) */
     return;
   }
   if (action === 'dev-colours') {

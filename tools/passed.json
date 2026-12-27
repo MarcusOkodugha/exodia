@@ -1,22 +1,17 @@
 {
- "files": "811cb390272006a39c0fb313",
- "at": "2026-12-26T23:08:18.368Z",
+ "files": "2d1e728dd026b41493cd581d",
+ "at": "2026-12-27T00:00:03.803Z",
  "full": false,
  "ran": [
   "rules",
-  "taps (30 pages)",
-  "clumsy",
+  "taps",
   "safari",
   "core",
-  "plan",
-  "names",
   "dark",
-  "ideas",
-  "percent",
   "css",
   "twice",
+  "updates",
   "speed",
-  "lag",
   "whole",
   "guide",
   "away",
@@ -25,10 +20,13 @@
   "timeline"
  ],
  "skipped": [
+  "clumsy",
   "plus",
   "last",
   "together",
+  "plan",
   "later-sets",
+  "names",
   "turn",
   "muscles",
   "notes",
@@ -36,8 +34,10 @@
   "write",
   "dates",
   "day-note",
+  "ideas",
+  "percent",
   "beside",
-  "updates",
+  "lag",
   "anatomy",
   "graphics",
   "letgo",
@@ -55,6 +55,6 @@
   "tick",
   "hand"
  ],
- "since": "ceb8478",
- "thought": "Looked at: an old cached friends answer without past (reads as an empty list), names arriving while a day is open (held until reopened, checked), a day with only cardio (name in its head line), dark page, three friends, a friend who does not share workouts, a plan never sent; the timeline's one line at 393 wide"
+ "since": "a8666ae",
+ "thought": "The words on a phone too narrow for the version beside the pill, in the brain (its box is 7px taller and has its own hint), on the dark page and dark brain (the clay was too dark there, fixed), with less motion, while a redraw or the update's reload comes in between: new check in updates measures box, pill and mic at 393, 375, 360, 1440 and in the brain, pictures looked at by hand in light and dark. With text in the box or a question open the words stay away and only the pill answers."
 }
