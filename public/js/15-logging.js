@@ -405,6 +405,28 @@ const withoutDay = (text) => String(text || '')
   .replace(/^[\s,.;]+|[\s,.;]+$/g, '').replace(/\s+/g, ' ').trim();
 const EDIT_WORDS = /\b(remove|delete|undo|change|edit|fix|wrong|instead|ta bort|radera|ändra|byt)\b/i;
 
+/* What is logged stays unless the note asks for a change (27 Dec: a new friend's three lifts were gone after adding a workout;
+   the AI answered a note that only added sets with "replace" or "remove"). Sets it would drop are kept beside the new ones; a
+   day or lift it would remove is asked about first, or left alone when the note adds something; a workout moves only on your word. */
+const ASKS_CHANGE = new RegExp(`${EDIT_WORDS.source}|\\b(should be|make it|was|not|actually|set \\d|clear|erase|get rid|take away|scratch|drop|cancel|skip(ped)?|swap|switch|replace|rather|in place of|didn['’]?t|never|no|ska vara|var|inte|egentligen|rensa|släng|ångra)\\b`, 'i');
+const ASKS_MOVE = /\b(move|moved|switch|swap|wrong|instead|actually|that was|those were|this was|should be|flytta|byt|egentligen|det var)\b/i;
+const keepLogged = (result, words) => {
+  const adds = Boolean(result.exercises?.length || result.cardioMinutes || result.replace?.length);
+  if (result.move?.length && adds && !ASKS_MOVE.test(words)) result.move = [];
+  if (ASKS_CHANGE.test(words)) return true;
+  /* an answer to Exodia's question fills in the sets it asked about; those may be replaced */
+  if (!view.editContext && !askedOpen()) for (const target of result.replace || []) {
+    const name = findExerciseName(target.exercise) || titleCase(target.exercise);
+    const had = sessionFor(loggedDay(target.date, name))?.exercises.find((exercise) => exercise.name === name)?.sets || [];
+    const left = [...target.sets], same = (one, two) => Number(one.kg) === Number(two.kg) && Number(one.reps) === Number(two.reps) && Number(one.sec || 0) === Number(two.sec || 0);
+    const lost = had.filter((set) => { const at = left.findIndex((one) => same(one, set)); if (at >= 0) left.splice(at, 1); return at < 0; });
+    if (lost.length) target.sets = [...lost, ...target.sets];
+  }
+  if (!result.remove?.length) return true;
+  if (adds) { result.remove = []; return true; }
+  return false;
+};
+
 // Put the days of one step back the way it stored them, and return how they look now (for the opposite step).
 const replay = (step) => {
   const now = {};
@@ -566,6 +588,12 @@ const showResult = (did, touched, before = null) => {
   // set, or the whole day if the day was new). A new best still gets its banner.
   if (view.toast?.pr) { /* a PR banner only says tap to see it; Undo is in the day's top bar */ }
   else if (view.toast?.name && ['max', 'rep'].includes(view.toast.kind)) Object.assign(view.toast, { detail, edit });
+  /* Something taken away leaves no lift to put the day's Undo beside: the same banner as a delete by tap (27 Dec) */
+  else if (before && !touched.length && undoSteps.length && /^Removed /.test(did[0] || '')) {
+    view.toast = { kind: 'rep', title: did[0], text: 'Undo puts it back', undo: before };
+    clearTimeout(view.toastTimer);
+    view.toastTimer = setTimeout(clearToast, 12000);
+  }
   else { view.toast = null; clearTimeout(view.toastTimer); }
   if (before && edit) {
     view.justAdded = { date: edit.date, name: edit.names[0], dates: [...new Set(touched.map((item) => item.date))], at: Date.now() };
@@ -738,6 +766,11 @@ const sharpenNames = (result, words) => {
 };
 const applyResult = (result, date, said, heard = '') => {
   sharpenNames(result, `${said} ${heard}`);
+  if (!result.sure && !keepLogged(result, `${said} ${heard}`)) {
+    view.confirm = { result, date, said, heard, text: describeRemoval(result) };
+    view.scrollTarget = null;
+    return;
+  }
   // Safety net while editing a day: sets said plainly ("75 kg T-bar 10 reps") are new sets. If the AI wants to
   // replace sets but nothing asked for a change, add them instead, so earlier sets are never overwritten.
   if (view.editContext && result.replace?.length && !EDIT_WORDS.test(`${said} ${heard}`) && !/\b(should be|make it|was|not|actually|set \d|ska vara|var|inte|egentligen)\b/i.test(`${said} ${heard}`)) {
@@ -906,7 +939,7 @@ const answerConfirm = (yes) => {
     return;
   }
   try {
-    applyResult(pending.result, pending.date, pending.said, pending.heard);
+    applyResult({ ...pending.result, sure: true }, pending.date, pending.said, pending.heard);
   } catch (error) {
     view.status = error.message;
   }
