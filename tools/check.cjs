@@ -23,6 +23,7 @@ const TOGETHER = [
   ['last', 'last time\'s sets in grey: only the next one, a tap on its numbers logs it', page('last-check')],
   ['together', 'Train together: its row, normal and full screen', page('together-check')],
   ['plan', 'Train together: who, when, what; one tap adds a friend, Undo tells nobody', page('plan-check')],
+  ['song', 'Aura\'s song comes in the pieces an iPhone asks for', plain('song-check')],
   ['later-sets', 'Train together: later sets of a friend are added once', page('later-sets-check')],
   ['names', 'one lift is one row whatever it was called', plain('names-check')],
   ['turn', 'the phone sideways fills the screen', page('turn-check')],

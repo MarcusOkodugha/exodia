@@ -152,6 +152,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **No sound in Aura (27 Dec), v905.** Not reproduced: it plays in Chrome's and Safari's engine in the cloud. The server sent the song only whole, an iPhone asks for pieces; it gives pieces now (`/api/aura-song`, `tools/song-check.cjs`). Open until Marcus hears it on his phone; if not: do the figures move while it is silent?
+
 - [x] **A note from a screenshot: one time on it, Delete for the whole note with Undo, a tree drawn as branches (Marcus, 26 Dec), v865, betas `brain` and `notes`.** Held by `tools/tree-check.cjs` and `tools/away-check.cjs`.
 - [ ] **A tree in a picture: check it on the real AI (26 Dec).** The tests make up its answer: tap Draw as branches on a note with a real tree.
 - [x] **The open dot is the title of the notes in Mind, the same list with the line to drag outside and inside (Marcus, 26 Dec), v863, beta `brain`.** Held by `tools/same-check.cjs`.
