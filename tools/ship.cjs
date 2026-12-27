@@ -10,7 +10,7 @@
 const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 const root = path.join(__dirname, '..'), at = (name) => path.join(root, name), text = (name) => fs.readFileSync(at(name), 'utf8');
-const args = process.argv.slice(2), trial = args.includes('--try'), extra = args.filter((one) => one !== '--try');
+const args = process.argv.slice(2), trial = args.includes('--try'), extra = args.filter((one) => one !== '--try' && one !== '+');
 const git = (...list) => execFileSync('git', list, { cwd: root, encoding: 'utf8', maxBuffer: 1e9, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const maybe = (...list) => { try { return git(...list); } catch { return null; } };
 const stop = (why) => { console.log(`NOT SHIPPED: ${why}`); process.exit(1); };
