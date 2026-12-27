@@ -196,7 +196,7 @@ const writeEnd = (box) => {
   return changed || styled;
 };
 const writeDraw = (box) => { const [note, part] = partOfBox(box); if (part?.day) box.innerHTML = lookShown(part, part.text, noteWords)(0, part.text.length); else if (part) box.innerHTML = box.matches('.bnText') ? madeWords(note) : box.dataset.line ? lineWords(note, part) : madeWords(note, part.text, { show: noteWords }); };
-const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.day) { box.blur(); return; } keepEdit(true); box.blur(); };
+const writeDone = (box) => { if (box.matches('.bnText')) { finishNote(); return; } if (box.dataset.day) { box.blur(); return; } keepEdit(true); if (box.closest('.noteRow')?.id === `note-${view.noteOpen2}`) view.noteOpen2 = null; /* done with it: it closes, as in the mind */ box.blur(); };
 document.addEventListener('focusin', (event) => {
   const box = event.target.closest?.(WRITES);
   if (box && writeFrom?.box !== box) { const [, part] = partOfBox(box); writeFrom = { box, text: part?.text || '', look: JSON.stringify(part?.look) }; }

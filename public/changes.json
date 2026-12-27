@@ -1,7 +1,29 @@
 {
-  "888": [
+  "894": [
     "On the computer your whole body stands on the right beside Home again: scroll down there, turn it, tap a muscle, or open it full screen",
     "The checkbox of a to-do stands on the left, before the words, in line with the square or dot of the other notes, everywhere (beta)"
+  ],
+  "893": [
+    "The whole body in the mind has an Anatomy button beside CNS: every muscle in its colour, by itself or with the nerves on top (beta)",
+    "No nerve runs outside the body any more, on its way to the foot or the shoulders (beta)"
+  ],
+  "892": [
+    "The map on the computer: the words stand beside the globe, so nothing lies dark over the bottom, and a trip and the sun of its day show together (beta)",
+    "The map on the phone: open a trip and scroll down for the sun of that day (beta)",
+    "Back on the map takes you to exactly where you were, step by step, also after you wandered off. Closing a trip leaves you where you are (beta)",
+    "Places on the map: a list of every trip and place, newest first; tap one to go there. Other places stay in sight and can be tapped while a trip is open (beta)"
+  ],
+  "891": [
+    "The mind: nothing made up stands in an empty part any more. The examples there looked like notes and filled the box when you tapped them (beta)",
+    "Delete for a note is in one place everywhere: in the box beside Done, once you tap the note (beta)",
+    "Done closes a note in the calendar too, and a note opened beside Home is ready to write in (beta)"
+  ],
+  "890": [
+    "Elite is a new colour for everybody: pale gold, polished like chrome on the body",
+    "Everywhere else Elite shines too: its square is turned metal with a light that runs over it, and its words, its ring in the strength web and its number in the level key are metal"
+  ],
+  "888": [
+    "The mind: notes are linked only when they are about the same thing, in one part or in two, like an idea and its to do. The same category, project or person alone is no link any more. Older notes follow by themselves (beta)"
   ],
   "887": [
     "Mind: the part you are at has a clear line of light all the way round it, outside and inside the brain, and the note you are at has a ring round its dot (beta)",
@@ -2653,9 +2675,5 @@
   "855": [
     "Paste or type a long text of ideas and Exodia shows it as whole notes, each with its place, before anything is saved: a heading keeps its steps, your words stay exactly as you wrote them. One tap saves all, one Undo takes all back (beta)",
     "Join two notes, split one or change its place with a tap if you want to. Training among your ideas goes to the training log (beta)"
-  ],
-  "885": [
-    "Elite is a new colour for everybody: pale gold, polished like chrome on the body",
-    "Everywhere else Elite shines too: its square is turned metal with a light that runs over it, and its words, its ring in the strength web and its number in the level key are metal"
   ]
 }

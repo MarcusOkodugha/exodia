@@ -3,7 +3,12 @@
 .muscleList .brainEntry .num { color: var(--text2); font-size: 13px; }
 .brainEntry:not(.picked) .nsOn, .brainEntry.picked .nsOff { display: none; }
 .nervesTool.picked { color: var(--clayText); }
-html.inBrain .nervesTool { display: none; }
+html.inBrain:not(.brainBody) .nervesTool, html:not(.brainBody) .fleshTool { display: none; }
+html.brainDark .openTools .b3dTool:is(.nervesTool.picked, .fleshTool[aria-pressed="true"]) { color: var(--avatar2); }
+.fleshEntry .num { color: var(--text2); font-size: 13px; }
+.fleshEntry[aria-pressed="false"] .nsOn, .fleshEntry[aria-pressed="true"] .nsOff { display: none; }
+html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important; }
+.fleshSwatch { background: conic-gradient(var(--levelNovice), var(--levelIntermediate), var(--levelAdvanced), var(--levelElite), var(--levelNovice)); }
 /* one more row in the same height, so nothing under the anatomy moved */
 .brainOn .trendsPage .muscles.has3d .muscleList { gap: 1px; }
 .brainOn .trendsPage .muscles.has3d .muscleRow { min-height: 25.25px; }
@@ -329,7 +334,6 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
 .bnLink span { min-width: 0; overflow: hidden; white-space: nowrap; }
 .bnLink em { flex: none; font-style: normal; font-size: 13px; font-weight: 400; }
-.bnTry { color: color-mix(in srgb, var(--place) 55%, var(--onRoom)); } .bnTry em { color: var(--softOnDark); }
 /* its checkbox says To do by itself */
 .noteTick + .bnLink em { display: none; }
 .bnLinkRow.done .bnLink span { opacity: 0.62; text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -370,7 +374,7 @@ html.brainDark .placePicks .chip { color: var(--softOnDark); }
 html.brainDark body .placePicks .chip[aria-pressed="true"] .chipFace { color: var(--inkOnDark); }
 html.brainDark :is(.placePicks, .destTag) .noteDot { filter: saturate(1.15) brightness(1.12); }
 
-/* ----- The guide and the examples (js/34-guide.js) ----- */
+/* ----- The guide (js/34-guide.js) ----- */
 /* It stands exactly where the notes' list stands, in the list's own look, while the brain above it answers what you tap. */
 html.guideOn .brainList { visibility: hidden; pointer-events: none; }
 .mindGuide { position: fixed; z-index: 90; display: flex; flex-direction: column; top: 43vh; bottom: calc(var(--dock-h, 130px) + 2px); left: 0; right: 0; box-sizing: border-box; padding: 0 20px; color: var(--inkOnDark); }
@@ -392,10 +396,7 @@ button.guideRow { cursor: pointer; }
 .guideRow small { display: block; font-size: 13px; line-height: 17px; color: var(--softOnDark); }
 .guideRow em { font-style: normal; font-size: 13px; color: var(--softOnDark); white-space: nowrap; }
 .mindGuide .guideNext { flex: none; align-self: flex-start; min-height: 44px; color: var(--avatar2); }
-.brainList .bnTries { display: grid; justify-items: start; padding-top: 10px; }
-.brainList .bnTry { font-size: 15px; line-height: 20px; min-height: 40px; gap: 10px; }
 @media (max-width: 1023px) {
-  .brainOne .bnTries { width: fit-content; max-width: 100%; margin: 0 auto; }
   html.brainInside .mindGuide { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 64px); padding-top: 44px; }
 }
 @media (min-width: 1024px) {

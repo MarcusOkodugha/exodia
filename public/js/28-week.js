@@ -95,8 +95,9 @@ const groundPoints = () => {
   if (notesOn()) for (const note of seenNotes()) if (spotExact(note.spot)) others.push({ at: note.at, spot: note.spot, note });
   for (const spot of spotsKept()) if (spotExact(spot)) others.push({ at: spot.at, spot });
   others.sort((one, two) => two.at - one.at);
-  for (const { at, spot, note } of others) if (far(spot)) points.push({ lat: spot.lat, lon: spot.lon, spot, at, note, town: spot.name, quiet: Boolean(week), says: () => spotSays(spot) });
-  if (!earth.pick || week) for (const place of earth.places || []) if (!points.some((other) => earthApart(other, place) < 25)) points.push({ lat: place.lat, lon: place.lon, place, town: place.name, quiet: true, says: () => place.name });
+  for (const { at, spot, note } of others) if (far(spot)) points.push({ lat: spot.lat, lon: spot.lon, spot, at, note, town: spot.name, quiet: Boolean(earth.pick), says: () => spotSays(spot) });
+  const own = earth.pick && !week ? earth.pick.points : []; /* a trip's own towns have their names already */
+  for (const place of earth.places || []) if (!own.some((other) => earthApart(other, place) < 25) && !points.some((other) => earthApart(other, place) < 25)) points.push({ lat: place.lat, lon: place.lon, place, town: place.name, quiet: true, says: () => place.name });
   for (const point of points) point.ball = earthBall(point);
   Object.assign(ground, { points, together: null, names: null, stale: true });
 };
@@ -140,8 +141,8 @@ const groundNames = async () => {
 const weekMark = (jump) => {
   const list = earth.box.querySelector('.tripList');
   for (const one of list.querySelectorAll('.weekStop')) one.classList.toggle('on', Number(one.dataset.stop) === ground.chosen);
-  const row = list.querySelector('.weekStop.on');
-  if (row) list.scrollTo({ top: row.offsetTop - list.offsetTop - 40, behavior: jump || reducedMotion.matches ? 'auto' : 'smooth' });
+  const row = list.querySelector('.weekStop.on'), roll = desktopQuery.matches ? list : earth.box.querySelector('.earthRoll'); /* what scrolls: the list beside the globe, all the words on the phone */
+  if (row) roll.scrollTo({ top: row.offsetTop - list.offsetTop - 40, behavior: jump || reducedMotion.matches ? 'auto' : 'smooth' });
 };
 const weekChoose = (index) => { ground.chosen = index; earth.pick.week.chosen = index; ground.together = null; weekMark(false); groundSoon(); };
 // A tap in the words: a stop (you glide there), another week, or the whole week again.
@@ -151,6 +152,7 @@ const weekTap = (target) => {
   const row = target.closest('.weekGo')?.closest('.weekStop');
   if (!row || !week) return false;
   const index = Number(row.dataset.stop);
+  earthStep();
   weekChoose(ground.chosen === index ? -1 : index);
   earthFly(weekCam(week));
   return true;
@@ -161,7 +163,7 @@ const STREET_LEVEL = 15.4, SWEDEN_BOX = [{ lat: 55.2, lon: 11 }, { lat: 69.1, lo
 const camAt = (lat, lon, level) => ({ lat, lon, s: level + Math.log2(512 / (2 * Math.PI * Math.cos(lat * EARTH_RAD)) / earth.whole) });
 const camFit = (points, nearest = STREET_LEVEL, furthest = 0) => {
   const lats = points.map((one) => one.lat), lons = points.map((one) => points[0].lon + half(one.lon - points[0].lon)), [low, high, left, right] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)], lat = (low + high) / 2, flat = Math.cos(lat * EARTH_RAD);
-  const { offsetHeight: tall } = earth.box.querySelector('.earthStage'), radius = Math.min((earth.space[0] - 130) / Math.max(1e-9, (right - left) * EARTH_RAD * flat), (tall - 90) / Math.max(1e-9, (high - low) * EARTH_RAD));
+  const { offsetHeight: tall } = earth.box.querySelector('.earthStage'), radius = Math.min((earth.wide[1] - earth.wide[0] - 130) / Math.max(1e-9, (right - left) * EARTH_RAD * flat), (tall - 90) / Math.max(1e-9, (high - low) * EARTH_RAD));
   return camAt(lat, half((left + right) / 2), Math.max(furthest, Math.min(nearest, Math.log2(radius * 2 * Math.PI * flat / 512))));
 };
 const weekCam = ({ stops, chosen }) => (chosen >= 0 ? camFit([stops[chosen]]) : stops.length ? camFit(stops) : camAt(EARTH_PLACE.lat, EARTH_PLACE.lon, 11));
@@ -207,8 +209,9 @@ const groundDraw = (now, moving) => {
   if (moving) ground.movedAt = now;
   if (!moving && !ground.stale) return ground.covered;
   ground.stale = false;
-  const near = cam.s > 1;
-  if (ground.near !== near) { ground.near = near; far.classList.toggle('on', near); far.inert = !near; box.classList.toggle('close', near); }
+  const near = cam.s > 1, away = near || Boolean(earth.pick);
+  if (ground.near !== near) { ground.near = near; box.classList.toggle('close', near); }
+  if (ground.awayFrom !== away) { ground.awayFrom = away; far.classList.toggle('on', away); far.inert = !away; }
   if (ground.shown !== shown) { ground.shown = shown; ground.under.style.opacity = shown.toFixed(3); ground.under.style.visibility = shown ? 'visible' : 'hidden'; box.classList.toggle('streets', shown > 0.3); }
   const laid = shown > 0 && groundLay(now), covered = shown === 1 && (laid || level > 7.5); /* this close the globe's own dots are too far apart to see */
   if (ground.covered !== covered) { ground.covered = covered; box.querySelector('.earthGlobe').style.visibility = covered ? 'hidden' : ''; }
@@ -288,7 +291,7 @@ const groundTogether = (step) => {
 const groundInk = (now, moving) => {
   const { ink, sharp, colours, points, chosen, space: [wide, tall] } = ground, week = earth.pick?.week, step = Math.round(earth.level * 3) / 3;
   if (ground.together?.step !== step) ground.together = { step, groups: groundTogether(step) };
-  const { groups } = ground.together, some = week ? 1 : earth.pick ? 0 : earthSmooth(1, 2.2, earth.cam.s);
+  const { groups } = ground.together, some = week ? 1 : earthSmooth(1, 2.2, earth.cam.s);
   /* nothing to show: the sheet is away, so the globe turns as lightly as without it */
   if (ground.away !== !some) { ground.away = !some; ground.canvas.style.visibility = some ? '' : 'hidden'; }
   if (!some) { ground.taps = []; return; }
@@ -325,13 +328,13 @@ const groundInk = (now, moving) => {
   /* the names that have room: the chosen one first, then your week, then the rest */
   ink.font = '600 13px Inter, system-ui, sans-serif'; ink.textBaseline = 'middle'; ink.lineJoin = 'round';
   ground.names ||= new Map();
-  const taken = ground.taps.map(({ x, y, size }) => [x - size - 2, y - size - 2, x + size + 2, y + size + 2]), said = new Set();
+  const taken = ground.taps.map(({ x, y, size }) => [x - size - 2, y - size - 2, x + size + 2, y + size + 2]), said = new Set(earth.pick && !week ? earth.pick.points.map(({ name }) => name) : []);
   for (const { x, y, size, group } of [...ground.taps].reverse()) {
     const { says } = group;
     if (!says || (said.has(says) && !group.on)) continue;
     if (!ground.names.has(says)) ground.names.set(says, ink.measureText(says).width);
     const long = ground.names.get(says), mine = taken[ground.taps.findIndex((one) => one.group === group)], away = size + 8;
-    const sides = [[x + away, y], [x - away - long, y], [x - long / 2, y - away - 6], [x - long / 2, y + away + 6]], fits = ([lx, ly]) => lx > 6 && lx + long < wide - 6 && ly > 60 && !taken.some((box) => box !== mine && lx < box[2] + 3 && lx + long > box[0] - 3 && ly - 9 < box[3] && ly + 9 > box[1]);
+    const sides = [[x + away, y], [x - away - long, y], [x - long / 2, y - away - 6], [x - long / 2, y + away + 6]], fits = ([lx, ly]) => lx > 6 && lx + long < earth.wide[1] - 6 && ly > 60 && !taken.some((box) => box !== mine && lx < box[2] + 3 && lx + long > box[0] - 3 && ly - 9 < box[3] && ly + 9 > box[1]);
     /* a name keeps its side for as long as it fits */
     const side = group.side !== undefined && fits(sides[group.side]) ? group.side : sides.findIndex(fits);
     group.side = side < 0 ? undefined : side;
@@ -343,15 +346,14 @@ const groundInk = (now, moving) => {
   ink.globalAlpha = 1;
 };
 // A tap: a gathered point spreads, one alone opens. True when the tap was for the ground.
-const groundTap = ([x, y]) => {
-  let best = null, least = 28;
-  for (const tap of ground?.taps || []) { const apart = Math.hypot(tap.x - x, tap.y - y); if (apart <= least) { least = apart; best = tap.group; } }
-  const week = earth.pick?.week;
+const groundUnder = ([x, y]) => { let best = null, least = 28; for (const tap of ground?.taps || []) { const apart = Math.hypot(tap.x - x, tap.y - y); if (apart <= least) { least = apart; best = tap.group; } } return best; };
+const groundTap = (at) => {
+  const best = groundUnder(at), week = earth.pick?.week;
   if (!best) { if (week && ground.chosen >= 0) weekChoose(-1); return earth.level > 6 || Boolean(week); }
   const own = best.all.map((index) => ground.points[index]), first = own[0];
-  if (own.length > 1 && earth.level < 15) { const next = camFit(own, 16); if (next.s > earth.cam.s + 0.3) { earthFly(next); return true; } }
+  if (own.length > 1 && earth.level < 15) { const next = camFit(own, 16); if (next.s > earth.cam.s + 0.3) { earthStep(); earthFly(next); return true; } }
   if (first.stop) { weekChoose(first.index); return true; }
-  if (first.place) { earthPick({ title: `${first.place.name}${first.place.land && first.place.land !== first.place.name ? `, ${first.place.land}` : ''}`, trips: first.place.trips, points: [first.place] }); return true; }
+  if (first.place) { earthPick(earthTown(first.place)); return true; }
   /* another week's point: that week, with the point chosen, and you stay where you are */
   const pick = weekPick(weekId(isoOf(first.at))), { cam } = earth, here = { ...cam };
   pick.week.chosen = pick.week.stops.findIndex((stop) => earthApart(stop, first) < 0.08);

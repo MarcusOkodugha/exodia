@@ -34,6 +34,12 @@ const A = [0.075, 0.605, -0.03], B = [0.165, 0.555, -0.035], C = [0.232, 0.285, 
 const ROUTES = { traps: [0.69, []], shoulders: [0.65, [A, [0.16, 0.575, -0.03]]], rearDelts: [0.645, [A, [0.15, 0.55, -0.075]]], chest: [0.63, [A, [0.12, 0.54, 0.02]]], biceps: [0.635, [A, B, [0.2, 0.44, -0.012]]], triceps: [0.62, [A, B, [0.205, 0.42, -0.07]]], forearms: [0.61, [A, B, C]],
   upperBack: [0.56, [[0.05, 0.545, -0.095]]], abs: [0.42, [[0.09, 0.39, -0.075], [0.135, 0.31, 0.02]]], lowerBack: [0.33, [[0.03, 0.27, -0.06]]], glutes: [0.215, [[0.02, 0.12, -0.05], H]], quads: [0.24, [[0.03, 0.15, -0.03], [0.085, 0.03, 0.01], [0.105, -0.1, 0.02]]], adductors: [0.23, [[0.03, 0.14, -0.03], [0.06, 0.0, 0.01]]], hamstrings: [0.21, [[0.015, 0.12, -0.045], H, [0.085, -0.08, -0.06]]], calves: [0.205, [[0.015, 0.12, -0.045], H, [0.085, -0.1, -0.06], [0.09, -0.42, -0.055]]] };
 
+// Down to the foot it goes inside the shin and the ankle: straight from the calf to the toes it ran through the air (Marcus, 26 Dec: "some
+// kind of nerve going from the calf to the foot that is outside the body"; tools/flesh-check.cjs).
+const ANKLE = [[0.09, -0.6, -0.05], [0.094, -0.72, -0.05], [0.088, -0.79, -0.048], [0.085, -0.835, -0.02]];
+// Out to the shoulders the same: down inside the neck first, never across the air between the neck and the shoulder.
+const NECK = [[0.028, 0.645, -0.03], [0.042, 0.6, -0.05]];
+
 const NOISE = `float h31(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`;
 // Where the brain is hot: soft clouds, a few centimetres wide, that drift slowly through it (about 0 to 1).
 const HOT = `float hot(vec3 p, float t){ p *= 34.0; float a = sin(p.x * 1.0 + 1.7 * sin(p.y * 0.7 + t * 0.21)) + sin(p.y * 1.2 + 1.3 * sin(p.z * 0.8 - t * 0.17)) + sin(p.z * 1.1 + 1.5 * sin(p.x * 0.9 + t * 0.13)); return smoothstep(-0.9, 1.9, a); }`;
@@ -267,7 +273,7 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
 
   // The cord: a soft tube with its two swellings (arms and legs), then a horse's tail of nerves.
   const spine = new THREE.CatmullRomCurve3(CORD.map(([y, z]) => new THREE.Vector3(0, y, z)));
-  const NU = { ...U, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uLitG: { value: new Array(16).fill(0) }, uWave: { value: -1 }, uShow: { value: 0 }, uInk: { value: new THREE.Color(theme('--text', '#141413')) } };
+  const NU = { ...U, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uLitG: { value: new Array(16).fill(0) }, uWave: { value: -1 }, uShow: { value: 0 }, uOver: { value: 0 }, uInk: { value: new THREE.Color(theme('--text', '#141413')) } };
   const tube = (() => { const p = [], n = [], u = [], ix = [], R = 14, L = 150, UP = 12, up = new THREE.CatmullRomCurve3(TOP.map(([y, z]) => new THREE.Vector3(0, y, z))), P = new THREE.Vector3(), T = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3();
     for (let i = -UP; i <= L; i++) { const f = i / L; if (i < 0) { up.getPoint(-i / UP, P); up.getTangent(-i / UP, T).negate(); } else { spine.getPoint(f, P); spine.getTangent(f, T); } Y.crossVectors(T, X).normalize(); const y = P.y;
       const r = (0.0040 + 0.0017 * Math.exp(-(((y - 0.63) / 0.045) ** 2)) + 0.0016 * Math.exp(-(((y - 0.27) / 0.035) ** 2)) + 0.0042 * Math.exp(-(((y - 0.742) / 0.022) ** 2))) * Math.min(1, (1 - f) * 9 + 0.05);
@@ -289,16 +295,17 @@ export async function makeBrain(THREE, { groups, theme, groupVerts }) {
     for (const side of [1, -1]) { const mine = verts.filter((v) => v[0] * side > 0.008); if (!mine.length) continue;
       for (let s = 0; s < 11; s++) { const end = mine[(rnd() * mine.length) | 0], y = y0 + (rnd() - 0.5) * 0.05, f = Math.min(0.985, Math.max(0.02, (0.742 - y) / 0.537)), root = spine.getPoint(f), j = () => (rnd() - 0.5) * 0.012;
         const last = via.length ? via[via.length - 1] : [0.03, root.y - 0.005, root.z]; const pts = [root, V([side * 0.022, root.y - 0.012 + j() * 0.3, root.z - 0.004])];
-        if (key === 'traps') pts.push(V([side * 0.05, y - 0.03, -0.035])); for (const v of via) pts.push(V([side * (v[0] + j()), v[1] + j(), v[2] + j()]));
-        pts.push(V([(side * last[0] + end[0]) / 2 + j(), (last[1] + end[1]) / 2 + j(), (last[2] + end[2]) / 2 + j()]), V(end)); const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 34, r = rnd(); routes.push([path, g]); let was = null;
+        const down = key === 'traps' && end[1] < 0.64; if (down) for (const v of NECK) pts.push(V([side * (v[0] + j() * 0.5), v[1] + j() * 0.5, v[2] + j() * 0.5])); for (const v of via) pts.push(V([side * (v[0] + j()), v[1] + j(), v[2] + j()]));
+        const low = key === 'calves' && end[1] < ANKLE[0][1] + 0.06; if (low) for (const v of ANKLE) if (v[1] > end[1] + 0.012) pts.push(V([side * (v[0] + j() * 0.4), v[1] + j() * 0.4, v[2] + j() * 0.4]));
+        if (!low && !down) pts.push(V([(side * last[0] + end[0]) / 2 + j(), (last[1] + end[1]) / 2 + j(), (last[2] + end[2]) / 2 + j()]), V(end)); const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 34, r = rnd(); routes.push([path, g]); let was = null;
         for (let i = 0; i <= N; i++) { const p = path.getPoint(i / N); if (was) { lp.push(was.x, was.y, was.z, p.x, p.y, p.z); lt.push((i - 1) / N, i / N); lg.push(g, g); lr.push(r, r); } was = p; } } } }
   const nerveGeo = new THREE.BufferGeometry(); for (const [name, arr, size] of [['position', lp, 3], ['aT', lt, 1], ['aG', lg, 1], ['aR', lr, 1]]) nerveGeo.setAttribute(name, new THREE.Float32BufferAttribute(arr, size));
   const NV = `uniform vec3 uPal[16]; uniform float uLitG[16]; uniform float uTime, uShow, uDark, uWave, uAnyLit; uniform float uSel[9]; attribute float aT, aG, aR; varying vec4 vC;
     float beat(int g){ float at = fract(uTime * 0.32 + aR * 0.18) * 1.5 - 0.25; return exp(-pow((aT - at) / 0.055, 2.0)) * max(uLitG[g], uSel[8] * 0.55 * (1.0 - uAnyLit)); }`;
   NU.uAnyLit = { value: 0 };
   const nerves = new THREE.LineSegments(nerveGeo, new THREE.ShaderMaterial({ uniforms: NU, transparent: true, depthWrite: false,
-    vertexShader: `${NV} uniform vec3 uCol[9]; void main(){ int g = int(aG + 0.5); float on = mix(0.42 + 0.3 * uSel[8], uLitG[g], uAnyLit * 0.9), b = beat(g); vec3 c = mix(uPal[g] * 0.8, mix(uPal[g], vec3(1.0, 0.9, 0.8), 0.15) * 1.15, uDark);
-      vC = vec4(c + b * mix(vec3(0.0), vec3(0.8, 0.6, 0.45), uDark), uShow * mix(1.0, 0.16, uDark) * clamp(on * (1.0 - 0.45 * aT) + b, 0.0, 1.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    vertexShader: `${NV} uniform vec3 uCol[9]; uniform float uOver; /* over the solid muscles, which have the same colour: lighter and clearer */ void main(){ int g = int(aG + 0.5); float on = mix(0.42 + 0.3 * uSel[8], uLitG[g], uAnyLit * 0.9), b = beat(g); vec3 c = mix(uPal[g] * 0.8, mix(uPal[g], vec3(1.0, 0.9, 0.8), 0.15) * 1.15, uDark); c = mix(c, vec3(1.0, 0.97, 0.92), 0.8 * uOver);
+      vC = vec4(c + b * mix(vec3(0.0), vec3(0.8, 0.6, 0.45), uDark), uShow * mix(1.0, mix(0.16, 0.62, uOver), uDark) * clamp(on * (1.0 - 0.45 * aT) + b, 0.0, 1.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `varying vec4 vC; void main(){ if (vC.a < 0.01) discard; gl_FragColor = vC;
         #include <colorspace_fragment>
       }` })); nerves.renderOrder = 2; nerves.frustumCulled = false;

@@ -24,6 +24,23 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "893": {
+   "asked": "\"there's some kind of nerve going from the calf to the foot that is outside the body that needs to be fixed\" and \"I want to be able to toggle on the whole anatomy to show. So like anatomy on button, so you can put that on and have the CNS on at the same time\", 26 Dec",
+   "also": [
+    {
+     "what": "In the whole body in the mind, a tap on the CNS row turns CNS on or off, and its button stands in the phone's column there too; before, the row went back to the brain (the brain itself still does). A tap beside the body turns CNS off, as on the page",
+     "yes": "\"put that on and have the CNS on at the same time\", 26 Dec"
+    },
+    {
+     "what": "The nerves from the neck to the shoulders had the same fault, up to 4 cm outside the body, and run inside it now too",
+     "yes": "\"some kind of nerve ... that is outside the body that needs to be fixed\", 26 Dec"
+    }
+   ]
+  },
+  "890": {
+   "asked": "\"for everybody, drop this titanium color that I have set up here. Finally found one I like. What we need to fix is all the places where, titanium or elite, it just looks like some kind of golden gray boring box. That one needs to have, it needs to shine, it needs to pop more than what the box does, and maybe have a texture\", 26 Dec",
+   "also": []
+  },
   "887": {
    "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
    "also": [
@@ -314,6 +331,15 @@
     }
    ]
   },
+  "892": {
+   "asked": "anything I have done that has a spot where I said it should be able to be shown on the map ... on the computer, that bottom section is too big and it darkens everything out. Once you have clicked around in the map, you can't find yourself back to where you probably were. That map page needs to be easier to use. Like you can click to get to stuff and see stuff ... I click on Stockholm to Gdansk, and then I have to click X to see the sun thing. Like we could easily, especially on the computer, see both, and maybe on the phone to be able to scroll to see both, 26 Dec",
+   "also": [
+    {
+     "what": "The cross of a trip closes the trip and you stay where you are, instead of flying out to the whole Earth; Whole Earth does that, and closes the trip",
+     "yes": "Part of the ask: \"you can't find yourself back to where you probably were\", 26 Dec"
+    }
+   ]
+  },
   "867": {
    "asked": "it would be nice to be able to see in the past that you trained, when you had trained together, to see in the past that you did have that and that when scrolling back in time, 26 Dec",
    "also": []
@@ -324,6 +350,10 @@
   },
   "880": {
    "asked": "I can't click on the hand when I'm not on the phone, on the computer, when I'm not in trance. I think I was in settings ... I want to click on the hand and it didn't work. So it needs to work, 26 Dec",
+   "also": []
+  },
+  "888": {
+   "asked": "Just because they're the same category don't mean they're linked ... only stuff that actually is linked, 27 Dec",
    "also": []
   },
   "884": {
@@ -343,11 +373,20 @@
     }
    ]
   },
-  "885": {
-   "asked": "\"for everybody, drop this titanium color that I have set up here. Finally found one I like. What we need to fix is all the places where, titanium or elite, it just looks like some kind of golden gray boring box. That one needs to have, it needs to shine, it needs to pop more than what the box does, and maybe have a texture\", 26 Dec",
-   "also": []
+  "891": {
+   "asked": "\"why did this test data get into my phone and I can't even delete it? ... It's super inconsistent. Where is to delete? ... when you click it, it fills your box with that text. And then when you have to remove it, you have to hold backspace ... Fix. I want this to be nice to use. Make notes nice to use. Simple.\", 27 Dec",
+   "also": [
+    {
+     "what": "A note opened beside Home, or by the line under it in the calendar, has the cursor in it, so Delete and Done stand in the box there too",
+     "yes": "Part of the ask: \"It's super inconsistent ... Make notes nice to use. Simple.\", 27 Dec"
+    },
+    {
+     "what": "Done closes a note in the calendar and beside Home, as it does in the mind",
+     "yes": "Part of the ask: \"It's super inconsistent ... Make notes nice to use. Simple.\", 27 Dec"
+    }
+   ]
   },
-  "888": {
+  "894": {
    "asked": "\"I liked on computer when you could have a home page in the middle and you can scroll down to see yourself in the right sidebar\" and \"these round checkboxes ... look out of place when they're on the right side ... they should be on the left side. But still, it needs to be visually balanced where the text is and that square dotted thing is\", 26 Dec",
    "also": [
     {

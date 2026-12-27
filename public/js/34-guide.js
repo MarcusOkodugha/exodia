@@ -1,5 +1,5 @@
 'use strict';
-// How the mind works, for someone who has never been there (Marcus, 26 Dec): examples in every part that is empty, and a guide in
+// How the mind works, for someone who has never been there (Marcus, 26 Dec): a guide in
 // three steps that opens by itself the first time you come in without notes and with the ? among the brain's tools after that.
 //
 // "When stuff changes, it needs to update": nothing about a part or a button is written here. The parts come from BRAIN_PARTS
@@ -10,15 +10,7 @@ const guideTool = () => (brainOn() ? `<button class="iconBtn b3dTool guideTool" 
 
 /* ---------- a part with nothing in it ---------- */
 const partsFull = () => { const has = new Set((loadBrainNotes(), view.brainNotes).map((note) => note.place)); return BRAIN_PARTS.map(({ id }) => (has.has(id) ? 1 : 0)); };
-// One example of every kind, or a part's own. A tap puts it in the box: yours to change and send.
-const tryRows = (at) => {
-  const some = at === null ? BRAIN_PARTS.map((part) => [part, part.tries[0]]) : BRAIN_PARTS[at].tries.map((text) => [BRAIN_PARTS[at], text]);
-  return `<div class="bnTries">${some.map(([part, text]) => `<button class="bnLink bnTry" data-mind="try" data-text="${esc(text)}" style="--place:var(${part.color})"><i></i><span>${esc(text)}</span>${at === null ? `<em>${part.name}</em>` : ''}</button>`).join('')}</div>`;
-};
-const guideTry = (text) => {
-  const box = document.getElementById('draft'); if (!box) return;
-  box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus(); box.setSelectionRange(text.length, text.length);
-};
+// Nothing is made up to fill it (Marcus, 27 Dec: examples there looked like notes someone had put on his phone, that he could not delete).
 
 /* ---------- the guide ---------- */
 let guide = null; /* { step, mine }: mine while the guide itself moves the brain */
