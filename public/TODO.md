@@ -331,6 +331,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## To do (Claude)
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Home to Trends 29 ms, Trends range 18 ms.
+- **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): + on a set 39 ms, Menu 30 ms, Edit a day 46 ms, Home to Trends 37 ms, A day in Trends 47 ms.
+- **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Home to Trends 28 ms, Trends to Home 18 ms, Trends range 21 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
 - [ ] **That friend's three lifts back (27 Dec).** Needs the live database, which a cloud session can't reach: read `commands` and `sessions` first, then ask Marcus before writing.
 - [ ] **No sound in Aura (27 Dec), v905.** Not reproduced: it plays in Chrome's and Safari's engine in the cloud. The server sent the song only whole, an iPhone asks for pieces; it gives pieces now (`/api/aura-song`, `tools/song-check.cjs`). Open until Marcus hears it on his phone; if not: do the figures move while it is silent?
@@ -510,6 +512,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **Tap an old message for what you can do with it (Marcus, 27 Dec), v910.** Copy, Edit, Put in box, Do it again (`saidBubble` in 06-body.js), the same in the Log, the panel over the box, Feedback and /admin. Do it again is a new message with the day's Undo; not offered for a file or a failed one (that has Try again). Held by `tools/said-check.cjs`.
 - [x] **Recovery red is not Advanced red (Marcus, 27 Dec), v907.** Just trained is dusty rose #B9636A and the step after it #E0B0B2 (`--recoveryJustTrained`, `--recoveryRecovering` in theme.css), everywhere recovery shows. Advanced did not change. He can still pick another of the options he was shown.
 - [x] **Picking muscles in Train together says what a tap did (Marcus, 27 Dec), v904.** Pick muscles stands beside What to train (`pickLink` in 13-friends.js), not under the invite. Above the list: "Removed chest from workout" with Undo, under it "Select which muscles you want to train" (`pickSays`). A muscle you added yourself goes off for everyone with a second tap (`together.fresh` in `togetherMuscle`, 06); the cross under Planned still works. Several quick taps no longer flip a muscle back. Held by `tools/together-check.cjs`.
