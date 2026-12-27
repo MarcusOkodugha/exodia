@@ -1,27 +1,23 @@
 {
- "files": "98adce7b1172ed5ab1a64312",
- "at": "2026-12-27T01:55:40.066Z",
+ "files": "036ae73647d9397b0185d72d",
+ "at": "2026-12-27T02:10:42.577Z",
  "full": false,
  "ran": [
   "rules",
-  "taps",
   "safari",
   "core",
-  "dates",
   "dark",
-  "css",
+  "beside",
   "twice",
-  "speed",
-  "travel",
   "whole",
   "guide",
   "away",
   "tree",
   "same",
-  "timeline",
-  "hand"
+  "timeline"
  ],
  "skipped": [
+  "taps",
   "clumsy",
   "plus",
   "last",
@@ -34,11 +30,13 @@
   "notes",
   "files",
   "write",
+  "dates",
   "day-note",
   "ideas",
   "percent",
-  "beside",
+  "css",
   "updates",
+  "speed",
   "lag",
   "anatomy",
   "graphics",
@@ -48,13 +46,15 @@
   "hover",
   "memory",
   "look",
+  "travel",
   "zones",
   "bright",
   "mind",
   "leave",
   "grab",
-  "tick"
+  "tick",
+  "hand"
  ],
- "since": "8ed6992",
- "thought": "An update reloading on the Earth or with the strip open (resume time and strip), a friend's log leaking into yours (growHere round every late call), friends without the betas (clock strip kept, compared in timeline even), dark page, small phone and computer looked at in pictures, a trip open over the strip, full screen closing. v881 changed only how a new version loads, v880 only the hand on the computer: neither touches the strip"
+ "since": "576f32f",
+ "thought": "Every place a note opens, on phone and computer: Delete is only in the box (own tour with pictures, light and dark). A slow click from an open note beside Home to another note, the menu, Done and x still lands. mind-check passed on these same files. The phone's keyboard on a real iPhone is not shown here"
 }
