@@ -1,17 +1,17 @@
 {
- "files": "ef6d93e5227a8b4b2f44ddd8",
- "at": "2026-12-27T01:30:39.653Z",
+ "files": "b4d7812c6c59967795485b06",
+ "at": "2026-12-27T01:54:17.786Z",
  "full": false,
  "ran": [
   "rules",
-  "taps",
-  "safari",
   "core",
   "twice",
   "updates"
  ],
  "skipped": [
+  "taps",
   "clumsy",
+  "safari",
   "plus",
   "last",
   "together",
@@ -23,7 +23,9 @@
   "notes",
   "files",
   "write",
+  "dates",
   "day-note",
+  "dark",
   "ideas",
   "percent",
   "beside",
@@ -35,6 +37,8 @@
   "letgo",
   "still",
   "inside",
+  "hover",
+  "clear",
   "memory",
   "look",
   "travel",
@@ -52,6 +56,6 @@
   "timeline",
   "hand"
  ],
- "since": "6566bdd",
- "thought": "An old page open while the new version lands keeps its own brain; offline right after the update; a server without the list; stills and film of the old brain; friends without the brain never download it. Looked with the real v757 brain saved by a real older version, worker on, 3D drawn: To do 2472/3026 before, 11121/0 after; the rest is in the new updates check."
+ "since": "848a63f",
+ "thought": "Only v881 came in since the last full round (sw.js, seal, the update check). What could break: a changed 3D model or brain3d.js not coming along with the new version (updates), Mind with the new model name (clear, bright, zones). The update check itself played an older phone with v881, put right"
 }
