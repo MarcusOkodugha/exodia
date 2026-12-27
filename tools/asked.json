@@ -461,6 +461,49 @@
    ]
   },
   "909": {
+   "asked": "\"created an account and then added his squat, bench, and deadlift. Then he went and added stuff to the workout, and boom, his three squat, bench, and deadlift were gone. Undo it did not work, and you could not see them in the log. They should also be in the log\", 27 Dec",
+   "also": [
+    {
+     "what": "A typed note that doesn't ask for a change never replaces, removes or moves what is logged: sets the AI would drop stay beside the new ones, and a removal nobody asked for is asked about first with the same Yes or No card as a spoken one, or left alone when the note adds something",
+     "yes": "Part of the ask: \"added stuff to the workout, and boom, his three squat, bench, and deadlift were gone\", 27 Dec"
+    },
+    {
+     "what": "Undo is kept on the phone for a day, so it works after a reload; it works after a pasted workout; and when a note removes something the banner with Undo shows, as after a delete by tap. Undo no longer goes back past the lifts typed at the start",
+     "yes": "Part of the ask: \"Undo it did not work\", 27 Dec"
+    }
+   ]
+  },
+  "910": {
+   "asked": "\"Come on, man, you should be able to turn the anatomy on. Also, when you're in the anatomy chart, I click on CNS, and I want to turn the body on too, and it doesn't work. Consistency, consistency, consistency\", 27 Dec",
+   "also": [
+    {
+     "what": "Trends' muscle list has one more row, Anatomy, under CNS. The rows are 1.5 px lower for it, so the page is as high as before and nothing under it moved",
+     "yes": "\"you should be able to turn the anatomy on\", 27 Dec"
+    },
+    {
+     "what": "With CNS off, Anatomy can be turned off too: the muscles are see-through on that page until you turn it on again",
+     "yes": "\"Consistency\", 27 Dec: in Mind it goes on and off by itself"
+    }
+   ]
+  },
+  "911": {
+   "asked": "\"X button is removed or something is gone from the mind. You can't exit it. It's so bad that one can disappear. ... It cannot happen. ... Why is a play button for evening brief orange? I never said that. And when you, for example, maybe are inside the brain, then that one should be orange because it's on. If a node is locked, you know what I mean.\", 27 Dec",
+   "also": [
+    {
+     "what": "The cross is as bright outside the brain as inside; it stays in sight while the brief plays, and a tap on it then leaves the mind",
+     "yes": "Part of the ask: \"X button is removed or something is gone from the mind. You can't exit it. ... It cannot happen\", 27 Dec"
+    },
+    {
+     "what": "On a low screen with the timeline open the icons at the right stand a little closer together, or in a second row, so none lies on the cross",
+     "yes": "Part of the ask: \"X button is removed or something is gone from the mind. You can't exit it. ... It cannot happen\", 27 Dec"
+    },
+    {
+     "what": "The other icons that are on in the mind are the same orange instead of peach or white",
+     "yes": "Part of the ask: \"that one should be orange because it's on\", 27 Dec"
+    }
+   ]
+  },
+  "912": {
    "asked": "\"Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.\", 27 Dec",
    "also": []
   }

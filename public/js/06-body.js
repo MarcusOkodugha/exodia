@@ -565,7 +565,7 @@ const placeBody3d = () => {
     body3d.setMode(mode);
   }
   if (beside) view.body3dGlide = false;
-  body3d.setSelected(want.selected);
+  body3d.setSelected(want.selected); fleshShown();
   // A level-up waiting: it plays by itself on your Strength figure, once.
   const next = view.route === 'trends' && slot.dataset.body3d === 'one' ? levelUps().at(-1) : null;
   /* only if Trends with your figure is still there when it fires (a friend opened meanwhile must not get your level-up) */
@@ -589,8 +589,7 @@ const syncB3dList = () => {
   if (list) side.appendChild(list.cloneNode(true));
   else if (brainOn() && view.route === 'home' && state.body?.kg && state.body?.sex) side.innerHTML = `<div class="muscleList">${strengthRows(muscleLevels())}${strengthCells(todayNow())}</div>`; // opened from Home's own figure
   else return;
-  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', bodyBrainRow());
-  if (view.brain?.body) side.querySelector('.brainEntry')?.insertAdjacentHTML('afterend', fleshRow());
+  if (brainOn() && ['home', 'trends', 'log'].includes(view.route) && !side.querySelector('.brainEntry')) side.firstElementChild.insertAdjacentHTML('afterbegin', cnsRows());
   document.body.appendChild(side);
   syncB3dWhy();
 };

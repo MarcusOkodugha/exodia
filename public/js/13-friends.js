@@ -877,6 +877,7 @@ const handsScrollShow = (index) => {
   body3d?.setSelected(key); if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.add('picking');
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
+  fleshShown();
 };
 const HAND_STEP_MS = 850, HAND_FIRST_MS = 1500; /* the brain, first in line, waits a little longer: time to stop there */
 /* Strength and Recovery, the other side: on Trends (data-mode) and Train together (data-show) alike */
@@ -1283,7 +1284,7 @@ const TILT_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const tiltTool = () => { const on = Boolean(inside ? inside.moves : tilt); return `<button class="iconBtn b3dTool tiltTool${on ? ' on' : ''}" data-action="tilt-toggle" aria-pressed="${on}" aria-label="${inside ? (on ? 'Keep the view still when the phone moves' : 'Look around by moving the phone') : on ? 'Stop tilt' : 'Tilt the phone to turn'}"${TILT_OK ? '' : ' hidden'}>${inside && !on ? TILT_ICON.replace('</svg>', '<path d="M4 3.500 20 20.500"/></svg>') : TILT_ICON}</button>`; };
 const steerTools = () => `${tiltTool()}<button class="iconBtn b3dTool${lookMode ? ' on' : ''}" data-action="look-toggle" aria-pressed="${Boolean(lookMode)}" aria-label="${lookMode ? 'Stop the 3D view' : '3D view: look around with your head'}">${LOOK_ICON}</button><span class="b3dHandPair">${hands ? `<button class="iconBtn b3dTool b3dInfoBtn" data-action="hand-guide" aria-label="How to steer with your hands">${INFO_ICON}</button>` : ''}<button class="iconBtn b3dTool${hands ? ' on' : ''}" data-action="hands-toggle" aria-pressed="${Boolean(hands)}" aria-label="${hands ? 'Stop hand steering' : 'Steer with your hands'}">${HAND_ICON}</button></span>`;
 // The same switches in the corner of an opened (zoomed in) figure, over the sheet that covers the page.
-const openTools = () => `<div class="b3dTools openTools">${briefTool()}${guideTool()}${centreTool()}${insideTool()}${nervesTool()}${fleshTool()}${lockTool()}${growTool()}${steerTools()}</div>`;
+const openTools = () => `<div class="b3dTools openTools">${briefTool()}${guideTool()}${centreTool()}${insideTool()}${cnsTools()}${lockTool()}${growTool()}${steerTools()}</div>`;
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {
@@ -1658,7 +1659,7 @@ const renderTogether = () => {
   // Everyone full screen (Marcus, 29 Nov): the corner arrow, the same one a single figure has.
   const fullBtn = squad3d ? `<button class="iconBtn tgFullBtn" data-action="squad-full" aria-label="${view.squadFull ? 'Close full screen' : 'Everyone full screen'}">${view.squadFull ? ICONS.close : ICONS.expand}</button>` : '';
   const auraMute = squad3d && aura ? `<button class="tgAuraMute" data-action="together-aura-mute" aria-pressed="${aura.muted}" aria-label="${aura.muted ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button>` : '';
-  const tools = squad3d && !picking ? `<div class="tgTools">${nervesTool()}${steerTools()}${fullBtn}${auraMute}</div>` : auraMute; /* full screen sits right beside the hand (Marcus, 29 Nov) */
+  const tools = squad3d && !picking ? `<div class="tgTools">${cnsTools()}${steerTools()}${fullBtn}${auraMute}</div>` : auraMute; /* full screen sits right beside the hand (Marcus, 29 Nov) */
   const glow = aura ? `<div class="auraGlow${aura.glow ? ' on' : ''}"></div>` : ''; // one soft glow behind the whole squad at the drop
   // Full screen, a muscle tapped: beside the squad, each person's level in it, the lifts that set it and what their
   // next level takes (the same explanation as on Trends).
