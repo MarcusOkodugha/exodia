@@ -101,7 +101,7 @@ const namesIn = () => {
   names = { box, list, laid: false };
   body3d.brainNames(list.map((one) => one.id), namesPut);
 };
-const namesOut = () => { stepList = null; partSays(); if (!names) return; body3d?.brainNames?.([], null); names.box.remove(); names = null; };
+const namesOut = () => { stepList = null; partSays(); if (!names) return; body3d?.brainNames?.([], null); for (const one of names.list) body3d?.brainRoom?.(one.id, null); names.box.remove(); names = null; };
 // Each name goes to the side of its dot where nothing else is; one that has no room is left out this time.
 const NAME_TALL = 20, NAME_GAP = 9;
 const namesLaid = (spots) => {
@@ -120,14 +120,14 @@ const namesLaid = (spots) => {
 const noteAt = () => (peek || view.brain)?.note || (peek ? null : frontId);
 const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names || !view.brain) return;
-  if (!spots) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; } return; } /* on the way along a line (body3d.js): they come back where you arrive */
+  if (!spots) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; body3d.brainRoom(one.id, null); } return; } /* on the way along a line (body3d.js): they come back where you arrive */
   if (!names.laid) namesLaid(spots);
   const { sel, body } = view.brain, quiet = body || Boolean(brainLive), at0 = noteAt(); /* the note you are at has its ring, and its words stand in the list: its short name beside them said it twice (Marcus, 26 Dec) */
   names.list.forEach((one, index) => {
     const at = spots[index], under = partArea && at && at.x + one.dx < partArea[2] && at.x + one.dx + one.wide > partArea[0] && at.y + one.dy < partArea[3] && at.y + one.dy + NAME_TALL > partArea[1], on = !one.out && at && !quiet && !under && one.id !== at0 && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
     if (one.far !== far) { one.far = far; one.tag.classList.toggle('far', far); }
-    if (one.shown !== shown) { one.shown = shown; one.tag.style.opacity = shown; }
-    if (on && at) { one.x = at.x + one.dx; one.y = at.y + one.dy; one.tag.style.transform = `translate3d(${one.x.toFixed(1)}px,${one.y.toFixed(1)}px,0)`; }
+    if (one.shown !== shown) { one.shown = shown; one.tag.style.opacity = shown; if (!on) body3d.brainRoom(one.id, null); }
+    if (on && at) { one.x = at.x + one.dx; one.y = at.y + one.dy; one.tag.style.transform = `translate3d(${one.x.toFixed(1)}px,${one.y.toFixed(1)}px,0)`; body3d.brainRoom(one.id, [one.x, one.y, one.x + one.wide, one.y + NAME_TALL]); }
   });
 };
 // A tap on a name is a tap on its dot.
