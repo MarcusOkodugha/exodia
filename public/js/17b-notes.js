@@ -42,13 +42,22 @@ const wholeNote = (note) => {
   wordsWere.set(note, note.text);
   return note;
 };
+// A line under a note that only says what the note says already goes: the same words, or four or more of them in a row (Marcus, 27 Dec). Only as
+// the list is opened and when two devices meet, never while you write.
+const onceOnly = (note) => {
+  if (!note.lines?.length || note.meeting) return note;
+  const plain = (text) => ` ${text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') || ''} `, words = plain(note.text);
+  const lines = note.lines.filter((line) => { const said = plain(line.text || ''); return line.files || line.look || Number.isInteger(line.deep) || !said.trim() || !(said === words || (said.trim().split(' ').length > 3 && words.includes(said))); });
+  if (lines.length) note.lines = lines; else delete note.lines;
+  return note;
+};
 // The list for whoever is using this device, and the words the spelling needs (big, so only fetched with notes on).
 const openNotes = () => {
   if (view.sandbox) return;
   if (openedFor !== NOTES_KEY()) {
     openedFor = NOTES_KEY(); view.unlocked = false; view.meeting = null; view.afterNote = null;
     try { notes = JSON.parse(localStorage.getItem(openedFor) || '[]'); if (!Array.isArray(notes)) notes = []; } catch { notes = []; }
-    notes.forEach(wholeNote); view.brainNotes = notes; notesStamp += 1; notesToZones();
+    notes.forEach((note) => onceOnly(wholeNote(note))); view.brainNotes = notes; notesStamp += 1; notesToZones();
   } else if (view.brainNotes && view.brainNotes !== notes) { notes = view.brainNotes; notes.forEach(wholeNote); notesStamp += 1; }
   else if (notes.some((note) => !note.tags || !note.at)) { notes.forEach(wholeNote); notesStamp += 1; }
   if (!wordsAsked) { wordsAsked = true; setTimeout(() => { const script = document.createElement('script'); script.src = '/js/notes-words.js'; script.onload = () => (window.requestIdleCallback || setTimeout)(() => { wordRank(); respell(); }, { timeout: 3000 }); script.onerror = () => { wordsAsked = false; }; document.head.append(script); }, 1200); }
@@ -766,7 +775,8 @@ const shopLink = (note) => (note.place === 'todo' && /\b(buy|köp|order|beställ
 // how: only where the list around it takes its own taps. What it does is always `note-done` below.
 const TICK_ROWS = '.noteMini, .inNoteRow, .bnTopicRow, .bnNote, .noteRow';
 /* has one: its row says so with the class ticks (never :has in a style: the browser then worked out every redraw for longer, 18 ms a tap on a phone) */
-const hasTick = (note) => note.place === 'todo' && !note.until;
+/* also one about more days, "Tell work about 3 to 9 March" (Marcus, 27 Dec: "it doesn't even have a box to tick") */
+const hasTick = (note) => note.place === 'todo';
 const noteTick = (note, how = 'data-action="note-done" data-id') => (hasTick(note) ? `<button class="plusDot noteTick" ${how}="${note.id}" data-tick="${note.id}" aria-pressed="${Boolean(note.done)}" aria-label="Done">${note.done ? ICONS.check : ''}</button>` : '');
 const tickShow = (note) => { for (const tick of document.querySelectorAll(`.noteTick[data-tick="${CSS.escape(note.id)}"]`)) { tick.setAttribute('aria-pressed', Boolean(note.done)); tick.innerHTML = note.done ? ICONS.check : ''; tick.closest(TICK_ROWS)?.classList.toggle('done', Boolean(note.done)); } };
 

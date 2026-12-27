@@ -17,7 +17,6 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 .brainList.still { animation: none; }
 .brainList .bnNote { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 8px; margin: 0 -12px 0 -23px; padding: 7px 12px 7px 31px; font-size: 15px; line-height: 20px; cursor: text; }
 .bnText { min-width: 0; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; caret-color: var(--clay); }
-.bnText:empty::before { content: attr(data-empty); color: var(--text2); opacity: 0.8; }
 /* What stands under a note's first line is laid at the top of its own row, never on the baseline: Safari's engine then measures a line
    you added as one line high, and long ones were printed over each other (Marcus, 26 Dec: "this can not happen"; tools/safari-check.cjs). */
 .brainList .bnNote > :is(.bnLines, .bnLinks, .bnTools, .bnMore, .bnSaid, .noteSaid, .needRow, .nextRow, .madePanel, .noteFiles) { align-self: start; }
@@ -56,6 +55,7 @@ html.brainDark .openTools .b3dTool.on { color: var(--avatar2); }
 /* No colour behind anything (Marcus, 22 Dec): what is open is bright, the rest steps back. */
 .brainList .muscleRow:is(.picked, .open), .brainList .b3dWhy { background: none !important; box-shadow: none !important; }
 .brainList .muscleRow.open > span:first-of-type { font-weight: 600; }
+.brainList .muscleRow.open .muscleLatin { visibility: hidden; } /* it keeps its room, so the name stands still as the row opens */
 .brainList:has(.muscleRow.open) .muscleRow:not(.open) { opacity: 0.55; }
 html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opacity: 1; }
 /* What the mouse unfolds (30-hover.js): the notes at the row's own left edge, each on one line. */
@@ -70,7 +70,6 @@ html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opaci
 .brainList .inNote { transition: opacity 0.2s ease; }
 html.brainDark :is(.bnWhen, .bnAsk em, .bnMore .bnTopic, .bnMore .no) { color: var(--softOnDark) !important; }
 html.brainDark .bnTools a.textBtn, html.brainDark :is(.bnTools, .bnSaid, .bnMore) button:where(:not(.noteTick)) { color: var(--avatar2); }
-html.brainDark .bnText:empty::before { color: var(--softOnDark); }
 /* The box turns into dark glass with the room. */
 html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, transparent); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); color: var(--inkOnDark); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 /* On a phone the box is see-through without the blur: blurring a moving picture is slow there. */
@@ -331,8 +330,10 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 @media (min-width: 1024px) { html.brainInside .insideBox::after { content: ""; position: absolute; inset: 0 0 0 58%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 84%, transparent) 34%); } }
 
 /* What a note is tied to: a short name each, orange as everything here you can click (Marcus, 26 Dec: grey "looks like you can't click it"), its dot in its part's colour; a tap goes there. */
-.bnLinks { grid-column: 1 / -1; padding-top: 2px; }
-.bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 2px 0; border: 0; background: none; color: var(--goOnDark); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
+.bnLinks { grid-column: 1 / -1; }
+.bnLinkRow { position: relative; padding-left: 22px; --rail: color-mix(in srgb, var(--onRoom) 34%, transparent); }
+.bnLinkRow + .bnLinkRow > .treeBend { top: -14px; height: 30px; }
+.bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 2px 0; border: 0; background: none; color: var(--goOnDark); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
 .bnLink .exChev { margin-left: -2px; color: inherit; opacity: 0.85; transition: transform 0.2s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
 .bnLink span { min-width: 0; overflow: hidden; white-space: nowrap; }

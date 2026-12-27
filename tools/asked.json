@@ -481,6 +481,23 @@
      "yes": "Part of the ask: \"Clicking on an old prompt, you should get options\", 27 Dec"
     }
    ]
+  },
+  "911": {
+   "asked": "\"Why do we say [a note] two times? That's so bad. Fix it.\", \"We are wasting vertical space ... Remove it. Have it clear: what is the title\", \"we need to somehow make it so it feels like that is connected\" and \"it doesn't even have a box to tick when it's done\", 27 Dec",
+   "also": [
+    {
+     "what": "In every open part of the mind, not only To do, the brain name, the line about what it is for and the empty line to write in are gone; a new note is written in the box. On the phone the open dot says only the name",
+     "yes": "Part of the ask: \"Remove it. Have it clear: what is the title\", 27 Dec"
+    },
+    {
+     "what": "A line under any note that only repeats four or more words of that note is taken away when the notes open",
+     "yes": "Part of the ask: \"Why do we say it two times? ... Fix it.\", 27 Dec"
+    },
+    {
+     "what": "The word Done under an opened to-do about more days is gone, its checkbox does that",
+     "yes": "Part of the ask: \"it doesn't even have a box to tick when it's done\", 27 Dec"
+    }
+   ]
   }
  }
 }

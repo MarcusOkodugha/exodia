@@ -144,7 +144,7 @@ const notePicker = (() => {
   return input;
 })();
 const filePick = (id = '') => { notePicker.dataset.note = id; notePicker.click(); };
-const noteUnder = (target) => target?.closest?.('.bnNote[data-line]:not(.bnNew)')?.dataset.line || target?.closest?.('.noteText[data-id]')?.dataset.id || target?.closest?.('.noteRow[id]')?.id.slice(5) || ((day) => (day ? `day-${day}` : ''))(target?.closest?.('.dayNote')?.querySelector('.dayWords').dataset.day);
+const noteUnder = (target) => target?.closest?.('.bnNote[data-line]')?.dataset.line || target?.closest?.('.noteText[data-id]')?.dataset.id || target?.closest?.('.noteRow[id]')?.id.slice(5) || ((day) => (day ? `day-${day}` : ''))(target?.closest?.('.dayNote')?.querySelector('.dayWords').dataset.day);
 /* pasted in a note's words, or dropped on a note: that note's */
 document.addEventListener('paste', (event) => {
   const files = [...(event.clipboardData?.files || [])], id = notesOn() && files.length ? noteUnder(event.target) : '', text = event.clipboardData?.getData('text/plain').trim();
