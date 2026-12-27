@@ -1,6 +1,6 @@
 {
- "files": "55d34ef00f1ab188c001a727",
- "at": "2026-12-27T22:45:32.221Z",
+ "files": "fc2261d9299c7c378d491085",
+ "at": "2026-12-27T22:53:37.550Z",
  "full": false,
  "ran": [
   "rules",
@@ -12,16 +12,12 @@
   "cross"
  ],
  "kept": [
-  "anatomy",
-  "inside",
-  "hover",
-  "clear",
-  "flesh",
-  "leave",
-  "timeline"
+  "taps",
+  "speed",
+  "mind",
+  "smoke"
  ],
  "skipped": [
-  "taps",
   "clumsy",
   "plus",
   "said",
@@ -43,30 +39,34 @@
   "beside",
   "css",
   "updates",
-  "speed",
   "lag",
+  "anatomy",
   "graphics",
   "letgo",
   "metal",
   "still",
+  "inside",
+  "hover",
+  "clear",
   "memory",
   "look",
   "travel",
   "links",
   "whole",
   "zones",
+  "flesh",
   "guide",
   "bright",
-  "mind",
-  "smoke",
+  "leave",
   "away",
   "tree",
   "grab",
   "same",
   "tick",
+  "timeline",
   "map",
   "hand"
  ],
- "since": "99ef36b",
- "thought": "Other things that hide or cover the cross: timeline, guide, zone, whole body, brief, low window, title strip hidden, theme swap, body closed just before; all in the new cross check, which the old version fails. Friends without the betas never get inBrain, so only the body's own cross changes for them (it comes back). Icons at the right looked at on phone and computer, no overlap."
+ "since": "8e79d88",
+ "thought": "The sheet must be wiped while unseen or the next way in starts black: filmed two trips in a row, it starts clear. A tap while it opens still goes through (class lift stays). Without graphics or with Reduce motion nothing changes. The Earth, inside, the brief and the way out call throughDark without once and are as before. The bar on top follows a plain fade on the way in; only a real iPhone shows it."
 }
