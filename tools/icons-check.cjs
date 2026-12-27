@@ -40,7 +40,7 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
       }, desk);
       if (process.env.SAY) console.log(`${where}: ${icons.list.length} icons`);
       for (const one of icons.bad) fail(`${where}: ${one}`);
-      const said = (label) => page.waitForFunction((want) => { const tip = document.querySelector('.iconSays.on'); return tip && tip.querySelector('b').textContent === want && Number(getComputedStyle(tip).opacity) > 0.9; }, label, { timeout: 3000 }).then(() => true, () => false);
+      const said = (label, wait = 3000) => page.waitForFunction((want) => { const tip = document.querySelector('.iconSays.on'); return tip && tip.querySelector('b').textContent === want && Number(getComputedStyle(tip).opacity) > 0.9; }, label, { timeout: wait }).then(() => true, () => false);
       const cdp = desk ? null : await context.newCDPSession(page);
       const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
       for (const one of icons.list) {
@@ -49,7 +49,7 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
         if (one.gone) continue; /* the page changed since */
         const press = async () => { if (desk) await page.mouse.move(one.x, one.y); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: one.x, y: one.y }] }); }; await press();
         let ok = await said(one.label);
-        if (!ok) { if (desk) await page.mouse.move(2, 450); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(400); await press(); ok = await said(one.label); } /* the page was still being put in place */
+        if (!ok) { if (desk) await page.mouse.move(2, 450); else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(400); await press(); ok = await said(one.label, 12000); } /* the page was still being put in place, or the bodies being drawn without a graphics card kept it busy */
         const at = await page.evaluate(([x, y]) => { const tip = document.querySelector('.iconSays'), box = tip?.getBoundingClientRect(); if (!box) return null; const me = iconOf(document.elementFromPoint(x, y)), inset = 12; return { box: [box.left, box.top, box.right, box.bottom].map(Math.round), out: box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight, over: (me?.closest('.b3dTools, .tgTools, .topBar') ? [...me.closest('.b3dTools, .tgTools, .topBar').querySelectorAll('button, a')] : []).filter((it) => it !== me && shownNow(it)).filter((it) => { const b = it.getBoundingClientRect(); return b.left < box.right - inset && b.right > box.left + inset && b.top < box.bottom - 4 && b.bottom > box.top + 4; }).map((it) => it.getAttribute('aria-label') || it.className), words: tip.innerText }; }, [one.x, one.y]);
         if (!ok) fail(`${where}: "${one.label}" is not said (${one.key})`); else if (at.out) fail(`${where}: "${one.label}" runs off the screen ${at.box}`); else if (at.over.length) fail(`${where}: "${one.label}" lies over ${at.over.join(', ')}`);
         if (process.env.SAY) console.log(`${where}: ${at?.words.replace(/\n/g, ' · ')}`);
