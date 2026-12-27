@@ -20,6 +20,7 @@ const TOGETHER = [
   ['safari', 'the most used taps in Safari\'s engine', page('safari-check')],
   ['core', 'logging, Quick add, Import, /admin', plain('core-flows')],
   ['plus', '+ on a set: every fast tap counts, nothing leaves the finger', page('plus-check')],
+  ['said', 'your old words, tapped: Copy, Edit, Put in box, Do it again; nothing moves, once is once', page('said-check')],
   ['last', 'last time\'s sets in grey: only the next one, a tap on its numbers logs it', page('last-check')],
   ['together', 'Train together: its row, normal and full screen', page('together-check')],
   ['plan', 'Train together: who, when, what; one tap adds a friend, Undo tells nobody', page('plan-check')],
@@ -42,7 +43,7 @@ const TOGETHER = [
   ['updates', 'an older version takes this one, and shows it only out of sight', plain('update-check')]
 ];
 const ALONE = [
-  ['speed', 'no tap slower than in v780', page('taps-check'), { SWEEP: '0' }],
+  ['speed', 'no tap 0.05 s slower than in v780', page('taps-check'), { SWEEP: '0' }],
   ['lag', 'a 3-year log at phone speed', page('lag-check')],
   ['anatomy', 'the anatomy\'s controls as Marcus signed them off', page('anatomy-check')],
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
@@ -98,6 +99,13 @@ const still = holding({ checks: [...everyCheck, SCREENS], needs: partial ? needs
 for (const [name, one] of Object.entries(still.held)) if (one.exact || partial) { done.ok[name] = one.said || 'passed'; kept[name] = one; }
 const tapsLeft = (partial && still.pages.taps) || pages, shotsLeft = (partial && still.pages.screens) || shots;
 const clock = (at) => new Date(at).toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/* taps a little slower than in v780, too little to stop a version: one line on the open list, written anew each time (Marcus, 27 Dec) */
+const slowerTaps = (text) => {
+  const file = path.join(__dirname, '../public/TODO.md'), head = '- **Taps a little slower than in v780**', list = [...text.matchAll(/^SLOWER (.+)$/gm)].map((one) => one[1]);
+  const rest = fs.readFileSync(file, 'utf8').split('\n').filter((line) => !line.startsWith(head)), at = rest.indexOf('## To do (Claude)');
+  if (list.length && at >= 0) rest.splice(at + 2, 0, `${head} (measured by itself, stops a version from 50 ms): ${list.join(', ')}.`);
+  fs.writeFileSync(file, rest.join('\n')); if (list.length) console.log(`     a little slower than in v780, on the open list: ${list.join(', ')}`);
+};
 const failed = [], shaky = [], started = Date.now();
 const run = (check, last = false) => new Promise((finish) => {
   const [name, proves, [command, ...args], settings = {}] = check, by = script(check);
@@ -110,7 +118,7 @@ const run = (check, last = false) => new Promise((finish) => {
     clearTimeout(stop);
     out.end(() => {
       const text = fs.readFileSync(log, 'utf8'), skipped = /check skipped/i.test(text), ok = code === 0 && !skipped, seconds = Math.round((Date.now() - at) / 1000);
-      if (ok) { done.ok[name] = text.trim().split('\n').at(-1).slice(0, 200); if (!process.env.ONLY && !process.env.PAGES) passedNow(name, { tree, files, by, said: done.ok[name], pages: name === 'taps' ? pages : null }); console.log(`ok   ${name}: ${proves} (${seconds} s)`); return finish(); }
+      if (ok) { done.ok[name] = text.trim().split('\n').at(-1).slice(0, 200); if (!process.env.ONLY && !process.env.PAGES) passedNow(name, { tree, files, by, said: done.ok[name], pages: name === 'taps' ? pages : null }); if (name === 'speed') slowerTaps(text); console.log(`ok   ${name}: ${proves} (${seconds} s)`); return finish(); }
       if (!last) { shaky.push(name); console.log(`...  ${name}: failed, tried once more on its own at the end`); return finish(); }
       failed.push(name); forget(name);
       const lines = text.split('\n').filter((line) => /FAIL|too slow|rror|skipped/.test(line)), shown = (lines.length ? lines : text.trim().split('\n').slice(-6)).slice(0, 8).map((line) => `       ${line.trim().slice(0, 260)}`);

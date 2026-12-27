@@ -49,7 +49,7 @@ const renderFeedback = () => `<main class="page">
     <p class="eyebrow">Ideas, bugs and how it works</p>
     <h1 class="title">Help &amp; feedback</h1>
     <p class="feedbackLead">Missing something, or did something break? Say it or type it in the box below, any way you like. Exodia writes it up and sends it to Marcus, who reads every one and decides what gets built.</p>
-    <div class="chat">${(state.feedback || []).map((item) => `<div class="chatItem"><div class="bubbleIn">${esc(item.said)}</div><div class="bubbleOut"><p>Sent to Marcus · ${item.kind === 'bug' ? 'Bug' : 'Idea'}: ${esc(item.title)}</p></div></div>`).join('')}${view.pending.filter((pending) => pending.feedback).map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div><div class="bubbleOut" role="status"><p>${writingLine()}</p></div></div>`).join('')}</div>
+    <div class="chat">${(state.feedback || []).map((item) => `<div class="chatItem">${saidBubble(item, 'feedback', esc(item.said))}<div class="bubbleOut"><p>Sent to Marcus · ${item.kind === 'bug' ? 'Bug' : 'Idea'}: ${esc(item.title)}</p></div></div>`).join('')}${view.pending.filter((pending) => pending.feedback).map((pending) => `<div class="chatItem"><div class="bubbleIn">${esc(pending.text)}</div><div class="bubbleOut" role="status"><p>${writingLine()}</p></div></div>`).join('')}</div>
     ${helpSections()}
   </main>`;
 
@@ -592,7 +592,7 @@ const adminChat = () => {
   return items.map((item, index) => {
     const stamp = chatStamp(item.at, items[index - 1]?.at);
     if (item.row) return chatEntry({ ...item.row, stamp, theirs: !item.row.mine });
-    return `<div class="chatItem">${stamp ? `<p class="chatTime">${stamp}</p>` : ''}<div class="bubbleIn"><span class="slashCmd">/admin</span> ${saidHtml(item.run.said)}</div><div class="bubbleOut"><p>${runStatus(item.run)}${item.run.url ? ` · <a href="${esc(item.run.url)}" target="_blank" rel="noopener">Watch Exodia</a>` : ''}</p></div></div>`;
+    return `<div class="chatItem">${stamp ? `<p class="chatTime">${stamp}</p>` : ''}${saidBubble(item.run, 'run', `<span class="slashCmd">/admin</span> ${saidHtml(item.run.said)}`)}<div class="bubbleOut"><p>${runStatus(item.run)}${item.run.url ? ` · <a href="${esc(item.run.url)}" target="_blank" rel="noopener">Watch Exodia</a>` : ''}</p></div></div>`;
   }).join('');
 };
 // Admin overview (always open) and the dashboard behind "Show dashboard": who uses Exodia, how much, what they tap

@@ -29,6 +29,8 @@
 
 button.bubbleIn { display: block; text-align: left; color: var(--text); }
 button.bubbleIn:active { filter: brightness(0.95); }
+/* What you can do with your own words, right under them: Copy stands first, so its "Copied" pushes nothing. */
+.saidActs { align-self: flex-end; justify-content: flex-end; margin: -4px 0; overflow: hidden; }
 .bubbleHint { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--clayText); }
 
 .bubbleOut .textBtn { min-height: 36px; margin-right: 16px; }
