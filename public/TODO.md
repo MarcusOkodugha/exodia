@@ -4,7 +4,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
-**Next in line to ship:** **v868** (the brain easier on the computer, branch claude/project-thread-sztc2i, checks running from 27 Dec 00:35), **v869** (the hand on every page on the computer, branch claude/project-thread-gg4ipv), **v870** (Elite as metal, branch claude/project-thread-v6a3k7, checks running from 27 Dec 00:42), **v871** (a tap on Exodia 2.0 no longer grows the box, branch claude/project-thread-us65bs, checks running from 27 Dec 00:55), **v872** (the one timeline on the Earth and by every body, branch claude/project-thread-7lcxcm; `.earthYear` is gone, `.earthDays` holds the strip; checks running). Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**Next in line to ship:** **v868** (the brain easier on the computer, branch claude/project-thread-sztc2i, checks running from 27 Dec 00:35), **v869** (the hand on every page on the computer, branch claude/project-thread-gg4ipv), **v870** (Elite as metal, branch claude/project-thread-v6a3k7, checks running from 27 Dec 00:42), **v871** (a tap on Exodia 2.0 no longer grows the box, branch claude/project-thread-us65bs, checks running from 27 Dec 00:55), **v872** (the one timeline on the Earth and by every body, branch claude/project-thread-7lcxcm; `.earthYear` is gone, `.earthDays` holds the strip; checks running). **v873** (what is selected in Mind is outlined, branch claude/project-thread-uahm6t, on top of v868). Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
 ## Shared pieces (read before you build anything)
 
@@ -23,6 +23,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 
 ### Buttons and choices
 - **Every tap**: `data-action="…"`, handled in 18. **Icons**: `ICONS` (01), never a new drawing of one that is there.
+- **What an icon at the right does, on the computer**: comes by itself from the button's `aria-label` in `.openTools` (styles/body.css).
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
@@ -76,7 +77,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Days on a line (timeline)**: `timeOpen(iso)`, `timeClose`, `view.time`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
 - **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
-- **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`).
+- **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`). **The line round the picked part**: `makeRim`, the same file.
 - **3D body**: `body3dSlot` (06). **As a friend's log**: `asPerson` with `friendState` (13).
 
 ### What a change can break
@@ -319,6 +320,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **What is selected in Mind is clear (Marcus, 26 Dec), v873.** A line of light round the picked part, outside and inside (`makeRim` in `brain3d.js`), a ring round the note's dot, nothing said twice, play among the icons (`mindPlay` in 33-mind.js; Brief takes that place), and every icon at the right says what it does on the computer. Held by `tools/clear-check.cjs`.
 - [x] **The brain easier on the computer (Marcus, 26 Dec), v868.** Two fingers look around inside, a pinch comes closer; every part says what it is called before you rest on it; a note inside the brain has the note it is tied to under it in orange (`insideGoes` in 29-inside.js), and its line is clear. Held by `tools/hover-check.cjs`.
 - [x] **Past days you trained together (Marcus, 26 Dec), v867.** The friend's face on the closed day, their name on the open one, the timeline and the day on the Earth. From the plan (they said Going) or their log that day; `pastWith` in the worker, held by `tools/plan-check.cjs`. Not there: trainings together without a plan in Train together.
 - [x] **One timeline (Marcus, 26 Dec), v858.** The calendar icon in the box opens a strip of days, the same in the log, Mind and on the Earth. Held by `tools/timeline-check.cjs`. Next, if he asks: more lifts than one at a time was drawn and is too messy.

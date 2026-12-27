@@ -70,7 +70,7 @@ export function makeInside(THREE, made, canvas, room) {
     gl_FragColor = vec4(gl_FragColor.rgb * a, 1.0); }`, 8);
 
   // The line round the part you are at, the same as outside.
-  const rim = makeRim(THREE, { pieces: made.rimPieces, uniforms: { uLook: U.uLook, uAt: U.uAt, uView: U.uView, uLift: U.uLift, uGrain: U.uGrain }, see: SEE.replace('v.z > 0.42', 'v.z > 0.9') /* a triangle over the edge of the picture stays whole */, add: true, calm: 6 });
+  const rim = makeRim(THREE, { pieces: made.rimPieces, uniforms: { uLook: U.uLook, uAt: U.uAt, uView: U.uView, uLift: U.uLift, uGrain: U.uGrain }, see: SEE.replace('v.z > 0.42', 'v.z > 0.9') /* a triangle over the edge of the picture stays whole */, add: true, calm: 6, fine: 2 });
   let wide = 1, high = 1, whole = 1, zoom = 1, lift = 0, scale = 1;
   const frame = () => { scale = whole * zoom; U.uView.value.set(scale / (wide / 2), scale / (high / 2)); U.uLift.value = lift / (high / 2); };
   const look = new Float32Array(9), at = EYE.slice();
@@ -91,7 +91,7 @@ export function makeInside(THREE, made, canvas, room) {
       const a = x - at[0], b = y - at[1], c = z - at[2], far = Math.hypot(a, b, c) || 1, vx = (look[0] * a + look[1] * b + look[2] * c) / far, vy = (look[3] * a + look[4] * b + look[5] * c) / far, vz = (look[6] * a + look[7] * b + look[8] * c) / far;
       return vz > 0.42 ? null : { x: wide / 2 + vx / (1 - vz) * scale, y: high / 2 - lift - vy / (1 - vz) * scale, off: (1 + vz) / 2, far };
     },
-    draw(time) { U.uTime.value = time; renderer.render(scene, camera); const { part, power } = rimOf(U.uSel.value); rim.draw(renderer, camera, { part, power, tone: U.uCol.value[part], wide, high, px: U.uDpr.value }); },
+    draw(time) { U.uTime.value = time; renderer.render(scene, camera); const { part, power } = rimOf(U.uSel.value); rim.draw(renderer, camera, { part, power, tone: U.uCol.value[part], wide, high, px: U.uDpr.value, view: [U.uLook.value, U.uAt.value, U.uView.value, U.uLift.value] }); },
     ready: () => Promise.all([renderer.compileAsync(scene, camera), rim.ready(renderer, camera)]),
     lost: () => renderer.getContext().isContextLost(), crowd(part) { dust.setDrawRange(0, Math.round(dots * part)); }, U,
   };

@@ -24,6 +24,27 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "873": {
+   "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
+   "also": [
+    {
+     "what": "Notes tied to each other in the same place show under a note once it is open, not under every note in the list; a tie to another place shows as before",
+     "yes": "Part of the ask: \"don't say things twice everywhere, like you click on sand and sand that moves a base\", 26 Dec"
+    },
+    {
+     "what": "A part you picked glows through where it is turned away from you, so its outline is never empty",
+     "yes": "Part of the ask: \"What is selected, it needs to be more clear\", 26 Dec"
+    },
+    {
+     "what": "On a narrow phone the row of dots stands up to 26 px further left for the longest names, clear of the icons",
+     "yes": "Part of the ask: \"that little play button gets on top of another icon, which is ugly. It needs to be fixed\", 26 Dec"
+    },
+    {
+     "what": "The icons' explanation is the same on the full size body, the same row of icons",
+     "yes": "Part of the ask: \"On computer, hovering them explains what they do\", 26 Dec"
+    }
+   ]
+  },
   "868": {
    "asked": "when you swipe around ... You should probably use 2 fingers to navigate inside the brain ... rather than having to click. So use something else easy to understand for zooming in and out, that cool way that you did / it's only saying like to do, and it doesn't say left motor cortex. That I think that could show at the same time before hovering / there's some kind of line going there to somewhere else. It's not clear ... inside the actual brain, where it says notify work, there should be that same thing that you can click ... it being grayed out looks like you can't click it ... Maybe it should be orange, 26 Dec",
    "also": [
