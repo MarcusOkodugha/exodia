@@ -64,7 +64,7 @@
  "Marcus home | [data-action=\"home-more\"]": "changes homeCount",
  "Marcus home | [data-action=\"log-last\"]": "+1 sets · changes anatomyCheck replacing toast toastTimer",
  "Marcus home | [data-action=\"mic\"]": "changes live micAttempt",
- "Marcus home | [data-action=\"model-info\"]": "changes modelOpen",
+ "Marcus home | [data-action=\"model-info\"]": "shows it",
  "Marcus home | [data-action=\"open-composer\"]": "changes composer composerDate dayPicked · caret draft",
  "Marcus home | [data-action=\"open-menu\"]": "changes avatarLook friendStates menu menuShown",
  "Marcus home | [data-action=\"open-quick\"]": "changes addedNow composer composerDate quickHalf quickHidden sheetH showQuick",
@@ -198,7 +198,7 @@
  "Marcus typing | [data-action=\"note-pick-open\"]": "changes placeOpen",
  "Marcus typing | [data-action=\"send\"]": "+1 sets · changes anatomyCheck askGuess draft focusLanded fresh glow glowTimer justAdded live noteForce placesSaid quickHidden replacing scrollTarget sheetH showQuick voiceBlob · caret away · writes in the box",
  "Marcus what is new | [data-action=\"log-shut\"]": "changes changeLog",
- "Marcus what is new | [data-action=\"news-go\"]": "goes to #/you · changes anatomyMin changeLog copySnoozed flashNews levelInfo modelOpen musclePick newsOpen push route scrollTo sumWhy",
+ "Marcus what is new | [data-action=\"news-go\"]": "goes to #/you · changes anatomyMin changeLog copySnoozed flashNews levelInfo musclePick newsOpen push route scrollTo sumWhy",
  "friend day editing | [data-action=\"add-note\"]": "shows it",
  "friend day editing | [data-action=\"clear-edit\"]": "changes editContext editDay editStart replacing",
  "friend day editing | [data-action=\"delete-day\"]": "-3 sets · -1 days · changes anatomyCheck editDay replacing toast toastTimer",
@@ -238,7 +238,7 @@
  "friend home | [data-action=\"home-more\"]": "changes homeCount",
  "friend home | [data-action=\"log-last\"]": "+1 sets · changes anatomyCheck replacing toast toastTimer",
  "friend home | [data-action=\"mic\"]": "changes live micAttempt",
- "friend home | [data-action=\"model-info\"]": "changes modelOpen",
+ "friend home | [data-action=\"model-info\"]": "shows it",
  "friend home | [data-action=\"open-composer\"]": "changes composer composerDate dayPicked · caret draft",
  "friend home | [data-action=\"open-menu\"]": "changes avatarLook friendStates menu menuShown",
  "friend home | [data-action=\"open-quick\"]": "changes addedNow composer composerDate quickHalf quickHidden sheetH showQuick",
@@ -354,5 +354,5 @@
  "friend trends | [data-action=\"web-now\"]": "changes webNow",
  "friend typing | [data-action=\"send\"]": "+1 sets · changes anatomyCheck askGuess draft focusLanded fresh glow glowTimer justAdded live noteForce quickHidden replacing scrollTarget sheetH showQuick voiceBlob · caret away · writes in the box",
  "friend what is new | [data-action=\"log-shut\"]": "changes changeLog",
- "friend what is new | [data-action=\"news-go\"]": "goes to #/you · changes anatomyMin changeLog copySnoozed flashNews levelInfo modelOpen musclePick newsOpen push route scrollTo sumWhy"
+ "friend what is new | [data-action=\"news-go\"]": "goes to #/you · changes anatomyMin changeLog copySnoozed flashNews levelInfo musclePick newsOpen push route scrollTo sumWhy"
 }

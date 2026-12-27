@@ -243,9 +243,11 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
 /* In the brain the box takes notes, so it says so. */
-html.inBrain .dock .hint { font-size: 0 !important; }
-html.inBrain .dock .hint > * { display: none; }
-html.inBrain .dock .hint::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
+html.inBrain .dock .hint:not(.says) { font-size: 0 !important; }
+html.inBrain .dock .hint:not(.says) > * { display: none; }
+html.inBrain .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
+html.inBrain .dock .hint.says { min-height: 51px; line-height: 27px; } /* as tall as "Write a note", so the box stands still while Exodia 2.0 says what it is */
+html.brainDark .dock .hint.says .slashCmd { color: var(--clay); }
 html.brainDark .dock .hint::before { color: var(--softOnDark); }
 
 /* The dark page, a first try (Dev, on top of Home). Only what theme.css can't reach by name. */
@@ -253,7 +255,6 @@ html.night .prompt .promptBar button:not(.send, .mic, .stopBtn, .door, .modelVer
 html.night .roundBtn:not(.send, .mic, .stopBtn, .door, :last-child) { background: var(--field); color: var(--text); }
 /* The Exodia 2.0 pill and Legacy step off the dark box as they do off the white one (Marcus, 25 Dec). */
 html.night .modelTag { background: var(--field); }
-html.brainDark .dock .prompt .modelLegacy { background: color-mix(in srgb, var(--onRoom) 12%, transparent); }
 html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 /* On the brain card the picture melts into the card on every side but the right, so nothing ends in a straight cut. */
 .brainCard .ideaFig { overflow: hidden; width: 196px; margin-left: -50px; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); mask-image: linear-gradient(180deg, #000 74%, transparent 99%), linear-gradient(90deg, transparent 22%, #000 50%); -webkit-mask-composite: source-in; mask-composite: intersect; }

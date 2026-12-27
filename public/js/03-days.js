@@ -438,10 +438,14 @@ const dayNote = (session, editing) => {
 };
 // An opened day says where you trained and for how long, when your gym app or Google Maps knows:
 // "Gymmet Stockholm · in at 08:32 · 1 hour and 53 minutes".
-const dayVisit = (date) => {
-  const visit = visitOf(date);
-  if (!visit) return '';
-  const parts = [visit.place !== 'Gym' ? visit.place : '', visit.time ? `in at ${visit.time}` : '', visit.minutes ? humanMinutes(visit.minutes) : ''].filter(Boolean);
+// Who you trained with stands first in that line, also while you edit. Names that arrive while the day is open wait until
+// you open it again, so nothing under your finger moves.
+const openWith = new Map();
+const dayVisit = (date, editing = false) => {
+  const visit = editing ? null : visitOf(date), known = openWith.get(date) ?? withWords(date).trim();
+  openWith.set(date, known);
+  if (!visit) return known ? `<p class="dayVisit">${esc(`W${known.slice(1)}`)}</p>` : '';
+  const parts = [known && `W${known.slice(1)}`, visit.place !== 'Gym' ? visit.place : '', visit.time ? `in at ${visit.time}` : '', visit.minutes ? humanMinutes(visit.minutes) : ''].filter(Boolean);
   return parts.length ? `<p class="dayVisit">${esc(parts.join(' · '))}</p>` : '';
 };
 const renderSession = (session) => {
@@ -449,6 +453,7 @@ const renderSession = (session) => {
   const open = view.open.has(session.date) || pendings.length > 0;
   const landing = view.fresh && view.fresh.date === session.date && view.fresh.isNew;
   const editing = view.editDay === session.date;
+  if (!open) openWith.delete(session.date);
   // Done pulses warm once something on the day was changed, so the way out is easy to see.
   if (editing && view.editStart?.date !== session.date) view.editStart = { date: session.date, json: JSON.stringify(session) };
   if (!editing && view.editStart?.date === session.date) view.editStart = null;
@@ -461,14 +466,14 @@ const renderSession = (session) => {
         <span class="meta num">${tonnes(sessionVolume(session))}</span>
       </div>` : `<button class="head" data-action="toggle-session" data-date="${session.date}" aria-expanded="${open}">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
-        <span class="dayKind">${esc(dayKind(session))}</span>
+        <span class="dayKind">${esc(dayKind(session))}${!open && !topSets(session).length && session.cardio ? esc(withWords(session.date)) : ''/* only cardio: there is no line below for the face */}</span>
         <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? tonnes(sessionVolume(session)) : `${tonnes(sessionVolume(session))} · ${setCount(sessionSets(session))}`}</span>
       </button>`}
       ${!editing && undoDay() === session.date ? '<button class="dayUndo" data-action="added-undo">Undo</button>' : ''}
       ${open ? `<button class="editBtn${editing ? ' done' : ''}${changed ? ' changed' : ''}" data-action="edit-day" data-date="${session.date}"${editing ? '' : ` aria-label="Edit ${dayLabel(session.date)}" title="Edit"`}>${editing ? 'Done' : ICONS.pencil}</button>` : ''}
       <button class="chevBtn" data-action="toggle-session" data-date="${session.date}" aria-label="${open ? 'Collapse' : 'Expand'} ${dayLabel(session.date)}">${ICONS.chev}</button>
     </div>
-    ${open && !editing ? `${dayVisit(session.date)}${daySpots(session.date)}` : ''}
+    ${open ? `${dayVisit(session.date, editing)}${editing ? '' : daySpots(session.date)}` : ''}
     ${open && editing && view.menuEnter ? '<span class="editHint" aria-hidden="true"></span>' : ''}
     ${open ? `
       ${session.exercises.map((exercise, index) => renderExercise(session, exercise, index)).join('')}
@@ -484,7 +489,7 @@ const renderSession = (session) => {
       <p class="dayMenuLabel">Move to</p>
       <div class="days scroll moveDays">${Array.from({ length: 21 }, (unused, index) => addDays(todayIso(), -index)).filter((iso) => iso !== session.date).map((iso) => `<button class="chip" data-action="move-day" data-date="${session.date}" data-to="${iso}"><span class="chipFace">${dayLabel(iso)}</span></button>`).join('')}<label class="chip pickDate"><span class="chipFace">${ICONS.calendar || ''}Pick a date</span><input type="date" max="${todayIso()}" value="${session.date}" data-move-from="${session.date}" aria-label="Move ${dayLabel(session.date)} to a date"></label></div>
     </div>` : ''}
-      ${editing ? `<button class="deleteDay" data-action="delete-day" data-date="${session.date}">Delete this whole day</button>` : ''}` : `<div class="daySummary num" data-action="toggle-session" data-date="${session.date}">${daySummary(session)}${session.note ? `<span class="dayNoteMark"><span class="dayNoteLabel">Note</span><span class="dayNoteText">${esc(session.note)}</span></span>` : ''}</div>`}
+      ${editing ? `<button class="deleteDay" data-action="delete-day" data-date="${session.date}">Delete this whole day</button>` : ''}` : `<div class="daySummary num" data-action="toggle-session" data-date="${session.date}">${topSets(session).length ? withFaces(session.date) : ''}${daySummary(session)}${session.note ? `<span class="dayNoteMark"><span class="dayNoteLabel">Note</span><span class="dayNoteText">${esc(session.note)}</span></span>` : ''}</div>`}
   </section>`;
 };
 

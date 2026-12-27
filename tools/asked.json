@@ -24,7 +24,11 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "868": {"asked": "\"there's some kind of nerve going from the calf to the foot that is outside the body that needs to be fixed\" and \"I want to be able to toggle on the whole anatomy to show. So like anatomy on button, so you can put that on and have the CNS on at the same time\", 26 Dec", "also": [{"what": "In the whole body in the mind, a tap on the CNS row turns CNS on or off, and its button stands in the phone's column there too; before, the row went back to the brain (the brain itself still does). A tap beside the body turns CNS off, as on the page", "yes": "\"put that on and have the CNS on at the same time\", 26 Dec"}]},
+  "878": {"asked": "\"there's some kind of nerve going from the calf to the foot that is outside the body that needs to be fixed\" and \"I want to be able to toggle on the whole anatomy to show. So like anatomy on button, so you can put that on and have the CNS on at the same time\", 26 Dec", "also": [{"what": "In the whole body in the mind, a tap on the CNS row turns CNS on or off, and its button stands in the phone's column there too; before, the row went back to the brain (the brain itself still does). A tap beside the body turns CNS off, as on the page", "yes": "\"put that on and have the CNS on at the same time\", 26 Dec"}]},
+  "871": {
+   "asked": "I don't no longer want bottom front box to expand when clicking Exodia 2.0. Instead, that 1000x faster than 1.0, you can just write that out where the typewriter is. And Exodia 1.0 legacy not being clickable, we don't need that at all, 26 Dec",
+   "also": []
+  },
   "866": {
    "asked": "Chose \"Only the next set, only its numbers\" on \"Make last time's grey sets harder to log by mistake?\" and \"Yes, put it in Mind\" on \"Drop the morning brief as a page of its own?\", 26 Dec",
    "also": []
@@ -272,6 +276,10 @@
      "yes": "Chose \"Message at the top\", 26 Dec"
     }
    ]
+  },
+  "867": {
+   "asked": "it would be nice to be able to see in the past that you trained, when you had trained together, to see in the past that you did have that and that when scrolling back in time, 26 Dec",
+   "also": []
   }
  }
 }

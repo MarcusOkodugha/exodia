@@ -217,15 +217,15 @@ const reloadInPlace = (tapped = false) => {
   keepTyped();
   view.reloading = true;
   try {
-    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), tapped, earth: earthKept(), time: (!view.brain || earth ? view.time : null) || null, scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), model: Boolean(view.modelOpen), log: view.changeLog || null, aside: view.aside || null, asideFrom: view.asideFrom || 0, menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), tapped, earth: earthKept(), time: (!view.brain || earth ? view.time : null) || null, scroll: scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, draft: view.draft || '', menu: Boolean(view.menu), says: Boolean(typewriter.own), log: view.changeLog || null, aside: view.aside || null, asideFrom: view.asideFrom || 0, menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
   } catch {
     // no session storage: reload anyway
   }
   location.reload();
 };
 // Tapping Exodia 2.0 takes the newest version at once (Marcus, 8 Dec, again 25 and 26 Dec) and always says what it does, in
-// the pill itself and in its card: Checking…, Updating…, then Updated once the new one runs, or
-// Newest, Offline, Try again. Every tap looks, also the one that closes the card. The word lives in view.updateSays, so a
+// the pill itself: Checking…, Updating…, then Updated once the new one runs, or
+// Newest, Offline, Try again. Every tap looks. The word lives in view.updateSays, so a
 // redraw never loses it. Held by tools/update-check.cjs.
 let updateSaysTimer = 0;
 const pillPaint = () => document.querySelectorAll('.dock .modelTag[data-action="model-info"]').forEach((pill) => {
@@ -239,7 +239,6 @@ const updateSay = (word, ms = 0) => {
   clearTimeout(updateSaysTimer);
   view.updateSays = word;
   pillPaint();
-  document.querySelectorAll('.appVer').forEach((line) => { line.textContent = cardVersion(); });
   document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = word || versionText(); });
   if (ms) updateSaysTimer = setTimeout(() => updateSay(''), ms);
 };

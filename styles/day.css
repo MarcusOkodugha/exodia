@@ -353,6 +353,12 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .dayHand { width: 16px; height: 16px; margin: 0 -21px 0 5px; vertical-align: -2px; object-fit: contain; }
 .homePage .session .dayDate { min-width: 120px; }
 
+/* Who you trained with that day: their face under the day's arrow, where nothing else stands, so no word gives way and nothing moves. */
+.daySummary:has(> .dayWith) { position: relative; }
+.dayWith { position: absolute; right: 0; top: 2px; }
+.dayWith .fav { width: 20px; height: 20px; font-size: 10px; }
+.dayWith .fav + .fav { margin-top: -5px; }
+
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
 .dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
 .dayWords { flex: 1; min-width: 0; min-height: 22px; margin: 0; outline: none; font-size: 15px; line-height: 22px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; caret-color: var(--clay); }
