@@ -10,8 +10,10 @@ const PEEK_MORE = 30, PEEK_REST = 130, PEEK_AWAY = 240, PEEK_FOLD = 280; /* ms: 
 let peek = null; /* { part, note }: what the brain shows while the mouse rests on it. Nothing is picked by it */
 const peeked = new Set(); /* the rows the mouse unfolded */
 let peekTimer = 0, peekGone = 0, peekIn = false;
+/* Newest is a row as the others (Marcus, 27 Dec: "I want it to open like the other ones", "you don't have to open all of it on hover"): 'mind' */
+const peekKey = (row) => (row?.matches('.mindRow') ? 'mind' : Number(row?.dataset.brainPart ?? NaN)), peekNotes = (index) => (index === 'mind' ? mindNewest() : notesIn(index));
 const peekBlock = (index, on) => {
-  const notes = notesIn(index), { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
+  const notes = peekNotes(index), { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
   return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? `<div class="peekList${notes.length > 5 ? ' long more' : ''}${top > 1 ? ' up' : ''}">${notes.slice(0, shown).map(noteTap).join('')}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
 };
 const peekAt = new Map(); /* part: { top, shown }: how far down its notes you are, also after the list is drawn again */
@@ -19,17 +21,18 @@ const peekKept = (side) => { for (const [index, { top }] of peekAt) { const list
 const peekEdge = (list) => { list.classList.toggle('up', list.scrollTop > 1); list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 1); };
 document.addEventListener('scroll', ({ target: list }) => {
   if (!list.classList?.contains('peekList')) return;
-  const index = Number(list.closest('.peekWhy').dataset.block), was = peekAt.get(index)?.shown || PEEK_MORE, near = list.scrollTop + list.clientHeight > list.scrollHeight - 300, notes = near ? notesIn(index) : [], shown = notes.length > was ? was + PEEK_MORE : was;
+  const index = peekKey(list.closest('.peekWhy').previousElementSibling), was = peekAt.get(index)?.shown || PEEK_MORE, near = list.scrollTop + list.clientHeight > list.scrollHeight - 300, notes = near ? peekNotes(index) : [], shown = notes.length > was ? was + PEEK_MORE : was;
   if (shown > was) list.insertAdjacentHTML('beforeend', notes.slice(was, shown).map(noteTap).join(''));
   peekAt.set(index, { top: list.scrollTop, shown }); peekEdge(list);
 }, { capture: true, passive: true });
 // The wheel over the part's own row turns its notes too.
 document.addEventListener('wheel', ({ target, deltaY, deltaMode }) => { const row = target.closest?.('.brainList .muscleRow.peek'), list = row?.nextElementSibling?.querySelector('.peekList.more, .peekList.up'); if (list) list.scrollTop += deltaY * (deltaMode ? 30 : 1); }, { passive: true });
-const peekRow = (index) => document.querySelector(`.brainList .muscleRow[data-brain-part="${index}"]`);
+const peekRow = (index) => document.querySelector(index === 'mind' ? '.brainList .mindRow' : `.brainList .muscleRow[data-brain-part="${index}"]`);
+const peekPicked = (index) => (index === 'mind' ? Boolean(view.brain.all || view.brain.find) : view.brain.sel === index);
 const peekWriting = () => { const { activeElement: at } = document; return Boolean(at?.closest?.('.brainList') && (at.isContentEditable || at.matches('input'))); };
 const peekOpen = (index) => {
   const row = peekRow(index);
-  if (!row || peeked.has(index) || view.brain.sel === index) return;
+  if (!row || peeked.has(index) || peekPicked(index)) return;
   peeked.add(index); peekAt.delete(index); row.classList.add('peek');
   let block = row.nextElementSibling?.matches('.peekWhy') ? row.nextElementSibling : null; /* still folding: it turns around */
   if (block) { clearTimeout(block.folded); block.classList.add('on'); return; }
@@ -61,12 +64,13 @@ document.addEventListener('pointerover', (event) => {
   if (!event.target.closest?.('.brainList')) { peekLeft(); return; }
   if (!peekable(event)) return;
   clearTimeout(peekGone); clearTimeout(peekTimer); peekIn = true;
-  const { target } = event, block = target.closest('.b3dWhy'), row = target.closest('[data-brain-part]') || block?.previousElementSibling;
-  const line = target.closest('[data-brain-note]')?.dataset.brainNote || target.closest('.bnNote')?.dataset.line, part = Number(row?.dataset.brainPart ?? NaN);
+  const { target } = event, block = target.closest('.b3dWhy'), row = target.closest('[data-brain-part], .mindRow') || block?.previousElementSibling;
+  const line = target.closest('[data-brain-note]')?.dataset.brainNote || target.closest('.bnNote')?.dataset.line, part = peekKey(row);
   const memory = target.closest('[data-memory], .bnMemoryPic'), remembered = memory && view.brainNotes.find((one) => one.id === (memory.dataset.memory || memory.dataset.note));
   if (remembered) { peekTimer = setTimeout(() => { if (view.brain && !view.brain.body && !veilBusy && !peekWriting()) peekShow({ part: partOf(remembered.place), note: remembered.id }); }, PEEK_REST); return; } /* a memory: you fly to it, no row unfolds above it */
   if (target.closest('.mindAll .bnNote') && !line.startsWith('new')) { const y = event.clientY; peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; if (peek) peekShow(null); mouseAt = y; noteFront(true); }, PEEK_REST); return; } /* Newest: the note you rest on is the one you are at (21-brain.js) */
   if (Number.isNaN(part)) return;
+  if (part === 'mind') { const note = line && view.brainNotes.find((one) => one.id === line); if (!peekPicked(part)) peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; peekOpen(part); peekShow(note ? { part: partOf(note.place), note: note.id } : null); }, PEEK_REST); return; }
   peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; peekOpen(part); peekShow({ part, note: line && line !== 'new' ? line : null }); }, PEEK_REST);
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => peekLeft());

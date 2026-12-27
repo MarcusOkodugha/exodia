@@ -390,6 +390,10 @@
     }
    ]
   },
+  "896": {
+   "asked": "\"fix the glitch where you end up scrolled down inside of the home page for no reason when you never did it, from maybe being inside mine or something. Mind.\", 27 Dec",
+   "also": []
+  },
   "895": {
    "asked": "\"I liked on computer when you could have a home page in the middle and you can scroll down to see yourself in the right sidebar\" and \"these round checkboxes ... look out of place when they're on the right side ... they should be on the left side. But still, it needs to be visually balanced where the text is and that square dotted thing is\", 26 Dec",
    "also": [
@@ -399,7 +403,20 @@
     }
    ]
   },
-  "896": {
+  "897": {
+   "asked": "\"There is like a split second before my titanium becomes shiny in animations and that. Can we cut that down so it's never this yellow weird looking color for a second, like it goes straight to titanium?\", 27 Dec",
+   "also": []
+  },
+  "898": {
+   "asked": "\"Swiping with 2 fingers outside the brain should also, you know, turn it around. And I feel like I can't see my X button anymore when I'm inside the brain, especially on computer at least\" and \"When I hover on newest, I want it to open like the other ones, I think. But you don't have to open all of it on hover\", 27 Dec",
+   "also": [
+    {
+     "what": "The guide's line on the computer says two fingers or a drag turn the brain; two fingers turn the whole body in the mind too",
+     "yes": "Part of the ask: \"Swiping with 2 fingers outside the brain should also, you know, turn it around\", 27 Dec"
+    }
+   ]
+  },
+  "900": {
    "asked": "\"when you're in train together and you do pick muscles, that button is too far away\" and \"it should say removed chest from workout, and then select which muscles you want to train, so you understand what's happening\" and \"accidentally tapped on traps, and I wanted to remove it, and I have to remove for everyone down there\", 27 Dec",
    "also": [
     {
