@@ -439,10 +439,10 @@ float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * 
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
-const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying vec4 vPrev; varying float vFin;';
+const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying vec4 vPrev; varying float vFin; varying float vMet;';
 const V_PARS = `
   attribute vec4 aApex; attribute vec3 aAxis; attribute vec2 aNear; attribute float aGroup; attribute float aO; attribute float aEnd;
-  uniform float uFlesh; uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform vec3 uPrev[16]; uniform float uPrevOn[16]; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK; uniform float uFin[16];
+  uniform float uFlesh; uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform vec3 uPrev[16]; uniform float uPrevOn[16]; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK; uniform float uFin[16]; uniform float uMet[16];
   ${VARY}`;
 // Bulk. A muscle moves out along its normals by its own amount. Where it meets or lies over a muscle of another
 // group, both move by the average of the two, so neighbours of different sizes meet without a step. The belly
@@ -468,7 +468,10 @@ const V_BODY = `
   // A whole-body paint (Aura's drop) starts from the feet (0), the head (1) or out from hand height (2).
   growY = uGrowDir < 0.5 ? growY : uGrowDir < 1.5 ? 0.999 - growY : clamp(abs(growY - 0.45) / 0.55, 0.0, 0.999);
   vGrow = vec2(uGrowOn[gi], growY);
-  vFin = anySel > 0.5 && sel < 0.5 ? 0.0 : uFin[gi]; /* a finish only on muscles in plain view, not the ones stepping back */
+  /* The metal is there from the first frame to the last (Marcus, 27 Dec: "never this yellow weird looking color for a second"):
+     while a muscle is built, fades or steps back it keeps its shine. Only in a row of many, where the ones stepping back
+     turn plain, does it go, together with the colour. uMet: the share of it while colours glide into others (setPeople). */
+  vFin = uFin[gi]; vMet = uMet[gi] * (1.0 - (1.0 - uBook) * vFade * vFade);
   vPrev = vec4(uPrev[gi], uPrevOn[gi]); /* a colour this muscle keeps above a body paint's edge (the clay of the day's muscles) */
   vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
   float bulk = mix(uBulk[gi], uBulk[int(aNear.x + 0.5)], aNear.y);
@@ -591,7 +594,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // One scene, drawn once per person with that person's colours and bulk as uniforms.
   const plainC = new THREE.Color(PLAIN);
   const U = { uFlesh: { value: 0 }, uPal: { value: Array.from({ length: 16 }, () => plainC) }, uBulk: { value: new Array(16).fill(0) }, uBook: { value: 0 }, uXr: { value: 0 }, uPick: { value: new Array(16).fill(0) }, uPickOn: { value: 0 }, uSel: { value: new THREE.Vector4(-1, 0, -1, 0) },
-    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 }, uFin: { value: new Array(16).fill(0) }, uPrev: { value: Array.from({ length: 16 }, () => new THREE.Color(CLAY)) }, uPrevOn: { value: new Array(16).fill(0) },
+    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 }, uFin: { value: new Array(16).fill(0) }, uMet: { value: new Array(16).fill(1) }, uPrev: { value: Array.from({ length: 16 }, () => new THREE.Color(CLAY)) }, uPrevOn: { value: new Array(16).fill(0) },
     uP: { value: new THREE.Vector4(LOOK.groove, LOOK.bump, LOOK.crease, LOOK.sheen) }, uQ: { value: new THREE.Vector4(1, LOOK.warm, LOOK.tendon, 0) } };
   // Transparent so that, with the drawing on, every muscle but the picked one can fade away (one pass, not two).
   // The x-ray copy draws the picked muscle where other muscles cover it, clearly, over the drawing, so turning the
@@ -649,10 +652,10 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
       .replace('#include <opaque_fragment>', `
-        if (vFin > 0.5 && vFin < 2.5) outgoingLight = metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), normal, normalize(vViewPosition), vFin);
+        float met = vFin > 0.5 && vFin < 2.5 ? vMet : 0.0; if (met > 0.0) outgoingLight = mix(outgoingLight, metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), normal, normalize(vViewPosition), vFin), met);
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
         vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + normalize(vViewPosition));
-        outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + 0.6 * step(0.5, vFin) + 0.6 * step(1.5, vFin) - 1.6 * step(2.5, vFin)); /* stone: no shine */
+        outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + met * (0.6 + 0.6 * step(1.5, vFin)) - 0.4 * step(2.5, vFin)); /* stone: no shine */
         outgoingLight += mix(vec3(1.0, 0.97, 0.93), uClay, 0.7) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
         #include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'body3dMuscle' + Boolean(xray) + Boolean(still) + Boolean(odd); return m; };
@@ -668,13 +671,13 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // from the surface, so the head's own light and shadow run over them.
   const CREST = { front: 0.56, back: 0.3, span: 1.2 }; // how far up the forehead / the back it looks, and its width in radians
   const HU = { uHead: { value: 0 }, uHeadFill: { value: new THREE.Color() }, uHeadLine: { value: new THREE.Color() }, uHeadBox: { value: new THREE.Vector4() }, uHeadZ: { value: 0 }, tMark: { value: null }, tMarkBack: { value: null },
-    uDissolve: { value: 1 }, uSkinC: { value: new THREE.Color(SKIN) }, uPlainC: { value: plainC }, uSkinFin: { value: 0 }, uPlainFin: { value: 0 }, uHeadLook: { value: 0 }, uHeadC: { value: new THREE.Vector3() }, uCrest: { value: new THREE.Vector3(CREST.front, CREST.back, CREST.span) }, tCrest: { value: null } };
+    uDissolve: { value: 1 }, uSkinC: { value: new THREE.Color(SKIN) }, uPlainC: { value: plainC }, uSkinFin: { value: 0 }, uPlainFin: { value: 0 }, uHeadFin: { value: 0 }, uHeadLook: { value: 0 }, uHeadC: { value: new THREE.Vector3() }, uCrest: { value: new THREE.Vector3(CREST.front, CREST.back, CREST.span) }, tCrest: { value: null } };
   let marks = null; const loadMarks = () => { if (marks) return; marks = true; const tl = new THREE.TextureLoader(), done = () => { dirty = true; kick(); };
     HU.tMark.value = tl.load('/hamsa-mask.png', done); HU.tMarkBack.value = tl.load('/hamsa-mask-back.png', done);
     HU.tCrest.value = tl.load('/hamsa-512.png', done); HU.tCrest.value.anisotropy = 8; };
   ctxMat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, HU);
     sh.vertexShader = 'attribute float aHead; varying float vHead; varying vec3 vHP; varying vec3 vHN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHead = aHead; vHP = position; vHN = normal;');
-    sh.fragmentShader = 'uniform float uDissolve; uniform float uHead; uniform vec3 uHeadFill; uniform vec3 uHeadLine; uniform vec4 uHeadBox; uniform float uHeadZ; uniform sampler2D tMark; uniform sampler2D tMarkBack; uniform float uHeadLook; uniform vec3 uHeadC; uniform vec3 uCrest; uniform sampler2D tCrest; uniform vec3 uSkinC; uniform vec3 uPlainC; uniform float uSkinFin; uniform float uPlainFin; varying float vHead; varying vec3 vHP; varying vec3 vHN; float crestH = 0.0, ctxFin = 0.0;\n' + METAL + '\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uDissolve; uniform float uHead; uniform vec3 uHeadFill; uniform vec3 uHeadLine; uniform vec4 uHeadBox; uniform float uHeadZ; uniform float uHeadFin; uniform sampler2D tMark; uniform sampler2D tMarkBack; uniform float uHeadLook; uniform vec3 uHeadC; uniform vec3 uCrest; uniform sampler2D tCrest; uniform vec3 uSkinC; uniform vec3 uPlainC; uniform float uSkinFin; uniform float uPlainFin; varying float vHead; varying vec3 vHP; varying vec3 vHN; float crestH = 0.0, ctxFin = 0.0;\n' + METAL + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb = mix(uPlainC, uSkinC, vColor.r); ctxFin = mix(uPlainFin, uSkinFin, step(0.5, vColor.r));
         if (uDissolve < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uDissolve) discard;
@@ -684,7 +687,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
           vec4 m = mix(texture2D(tMarkBack, uv), texture2D(tMark, uv), front);
           float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
           float line = smoothstep(0.18, 0.34, m.a) * (1.0 - smoothstep(0.62, 0.82, m.a)) * inside * smoothstep(0.25, 0.55, abs(normalize(vHN).z)) * uHeadBox.z * step(0.5, vHead); // not round the sides; z: the hand drawn or the colour alone
-          diffuseColor.rgb = mix(uHeadFill, uHeadLine, line); ctxFin = 0.0;
+          diffuseColor.rgb = mix(uHeadFill, uHeadLine, line); ctxFin = uHeadFin; /* Elite's colour is metal here too, never flat */
           if (uHeadLook > 0.5) {
             vec3 d = normalize(vHP - uHeadC); float fr = step(0.0, d.z);
             vec3 f = normalize(vec3(0.0, mix(uCrest.y, uCrest.x, fr), fr * 2.0 - 1.0)), rt = normalize(cross(vec3(0.0, 1.0, 0.0), f)), up = cross(f, rt);
@@ -719,17 +722,20 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const muscle = new THREE.Mesh(muscleGeo, muscleMat), ctx = new THREE.Mesh(ctxGeo, ctxMat); fig.add(muscle, ctx);
   // The dust a body forms from: a point on about every fourth corner of its muscles and the rest of it, each starting
   // somewhere in a loose cloud around the body and settling onto its place, from the feet up. One cloud per body shape.
-  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) }, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uHas: { value: new Array(16).fill(0) } },
+  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) }, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uHas: { value: new Array(16).fill(0) }, uFin: U.uFin, uMet: U.uMet },
     // Two ways in: a loose cloud round the body, or (uStream) a fast stream pouring from one small spot somewhere on
     // the screen and arcing onto the body, feet first.
-    vertexShader: `attribute vec3 aFrom; attribute float aDelay; attribute float aG; uniform float uT; uniform float uSize; uniform float uStream; uniform vec3 uSrc; uniform float uArc; uniform vec3 uPal[16]; uniform float uHas[16]; uniform vec3 uInk; uniform vec3 uClay; varying float vA; varying vec3 vCol;
+    vertexShader: `attribute vec3 aFrom; attribute float aDelay; attribute float aG; uniform float uT; uniform float uSize; uniform float uStream; uniform vec3 uSrc; uniform float uArc; uniform vec3 uPal[16]; uniform float uHas[16]; uniform float uFin[16]; uniform float uMet[16]; uniform vec3 uInk; uniform vec3 uClay; varying float vA; varying vec3 vCol;
+      ${METAL}
       void main() { float spread = mix(0.55, 0.72, uStream), k = clamp((uT - aDelay * spread) / (1.0 - spread), 0.0, 1.0); k = 1.0 - pow(1.0 - k, 3.0);
         vec3 from = mix(position + aFrom, uSrc + aFrom * 0.08, uStream);
         vec3 p = mix(from, position, k) + vec3(0.0, 1.0, 0.0) * sin(3.14159 * k) * uArc * uStream;
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uSize * (0.6 + 0.5 * fract(aDelay * 91.7));
         vA = smoothstep(0.0, 0.1, uT - aDelay * spread) * (1.0 - smoothstep(0.82, 1.0, uT));
         /* each grain in its muscle's level colour, softly (Marcus, 29 Nov); the rest ink with a few clay sparks */
-        int g = int(aG + 0.5); float own = aG > 0.5 ? uHas[g] : 0.0; vCol = mix(mix(uInk, uClay, step(0.86, fract(aDelay * 53.3))), mix(uInk, uPal[g], 0.7), own); }`,
+        int g = int(aG + 0.5); float own = aG > 0.5 ? uHas[g] : 0.0; vCol = mix(mix(uInk, uClay, step(0.86, fract(aDelay * 53.3))), mix(uInk, uPal[g], 0.7), own);
+        /* a grain of a metal muscle is metal: it catches the light where it lands (Marcus, 27 Dec: never flat yellow) */
+        if (own > 0.5 && uFin[g] > 0.5 && uFin[g] < 2.5) vCol = mix(vCol, mix(uInk, pow(clamp(metalLook(uPal[g], vec3(0.85), normalize(normalMatrix * normal), normalize(-mv.xyz), uFin[g]), 0.0, 1.0), vec3(0.4545)), 0.85), uMet[g]); }`,
     fragmentShader: `uniform vec2 uRes; uniform float uEdge; varying float vA; varying vec3 vCol;
       void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard;
         vec2 f = gl_FragCoord.xy; float edge = smoothstep(0.0, uEdge, min(min(f.x, f.y), min(uRes.x - f.x, uRes.y - f.y))); /* no hard edge at the canvas border */
@@ -748,12 +754,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const aimStream = (p, i) => { if (p.dust && p.dustSrc && p.appear !== undefined && p.appear > 0.001 && p.appear < 0.999) return; /* turned round mid-way: the grains go back the way they came, never jump */ const mid = (people.length - 1) / 2, side = i < mid - 0.01 ? -1 : i > mid + 0.01 ? 1 : 0; p.dustStream = true;
     p.dustSrc = side ? new THREE.Vector3(center.x + side * height * (1.0 + Math.random() * 0.4), center.y + (Math.random() - 0.3) * height * 0.5, center.z + height * 0.15) : new THREE.Vector3(center.x + (Math.random() - 0.5) * height * 0.3, center.y + height * 1.0, center.z + height * 0.15); };
   const dustFor = (mg, cg) => { let d = dusts.get(mg); if (d) return d;
-    const pos = [], from = [], delay = [], grp = [], lo = center.y - height / 2;
+    const pos = [], nor = [], from = [], delay = [], grp = [], lo = center.y - height / 2;
     /* a third more grains than before (Marcus, 29 Nov: a little more dust) */
-    for (const [g, stride] of [[mg, 3], [cg, 9]]) { const a = g.getAttribute('position'), ga = g === mg ? g.getAttribute('aGroup') : null; for (let i = 0; i < a.count; i += stride) { /* hands and feet are dense: fewer points there, or they turn to blobs */ const x = a.getX(i), y = a.getY(i), z = a.getZ(i); pos.push(x, y, z); grp.push(ga ? ga.getX(i) : -1); grp.push(ga ? ga.getX(i) : -1);
+    for (const [g, stride] of [[mg, 3], [cg, 9]]) { const a = g.getAttribute('position'), na = g.getAttribute('normal'), ga = g === mg ? g.getAttribute('aGroup') : null; for (let i = 0; i < a.count; i += stride) { /* hands and feet are dense: fewer points there, or they turn to blobs */ const x = a.getX(i), y = a.getY(i), z = a.getZ(i); pos.push(x, y, z); nor.push(na.getX(i), na.getY(i), na.getZ(i)); grp.push(ga ? ga.getX(i) : -1); grp.push(ga ? ga.getX(i) : -1);
       const t = Math.random() * 6.283, u = Math.random() * 2 - 1, r = height * (0.15 + Math.random() * 0.45), s = Math.sqrt(1 - u * u);
       from.push(Math.cos(t) * s * r, u * r * 0.7 - height * 0.08, Math.sin(t) * s * r); delay.push(Math.min(1, 0.65 * (y - lo) / height + 0.35 * Math.random())); } }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); geo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delay, 1)); geo.setAttribute('aG', new THREE.Float32BufferAttribute(grp, 1));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); geo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delay, 1)); geo.setAttribute('aG', new THREE.Float32BufferAttribute(grp, 1));
     d = new THREE.Points(geo, dustMat); d.frustumCulled = false; d.visible = false; d.renderOrder = 5; fig.add(d); dusts.set(mg, d); dustAll.push(d); return d; };
   const breastMat = new THREE.MeshLambertMaterial({ color: '#EEE3D8', transparent: true, opacity: 0.85, depthWrite: false });
   // A soft, lit form that fades out at its edge and melts into the chest along its upper slope (no sticker line).
@@ -1026,10 +1032,10 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? sm(Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42))) : 1; /* eased, so the body never pops in under the grains */
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
     pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
-    U.uPal.value = p.pal; U.uFin.value = p.fin; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
+    U.uPal.value = p.pal; U.uFin.value = p.fin; U.uMet.value = p.met; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
-      if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4];
+      if (HU.uHead.value) { HU.uHeadFill.value.set(hc[0]); HU.uHeadLine.value.set(hc[1]); HU.uHeadBox.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, p.headMark ? 1 : 0, hb[3] * 0.98); HU.uHeadZ.value = hb[4]; HU.uHeadFin.value = p.head === 'blue' ? Math.max(...p.fin) : 0;
         HU.uHeadLook.value = p.headLook && HU.tCrest.value ? 1 : 0; HU.uHeadC.value.set(hb[0], hb[1] + (hb[2] - hb[1]) * 0.5, (hb[5] + hb[6]) / 2); } }
     // The drawing replaces the rest of the body for up to seven people (a picked muscle, or picking for a plan); more fade to plain.
     // An opened figure always gets the drawing, however many stand in the row (r.e rises as it opens).
@@ -1562,7 +1568,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
         // pickHas: every muscle that has a colour stands solid, the rest stays see-through (Aura: never plain white).
         const pick = [0, ...GROUPS.map((g) => ((p.pickHas ? Boolean((p.muscles || {})[g]?.color) : (p.picks || []).includes(g)) ? 1 : 0))];
         if (HEADS[p.head]) { loadMarks(); pal[0] = new THREE.Color(HEADS[p.head][0]); } // the small muscles with no group (neck, hands, feet) go with it
-        return { id: p.id, name: p.name || '', link: p.link || '', head: HEADS[p.head] ? p.head : null, headMark: p.headMark !== false, headLook: p.headMark === 'crest' ? 1 : 0, cm, pal, fin, finOwn, bulk, has, fem, labels, pick, zoom: p.zoom || 1, wx: Math.max(0.9, Math.min(strong ? frameCap(avg) : 1.12, Math.sqrt(bmi / 23))), shape: strong ? shapeOf(p, avg) : null };
+        return { met: new Array(16).fill(1), id: p.id, name: p.name || '', link: p.link || '', head: HEADS[p.head] ? p.head : null, headMark: p.headMark !== false, headLook: p.headMark === 'crest' ? 1 : 0, cm, pal, fin, finOwn, bulk, has, fem, labels, pick, zoom: p.zoom || 1, wx: Math.max(0.9, Math.min(strong ? frameCap(avg) : 1.12, Math.sqrt(bmi / 23))), shape: strong ? shapeOf(p, avg) : null };
       });
       // A body not built yet is asked for in the background and drawn the moment it arrives.
       for (const p of people) want(p.shape, p.fem).then(() => { if (!dead) { dirty = true; kick(); warmSoon(); } });
@@ -1576,7 +1582,9 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       if (fade) for (const p of people) { const old = prev.find((o) => o.id === p.id); if (!old) continue;
         const to = { pal: p.pal, bulk: p.bulk }, from = { pal: old.pal.map((c) => c.clone()), bulk: old.bulk.slice() };
         p.pal = from.pal.map((c) => c.clone()); p.bulk = from.bulk.slice(); if (old.fx) p.fx = old.fx;
-        run(fade, (u) => { const e = sm(u); for (let g = 0; g < 16; g++) { p.pal[g].copy(from.pal[g]).lerp(to.pal[g], e); p.bulk[g] = from.bulk[g] + (to.bulk[g] - from.bulk[g]) * e; } }, () => { p.pal = to.pal; p.bulk = to.bulk; }); }
+        /* the metal glides with the colour: it comes a little before it and goes a little after it, so Elite's colour is never seen flat */
+        const fins = p.fin, metal = (f) => f > 0 && f < 3, shineOf = (g) => (metal(old.fin[g]) ? old.met[g] : 0), was = fins.map((_, g) => shineOf(g)); p.fin = fins.map((f, g) => (f || !metal(old.fin[g]) ? f : old.fin[g])); p.met = was.slice();
+        run(fade, (u) => { const e = sm(u); for (let g = 0; g < 16; g++) { p.pal[g].copy(from.pal[g]).lerp(to.pal[g], e); p.bulk[g] = from.bulk[g] + (to.bulk[g] - from.bulk[g]) * e; p.met[g] = metal(fins[g]) ? 1 - (1 - was[g]) * (1 - e) * (1 - e) : was[g] * (1 - e * e); } }, () => { p.pal = to.pal; p.bulk = to.bulk; p.fin = fins; p.met = fins.map(() => 1); }); }
       /* Swapped places (Marcus, 2 Dec: "no particles, just swap round so you can see it"): the same people in a new
          order slide from their old places to their new ones, easing in and out, like a carousel turning. The one going
          round the end dips smaller on the way, as if passing behind the others. */
@@ -1619,7 +1627,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
         const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
         run(560, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
-          p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.fin = p.fin.slice(); p.fin[g] = fin; p.finOwn = p.finOwn.slice(); p.finOwn[g] = fin; p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
+          p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.fin = p.fin.slice(); p.fin[g] = fin; p.finOwn = p.finOwn.slice(); p.finOwn[g] = fin; p.met = p.met.slice(); p.met[g] = 1; p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
           run(1800, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
             run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
     // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle
