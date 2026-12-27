@@ -24,7 +24,7 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "883": {
+  "887": {
    "asked": "those glowing sections of what is selected right now needs to be more clear ... Maybe you have to outline that section, and don't say things twice everywhere, like you click on sand and sand that moves a base ... that little play button gets on top of another icon ... Clicking play should just be an icon next to all the other icons in the right. On computer, hovering them explains what they do. Cleanly tooltip likes without covering any of the other icons, so maybe have to expand to the left, 26 Dec",
    "also": [
     {
@@ -316,6 +316,10 @@
   },
   "879": {
    "asked": "I look and I see left temporal lobe on two sides? Like, why even put right and left? Why?, 26 Dec",
+   "also": []
+  },
+  "880": {
+   "asked": "I can't click on the hand when I'm not on the phone, on the computer, when I'm not in trance. I think I was in settings ... I want to click on the hand and it didn't work. So it needs to work, 26 Dec",
    "also": []
   }
  }

@@ -9,8 +9,33 @@ const LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Overhea
 const sessions = []; for (let back = 0; back <= 60; back += 2) sessions.push({ date: day(back), cardio: 0, exercises: LIFTS.filter((_, at) => (at + back / 2) % 2 === 0).map(([name, kg]) => ({ name, sets: [8, 6, 5].map((reps) => ({ kg: String(Math.round(kg * (1.6 - back / 100))), reps: String(reps), edited: true })) })) });
 const LOG = JSON.stringify({ version: 1, deviceId: 'beside', name: 'Beside test', started: true, bests: {}, body: { kg: 90, sex: 'male', cm: 185, age: 30 }, sessions, log: [] });
 let fails = 0; const say = (ok, what, got = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` (${JSON.stringify(got)})`}`); };
+/* The body on the right has its hand and its 3D view on every page, not only beside Home (Marcus, 26 Dec: in Settings a click on
+   the hand did nothing). A real click on each, on a made-up camera; the hand tracker comes from the network, so a stand-in that is ready at once. */
+const steers = async (browser, admin) => {
+  const who = admin ? 'Marcus' : 'a friend', context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce', permissions: ['camera'] }), page = await context.newPage();
+  page.on('pageerror', (error) => say(false, `${who}: no page error`, error.message));
+  await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], meta: null, admin, launched: ['friends', 'body3d'], name: 'Beside test' }) }));
+  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(process.env.THREE_DIR, route.request().url().split('three@0.170.0/')[1])) }));
+  await context.route('**/hands-worker.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: "onmessage = ({ data }) => { if (data.type === 'start') postMessage({ type: 'ready' }); }" }));
+  await context.addInitScript((log) => localStorage.setItem('exodia.v1', log), LOG);
+  await page.goto(`${process.env.BASE}/#/you`); await page.waitForSelector('.right [data-action="hands-toggle"]', { timeout: 20000 }).catch(() => {});
+  /* Marcus's own Home has its one figure in the middle, in the Mind card */
+  for (const route of [...(admin ? ['admin'] : ['']), 'you', 'log', 'friends', 'notifications', 'feedback', 'import', 'help', 'trends']) {
+    await page.evaluate((to) => { location.hash = `#/${to}`; }, route); await page.waitForTimeout(200);
+    for (const [tool, name, on] of [['hands-toggle', 'the hand', 'Boolean(hands?.live)'], ['look-toggle', 'the 3D view', 'Boolean(lookMode)']]) {
+      const button = page.locator(`[data-action="${tool}"]:visible`).last(), where = `${who}, ${route || 'home'}`;
+      if (!await button.count()) { say(false, `${where}: ${name} is there`); continue; }
+      await button.click(); await page.waitForFunction(on, null, { timeout: 2500 }).catch(() => {}); await page.evaluate(() => render()); await page.waitForTimeout(150);
+      say(await page.evaluate(on), `${where}: a click on ${name} switches it on and it stays on`);
+      if (process.env.SHOTS && route === 'you' && tool === 'hands-toggle') { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOTS}/${admin ? 'marcus' : 'friend'}-hand.png` }); }
+      if (await page.evaluate(on)) await button.click();
+      say(!await page.evaluate(on), `${where}: another click switches it off`);
+    }
+  }
+  await context.close();
+};
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   for (const admin of [true, false]) {
     const who = admin ? 'Marcus' : 'a friend', context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce' }), page = await context.newPage();
     page.on('pageerror', (error) => say(false, `${who}: no page error`, error.message));
@@ -52,5 +77,6 @@ let fails = 0; const say = (ok, what, got = '') => { if (!ok) fails += 1; consol
     say(await page.evaluate(() => !document.querySelector('.right')), `${who}: a narrow window is the phone, one page at a time`);
     await context.close();
   }
+  await Promise.all([true, false].map((admin) => steers(browser, admin)));
   await browser.close(); console.log(fails ? `${fails} failed` : 'Beside Home: all fine'); process.exit(fails ? 1 : 0);
 })();
