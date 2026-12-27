@@ -21,5 +21,7 @@ for (const name of SHELL) {
   if (name === '/manifest.webmanifest') continue; // the Worker writes it for each person
   files[name] = createHash('sha256').update(fs.readFileSync(path.join(root, name === '/' ? 'index.html' : name))).digest('hex').slice(0, 24);
 }
-fs.writeFileSync(path.join(root, 'files.json'), JSON.stringify({ version: CACHE, files }));
+/* the 3D models, big and seldom new: a phone keeps each one under this fingerprint and takes a changed one by itself */
+const models = Object.fromEntries(fs.readdirSync(path.join(root, 'models')).sort().map((name) => [`/models/${name}`, createHash('sha256').update(fs.readFileSync(path.join(root, 'models', name))).digest('hex').slice(0, 24)]));
+fs.writeFileSync(path.join(root, 'files.json'), JSON.stringify({ version: CACHE, files, models }));
 console.log(`Sealed ${CACHE}: ${Object.keys(files).length} files`);
