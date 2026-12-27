@@ -474,6 +474,15 @@
    ]
   },
   "910": {
+   "asked": "\"Clicking on an old prompt, you should get options to add it to the prompt box, redo it so it does again, those kinds of things, copy it, all those normal things, and edit it also.\", 27 Dec",
+   "also": [
+    {
+     "what": "A tap on an old message opens the options first; before, it put the words straight in the box to correct them (now Edit)",
+     "yes": "Part of the ask: \"Clicking on an old prompt, you should get options\", 27 Dec"
+    }
+   ]
+  },
+  "911": {
    "asked": "\"Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.\", 27 Dec",
    "also": []
   }
