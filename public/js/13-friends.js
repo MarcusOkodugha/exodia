@@ -801,14 +801,14 @@ const HANDS_IDLE_MS = 5 * 60 * 1000;
 const handsStop = () => {
   if (!hands) return;
   hands.on = false;
-  if (hands.away) body3d?.gather(); /* never left gone when hand mode stops */
+  if (hands.away) steered()?.gather(); /* never left gone when hand mode stops */
   hands.stream?.getTracks().forEach((track) => track.stop());
   hands.landmarker?.close?.();
   hands.worker?.terminate();
   hands = null;
   handsPanel(false);
-  body3d?.letGo();
-  body3d?.zoomBack(); // back to the normal size when your hands let go of Exodia (Marcus, 29 Nov)
+  steered()?.letGo();
+  steered()?.zoomBack(); // back to the normal size when your hands let go of Exodia (Marcus, 29 Nov)
 };
 // Pinch to grab (Marcus, 29 Nov: going from one hand to two zoomed and turned by itself). Open hands do nothing, so
 // they can move freely. One hand pinched (thumb tip to index tip) turns everyone when moved sideways, as far round as
@@ -867,7 +867,7 @@ const handsScrollShow = (index) => {
   if (inBrainNow()) { brainStep(one); return; }
   const [key] = one;
   view.musclePick = key;
-  body3d?.setSelected(key);
+  body3d?.setSelected(key); if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(key);
   for (const box of document.querySelectorAll('.muscles')) box.classList.add('picking');
   for (const item of document.querySelectorAll('[data-action="pick-muscle"], .brainEntry')) item.classList.toggle('picked', item.dataset.muscle === key);
 };
@@ -922,13 +922,13 @@ const handsClap = (lists, time) => {
   if (two) hands.pair = { gap, open, at: time, x: (two[0][9].x + two[1][9].x) / 2, y: (two[0][9].y + two[1][9].y) / 2 };
   const closing = hands.pair && hands.pair.open && hands.pair.gap < 1.6 && time - hands.pair.at < 250;
   const together = (open && gap < 1.1) || (lists.length < 2 && closing);
-  if (together) { hands.clapSeen = time; if (!hands.away) { hands.away = true; body3d?.scatter(); } return true; }
+  if (together) { hands.clapSeen = time; if (!hands.away) { hands.away = true; steered()?.scatter(); } return true; }
   if (!hands.away) return false;
   let back = Object.values(hands.pinched || {}).some(Boolean);
   if (two) back ||= gap > 1.6;
   else if (lists.length === 1) back ||= !hands.pair || Math.hypot(lists[0][9].x - hands.pair.x, lists[0][9].y - hands.pair.y) / size(lists[0]) > 1.2;
   else back ||= time - (hands.clapSeen || 0) > 4000;
-  if (back) { hands.away = false; body3d?.gather(); }
+  if (back) { hands.away = false; steered()?.gather(); }
   return hands.away;
 };
 // What Exodia mode shows while it runs (no words): a small round view of the points it sees on your hands, orange
@@ -986,7 +986,16 @@ const handsPanel = (on) => {
 };
 // It lives in the bottom-left corner of the figures' own area (the Aura squad, full screen or the Trends figure), out
 // of everyone's way (Marcus, 29 Nov), and follows that area when the page draws again.
-const handsHome = () => document.querySelector('.body3dOver.on') || document.querySelector('.tgRadios') || document.querySelector('.body3dSlot.one'); /* Train together: bottom left, on the Recovery / Workout / Aura line (Marcus, 29 Nov) */ // Train together: the free right end of the headline row; Trends: beside the figure
+/* The figure your hands, the tilt and the 3D view move: beside Home it is the whole body on the right, not the head on the card.
+   Another one than a moment ago (opened full screen, another page): the one before is let go. */
+let steeredLast = null;
+const steered = () => {
+  const now = bodyBeside && !view.body3dOpen && !view.brain && document.querySelector('[data-beside] canvas') ? bodyBeside : body3d;
+  if (steeredLast && now !== steeredLast) { steeredLast.lookOff(); steeredLast.tiltBack(); }
+  steeredLast = now;
+  return now;
+};
+const handsHome = () => document.querySelector('.body3dOver.on') || document.querySelector('.tgRadios') || document.querySelector('[data-beside]') || document.querySelector('.body3dSlot.one'); /* Train together: bottom left, on the Recovery / Workout / Aura line (Marcus, 29 Nov) */ // Train together: the free right end of the headline row; Trends: beside the figure
 // Each hand as dots only, no lines (Marcus, 29 Nov): right hand Exodia clay, left hand Elite blue. A pinching hand's
 // dots grow a little, so you still see the grab. MediaPipe names hands as if the picture were mirrored; ours isn't,
 // so its "Left" is your right hand.
@@ -1025,13 +1034,13 @@ const handsRelease = (time) => {
   const vx = ms ? (last.x - first.x) / ms : 0;
   /* a flick quicker than the smoothing: let go before the move counted as a drag still spins the way it went */
   if (!hands.axis && first && Math.hypot(last.x - first.x, last.y - first.y) > 0.04) hands.axis = Math.abs(last.x - first.x) >= Math.abs(last.y - first.y) ? 'turn' : 'still';
-  if (hands.axis === 'turn') { const spin = vx * Math.PI * 6 * 16.7; if (Math.abs(spin) > 0.012) body3d?.throwSpin(spin); }
+  if (hands.axis === 'turn') { const spin = vx * Math.PI * 6 * 16.7; if (Math.abs(spin) > 0.012) steered()?.throwSpin(spin); }
   else if (!hands.axis && time - (hands.grab?.at || 0) < 400) {
     if (time - (hands.tapAt || 0) < 550) { hands.tapAt = 0; handsReset(); }
     else hands.tapAt = time;
   }
 };
-const handsReset = () => { hands.scroll = null; if (inBrainNow()) { brainBody(); body3d?.reset(); return; } /* in the brain: the muscles again */ pickMuscle(null); body3d?.reset(); if (tilt?.base && tilt.raw) Object.assign(tilt.base, { g: tilt.raw.g, b: tilt.raw.b }); };
+const handsReset = () => { hands.scroll = null; if (inBrainNow()) { brainBody(); steered()?.reset(); return; } /* in the brain: the muscles again */ pickMuscle(null); steered()?.reset(); if (tilt?.base && tilt.raw) Object.assign(tilt.base, { g: tilt.raw.g, b: tilt.raw.b }); };
 const handsApply = (result) => {
   const lists = result?.landmarks || [], sides = (result?.handedness || result?.handednesses || []).map((h) => h?.[0]?.categoryName || '');
   const time = performance.now(); hands.filters ||= {};
@@ -1071,7 +1080,7 @@ const handsApply = (result) => {
   if (key !== hands.key) {
     if (hands.key.split('+').length === 1 && hands.key && !key) handsRelease(time); /* one hand let go: throw, glide, tap */
     if (key && !hands.key) { /* a new pinch catches whatever still moves */
-      body3d?.catchSpin();
+      steered()?.catchSpin();
       hands.grab = { at: time };
     }
     hands.key = key; hands.last = grabs; hands.axis = ''; hands.flipped = false; hands.travel = { x: 0, y: 0 }; hands.path = [];
@@ -1085,18 +1094,18 @@ const handsApply = (result) => {
     hands.travel.x += dx; hands.travel.y += dy;
     hands.path.push({ x: grabs[0].rawX, y: grabs[0].rawY, t: time }); /* the throw's speed from the camera's own points: the smoothing lags a fast flick */ while (hands.path.length > 3 && time - hands.path[0].t > 160) hands.path.shift(); /* the last ~5 camera frames: the speed at the moment you let go */
     if (!hands.axis && Math.hypot(hands.travel.x, hands.travel.y) > 0.025) hands.axis = Math.abs(hands.travel.x) >= Math.abs(hands.travel.y) ? 'turn' : 'still';
-    if (hands.axis === 'turn') body3d?.steer((body3d?.angleNow() ?? 0) + dx * Math.PI * 6); /* a third of the camera's width is a full turn */
+    if (hands.axis === 'turn') steered()?.steer((steered()?.angleNow() ?? 0) + dx * Math.PI * 6); /* a third of the camera's width is a full turn */
     /* Switch (Marcus, 2 Dec, late: the peace sign stopped working): pinch and pull down or up, an eighth of the view,
        flips Strength and Recovery once per pinch, like pulling a cord. The pinch is the move the tracker reads best. */
     else if (hands.axis === 'still' && !hands.flipped && Math.abs(hands.travel.y) > 0.12) { hands.flipped = true; handsFlip(hands.travel.y > 0 ? 'down' : 'up'); }
   } else if (grabs.length === 2) {
     const gap = (pair) => Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
     const ratio = gap(grabs) / Math.max(0.02, gap(hands.last));
-    if (Math.abs(ratio - 1) > 0.002) body3d?.steer(undefined, (body3d?.zoomNow() ?? 1) * ratio); // below 0.2 % is the tracker's own shimmer
+    if (Math.abs(ratio - 1) > 0.002) steered()?.steer(undefined, (steered()?.zoomNow() ?? 1) * ratio); // below 0.2 % is the tracker's own shimmer
   }
   hands.last = grabs;
   clearTimeout(hands.gone);
-  hands.gone = grabs.length ? 0 : setTimeout(() => body3d?.letGo(), 2500); // let go for a while: back to the slow turn
+  hands.gone = grabs.length ? 0 : setTimeout(() => steered()?.letGo(), 2500); // let go for a while: back to the slow turn
 };
 // Everyone moves one place round: they break into dust, the order turns, they stream back in their new places.
 const handsShuffle = (dir) => {
@@ -1121,7 +1130,7 @@ const handsStart = async () => {
     video.setAttribute('playsinline', '');
     await video.play();
     const { worker, landmarker } = await loading;
-    document.querySelector('.handView')?.classList.add('live'); mine.live = true; body3d?.prepareDust?.(); /* the dust is ready before your palms ever meet */
+    document.querySelector('.handView')?.classList.add('live'); mine.live = true; steered()?.prepareDust?.(); /* the dust is ready before your palms ever meet */
     if (hands !== mine) { landmarker?.close(); worker?.terminate(); stream.getTracks().forEach((track) => track.stop()); return; }
     Object.assign(hands, { stream, video, landmarker, worker });
     const next = () => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(read) : requestAnimationFrame(read));
@@ -1167,18 +1176,18 @@ const lookStop = () => {
   lookMode.worker?.terminate();
   clearInterval(lookMode.watch);
   lookMode = null;
-  body3d?.lookOff();
+  steered()?.lookOff();
   lookPageTo(0, 0);
 };
 /* One face position to the figure and the page. Mirrored (the front camera sees you the other way round); the start
    position is the average of the first 8 frames; a lost face eases back to straight on. */
 const lookApply = (faces, mine) => {
   const now = performance.now(), one = faces?.[0];
-  if (!one || !(one.w > 0.02)) { if (++mine.lost > 8) { body3d?.lookAt(0, 0, 1); lookPageTo(0, 0); } return; }
+  if (!one || !(one.w > 0.02)) { if (++mine.lost > 8) { steered()?.lookAt(0, 0, 1); lookPageTo(0, 0); } return; }
   mine.lost = 0;
   if (mine.seen.length < 8) { mine.seen.push(one); if (mine.seen.length < 8) return; const n = mine.seen.length; mine.base = { x: mine.seen.reduce((a, f) => a + f.x, 0) / n, y: mine.seen.reduce((a, f) => a + f.y, 0) / n, w: mine.seen.reduce((a, f) => a + f.w, 0) / n }; }
   const x = mine.fx(-(one.x - mine.base.x) * 3.2, now), y = mine.fy(-(one.y - mine.base.y) * 3.2, now), z = mine.fz(mine.base.w / one.w, now);
-  body3d?.lookAt(x, y, z);
+  steered()?.lookAt(x, y, z);
   lookPageTo(Math.max(-1.4, Math.min(1.4, x)), Math.max(-1.4, Math.min(1.4, y)));
 };
 const lookStart = async () => {
@@ -1234,8 +1243,8 @@ const tiltStop = () => {
   if (!tilt) return;
   window.removeEventListener('deviceorientation', tilt.on);
   tilt = null;
-  body3d?.tiltBack();
-  body3d?.letGo();
+  steered()?.tiltBack();
+  steered()?.letGo();
 };
 const tiltStart = () => {
   if (tilt) return;
@@ -1244,12 +1253,12 @@ const tiltStart = () => {
     if (tilt !== mine || event.gamma === null) return;
     const now = performance.now();
     mine.raw = { g: event.gamma, b: event.beta };
-    if (!mine.base) mine.base = { g: event.gamma, b: event.beta, a: body3d?.angleNow() ?? 0 };
+    if (!mine.base) mine.base = { g: event.gamma, b: event.beta, a: steered()?.angleNow() ?? 0 };
     const side = mine.fx(event.gamma - mine.base.g, now), front = mine.fy(event.beta - mine.base.b, now);
     // Turning: 3x the phone (1:1 could not reach a full circle, 4x spun too fast). Tipping the top of the phone
     // towards you looks down from above, away looks up from below (it was the wrong way).
-    body3d?.steer(mine.base.a + (side * 3 * Math.PI) / 180); /* 3x (Marcus, 29 Nov: 1:1 couldn't turn a full circle): 60 degrees of tilt is half a turn */
-    body3d?.tilt((-front * Math.PI) / 180);
+    steered()?.steer(mine.base.a + (side * 3 * Math.PI) / 180); /* 3x (Marcus, 29 Nov: 1:1 couldn't turn a full circle): 60 degrees of tilt is half a turn */
+    steered()?.tilt((-front * Math.PI) / 180);
   };
   const listen = () => window.addEventListener('deviceorientation', mine.on);
   // iPhone asks first, and only from the tap itself.
@@ -1271,9 +1280,9 @@ const openTools = () => `<div class="b3dTools openTools">${guideTool()}${centreT
 // Back to the normal view: normal size and level, after a tap beside the figures or leaving full screen. Hands and
 // tilt stay on; with tilt the way you hold the phone now becomes level, and the figures glide back to it.
 const viewBack = () => {
-  body3d?.zoomBack();
+  steered()?.zoomBack();
   if (tilt?.base && tilt.raw) Object.assign(tilt.base, { g: tilt.raw.g, b: tilt.raw.b });
-  else body3d?.tiltBack();
+  else steered()?.tiltBack();
 };
 const auraStop = (quiet = false) => {
   if (!aura) return;

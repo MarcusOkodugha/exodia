@@ -19,8 +19,7 @@ const steers = async (browser, admin) => {
   await context.route('**/hands-worker.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: "onmessage = ({ data }) => { if (data.type === 'start') postMessage({ type: 'ready' }); }" }));
   await context.addInitScript((log) => localStorage.setItem('exodia.v1', log), LOG);
   await page.goto(`${process.env.BASE}/#/you`); await page.waitForSelector('.right [data-action="hands-toggle"]', { timeout: 20000 }).catch(() => {});
-  /* Marcus's own Home has its one figure in the middle, in the Mind card */
-  for (const route of [...(admin ? ['admin'] : ['']), 'you', 'log', 'friends', 'notifications', 'feedback', 'import', 'help', 'trends']) {
+  for (const route of ['', ...(admin ? ['admin'] : []), 'you', 'log', 'friends', 'notifications', 'feedback', 'import', 'help', 'trends']) {
     await page.evaluate((to) => { location.hash = `#/${to}`; }, route); await page.waitForTimeout(200);
     for (const [tool, name, on] of [['hands-toggle', 'the hand', 'Boolean(hands?.live)'], ['look-toggle', 'the 3D view', 'Boolean(lookMode)']]) {
       const button = page.locator(`[data-action="${tool}"]:visible`).last(), where = `${who}, ${route || 'home'}`;
@@ -71,6 +70,11 @@ const steers = async (browser, admin) => {
       const both = () => page.evaluate(() => ({ head: Boolean(document.querySelector('.brainCard canvas')), body: Boolean(document.querySelector('.right [data-beside] canvas')), open: Boolean(view.body3dOpen), way: Boolean(view.besideOpen), title: document.querySelector('.right .title')?.textContent }));
       now = await both(); say(now.head && now.body, 'Marcus: the head on the card, the whole body on the right', now);
       await page.locator('.right [data-beside]').scrollIntoViewIfNeeded(); const stands = await page.evaluate(() => { bodyBeside.stance({ angle: 2, speed: 0, rest: true }); return document.querySelector('.right').scrollTop; });
+      now = await page.evaluate(() => { const head = body3d.angleNow(); steered().steer(1); const box = steered() === bodyBeside, turned = bodyBeside.angleNow(); steered().letGo(); return { box, turned, head: Math.abs(body3d.angleNow() - head) }; });
+      say(now.box && Math.abs(now.turned - 1) < 0.01 && now.head < 0.01, 'Marcus: the hand turns the body on the right, not the head', now);
+      await page.click('[data-beside] [data-action="grow-open"]'); await page.waitForTimeout(400); now = await page.evaluate(() => { const was = [besideSig[1], body3dSig]; growBody(growDays()[0]); return { body: was[0] !== besideSig[1], head: was[1] !== body3dSig, days: growDays().length }; }); say(now.body && !now.head, 'Marcus: how you grew shows on the body on the right', now);
+      await page.click('[data-beside] [data-action="grow-open"]'); await page.waitForTimeout(400); now = await page.evaluate(() => { const box = JSON.parse(besideSig[1])[0], today = body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel); return { closed: !growOn(), same: Object.keys(box.muscles).every((key) => box.muscles[key].level === today.muscles[key].level) }; }); say(now.closed && now.same, 'Marcus: closed, it is you today again', now);
+      await page.evaluate(() => render()); await page.evaluate(() => bodyBeside.stance({ angle: 2, speed: 0, rest: true }));
       await page.click('[data-action="beside-open"]'); await page.waitForTimeout(1500); now = { ...await both(), over: await page.evaluate(() => Boolean(document.querySelector('.body3dOver.on canvas'))) }; say(now.open && now.over, 'Marcus: its arrow opens it full screen', now);
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !view.besideOpen, null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(300);
       now = { ...await both(), top: await page.evaluate(() => document.querySelector('.right').scrollTop), angle: await page.evaluate(() => bodyBeside.stance().angle) }; say(now.head && now.body && !now.open && !now.way && now.top === stands && Math.abs(now.angle - 2) < 0.3, 'Marcus: closed, both stand where they stood', { ...now, stands });

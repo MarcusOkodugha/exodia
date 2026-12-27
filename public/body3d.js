@@ -1750,7 +1750,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       run(ms, (u) => { const e = sm(u); handZoom = fromZ + (1 - fromZ) * e; panY = fromPan * (1 - e); tiltX = fromT * (1 - e); angle = fromA + (toA - fromA) * e; dirty = true; }, () => { handZoom = 1; panY = 0; tiltX = 0; hold = false; speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); }); kick(); },
     // Aura stopped: whatever was still building or shining stops here, so a new Aura starts clean.
     calm() { anims.length = 0; for (const p of people) p.fx = null; face = null; hold = false; dirty = true; kick(); },
-    stance(from) { if (from && !dead) { ({ angle, speed, rest } = from); dirty = true; kick(); } return { angle, speed, rest }; },
+    stance(from) { if (from && !dead) { ({ angle, speed, rest } = from); aimA = null; vA = 0; dirty = true; kick(); } return { angle, speed, rest }; },
     expand(index) { doExpand(index); return inOver; }, // is it open? no: nobody to show yet
     collapse() { doCollapse(); },
     // Which side of the figures faces you right now: 'front' or 'back'.

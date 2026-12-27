@@ -77,7 +77,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`).
-- **3D body**: `body3dSlot` (06); a second one on the same page of the computer stands and turns only (`bodyBeside`, opened with `besideOpen`). **As a friend's log**: `asPerson` with `friendState` (13).
+- **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 ### What a change can break
 Which files use a piece besides the one that makes it. Written by `node tools/used.cjs --list`; one piece, with its stylesheet: `node tools/used.cjs noteTick .toast`.

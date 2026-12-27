@@ -459,13 +459,13 @@ const body3dSlot = (kind, people, flat, mode = null) => {
 };
 // The computer: your head stands on Home's Mind card and your whole body beside it, under Trends (Marcus, 26 Dec: "I like to
 // be able to look at that without going somewhere else"; v832 left it out, as one figure can stand in one place only). So the
-// right side has a figure of its own, from the same body3d.js. It only stands and turns there: opened full screen, the one
+// right side has a figure of its own, from the same body3d.js. Its tools work there (steered in 13-friends.js); opened full screen, the one
 // figure that can do everything takes over in its place, and goes back to the card after.
 let bodyBeside = null, besideState = 'idle', besideWant = null, besideSig = ['', '', ''], besideHead = null;
 const besideSlot = (kind, people) => {
   if (kind !== 'one' || !asideRoute()) return null;
   besideWant = { people, selected: view.musclePick || null };
-  return `<div class="body3dSlot one" data-beside><button class="iconBtn body3dExpand" data-action="beside-open" aria-label="Full screen">${ICONS.expand}</button></div>`;
+  return `<div class="body3dSlot one" data-beside><button class="iconBtn body3dExpand" data-action="beside-open" aria-label="Full screen">${ICONS.expand}</button><div class="b3dTools">${growTool()}${steerTools()}</div></div>`;
 };
 /* built at a quiet moment after the head stands there, never while you are in Mind */
 const besideBuild = () => {
@@ -899,16 +899,21 @@ const growBodySoon = (date) => {
   if (wait > 0) { growBodyTimer = setTimeout(() => growHere(() => growBody(view.growDate || date)), wait); return; }
   growBody(date);
 };
+// On the figure of the page: beside Home that is the one on the right. True when it is someone else than it showed.
+const growShown = (person, fade) => {
+  const sig = JSON.stringify([person]), beside = !view.body3dOpen && bodyBeside && document.querySelector('[data-beside]');
+  if (!body3d || sig === (beside ? besideSig[1] : body3dSig)) return false;
+  if (beside) besideSig[1] = sig; else body3dSig = sig;
+  (beside ? bodyBeside : body3d).setPeople([person], { fade });
+  return true;
+};
 const growBody = (date) => {
   if (!growOn() || !document.querySelector('.grow .growStrip')) return; /* left the page or closed the clock meanwhile */
   growBodyAt = performance.now();
   const person = growPerson(date);
-  const sig = JSON.stringify([person]);
-  if (body3d && sig !== body3dSig) {
-    body3dSig = sig;
+  if (body3d) {
     // Only the muscles morph to their new size and colour (no recolour sweep), so a fast swipe stays smooth.
-    growPrevMuscles = person.muscles;
-    body3d.setPeople([person], { fade: 300 });
+    if (growShown(person, 300)) growPrevMuscles = person.muscles;
   }
 };
 // The list catches up where you stop (150 ms after the last change): the figure, the numbers and the calendar follow
@@ -1019,7 +1024,7 @@ const growToggleInPlace = () => {
   for (const button of document.querySelectorAll('[data-action="grow-open"]')) { button.classList.toggle('on', open); button.setAttribute('aria-pressed', String(open)); button.setAttribute('aria-label', open ? 'Back to today' : 'See how you grew'); }
   list.innerHTML = nervesRow() + strengthRows(open ? growLevels(growDate()) : muscleLevels());
   const person = open ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel);
-  if (body3d) { body3dSig = JSON.stringify([person]); body3d.setPeople([person], { fade: 500 }); }
+  growShown(person, 500);
   placeGrow();
   return true;
 };
