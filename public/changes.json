@@ -3,9 +3,11 @@
     "On the computer your whole body stands on the right beside Home again: scroll down there, turn it, tap a muscle, or open it full screen",
     "The checkbox of a to-do stands on the left, before the words, in line with the square or dot of the other notes, everywhere (beta)"
   ],
-  "885": [
-    "Elite is a new colour for everybody: pale gold, polished like chrome on the body",
-    "Everywhere else Elite shines too: its square is turned metal with a light that runs over it, and its words, its ring in the strength web and its number in the level key are metal"
+  "887": [
+    "Mind: the part you are at has a clear line of light all the way round it, outside and inside the brain, and the note you are at has a ring round its dot (beta)",
+    "Mind: things are said once. A tapped note no longer has its short name on the head beside its words in the list, and notes tied to it in the same place show when you open it, without the name of the place again (beta)",
+    "Watching your notes grow is an icon among the others at the right, also on the computer without a click on Newest first, and nothing lies on top of the icons any more when the box is tall (beta)",
+    "Computer: rest on an icon at the right and it says what it does, to the left of it"
   ],
   "884": [
     "One timeline everywhere: the sun on the Earth and See how you grew by your body now use the same strip of days (beta)",
@@ -2651,5 +2653,9 @@
   "855": [
     "Paste or type a long text of ideas and Exodia shows it as whole notes, each with its place, before anything is saved: a heading keeps its steps, your words stay exactly as you wrote them. One tap saves all, one Undo takes all back (beta)",
     "Join two notes, split one or change its place with a tap if you want to. Training among your ideas goes to the training log (beta)"
+  ],
+  "885": [
+    "Elite is a new colour for everybody: pale gold, polished like chrome on the body",
+    "Everywhere else Elite shines too: its square is turned metal with a light that runs over it, and its words, its ring in the strength web and its number in the level key are metal"
   ]
 }

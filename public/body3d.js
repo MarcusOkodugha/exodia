@@ -1106,8 +1106,10 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const cord = show2 > 0.01, night = dk > 0.01, inside = brain.on > 0.01;
     for (const [part, on] of [['glass', night], ['flow', true], ['cord', cord], ['nerves', cord && body > 0.02], ['sparks', cord && body > 0.02], ['beads', inside && made.beadIds().length > 0], ['links', inside && made.links.geometry.getAttribute('position')?.count > 0]]) made[part].visible = on;
     brain.solid.visible = !brain.unlit && (night || cord || inside); /* only the cord, the nerves and the glass can be covered: by day on the page none is drawn, and this was a sixth of the whole picture for nothing */ brain.solid.geometry = muscle.geometry; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); renderer.clearDepth(); renderer.render(brain.scene, cam);
+    if (brain.on > 0.5) { const { part, power } = brain.rimOf(brain.w), { z: wide2, w: high2 } = renderer.getViewport(rimView); made.rim.draw(renderer, cam, { part, power: power * sm(brain.on) * (1 - Math.min(1, brain.dive * 3)), tone: made.U.uCol.value[part], wide: wide2 * full / pr, high: high2 * full / pr, px: pr, view: [cam.projectionMatrix, cam.matrixWorld, brain.fig.matrixWorld], at: brain.fig.matrixWorld }); } /* the line round the part you are at */
     if (brain.said && brain.on > 0.5) brain.said.put(brain.dive > 0.04 ? null : placeOn(beadV.copy(made.centre[brain.said.part]), r));
     if (brain.named && brain.on > 0.5) brain.named.put(brain.dive > 0.04 ? null : brain.named.ids.map((id) => beadOn(made.beadIds().indexOf(id), r))); };
+  const rimView = new THREE.Vector4();
   // Where a note's dot is on the screen, and how much it faces you.
   const beadV = new THREE.Vector3(), beadN = new THREE.Vector3();
   const placeOn = (v, r) => { brain.fig.localToWorld(v).project(cam); return { x: (v.x + 1) / 2 * r.w + r.x, y: (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y }; };
@@ -1444,12 +1446,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     // or out of the brain, the picked part, the muscles a note is about, where on the screen it sits (0 to 1) and how
     // much of the screen it takes. brainNotes([{ id, section }]): a bead each. brainFile(section, done): a note travels up the
     // cord and lands in its part.
-    async addBrain() { if (brain.made || dead) return Boolean(brain.made); const { makeBrain } = await import('/brain3d.js');
+    async addBrain() { if (brain.made || dead) return Boolean(brain.made); const { makeBrain, rimOf } = await import('/brain3d.js'); brain.rimOf = rimOf;
       const pa = muscleGeo.getAttribute('position'), ga = muscleGeo.getAttribute('aGroup'), by = Array.from({ length: 16 }, () => []); for (let i = 0; i < pa.count; i += 7) by[Math.round(ga.getX(i))].push([pa.getX(i), pa.getY(i), pa.getZ(i)]);
       const made = await makeBrain(THREE, { groups: GROUPS, theme, groupVerts: (g) => by[g] }); if (dead) { made.dispose(); return false; }
       brain.scene = new THREE.Scene(); brain.pivot = new THREE.Group(); brain.fig = new THREE.Group(); brain.fig.position.copy(center).negate(); brain.pivot.add(brain.fig); brain.scene.add(brain.pivot); brain.fig.add(...made.parts);
       brain.solid = new THREE.Mesh(muscle.geometry, new THREE.ShaderMaterial({ colorWrite: false, side: THREE.DoubleSide, uniforms: { uPick: U.uPick, uSel: U.uSel }, vertexShader: 'uniform float uPick[16]; uniform vec4 uSel; attribute float aGroup; varying float vS; void main(){ vS = uSel.y > 0.5 ? 1.0 - step(0.5, abs(aGroup - uSel.x)) : uPick[int(aGroup + 0.5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vS; void main(){ if (vS < 0.6) discard; gl_FragColor = vec4(0.0); }' })); brain.solid.renderOrder = -1; brain.solid.frustumCulled = false; brain.fig.add(brain.solid);
-      try { await breathe(); made.setHead(brain.headOf = ctx.geometry); await breathe(); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam)]);
+      try { await breathe(); made.setHead(brain.headOf = ctx.geometry); await breathe(); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam), made.rim.ready(renderer, cam)]);
         /* and drawn once, one point large, so the phone has everything on its graphics chip */
 await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       } catch {} /* made ready before anyone taps; without it the first way in is only slower */
