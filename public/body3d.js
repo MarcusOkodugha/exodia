@@ -1127,7 +1127,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const NONE = new THREE.Color(0, 0, 0);
   let zoomedFlag = false;
   const render = () => {
-    if (W < 1 || H < 1) return;
+    if (W < 1 || H < 1 || gl.isContextLost()) return; /* the graphics are gone and the page doesn't know yet: three.js throws on a shader it has just made; the next frame comes with them */
     // Zoomed in far enough that heads reach the names: the page fades the names back (html.b3dZoomed), so a name never
     // sits on a face (Marcus, 29 Nov).
     if ((handZoom > 1.12) !== zoomedFlag) { zoomedFlag = handZoom > 1.12; document.documentElement.classList.toggle('b3dZoomed', zoomedFlag); }
