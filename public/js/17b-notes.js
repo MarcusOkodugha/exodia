@@ -683,6 +683,7 @@ const sendNotes = () => {
   if (where !== 'note') { addLetGo(); return false; }
   const { text, locked } = stripped(view.draft), typed = view.draft.trim().replace(TO_NOTES, '');
   if (!text && !view.noteFiles?.length) { view.draft = /^\//.test(view.draft) ? '' : view.draft; view.noteForce = 'note'; if (locked) view.noteLock = true; render(); return true; }
+  if (deciding() && decideTake(text)) { Object.assign(view, { draft: '', noteForce: null, noteLock: false, heardSoFar: '' }); placeForget(); view.focusDraft = true; render(); view.focusDraft = false; return true; }
   const note = addNote(text, { locked, pick: view.notePick }); placeForget(); view.heardSoFar = '';
   if (!note.said && !note.lines && text.length < typed.length - 1 && asSaid(typed) !== typed) { note.said = typed; saveNotes(); } /* you corrected yourself: your own words stay */
   view.draft = '';
@@ -806,13 +807,14 @@ const destTag = () => {
   return placePill('training', 'Training', 'This is training');
 };
 const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
-const destShows = () => notesOn() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
+const destShows = () => notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
 const noteChip = () => {
+  if (deciding()) return decideChip(); /* 38-decide.js */
   if (view.noteAdd) { const note = notes.find((one) => one.id === view.noteAdd); if (note) return ['Editing', note.text.split('\n')[0].slice(0, 120), 'note-stop', 'Stop editing']; }
   if (view.meeting) { const note = notes.find((one) => one.id === view.meeting.id); if (note && Date.now() - view.meeting.last < 45 * 60000) return [clock(note.at), note.text, 'note-stop', 'End the meeting']; view.meeting = null; }
   return null;
 };
-const noteHint = () => (view.noteFiles?.length && !view.draft.trim() ? 'Add words, or tap ↑' : view.noteLock ? 'Locked note' : view.noteAdd ? 'Add to it, or tap + for a picture' : view.meeting ? 'Next line' : view.noteForce === 'note' ? 'Write a note' : '');
+const noteHint = () => (view.noteFiles?.length && !view.draft.trim() ? 'Add words, or tap ↑' : view.noteLock ? 'Locked note' : deciding() ? esc(decideHint()) : view.noteAdd ? 'Add to it, or tap + for a picture' : view.meeting ? 'Next line' : view.noteForce === 'note' ? 'Write a note' : '');
 // A day still to come, in clay, and your own words finished for you.
 const noteMirror = () => {
   if (destination() !== 'note') return '';
@@ -859,7 +861,7 @@ const editable = 'contenteditable="true" spellcheck="true" autocapitalize="sente
 // Its words as they are drawn, also after you wrote in it; a branch's "Yes" or "No" in colour (36-tree.js).
 const lineWords = (note, line, words = []) => { const html = madeWords(note, line.text, { show: (part) => noteWords(part, words), line: line.at }); return Number.isInteger(line.deep) ? treeWords(html) : html; };
 const cameAlone = (note, line) => ![note, ...(note?.lines || [])].some((one) => one && one !== line && Math.abs(one.at - line.at) < 1000);
-const lineHtml = (line, words, id, lines = []) => `<div class="noteLineRow${Number.isInteger(line.deep) ? ' branch' : ''}"${line.deep ? ` style="--deep:${line.deep}"` : ''}>${treeRails(lines.length ? lines : [line], Math.max(0, lines.indexOf(line)))}<p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${lineWords(notes.find((one) => one.id === id), line, words)}</p>${cameAlone(notes.find((one) => one.id === id), line) ? `<span class="noteTime num">${clock(line.at)}</span>` : ''}</div>`;
+const lineHtml = (line, words, id, lines = [], step = '', under = '') => `<div class="noteLineRow${Number.isInteger(line.deep) ? ' branch' : ''}"${step}${line.deep ? ` style="--deep:${line.deep}"` : ''}>${treeRails(lines.length ? lines : [line], Math.max(0, lines.indexOf(line)))}<p class="noteText" ${editable} data-id="${id}" data-line="${line.at}">${lineWords(notes.find((one) => one.id === id), line, words)}</p>${cameAlone(notes.find((one) => one.id === id), line) ? `<span class="noteTime num">${clock(line.at)}</span>` : ''}${under}</div>`;
 // Where a note can move, in every list.
 const placeChips = (note, attributes) => `<div class="notePlaces" role="group" aria-label="Move to">${PLACES.map((place) => `<button class="chip" ${attributes} data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>`;
 const movedTo = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); saveNotes(); };
@@ -896,7 +898,7 @@ const noteRow = (note, words = [], dated = false) => {
       </div>
       <div class="noteSide"><span class="noteTime num">${dated ? noteStamp(note) : isoOf(note.at) === noteOn(note).iso ? clock(note.at) : noteOn(note).timed ? clock(noteOn(note).at) : ''}</span>
       <span class="noteEnds">${placeSpot(note)}</span></div></div>
-    ${lines.length ? `<div class="noteLines">${(open || note.meeting || treeOf(note) ? lines : lines.slice(-2)).map((line) => lineHtml(line, words, note.id, lines)).join('')}</div>` : ''}
+    ${lines.length ? `<div class="noteLines">${linesHtml(note, words, open || note.meeting || treeOf(note) ? lines : lines.slice(-2))}</div>` : ''}
     ${noteFiles(note)}${madePanel(note)}${open ? noteOpened(note) : ''}
   </article>`;
 };
@@ -1011,7 +1013,7 @@ const noteAction = (action, target) => {
   else if (action === 'note-lock-word') { view.draft = view.draft.replace(/\s+(lock|lås)$/i, ''); view.noteForce = 'note'; view.noteLock = true; redraw(); }
   else if (action === 'note-keep') { view.noteForce = 'note'; sendNotes(); }
   else if (action === 'note-attach') { view.noteAdd = note.id; sendNotes(); }
-  else if (action === 'note-stop') { if (view.noteAdd) view.noteAdd = null; else view.meeting = null; view.noteForce = null; redraw(); }
+  else if (action === 'note-stop') { if (view.decide) { decideOff(); if (view.brain) syncBrainList(); } else if (view.noteAdd) view.noteAdd = null; else view.meeting = null; view.noteForce = null; redraw(); }
   else if (action === 'note-undo' && note) {
     const meetingLine = view.afterNote === note.id && note.meeting && note.lines?.length;
     if (meetingLine) note.lines.pop();
@@ -1029,7 +1031,7 @@ const noteAction = (action, target) => {
     saveNotes(); tickShow(note);
     if (!view.brain && !target.closest?.('.noteMini, .earth')) render(); /* a list that sorts by what is done keeps its order under your finger */
     if (note.locked) return; if (note.done) parisFor(partOf(note.place)); else parisOff(partOf(note.place)); }
-  else if (action === 'note-addto') { view.noteAdd = note.id; view.meeting = null; view.draft = ''; if (view.brain) { redraw(); document.getElementById('draft')?.focus(); return; } openChat(); view.sheetH = SHEET_PEEK; view.focusDraft = true; render(); view.focusDraft = false; }
+  else if (action === 'note-addto') { view.decide = null; view.noteAdd = note.id; view.meeting = null; view.draft = ''; if (view.brain) { redraw(); document.getElementById('draft')?.focus(); return; } openChat(); view.sheetH = SHEET_PEEK; view.focusDraft = true; render(); view.focusDraft = false; }
   else if (action === 'note-lock-it') { note.locked = !note.locked; filesLocked(note); if (note.locked && !view.unlocked) view.noteOpen2 = null; saveNotes(); render(); }
   else if (action === 'note-move') { movedTo(note, target.dataset.place); render(); }
   else if (action === 'note-fix') fixNote(note);

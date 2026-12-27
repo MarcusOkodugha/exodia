@@ -64,7 +64,7 @@ const server = async () => {
       await press('.toast [data-action="undo-change"]'); await rest(500); say(await ev(() => JSON.stringify([notes[0].text, notes[0].lines])) === was, `${at}: Undo puts the lines back as they were`, await ev(() => notes[0].lines));
       /* writing in a branch */
       await ev(() => treeDraw('old', true)); await until(() => treeOf(notes[0])); await rest(600);
-      const line = '.brainList [data-line="old"] .noteLineRow:nth-child(3) .noteText'; await press(line); await rest(300); await page.keyboard.press('End'); await page.keyboard.type(' at noon'); await ev(() => writingIn().blur()); await rest(500);
+      const line = '.brainList [data-line="old"] .noteLineRow:nth-child(4) .noteText'; /* New decision stands above the first (38-decide.js) */ await press(line); await rest(300); await page.keyboard.press('End'); await page.keyboard.type(' at noon'); await ev(() => writingIn().blur()); await rest(500);
       say(await ev(() => notes[0].lines[2].text === 'Yes: Fix it today at noon' && notes[0].lines[2].deep === 2 && !notes[0].lines[2].look), `${at}: you write in a branch as in any line, and it stays where it hangs`, await ev(() => notes[0].lines[2])); await shot('written');
       /* nothing in the picture, and a locked note */
       found = { title: '', lines: [] }; const before = await ev(() => { delete notes[0].lines; notes[0].lines = [{ at: notes[0].at + 1, text: 'Mine' }]; saveNotes(); return JSON.stringify(notes[0].lines); });

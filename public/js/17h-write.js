@@ -273,9 +273,9 @@ document.addEventListener('click', (event) => {
 // From a note straight to the box: what you type there is added to it, unless it is a set. Left empty, it is let go again.
 document.addEventListener('pointerdown', (event) => {
   const box = event.target.id === 'draft' && notesOn() && writingIn(), [note] = box ? partOfBox(box) : [];
-  if (note && !note.day && !view.draft.trim() && !view.editContext) { view.noteAdd = note.id; view.noteAddAuto = true; }
+  if (note && !note.day && !view.draft.trim() && !view.editContext) { view.decide = null; view.noteAdd = note.id; view.noteAddAuto = true; }
 }, true);
-const addLetGo = () => { if (view.noteAddAuto) { view.noteAdd = null; view.noteAddAuto = false; return true; } return false; };
+const addLetGo = () => { if (view.noteAddAuto && !deciding()) { view.noteAdd = null; view.noteAddAuto = false; return true; } return false; };
 document.addEventListener('focusout', (event) => { if (event.target.id === 'draft' && view.noteAddAuto) setTimeout(() => { if (document.activeElement?.id !== 'draft' && !view.draft.trim() && !document.hidden && document.hasFocus() && addLetGo()) render(); }, 250); });
 window.addEventListener('hashchange', addLetGo);
 
@@ -288,7 +288,7 @@ const writeAt = (box, x, y) => {
   const spot = document.caretPositionFromPoint?.(...at), range = spot ? null : document.caretRangeFromPoint?.(...at), node = spot?.offsetNode || range?.startContainer;
   if (node && box.contains(node)) getSelection().collapse(node, spot ? spot.offset : range.startOffset); else writeAtEnd(box);
 };
-const BESIDE = 'button, a, input, [contenteditable], [data-action], .noteFiles, .madePanel, .bnTools, .bnMore, .bnLinks';
+const BESIDE = 'button, a, input, [contenteditable], [data-action], .noteFiles, .madePanel, .bnTools, .bnMore, .bnLinks, .decision, .decideEnd';
 const wordsBeside = (event) => {
   if (event.defaultPrevented || event.button || event.target.closest?.(BESIDE) || getSelection()?.isCollapsed === false) return null;
   return event.target.closest?.('.noteFace, .noteLineRow')?.querySelector('.noteText') || event.target.closest?.('.dayNote')?.querySelector('.dayWords') || (writingIn() && event.target.closest?.('.brainList .bnNote')?.querySelector('.bnText')) || null;
