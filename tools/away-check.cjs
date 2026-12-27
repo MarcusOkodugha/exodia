@@ -37,7 +37,7 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
         const times = await ev(() => ['tree', 'first'].map((id) => document.querySelectorAll(`.brainList [data-line="${id}"] .noteLineRow .noteTime`).length));
         say(times.join() === '0,2', `${at}, ${name}: a note that came in one go has no time on each line, lines written one by one keep theirs`, times); await shot(`${name}-closed`);
         const line = `${row} .noteLineRow:nth-child(2) .noteText`, top = () => ev((spot) => Math.round(document.querySelector(spot).getBoundingClientRect().top), line);
-        await page.locator(line).scrollIntoViewIfNeeded(); await rest(200); const was = await top(); await press(line); await rest(600);
+        await ev((spot) => document.querySelector(spot).scrollIntoView({ block: 'center' }), line) /* at once: a list redrawn in between failed it for nothing */; await rest(200); const was = await top(); await press(line); await rest(600);
         say(await page.locator(`${row} .bnTools [data-note-delete]`).count() === 1, `${at}, ${name}: a tap on a line under a note shows what you can do with the note`);
         if (!phone) say(Math.abs(await top() - was) < 2, `${at}, ${name}: the line you tapped stays where it is`, [was, await top()]);
         const seen = await ev(() => { const box = document.querySelector('.dock [data-write="delete"]')?.getBoundingClientRect(), hit = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return Boolean(hit?.closest('[data-write="delete"]')); });
