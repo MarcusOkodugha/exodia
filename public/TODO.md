@@ -54,9 +54,9 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
 - **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
 - **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page. Out of it: every way passes `brainShow` (21), which takes the note names away and puts the page back where it stood; `tools/leave-check.cjs` holds it.
-- **Back to the first view of the brain, outside and inside**: `brainCentre` (29). **A zone's name, place, what it is for, examples**: `BRAIN_PARTS` (21), nowhere else. **The guide in the mind**: `guideOpen` (34).
+- **Back to the first view of the brain, outside and inside**: `brainCentre` (29). **A zone's name, place, what it is for**: `BRAIN_PARTS` (21), nowhere else. **The guide in the mind**: `guideOpen` (34).
 - **A long text into whole notes**: `takeLong`, its page `renderIdeas`, its pieces `cutUnits` and `cutParts` (17i).
-- **What you can do with a note**: `noteActs` (17b), the same under every note. **Delete a whole note, with Undo**: `noteGone` (17b); in the box while you write in one: `writeEnds` (17h). **Lines drawn as a tree**: `line.deep`, `treeRails` (36). **Which place the words suggest**: `placeGoes` (33).
+- **What you can do with a note**: `noteActs` (17b), the same under every note. **Delete a whole note, with Undo**: `noteGone` (17b), and its one button, in the box beside Done: `writeEnds` (17h); `noteInto` (17b) puts the cursor in a note you open. **Lines drawn as a tree**: `line.deep`, `treeRails` (36). **Which place the words suggest**: `placeGoes` (33).
 - **What Exodia filled in**: `madeWords` and `madePanel` (17e). **Pictures and files on a note**: `noteFiles`, `filePick` (17g).
 - **To a linked note, along the line between them**: `brainTo(note, from)` in the brain, `mindNote(note, from)` from a page (21, 33).
 - **An old note or picture that comes back**: `memoryToday` (31).

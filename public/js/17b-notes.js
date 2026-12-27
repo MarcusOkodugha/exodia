@@ -836,10 +836,12 @@ const lineHtml = (line, words, id, lines = []) => `<div class="noteLineRow${Numb
 const placeChips = (note, attributes) => `<div class="notePlaces" role="group" aria-label="Move to">${PLACES.map((place) => `<button class="chip" ${attributes} data-place="${place.id}" aria-pressed="${note.place === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}</div>`;
 const movedTo = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); saveNotes(); };
 // What you can do with a note: the same words in the same order in every list, the brain's too (Marcus, 26 Dec: "I want all those to
-// work the same way"). mind: under a note in the brain, whose list takes these taps itself (21-brain.js).
+// work the same way"). mind: under a note in the brain, whose list takes these taps itself (21-brain.js). Delete is never one of them: it has one
+// place, in the box beside Done, whenever the cursor is in a note (writeEnds in 17h-write.js; Marcus, 27 Dec: "super inconsistent. Where is to
+// delete?"). So whatever opens a note puts the cursor in it.
 const noteActs = (note, mind = false) => {
   const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;
-  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') + own('delete', 'Delete') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`) + act('undo', 'Delete').replace('textBtn', 'textBtn danger')}`;
+  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`)}`;
 };
 // What there is to know about a note, over what you can do with it: your own words, how long, what it leads to, what it takes.
 const noteTold = (note) => {
@@ -953,6 +955,8 @@ const noteIn = () => {
   view.toast = null; saveNotes(); render();
 };
 const noteGone = (note) => { if (!notes.includes(note)) return; noteOut(note); saveNotes(); if (view.brain) { brainShow(); syncBrainList(); } redraw(); };
+// Into a note: the cursor after its last word. What you can do with it opens under it by that (focusin above), and the box says Delete and Done.
+const noteInto = (id, room = document) => { const words = room.querySelector(`[id="note-${CSS.escape(id)}"] .noteFace .noteText`); if (words) writeAtEnd(words); };
 const noteAction = (action, target) => {
   if (editing()) { keepEdit(); document.activeElement.blur(); }
   if (writing && target.closest?.('.bnNote')) { const { element } = writing; leaveNote(); element.blur(); }
@@ -991,7 +995,7 @@ const noteAction = (action, target) => {
     view.afterNote = null;
     saveNotes(); redraw();
   } else if (action === 'note-go') { mindNote(note, target.closest('.noteRow')?.id.slice(5) || null); return; }
-  else if (action === 'note-open') { view.noteOpen2 = view.noteOpen2 === note.id ? null : note.id; view.noteFresh = null; render(); if (view.noteOpen2) growIn(document.querySelector(`#note-${note.id} .noteOpened`)); }
+  else if (action === 'note-open') { if (view.noteOpen2 === note.id) { view.noteOpen2 = null; render(); } else noteInto(note.id); }
   else if (action === 'note-done') {
     note.done = !note.done; if (note.done) doneHere.add(note.id); else doneHere.delete(note.id);
     saveNotes(); tickShow(note);
