@@ -1,23 +1,25 @@
 {
- "files": "2d1e728dd026b41493cd581d",
- "at": "2026-12-27T00:00:03.803Z",
+ "files": "f5c87ac755a66841d7584d6b",
+ "at": "2026-12-27T00:27:45.806Z",
  "full": false,
  "ran": [
   "rules",
   "taps",
   "safari",
   "core",
+  "dates",
   "dark",
   "css",
   "twice",
-  "updates",
   "speed",
+  "travel",
   "whole",
   "guide",
   "away",
   "tree",
   "same",
-  "timeline"
+  "timeline",
+  "hand"
  ],
  "skipped": [
   "clumsy",
@@ -32,11 +34,11 @@
   "notes",
   "files",
   "write",
-  "dates",
   "day-note",
   "ideas",
   "percent",
   "beside",
+  "updates",
   "lag",
   "anatomy",
   "graphics",
@@ -46,15 +48,13 @@
   "hover",
   "memory",
   "look",
-  "travel",
   "zones",
   "bright",
   "mind",
   "leave",
   "grab",
-  "tick",
-  "hand"
+  "tick"
  ],
- "since": "a8666ae",
- "thought": "The words on a phone too narrow for the version beside the pill, in the brain (its box is 7px taller and has its own hint), on the dark page and dark brain (the clay was too dark there, fixed), with less motion, while a redraw or the update's reload comes in between: new check in updates measures box, pill and mic at 393, 375, 360, 1440 and in the brain, pictures looked at by hand in light and dark. With text in the box or a question open the words stay away and only the pill answers."
+ "since": "82ee1cd",
+ "thought": "An update reloading on the Earth or with the strip open (resume time and strip), a friend's log leaking into yours (growHere round every late call), friends without the betas (clock strip kept, compared in timeline even), dark page, small phone and computer looked at in pictures, a trip open over the strip, full screen closing; v871's box says line keeps its own resume"
 }
