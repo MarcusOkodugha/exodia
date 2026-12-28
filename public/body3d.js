@@ -1358,6 +1358,9 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (dead || i === open || !people[i]) return false;
     open = i; setWho(people[i]); showName();
     if (!inOver) {
+      /* Full screen it turns by itself, whatever stopped it on the page: a muscle picked there, a tap beside, put down by hand (Marcus, 28 Dec: "I open the view
+         in full screen, and I have to start spinning it"). What you do once it is open stops it as ever. Not on the way into the mind, which has its own turn. */
+      if (!brain.soon && !brain.onTo && !steered && face === null && !(pickTo > 0 && !pickSpin)) { rest = hold = false; spunSincePick = true; }
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if (/^#[0-9a-f]{6}$/i.test(bg)) PAPER.set(bg);
       inOver = true; fit(); pr = full = brain.soon ? brainPr() : DPR_OPEN; movedAt = performance.now(); brain.soon = false; W = H = 0; if (!over.parentNode) document.body.appendChild(over);
       over.insertBefore(canvas, over.firstChild); over.classList.add('on'); document.addEventListener('keydown', onKey);
@@ -1396,11 +1399,11 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const i = personAt(x, y); if (i < 0) { if (onMiss) onMiss(); return; } /* a tap beside every muscle: the app puts the view back */
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
-    const g = twice ? 0 : pick(i, x, y), lit = brain.glowTo; /* the nervous system was on: a tap beside only turns it off, and it turns as before */
+    const g = twice ? 0 : pick(i, x, y), lit = brain.glowTo, looked = selGroup && !spunSincePick; /* the nervous system was on: a tap beside only turns it off, and it turns as before. looked: it stood still for the picked muscle already, so the tap stops nothing, and it turns again once the muscle is let go (28 Dec: it stood for good) */
     if (typeof g === 'string') { if ((!mineAt(i) || !onBrain || onBrain('open') === false)) openUp(i); return; } /* the head opens your notes; where the brain is not yours to open, the figure */
     if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) openUp(i);
     else if (g === null && onMiss) onMiss();
-    if (g === null && !lit && !(pickTo > 0 && !pickSpin)) { hold = rest = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
+    if (g === null && !lit && !looked && !(pickTo > 0 && !pickSpin)) { hold = rest = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
   };
   // Drag sideways to spin (with a little throw); a touch that moved less than 6 px is a tap. Up and down is left
   // to the page (touch-action: pan-y), which then cancels the pointer.
@@ -1570,7 +1573,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     attach(host, page) { // page: the route it stands on; the same one again keeps a figure at rest
       if (dead || !host) return;
       measured = false;
-      if (host !== hostEl) { if (page !== restOn) rest = false; restOn = page; if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } listen(host, true); if (ro) { ro.disconnect(); ro.observe(host); ro.observe(over); /* the opened body too: when its room changed (the timeline, the whole body) the old picture was stretched into it (Marcus, 28 Dec: "squished") */ } hostEl = host; host.classList.add('body3dHost'); hostW = hostH = 0; }
+      if (host !== hostEl) { if (page !== restOn) { if (rest && !(pickTo > 0 && !pickSpin)) hold = false; /* a tap beside held it too, and it never turned again on any page (28 Dec) */ rest = false; } restOn = page; if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } listen(host, true); if (ro) { ro.disconnect(); ro.observe(host); ro.observe(over); /* the opened body too: when its room changed (the timeline, the whole body) the old picture was stretched into it (Marcus, 28 Dec: "squished") */ } hostEl = host; host.classList.add('body3dHost'); hostW = hostH = 0; }
       if (!inOver && canvas.parentNode !== host) host.appendChild(canvas); fit();
       // Draw before the browser paints, so a moved or resized canvas never shows empty.
       size(); render(); kick();

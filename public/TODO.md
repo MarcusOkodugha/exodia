@@ -533,6 +533,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] The body turns by itself in full screen, and a tap beside it no longer keeps it still on every page after (Marcus, 28 Dec): `doExpand`, `attach` in body3d.js, held by `letgo`. Asked him: should it keep turning while a muscle is picked or the mouse rests on its row?
 - [x] Quick add in groups, Yours, Push, Pull, Legs, Arms (Marcus picked it from three pictures, 28 Dec): `LIFT_GROUPS`, `liftGroup`, `liftGroupGo` (11)
 - [x] All other lifts, A to Z, under the ones that fit while you type or rename a lift (Marcus, 28 Dec): `restHtml` (10), `everyLift` (02)
 - [x] The panel over the box can be sized while a lift's name is typed (Marcus, 28 Dec): `.sized` on `.sheet.nameMode`, set by `setSheet`
