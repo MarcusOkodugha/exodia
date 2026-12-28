@@ -98,7 +98,23 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
       await see(() => { timeRoll().scrollTop = 9999; }); await wait(400); const to = await see((one) => addDays(one, 1), day.iso); await page.click(`.timeDate[data-iso="${to}"]`); await wait(1000); hold(`${who}, ${where}: a day in it too`, await see(() => view.time) === to);
       await see(() => { timeRoll().scrollTop = 0; }); await wait(200); if (await see(() => document.querySelector('.timeHint').getAttribute('aria-expanded') === 'true' && timeRoll() === time.says.more)) await page.click('.timeHint'); await wait(700);
     };
-    await weeks('Mind'); await page.click('.dock [data-time="open"]'); await wait(900);
+    await weeks('Mind');
+    /* the corner at the top left: that day's notes (on the computer) and pictures, the small Earth on a day you traveled, nothing on an empty day (Marcus, 28 Dec) */
+    const kept = await see(async () => {
+      const was = JSON.stringify(notes), day = addDays(todayIso(), -100), rome = { name: 'Rome', land: 'IT', lat: 41.9, lon: 12.5 }, home = { name: EARTH_PLACE.name, land: 'SE', lat: EARTH_PLACE.lat, lon: EARTH_PLACE.lon }, bytes = new Uint8Array([1]).buffer;
+      await filePut({ id: 'cornerPic', type: 'image/jpeg', name: 'one.jpg', bytes, small: bytes });
+      const note = wholeNote({ id: 'corner1', place: 'finds', text: 'The old walls at night', at: earthMoment(day, 1200), moved: true }); note.files = [{ id: 'cornerPic', type: 'image/jpeg', name: 'one.jpg', size: 1, w: 4, h: 3 }];
+      note.trip = { said: noteTripWords(note), from: day, to: day, legs: [{ a: home, b: rome, iso: day }], stops: [rome] };
+      notes.push(note); saveNotes(); beadsNow(); timeSync(); timeVisit(day); return was;
+    });
+    await wait(2500);
+    const corner = await see(() => { const box = document.querySelector('.timeCorner').getBoundingClientRect(), strip = document.querySelector('.timeStrip').getBoundingClientRect(), door = document.querySelector('.cornerEarth'); return { left: Math.round(box.left - strip.left), top: box.top, earth: door.offsetHeight, says: door.textContent, words: document.querySelector('.cornerDay').innerText, pics: document.querySelectorAll('.cornerDay .notePic').length, under: document.querySelector('.timeHere').innerText.includes('old walls'), drawn: Boolean(corner?.art && corner.canvas.width > 50), rests: !corner?.frame }; });
+    hold(`${who}: at the top left the day's pictures and the small Earth${desk ? ' and its notes, said once' : ', its notes under the strip'}`, Math.abs(corner.left) < 2 && corner.top < 60 && corner.earth > 50 && /Rome/.test(corner.says) && corner.pics === 1 && corner.drawn && corner.rests && corner.words.includes('old walls') === desk && corner.under !== desk, corner);
+    await page.click('.cornerEarth'); await page.waitForFunction('earth && !veilBusy', null, { timeout: 30000 }); await wait(800); hold(`${who}: a tap on the small Earth opens the map on that trip`, await see(() => earth.pick?.trips?.[0]?.id === 'corner1' && !corner));
+    await see(() => earthClose()); await page.waitForFunction('!earth && !veilBusy', null, { timeout: 30000 }); await wait(800);
+    await see((was) => { notes.splice(0, notes.length, ...JSON.parse(was)); saveNotes(); beadsNow(); if (!time) timeOpen(); timeVisit(addDays(todayIso(), -97)); }, kept); await wait(1500);
+    hold(`${who}: a day with nothing leaves it empty`, await see(() => !document.querySelector('.cornerEarth').offsetHeight && !document.querySelector('.cornerDay').innerHTML));
+    await page.click('.dock [data-time="open"]'); await wait(900);
     const stands = await at('.dock .prompt'); await page.click('.dock [data-door="earth"]'); await page.waitForFunction('earth && !veilBusy', null, { timeout: 30000 }); await wait(3500);
     hold(`${who}: the same box on the map, in the same place`, same(stands, await at('.dock .prompt')) && await see(() => { const box = document.querySelector('.dock .prompt').getBoundingClientRect(); return Boolean(document.elementFromPoint(box.left + 40, box.top + 20)?.closest('.dock')); }), [stands, await at('.dock .prompt')]);
     await weeks('the map');

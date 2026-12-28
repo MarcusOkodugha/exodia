@@ -3405,6 +3405,37 @@ html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: 
 .timeDay::after { content: ""; position: absolute; inset: -8px -8px 0; }
 .timeline .timeKg { overflow: hidden; text-overflow: ellipsis; text-align: center; color: var(--text); font-weight: 600; }
 .timeline:is(.inMind, .onEarth) .timeKg { color: var(--onRoom); }
+/* What you have from that day, beside the figure (js/44-corner.js): it starts where the strip starts, on the line of the cross. */
+.timeCorner { position: fixed; top: calc(env(safe-area-inset-top) + 18px); left: max(16px, calc((100vw - 1080px) / 2)); width: 76px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; transition: opacity 0.2s ease; }
+.timeCorner.none { opacity: 0; visibility: hidden; }
+.timeCorner > * { pointer-events: auto; }
+.timeline .cornerEarth { display: block; }
+.timeline .cornerEarth[hidden] { display: none; }
+.cornerEarth canvas { display: block; width: 72px; height: 72px; border-radius: 50%; background: var(--room); }
+.cornerEarth span { display: none; }
+.timeCorner .noteFiles { margin: 8px 0 0; }
+.timeline .timeCorner .notePic { height: 72px; max-width: 76px; }
+@media (max-width: 1023px) { .inMind .timeCorner { width: 56px; } .inMind .cornerEarth canvas { width: 56px; height: 56px; } .timeline.inMind .timeCorner .notePic { height: 56px; max-width: 56px; } } /* clear of the head */
+@media (min-width: 1024px) {
+  .timeCorner { width: 320px; }
+  .inMind .timeCorner { width: 210px; } /* the head is wider than the body */
+  .timeline .cornerEarth { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; font-weight: 600; }
+  .cornerEarth canvas { flex: none; width: 104px; height: 104px; }
+  .cornerEarth span { display: block; }
+  .timeCorner .timeRow { align-items: flex-start; padding: 4px 0; }
+  .timeline .timeCorner .timeNote { align-items: baseline; }
+  .timeCorner .cut { display: -webkit-box; flex: 1; min-width: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: normal; -webkit-mask-image: none; mask-image: none; }
+  .timeCorner .timePlace { margin-top: -4px; }
+  .timeCorner .timeRow:not(:has(.timePlace)) { padding-right: 31px; } /* the times stand under each other */
+  .timeCorner .num { flex: none; margin-left: 8px; font-size: 13px; color: color-mix(in srgb, currentColor 62%, transparent); }
+  .timeline .timeCorner .notePic { height: 96px; max-width: 100%; }
+  /* over the open calendar there is less room: the same things, smaller, so nothing is cut */
+  .timeCorner.low .cornerEarth { margin-bottom: 4px; } .timeCorner.low .cornerEarth canvas { width: 56px; height: 56px; }
+  .timeCorner.low .cut { -webkit-line-clamp: 1; } .timeCorner.low .timeRow { min-height: 28px; padding-block: 0; align-items: center; } .timeCorner.low .timePlace { margin-top: 0; }
+  .timeCorner.low .noteFiles { margin: 2px 0 4px; } .timeline .timeCorner.low .notePic { height: 44px; border-radius: 7px; }
+}
+@media (display-mode: window-controls-overlay) { html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: calc(env(titlebar-area-height, 32px) + 45px); } .timeCorner { top: calc(env(titlebar-area-height, 32px) + 12px); } }
+@media (hover: hover) { .timeline :is(.timeCorner .timeNote, .cornerEarth):hover { color: var(--avatar2); } }
 html.keyboard .timeline { visibility: hidden; }
 /* In the log your whole body stands above it, and the box stays in reach under it, as in Mind. */
 html.timeBody .body3dOver { bottom: var(--timeH); }

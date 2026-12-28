@@ -359,7 +359,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec)
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
@@ -541,6 +540,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec): `44-corner.js`, held by `read`
 - [x] A box you missed flies into Notifications and waits there (Marcus, 28 Dec): `missedLeave`, `MISSED` in 43-missed.js, held by `missed`. A level-up still stays until Done; only its pill swiped away goes there. Marcus to confirm the flight on his iPhone
 - [x] Timeline: what you see is switched at the top right, and what stands above it is seen whole when the calendar is open (Marcus, 28 Dec): `timeStage` (35), held by `read`
 - [x] Timeline: the day you are on is a wide bar you can click, and less height (Marcus, 28 Dec, v942): `.timePick`, `TIME_PICK` (35), held by `timeline`
@@ -566,7 +566,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - v921 (28 Dec): a muscle's lifts as bars with their share and the kg to the next level; every lift's own next level under its chart in Trends, opened by a tap on the lift in the muscle. Lifts without a Strength Level table (pause squat, T-bar row and other variants and machines) say so.
 - [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - [x] v948: the mouse on a note in Mind reads it in the middle with what it could go with, no click (Marcus, 28 Dec). `readPeek` (42), `tieCould` (17b). Held by `tools/read-check.cjs`
-- [x] v950: Trends on the computer: the mouse on a lift, 3M to All, a week, the strength web's two lines or a day in the calendar shows what a click shows (Marcus, 28 Dec). `43-shows.js`, held by `tools/shows-check.cjs`
+- [x] v951: Trends on the computer: the mouse on a lift, 3M to All, a week, the strength web's two lines or a day in the calendar shows what a click shows (Marcus, 28 Dec). `43-shows.js`, held by `tools/shows-check.cjs`
 - [ ] Hover, still to do (Marcus, 28 Dec): notes on Home and muscles in Trends show their details at the right; names and dots in the brain; muscles on the body; days in the timeline
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
 - [x] **The brief waits on Home, yesterday and decisions in it, one PR rule for any number of reps (Marcus, 28 Dec), v921.** `briefInvite`, `briefNews`, `briefGrown`, `briefDecide` in 37-brief.js, betas `brain` and `notes`, held by `tools/brief-check.cjs`; PRs and the best set for everyone, held by `best` in `tools/rules-check.cjs`.

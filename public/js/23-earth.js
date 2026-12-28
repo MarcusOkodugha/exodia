@@ -120,12 +120,13 @@ const turnMixed = (one, two, k) => {
   return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)];
 };
 const earthOver = ({ lat, lon }) => { const [sa, ca, so, co] = [Math.sin(lat * EARTH_RAD), Math.cos(lat * EARTH_RAD), Math.sin(lon * EARTH_RAD), Math.cos(lon * EARTH_RAD)]; return [-so, -sa * co, ca * co, co, -sa * so, ca * so, 0, ca, sa]; };
+const earthSunSeen = (sunny, turn) => earthTurned([0, 1, 2].map((axis) => sunny[axis * 3] * EARTH_SUN[0] + sunny[axis * 3 + 1] * EARTH_SUN[1] + sunny[axis * 3 + 2] * EARTH_SUN[2]), turn); /* where the sun stands when the globe is turned this way */
 // What you see now: how large the globe is, how it is turned and where the sun stands. Worked out once for each picture.
 const earthSee = () => {
   const { cam } = earth, sunny = earthTurn(earth.shown), k = earthSmooth(0.05, 1.7, cam.s);
   earth.straight = k; earth.radius = earth.whole * 2 ** cam.s; earth.centre = earth.rest.map((one, axis) => one + (earth.stage[axis] - one) * k);
   earth.turn = k <= 0 ? sunny : k >= 1 ? earthOver(cam) : turnMixed(sunny, earthOver(cam), k);
-  earth.sun = k <= 0 ? EARTH_SUN : earthTurned([0, 1, 2].map((axis) => sunny[axis * 3] * EARTH_SUN[0] + sunny[axis * 3 + 1] * EARTH_SUN[1] + sunny[axis * 3 + 2] * EARTH_SUN[2]), earth.turn);
+  earth.sun = k <= 0 ? EARTH_SUN : earthSunSeen(sunny, earth.turn);
   earth.level = Math.log2(earth.radius * 2 * Math.PI * Math.cos(cam.lat * EARTH_RAD) / 512); /* as street maps count it */
 };
 const earthClosest = () => Math.log2(512 * 2 ** 17 / (2 * Math.PI * Math.cos(earth.cam.lat * EARTH_RAD)) / earth.whole);
@@ -549,10 +550,11 @@ const earthShow = (at, live, intro, trip = '', cam = null, strip = true, steps =
   const then = earthThen; earthThen = null; then?.();
 };
 // The drawing can arrive after the page (the first time, on slow internet): its place is already there.
+const earthColours = () => ({ day: themeRgb('--onRoom'), dusk: themeRgb('--clay'), night: themeRgb('--exodiaBlue'), home: themeRgb('--clay'), room: themeRgb('--room') });
 const earthGlobe = () => {
   if (!earth || earth.globe || !earthDraws) return;
   try {
-    earth.globe = earthDraws.makeEarth(earth.box.querySelector('.earthGlobe'), { points: earthDots, colours: { day: themeRgb('--onRoom'), dusk: themeRgb('--clay'), night: themeRgb('--exodiaBlue'), home: themeRgb('--clay'), room: themeRgb('--room') } });
+    earth.globe = earthDraws.makeEarth(earth.box.querySelector('.earthGlobe'), { points: earthDots, colours: earthColours() });
   } catch { earth.globe = null; } /* no graphics: the day and the timeline still work */
   if (earth.intro) earth.intro.from = 0;
   earthSize(); earthLit();
