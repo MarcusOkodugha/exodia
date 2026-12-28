@@ -6,20 +6,6 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **Next in line to ship:** **No more waiting in line (27 Dec 14:25): commit, then `THOUGHT="…" node tools/ship.cjs` in the background; it merges, numbers, checks and pushes by itself (CLAUDE.md, step 4). If `tools/touches.json` clashes when you merge, take the one on main: older ones had forgotten most checks.** **v902 is being checked and goes out about 14:30 (27 Dec, was v898: two fingers in Mind, the cross, Newest on hover), before v899, v900 and v905: what ships next is above 902.** **v901 IS OUT (27 Dec 14:04, the smoke into Mind comes back by itself): what ships next is above 901, also what was in line as v898, v899 and v900.** **v903 IS OUT (27 Dec, Mind from Train together, was in line as v899): what ships next is above 903, also what was in line as v898, v900 and v902.** **v896 IS OUT (27 Dec, Home stays where you left it): what ships next is above 896.** **v893 IS OUT (27 Dec, Anatomy beside CNS, no nerve outside the body): what ships next is above 893.** **v892 IS OUT (27 Dec 04:16, the map easier to use, and the body never draws while the graphics are gone): what ships next is above 892.** **v895 IS OUT (27 Dec, your body beside Home, checkboxes left; a row with a checkbox has the class `ticks`): what ships next is above 895.** **v894 IS OUT (27 Dec 05:12, Brief in Mind instead of play): what ships next is above 894.** **v891 IS OUT (27 Dec, one Delete for a note, nothing made up in empty zones): what ships next is above 891.** **v890 IS OUT (27 Dec, Elite as metal): what ships next is above 890.** **v888 IS OUT (27 Dec 03:20, only notes that belong together are linked; the examples in `clear` and `travel` are about the same thing now): what ships next is above 888.** **v887 IS OUT (27 Dec, what is selected in Mind is outlined; the update check is put right in it): what ships next is above 887.** **v881 IS OUT (27 Dec 02:31, To do on one side of the brain on every device; only sw.js, seal.cjs and update-check.cjs): what ships next is above 881.** **v880 IS OUT (27 Dec, the hand on the computer): what ships next is above 880, whatever number it has here.** Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
 
-## Handoff (28 Dec 2026): being built now
-
-On the branch `claude/project-thread-c263dr`, pushed as it goes; not on main until every check has passed. Marcus, 28 Dec: things are on GitHub "all the time", and this handoff is always ready. If this stopped halfway: merge main, finish what is open below, then `node tools/ship.cjs`.
-
-- [ ] Notes that say Exodia link by themselves, and Exodia is never offered another spelling (`saysExodia`, `OWN_WORD` in 17b)
-- [ ] A Connect button on a note: find another one and they are linked (`tiePanel`, `note.ties` in 17b)
-- [ ] A new note flies to its place in the brain, becomes its summary, then only its title; on the computer also into the list at the right
-- [ ] Titles pick the words that matter: "Flight Gdańsk Empire", not "Stockholm flight" (`shortName` in 27)
-- [ ] What you open in the brain or on the map is read in the center, with more under it; the right side is second
-- [ ] A note's buttons on one line, Lock as the lock, another color than the address; the address beside the last word; one note clearly apart from the next; a tap anywhere starts writing, never before the first letter
-- [ ] The right side a little wider on the computer, most on big screens
-- [ ] The map: the same prompt box as everywhere, icons where they are, the credit behind a small i (the free map requires it), every place Exodia has to hover and jump to
-- [ ] Under the timeline: the boxes in line with its days, to tap, and further down the calendar, with a clear sign that there is more
-
 ## Handoff (27 Dec 2026)
 
 Marcus, 27 Dec 23:09: "Make sure to put handoff: what you've been tasked to work out or whatever, because weekly usage is now at 94%. Put it in a GitHub document, the one we always say that we use, whatever is called the to-do or whatever, so that it learns how we worked. We had a really good session in this one. We made lots of progress, so another Claude is ready to take over. Don't tell it what to do. Tell it what I told you."
@@ -276,6 +262,9 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A level-up or PR on screen until Done**: `moments`, `momentOpen` (38); the words about a lift's set, level and next level: `liftSetSays`, `levelBox`, `nextSays` (06).
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
+
+- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 41). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
+- **Boxes of weeks and a month under the timeline**: `timeWeeks`, `timeMonths` (35), in every place it stands.
 
 ### What a change can break
 Which files use a piece besides the one that makes it. Written by `node tools/used.cjs --list`; one piece, with its stylesheet: `node tools/used.cjs noteTick .toast`.
@@ -537,6 +526,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v916: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
 - [x] **Black muscles and a squished body in Mind (Marcus, 28 Dec), v914, beta `brain`.** Muscles without a level on that day were painted solid in the dark page's plain colour; now see-through as on every page. The opened body now watches its own room (`ro.observe(over)` in body3d.js), so it is never stretched, and the timeline goes along between the brain and the whole body. New icons for Anatomy and CNS. Held by `tools/timeline-check.cjs` (`whole`). You: say if you like the icons.
 - [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.

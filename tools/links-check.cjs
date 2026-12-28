@@ -15,7 +15,8 @@ const NOTES = {
   passport: ['todo', 'Renew the passport'], milk: ['todo', 'Buy milk and coffee'], watchA: ['todo', 'Watch the new Dune movie'], watchB: ['todo', 'Watch a movie about chess'],
   barn: ['ideas', 'Bygga om ladan till en verkstad'], barnDo: ['todo', 'Ring snickaren om ladan']
 };
-const LINKED = [['heli', 'heli2'], ['heli', 'heliDo'], ['sauna', 'saunaDo'], ['tulips', 'tulipsDo'], ['roof', 'roofDo'], ['barn', 'barnDo'], ['child', 'deck']];
+const LINKED = [['heli', 'heli2'], ['heli', 'heliDo'], ['sauna', 'saunaDo'], ['tulips', 'tulipsDo'], ['roof', 'roofDo'], ['barn', 'barnDo'], ['child', 'deck'],
+  ['exoColour', 'exoVoice'] /* both say Exodia: tied by themselves (Marcus, 28 Dec: "Why don't these with Exodia get connected by themselves?") */];
 const run = async () => {
   const browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 393, height: 852 }, serviceWorkers: 'block' }), page = await context.newPage();
   page.on('pageerror', (error) => say(false, `error: ${error.message}`));
