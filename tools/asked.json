@@ -24,35 +24,6 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "914": {
-   "asked": "\"Scrolling around, why can't I open days? Why can't you scroll, maybe down, and see a bit more information?\" and \"I think it should maybe just show straight under, like everything: everything. Open the day, open that note, open anything from that timeline thing.\" and \"Scrolling it back and forth around should also move the brain around\" and \"Earth and the map in the background should be moving to whatever you were when you did that\" and \"you can click on a place on a map, and you get the day. The day thing moves, and you click on the brain to get a note. Everything, you understand: everything is connected. You can get from anywhere to anywhere\", 28 Dec",
-   "also": [
-    {
-     "what": "The strip of days is lower (128 px on the phone, 160 on the computer) and the line with the day's first note over it is gone, to make room for the day under it",
-     "yes": "Part of the ask: \"it should maybe just show straight under\", 28 Dec"
-    },
-    {
-     "what": "A tap on a point on the map opens every time you were there; before, it opened the week of the newest time. This week and its list are as before",
-     "yes": "Part of the ask: \"you see that place you had multiple times\", 28 Dec"
-    },
-    {
-     "what": "A town on the map lists its times newest first as short lines, with its flights under the day; before, each time stood written out in full, flights first. A date there moves the timeline; before, it closed the map and opened the calendar",
-     "yes": "Part of the ask: \"you can click on a place on a map, and you get the day. The day thing moves\", 28 Dec"
-    },
-    {
-     "what": "A stop you tap in This week also moves the timeline to its day",
-     "yes": "Part of the ask: \"everything is connected\", 28 Dec"
-    },
-    {
-     "what": "See the day under a note in Mind opens the timeline in Mind; before, it left Mind for the calendar. The day's name over the strip still opens the full day",
-     "yes": "Part of the ask: \"You find the thought, and you find out where you were, what time, where the sun was\", 28 Dec"
-    },
-    {
-     "what": "A tap on the strip lands on the nearest day with training or a note, not only a note",
-     "yes": "Part of the ask: \"why can't I open days?\", 28 Dec"
-    }
-   ]
-  },
   "894": {
    "asked": "\"I think maybe we don't have the play, and we have one thing called brief. You can, depending on if it's morning or noon or whatever, evening brief\" and \"when you click brief, it really goes and checks some stuff that you need to do and looks at what it's connected to and brings up a song and plays it and shows the sand and then zooms out and sees your latest improvement\" and \"Don't break anything, but really make it wow and use what we already have\", 26 Dec",
    "also": []
@@ -606,6 +577,35 @@
     {
      "what": "After a tap the word in the pill stays 6 seconds instead of 2.5, so the time can be read, and the box first writes the version with its day and time",
      "yes": "Part of the ask: \"I need to see the damn time that update was\", 28 Dec"
+    }
+   ]
+  },
+  "914": {
+   "asked": "\"Scrolling around, why can't I open days? Why can't you scroll, maybe down, and see a bit more information?\" and \"I think it should maybe just show straight under, like everything: everything. Open the day, open that note, open anything from that timeline thing.\" and \"Scrolling it back and forth around should also move the brain around\" and \"Earth and the map in the background should be moving to whatever you were when you did that\" and \"you can click on a place on a map, and you get the day. The day thing moves, and you click on the brain to get a note. Everything, you understand: everything is connected. You can get from anywhere to anywhere\", 28 Dec",
+   "also": [
+    {
+     "what": "The strip of days is lower (128 px on the phone, 160 on the computer) and the line with the day's first note over it is gone, to make room for the day under it",
+     "yes": "Part of the ask: \"it should maybe just show straight under\", 28 Dec"
+    },
+    {
+     "what": "A tap on a point on the map opens every time you were there; before, it opened the week of the newest time. This week and its list are as before",
+     "yes": "Part of the ask: \"you see that place you had multiple times\", 28 Dec"
+    },
+    {
+     "what": "A town on the map lists its times newest first as short lines, with its flights under the day; before, each time stood written out in full, flights first. A date there moves the timeline; before, it closed the map and opened the calendar",
+     "yes": "Part of the ask: \"you can click on a place on a map, and you get the day. The day thing moves\", 28 Dec"
+    },
+    {
+     "what": "A stop you tap in This week also moves the timeline to its day",
+     "yes": "Part of the ask: \"everything is connected\", 28 Dec"
+    },
+    {
+     "what": "See the day under a note in Mind opens the timeline in Mind; before, it left Mind for the calendar. The day's name over the strip still opens the full day",
+     "yes": "Part of the ask: \"You find the thought, and you find out where you were, what time, where the sun was\", 28 Dec"
+    },
+    {
+     "what": "A tap on the strip lands on the nearest day with training or a note, not only a note",
+     "yes": "Part of the ask: \"why can't I open days?\", 28 Dec"
     }
    ]
   }

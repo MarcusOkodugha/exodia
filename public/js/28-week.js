@@ -156,7 +156,7 @@ const weekMark = (jump) => {
   const row = list.querySelector('.weekStop.on'), roll = desktopQuery.matches ? list : earth.box.querySelector('.earthRoll'); /* what scrolls: the list beside the globe, all the words on the phone */
   if (row) roll.scrollTo({ top: row.offsetTop - list.offsetTop - 40, behavior: jump || reducedMotion.matches ? 'auto' : 'smooth' });
 };
-const weekChoose = (index) => { const stop = earth.pick.week.stops[index]; if (stop) timeVisit(stop.iso, stop.notes[0]); /* its day comes under the timeline */ ground.chosen = index; earth.pick.week.chosen = index; ground.together = null; weekMark(false); groundSoon(); };
+const weekChoose = (index) => { const stop = earth.pick.week.stops[index]; if (stop && time) timeVisit(stop.iso, stop.notes[0]); /* its day comes under the timeline */ ground.chosen = index; earth.pick.week.chosen = index; ground.together = null; weekMark(false); groundSoon(); };
 // A tap in the words: a stop (you glide there), another week, or the whole week again.
 const weekTap = (target) => {
   const week = earth?.pick?.week, step = target.closest('[data-week]')?.dataset.week;

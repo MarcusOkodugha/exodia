@@ -181,6 +181,8 @@
  "Marcus trends day | [data-action=\"toggle-session\"]": "changes open visitOpen",
  "Marcus trends grown | .timeDay": "changes calAll dayNote scrollTo time timeHeld visitOpen",
  "Marcus trends grown | .timeKg": "changes timeLift",
+ "Marcus trends grown | .timeLift": "changes calAll dayNote scrollTo time timeHeld visitOpen",
+ "Marcus trends grown | [data-action=\"sheet-toggle\"]": "shows it",
  "Marcus trends | .earthSpot": "changes time",
  "Marcus trends | .muscleRow.fleshEntry": "changes bare flesh",
  "Marcus trends | [data-action=\"body-edit\"]": "changes bodyEdit",
