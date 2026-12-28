@@ -29,7 +29,7 @@ const CHECKS = [
 const SECRET = /AIza[\w-]{30}|sk-ant-[\w-]{20}|gh[pousr]_\w{30}|github_pat_\w{30}|\/me\/[a-f0-9]{32}/;
 const problems = (steady) => {
   const found = [], shared = git('diff', '--name-only', steady, '--', ...SHARED);
-  if (0) found.push(`${shared.split('\n').join(', ')}: the server and the database are everyone's. This goes the whole way: THOUGHT="…" node tools/ship.cjs`);
+  if (shared) found.push(`${shared.split('\n').join(', ')}: the server and the database are everyone's. This goes the whole way: THOUGHT="…" node tools/ship.cjs`);
   const said = spawnSync('sh', ['-c', 'ls public/js/*.js public/*.js tools/*.cjs | xargs -P 4 -I {} node --check {}'], { cwd: root, encoding: 'utf8' });
   if (said.status !== 0) found.push(`a file can't be read: ${said.stderr.trim().split('\n').slice(0, 5).join('\n    ')}`);
   if (SECRET.test(git('diff', steady).split('\n').filter((line) => line.startsWith('+')).join('\n'))) found.push('a key or a private link is in this change: take it out (this repo is public)');
