@@ -214,6 +214,7 @@ body:has(.b3dList) .body3dName, body:has(.b3dList) .body3dWho { display: none; }
 .b3dWhyIn > :last-child { margin-bottom: 12px; }
 .b3dWhy .b3iTop { font-size: 14px; line-height: 19px; }
 .b3dWhy .b3iLevel { font-size: 13px; }
+.b3dWhy .b3iTitle .b3iLevel { margin-left: auto; font-size: 16px; font-weight: 600; }
 .b3dWhy .b3iLift + .b3iLift { margin-top: 6px; }
 .b3dWhy * + .b3iHead { margin-top: 10px; }
 .b3dWhy .b3iHead { margin-bottom: 4px; font-size: 12px; line-height: 16px; }
@@ -226,8 +227,8 @@ body:has(.b3dList) .body3dName, body:has(.b3dList) .body3dWho { display: none; }
 .b3dWhy.wide .b3dWhyIn { padding: 0 16px; }
 .b3dWhy.wide .b3dWhyIn > :first-child { margin-top: 12px; }
 .b3dWhy.wide .b3dWhyIn > :last-child { margin-bottom: 14px; }
-.b3dWhy .b3iTitle { margin-bottom: 8px; font-size: 16px; line-height: 21px; font-weight: 600; }
-.b3dWhy .b3iTitle span { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--text2); }
+.b3dWhy .b3iTitle { display: flex; align-items: baseline; margin-bottom: 8px; font-size: 16px; line-height: 21px; font-weight: 600; }
+.b3dWhy .b3iTitle .muscleLatin { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--text2); }
 .b3dWhy.wide .b3iTop { font-size: 15px; line-height: 20px; }
 .b3dWhy.wide .b3iSet, .b3dWhy.wide .b3iNext { font-size: 14px; line-height: 19px; }
 @media (prefers-reduced-motion: reduce) { .b3dWhy { transition: none; } }

@@ -256,7 +256,9 @@ html.b3dZoomed .tgNames, html.b3dZoomed .body3dOver.in .body3dWho { opacity: 0.1
 .tgInfo { position: absolute; z-index: 3; top: 40px; right: 0; width: min(320px, 34%); max-height: calc(100% - 56px); overflow-y: auto; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(20, 20, 19, 0.08); animation: stageIn 0.3s ease both; scrollbar-width: none; }
 .tgInfoTitle { margin: 0 0 8px; font-size: 17px; line-height: 22px; font-weight: 600; }
 .tgInfoWho + .tgInfoWho { margin-top: 14px; }
-.tgInfoName { margin: 0 0 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--clayText); }
+.tgInfoName { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 2px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--clayText); }
+.tgInfoName .b3iLevel { font-weight: 600; }
+.tgInfoName .b3iLevel:not(.eliteWords) { color: var(--text); }
 @media (max-width: 700px) { .tgInfo { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 45%; } }
 
 .tgInfo p { margin: 0; }

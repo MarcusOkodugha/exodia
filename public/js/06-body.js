@@ -294,6 +294,9 @@ const strengthLabel = (key, title, level) => (level ? `${title} · ${tierOf(leve
 const liftNamed = (part) => part.result.best?.name || libraryEntry(part.lift.label)?.name || part.lift.label;
 const liftWhen = (date) => parseIso(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: 'numeric' }) });
 const levelBox = (score, short = false) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${(short ? levelShort : levelWord)(score)} ${levelNumber(score)}</span>`;
+// The whole muscle's own level, beside its name wherever its lifts are listed (Marcus, 28 Dec: "Show clearly in the views
+// where it's relevant what actually the level of the whole chest is"): the same words and number as in the list of muscles.
+const muscleOwn = (key) => { const level = muscleLevels()?.[key]; return level ? levelBox(level, true) : ''; };
 const liftSetSays = (part) => {
   const { best } = part.result;
   const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
@@ -451,7 +454,7 @@ const syncB3dWhy = () => {
   why.className = `b3dWhy${wide ? ' wide' : ''}${fresh ? ' on' : ''}`;
   why.dataset.key = key;
   const title = key === 'brain' ? 'CNS' : MUSCLES.find(([one]) => one === key)?.[1] || key;
-  why.innerHTML = `<div class="b3dWhyIn">${wide ? `<p class="b3iTitle">${esc(title)}${MUSCLE_LATIN[key] ? ` <span>${MUSCLE_LATIN[key]}</span>` : ''}</p>` : ''}${html}</div>`;
+  why.innerHTML = `<div class="b3dWhyIn">${wide ? `<p class="b3iTitle">${esc(title)}${MUSCLE_LATIN[key] ? ` <span class="muscleLatin">${MUSCLE_LATIN[key]}</span>` : ''}${muscleOwn(key)}</p>` : ''}${html}</div>`;
   if (wide) wide.after(why); else row.after(why);
   if (!fresh) requestAnimationFrame(() => requestAnimationFrame(() => why.classList.add('on')));
 };
