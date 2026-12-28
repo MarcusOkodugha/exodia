@@ -118,7 +118,7 @@ const openChat = () => {
   if (!view.composer) view.quickHidden = false;
   if (!view.composer) SHEET_SMALL = 300; // shorter, so more of the page shows above (Marcus, 28 Nov)
   if (!view.composer) view.addedNow = new Set();
-  if (!view.composer) view.nameSized = false;
+  if (!view.composer && view.nameSized) view.nameSized = false;
   view.composer = true;
   if (!view.composerDate) view.composerDate = todayIso();
 };
