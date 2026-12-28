@@ -43,7 +43,8 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'look-check', name: 'Look tes
     const a = await at(); await drag(-120, 0, 0); await page.waitForTimeout(700); const b = await at();
     say(a.raw && b.turn - a.turn > 0.3, 'a swipe turns the view while the sensor is on, and it stays there', `${a.turn} ${b.turn}`); say(far(a, b) < 0.001, 'a swipe does not walk', far(a, b));
     await drag(0, 90, 0); await page.waitForTimeout(500); const c = await at(); say(c.up - b.up > 0.2, 'a swipe down looks up, as the picture follows the finger', `${b.up} ${c.up}`);
-    await page.evaluate('phone.alpha = -20'); await page.waitForTimeout(1200); const d = await at(); say(Math.abs(d.turn - c.turn - 20 * Math.PI / 180) < 0.08, 'turning the phone still turns the view from there', `${d.turn - c.turn}`);
+    await page.evaluate('phone.alpha = -20'); await page.waitForTimeout(1200); const d = await at(); const by = 20 * Math.PI / 180; say(Math.abs(d.turn - c.turn - by - 0.4 * Math.sin(by)) < 0.04, 'turning the phone still turns the view from there, 1.4 times as far near the front (Marcus, 28 Dec)', `${d.turn - c.turn}`);
+    const trail = await page.evaluate(() => [insideTrail(0), insideTrail(0.02), insideTrail(1)]); say(trail[0] === 45 && trail[1] <= 15 && trail[2] === 14, 'the view follows the hand closely while it moves, and is calm when it rests', trail.join());
     await drag(0, -120, 500); await page.waitForTimeout(500); const e = await at(); say(far(d, e) > 0.004, 'hold, then push still walks', far(d, e)); say(Math.abs(e.turn - d.turn) < 0.02 && Math.abs(e.up - d.up) < 0.02, 'and walking does not turn the view', `${e.turn - d.turn} ${e.up - d.up}`);
     for (let i = 0; i < 8; i++) await drag(0, 300, 0); await page.waitForTimeout(300); await drag(0, -90, 0); await page.waitForTimeout(500); say((await at()).up < 1.4, 'looking all the way up never gets stuck', (await at()).up);
     /* Memories: look at it, tap its dust */
