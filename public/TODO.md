@@ -4,7 +4,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
-**Next in line to ship:** **No more waiting in line (27 Dec 14:25): commit, then `THOUGHT="…" node tools/ship.cjs` in the background; it merges, numbers, checks and pushes by itself (CLAUDE.md, step 4). If `tools/touches.json` clashes when you merge, take the one on main: older ones had forgotten most checks.** **v902 is being checked and goes out about 14:30 (27 Dec, was v898: two fingers in Mind, the cross, Newest on hover), before v899, v900 and v905: what ships next is above 902.** **v901 IS OUT (27 Dec 14:04, the smoke into Mind comes back by itself): what ships next is above 901, also what was in line as v898, v899 and v900.** **v903 IS OUT (27 Dec, Mind from Train together, was in line as v899): what ships next is above 903, also what was in line as v898, v900 and v902.** **v896 IS OUT (27 Dec, Home stays where you left it): what ships next is above 896.** **v893 IS OUT (27 Dec, Anatomy beside CNS, no nerve outside the body): what ships next is above 893.** **v892 IS OUT (27 Dec 04:16, the map easier to use, and the body never draws while the graphics are gone): what ships next is above 892.** **v895 IS OUT (27 Dec, your body beside Home, checkboxes left; a row with a checkbox has the class `ticks`): what ships next is above 895.** **v894 IS OUT (27 Dec 05:12, Brief in Mind instead of play): what ships next is above 894.** **v891 IS OUT (27 Dec, one Delete for a note, nothing made up in empty zones): what ships next is above 891.** **v890 IS OUT (27 Dec, Elite as metal): what ships next is above 890.** **v888 IS OUT (27 Dec 03:20, only notes that belong together are linked; the examples in `clear` and `travel` are about the same thing now): what ships next is above 888.** **v887 IS OUT (27 Dec, what is selected in Mind is outlined; the update check is put right in it): what ships next is above 887.** **v881 IS OUT (27 Dec 02:31, To do on one side of the brain on every device; only sw.js, seal.cjs and update-check.cjs): what ships next is above 881.** **v880 IS OUT (27 Dec, the hand on the computer): what ships next is above 880, whatever number it has here.** Add yourself here and take the next number. Take your own part away when you ship. A new colour gets a name in `theme.css` with a dark twin, or the `dark` check stops the version.
+**How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
 ## Handoff (27 Dec 2026)
 
@@ -24,7 +24,7 @@ Live, v913.
 **The smoke into Mind, once** (23:17)
 > Why does he do Doom Smoke two times when I click the Mind? I think one is enough, right? When exiting Mind, it's only one. I think it's cleaner.
 
-Live, v912. The map's way in still has smoke on both sides; he wasn't asked about that.
+Never live until v918 (28 Dec: "And why does Doom Smoke show 2 times? Still"): it was made on 27 Dec and lost, with its check, when nine branches were put together in v913. The map's way in still has smoke on both sides; he wasn't asked about that.
 
 **All of it live** (23:30)
 > make it all go live now
@@ -255,7 +255,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
 - **Ask the server**: `timedFetch` (02). **Heavy answers worked out once**: `remember` (02).
 - **Days on a line (timeline)**, the only one, also on the Earth and by the clock at a body: `timeOpen(iso)`, `timeClose`, `view.time`, to a day from anywhere `timeVisit(iso, note)`, what stands under it `timeMoreHtml`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
-- **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
+- **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces, `facesOf(names)` for any row of people (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Words over the brain, outside and inside**: never a shadow or a shade behind them; `makeClear` (`brain3d.js`) makes the dust quiet where they stand, told with `body3d.brainRoom(name, area)` outside, `inside.rooms` inside. **More of a note the closer you come**: `insideTold`, `insideTells` (29).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`). **The line round the picked part**: `makeRim`, the same file.
@@ -278,7 +278,11 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+<<<<<<< HEAD
 - [x] **New decision fits any decision (28 Dec), beta `notes`.** Simple questions with answers to tap, one at a time (`ownSteps`, `ownAsk` in 40-decide.js, `/api/note-decide`), held by `tools/decide-check.cjs`. The AI's own answers can only be tried live: `/api/note-check?decide=0` to 7. Marcus to try it on his phone.
+=======
+- [x] **Everyone you trained with, in one line, and the letter in the middle (28 Dec), v918.** `facesOf`, `avatarLetters` (13), held by `tools/plan-check.cjs`. Elite's square is the same size as the other levels.
+>>>>>>> origin/main
 - [x] **Level-ups and PRs you can't miss (27 Dec), v913.** `public/js/38-moment.js`, held by `tools/moment-check.cjs`: opens the anatomy by itself, stays until Done, says the lift, the set, the level and the next one. His incline bench of 27 Dec comes once more.
 - [x] **Anatomy and CNS on together wherever the body stands (27 Dec), v913, beta `brain`.** Only the whole body in Mind had it (v893). `cnsRows`/`cnsTools` in 21-brain.js, held by `tools/flesh-check.cjs`. Marcus to confirm on his iPhone.
 - [x] **Clean words and whole notes in Mind (27 Dec), v913, beta `brain`.** No black behind the text: `makeClear` in brain3d.js; a zone on the phone shows whole notes; coming closer inside unfolds a name into the note and its picture (`insideTold`, 29-inside.js). Held by `tools/air-check.cjs`. The computer's shade under the list on the right is the thread about wide screens.
@@ -528,7 +532,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] v918: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
+- [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
 - [x] **Black muscles and a squished body in Mind (Marcus, 28 Dec), v914, beta `brain`.** Muscles without a level on that day were painted solid in the dark page's plain colour; now see-through as on every page. The opened body now watches its own room (`ro.observe(over)` in body3d.js), so it is never stretched, and the timeline goes along between the brain and the whole body. New icons for Anatomy and CNS. Held by `tools/timeline-check.cjs` (`whole`). You: say if you like the icons.
 - [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.

@@ -170,10 +170,15 @@ const avatarLook = () => {
   view.avatarLook = { sig, map };
   return map;
 };
+// The letter stands in the middle of the circle by its own shape, not by the line of text it would sit in (Marcus, 28 Dec: "it needs
+// to be centered"). In SVG no browser rounds it to a whole pixel: down by half a capital's height, and sideways for the letters
+// whose own room is uneven, both in parts of the letter's size, measured in fonts/sans.woff2.
+const LETTER_LEAN = { B: -0.014, D: -0.011, E: -0.008, F: -0.012, J: 0.017, K: -0.024, L: -0.016, P: -0.015, R: -0.025 };
+const avatarLetters = (letters) => `<svg class="favName"><text x="50%" y="50%" dx="${LETTER_LEAN[letters.at(-1)] || 0}em" dy="0.364em">${esc(letters)}</text></svg>`;
 const avatar = (name, exodia = false) => {
   if (exodia) return '<span class="fav exo" aria-hidden="true"><img src="/hamsa-512-blue.png" alt="" draggable="false"></span>';
   const look = avatarLook().get(name) || { background: auroraOf(name), letters: String(name).trim().slice(0, 1).toUpperCase() };
-  return `<span class="fav" style="background:${look.background}" aria-hidden="true"><i class="favFx"></i><b>${esc(look.letters)}</b></span>`;
+  return `<span class="fav" style="background:${look.background}" aria-hidden="true"><i class="favFx"></i>${avatarLetters(look.letters)}</span>`;
 };
 
 // What fits whom: muscles per kind of day, and how fresh they are for each person on a day.
@@ -277,7 +282,10 @@ const syncTogether = () => {
 // `past`. withWords says it after the kind of day, the same wherever a day is named: "Push with Romi".
 const trainedWith = (iso) => (featureOn('friends') && iso < todayIso() && trainedDays().has(iso) && (view.social?.past || []).find((day) => day.date === iso)?.names) || [];
 const withWords = (iso) => { const names = trainedWith(iso); return names.length ? ` with ${names.length > 2 ? `${names[0]} and ${names.length - 1} others` : names.join(' and ')}` : ''; };
-const withFaces = (iso) => { const names = trainedWith(iso); return names.length ? `<span class="dayWith" role="img" aria-label="Trained${esc(withWords(iso))}" title="Trained${esc(withWords(iso))}">${names.slice(0, 2).map((name) => avatar(name)).join('')}</span>` : ''; };
+const everyoneWith = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''));
+// Everyone's face in one line from left to right, never over each other (Marcus, 28 Dec: "show all that I trained with").
+const facesOf = (names) => names.map((name) => avatar(name)).join('');
+const withFaces = (iso) => { const names = trainedWith(iso), says = esc(`Trained with ${everyoneWith(names)}`); return names.length ? `<span class="dayWith" role="img" aria-label="${says}" title="${says}">${facesOf(names)}</span>` : ''; };
 // The next workout you have planned (today or later): Train together opens on it.
 const nextPlan = () => (view.social?.plans || []).filter((plan) => plan.date >= todayIso()).sort((one, two) => one.date.localeCompare(two.date))[0] || null;
 // "today", "tomorrow", "on Sunday" within the week, else "on Sun 30 Nov".

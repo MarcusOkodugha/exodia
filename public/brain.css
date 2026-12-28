@@ -190,6 +190,8 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 .brainVeil i { background: var(--room); opacity: 0; will-change: opacity; }
 .brainVeil.live i { animation: darkLast var(--shut) linear both; }
 .brainVeil.live.lift i { animation: darkOut 0.12s linear both; }
+.brainVeil.live.once canvas { opacity: 0; }
+.brainVeil.live.lift.once i { animation: darkOut var(--open) ease both; }
 .brainVeil.plain i { animation: darkFast var(--shut) ease both; }
 .brainVeil.plain.lift i { animation: darkOut var(--open) ease both; }
 @keyframes darkLast { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
