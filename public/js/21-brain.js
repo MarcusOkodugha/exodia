@@ -189,7 +189,7 @@ const smokeMake = () => {
     const gone = () => { worker.terminate(); if (smoke === worker) smoke = null; if (smokeComing === worker) smokeComing = null; };
     worker.onmessage = ({ data }) => {
       if (data.ok) { smoke = worker; smokeComing = null; return; }
-      gone(); if (data.lost && !document.hidden) setTimeout(smokeMake, 300);
+      gone(); if (data.lost) lostOnce(); if (data.lost && !document.hidden) setTimeout(smokeMake, 300);
     };
     worker.onerror = gone;
     worker.postMessage({ canvas }, [canvas]);

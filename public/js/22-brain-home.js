@@ -12,10 +12,15 @@ const devPace = () => { const pace = body3d?.brainPace?.(); return pace?.frames 
 // The owner's phone sends how smoothly the body ran, by itself, when Exodia is put away: "v745 turn n120 slow3 …" as
 // frames, slow ones (over 25 ms), the slowest and the average, the sharpness and the screen's width; "brainturn" is a turn
 // inside the brain. Times only (/api/pace shows the last ones).
+// "lost n2": how often the phone took the graphics away since the last time (28 Dec: half of Home blinked black on the iPhone, never
+// seen here; this says whether that was it).
+let lostTook = null;
+const lostOnce = () => { lostTook ||= { n: 0, worst: 0, sum: 0 }; lostTook.n += 1; };
+document.addEventListener('webglcontextlost', lostOnce, true);
 const paceSend = () => {
   if (!view.isAdmin || !body3d?.paces) return;
-  const all = { ...body3d.paces(), ...(darkTook ? { dark: darkTook } : {}), ...(insidePace ? { inside: insidePace } : {}) }, { sharp } = all; darkTook = null; insidePace = inside ? { n: 0, slow: 0, worst: 0, sum: 0 } : null; delete all.sharp;
-  for (const [what, one] of Object.entries(all)) if (one.n >= (what === 'touch' || what === 'dark' ? 1 : 20)) noteUse('pace', `v${installedVersion()} ${what} n${one.n} s${one.slow || 0} w${Math.round(one.worst)} a${(one.sum / one.n).toFixed(1)} m${sharp.move} r${sharp.spin} i${innerWidth}`);
+  const all = { ...body3d.paces(), ...(darkTook ? { dark: darkTook } : {}), ...(lostTook ? { lost: lostTook } : {}), ...(insidePace ? { inside: insidePace } : {}) }, { sharp } = all; darkTook = lostTook = null; insidePace = inside ? { n: 0, slow: 0, worst: 0, sum: 0 } : null; delete all.sharp;
+  for (const [what, one] of Object.entries(all)) if (one.n >= (['touch', 'dark', 'lost'].includes(what) ? 1 : 20)) noteUse('pace', `v${installedVersion()} ${what} n${one.n} s${one.slow || 0} w${Math.round(one.worst)} a${(one.sum / one.n).toFixed(1)} m${what.startsWith('brain') ? sharp.brain : sharp.move} r${sharp.spin} i${innerWidth}`);
   sendUse();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) paceSend(); });
