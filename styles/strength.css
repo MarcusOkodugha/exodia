@@ -108,10 +108,13 @@
    turned metal, an edge, and a light that runs over it now and then. One piece for every square of Elite: the lists,
    the level key, the best lifts, the card of a muscle. Its shades are mixed from --levelElite in theme.css. */
 .muscleSwatch.tierElite, b.tierElite { position: relative; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--eliteEdge), 0 0 2px -0.5px var(--levelElite); } /* the same size as the other levels, the glow close to it (Marcus, 28 Dec: "the square looks bigger than the rest") */
-.muscleSwatch.tierElite::after, b.tierElite::after { content: ""; position: absolute; inset: -30%; background: linear-gradient(115deg, transparent 38%, var(--eliteLight) 50%, transparent 62%); transform: translateX(-130%); animation: eliteGlint 7s ease-in-out infinite; pointer-events: none; }
+/* the light, every 4 seconds (it was 7), down a list one row after the other (Marcus, 28 Dec: "Make elite somehow shine and glimmer a bit more often") */
+.muscleSwatch.tierElite::after, b.tierElite::after { content: ""; position: absolute; inset: -30%; background: linear-gradient(115deg, transparent 38%, var(--eliteLight) 50%, transparent 62%); transform: translateX(-130%); animation: eliteGlint 4s ease-in-out infinite; pointer-events: none; }
+.muscleRow:nth-child(3n + 2) .tierElite::after { animation-delay: 0.16s; }
+.muscleRow:nth-child(3n) .tierElite::after { animation-delay: 0.32s; }
 b.tierElite { background: var(--eliteKey); isolation: isolate; } /* a number stands on it: no dark in it, and the light runs behind it */
-b.tierElite::after { z-index: -1; }
-@keyframes eliteGlint { 0%, 62% { transform: translateX(-130%); } 78%, 100% { transform: translateX(130%); } }
+b.tierElite::after { z-index: -1; background: linear-gradient(115deg, transparent 22%, var(--eliteShade) 38%, var(--eliteLight) 47%, var(--eliteLight) 53%, var(--eliteShade) 62%, transparent 78%); } /* its metal is light already, so light alone never showed on it ("especially also that one with the number. It never shimmers"): a shade goes with it */
+@keyframes eliteGlint { 0%, 6% { transform: translateX(-130%); } 42%, 100% { transform: translateX(130%); } }
 @media (prefers-reduced-motion: reduce) { .muscleSwatch.tierElite::after, b.tierElite::after { animation: none; } }
 .tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .eliteWords, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tierElite ~ .tierWord .tierNum, .eliteWords.featLevel .num { color: transparent; opacity: 1; }
