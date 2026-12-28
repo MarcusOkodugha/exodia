@@ -72,6 +72,21 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
       ['+ on a set, two fast taps (Marcus)', async () => { await open('Test one'); await tap('.rowPlus', 2); is('sets', await today(), 'Bench Press 3, Squat 1'); }],
       ['+ on a set, two fast taps (a friend)', async () => { await open('Someone'); await tap('.rowPlus', 2); is('sets', await today(), 'Bench Press 3, Squat 1'); }],
       ['A typed set logs', async () => { await open('Someone'); await tap('#draft'); await type('deadlift 200x3\uE007'); await wait(500); is('sets', await today(), 'Bench Press 1, Squat 1, Deadlift 1'); }],
+      ['The iPhone has nothing left to ask "Undo Typing" about once you stopped writing (Marcus, 28 Dec)', async () => {
+        const left = () => js(function () { return document.queryCommandEnabled('undo'); });
+        await open('Someone'); await tap('#draft'); await type('hello'); await wait(900); is('while you write, undo is there', await left(), true);
+        await js(function () { document.activeElement.blur(); }); await wait(4300); is('after leaving the box', await left(), false);
+        is('your words', await js(function () { return document.getElementById('draft').value; }), 'hello');
+        await open('Someone'); await tap('#draft'); await type('deadlift 200x3\uE007'); await wait(4600); is('after sending', await left(), false); is('sets', await today(), 'Bench Press 1, Squat 1, Deadlift 1');
+        await tap('#draft'); await type('squ'); is('writing again', await left(), true);
+        await js(function () { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }); is('after going to another app', await left(), false);
+        is('the words stay', await js(function () { return [document.getElementById('draft').value, document.activeElement.id].join(); }), 'squ,draft');
+        /* Exodia's own banner, Undo and Redo: gone by itself, gone with a tap */
+        await js(function () { changeWithUndo('One', function () { state.sessions[0].exercises[0].sets.push({ kg: '100', reps: '5' }); }); save(); undoStep(); render(); });
+        is('Undo and Redo show', await js(function () { return Boolean(document.querySelector('.toast')); }), true);
+        await tap('.toastBody'); is('gone with a tap', await js(function () { return Boolean(document.querySelector('.toast')); }), false);
+        await js(function () { redoStep(); undoStep(); render(); }); await wait(8400); is('gone by itself', await js(function () { return Boolean(document.querySelector('.toast')); }), false);
+      }],
       ['Quick add opens and adds a lift', async () => { await open('Someone'); await tap('[data-action="open-quick"]'); await wait(500); await tap('.quickAdd [data-action="pick"][data-name="Deadlift"]'); is('sets', (await today()).includes('Deadlift'), true); }],
       ['Menu opens, Trends opens, Strength and Recovery switch at every tap', async () => {
         await open('Test one'); await tap('[data-action="open-menu"]'); is('the menu', await js(function () { return Boolean(view.menu); }), true);
@@ -120,7 +135,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
         }
       }]
     ];
-    for (const [name, run] of checks) {
+    for (const [name, run] of checks.filter(([one]) => !process.env.ONLY || one.includes(process.env.ONLY))) {
       try { await run(); const errors = await js(function () { return window.errors || []; }); if (errors.length) throw new Fail(`page errors: ${errors.join(' | ')}`); console.log(`ok   ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${name}: ${error.message.slice(0, 300)}`); }
     }
   } catch (error) { failed += 1; console.log(`FAIL Safari's engine stopped: ${error.message.slice(0, 200)}`); }

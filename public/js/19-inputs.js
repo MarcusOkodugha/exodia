@@ -416,6 +416,36 @@ document.addEventListener('focusout', (event) => {
   const input = event.target.closest?.('input[data-rename]');
   if (input && !redrawing) renameInPlace(input);
 });
+// The iPhone asks "Undo Typing" with two buttons when it is shaken, or just picked up, as long as it remembers something you typed,
+// also long after it was sent or saved (Marcus, 28 Dec: "its tow buttons get stuck at the top and i have to close exodia"). No page may
+// close that question or switch it off, so once you are done writing the iPhone is left with nothing to ask about: a frame that goes
+// away makes Safari's engine forget what was typed (FrameLoader::closeURL in WebKit). While you write, shaking still takes back your
+// words; Exodia's own Undo is another thing (01-core). Never while a finger is down: that could lose a tap. Held by tools/safari-check.cjs.
+let typedIn = null, typedWords = false, typedTimer = 0, fingerIsDown = false, fingerLeft = -9999;
+const hasWords = (field) => Boolean(field.value ?? field.textContent);
+const forgetTyping = () => {
+  clearTimeout(typedTimer); typedIn = null;
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  document.documentElement.appendChild(frame);
+  frame.remove();
+};
+/* A box left without a finger may be the iPhone's question itself taking over while you write: it gets time for your answer. */
+const forgetSoon = () => {
+  clearTimeout(typedTimer);
+  if (typedIn) typedTimer = setTimeout(() => {
+    if (fingerIsDown) return; /* the finger lifting starts it again */
+    if (typedIn === document.activeElement && (hasWords(typedIn) || !typedWords)) return; /* still writing */
+    forgetTyping();
+  }, typedIn === document.activeElement || performance.now() - fingerLeft < 1000 ? 600 : 4000);
+};
+if (APPLE_TOUCH) {
+  document.addEventListener('input', ({ target }) => { typedIn = target; typedWords = hasWords(target); }, true);
+  document.addEventListener('pointerdown', () => { fingerIsDown = true; clearTimeout(typedTimer); }, { capture: true, passive: true });
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { fingerIsDown = false; fingerLeft = performance.now(); forgetSoon(); }, { capture: true, passive: true });
+  for (const type of ['focusout', 'keyup']) document.addEventListener(type, forgetSoon, true);
+  document.addEventListener('visibilitychange', () => { fingerIsDown = false; if (document.hidden && typedIn) forgetTyping(); });
+}
 // Pick a date: the iPhone's date wheel sends a change on every turn, so the day only moves once the wheel is closed
 // (14 Dec: a day moved while still choosing).
 document.addEventListener('focusout', (event) => {
