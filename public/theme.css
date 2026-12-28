@@ -107,6 +107,11 @@
   /* The room inside the brain is dark on a light page and on a dark one, so these never change. */
   --room: #070707;
   --onRoom: #FAF9F5;
+  --plate: #2A5FC4; /* a 20 kg plate, and the house beside the pile in the Wrap (48-plates.js) */
+  --plateSteel: #A9ACB0;
+  --houseWood: #7A2E22;
+  --houseRoof: #17140F;
+  --houseTrim: #CFC8BA;
   --sandDish: #1D1B19; /* the plate under the moving sand */
 
   /* Older names, kept so every existing rule keeps working. */

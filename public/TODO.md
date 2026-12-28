@@ -326,7 +326,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
   - [x] A build-up (Marcus, 28 Dec: "it's not a build-up"): your year first, then who, what and where, then the day you locked in, then the PRs up to the biggest, the levels up to the highest, and Exodia; nothing goes back in time after a high point, v995 (`wrapHigh()`).
   - [x] The Earth turns through your whole year behind the 2026 (Marcus, 28 Dec: "when it begins, maybe, … show the earth spinning thing"): three turns from 1 January to today, the light moving with the seasons, v997. It comes back only for your trips and your twin.
-  - [ ] 20 kg plates stack up while your training days are counted, one each, beside yourself, then a house, true to scale, clean, no lag (Marcus, 28 Dec).
+  - [x] A blue 20 kg plate for each day you trained stacks up beside your own figure (Marcus, 28 Dec: "stacking 20 kg plates … next to the house or a car or something, or a human being, yeah, or yourself"), 45 cm across and 55 mm thick as a real one; past you the view goes back to a house 7,2 m high. `public/js/48-plates.js`, v999.
   - [ ] "One more thing", you have a twin, then a line on the Earth from where they train to where you are, only from what a friend shared (Marcus, 28 Dec).
   - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
   - [ ] Into the brain, looking for something, finding a connection, and off along it to the next scene (Marcus, 28 Dec).

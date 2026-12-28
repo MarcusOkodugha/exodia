@@ -134,6 +134,18 @@ const wrapHello = async (mine) => {
     briefDust(mine, year.name, 5300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await briefWait(mine, 4900);
   } finally { hello.classList.remove('year'); hello.innerHTML = ''; root.classList.remove('yearTurns'); }
 };
+const wrapMetres = (metres) => `${metres.toFixed(1).replace('.', ',')}\u00a0m`;
+const wrapPlates = async (mine, many) => {
+  const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
+  let count = 0; const words = () => `${count} ${count === 1 ? 'plate' : 'plates'}`;
+  briefSay(mine, words(), TIME_ICON, '20 kg for each day you trained'); const you = await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
+  const pile = platesOn(mine, { many, tall, you, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 56, high: bar.top - 56 - 28 }), landed: (now) => { count = now; const line = said.querySelector('.briefLine'); if (line && /plate/.test(line.textContent)) { line.classList.add('num'); line.textContent = words(); } if (now < 8 || now % 8 === 0) buzz(4); } });
+  said.setAttribute('aria-live', 'off');
+  try {
+    await Promise.race([pile.done, briefWait(mine, pile.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60);
+    const times = pile.top / tall; briefSay(mine, pile.top > HOUSE.ridge ? 'Taller than a house' : times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as you` : `${words()} high`, TIME_ICON, `${words()}, ${wrapMetres(pile.top)}`); await briefWait(mine, 4200);
+  } finally { said.setAttribute('aria-live', 'polite'); pile.off(); }
+};
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
 const WRAP_LONG = 9000, WRAP_BEFORE = 19; /* seconds from the tap until it has grown */
@@ -154,8 +166,9 @@ const wrapBody = async (mine) => {
   };
   try { tick(); await briefDays(mine, end, soundTill(mine.sound, WRAP_LONG)); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
   count.days = days.length; count.kg = liftedBetween(year.from, year.to);
-  figure().shineAll(2.6, 1800); buzz(8);
+  figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(8); /* you stand facing us for the pile that comes */
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200);
+  await wrapPlates(mine, days.length);
   const months = new Map(); for (const iso of days) months.set(iso.slice(0, 7), (months.get(iso.slice(0, 7)) || 0) + 1);
   const [most, times] = [...months].sort((one, two) => two[1] - one[1])[0];
   if (months.size > 1) { briefSay(mine, `${month(`${most}-15`)} was your biggest month, ${wrapTimes(times, 'day')}`, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200); }
