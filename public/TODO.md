@@ -540,6 +540,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v971: the Exodia card says what an Exodia is until your first one, then never again (Marcus picked it from three pictures, 28 Dec). `.exoWhat` in 04-exodia-card.js. Held by `clumsy`.
 - [x] v970: someone new on an iPhone hears after their first set how to keep Exodia on the Home Screen (Marcus picked it from three pictures, 28 Dec). `homePill`, `homeSteps` in 14-render.js: Safari and Chrome, never in the app itself, never for people who were here before. Held by `clumsy`.
 - [x] v969: Invite someone new on Friends (your wish of 14 Nov): `Send link` shares `/join?by=<handle>`, whoever comes in with it asks to be your friend by itself (`inviteBy`, `askInviter` in 13-friends.js). Works for someone with Public profile on. Held by `clumsy`.
 - [x] v968: a link to Exodia sent in a chat shows a picture (`public/share.png`) with the hand and the welcome page's own words (Marcus, 28 Dec: easier for new people). Everyone who gets a link sees it after the night's checks.
