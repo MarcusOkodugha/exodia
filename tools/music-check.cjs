@@ -41,7 +41,7 @@ const run = async ({ who, wide, high, beta = true, iphone = false }) => {
   if (wide < 1000) { await tap('[data-action="open-menu"]'); await page.waitForTimeout(400); await tap('.navItem[data-music]'); } else await ev(() => musicOpen());
   await until('music && document.querySelector(".music.on")'); await page.waitForTimeout(500);
   const stands = () => ev(() => [...document.querySelectorAll('.musicTop button, .musicKeys button, .musicFrom button')].map((one) => { const box = one.getBoundingClientRect(); return [box.x, box.y, box.width].map(Math.round).join(); }).join(' ')), first = await stands(), moved = [];
-  const same = async (when) => { await page.waitForTimeout(300); /* a pressed button is a little smaller for a moment, as everywhere */ const now = await stands(); if (now !== first) moved.push([when, now, first]); };
+  const same = async (when) => { let now = await stands(); for (let at = 0; now !== first && at < 15; at++) { await page.waitForTimeout(100); now = await stands(); } /* a pressed button is a little smaller for a moment, as everywhere; a moved one stays moved */ if (now !== first) moved.push([when, now, first]); };
   tell(await until('document.querySelector(".music .briefSand canvas.on")', 20000), 'the sand is drawn');
   if (!iphone) {
     await page.locator('.musicFind input').fill('midnight city'); await until('music.found?.length === 2'); await same('songs found'); await shot('found');

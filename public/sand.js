@@ -130,7 +130,7 @@ void main() {
 }`;
 const GRAINED = `${HEAD}in vec4 v; out vec4 o; void main() { o = v; }`;
 
-let gl = null, kit = null, grains = MOST, turn = 0, resting = false, still = false, going = false, last = 0, slow = 16, frames = 0, seen = false, quiet = 0;
+let gl = null, kit = null, grains = MOST, turn = 0, resting = false, still = false, going = false, last = 0, slow = 16, frames = 0, seen = false, quiet = 0, early = 45; /* early: the sand gathers in its first shape before your eyes, instead of being waited for */
 const start = (canvas, colours) => {
   gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) return false;
@@ -189,10 +189,10 @@ const frame = () => {
   const { power, kick, breath, glow } = ringAt(now, Math.min(50, gone));
   /* nothing to hear: the sand lies still and costs nothing */
   quiet = power < 0.02 ? quiet + 1 : 0;
-  if (quiet < 3) { shake(power, kick, Math.min(3, gone / 16.7), breath); draw(glow); }
+  if (quiet < 3 || early > 0) { shake(Math.max(power, early > 0 ? 0.9 : 0), kick, Math.min(3, gone / 16.7), breath); if (early > 0) { early -= 1; shake(0.9, 0, 1, breath); } draw(glow); }
   /* a phone that can't keep up gets less sand, never slower sand */
-  frames += 1; if (quiet < 3 && gone < 250) slow += (gone - slow) * 0.06;
-  if (frames > 40 && slow > 20.5 && grains > FEWEST) { grains = Math.max(FEWEST, Math.round(grains * 0.72)); frames = 0; slow = 16; }
+  frames += 1; if (quiet < 3) slow += (Math.min(gone, 80) - slow) * 0.08;
+  if (frames > (slow > 34 ? 9 : 40) && slow > 20.5 && grains > FEWEST) { grains = Math.max(FEWEST, Math.round(grains * 0.72)); frames = 0; slow = 16; }
   next(frame);
 };
 self.onmessage = ({ data }) => {
@@ -206,7 +206,7 @@ self.onmessage = ({ data }) => {
     for (const { program, at } of [kit.plate, kit.grain]) { gl.useProgram(program); gl.uniform2f(at.uPage, data.wide, data.high); gl.uniform2f(at.uAt, data.x, data.y); gl.uniform1f(at.uSize, data.size); }
     gl.uniform1f(kit.grain.at.uGrain, Math.max(1.4, k * 0.9));
   }
-  if (!seen) { heap(); ringAt(changed + 5000, 16); for (let i = 0; i < (still ? 220 : 90); i++) shake(0.9 * (1 - i / 260) + 0.1, 0, 1, 1); }
+  if (!seen) { heap(); ringAt(changed + 5000, 16); for (let i = 0; i < (still ? 220 : 4); i++) shake(0.9 * (1 - i / 260) + 0.1, 0, 1, 1); }
   if (still) { draw(); return; }
   if (!going && !resting) { going = true; last = performance.now(); next(frame); }
 };
