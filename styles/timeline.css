@@ -25,7 +25,7 @@
 .timeHint svg { transition: transform 0.25s ease; }
 .timeHint[aria-expanded="true"] svg { transform: rotate(180deg); }
 .timeWeeks { display: block; width: 100%; height: 147px; margin: 6px 0 18px; touch-action: pan-y; cursor: pointer; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
-.timeMonths { display: flex; gap: 40px; padding-bottom: 16px; }
+.timeMonths { touch-action: pan-y; display: flex; gap: 40px; padding-bottom: 16px; }
 .timeMonth { flex: 1; min-width: 0; }
 .timeMonth p { position: relative; display: flex; align-items: center; justify-content: center; height: 32px; margin: 0 0 2px; font-size: 15px; }
 .timeMonth p b { font-weight: 600; }

@@ -851,6 +851,23 @@
    "also": []
   },
   "941": {
+   "asked": "\"Scrolling horizontally on them, of course, should work, not only the one at the top\", 28 Dec",
+   "also": []
+  },
+  "942": {
+   "asked": "\"Update pill: when I click it, I should be able to, somehow, when it's expanded, click to see the latest changes with the orange thing again\", 28 Dec",
+   "also": [
+    {
+     "what": "On the computer the orange card comes at once; it waited until you clicked somewhere outside the box",
+     "yes": "Part of the ask: \"click to see the latest changes\", 28 Dec, it did not show there"
+    }
+   ]
+  },
+  "943": {
+   "asked": "\"people who on iPhone have put their settings to make their text thicker or something: can you, for Exodia, ignore that one so it looks the way it looks on my iPhone, on everyone's iPhone?\", 28 Dec",
+   "also": []
+  },
+  "944": {
    "asked": "\"Numbers on these are just not centered. The 5 is too low. Don't make this kind of mistake ever, I'm super strict about these\", 28 Dec",
    "also": [
     {
