@@ -40,7 +40,7 @@ const builtOn = async (mine, { many, room, landed }) => {
   return { done, long: BUILT_LONG + fly + 1200, off };
 };
 const wrapBuilt = async (mine) => {
-  const many = Number(view.appVersion || installedVersion()) || 0, { said, over } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), days = daysBetween(BUILT_ON[0][0], builtDay(many) || BUILT_ON.at(-1)[0]) + 1, number = (n) => n.toLocaleString('sv-SE').replace(/\s/g, '\u00a0');
+  const many = Number(view.appVersion || installedVersion()) || 0, { said, over } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), days = daysBetween(BUILT_ON[0][0], builtDay(many) || String(view.appBuilt || BUILT_ON.at(-1)[0]).slice(0, 10)) + 1, number = (n) => n.toLocaleString('sv-SE').replace(/\s/g, '\u00a0');
   if (many < 300) return;
   briefList(mine, false); const dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); requestAnimationFrame(() => dark.classList.add('on'));
   let shown = null; mine.put = '';
