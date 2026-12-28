@@ -15,6 +15,7 @@
   --eliteEdge: color-mix(in srgb, var(--levelElite) 40%, rgb(38 26 6));
   --eliteMetal: conic-gradient(from 20deg, var(--eliteLight), var(--levelElite) 9%, var(--eliteDeep) 21%, var(--eliteDark) 27%, var(--levelElite) 38%, var(--eliteLight) 47%, var(--eliteLight) 52%, var(--levelElite) 60%, var(--eliteDeep) 71%, var(--eliteDark) 77%, var(--levelElite) 89%, var(--eliteLight));
   --eliteKey: linear-gradient(125deg, var(--levelElite), var(--eliteLight) 30%, var(--levelElite) 52%, color-mix(in srgb, var(--levelElite) 82%, rgb(38 26 6)) 74%, var(--eliteLight));
+  --eliteShade: color-mix(in srgb, var(--levelElite) 72%, rgb(38 26 6)); /* runs ahead of the light over a numbered square */
   --onElite: #2B1F08; /* the number on that metal */
   --levelEliteText: var(--eliteDeep); /* Elite written as text */
   --eliteWords: linear-gradient(100deg, var(--eliteDark), var(--eliteEdge) 40%, var(--eliteDeep) 56%, var(--eliteEdge) 72%, var(--eliteDark));
