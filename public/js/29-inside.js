@@ -4,6 +4,8 @@
 // You come in looking straight ahead at Projects, whichever way you stand, and the button under the brain's tools takes you back to
 // that (Marcus, 26 Dec). One turn of the phone is one turn of the brain (TURN), so every kind of note is in one direction only. It was
 // two turns until v833: then everything came by twice, and To do and People stood on both sides of him.
+// Sideways it goes as fast as up and down where you look (Marcus, 28 Dec: "when you tilt the phone inside mind move quicker"): 1.4 times
+// the phone near the front you came in with, slower only behind you, so a whole turn is still exactly one (insideWay).
 const TURN = 1, RISE = 1.4, HELD = 25; /* up and down: how much faster than the phone, and how far down it points when you hold it to read */
 const INSIDE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5V6A2.5 2.5 0 0 1 6 3.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/><circle cx="12" cy="12" r="3.2"/></svg>';
 const insideTool = () => (brainOn() ? `<button class="iconBtn b3dTool insideTool${inside ? ' on' : ''}" data-inside aria-pressed="${Boolean(inside)}" aria-label="${inside ? 'Back out of the brain' : 'Step inside your brain'}">${INSIDE_ICON}</button>` : '');
@@ -123,7 +125,9 @@ const insideLaid = () => {
 // ----- Looking around with a finger -----
 // The finger turns the view itself. With the phone in the room it comes on top of where the phone points, so both work at once.
 const insideTilt = () => within((inside.sense.raw.high + HELD * INSIDE_RAD) * RISE, 1.54);
-const insideWay = () => TURN * turnGap(inside.sense.raw.way, inside.sense.base);
+const insideWay = () => { const way = turnGap(inside.sense.raw.way, inside.sense.base); return TURN * way + (RISE - 1) * Math.sin(way); };
+/* how far the view trails the hand, in ms: the faster you turn the closer it follows, and held still it is calm (it was 45 always until 28 Dec) */
+const insideTrail = (gap) => Math.max(14, 45 / (1 + Math.abs(gap) / 0.01));
 const insideSwipe = (turn, up) => {
   const { view: at, swiped, sense } = inside, was = at.up;
   at.turn += turn; at.up = within(at.up + up, 1.54);
@@ -153,7 +157,8 @@ const insideTick = (now) => {
     const first = !inside.aimed; if (first) { inside.aimed = true; insideFront(); } /* what is in front of you is the front, however you hold the phone, and what you see stays: as you come in Projects, switched on later (insideMotion) that */
     const turn = insideWay() + swiped[0], up = within(insideTilt() + swiped[1], 1.54);
     if (first && !inside.joined) at.roll = sense.raw.lean;
-    at.turn += turnGap(turn, at.turn) * soft(45); at.up += (up - at.up) * soft(45); at.roll += (sense.raw.lean - at.roll) * soft(70);
+    const aside = turnGap(turn, at.turn), rise = up - at.up, lean = sense.raw.lean - at.roll, k = soft(insideTrail(Math.hypot(aside, rise)));
+    at.turn += aside * k; at.up += rise * k; at.roll += lean * soft(insideTrail(lean));
   } else {
     if (inside.face) { const { turn, up } = inside.face, k = soft(260); at.turn += turnGap(turn, at.turn) * k; at.up += (up - at.up) * k; if (Math.abs(turnGap(turn, at.turn)) + Math.abs(up - at.up) < 0.004) inside.face = null; }
     if (at.roll) at.roll = Math.abs(at.roll) < 0.002 ? 0 : at.roll * (1 - soft(160)); /* switched off: upright */
