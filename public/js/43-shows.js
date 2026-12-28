@@ -121,6 +121,18 @@ const dotRest = restOn({
     readPeek(dotRead || peekOwn);
   }
 });
+// A day of the timeline, in the strip, the boxes and the months: 35-timeline.js shows it. In a strip the day changes without a new thing under the mouse.
+let timeMouse = { clientX: 0, clientY: 0 };
+const dayRest = restOn({
+  on: '.timeDate, .timeWeeks, .timeScroll', stays: '.timeHere, .timeHead, .timeCorner', away: PEEK_CROSS, key: (one) => timeUnder(one, timeMouse),
+  can: () => Boolean(time) && !veilBusy && !growDrag, show: (iso) => timePeek(iso)
+});
+document.addEventListener('pointermove', (event) => {
+  if (!time || event.pointerType !== 'mouse') return;
+  timeMouse = { clientX: event.clientX, clientY: event.clientY };
+  const one = !event.buttons && desktopQuery.matches && event.target.closest?.('.timeWeeks, .timeScroll'); if (!one) return;
+  const iso = timeUnder(one, timeMouse); if (iso !== dayRest.over) { dayRest.over = iso; restTo(dayRest, iso, one); }
+}, { capture: true, passive: true });
 // What a click puts at the right side of the computer stands there meanwhile (asideRest in 09-strength.js): a muscle of the list in the middle, a
 // note on Home's Mind card. You can go over to it; a click in it makes it stay.
 const muscleRest = restOn({

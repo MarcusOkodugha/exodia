@@ -86,6 +86,21 @@ for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => 
         await page.mouse.move(...row); await page.waitForTimeout(330); const to = await page.evaluate(() => { const box = document.querySelector('.asidePeek :is(.noteText, .asideWhy)')?.getBoundingClientRect(); return box && [box.left + 20, box.top + 8]; });
         if (!to) hold(`${what}: it comes again`, false); else { await page.mouse.move(...to, { steps: 6 }); await page.waitForTimeout(800); hold(`${what}: you can go over to it`, (await side()).over); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(300); const kept = await page.evaluate(() => ({ aside: view.aside?.kind, over: Boolean(document.querySelector('.asidePeek')), writes: Boolean(document.activeElement.closest('.right .noteText')) })); hold(`${what}: a click in it keeps it`, kept.aside && !kept.over && kept.writes === note, kept); }
       }
+      /* a day of the timeline, in the calendar, the boxes and the strip: the day shows, the strip and what is under the mouse stay */
+      if (note) {
+        await page.keyboard.press('Escape'); await page.evaluate(() => { document.activeElement?.blur(); if (view.aside) asideShut(); timeOpen(); }); await page.waitForTimeout(500); await page.evaluate(() => timeWider()); await page.waitForTimeout(600);
+        await page.evaluate(() => { timeVisit(addDays(todayIso(), -3)); }); await page.waitForTimeout(900);
+        const spots = await page.evaluate(() => { const date = [...document.querySelectorAll('.timeDate:is(.s1, .s2, .s3, .s4, .pr)')].find((one) => one.dataset.iso.slice(0, 7) !== view.time.slice(0, 7)), a = date.getBoundingClientRect(), b = document.querySelector('.timeWeeks').getBoundingClientRect(), c = document.querySelector('.timeScroll').getBoundingClientRect(); window.dateOver = date; return { 'a date in the month before': [a.left + a.width / 2, a.top + a.height / 2], 'a box of the weeks': [b.left + b.width / 2 - 100, b.top + 20], 'a day of the strip': [c.left + c.width / 2 - 160, c.top + c.height * 0.5] }; });
+        for (const [day, at] of Object.entries(spots)) {
+          const see = () => page.evaluate(() => ({ day: view.time, said: document.querySelector('.timeDay').textContent, here: document.querySelector('.timeHere').innerHTML, strip: document.querySelector('.timeScroll').scrollLeft, date: Math.round(dateOver.getBoundingClientRect().top), left: Math.round(dateOver.getBoundingClientRect().left) }));
+          await away(); await page.waitForTimeout(400); const before = await see(); await page.mouse.move(at[0] - 1, at[1]); await page.mouse.move(...at); await page.waitForTimeout(450); const over = await see();
+          hold(`${day}: the mouse shows that day`, over.day !== before.day && over.said !== before.said && over.here !== before.here, [before.day, over.day]); hold(`${day}: nothing moves for it`, over.strip === before.strip && over.date === before.date && over.left === before.left, [before.strip, over.strip, before.date, over.date, before.left, over.left]);
+          await away(); await page.waitForTimeout(500); const back = await see(); hold(`${day}: away from it you are on your own day`, back.day === before.day && back.here === before.here && back.strip === before.strip, [before.day, back.day]);
+          await page.mouse.move(at[0] - 1, at[1]); await page.mouse.move(...at); await page.waitForTimeout(450); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(900); await away(); await page.waitForTimeout(500); const click = await see();
+          hold(`${day}: a click goes there and it stays`, click.day === over.day && click.here === over.here && click.strip !== before.strip, [over.day, click.day]);
+          await page.evaluate((iso) => timeVisit(iso), before.day); await page.waitForTimeout(900);
+        }
+      }
     } catch (error) { hold(`${where}: stopped`, false, error.message.slice(0, 300)); }
   }));
   await browser.close();

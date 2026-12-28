@@ -195,8 +195,23 @@ const timeMore = (iso) => {
   time.moreDay = iso;
   const on = time.want && here.querySelector('.timeRow.on'), room = roll.getBoundingClientRect(), row = on?.getBoundingClientRect(); if (on && !wide && row.bottom > room.bottom - 32) roll.scrollTop += row.top - room.top - 4;
 };
+// The mouse on a day of the strip, the boxes or the months shows that day, everything a click brings (Marcus, 28 Dec: "I don't have to click it"),
+// while the strip and the days stay where they are; away from it you are on your own day again. A click goes there (43-shows.js has the resting).
+const timeUnder = (one, at) => (!time ? null : one.dataset.iso || (one.matches('.timeWeeks') ? timeWeekAt(at) : timeStripAt(at)));
+const timePeek = (iso) => {
+  if (!time || (!iso && !time.peek)) return;
+  const back = iso ? null : time.peek, was = time.peek || { iso: view.time, want: time.want, moved: time.moved, at: earth?.at, live: earth?.live, cam: earth && { lat: earth.cam.lat, lon: earth.cam.lon, s: earth.cam.s } };
+  time.peek = iso ? was : null; time.want = back ? back.want : null; time.moved = true;
+  growHere(() => { timeShow(iso || back.iso); clearTimeout(time.timer); timeFollow(); });
+  if (!back) return;
+  time.moved = back.moved; clearTimeout(time.look);
+  if (earth && back.at) { earthMove(back.at); earth.live = back.live; }
+  if (back.cam && earth && !earth.pick && Math.abs(earth.cam.s - back.cam.s) + Math.abs(earth.cam.lat - back.cam.lat) + Math.abs(earth.cam.lon - back.cam.lon) > 1e-3) earthFly(back.cam); /* the map as you had it */
+};
+const timePeeked = () => { if (!time?.peek) return; view.time = time.peek.iso; time.moved = time.peek.moved; time.peek = null; }; /* a click: it starts from where you were, as always */
 // To a day from anywhere: a note, a place on the map, a row. The strip opens if it is closed and glides there if it is open.
 const timeVisit = (iso, note = null) => {
+  timePeeked();
   if (earth && note && isoOf(note.at) === iso) earthMove(earthMoment(earthClock(earth.at).iso, earthClock(note.at).minutes)); /* the sun as it stood when you wrote it; the day itself comes with the strip */
   if (!time) { if (earth) { if (earthClock(earth.at).iso !== iso) earthMove(earthMoment(iso, earthClock(earth.at).minutes)); view.time = iso; } growHere(() => timeOpen(iso)); if (!time) return; }
   time.want = note?.id || null; time.moved = true;
@@ -277,14 +292,14 @@ const timeWeekAt = (event) => { /* the day under the finger */
 };
 // A month as in any calendar, with your days on it: the month of the day you are on, on a wide screen also the ones beside it.
 const timeMonths = (seen = false) => {
-  const box = time.says.months, near = desktopQuery.matches && time.box.clientWidth > 700 ? [-1, 0, 1] : [0], { steps } = calendarDays(), notes = asFriend ? null : dayNotes();
+  const box = time.says.months, near = desktopQuery.matches && time.box.clientWidth > 700 ? [-1, 0, 1] : [0], at = time.peek?.iso || view.time /* the months stand still under the mouse */, { steps } = calendarDays(), notes = asFriend ? null : dayNotes();
   const month = (off) => {
-    const from = new Date(Date.UTC(Number(view.time.slice(0, 4)), Number(view.time.slice(5, 7)) - 1 + off, 1)).toISOString().slice(0, 10), blank = (parseIso(from).getDay() + 6) % 7, long = new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)), 0)).getUTCDate();
-    const day = (at) => { const iso = addDays(from, at), had = time.volumes.get(iso), hit = time.hits.has(iso), kind = hit ? ' hit' : had?.pr ? ' pr' : had ? ` s${1 + steps.filter((one) => had.volume > one).length}` : ''; return `<button class="timeDate${kind}${notes?.get(iso)?.size ? ' noted' : ''}${iso === time.today ? ' now' : ''}" data-time="go" data-iso="${iso}" aria-label="${dayLabel(iso)}"${at ? '' : ` style="grid-column:${blank + 1}"`}>${at + 1}</button>`; };
+    const from = new Date(Date.UTC(Number(at.slice(0, 4)), Number(at.slice(5, 7)) - 1 + off, 1)).toISOString().slice(0, 10), blank = (parseIso(from).getDay() + 6) % 7, long = new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)), 0)).getUTCDate();
+    const day = (nth) => { const iso = addDays(from, nth), had = time.volumes.get(iso), hit = time.hits.has(iso), kind = hit ? ' hit' : had?.pr ? ' pr' : had ? ` s${1 + steps.filter((one) => had.volume > one).length}` : ''; return `<button class="timeDate${kind}${notes?.get(iso)?.size ? ' noted' : ''}${iso === time.today ? ' now' : ''}" data-time="go" data-iso="${iso}" aria-label="${dayLabel(iso)}"${nth ? '' : ` style="grid-column:${blank + 1}"`}>${nth + 1}</button>`; };
     return `<div class="timeMonth"><p>${off === near[0] ? `<button data-time="month" data-step="-1" aria-label="The month before">${ICONS.chevRight}</button>` : ''}<b>${EARTH_MONTH.format(new Date(`${from}T00:00Z`))}</b>${off === near.at(-1) ? `<button data-time="month" data-step="1" aria-label="The month after">${ICONS.chevRight}</button>` : ''}</p><div>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((one) => `<i>${one}</i>`).join('')}${Array.from({ length: long }, (_, at) => day(at)).join('')}</div></div>`;
   };
   if (!seen && box.said && !timeWide() && !time.says.more.scrollTop) return; /* not in sight */
-  const drawn = `${view.time.slice(0, 7)}|${near.length}|${time.sig}`;
+  const drawn = `${at.slice(0, 7)}|${near.length}|${time.sig}`;
   if (box.drawn !== drawn) { box.drawn = drawn; timeSay('months', near.map(month).join('')); }
   const on = box.querySelector('.timeDate.on'), day = box.querySelector(`[data-iso="${view.time}"]`); /* only the mark moves: what is under your finger stays the same button */
   if (on !== day) { on?.classList.remove('on'); day?.classList.add('on'); }
@@ -365,6 +380,12 @@ const timeRoom = () => {
   document.documentElement.style.setProperty('--timeH', `${Math.round(innerHeight - box.getBoundingClientRect().top - 56 - (time.says.more.offsetHeight - TIME_MORE()))}px`); /* as at its usual height, however far you dragged it */
   timeStage();
 };
+const timeStripAt = (event) => { /* the day of the strip under a tap or the mouse, null for the one you are on */
+  const { scroll } = time, room = scroll.getBoundingClientRect(), x = event.clientX - room.left + scroll.scrollLeft - time.half;
+  if (Math.abs(x - scroll.scrollLeft) < TIME_PICK / 2 && event.clientY - room.top < time.tall * 0.7) return null;
+  const off = (one) => Math.abs(one.x - x), near = [...(time.times ? [] : time.dots), ...time.marks.filter((iso) => Math.abs(timeX(iso) - x) < 9).map((iso) => ({ x: timeX(iso) + 0.01 })), ...(time.times || []).map((at) => ({ x: at }))].filter((one) => off(one) < 9).sort((one, two) => (time.times ? time.times.includes(two.x) - time.times.includes(one.x) : 0) || off(one) - off(two))[0];
+  return addDays(time.from, Math.max(0, Math.min(time.days - 1, Math.floor((near?.x ?? x) / time.per))));
+};
 const timeDraw = (iso) => {
   const host = timePlace(), box = document.createElement('div'), wide = innerWidth >= 1024;
   box.className = `timeline ${{ earth: 'onEarth', brain: 'inMind', body: 'inMind onBody', log: 'inLog' }[host]}`; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Timeline');
@@ -387,20 +408,17 @@ const timeDraw = (iso) => {
     time.x = scroll.scrollLeft; /* read once, before anything is written: reading it again would lay the page out again */
     timeTiles(); timeMark(); timeWeeks();
     if (time.put !== undefined && Math.abs(time.x - time.put) < 1) return; /* put there by the app, not by you */
-    time.put = undefined; time.moved = true;
+    time.put = undefined; if (time.peek) time.peek = null; /* you scroll: that is where you are */ time.moved = true;
     const day = timeAt(); if (day !== view.time) timeShow(day);
   })); }, { passive: true });
   scroll.addEventListener('touchmove', () => { time.x = scroll.scrollLeft; const day = timeAt(); if (day !== touched && time.notesOn.has(day)) buzz(4); touched = day; }, { passive: true }); /* a tick for every day with a note */
   sideways(box.querySelector('.timeStrip'), scroll); timeScrolls(time.says.more);
   scroll.addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false }; });
   scroll.addEventListener('click', (event) => { /* a tap goes to that day, or to the note's you meant */
-    const room = scroll.getBoundingClientRect(), x = event.clientX - room.left + scroll.scrollLeft - time.half;
-    if (Math.abs(x - scroll.scrollLeft) < TIME_PICK / 2 && event.clientY - room.top < time.tall * 0.7) { time.says.day.click(); return; } /* the day you are on: open it. The bars and dots at its foot still pick their own day */
-    const off = (one) => Math.abs(one.x - x), near = [...(time.times ? [] : time.dots), ...time.marks.filter((iso) => Math.abs(timeX(iso) - x) < 9).map((iso) => ({ x: timeX(iso) + 0.01 })), ...(time.times || []).map((at) => ({ x: at }))].filter((one) => off(one) < 9).sort((one, two) => (time.times ? time.times.includes(two.x) - time.times.includes(one.x) : 0) || off(one) - off(two))[0];
-    time.want = null; time.moved = true;
-    timeTo(addDays(time.from, Math.max(0, Math.floor((near?.x ?? x) / time.per))), true);
+    const iso = timeStripAt(event); timePeeked(); if (!iso) { time.says.day.click(); return; } /* the day you are on: open it. The bars and dots at its foot still pick their own day */
+    time.want = null; time.moved = true; timeTo(iso, true);
   });
-  scroll.addEventListener('keydown', (event) => { const days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (days) { event.preventDefault(); event.stopPropagation(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } });
+  scroll.addEventListener('keydown', (event) => { const days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (days) { event.preventDefault(); event.stopPropagation(); timePeeked(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } });
   if (host === 'earth') for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) box.addEventListener(type, (event) => event.stopPropagation()); /* the globe under it doesn't turn with it */
 };
 const timeGone = () => { if (!time) return; cornerGone(); const canvas = document.querySelector('.body3dCanvas'); if (canvas) canvas.style.scale = canvas.style.opacity = canvas.style.transition = ''; document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
@@ -444,7 +462,7 @@ const timeSyncHere = () => {
   root.classList.toggle('timeBody', figure);
   if (figure && time.host === 'log' && !time.box.classList.contains('noBox')) root.classList.add('timeDock'); else if (root.classList.contains('timeDock')) timeDockDown();
   if (wasOn !== Boolean(time) && document.querySelector('.body3dOver.on')) dispatchEvent(new Event('resize')); /* the figure has another height to stand in */
-  if (time && time.sig !== timeSig()) { timeBuild(); timeTo(view.time); timeTiles(); timeMark(); timeShow(view.time); }
+  if (time && time.sig !== timeSig()) { time.peek = null; timeBuild(); timeTo(view.time); timeTiles(); timeMark(); timeShow(view.time); }
   if (time?.host === 'log' && !time.body && timeFits()) {
     view.growOpen = null;
     if (view.body3dOpen || body3d.expand(0)) { view.body3dOpen = true; time.body = time.figure = true; timeFigure(timePerson(), 0); drawOver(); }
@@ -468,7 +486,7 @@ document.addEventListener('click', (event) => {
   if (what === 'lift') { growHere(() => { const lifts = timeLifts(); view.timeLift = lifts[(lifts.indexOf(timeLift()) + 1) % lifts.length]; }); timeSync(); return; }
   if (what === 'go') { timeVisit(hit.dataset.iso); return; }
   if (what === 'wide') { timeWider(); return; }
-  if (what === 'month') { timeStepMonth(Number(hit.dataset.step)); return; }
+  if (what === 'month') { timePeeked(); timeStepMonth(Number(hit.dataset.step)); return; }
   if (what === 'spot') {
     const { id, lat, lon } = hit.dataset, note = id && brainNotes().find((one) => one.id === id), at = note ? whereOfNote(note)?.spot : { lat: Number(lat), lon: Number(lon), m: 1 };
     if (!at) return;
