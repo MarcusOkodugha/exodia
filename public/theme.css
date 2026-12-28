@@ -7,6 +7,7 @@
   --levelNovice: #A9C4A6;
   --levelIntermediate: #A88FB5;
   --levelAdvanced: #C96442;
+  --estLine: #B4B2A9; /* e1RM on the graphs in Trends */
   --levelElite: #E6D1A3; /* polished metal: Silver Surfer on the 3D body, --eliteMetal on everything flat (Marcus, 26 Dec) */
   --eliteLight: color-mix(in srgb, var(--levelElite) 12%, rgb(255 255 255));
   --eliteDeep: color-mix(in srgb, var(--levelElite) 52%, rgb(38 26 6));

@@ -764,6 +764,9 @@ document.addEventListener('click', (event) => {
     startTogether(target.dataset.handle);
     return;
   }
+  /* the faces of who you trained with, on the day itself: that day in Train together, where someone who was forgotten is added */
+  if (action === 'day-together') { location.hash = `#/together/${target.dataset.date}`; return; }
+  if (action === 'together-was') { const day = visitedDay(); if (day) wasSet(day, target.dataset.handle, !wasThere(day).has(target.dataset.handle)); return; }
   if (action === 'together-person') {
     const together = view.together;
     const handle = target.dataset.handle;
@@ -782,6 +785,7 @@ document.addEventListener('click', (event) => {
   if (action === 'together-undo') {
     const together = view.together, added = together.added;
     if (!added) return;
+    if (added.past) { wasSet(added.date, added.handle, false); return; }
     together.people.delete(added.handle);
     together.added = null; together.shine = null; together.conflict = null;
     render();

@@ -140,6 +140,7 @@ html body .chip[aria-pressed="true"] .chipFace::after { transform: none; }
 .pick:first-child { border-top: 0; }
 
 .dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--clay); }
+.dot.est { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--estLine); }
 .dot.pr { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 2px var(--card); }
 .dot.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--clay); }
 
@@ -294,13 +295,15 @@ html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, va
 .lineChip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 0; font-size: 13px; color: var(--text); }
 .lineChip i { width: 10px; height: 10px; border-radius: 50%; }
 .lineChip.lift i { background: var(--clay); }
-.lineChip.est i { background: #B4B2A9; }
+.lineChip.est i { background: var(--estLine); }
 .lineChip[aria-pressed="false"] { opacity: 0.4; }
 
 .lineLift { stroke: var(--clay); stroke-width: 2.5; }
-.lineEst { stroke: #B4B2A9; stroke-width: 2; }
+.lineEst { stroke: var(--estLine); stroke-width: 2; }
 
 .trend { position: relative; height: 160px; margin: 12px 0 6px 40px; }
+.trend.reads { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.readLine { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--text2); opacity: 0.5; pointer-events: none; }
 /* the lift's next level on its chart */
 .goalLine { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--text2); }
 .goalLine b { position: absolute; left: 0; top: 2px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text2); }
@@ -312,12 +315,12 @@ html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, va
 .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .plot path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-.pickInfo { margin: 0 0 10px 40px; font-size: 13px; line-height: 18px; color: var(--text2); }
-.pickInfo b { color: var(--text); font-weight: 600; }
 .pickInfo .nw { white-space: nowrap; }
-
-/* The picked point's line under the chart opens that day on Home. */
-button.pickInfo { display: block; width: calc(100% - 40px); text-align: left; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--text2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* The point you read, two lines that are always there; a tap opens that day on Home. */
+.pickInfo { display: block; width: 100%; margin: 0 0 12px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 18px; text-align: left; color: var(--text2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pickInfo b { font-weight: 600; color: var(--text); }
+.pickDay { display: flex; justify-content: space-between; gap: 10px; }
+.readSays { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trendsSide > .title { margin-top: 27px; }
 @media (display-mode: window-controls-overlay) { .trendsSide > .title { margin-top: -3px; } }
 
@@ -1149,15 +1152,20 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .dayHand { width: 16px; height: 16px; margin: 0 -21px 0 5px; vertical-align: -2px; object-fit: contain; }
 .homePage .session .dayDate { min-width: 120px; }
 
-/* Who you trained with that day, everyone in one line with room between (Marcus, 28 Dec). On a closed day at the end of its last
-   line, whose words give way, so nothing moves; a day with no such line has them in the room under it. */
-.dayWith { display: flex; flex: none; gap: 6px; max-width: 100%; }
-.dayWith .fav { flex: 0 1 20px; width: 20px; min-width: 0; height: auto; aspect-ratio: 1; font-size: 10px; }
-.dayLast { display: flex; align-items: center; margin-right: -28px; height: 20px; }
+/* Who you trained with that day, everyone in one line with room between; more than fit scroll sideways (Marcus, 28 Dec). On the phone
+   they end the closed day's last line, right under the e1RM; its words give way, so nothing moves. A day with no such line has them
+   in the room under it. On the computer they stand after the kind of day. */
+.dayWith { display: flex; flex: none; gap: 6px; box-sizing: content-box; padding-block: 8px; margin-block: -8px; cursor: pointer; /* taller to the finger than to the eye */ max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.dayWith::-webkit-scrollbar { display: none; }
+.dayWith .fav { width: 20px; height: 20px; font-size: 10px; }
+.dayLast { display: flex; align-items: center; height: 20px; }
 .dayLast .dayOthers { flex: 1; margin-top: 2px; }
-.dayLast .dayWith { max-width: calc(100% - 60px); margin-left: 8px; }
+.dayLast .dayWith { max-width: 60%; margin-left: 8px; }
 .daySummary:has(> .dayWith) { position: relative; }
-.daySummary > .dayWith { position: absolute; right: 0; top: calc(100% + 1px); }
+.daySummary > .dayWith { position: absolute; right: 28px; top: calc(100% + 1px); }
+.head .dayKind:has(+ .dayWith) { flex: 0 1 auto; }
+.head .dayKindInput:has(+ .dayWith) { flex: 0 1 auto; width: auto; field-sizing: content; }
+.head > .dayWith { flex: 1 1 0; min-width: 46px; margin-inline: 12px; }
 
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
 .dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
@@ -1198,9 +1206,9 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 /* faces first, the words beside them, or under them when there are many */
 .dayVisit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 4px; font-size: 13px; line-height: 18px; color: var(--text2); }
 
-.dayVisitWords { flex: 1 1 150px; min-width: 0; }
+.dayVisitWords { flex: 1 1 150px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; }
 .dayVisit .dayWith { gap: 8px; }
-.dayVisit .fav { flex-basis: 24px; width: 24px; font-size: 11px; }
+.dayVisit .fav { width: 24px; height: 24px; font-size: 11px; }
 
 /* Same day card as on Home (it is the same card), so it reads the same in both places. */
 .calDayCard .session.card { background: none; border: 0; border-radius: 0; padding: 8px 0; }

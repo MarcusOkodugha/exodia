@@ -741,6 +741,36 @@
    "also": []
   },
   "925": {
+   "asked": "In this view, I feel like they should probably end where it says 120 … it should say after push + pull … if ever we train with so many people, then you can scroll horizontally, 28 Dec",
+   "also": []
+  },
+  "926": {
+   "asked": "\"The graph for trends where lifts, you can use your thumb to drag around ... when I hit that 100 for 11 incline, I would like to be able to click it and see that the other one is 137 ... that one can have dots too\", 28 Dec",
+   "also": [
+    {
+     "what": "The day you read stands on two lines under the graph that are always there, the latest day until you pick one; before, one line came and went and moved the page",
+     "yes": "Rule 1, needed for dragging without the page jumping, 28 Dec"
+    },
+    {
+     "what": "A sideways swipe that starts on a graph in Trends reads the graph; before, it went to Home",
+     "yes": "Part of the ask: \"use your thumb to drag around\", 28 Dec"
+    }
+   ]
+  },
+  "927": {
+   "asked": "You should be able to click and get to this train today, train together, training day, and you can add him later so he can also get the lifts, 28 Dec",
+   "also": [
+    {
+     "what": "A past day opened in Train together shows who was there, in the row on top and as the figures, and what they logged; before, that day stood over the next plan, with its people and What to train",
+     "yes": "Part of the ask: \"click and get to this … training day, and you can add him later\", 28 Dec"
+    },
+    {
+     "what": "A tap on the faces on a closed day opens Train together; before, it opened the day",
+     "yes": "The ask itself, 28 Dec"
+    }
+   ]
+  },
+  "928": {
    "asked": "\"I scroll a little bit and oof, something reloads and it snaps up again. I think we have that in multiple places of the app, so that needs to be fixed\", 28 Dec",
    "also": []
   }
