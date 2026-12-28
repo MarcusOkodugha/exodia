@@ -11,7 +11,7 @@ try { if (localStorage.getItem('exodia.night') === '1') { document.documentEleme
   <script>/* The first thing an opening does is look for a new version, so even a very short visit has it ready for the next one (20-gestures). */
 try { var sw = location.protocol === 'https:' && navigator.serviceWorker; if (sw && sw.controller) { sw.addEventListener('controllerchange', function () { window.__newer = true; }); sw.getRegistration().then(function (r) { return r && r.update(); }).catch(function () {}); } } catch (e) {}</script>
   <script>/* One clean look everywhere (Marcus, 1 Dec): Apple devices keep Apple's own font, unless the phone's Bold Text is on (it would thicken it); Android, Windows and Bold Text phones get the bundled look-alike. */
-try { var ua = navigator.userAgent, apple = /iPhone|iPad|iPod|Macintosh/.test(ua); var own = !apple; if (apple && document.body !== undefined) { var t = document.createElement('span'); t.textContent = 'Exodia training 1234'; t.style.cssText = 'position:absolute;visibility:hidden;font:400 20px -apple-system,system-ui;white-space:nowrap'; document.documentElement.appendChild(t); var w4 = t.getBoundingClientRect().width; t.style.fontWeight = '700'; var w7 = t.getBoundingClientRect().width; t.remove(); if (w7 - w4 < 0.5) own = true; } if (own) document.documentElement.classList.add('ownFont'); } catch (e) {}</script>
+try { var ua = navigator.userAgent, apple = /iPhone|iPad|iPod|Macintosh/.test(ua); var own = !apple; if (apple && document.body !== undefined) { var t = document.createElement('span'); t.textContent = 'Exodia training 1234'; t.style.cssText = 'position:absolute;visibility:hidden;font:400 20px -apple-system,system-ui;white-space:nowrap'; document.documentElement.appendChild(t); var w4 = t.getBoundingClientRect().width; t.style.fontWeight = '700'; var w7 = t.getBoundingClientRect().width; var even = false; if (/iPhone|iPad|iPod/.test(ua) || navigator.maxTouchPoints > 1) { t.style.fontVariationSettings = '"wght" 700'; var e7 = t.getBoundingClientRect().width; t.style.fontWeight = '400'; t.style.fontVariationSettings = '"wght" 400'; var e4 = t.getBoundingClientRect().width; even = w4 - e4 > 0.5 && e7 - e4 > 0.5 && e7 <= w7; } t.remove(); if (even) document.documentElement.classList.add('evenText'); else if (w7 - w4 < 0.5) own = true; } if (own) document.documentElement.classList.add('ownFont'); } catch (e) {}</script>
   <script>try { if (sessionStorage.getItem('exodia.resume')) { document.documentElement.classList.add('resuming'); setTimeout(function () { document.documentElement.classList.remove('resuming'); }, 2500); } } catch (e) {}</script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -40,6 +40,18 @@ try { var ua = navigator.userAgent, apple = /iPhone|iPad|iPod|Macintosh/.test(ua
   <link rel="stylesheet" href="/brain.css">
   <link rel="stylesheet" href="/notes.css">
   <link rel="stylesheet" href="/earth.css">
+  <script>/* Bold Text on an iPhone thickens Apple's font, never what "font-variation-settings" asks for (WebKit, UnrealizedCoreTextFont.cpp). So there
+   every weight in the styles is also asked for that way: Apple's own font, as thick as on every other iPhone (Marcus, 28 Dec). Nothing runs on
+   a phone without Bold Text. Read from the styles themselves, so a new rule has it by itself; held by tools/even-check.cjs. */
+if (document.documentElement.classList.contains('evenText')) try { (function () {
+  var set = function (weight) { return weight === 'inherit' ? weight : '"wght" ' + ({ normal: 400, bold: 700 }[weight] || weight); };
+  var walk = function (rules) { for (var i = 0; i < rules.length; i++) { var rule = rules[i], weight = rule.type !== 5 && rule.style && rule.style.fontWeight;
+    if (weight) rule.style.setProperty('font-variation-settings', set(weight), rule.style.getPropertyPriority('font-weight')); if (rule.cssRules) walk(rule.cssRules); } };
+  for (var i = 0; i < document.styleSheets.length; i++) walk(document.styleSheets[i].cssRules);
+  var own = document.createElement('style'), text = ':where(html, button, input, textarea, select) { font-variation-settings: "wght" 400; } :where(b, strong, h1, h2, h3, h4, h5, h6, th) { font-variation-settings: "wght" 700; }';
+  [400, 500, 600, 700].forEach(function (weight) { text += ' :where([font-weight="' + weight + '"]) { font-variation-settings: "wght" ' + weight + '; } [style*="font-weight:' + weight + '"] { font-variation-settings: "wght" ' + weight + ' !important; }'; });
+  own.textContent = text; document.head.insertBefore(own, document.head.firstChild);
+})(); } catch (e) {}</script>
 </head>
 <body>
   <div class="barStrip" aria-hidden="true"></div>

@@ -27,7 +27,7 @@
 
 .fxErr { flex: none; font-size: 12px; font-weight: 600; color: var(--clayText); background: rgb(var(--clayRgb) / 0.1); padding: 2px 8px; border-radius: 999px; }
 
-.fxCount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--clay); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.fxCount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--clay); color: #fff; font-size: 12px; font-weight: 600; }
 
 /* The Friends page. */
 .fxSearch { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; margin: 4px 0 6px; border-radius: 12px; background: var(--field); color: var(--text2); }
@@ -96,7 +96,7 @@
 .bellBtn { position: relative; border: 0; background: none; color: var(--text); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.25s ease; }
 .bellBtn.on { background: rgb(var(--clayRgb) / 0.1); color: var(--clayText); }
 
-.bellCount { position: absolute; top: 5px; right: 4px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--clay); color: #fff; font-size: 11px; line-height: 17px; font-weight: 700; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.bellCount { position: absolute; top: 5px; right: 4px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--clay); color: #fff; font-size: 11px; font-weight: 700; box-shadow: 0 0 0 2px var(--bg); }
 .bellBtn.glow { animation: bellGlow 2.6s ease-out var(--since, 0ms) both; }
 .bellBtn.glow .bellCount { animation: bellPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) var(--since, 0ms) both; }
 .bellBtn.glow svg { transform-origin: 50% 12%; animation: bellRing 0.9s ease-in-out calc(var(--since, 0ms) + 250ms) both; }

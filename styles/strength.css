@@ -167,7 +167,7 @@ b.tierElite::after { z-index: -1; }
    colour, then the name. Shrinks a little on narrow phones so it never wraps. */
 .levelKey { display: flex; flex-wrap: nowrap; justify-content: center; margin: 10px 0 0; line-height: 16px; color: var(--text2); white-space: nowrap; gap: 0 clamp(3px, 1.2cqw, 12px); font-size: clamp(8.5px, 3.05cqw, 12.5px); }
 .levelKey span { display: inline-flex; align-items: center; gap: 3px; }
-.levelKey b { display: inline-grid; place-items: center; border-radius: 4px; font-weight: 700; color: #FFFFFF; font-size: clamp(8px, 2.6cqw, 10px); width: clamp(11px, 3.6cqw, 15px); height: clamp(11px, 3.6cqw, 15px); }
+.levelKey b { border-radius: 4px; font-weight: 700; color: #FFFFFF; font-size: clamp(8px, 2.6cqw, 10px); width: round(clamp(11px, 3.6cqw, 15px), 1px); height: round(clamp(11px, 3.6cqw, 15px), 1px); }
 .levelKey b.tierBeg { color: #4A4740; }
 .levelKey b.tierNov { color: #2F4A33; }
 .levelKey b.tierElite, .levelRow b.tierElite { color: var(--onElite); }
@@ -179,7 +179,7 @@ b.tierElite::after { z-index: -1; }
 /* Level key: each level is a button that opens what the levels mean right under the key; an i does the same. */
 .levelKeyItem { display: inline-flex; align-items: center; gap: 3px; padding: 6px 0; margin: -6px 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .levelKeyItem[aria-pressed="true"] { color: var(--text); font-weight: 600; }
-.levelKey .infoBtn { width: clamp(12px, 3.9cqw, 16px); height: clamp(12px, 3.9cqw, 16px); font-size: clamp(8px, 2.5cqw, 10px); align-self: center; }
+.levelKey .infoBtn { width: round(clamp(12px, 3.9cqw, 16px), 1px); height: round(clamp(12px, 3.9cqw, 16px), 1px); font-size: clamp(8px, 2.5cqw, 10px); align-self: center; }
 
 /* The key holds an i too, so it runs a touch smaller to stay on one line at 375. */
 .levelInfo { margin: 12px 4px 4px; text-align: left; font-size: 13px; line-height: 18px; color: var(--text2); }
@@ -187,7 +187,7 @@ b.tierElite::after { z-index: -1; }
 .levelInfo p { margin: 0; }
 .levelRows { display: grid; row-gap: 8px; margin: 10px 0; }
 .levelRow { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; }
-.levelRow b { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #FFFFFF; align-self: center; }
+.levelRow b { width: 15px; height: 15px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #FFFFFF; align-self: center; }
 .levelRow b.tierBeg { color: #4A4740; }
 .levelRow b.tierNov { color: #2F4A33; }
 .levelName { color: var(--text); font-weight: 500; }
@@ -197,8 +197,6 @@ b.tierElite::after { z-index: -1; }
 .levelInfoNote { font-size: 12px; line-height: 17px; }
 .levelInfoNote + .levelInfoNote { margin-top: 6px; }
 
-/* Level numbers sit in the optical middle of their squares (a 16px line made them sit low). */
-.levelKey b, .levelRow b { line-height: 1; padding-top: 0.5px; box-sizing: border-box; }
 
 /* Your most impressive lift, at the bottom of Trends (the computer: bottom of the right panel). No box. */
 .feat { margin: 0 4px; }

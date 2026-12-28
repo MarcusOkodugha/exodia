@@ -299,7 +299,7 @@ document.addEventListener('click', (event) => {
       return;
     }
   }
-  const changeLog = document.querySelector('.newsLog');
+  const changeLog = document.querySelector('.newsLog'), logWas = Boolean(view.changeLog);
   if (view.changeLog && changeLog && !event.target.closest('.newsLog')) { logShut(); changeLog.classList.add('pillAway'); setTimeout(() => changeLog.remove(), 220); } /* read: gone with a tap beside it, which still does what it was for */
   // The Copy pill (a friend logged something). A tap beside it is a no for that friend for the rest of the day, even
   // when they log more (Marcus, 30 Nov: it asked too many times). Only a tap within 1.5 s of it showing, before it
@@ -1043,7 +1043,9 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'model-info') {
+    const latest = pillOpens() && Date.now() - (view.updateSaidAt || 0) > 500 && !logWas; /* wide with the time in it: the latest changes; the card open already: that tap closed it */
     modelSays();
+    if (latest) logLatest();
     updateFromPill(); /* every tap (Marcus, 26 Dec) */
     return;
   }

@@ -836,11 +836,11 @@ const destTag = () => {
   const where = destination();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
-    if (view.noteAdd || view.meeting) return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is a note. Tap to log it as training">${dot(view.meeting ? 'work' : 'thoughts')}Note</button>${lock}`;
+    if (view.noteAdd || view.meeting) return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is a note. Tap to log it as training">${dot(view.meeting ? 'work' : 'thoughts')}<span>Note</span></button>${lock}`;
     const { text } = stripped(view.draft), place = view.notePick || (text.length > 2 || typeof view.brain?.sel === 'number' ? placeGoes(text) : '');
     return `${placePill(place, place ? placeOf(place).name : 'Note', 'This is a note')}${lock}`;
   }
-  if (where === 'find') return `<button class="modelTag destTag" data-action="note-flip" aria-label="Finds it in your notes. Tap to save it as a note">${ICONS.search}Find</button>`;
+  if (where === 'find') return `<button class="modelTag destTag" data-action="note-flip" aria-label="Finds it in your notes. Tap to save it as a note">${ICONS.search}<span>Find</span></button>`;
   return placePill('log', 'Training', 'This is training');
 };
 const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
