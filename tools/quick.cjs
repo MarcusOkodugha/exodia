@@ -17,6 +17,7 @@ const CHECKS = [
   ['last', page('last-check')],
   ['rules', page('rules-check')],
   ['names', plain('names-check')],
+  ['shows', page('shows-check')],
   ['percent', page('percent-check')],
   ['center', page('center-check'), { ONLY: '^(home|trends|typing|friends)$' }],
   ['notes', plain('note-check')],

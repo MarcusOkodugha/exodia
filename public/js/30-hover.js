@@ -134,7 +134,7 @@ const peekHeights = (list) => new Map([...list.querySelectorAll('.b3dWhy[data-bl
 const peekGrow = (list, were) => { if (!reducedMotion.matches) for (const block of list.querySelectorAll('.b3dWhy.on[data-block]')) { const was = were.get(block.dataset.block), now = block.offsetHeight; if (was && Math.abs(was - now) > 1) block.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: 260, easing: 'ease' }); } };
 // The list of muscles the same (Marcus, 28 Dec: "when I hover in this list, it also shows that muscle", "Hover and click should be the same"):
 // the body shows the muscle, or CNS, exactly as after a click. Its text comes with the click only, so no row moves under the mouse.
-let musclePeek = null, muscleTimer = 0;
+let musclePeek = null;
 const muscleShow = (key) => {
   if (key === musclePeek) return;
   musclePeek = key; const at = key || view.musclePick || null;
@@ -143,15 +143,6 @@ const muscleShow = (key) => {
   for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(at));
   for (const row of document.querySelectorAll('.muscleRow[data-action="pick-muscle"]')) row.classList.toggle('rests', row.dataset.muscle === key);
 };
-const muscleRest = (key) => { clearTimeout(muscleTimer); if (key !== musclePeek) muscleTimer = setTimeout(() => { if (!veilBusy && !(view.route === 'together' && view.together?.picking)) muscleShow(key); }, key ? PEEK_REST : PEEK_AWAY); };
-document.addEventListener('pointerover', (event) => {
-  if (event.pointerType !== 'mouse' || event.buttons) return;
-  const row = desktopQuery.matches && event.target.closest?.('.muscleRow[data-action="pick-muscle"]');
-  if (row || musclePeek || muscleTimer) muscleRest(row ? row.dataset.muscle : event.target.closest?.('.muscles') && musclePeek ? musclePeek : null); /* on the text of an open one it stays */
-}, { passive: true });
-document.documentElement.addEventListener('pointerleave', () => { if (musclePeek || muscleTimer) muscleRest(null); });
-document.addEventListener('pointerdown', () => { clearTimeout(muscleTimer); }, { capture: true, passive: true });
-
 // The pill in the box that says where your words go (Marcus, 28 Dec: "it should be easier to select, maybe hover or something, on what
 // category"): rest on it and every place stands there, rest on a place and its part of the brain lights up, one click and it goes there.
 let placeRest = false, placeTimer = 0; /* the places are out only because the mouse rests there */

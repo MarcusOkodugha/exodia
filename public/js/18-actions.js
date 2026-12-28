@@ -1391,7 +1391,7 @@ document.addEventListener('click', (event) => {
     view.rulesEnter = view.exodiaOpen;
   }
   else if (action === 'toggle-info') view.info = !view.info;
-  else if (action === 'web-now') view.webNow = target.dataset.now === '1';
+  else if (SHOWS[action] && action !== 'visit-day') Object.assign(view, SHOWS[action](target.dataset)); /* the mouse shows the same (43-shows.js) */
   else if (action === 'level-info') {
     const level = Number(target.dataset.level);
     const where = target.dataset.where;
@@ -1589,7 +1589,6 @@ document.addEventListener('click', (event) => {
       view.opening = date;
     }
   }
-  else if (action === 'pick-week') view.weekPick = { ...view.weekPick, [target.dataset.chart]: Number(target.dataset.index) };
   else if (action === 'open-trend') {
     view.trendOpen = target.dataset.name;
     /* from a muscle opened full screen: it closes first, as when you leave the page */
@@ -1635,7 +1634,6 @@ document.addEventListener('click', (event) => {
       return;
     }
   } else if (action === 'toggle-trend') view.trendOpen = view.trendOpen === target.dataset.name ? '' : target.dataset.name;
-  else if (action === 'pick-trend') view.trendOpen = target.dataset.name;
   else if (action === 'trend-more') view.trendMore = !view.trendMore;
   else if (action === 'home-more') view.homeCount = (view.homeCount || HOME_PAGE) + 60;
   else if (action === 'grow-open') {
@@ -1654,7 +1652,6 @@ document.addEventListener('click', (event) => {
     view.calAll = !view.calAll;
     view.calEnter = view.calAll;
   }
-  else if (action === 'range') view.range = Number(target.dataset.days);
   else if (action === 'accessories' && session) {
     session.accessories = accessoriesOf(session) === Number(target.dataset.minutes) ? 0 : Number(target.dataset.minutes);
     session.accPicked = true;

@@ -1,0 +1,72 @@
+// The mouse shows what a click shows (Marcus, 28 Dec: "I don't have to click it. For everything I say, can we have hover?", "the same place
+// with the same button, but in another place, you don't have it"). Two halves:
+//   1. every kind of thing you can click stands in tools/clicks.json: it shows something (then the mouse does too), it moves the rows under
+//      the mouse, it goes somewhere, or it does something. A new kind that isn't there fails, so nobody can forget to choose.
+//   2. on Home and Trends: resting on each kind that shows changes its card, moves nothing under the mouse, is gone when the mouse is, and is
+//      to the letter what the click then shows.
+// Use: sh tools/with-server.sh node tools/shows-check.cjs      LIST=1: only the first half, and what isn't chosen yet
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), text = fs.readdirSync(path.join(root, 'public/js')).map((name) => fs.readFileSync(path.join(root, 'public/js', name), 'utf8')).join('\n');
+let bad = 0; const hold = (name, ok, more = '') => { if (!ok) bad += 1; if (!ok || process.env.SAY) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || more === '' ? '' : `: ${typeof more === 'string' ? more : JSON.stringify(more)}`}`); };
+
+/* every kind: a button's action, or for one without it the first data- word it has. A link goes somewhere by itself. */
+const kinds = new Set([...text.matchAll(/data-action="([a-z0-9-]+)"/g)].map((one) => one[1]));
+for (const [, tag, rest] of text.matchAll(/<([a-z]+)\b((?:[^>`$]|\$\{[^}]*\}|\$)*)>/g)) if (tag !== 'a' && (tag === 'button' || /role="button"/.test(rest)) && !/data-action/.test(rest)) { const word = /\sdata-([a-z0-9-]*[a-z0-9])/.exec(rest)?.[1]; if (word) kinds.add(`[${word}]`); }
+const clicks = JSON.parse(fs.readFileSync(path.join(__dirname, 'clicks.json'), 'utf8')), GROUPS = ['shows', 'moves', 'goes', 'does', 'open'], chosen = new Map();
+for (const group of GROUPS) for (const kind of Array.isArray(clicks[group]) ? clicks[group] : Object.keys(clicks[group])) { hold(`${kind} stands once in tools/clicks.json`, !chosen.has(kind)); chosen.set(kind, group); }
+const missing = [...kinds].filter((kind) => !chosen.has(kind)).sort(), gone = [...chosen.keys()].filter((kind) => !kinds.has(kind));
+hold('every kind of tap says what it is', !missing.length, `${missing.join(', ')}\n     Put each in tools/clicks.json: "shows" (a click shows something: then the mouse on it shows the same, by SHOWS or restOn in public/js/43-shows.js), "moves" (what opens would move the rows under the mouse), "goes" (another page) or "does" (it changes, saves, sends, or is a control)`);
+hold('nothing in tools/clicks.json that is gone', !gone.length, gone.join(', '));
+const inCard = /const SHOWS = \{([\s\S]*?)\n\};/.exec(text)[1].match(/^ {2}'?([\w-]+)'?:/gm).map((one) => one.replace(/[ ':]/g, ''));
+for (const kind of inCard) hold(`${kind} is under "shows"`, chosen.get(kind) === 'shows');
+if (process.env.LIST) { console.log(missing.join('\n')); process.exit(bad ? 1 : 0); }
+
+const { chromium } = require('playwright');
+const T0 = Date.parse('2026-12-28T09:36:00Z'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10);
+const LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Overhead Press', 50], ['Barbell Row', 70], ['Barbell Curl', 35]];
+const LOG = JSON.stringify({ version: 1, deviceId: 'shows', name: 'Alex', started: true, bests: {}, log: [], sessions: Array.from({ length: 70 }, (_, at) => ({ date: iso(1 + at * 2), exercises: LIFTS.filter((one, i) => (i + at) % 3 === 0).map(([name, kg]) => ({ name, sets: [{ kg: String(Math.round(kg * (1.5 - at / 300))), reps: '5' }] })) })), body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } });
+/* what to rest on, and the card that shows it */
+const SEEN = [
+  ['pick-trend', '[data-action="pick-trend"][aria-pressed="false"]', '.trendsPage > .list'],
+  ['range', '.chartHead [data-action="range"][aria-pressed="false"]', '.trendsPage > .list'],
+  ['web-now', '[data-action="web-now"][aria-pressed="false"]', '.webCard'],
+  ['pick-week', '[data-action="pick-week"][aria-pressed="false"]', '.weekChart'],
+  ['visit-day', '.calDay.shade2[data-action="visit-day"]:not(.picked)', '.calCard']
+];
+for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => one[0] === kind), 'add it to SEEN');
+(async () => {
+  const browser = await chromium.launch();
+  await Promise.all(['#/', '#/trends'].map(async (hash) => {
+    const where = hash === '#/' ? 'Home' : 'Trends', context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm', reducedMotion: 'reduce' }), page = await context.newPage();
+    page.setDefaultTimeout(5000); page.on('pageerror', (error) => hold(`${where}: no error`, false, error.message));
+    try {
+      await page.clock.setFixedTime(new Date(T0));
+      await context.addInitScript((log) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', log); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, LOG);
+      await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
+      await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
+      await page.goto(`${process.env.BASE}/${hash}`); await page.waitForFunction('window.__exodiaBooted && document.querySelector(".calCard")', null, { timeout: 30000 }); await page.waitForTimeout(1500);
+      const away = async () => { await page.mouse.move(650, 2); await page.waitForTimeout(420); };
+      for (const [kind, what, card] of SEEN) {
+        await away();
+        const spot = await page.evaluate(([what, kind]) => { const all = [...document.querySelectorAll(what)], one = kind === 'visit-day' ? all.at(-1) : all[0]; if (!one) return null; one.scrollIntoView({ block: 'center', behavior: 'instant' }); window.restsOn = `[data-action="${kind}"]${['name', 'days', 'now', 'index', 'date'].filter((key) => one.dataset[key] !== undefined).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('')}`; const { left, top, width, height } = one.getBoundingClientRect(); return [left + width / 2, top + height / 2]; }, [what, kind]);
+        if (!spot) { hold(`${where}: ${kind} is on the page`, false); continue; }
+        await page.waitForTimeout(150);
+        const now = () => page.evaluate((card) => { const { top, height } = document.querySelector(window.restsOn).getBoundingClientRect(); return { top: top + height / 2, html: document.querySelector(card).outerHTML.replace(/ (style|class)=""/g, '') }; }, card);
+        const before = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); const over = await now();
+        await away(); const after = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(330); const click = await now();
+        const apart = (one, two) => { let at = 0; while (at < one.length && one[at] === two[at]) at += 1; return [one.slice(Math.max(0, at - 50), at + 80), two.slice(Math.max(0, at - 50), at + 80)]; };
+        hold(`${where}, ${kind}: the mouse shows it`, before.html !== over.html);
+        hold(`${where}, ${kind}: it stays under the mouse`, [over, after, ...(kind === 'visit-day' ? [] /* a click brings the whole day into view */ : [click])].every((one) => Math.abs(one.top - before.top) < 1.2), [before.top, over.top, after.top, click.top]);
+        hold(`${where}, ${kind}: away from it all is as it was`, before.html === after.html, apart(before.html, after.html));
+        hold(`${where}, ${kind}: a click shows the same`, over.html === click.html, apart(over.html, click.html));
+      }
+      /* a mouse passing over a whole list draws nothing */
+      const passes = await page.evaluate(async () => { let drawn = 0; const watch = new MutationObserver(() => { drawn += 1; }); watch.observe(document.querySelector('.trendsPage > .list'), { childList: true, subtree: true, attributes: true }); for (const row of document.querySelectorAll('[data-action="pick-trend"]')) { row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); await new Promise((done) => setTimeout(done, 25)); } document.body.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); await new Promise((done) => setTimeout(done, 300)); watch.disconnect(); return drawn; });
+      hold(`${where}: a mouse passing over the list draws nothing`, passes === 0, String(passes));
+      const slow = await page.evaluate(() => { const row = [...document.querySelectorAll('[data-action="pick-trend"]')].at(-1), one = rests.find((it) => it.on.includes('trendsPage')), from = performance.now(); one.show(one.key(row), row); document.body.offsetHeight; const took = performance.now() - from; one.show(null); return took; });
+      hold(`${where}: showing one is done within a frame or two`, slow < 40, `${slow.toFixed(0)} ms`);
+    } catch (error) { hold(`${where}: stopped`, false, error.message.slice(0, 300)); }
+  }));
+  await browser.close();
+  console.log(bad ? `Shows check: ${bad} wrong` : `Shows check passed: ${kinds.size} kinds of taps, and the mouse shows what a click shows${Object.keys(clicks.open).length ? `. Still open: ${Object.keys(clicks.open).join(', ')}` : ''}`); process.exit(bad ? 1 : 0);
+})();

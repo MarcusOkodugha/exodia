@@ -1194,8 +1194,8 @@ const sbdTotal = () => {
 };
 // side: the same Trends on the computer's right side, beside Home (09-strength.js). There everything stands under each
 // other as on the phone; the page itself has the last parts on its right.
-const renderTrends = (side = false) => {
-  const phoneWay = side || !desktopQuery.matches;
+/* the lift you look at, with the list to pick another; the mouse on one shows it (43-shows.js) */
+const trendList = () => {
   const history = new Map();
   for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
     for (const exercise of session.exercises) {
@@ -1248,10 +1248,14 @@ const renderTrends = (side = false) => {
 ` : `<p class="summary num">${all.length} ${all.length === 1 ? 'session' : 'sessions'} · last ${dayLabel(last.date)}</p>`}
     </section>`;
   };
+  return names.length ? `<div class="list">${(total ? totalCard() : card(view.trendOpen)).replace(/<\/section>\s*$/, `${liftPicker(big, rest)}</section>`)}</div>` : `<p class="section">Big 3</p><div class="list">${BIG_THREE.map(emptyLift).join('')}</div>`;
+};
+const renderTrends = (side = false) => {
+  const phoneWay = side || !desktopQuery.matches;
   return `${side ? '<div class="trendsPage trendsSide">' : '<main class="page trendsPage">'}
     ${side ? '<h2 class="title">Trends</h2>' : `<p class="eyebrow">${todayLine()}</p>
     <div class="titleRow"><h1 class="title">Trends</h1>${sbdTotal()}</div>`}
-    ${names.length ? `<div class="list">${(total ? totalCard() : card(view.trendOpen)).replace(/<\/section>\s*$/, `${liftPicker(big, rest)}</section>`)}</div>` : `<p class="section">Big 3</p><div class="list">${BIG_THREE.map(emptyLift).join('')}</div>`}
+    ${trendList()}
     ${side && view.route === 'friend' ? '' : renderMuscles()/* a friend's page has one anatomy: theirs */}
     ${phoneWay ? `${renderStrength()}${renderVolume()}` : ''}
     ${side && ['friend', 'together'].includes(view.route) ? '' : renderCalendar(side)/* these pages have their own days to pick */}

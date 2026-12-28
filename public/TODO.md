@@ -202,6 +202,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 ### Buttons and choices
 - **Every tap**: `data-action="…"`, handled in 18. **Icons**: `ICONS` (01), never a new drawing of one that is there.
 - **What an icon does** (mouse resting, finger holding): comes by itself from the button's `aria-label` (39); a line more for one that needs it: `SAYS`. Never a `title`.
+- **The mouse shows what a click shows**: a line in `SHOWS` for a tap that changes a card, else `restOn` (43); every kind of tap in `tools/clicks.json`.
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Light or dark**: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
@@ -564,7 +565,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] v933 (28 Dec): the key after a finished word is bigger (`.shortKey` in styles/box.css), a tap on it takes the word. One key shown at a time: space only for a shortcut, tab or tap for a name, where a space is a space ("leg " can still become leg curl).
 - v921 (28 Dec): a muscle's lifts as bars with their share and the kg to the next level; every lift's own next level under its chart in Trends, opened by a tap on the lift in the muscle. Lifts without a Strength Level table (pause squat, T-bar row and other variants and machines) say so.
 - [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
-- [x] v945: the mouse on a note in Mind reads it in the middle with what it could go with, no click (Marcus, 28 Dec). `readPeek` (42), `tieCould` (17b). Held by `tools/read-check.cjs`
+- [x] v948: the mouse on a note in Mind reads it in the middle with what it could go with, no click (Marcus, 28 Dec). `readPeek` (42), `tieCould` (17b). Held by `tools/read-check.cjs`
+- [x] v950: Trends on the computer: the mouse on a lift, 3M to All, a week, the strength web's two lines or a day in the calendar shows what a click shows (Marcus, 28 Dec). `43-shows.js`, held by `tools/shows-check.cjs`
+- [ ] Hover, still to do (Marcus, 28 Dec): notes on Home and muscles in Trends show their details at the right; names and dots in the brain; muscles on the body; days in the timeline
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
 - [x] **The brief waits on Home, yesterday and decisions in it, one PR rule for any number of reps (Marcus, 28 Dec), v921.** `briefInvite`, `briefNews`, `briefGrown`, `briefDecide` in 37-brief.js, betas `brain` and `notes`, held by `tools/brief-check.cjs`; PRs and the best set for everyone, held by `best` in `tools/rules-check.cjs`.
 - [x] **Black muscles and a squished body in Mind (Marcus, 28 Dec), v914, beta `brain`.** Muscles without a level on that day were painted solid in the dark page's plain colour; now see-through as on every page. The opened body now watches its own room (`ro.observe(over)` in body3d.js), so it is never stretched, and the timeline goes along between the brain and the whole body. New icons for Anatomy and CNS. Held by `tools/timeline-check.cjs` (`whole`). You: say if you like the icons.

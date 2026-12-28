@@ -34,6 +34,9 @@
 .lineEst { stroke: var(--estLine); stroke-width: 2; }
 
 .trend { position: relative; height: 160px; margin: 12px 0 6px 40px; }
+/* A lift without the line "% of your best" (Total) has a chart as much taller, so on the computer the list under it stands still when you go
+   from one to another (Marcus, 28 Dec: hover shows what a click shows, and nothing moves under the mouse) */
+@media (min-width: 1024px) { .chartHead ~ .trend { height: 206px; } .nowBest ~ .trend { height: 160px; } .right .chartHead ~ .trend { height: 200px; } .right .nowBest ~ .trend { height: 160px; } }
 .trend.reads { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
 .readLine { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--text2); opacity: 0.5; pointer-events: none; }
 /* the lift's next level on its chart */

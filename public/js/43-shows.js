@@ -1,0 +1,108 @@
+'use strict';
+// The mouse shows what a click shows, everywhere (Marcus, 28 Dec: "I don't have to click it. For everything I say, can we have hover?", "the
+// same place with the same button, but in another place, you don't have it"). Rest on it and you see it, go away and it is as it was, click
+// and it stays. One way for all of it: `restOn` for anything that lights up or opens beside, `SHOWS` for a tap that only changes what a card
+// shows (18-actions.js does the same tap from the same line). Computer only; a phone has no mouse.
+// Never for a tap that changes, saves, sends or takes you to another page, and never where the row under the mouse would move away.
+// Every kind of tap stands in tools/clicks.json with which of these it is; tools/shows-check.cjs fails for one that is missing, for one that
+// should show and doesn't, and when the mouse shows something else than the click.
+const REST = 130, REST_AWAY = 240; /* ms: resting on it, gone from it. A mouse passing over a list never gets there, so it costs nothing */
+
+/* ---------- resting on something ---------- */
+// on: what the mouse rests on. key: which one it is, null for none here. show(key, element): shows it, null when the mouse is gone.
+// stays: where the mouse may go meanwhile (what came up). can: false while it has to wait.
+const rests = [];
+const restOn = (one) => { rests.push({ away: REST_AWAY, stays: null, can: () => true, at: null, timer: 0, ...one }); };
+const restSet = (one, key, element) => { one.at = key; one.show(key, element); };
+const restLook = (target) => {
+  for (const one of rests) {
+    const element = desktopQuery.matches ? target?.closest?.(one.on) : null, key = element ? one.key(element) ?? null : one.at !== null && one.stays && target?.closest?.(one.stays) ? one.at : null;
+    if (key === null && one.at === null && !one.timer) continue;
+    clearTimeout(one.timer); one.timer = 0;
+    if (key !== one.at) one.timer = setTimeout(() => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, key === null ? one.away : REST);
+  }
+};
+document.addEventListener('pointerover', (event) => { if (event.pointerType === 'mouse' && !event.buttons) restLook(event.target); }, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { for (const one of rests) { clearTimeout(one.timer); one.timer = one.at === null ? 0 : setTimeout(() => { one.timer = 0; restSet(one, null); }, one.away); } });
+// Nothing comes or goes between press and release. What you clicked counts as shown already: a day you closed doesn't open again under the mouse.
+document.addEventListener('pointerdown', (event) => { for (const one of rests) { clearTimeout(one.timer); one.timer = 0; const element = event.pointerType === 'mouse' && desktopQuery.matches && event.target.closest?.(one.on); if (element) one.at = one.key(element) ?? one.at; } }, { capture: true, passive: true });
+document.addEventListener('pointerup', (event) => { if (event.pointerType === 'mouse') setTimeout(() => restLook(document.elementFromPoint(event.clientX, event.clientY)), 0); }, { capture: true, passive: true });
+
+/* ---------- a tap that changes what a card shows ---------- */
+// What each of these taps sets in `view`: the tap itself uses this line too, so the two can't differ.
+const SHOWS = {
+  'pick-trend': ({ name }) => ({ trendOpen: name }),
+  range: ({ days }) => ({ range: Number(days) }),
+  'web-now': ({ now }) => ({ webNow: now === '1' }),
+  'pick-week': ({ chart, index }) => ({ weekPick: { ...view.weekPick, [chart]: Number(index) } }),
+  'visit-day': ({ date }) => ({ visitOpen: date })
+};
+// The card it changes and what draws it: only that card, in place.
+const SHOWN = {
+  'pick-trend': ['.trendsPage > .list', () => trendList()],
+  range: ['.trendsPage > .list', () => trendList()],
+  'web-now': ['.webCard', () => renderStrength()],
+  'pick-week': ['.weekChart', () => renderVolume()],
+  'visit-day': ['.calCard', (side) => renderCalendar(side)]
+};
+const SHOWS_OPENED = '.dayAll, .calDayCard, .visitCard'; /* a day that came up under the calendar: you can go down to it */
+let shown = null; /* { action, was, open, side, nth, day }: what the mouse shows now, and what `view` said before */
+const shownCard = ({ action, side, nth }) => [...document.querySelectorAll(SHOWN[action][0])].filter((card) => Boolean(card.closest('.right')) === side)[nth];
+// Changes a piece of the page from one drawing to the next, only where the two drawings differ: what is under the mouse is never taken away,
+// and what the page put there itself after drawing (a scroll, a shade at an edge) stays. The end first, then the start: what comes or goes
+// is in the middle.
+const sameNode = (one, two) => one.nodeName === two.nodeName && (one.nodeType !== 1 || one.getAttribute('class')?.split(' ')[0] === two.getAttribute('class')?.split(' ')[0]);
+const redraws = (live, was, next) => {
+  if (was.isEqualNode(next)) return;
+  if (was.nodeType !== 1 || !sameNode(was, next) || !sameNode(live, was) || live.childNodes.length !== was.childNodes.length || was.matches(SHOWS_OPENED)) { live.replaceWith(next); return; }
+  for (const { name } of was.attributes) if (!next.hasAttribute(name)) live.removeAttribute(name);
+  for (const { name, value } of next.attributes) if (was.getAttribute(name) !== value) live.setAttribute(name, value);
+  const on = [...live.childNodes], from = [...was.childNodes], to = [...next.childNodes], most = Math.min(from.length, to.length); let start = 0, end = 0;
+  while (end < most && sameNode(from.at(-1 - end), to.at(-1 - end))) end += 1;
+  while (start < most - end && sameNode(from[start], to[start])) start += 1;
+  const before = on[on.length - end] || null;
+  for (const gone of on.slice(start, on.length - end)) gone.remove();
+  for (const fresh of to.slice(start, to.length - end)) live.insertBefore(fresh, before);
+  for (let at = 0; at < start; at += 1) redraws(on[at], from[at], to[at]);
+  for (let at = 1; at <= end; at += 1) redraws(on.at(-at), from.at(-at), to.at(-at));
+};
+const shownHtml = ({ action, side, nth }) => { const page = document.createElement('template'); page.innerHTML = SHOWN[action][1](side); return page.content.querySelectorAll(SHOWN[action][0].split(' > ').at(-1))[nth]; };
+/* was: how it is drawn now, from before `view` changed */
+const shownDraw = (now, was, under = null) => {
+  const card = shownCard(now), next = shownHtml(now); if (!card || !was || !next) return;
+  const top = under?.getBoundingClientRect().top, moved = () => under.getBoundingClientRect().top - top;
+  const page = scrollerOf(card) || document.scrollingElement; page.style.overflowAnchor = 'none'; /* the browser would scroll along with a line that comes or goes */
+  redraws(card, was, next); fitNames();
+  if (under?.isConnected && Math.abs(moved()) > 0.5) page.scrollBy({ top: moved(), behavior: 'instant' });
+  requestAnimationFrame(() => requestAnimationFrame(() => page.style.removeProperty('overflow-anchor')));
+};
+// Back to what it was. draw false: a tap comes, it starts from there and draws by itself; if it doesn't, what this gives back does.
+const shownBack = (draw = true) => {
+  if (!shown) return null;
+  const now = shown, was = shownHtml(now); shown = null; Object.assign(view, now.was);
+  if (now.day && !now.open) view.open.delete(now.day); /* the card of a day unfolds that day */
+  if (draw) shownDraw(now, was);
+  return () => shownDraw(now, was);
+};
+restOn({
+  on: '.trendsPage [data-action], .rightTrends [data-action]', stays: SHOWS_OPENED,
+  key: (one) => (SHOWS[one.dataset.action] && !one.closest('.emptyChart') /* its button would go from under the mouse */ ? JSON.stringify([one.dataset.action, Boolean(one.closest('.right')), { ...one.dataset }]) : null),
+  can: () => !view.reading && !document.documentElement.classList.contains('b3dDrag'),
+  show: (key, element) => {
+    const card = element?.closest(SHOWN[element.dataset.action][0]), same = shown && key && shown.action === element.dataset.action && shownCard(shown) === card, was = same ? shownHtml(shown) : null;
+    shownBack(!same); /* from one to the next in the same card: drawn once */
+    if (!card) return;
+    const { action, date } = element.dataset, side = Boolean(element.closest('.right')), sets = SHOWS[action](element.dataset), nth = [...document.querySelectorAll(SHOWN[action][0])].filter((one) => Boolean(one.closest('.right')) === side).indexOf(card);
+    const next = { action, side, nth, day: action === 'visit-day' ? date : null, open: view.open.has(date), was: Object.fromEntries(Object.keys(sets).map((name) => [name, view[name]])) }, from = was || shownHtml(next);
+    shown = next; Object.assign(view, sets); shownDraw(shown, from, element);
+  }
+});
+// A tap on it starts from what stood there before, so it does exactly what it always did. A tap in what came up makes it stay.
+document.addEventListener('pointerdown', (event) => {
+  if (!shown) return;
+  if (event.target.closest?.(SHOWS_OPENED)) shown = null;
+  else { const card = shownCard(shown), draw = shownBack(false); addEventListener('pointerup', () => setTimeout(() => { if (!shown && card?.isConnected) draw(); }, 0), { once: true, capture: true }); }
+}, { capture: true, passive: true });
+for (const type of ['hashchange', 'pagehide']) addEventListener(type, () => shownBack(false), true);
+// The lists of muscles: what it does stands in 30-hover.js.
+restOn({ on: '.muscleRow[data-action="pick-muscle"]', stays: '.muscles' /* on the text of an open one it stays */, key: (row) => row.dataset.muscle, can: () => !veilBusy && !(view.route === 'together' && view.together?.picking), show: (key) => muscleShow(key) });
