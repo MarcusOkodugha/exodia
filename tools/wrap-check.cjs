@@ -47,7 +47,7 @@ const run = async (desk, admin = true) => {
   }, social);
   await page.waitForTimeout(500);
   await until('notes.every((note) => note.trip || note.tripNo !== undefined)'); /* read for places first, or that mark comes in the middle */
-  const line = () => ev(() => { const both = [...document.querySelectorAll('.homePage .briefInvite')].map((one) => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { words: one.innerText.trim(), orange: one.classList.contains('clay'), left, right, top, bottom }; }), card = document.querySelector('.exodiaCard').getBoundingClientRect(); return { both, card: [card.left, card.right, card.top] }; });
+  const line = () => ev(() => { const both = [...document.querySelectorAll('.homePage .briefInvite')].map((one) => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { words: one.innerText.trim(), orange: one.classList.contains('clay'), left, right, top, bottom }; }), card = document.querySelector('.exodiaCard').getBoundingClientRect(); return { both, glow: document.getAnimations().filter((one) => /^wrap/.test(one.animationName)).length, card: [card.left, card.right, card.top] }; });
   const home = await line(), [wrap, first] = home.both;
   say(wrap?.words === 'Your Exodia Wrapped 2026 is ready' && wrap.orange && wrap.left === first.left && wrap.bottom <= first.top && wrap.right <= home.card[1] + 1, 'it says it is ready, first, over the brief', home); await shot('home');
   const truth = await ev(() => { const from = '2026-01-01', to = todayIso(), days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((iso) => iso >= from && iso <= to); return { days: days.length, kg: tonnes(liftedBetween(from, to)).replace(' ', '\u00a0'), hits: exodiaHistory().days.filter((iso) => iso >= from).length, notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) }; });
@@ -79,7 +79,7 @@ const run = async (desk, admin = true) => {
   say(asked.length === 1 && asked[0] === JSON.stringify({ id: '77' }) && /Your most played, 7 times\s+Most, Tester/.test(said), 'the song you played most', { asked, said });
   say(/1 trip, /.test(said) && /Stockholm to Rome/.test(said) && !/Paris|Oslo/.test(said), 'this year\'s trip only', said); say(/You wrote 4 notes, most in Projects/.test(said), 'the notes of this year', said); say(!/SECRET|OLD/.test(said), 'never a locked note', said);
   await ev(() => brainClose()); await until('!view.brain && !veilBusy'); await page.waitForTimeout(900);
-  const had = await line(); say(had.both[0]?.words === 'See your Exodia Wrapped 2026 again' && !had.both[0].orange && had.both[1].orange === first.orange && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, its words are grey, the brief still waits and nothing moved', { had, home });
+  const had = await line(); say(had.both[0]?.words === 'Play your Wrapped 2026 again' && had.both[0].orange && had.glow === 2 && had.both[1].orange === first.orange && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, it asks you to play it again, as warm as before (Marcus, 28 Dec), the brief still waits and nothing moved', { had, home });
   say(await start(), 'and again'); await until("time && placeNow() === 'log'", 30000); await page.waitForTimeout(1500);
   if (desk) await page.keyboard.press('Escape'); else await page.touchscreen.tap(190, 260);
   await until('!brief'); await page.waitForTimeout(900); await until('!veilBusy'); await page.waitForTimeout(900);

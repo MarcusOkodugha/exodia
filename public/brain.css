@@ -465,6 +465,13 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefInvite:not(.clay) { color: var(--text2); font-weight: 400; }
 .briefInvite::after { content: ''; position: absolute; inset: -8px -16px -12px -8px; }
 .briefInvite .exChev { margin-top: 1px; color: currentColor; }
+/* the way into the Wrap: warm light behind it that breathes, and a sheen that runs over the words now and then */
+.briefInvite[data-brief="wrap"] { isolation: isolate; }
+.briefInvite[data-brief="wrap"]::before { content: ''; position: absolute; z-index: -1; inset: -12px -26px; background: radial-gradient(closest-side, rgb(var(--clayRgb) / 0.3), rgb(var(--clayRgb) / 0.12) 55%, transparent); animation: wrapWarm 3.6s ease-in-out infinite; pointer-events: none; }
+.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--clay) 40%, color-mix(in srgb, var(--clay) 30%, var(--levelElite)) 50%, var(--clay) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
+@keyframes wrapWarm { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes wrapSheen { 0%, 35% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .briefInvite[data-brief="wrap"]::before, .wrapGlow { animation: none; } }
 /* the steps of a decision come one after another */
 .briefSteps [data-step], .briefSteps .decideNew { transition: opacity 0.45s ease; opacity: 0.35; }
 .briefSteps .ownRow { opacity: 0; }

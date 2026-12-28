@@ -325,7 +325,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [ ] The Earth spinning at the beginning and in a few places where it means something, not overdone (Marcus, 28 Dec).
   - [ ] 20 kg plates stack up while your training days are counted, one each, beside yourself, then a house, true to scale, clean, no lag (Marcus, 28 Dec).
   - [ ] "One more thing", you have a twin, then a line on the Earth from where they train to where you are, only from what a friend shared (Marcus, 28 Dec).
-  - [ ] "Play your Wrapped again" keeps glowing, warm and shimmering (Marcus, 28 Dec).
+  - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
   - [ ] Into the brain, looking for something, finding a connection, and off along it to the next scene (Marcus, 28 Dec).
   - [ ] Exodia's 1,000th version as the year of the one who built it, only for Marcus, the real number and day, never promotion (Marcus, 28 Dec, not sure about it).
   - [ ] The real Exodia hit where the Wrap tells it (calendar, bars, the blue), and one big moment each for sand, Paris light, level-up metal and smoke (Marcus, 28 Dec: "all our heaviest, coolest animations").
