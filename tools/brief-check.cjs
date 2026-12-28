@@ -46,10 +46,10 @@ const run = async (desk, hour) => {
     window.saidAll = []; new MutationObserver(() => { const text = document.querySelector('.briefSaid')?.innerText.trim(); if (text && window.saidAll.at(-1) !== text) window.saidAll.push(text); }).observe(document.body, { childList: true, subtree: true });
     /* what stands on the page while it plays, not only the brief's own words (the timeline's corner showed them on the computer, 28 Dec) */
     window.leaked = new Set(); let since = 0; setInterval(() => { if (!brief) { since = 0; return; } since ||= performance.now(); if (performance.now() - since < 700) return; for (const one of document.querySelectorAll('.timeline, .timeCorner, .timeIn, .brainOne, .b3dList, .body3dOver, .earth, .briefOver')) if (/SECRET/.test(one.textContent)) window.leaked.add(one.className); }, 100);
-    window.invited = document.querySelector('.homePage .briefInvite')?.className.includes('clay') && document.querySelector('.briefInvite').innerText.trim();
+    window.invited = document.querySelector('.homePage .briefInvite[data-brief="play"]')?.className.includes('clay') && document.querySelector('.briefInvite[data-brief="play"]').innerText.trim();
   }, social);
   await page.waitForTimeout(500);
-  const part = hour < 12 ? 'morning' : 'evening', invite = () => ev(() => { const one = document.querySelector('.homePage .briefInvite'), card = document.querySelector('.exodiaCard'); return { words: one?.innerText.trim(), orange: Boolean(one?.classList.contains('clay')), card: Math.round(card?.getBoundingClientRect().top + scroller().scrollTop) }; });
+  const part = hour < 12 ? 'morning' : 'evening', invite = () => ev(() => { const one = document.querySelector('.homePage .briefInvite[data-brief="play"]'), card = document.querySelector('.exodiaCard'); return { words: one?.innerText.trim(), orange: Boolean(one?.classList.contains('clay')), card: Math.round(card?.getBoundingClientRect().top + scroller().scrollTop) }; });
   const waits = await invite(); say(waits.words === `Your ${part} brief is ready` && waits.orange && await ev(() => window.invited) === waits.words, 'it waits under the greeting on Home, in orange', waits); await shot('home');
   await (desk ? page.locator('.briefInvite[data-brief="play"]').click() : page.locator('.briefInvite[data-brief="play"]').tap()); say(await until('brief && view.brain && !veilBusy', 20000), 'a tap on it starts the brief'); await until("document.querySelector('.briefSaid.on')");
   await ev(() => briefStop()); await until('!veilBusy'); await page.waitForTimeout(700); say(await ev(() => briefWaits()), 'stopped at once, it still waits'); asked.length = 0;
@@ -94,7 +94,10 @@ const run = async (desk, hour) => {
     await until("!brief || (!veilBusy && document.querySelector('.briefSaid.on'))", 12000); await page.waitForTimeout(350);
     if (await ev(() => /remember this song/.test(document.querySelector('.briefSaid')?.textContent || ''))) await until("document.querySelector('.briefSand') && /Test/.test(document.querySelector('.briefSaid').textContent)", 12000);
     const now = await places(); if (now === 'end') break;
-    if (!seen.has(now)) { seen.set(now, 1); if (now === 'body') { await until("/Level up/.test(document.querySelector('.briefSaid')?.textContent || '')", 15000); await page.waitForTimeout(2500); await shot('level-up'); await until("/New PR/.test(document.querySelector('.briefSaid.on')?.textContent || '')", 15000); await strip(); } await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
+    if (!seen.has(now)) { seen.set(now, 1); if (now === 'body') { await until("/Level up/.test(document.querySelector('.briefSaid')?.textContent || '')", 15000); await page.waitForTimeout(2500); await shot('level-up'); await until("/New PR/.test(document.querySelector('.briefSaid.on')?.textContent || '')", 15000); await strip(); } if (now === 'friends') { await until("[...document.querySelectorAll('.tgStage .tgNames > *')].length && [...document.querySelectorAll('.tgStage .tgNames > *')].every((one) => Number(getComputedStyle(one).opacity) > 0.5)", 20000);
+      const [names, words] = await ev(() => ['.tgStage .tgNames > *', '.briefSaid > *'].map((what) => [...document.querySelectorAll(what)].map((one) => { const range = document.createRange(); range.selectNodeContents(one); const { left, right, top, bottom } = range.getBoundingClientRect(); return [left, right, top, bottom]; })));
+      say(names.length && words.length && !names.some(([l, r, t, b]) => words.some(([left, right, top, bottom]) => l < right && r > left && t < bottom && b > top)), 'the names under the figures stand clear of the words', { names, words }); }
+      await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
     await next(); await page.waitForTimeout(350);
   }
   for (const place of ['mind', 'inside', 'sand', 'body', 'friends', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen.keys()]);

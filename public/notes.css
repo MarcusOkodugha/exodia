@@ -26,7 +26,10 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteDue { color: var(--clayText); font-weight: 600; }
 .noteKeep { min-height: 44px; padding: 0 12px; color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
 .placePicks { display: flex; gap: 2px; padding: 2px 6px; overflow-x: auto; scrollbar-width: none; }
-.placePicks::-webkit-scrollbar { display: none; }
+/* on a day you trained its workout stands still in front, the places scroll beside it */
+.placePicks.withDay { overflow: visible; }
+.placeMore { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+:is(.placePicks, .placeMore)::-webkit-scrollbar { display: none; }
 .placePicks .chip, .notePlaces .chip { flex: none; }
 .placePicks .chipFace, .notePlaces .chipFace { white-space: nowrap; }
 .noteDay { margin: 26px 0 2px; font-size: 20px; line-height: 26px; font-weight: 600; }
@@ -256,10 +259,14 @@ html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-presse
 html .dock .prompt .promptBar button:is(.writeDone, .writeOut) { background: none !important; }
 html:is(.brainDark, .night) .dock .prompt .promptBar button:is(.writeDone, .writeOut) { color: var(--avatar2) !important; }
 @media (max-width: 1023px) {
-  html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: calc(var(--kb, 0px) + 56px); background: linear-gradient(180deg, transparent, var(--room) 48px); padding-top: 48px; }
+  html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, transparent, var(--room) 48px); padding: 48px 20px calc(var(--kb, 0px) + 56px); } /* down to the edge: no legs behind the row of buttons (Marcus's picture, 28 Dec) */
   html.notePad .brainOne header { display: none; }
   html.notePad .brainOne > .grabber { top: 20px; }
   html.notePad .brainOne::before { display: none; }
+  /* The icons stand above Done, and above the box when the keyboard lifts that: they lay on top of it (Marcus's picture, 28 Dec). */
+  html.notePad.inBrain:not(.brainBody) .b3dTools.openTools { flex-wrap: nowrap; bottom: calc(var(--kb, 0px) + 62px); }
+  html.notePad.inBrain:not(.brainBody) .openTools > * { flex-basis: 0; min-height: 0; } /* one column on a small phone too */
+  html.keyboard:not(.notePad).inBrain:not(.brainBody) .b3dTools.openTools { bottom: calc(var(--kb, 0px) + var(--dock-h, 130px) + 6px); }
 }
 html.notePad .dock.noteWriting { padding: 4px 16px; }
 html.notePad .dock.noteWriting::before { height: 20px; }
@@ -275,6 +282,8 @@ html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0
 .destTag .chev { width: 12px; height: 12px; margin: 0 -3px 0 0; opacity: 0.7; }
 .destTag + .lockBtn { margin-left: 8px; }
 @media (max-width: 374px) { .destTag + .lockBtn { margin-left: 0; } }
+@media (max-width: 409px) { .destTag.dayTag { gap: 4px; padding: 0 10px 0 9px; font-size: 14px; letter-spacing: -0.01em; } .dayTag + .lockBtn { margin-left: 4px; } }
+@media (max-width: 392px) { .destTag.dayTag { padding: 0 8px; } .dayTag :is(.noteDot, .chev) { display: none; } .dayTag + .lockBtn { margin-left: 0; } }
 .destTag[aria-expanded="true"] .chev { transform: rotate(180deg); }
 @media (min-width: 900px) { .placePicks { justify-content: safe center; } }
 

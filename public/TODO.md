@@ -207,7 +207,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Light or dark**: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
-- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33).
+- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33); whether they join a workout's note, for the pill and the saving alike: `dayTakes` (17b).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
 - **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy.
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
@@ -314,11 +314,12 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Epics (plan with Marcus before building)
 - [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything"), first version v961, feature `wrap`, Marcus only.** `46-wrap.js`, played by the brief (`briefPlay(year)`), held by `tools/wrap-check.cjs`. "Leaves" is read as levels. Open: what he says when he has seen it; friends only when he says so (someone without the brain, notes and map has no player yet: it stands on them). Songs are counted from v961 on, so for 2026 it is mostly a song he wrote down. For a later year than 2026 the day you became friends has to come from the server (`friends.at`).
-  - [x] The body cut off and smeared on the iPhone (Marcus, 28 Dec, two pictures; "Dont draw less sharp"): since v910 a moving body was drawn in a smaller picture, sized for the finger and used for the slow turn too. First only made to fit (v974), then taken out: body and brain are never drawn less sharp, not while they move and not in lag, v980. Costs the phone 2 to 3 times the points while it moves; watch the "turn" and "rest" rows in /api/pace. Held by `tools/smear-check.cjs`, by day too. Not yet confirmed on his iPhone.
+  - [x] The body cut off and smeared on the iPhone (Marcus, 28 Dec, two pictures; "Dont draw less sharp"): since v745 (22 Dec, made against lag) a moving body was drawn in a smaller picture, sized for the finger and used for the slow turn too. First only made to fit (v974), then taken out: body and brain are never drawn less sharp, not while they move and not in lag, v980. Costs the phone 2 to 3 times the points while it moves; watch the "turn" and "rest" rows in /api/pace. Held by `tools/smear-check.cjs`, by day too. Not yet confirmed on his iPhone.
   - [x] Hours (Marcus, 28 Dec: "Atlest 2hours of trainig ?????", "take my avg tile and calulate that for all teanigs days rhis year"): his average time × this year's training days, said as "About", with the two numbers over it; the average is the calendar's own (`visitAverage`), v978.
-  - [ ] "show your twin" in the Wrap (Marcus, 28 Dec): a twin Exodia already has, otherwise the friend who trains most like him.
-  - [ ] As clear as Spotify: "Your Exodia Wrapped 2026 is ready" (Marcus, 28 Dec).
-  - [ ] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): a real day out of his log, or no scene.
+  - [x] Your twin in the Wrap (Marcus, 28 Dec: "also show tour twin"): the friend whose lifts and strength are most like yours, from the best sets they share anyway (`wrapTwin()`), the two of you side by side, v986.
+  - [x] Names clear of the words when people stand side by side, in the brief as in the Wrap (28 Dec), v988.
+  - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
+  - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
@@ -547,6 +548,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- **v987** /note on a day you trained goes to that workout, the box says so first, Today's workout is a choice for any note (Marcus, 28 Dec: "It should be clear that it's going to be added to that"). `lateToDay` in 17b can go once his note of that evening has landed.
+- [x] v983: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
+- [x] v982: a ride, run or walk alone in the line ("Bike 10") goes from Mind to the training log, as sets did (Marcus, 28 Dec). `movedOnly` in 21-brain.js. Held by `leave`.
 - [x] v981: the next set follows your plates on the way up (Marcus, 28 Dec): the first jump from the bar gives the step (40 or 50, a press 20 after it), up to the heaviest ever, in grey and with +; the same weight twice and + repeats it; a tapped grey set has the cursor after its weight. `nextUp` in 03-days.js, held by `last` (tools/last-check.cjs). The number pad after a tap: only a real iPhone shows it.
 - [x] v974: the welcome page says who invited you when you come in by a friend's own link (Marcus picked it from three pictures, 28 Dec). `invitedLine` in 13-friends.js, the first name goes along in the link. Held by `clumsy`.
 

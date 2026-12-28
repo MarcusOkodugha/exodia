@@ -185,7 +185,7 @@ const placeOver = (event) => {
   const pill = event.target.closest?.('.destTag[data-action="note-pick-open"]'), row = event.target.closest?.('.placePicks'), chip = event.target.closest?.('.placePicks .chip');
   if (!pill && !row && !placeRest) return;
   clearTimeout(placeTimer);
-  if (chip && view.brain && !view.brain.body && !veilBusy) { const part = partOf(chip.dataset.place); placeTimer = setTimeout(() => { if (view.brain) peekShow(part < 0 ? null : { part, note: null }); }, PEEK_REST); return; }
+  if (chip && view.brain && !view.brain.body && !veilBusy) { const part = partOf(chip.dataset.place === 'day' ? 'training' : chip.dataset.place); placeTimer = setTimeout(() => { if (view.brain) peekShow(part < 0 ? null : { part, note: null }); }, PEEK_REST); return; }
   if (pill && !view.placeOpen) placeTimer = setTimeout(() => { if (veilBusy) return; placeRest = view.placeOpen = true; redraw(); }, PEEK_REST);
   else if (placeRest && !pill && !row) placeTimer = setTimeout(() => { if (!placeRest) return; placeRest = view.placeOpen = false; if (peek && !peekIn) peekShow(null); redraw(); }, PEEK_AWAY * 2); /* time to cross from the pill to the row */
 };

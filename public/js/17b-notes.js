@@ -57,7 +57,7 @@ const openNotes = () => {
   if (openedFor !== NOTES_KEY()) {
     openedFor = NOTES_KEY(); view.unlocked = false; view.meeting = null; view.afterNote = null;
     try { notes = JSON.parse(localStorage.getItem(openedFor) || '[]'); if (!Array.isArray(notes)) notes = []; } catch { notes = []; }
-    notes.forEach((note) => onceOnly(wholeNote(note))); view.brainNotes = notes; notesStamp += 1; notesToZones(); notesToTraining();
+    notes.forEach((note) => onceOnly(wholeNote(note))); view.brainNotes = notes; notesStamp += 1; notesToZones(); notesToTraining(); setTimeout(lateToDay, 2500);
   } else if (view.brainNotes && view.brainNotes !== notes) { notes = view.brainNotes; notes.forEach(wholeNote); notesStamp += 1; }
   else if (notes.some((note) => !note.tags || !note.at)) { notes.forEach(wholeNote); notesStamp += 1; }
   if (!wordsAsked) { wordsAsked = true; setTimeout(() => { const script = document.createElement('script'); script.src = '/js/notes-words.js'; script.onload = () => (window.requestIdleCallback || setTimeout)(() => { wordRank(); respell(); }, { timeout: 3000 }); script.onerror = () => { wordsAsked = false; }; document.head.append(script); }, 1200); }
@@ -664,7 +664,8 @@ const newId = () => `n${Date.now().toString(36)}${Math.random().toString(36).sli
 // "Exodia: sand that moves to the song" is the note "Sand that moves to the song" in the project Exodia.
 const PROJECT_SAID = /^exodia(?:\s+(?:idea|idé|project))?\s*[:,–-]\s*(?=\S)/i;
 // id: the note already had its dot while it was being written. onDay false: an old note, kept off today's session.
-const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick = '' } = {}) => {
+// asked: you said it is a note yourself. pick 'day': you picked the workout for it.
+const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick = '', asked = false } = {}) => {
   const at = Date.now(), aloud = saidAloud; saidAloud = false;
   if (view.noteAdd) {
     const note = notes.find((one) => one.id === view.noteAdd);
@@ -684,6 +685,7 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick
   if (bareFiles && !view.meeting) { raw = filesName(fresh); forced ||= fresh.every(isPic) ? 'memories' : 'finds'; } /* a picture alone is something you lived */
   const todo = !bareFiles && saysTodo(raw);
   if (todo) { raw = withoutTodo(raw); forced = 'todo'; } /* you said where: it wins over the part you stand in */
+  const toDay = pick === 'day'; if (toDay) { pick = ''; forced = 'training'; }
   if (pick) forced = pick; /* and the place you tapped wins over everything */
   const project = PROJECT_SAID.test(raw.trim()) ? 'Exodia' : '', bare = raw.trim().replace(PROJECT_SAID, '');
   const text = tidyNote(project ? bare[0].toUpperCase() + bare.slice(1) : raw), said = text.toLowerCase() === bare.toLowerCase() ? '' : bare;
@@ -699,11 +701,12 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick
       return meeting;
     }
   }
-  const sorted = sortNote(text), place = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? projectPlace(sorted.place) : fresh?.some(isPic) && sorted.place === 'thoughts' ? 'memories' : sorted.place);
+  const sorted = sortNote(text), found = forced || (earthOn() && flightLine(text) ? 'finds' : '') || (project ? projectPlace(sorted.place) : fresh?.some(isPic) && sorted.place === 'thoughts' ? 'memories' : sorted.place);
+  const day = onDay ? dayTakes(text, found, { asked, locked, pick: toDay ? 'day' : pick, forced }) : null, place = day ? 'training' : found;
   const note = { id: id || newId(), at, text, ...(said ? { said } : {}), place, topic: topicAt(text, place), tags: sorted.tags, ...(project ? { project } : {}), ...((project && !id) || todo || pick ? { moved: true } : {}), ...(locked ? { locked: true } : {}) };
   if (place === 'training') { const muscles = musclesIn(text); if (muscles.length) note.muscles = muscles; }
   if (pick) learn(note, pick);
-  if (!locked && !pick && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
+  if (!locked && !pick && !toDay && MEETING.test(text)) { note.place = 'work'; note.meeting = true; view.meeting = { id: note.id, last: at }; }
   dateNote(note);
   const body = needsOf(note).map((one) => one.id); if (body.length) note.body = body;
   if (fresh?.length) filesInto(note);
@@ -712,10 +715,25 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick
   saveNotes();
   if (!id.startsWith('letter-')) noteHere(note); /* the town you are in (25-travels.js) */
   if (onDay && !id.startsWith('letter-')) readSoon(note, aloud); /* read once more by the AI, quietly (17f-read.js) */
-  /* a note about training also shows on today's session, where /note always put it */
-  if (place === 'training' && !locked && onDay && aboutTraining(text)) { const session = noteSession(); if (session) { session.note = session.note ? `${session.note}\n${text}` : text; note.onDay = session.date; save(); } }
+  /* a note about training also shows on today's session, where /note always put it; a picture alone stands there by its onDay */
+  if (day) { note.onDay = day.date; if (!bareFiles) { day.note = day.note ? `${day.note}\n${text}` : text; save(); } saveNotes(); }
   return note;
 };
+// The workout a note is added to, or null: the pill in the box and the saving both ask here, so what it says is what happens.
+// A note about training goes there as before. On a day you trained, a note you asked for yourself (/note, or N and a space) goes there
+// too unless its words belong somewhere else, like "call mum" (Marcus, 28 Dec: "I just had a workout today. It should be clear that
+// it's going to be added to that"). What you pick wins, both ways.
+const noteAsked = (text) => /^\s*(?:\/note\b|note\s*:|anteckning\s*:)/i.test(text) || (view.noteForce === 'note' && !saidAloud && !view.listening && !view.voiceBlob && !view.noteFiles?.length);
+const dayTakes = (text, place, { asked = false, locked = false, pick = '', forced = '' } = {}) => {
+  if (locked) return null;
+  const session = noteSession();
+  if (!session || pick === 'day') return session || null;
+  if (place === 'training' && aboutTraining(text)) return session; /* also when you picked Movement yourself, as always */
+  if (pick) return null;
+  const unsaid = (place === 'thoughts' && !forced) || (place === 'training' && !BODY_SAID.test(text) && !ATE_SAID.test(text));
+  return asked && unsaid && session.date === todayIso() && !MEETING.test(text) ? session : null;
+};
+const workoutName = (date) => { const label = dayLabel(date); return ['Today', 'Yesterday'].includes(label) ? `${label}’s workout` : `Workout ${label}`; };
 /* sleep and food are notes about the body, not about the session */
 const aboutTraining = (text) => musclesIn(text).length > 0 || wordsIn(text).some((word) => SEED.get(word) === 'training') || /\b(strong|heavy|weak|light|stark|tung|tungt|svag)\b/i.test(text);
 // Notes about your training are a group of their own inside Movement, by themselves (Marcus, 28 Dec: "under some kind of category inside
@@ -736,6 +754,16 @@ const notesToTraining = () => {
   try { localStorage.setItem(key, '1'); if (mine.length) localStorage.setItem(NOTES_KEY(), JSON.stringify(notes)); } catch { return; }
   if (mine.length) setTimeout(noteSaved, 0);
 };
+// One note, written right after training with /note on 28 Dec before v987, belongs to that day's workout (Marcus, the same evening: "put
+// this in"). Known by its minute, so its words stand nowhere here. Can go once it has landed.
+const lateToDay = () => {
+  const from = Date.UTC(2026, 11, 28, 20, 50), session = sessionFor('2026-12-28');
+  const note = session && !view.sandbox && notes.find((one) => one.at >= from && one.at < from + 180000 && one.place === 'training' && !one.onDay && !one.locked);
+  if (!note) return;
+  note.onDay = session.date;
+  if (!session.note?.includes(note.text)) { session.note = session.note ? `${session.note}\n${note.text}` : note.text; save(); }
+  saveNotes(); renderQuiet();
+};
 // Said out loud: true when it was a note (or a question about one) and it's done.
 const sendSpoken = (said) => {
   const kind = spokenKind(said);
@@ -754,12 +782,12 @@ const keepSpoken = (said) => {
   const now = { add: view.noteAdd, meeting: view.meeting, lock: view.noteLock, files: view.noteFiles };
   Object.assign(view, { noteAdd: null, meeting: null, noteLock: false, noteFiles: null });
   const { text, locked } = stripped(said);
-  saidAloud = true; addNote(text, { locked });
+  saidAloud = true; addNote(text, { locked, asked: noteAsked(said) });
   Object.assign(view, { noteAdd: now.add, meeting: now.meeting, noteLock: now.lock, noteFiles: now.files });
   return true;
 };
 // From the box. True when the notes part took it.
-const sendNotes = () => {
+const sendNotes = (asked = noteAsked(view.draft)) => {
   if (findSend()) return true;
   if (takeFlights(view.draft)) { view.draft = ''; view.noteForce = null; closeComposer(); render(); setTimeout(() => earthOpen(), 60); return true; }
   let where = destination();
@@ -775,7 +803,7 @@ const sendNotes = () => {
   const { text, locked } = stripped(view.draft), typed = view.draft.trim().replace(TO_NOTES, '');
   if (!text && !view.noteFiles?.length) { view.draft = /^\//.test(view.draft) ? '' : view.draft; view.noteForce = 'note'; if (locked) view.noteLock = true; render(); return true; }
   if (deciding() && decideTake(text)) { Object.assign(view, { draft: '', noteForce: null, noteLock: false, heardSoFar: '' }); placeForget(); view.focusDraft = true; render(); view.focusDraft = false; return true; }
-  const note = addNote(text, { locked, pick: view.notePick }); placeForget(); view.heardSoFar = '';
+  const note = addNote(text, { locked, asked, pick: view.notePick }); placeForget(); view.heardSoFar = '';
   if (!note.said && !note.lines && text.length < typed.length - 1 && asSaid(typed) !== typed) { note.said = typed; saveNotes(); } /* you corrected yourself: your own words stay */
   view.draft = '';
   view.autoNames = []; view.autoDraft = null;
@@ -869,7 +897,7 @@ const noteMini = (note, words = [], part = '') => { /* part: the line of it that
   const line = note.lines?.length && note.meeting ? note.lines.at(-1) : null;
   const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : part || (note.until ? shortOf(note) : note.text);
   const hidden = note.locked && !view.unlocked;
-  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}">${hidden ? '' : noteTick(note)}<button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${line ? stampOf(line.at) : noteStamp(note)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : `<span class="noteEnds">${noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}</span>`}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
+  return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}">${hidden ? '' : noteTick(note)}<button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${line ? stampOf(line.at) : noteStamp(note)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(fresh && note.onDay ? `Added to ${workoutName(note.onDay).replace(/^./, (one) => one.toLowerCase())}` : whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : `<span class="noteEnds">${noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}</span>`}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
 };
 // What the panel shows while the box holds a note or a question: what you already have, else the latest.
 const notePanel = () => {
@@ -887,13 +915,13 @@ const notesHere = () => { const where = destination(); return where === 'note' |
 
 // The pill in the box says where it will land, and a tap lets you choose (placePicks in 33-mind.js).
 const destTag = () => {
-  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('log', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('log', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
+  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('log', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeName(text), 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('log', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
   const where = destination();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
     if (view.noteAdd || view.meeting) return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is a note. Tap to log it as training">${dot(view.meeting ? 'work' : 'thoughts')}<span>Note</span></button>${lock}`;
-    const { text } = stripped(view.draft), place = view.notePick || (text.length > 2 || typeof view.brain?.sel === 'number' ? placeGoes(text) : '');
-    return `${placePill(place, place ? placeOf(place).name : 'Note', 'This is a note')}${lock}`;
+    const { text } = stripped(view.draft), place = view.notePick || text.length > 2 || typeof view.brain?.sel === 'number' || boxDay(text) ? placeGoes(text) : '';
+    return `${placePill(place, place ? placeName(text) : 'Note', 'This is a note')}${lock}`;
   }
   if (where === 'find') return `<button class="modelTag destTag" data-action="note-flip" aria-label="Finds it in your notes. Tap to save it as a note">${ICONS.search}<span>Find</span></button>`;
   return placePill('log', 'Training', 'This is training');
@@ -906,7 +934,7 @@ const noteChip = () => {
   if (view.meeting) { const note = notes.find((one) => one.id === view.meeting.id); if (note && Date.now() - view.meeting.last < 45 * 60000) return [clock(note.at), note.text, 'note-stop', 'End the meeting']; view.meeting = null; }
   return null;
 };
-const noteHint = () => (view.noteFiles?.length && !view.draft.trim() ? 'Add words, or tap ↑' : view.noteLock ? 'Locked note' : deciding() ? esc(decideHint()) : view.noteAdd ? 'Add to it, or tap + for a picture' : view.meeting ? 'Next line' : view.noteForce === 'note' ? 'Write a note' : '');
+const noteHint = () => (view.noteFiles?.length && !view.draft.trim() ? 'Add words, or tap ↑' : view.noteLock ? 'Locked note' : deciding() ? esc(decideHint()) : view.noteAdd ? 'Add to it, or tap + for a picture' : view.meeting ? 'Next line' : view.noteForce === 'note' ? (boxDay('') ? 'Note for today’s workout' : 'Write a note') : '');
 // A day still to come, in clay, and your own words finished for you.
 const noteMirror = () => {
   if (findMirror()) return findMirror();
@@ -1134,7 +1162,7 @@ const noteAction = (action, target) => {
     openChat(); view.focusDraft = true; render(); view.focusDraft = false;
     return;
   }
-  if (action === 'note-pick-open') { if (placeRests()) return; view.placeOpen = !view.placeOpen; redraw(); const row = document.querySelector('.placePicks'), on = row?.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2; return; } /* the place it is in now stands in sight, also one at the end of the row */
+  if (action === 'note-pick-open') { if (placeRests()) return; view.placeOpen = !view.placeOpen; redraw(); const row = document.querySelector('.placeMore') || document.querySelector('.placePicks'), on = row?.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2; return; } /* the place it is in now stands in sight, also one at the end of the row */
   if (action === 'note-pick') {
     const log = target.dataset.place === 'log', was = view.noteForce;
     Object.assign(view, { placeOpen: false, notePick: log ? null : target.dataset.place, noteForce: log ? 'training' : 'note' });
@@ -1149,7 +1177,7 @@ const noteAction = (action, target) => {
     redraw();
   } else if (action === 'note-lock') { const on = stripped(view.draft).locked; view.noteForce = 'note'; view.noteLock = !on; if (on) view.draft = view.draft.replace(/^\/lock\s*/i, ''); redraw(); }
   else if (action === 'note-lock-word') { view.draft = view.draft.replace(/\s+(lock|lås)$/i, ''); view.noteForce = 'note'; view.noteLock = true; redraw(); }
-  else if (action === 'note-keep') { view.noteForce = 'note'; sendNotes(); }
+  else if (action === 'note-keep') { view.noteForce = 'note'; sendNotes(false); }
   else if (action === 'note-attach') { view.noteAdd = note.id; sendNotes(); }
   else if (action === 'note-stop') { if (view.decide) { decideOff(); if (view.brain) syncBrainList(); } else if (view.noteAdd) view.noteAdd = null; else view.meeting = null; view.noteForce = null; redraw(); }
   else if (action === 'note-undo' && note) {
