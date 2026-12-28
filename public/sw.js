@@ -1,7 +1,8 @@
-const CACHE = 'exodia-v916';
-const BUILT = '2026-12-28T11:20'; // when this version shipped (Stockholm time): bump with CACHE
+const CACHE = 'exodia-v918';
+const BUILT = '2026-12-28T12:30'; // when this version shipped (Stockholm time): bump with CACHE
+const FROM = ''; // where this version's files stand on the server: the deploy writes '/fast' here for Marcus's devices (tools/lanes.cjs)
 const PIECES = ['palm', 'thumb-left', 'index', 'middle', 'ring', 'thumb-right'].flatMap((name) => [`/fist/${name}-line.png`, `/fist/${name}-fill.png`]);
-const SHELL = ['/', '/theme.css', '/styles.css', '/brain.css', '/notes.css', '/earth.css', '/fonts/sans.woff2', '/fonts/serif.woff2', '/js/01-core.js', '/js/02-history.js', '/js/03-days.js', '/js/04-exodia-card.js', '/js/05-recovery.js', '/js/06-body.js', '/js/07-admin.js', '/js/08-settings.js', '/js/09-strength.js', '/js/10-ask.js', '/js/11-dock.js', '/js/12-shell.js', '/js/13-friends.js', '/js/21-brain.js', '/js/22-brain-home.js', '/js/23-earth.js', '/js/24-calendar.js', '/js/25-travels.js', '/js/26-doors.js', '/js/27-rooms.js', '/js/28-week.js', '/js/29-inside.js', '/js/30-hover.js', '/js/31-memory.js', '/js/33-mind.js', '/js/34-guide.js', '/js/35-timeline.js', '/js/36-tree.js', '/js/37-brief.js', '/js/38-moment.js', '/js/39-says.js', '/js/40-decide.js', '/js/41-read.js', '/sand.js', '/inside3d.js', '/streets.js', '/js/14-render.js', '/js/15-logging.js', '/js/16-import.js', '/js/17-send.js', '/js/17a-plans.js', '/js/17b-notes.js', '/js/17d-notesync.js', '/js/17e-made.js', '/js/17f-read.js', '/js/17g-files.js', '/js/17h-write.js', '/js/17i-ideas.js', '/js/18-actions.js', '/js/19-inputs.js', '/js/20-gestures.js', '/manifest.webmanifest', '/changes.json', '/body3d.js', '/brain3d.js', '/earth3d.js', '/smoke.js', '/film.js', '/hands-worker.js', '/head-light.webp', '/head-dark.webp', '/favicon-64.png', '/logo.png', '/logo-blue.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/hamsa-512.png', '/hamsa-512-blue.png', '/hamsa-mask.png', '/hamsa-mask-back.png', ...PIECES];
+const SHELL = ['/', '/theme.css', '/styles.css', '/brain.css', '/notes.css', '/earth.css', '/fonts/sans.woff2', '/fonts/serif.woff2', '/js/01-core.js', '/js/02-history.js', '/js/03-days.js', '/js/04-exodia-card.js', '/js/05-recovery.js', '/js/06-body.js', '/js/07-admin.js', '/js/08-settings.js', '/js/09-strength.js', '/js/10-ask.js', '/js/11-dock.js', '/js/12-shell.js', '/js/13-friends.js', '/js/21-brain.js', '/js/22-brain-home.js', '/js/23-earth.js', '/js/24-calendar.js', '/js/25-travels.js', '/js/26-doors.js', '/js/27-rooms.js', '/js/28-week.js', '/js/29-inside.js', '/js/30-hover.js', '/js/31-memory.js', '/js/33-mind.js', '/js/34-guide.js', '/js/35-timeline.js', '/js/36-tree.js', '/js/37-brief.js', '/js/38-moment.js', '/js/39-says.js', '/js/40-decide.js', '/js/41-music.js', '/js/42-read.js', '/sand.js', '/inside3d.js', '/streets.js', '/js/14-render.js', '/js/15-logging.js', '/js/16-import.js', '/js/17-send.js', '/js/17a-plans.js', '/js/17b-notes.js', '/js/17d-notesync.js', '/js/17e-made.js', '/js/17f-read.js', '/js/17g-files.js', '/js/17h-write.js', '/js/17i-ideas.js', '/js/18-actions.js', '/js/19-inputs.js', '/js/20-gestures.js', '/manifest.webmanifest', '/changes.json', '/body3d.js', '/brain3d.js', '/earth3d.js', '/smoke.js', '/film.js', '/hands-worker.js', '/head-light.webp', '/head-dark.webp', '/favicon-64.png', '/logo.png', '/logo-blue.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/hamsa-512.png', '/hamsa-512-blue.png', '/hamsa-mask.png', '/hamsa-mask-back.png', ...PIECES];
 
 // A version is one complete, matching set of files. /files.json (made at every deploy by tools/seal.cjs) says exactly what
 // each file must hold, so a file this phone already has is taken from the phone and only what changed is downloaded. Every
@@ -10,9 +11,15 @@ const SHELL = ['/', '/theme.css', '/styles.css', '/brain.css', '/notes.css', '/e
 const setNumber = (name) => Number((/^exodia-v(\d+)$/.exec(name) || [])[1]) || 0;
 const setsBefore = async () => (await caches.keys()).filter((name) => setNumber(name) && name !== CACHE).sort((a, b) => setNumber(b) - setNumber(a));
 const printOf = async (response) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await response.arrayBuffer()))].slice(0, 12).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+/* a file of this very version from the server. From /fast it is handed over without that address, or a style would look for its fonts there. */
+const bare = (response) => (FROM ? new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers }) : response);
+const own = async (path, options) => (path === '/manifest.webmanifest' ? fetch(path, options) : bare(await fetch(FROM + path, options)));
+/* A device in the fast lane that is handed everyone's older version (its cookie got lost) keeps the newer one it has. */
+const olderThanMine = async () => !FROM && Boolean(await caches.match('/lane', { cacheName: PAGES })) && (await setsBefore()).some((name) => setNumber(name) > setNumber(CACHE));
 const installSet = async () => {
+  if (await olderThanMine()) throw new Error('This device has a newer version');
   const cache = await caches.open(CACHE);
-  const asked = await fetch('/files.json', { cache: 'no-store' });
+  const asked = await fetch(`${FROM}/files.json`, { cache: 'no-store' });
   /* No list on the server (a deploy without it): every file straight from there, as before. */
   if (asked.status === 404) return cache.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })));
   const list = await asked.json();
@@ -26,7 +33,7 @@ const installSet = async () => {
       if (index) await cache.put(path, had);
       return;
     }
-    const got = await fetch(path, { cache: 'no-cache' });
+    const got = await own(path, { cache: 'no-cache' });
     if (!got.ok || (print && await printOf(got.clone()) !== print)) throw new Error(`${path} is not this version's`);
     await cache.put(path, got);
   };
@@ -34,6 +41,7 @@ const installSet = async () => {
   await cache.put('/files.json', new Response(JSON.stringify(list))); /* which 3D models belong to this version (modelOf) */
   await bring('/');
   await bringModels(list.models || {});
+  if (FROM) await (await caches.open(PAGES)).put('/lane', new Response('fast'));
 };
 self.addEventListener('install', (event) => event.waitUntil(installSet().then(() => keepOpenPages().catch(() => {})).then(() => self.skipWaiting())));
 
@@ -60,7 +68,7 @@ const keepOpenPages = async () => {
 };
 const tidySets = async () => {
   const kept = await caches.open(PAGES), living = new Set((await openPages()).map((page) => page.id)), needed = new Set([CACHE, BIG, STILLS, STREETS, PAGES]);
-  for (const request of await kept.keys()) {
+  for (const request of (await kept.keys()).filter((one) => one.url.includes('/page/'))) {
     const { set, at } = await (await kept.match(request)).json();
     if (living.has(request.url.split('/page/')[1]) || Date.now() - at < 60000) needed.add(set); else await kept.delete(request);
   }
@@ -89,7 +97,7 @@ const modelKept = async (cache, path, print) => {
 const modelOf = async (path, set) => {
   const cache = await caches.open(BIG), print = (await modelsOf(set))[path], kept = print ? await modelKept(cache, path, print) : await cache.match(path);
   if (kept) return kept;
-  const got = await fetch(path, { cache: 'no-cache' });
+  const got = await own(path, { cache: 'no-cache' });
   if (got.ok && (!print || await printOf(got.clone()) === print)) await cache.put(print ? `${path}?${print}` : path, got.clone()).catch(() => {}); /* a full phone still shows it */
   return got;
 };
@@ -151,7 +159,9 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((event.request.mode === 'navigate' ? stillsFit().catch(() => {}).then(() => CACHE) : setOf(event.clientId)).then((set) => caches.open(set)).then(async (cache) => {
     const cached = await cache.match(key, { ignoreSearch: event.request.mode === 'navigate' });
     if (cached) return cached;
-    return fetch(event.request).then((response) => {
+    /* one that comes late and isn't in the set (places.txt): this version's own, else everyone's */
+    const late = FROM && event.request.mode !== 'navigate' && url.pathname !== '/sw.js' ? own(url.pathname).then((response) => (response.ok ? response : fetch(event.request))) : fetch(event.request);
+    return late.then((response) => {
       if (response.ok && event.request.mode !== 'navigate') cache.put(event.request, response.clone());
       return response;
     }).catch(() => cache.match('/'));

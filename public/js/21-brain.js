@@ -111,7 +111,7 @@ const barPaint = (colour, again = false) => {
   if (next) { next.style.backgroundColor = colour; strip.replaceWith(next); }
 };
 const inTheDark = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth)); /* asked before 23-earth.js is there, too */
-const barColour = () => getComputedStyle(document.documentElement).getPropertyValue(inTheDark() ? '--room' : '--bg').trim();
+const barColour = () => getComputedStyle(document.documentElement).getPropertyValue(inTheDark() || (typeof music !== 'undefined' && music) ? '--room' : '--bg').trim();
 // Dark in the brain and on the Earth, the page's own colour everywhere else. While the smoke moves, the smoke colours the bar.
 const barTint = () => {
   const dark = inTheDark(), meta = document.querySelector('meta[name="theme-color"]'), colour = barColour();
@@ -144,7 +144,7 @@ const brainGo = (brain) => { guideLeft(); if (view.decide && (!brain || brain.bo
 // see how they belong together (Marcus, 25 Dec). Your words are there at once, the figure follows. The way back stays first in its links.
 // at: the note whose link was tapped, also when it isn't the open one (Marcus, 26 Dec: "it should be easy to travel between them").
 let cameFrom = null; /* { id, from } */
-const brainTo = (note, at = null, inList = false) => { /* inList: it goes on in the list, not in the middle (41-read.js) */
+const brainTo = (note, at = null, inList = false) => { /* inList: it goes on in the list, not in the middle (42-read.js) */
   const from = at || view.brain.note || frontId, was = view.brainNotes.find((one) => one.id === from), sel = partOf(note.place);
   if (was && was !== note) cameFrom = { id: note.id, from };
   brainGo({ sel, note: note.id, ...(inList ? { inList } : {}) });
@@ -418,7 +418,7 @@ const linkLine = (note) => {
   const near = (one) => one.place === note.place, all = noteLinks(note), found = [...all.filter((one) => !near(one)), ...all.filter(near)], about = notesOn() ? aboutLinks(note) : ''; /* the first three, the rest when it is open */
   return found.length || about ? `<div class="bnLinks${found.slice(0, 12).some(hasTick) ? ' ticks' : ''}">${found.slice(0, 12).map((one, at) => `<div class="bnLinkRow${at > 2 || near(one) ? ' more' : ''}${one.done ? ' done' : ''}"><i class="treeBend" style="--at:1"></i>${noteTick(one, 'data-note-done')}<button class="bnLink" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})">${placeDot(note, one)}<span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span>${near(one) ? '' : `<em>${BRAIN_PARTS[partOf(one.place)].name}</em>`}${ICONS.chevRight}</button></div>`).join('')}${about}</div>` : '';
 };
-/* centre: the same note where it is read (41-read.js); its row in the list is then only lit */
+/* centre: the same note where it is read (42-read.js); its row in the list is then only lit */
 const noteLine = (note, centre = false) => `<div class="bnNote${hasTick(note) ? ' ticks' : ''}${view.brain?.note === note.id ? (centre || !reading() ? ' on' : ' front') : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${placeOf(note.place).colour})"><span class="bnWords"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}</span>${notesOn() ? hereSpot(note) : ''}</span>${note.project ? `<em class="bnProject">${esc(note.project)}</em>` : ''}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${noteTick(note, 'data-note-done')}${notesOn() && note.lines?.length ? `<div class="bnLines">${linesHtml(note)}</div>` : ''}${linkLine(note)}${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}</div>${notesOn() ? tiePanel(note) : ''}</div>`;
 // Open, a part says its name and then come its notes, nothing between (Marcus, 27 Dec: "what is the title, what is the what"): what it is called in
 // the brain stands in the closed rows and on the head, what it is for in the guide. A new note is written in the box, as on the phone.

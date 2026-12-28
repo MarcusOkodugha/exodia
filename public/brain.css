@@ -476,7 +476,7 @@ html.briefing .brainList { transition: opacity 0.35s ease; }
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
 
-/* ----- Read in the center (41-read.js) ----- */
+/* ----- Read in the center (42-read.js) ----- */
 .brainList.brainRead { position: fixed; z-index: 85; overflow: hidden auto; scrollbar-width: none; animation: none; overscroll-behavior: contain; }
 .brainRead::-webkit-scrollbar { display: none; }
 .brainList.brainRead .bnNote { margin: 0; padding: 0 34px 4px 0; font-size: 17px; line-height: 24px; }
@@ -484,7 +484,7 @@ html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 .readShut { position: absolute; top: -3px; right: -6px; width: 30px; height: 30px; min-height: 0; color: var(--softOnDark); }
 .brainReadGone { position: fixed; z-index: 85; pointer-events: none; }
 
-/* ----- A new note on its way (41-read.js) ----- */
+/* ----- A new note on its way (42-read.js) ----- */
 html.onMap .noteFly { z-index: 115; }
 .noteFly { position: fixed; z-index: 95; pointer-events: none; text-align: left; color: var(--inkOnDark); font-size: 18px; line-height: 26px; font-weight: 500; will-change: transform; }
 .noteFly span { display: inline-block; } .noteFly span[hidden] { display: none; } .noteFly .out { margin: 0; }
@@ -494,3 +494,52 @@ html.noteFlying .brainOne .bnPage { opacity: 0; }
 /* The box stays with you on the map too, in the same place (Marcus, 28 Dec). The veil (120) covers both. */
 html.onMap .dock { z-index: 111; }
 html.onMap .toast { z-index: 113; }
+
+/* Music (js/41-music.js): one page over Exodia, in the brain's own dark. Every piece has its height from the first frame, so a song that
+   comes in, a line of words or a search never moves a button. The songs found lie over the sand. */
+.music { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; align-items: center; background: var(--room); color: var(--onRoom); opacity: 0; transition: opacity 0.35s ease; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: contain; }
+.music.on { opacity: 1; }
+.music > :not(.briefSand) { position: relative; width: 100%; max-width: 460px; box-sizing: border-box; }
+.musicTop { display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top) + 8px) 6px 0 16px; }
+.musicFind { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 22px; background: color-mix(in srgb, var(--onRoom) 9%, var(--room)); color: var(--softOnDark); box-sizing: border-box; }
+.musicFind svg { flex: none; width: 18px; height: 18px; }
+.music input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 16px; color: var(--onRoom); user-select: text; -webkit-user-select: text; }
+.music input::placeholder { color: var(--softOnDark); opacity: 1; }
+.music .iconBtn { flex: none; width: 48px; height: 48px; color: var(--onRoom); }
+.music .iconBtn:disabled { opacity: 0.28; }
+.musicTop .iconBtn { color: var(--softOnDark); }
+.musicRoom { flex: 1; min-height: 0; }
+.music > .musicFound { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 60px); max-height: min(440px, 56vh); overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px; background: color-mix(in srgb, var(--room) 92%, transparent); }
+.musicFound button { display: flex; align-items: center; gap: 12px; width: 100%; height: 60px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.musicFound > p { margin: 0; padding: 16px 0; color: var(--softOnDark); }
+.musicLow { padding: 0 16px calc(env(safe-area-inset-bottom) + 14px); }
+.musicSaid { height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; line-height: 19px; color: var(--softOnDark); }
+.musicSaid p { margin: 0; text-wrap: balance; }
+.musicNow { height: 64px; display: flex; align-items: center; gap: 14px; }
+.musicCover { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 4px; overflow: hidden; background: var(--sandDish); color: var(--softOnDark); }
+.musicNow .musicCover { width: 56px; height: 56px; }
+.musicCover img { width: 100%; height: 100%; object-fit: contain; }
+.musicName { flex: 1; min-width: 0; margin: 0; display: block; }
+.musicName > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.musicName b { font-size: 16px; line-height: 22px; font-weight: 600; }
+.musicNow .musicName b { font-size: 18px; line-height: 24px; }
+.musicName span { font-size: 14px; line-height: 20px; color: var(--softOnDark); }
+.musicLink { flex: none; padding: 12px 0; font-size: 13px; color: var(--softOnDark); text-decoration: none; }
+.musicLine { height: 3px; margin-top: 12px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--onRoom) 14%, var(--room)); }
+.musicLine i { display: block; height: 100%; background: var(--onRoom); transform: scaleX(0); transform-origin: left; }
+.musicKeys { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.musicKeys .iconBtn:is(:first-child, :last-child) { color: var(--softOnDark); }
+.musicKeys .iconBtn[aria-pressed="true"] { color: var(--clay); }
+.music .musicPlay { width: 60px; height: 60px; border-radius: 50%; background: var(--onRoom); color: var(--room); }
+.music .turned { transform: scaleX(-1); }
+.musicFrom { display: grid; width: 220px; margin: 2px auto 0; background: color-mix(in srgb, var(--onRoom) 9%, var(--room)); }
+.musicFrom .segmentOption { color: var(--softOnDark); }
+.musicFrom .segmentOption[aria-pressed="true"] { color: var(--onRoom); }
+.musicFrom .segmentKnob { background: color-mix(in srgb, var(--onRoom) 18%, var(--room)); box-shadow: none; }
+.musicJoin { width: 100%; }
+.musicJoin p { margin: 0; font-size: 13px; line-height: 18px; color: var(--softOnDark); }
+.musicJoin div { display: flex; align-items: center; gap: 12px; height: 30px; }
+.music .musicJoin input { height: 30px; }
+@media (min-width: 1024px) { .music > :not(.briefSand) { max-width: 520px; } .musicTop { padding-top: calc(env(titlebar-area-height, 0px) + 14px); } .music > .musicFound { top: calc(env(titlebar-area-height, 0px) + 66px); } }
+@media (max-height: 560px) { .musicSaid { height: 20px; } .musicKeys { height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .music { transition: none; } }

@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 .claude/worktrees/
 public/files.json
+live/

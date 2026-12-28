@@ -246,7 +246,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Banner**: `note` (15). **A change you can undo**: `changeWithUndo` (15). **A one-time tip in the box**: `tipOnce` (14).
 - **Tick under the finger**: `buzz` (01). **Something new grows in**: `growIn` (18), with the one curve `GLIDE` (17). **Less movement asked for**: `reducedMotion` (01).
 - **Into the dark or out of it**: `throughDark` (21).
-- **Words forming out of dust**: `dustWords` (13), as in Aura and the brief. **Sand that moves to a sound**: `sandOn`, `sandOff` (37).
+- **Words forming out of dust**: `dustWords` (13), as in Aura and the brief. **Sand that moves to a sound**: `sandOn(host, { hears, room, follows })`, `sandOff` (37), what it hears: `earHeard`. **Playing a song, Spotify**: `musicOpen` (41).
 
 ### Numbers, days, saving
 - **Colours**: names in `public/theme.css`, in JS `themeColour` (01). **Elite's square**: the class `tierElite`, metal by itself (strength.css), never a flat colour.
@@ -263,7 +263,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
-- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 41). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
+- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
 - **Boxes of weeks and a month under the timeline**: `timeWeeks`, `timeMonths` (35), in every place it stands.
 
 ### What a change can break
@@ -342,11 +342,13 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Zoom into a memory and its picture in the brain (25 Dec), v805.** Tap its words: you fly to its place. Tap the picture: it opens large, two fingers zoom.
 - [ ] **Pictures: how many fit (25 Dec).** Workers KV free: 1 GB in all, 1,000 saves a day, shared by everyone. A smaller size would fit about three times as many.
 - [x] **A morning brief, first version (25 Dec, yes on 26 Dec), v810, beta `morning`.** "Morning brief" beside the date on Home: what to do today, one memory a day (a picture, a note about an old day, an old note, or a day you trained), moving sand behind it. No AI, never a locked note, no songs yet (`32-brief.js`, held by `tools/brief-check.cjs`).
+- [ ] **Music with Spotify and new sand (28 Dec), v916, beta `music`, Marcus only.** `41-music.js`, `sand.js` on the graphics chip. Open: he makes the app in Spotify's dashboard and pastes its Client ID; the way back from Spotify into the Home Screen app, the sand's speed and the file picker are only proven on his iPhone. The sand moves to songs played in Exodia, his own files kept on the phone (his no to the microphone, 28 Dec); to Spotify's own sound it can't: locked, and against its rules.
+- [ ] **Roadmap: Spotify in Exodia for everyone (Marcus, 28 Dec: "add it to road map").** Needs Spotify's Business tier: a registered business and Spotify's approval. Until then the owner of the app and at most five others.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
 
-- **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Home to Trends 37 ms.
+- **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
 - [ ] **That friend's three lifts back (27 Dec).** Needs the live database, which a cloud session can't reach: read `commands` and `sessions` first, then ask Marcus before writing.
 - [ ] **No sound in Aura (27 Dec), v905.** Not reproduced: it plays in Chrome's and Safari's engine in the cloud. The server sent the song only whole, an iPhone asks for pieces; it gives pieces now (`/api/aura-song`, `tools/song-check.cjs`). Open until Marcus hears it on his phone; if not: do the figures move while it is silent?
@@ -526,7 +528,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] v916: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
+- [x] v918: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
 - [x] **Black muscles and a squished body in Mind (Marcus, 28 Dec), v914, beta `brain`.** Muscles without a level on that day were painted solid in the dark page's plain colour; now see-through as on every page. The opened body now watches its own room (`ro.observe(over)` in body3d.js), so it is never stretched, and the timeline goes along between the brain and the whole body. New icons for Anatomy and CNS. Held by `tools/timeline-check.cjs` (`whole`). You: say if you like the icons.
 - [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.

@@ -3,12 +3,12 @@
   "name": "exodia",
   "main": "src/worker.js",
   "compatibility_date": "2026-10-01",
-  // Every deploy first writes what each file holds (public/files.json), for updates that download only what changed.
+  // Every deploy first puts two whole versions in live/: everyone's, and Marcus's own in live/fast (tools/lanes.cjs), each with a list of what its files hold.
   "build": { "command": "node tools/seal.cjs" },
   "assets": {
-    "directory": "./public",
+    "directory": "./live",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/manifest.webmanifest", "/me/*", "/join", "/join/"]
+    "run_worker_first": ["/api/*", "/sw.js", "/manifest.webmanifest", "/me/*", "/join", "/join/"]
   },
   "ai": { "binding": "AI" },
   // Not secret: the address of Account 2's "Exodia change" routine. Its token stays a secret (CLAUDE_TASK_TOKEN_2).

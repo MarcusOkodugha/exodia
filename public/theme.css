@@ -105,6 +105,7 @@
   /* The room inside the brain is dark on a light page and on a dark one, so these never change. */
   --room: #070707;
   --onRoom: #FAF9F5;
+  --sandDish: #1D1B19; /* the plate under the moving sand */
 
   /* Older names, kept so every existing rule keeps working. */
   --tierBeg: var(--levelBeginner);

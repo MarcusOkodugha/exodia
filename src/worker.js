@@ -507,7 +507,7 @@ const add = async (request, env, ctx) => {
   }
 };
 
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const json = (body, status = 200, more = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...more } });
 // Our own per-person limit (10 a minute) was hit: kept as an error event so the admin dashboard shows it.
 const limited = async (env, request, what, message) => {
   const key = request.headers.get('x-exodia-key') || '';
@@ -1046,14 +1046,15 @@ const sync = async (request, env) => {
   } catch {
     split = null;
   }
+  const mine = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE;
   return json({
     ...(split ? { split } : {}),
-    admin: Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE,
+    admin: mine,
     cursor: profile.seq,
     sessions: rows.map((row) => ({ date: row.date, updated: row.updated, data: row.data ? JSON.parse(row.data) : null })),
     // A device that asks (just opened, or missing the bodyweight) always gets the profile, even if it synced past its last change.
     meta: profile.meta && (profile.meta_seq > since || body?.wantMeta === true) ? { ...JSON.parse(profile.meta), updated: profile.meta_updated } : null
-  });
+  }, 200, mine ? { 'set-cookie': LANE } : {});
 };
 
 // Your notes on all your devices (17d-notesync.js). Only the person's own key reads or writes them, nothing else in this
@@ -1185,10 +1186,28 @@ const noteRead = async (request, env) => {
 // A song someone wrote down, for the brief (public/js/37-brief.js): half a minute of it from Apple's open song search, free and without a
 // key. Only the words of the song go there, from here, never whose they are. Nothing is kept.
 const SONG_FROM = /^https:\/\/audio-ssl\.itunes\.apple\.com\//;
+// The same for the Music page (public/js/41-music.js): { find } gives songs to choose from, { id } half a minute of the one you chose.
+const songPick = async ({ find, id }) => {
+  const apple = async (path) => { const found = await fetch(`https://itunes.apple.com/${path}`, { signal: AbortSignal.timeout(4000) }); if (!found.ok) throw new Error('Apple'); return ((await found.json()).results ?? []).filter((track) => SONG_FROM.test(track.previewUrl ?? '')); };
+  try {
+    if (id !== undefined) {
+      if (!/^\d{3,14}$/.test(String(id))) return json({ error: 'No such song.' }, 400);
+      const [one] = await apple(`lookup?id=${id}`); if (!one) return json({ error: 'No such song.' }, 404);
+      const sound = await fetch(one.previewUrl, { signal: AbortSignal.timeout(5000) });
+      if (!sound.ok || Number(sound.headers.get('content-length')) > 4e6) return json({ error: 'No song came back.' }, 502);
+      return new Response(sound.body, { headers: { 'content-type': 'audio/mp4', 'cache-control': 'no-store' } });
+    }
+    const words = typeof find === 'string' ? find.replace(/\s+/g, ' ').trim() : '';
+    if (words.length < 2 || words.length > 90) return json({ error: 'No song in it.' }, 400);
+    const list = await apple(`search?${new URLSearchParams({ term: words, entity: 'song', limit: '8' })}`);
+    return json({ songs: list.map((track) => ({ id: String(track.trackId), name: track.trackName, by: track.artistName ?? '', cover: String(track.artworkUrl100 ?? ''), link: String(track.trackViewUrl ?? '') })) });
+  } catch { return json({ error: 'No song came back.' }, 502); }
+};
 const songFind = async (request, env) => {
   const shut = await noteShut(request, env, 'song');
   if (shut) return shut;
   const body = await request.json().catch(() => null), song = typeof body?.song === 'string' ? body.song.replace(/\s+/g, ' ').trim() : '';
+  if (body?.find !== undefined || body?.id !== undefined) return songPick(body);
   if (song.length < 2 || song.length > 90) return json({ error: 'No song in it.' }, 400);
   try {
     const found = await fetch(`https://itunes.apple.com/search?${new URLSearchParams({ term: song.replace(/(?<!\p{L})(?:by|av)(?!\p{L})/giu, ' '), entity: 'song', limit: '5' })}`, { signal: AbortSignal.timeout(4000) });
@@ -1685,6 +1704,16 @@ const readVisits = async (request, env, ctx) => {
   return json({ error: busy ? 'The AI was busy. Try again in a minute.' : 'Could not read the visits in that.' }, 503);
 };
 
+// Two lanes (tools/lanes.cjs): Marcus's devices get every version after the quick checks, everyone else the last one that passed them all.
+// His devices are known by a cookie his own sync gives them. They only get another service worker, which takes its files from /fast.
+const LANE = 'exodia_lane=fast; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Lax';
+const laneWorker = async (request, env, url) => {
+  const fast = /(?:^|;\s*)exodia_lane=fast(?:;|$)/.test(request.headers.get('cookie') || '');
+  const own = fast ? await env.ASSETS.fetch(new Request(new URL('/fast/sw.js', url), request)) : null;
+  const response = own && (own.ok || own.status === 304) ? own : await env.ASSETS.fetch(request);
+  const headers = new Headers(response.headers); headers.set('cache-control', 'private, no-cache'); headers.set('vary', 'cookie');
+  return new Response(response.body, { status: response.status, headers });
+};
 const manifest = async (request, env, url) => {
   const response = await env.ASSETS.fetch(new Request(new URL('/manifest.webmanifest', url), request));
   const data = await response.json();
@@ -1729,7 +1758,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;
@@ -2508,6 +2537,7 @@ export default {
       if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
       return sync(request, env);
     }
+    if (url.pathname === '/sw.js') return laneWorker(request, env, url);
     if (url.pathname === '/manifest.webmanifest') return manifest(request, env, url);
     if (url.pathname === '/api/visits') {
       if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
