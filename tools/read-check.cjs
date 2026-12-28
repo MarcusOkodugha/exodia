@@ -75,7 +75,7 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
       hold(`${who}, ${where}: it says that there is more`, await see(() => { const hint = document.querySelector('.timeHint').getBoundingClientRect(), box = document.querySelector('.dock .prompt').getBoundingClientRect(); return hint.height > 20 && hint.top > 0 && hint.top + 20 < box.top; }), await at('.timeHint'));
       await page.click('.timeHint'); await wait(1000);
       if (where === 'Mind') { /* what stands above it is whole, never cut off, and what you see is switched at the top right (Marcus, 28 Dec) */
-        const whole = await see(() => { const now = document.querySelector('.body3dOver .body3dCanvas'), tool = [...document.querySelectorAll('.openTools button')].filter((one) => one.offsetWidth)[0].getBoundingClientRect(); return { scale: Number(now.style.scale || 1), seen: Number(now.style.opacity || 1), floor: time.box.getBoundingClientRect().top + 56, usual: innerHeight - parseFloat(document.documentElement.style.getPropertyValue('--timeH')), top: tool.top, right: innerWidth - tool.right, tools: getComputedStyle(document.querySelector('.openTools')).opacity }; });
+        const whole = await see(() => { const now = document.querySelector('.body3dOver .body3dCanvas'), tool = [...document.querySelectorAll('.openTools button')].filter((one) => one.offsetWidth)[0].getBoundingClientRect(); return { scale: Number(getComputedStyle(now).scale) || 1, seen: Number(getComputedStyle(now).opacity), floor: time.box.getBoundingClientRect().top + 56, usual: innerHeight - parseFloat(document.documentElement.style.getPropertyValue('--timeH')), top: tool.top, right: innerWidth - tool.right, tools: getComputedStyle(document.querySelector('.openTools')).opacity }; });
         hold(`${who}: with the calendar open the brain above it is whole or gone, never cut off`, whole.seen === 0 || whole.usual * whole.scale <= whole.floor + 1, whole);
         if (desk) hold('and what you see is still switched at the top right', whole.top < 70 && whole.right < 30 && whole.tools === '1', whole);
       }
@@ -115,6 +115,33 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     await see((was) => { notes.splice(0, notes.length, ...JSON.parse(was)); saveNotes(); beadsNow(); if (!time) timeOpen(); timeVisit(addDays(todayIso(), -97)); }, kept); await wait(1500);
     hold(`${who}: a day with nothing leaves it empty`, await see(() => !document.querySelector('.cornerEarth').offsetHeight && !document.querySelector('.cornerDay').innerHTML));
     await page.click('.dock [data-time="open"]'); await wait(900);
+    /* the figure over the open calendar is small there alone: closed in any way it is its own size again on Home (Marcus, 28 Dec: "that broke the head") */
+    if (desk) {
+      const own = () => see(() => [...document.querySelectorAll('.body3dCanvas')].map((one) => { const { scale, opacity } = getComputedStyle(one); return `${one.closest('.body3dOver') ? 'over' : 'page'} ${scale} ${one.closest('.brainCard') ? '' : opacity}`.trim(); }).filter((said) => !/^(page|over) none/.test(said)));
+      await see(() => { brainClose(); }); await page.waitForFunction('!view.brain && !veilBusy', null, { timeout: 20000 }); await see(() => { location.hash = '#/'; }); await wait(1200);
+      for (const way of ['the icon', 'the cross', 'another page', 'a lower window']) {
+        await page.click('.dock [data-time="open"]'); await wait(1600); await see(() => { if (!timeWide()) timeWider(); }); await wait(900);
+        const small = Number(await see(() => getComputedStyle(document.querySelector('.body3dOver .body3dCanvas')).scale));
+        if (way === 'the cross') await page.click('.body3dClose'); else if (way === 'another page') await see(() => { location.hash = '#/trends'; });
+        else {
+          if (way === 'a lower window') { await page.setViewportSize({ width: 1100, height: 700 }); await wait(700); hold('a lower window: the timeline stays under the cross', await see(() => time.box.querySelector('.timeIn').getBoundingClientRect().top >= 60 && Number(getComputedStyle(document.querySelector('.body3dOver .body3dCanvas')).scale) >= 0), await at('.timeIn')); }
+          await see(() => timeClose());
+        }
+        await wait(2500); const after = await own(); await see(() => { location.hash = '#/'; }); await page.setViewportSize({ width: wide, height: tall }); await wait(1200);
+        hold(`the calendar closed by ${way}: every figure on the page has its own size`, small < 1 && !after.length && !(await own()).length, [small, after, await own()]);
+      }
+      /* the mouse passing by changes no size and moves nothing; dragged low, the page behind stays out of sight */
+      await page.click('.dock [data-time="open"]'); await wait(1600); const stand = () => see(() => ['.body3dOver .body3dCanvas', '.timeStrip', '.timeWeeks', '.timeMonths'].map((one) => { const { top, left, width, height } = document.querySelector(one).getBoundingClientRect(); return [top, left, width, height].map(Math.round).join(); }));
+      for (const open of [false, true]) {
+        if (open) { await see(() => timeWider()); await wait(900); }
+        const was = await stand(), moved = new Set(); const line = await at('.timeline .grabber'), strip = await at('.timeStrip');
+        for (const [x, y] of [[line[0] + 20, line[1] + 8], [line[0] + 60, line[1] + 12], ...Array.from({ length: 8 }, (_, step) => [strip[0] + 90 + step * strip[2] / 9, strip[1] + 40 + step * 45])]) { await page.mouse.move(x, y, { steps: 3 }); await wait(330); if (JSON.stringify(await stand()) !== JSON.stringify(was)) moved.add(`${Math.round(x)},${Math.round(y)}`); }
+        hold(`the mouse over the line and the days, calendar ${open ? 'open' : 'closed'}: nothing changes size or place`, !moved.size, [...moved, was, await stand()]);
+      }
+      await see(() => { const grab = timeGrab(); grab.set(grab.usual, false); grab.set(grab.least, false); }); await wait(300);
+      hold('dragged low, nothing of the page behind shows', await see(() => { const under = document.querySelector('.body3dOver').getBoundingClientRect().bottom, box = time.box.getBoundingClientRect(); return box.bottom - parseFloat(getComputedStyle(time.box, '::before').height) <= under + 1; }));
+      await see(() => { timeGrab().set(timeGrab().usual, false); timeClose(); brainOpen(); }); await page.waitForFunction('view.brain && !veilBusy', null, { timeout: 20000 }); await wait(900);
+    }
     const stands = await at('.dock .prompt'); await page.click('.dock [data-door="earth"]'); await page.waitForFunction('earth && !veilBusy', null, { timeout: 30000 }); await wait(3500);
     hold(`${who}: the same box on the map, in the same place`, same(stands, await at('.dock .prompt')) && await see(() => { const box = document.querySelector('.dock .prompt').getBoundingClientRect(); return Boolean(document.elementFromPoint(box.left + 40, box.top + 20)?.closest('.dock')); }), [stands, await at('.dock .prompt')]);
     await weeks('the map');

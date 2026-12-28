@@ -50,6 +50,13 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 :is(.treeRail, .treeBend) { position: absolute; left: calc((var(--at) - 1) * 22px + 7px); pointer-events: none; }
 .treeRail { top: 0; bottom: 0; border-left: 1.5px solid var(--rail); }
 .treeBend { top: -3px; width: 11px; height: 19px; border: solid var(--rail); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 8px; }
+/* The steps of a project (17b-notes.js, projectOf): each a whole note, hung from its project as far in as its words, with the bend a tree has. */
+.brainList .bnNote.step { margin-left: 8px; --rail: color-mix(in srgb, var(--onRoom) 34%, transparent); }
+.brainOne .bnNote.step { margin-left: 31px; }
+.peekList .inNoteRow.step { position: relative; margin-left: 31px; --rail: color-mix(in srgb, var(--onRoom) 34%, transparent); }
+.step > :is(.treeRail, .treeBend) { left: -20px; } .step > .treeBend { width: 14px; height: 20px; } .step > .treeRail { display: none; top: 9px; bottom: 3px; }
+.step:has(+ .step) > .treeRail { display: block; }
+html.brainInside .brainOne:not(.whole) .bnNote.step.on > :is(.treeRail, .treeBend) { display: none; } /* there it stands alone */
 .treeSaid { font-weight: 600; color: var(--rowc, var(--clayText)); }
 /* A decision in a tree (40-decide.js): under the step it stands at, in the tree's own colour. You drag it by its name, so the page doesn't scroll from there. */
 .decideNew { padding: 2px 0 6px; }

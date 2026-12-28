@@ -46,7 +46,7 @@ const mindFound = () => {
 // to unfold (Marcus, 26 Dec: minimum clicks).
 const MIND_FIRST = 12, MIND_MORE = 12, MIND_AHEAD = 1800; /* px: a few at a time and well ahead, so the hardest flick never meets the end or a slow moment */
 let mindShown = MIND_FIRST;
-const mindNewest = () => byTouch(brainNotes().filter(listed));
+const mindNewest = () => inProjects(byTouch(brainNotes().filter(listed)));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
 const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
 const mindPart = (part) => { const list = [...notesIn(part).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)]; return notesOn() && BRAIN_PARTS[part].id === 'training' ? trainingFirst(list) : list; };
