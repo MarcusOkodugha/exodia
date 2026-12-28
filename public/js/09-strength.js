@@ -457,12 +457,12 @@ const asideGone = () => {
   if (asideFits()) asideDraw(view.asideFrom || 0); else view.asideLate = true;
 };
 const asideShut = () => { if (view.aside?.kind === 'muscle' && view.musclePick) pickMuscle(null); else asideGone(); };
-const asideHead = (small, title) => `<p class="eyebrow">${small}</p><div class="titleRow"><h2 class="title">${title}</h2><button class="iconBtn asideClose" data-action="aside-close" aria-label="Close, back to Trends">${ICONS.close}</button></div>`;
+const asideHead = (small, title, level = '') => `<p class="eyebrow">${small}</p><div class="titleRow"><h2 class="title">${title}</h2>${level}<button class="iconBtn asideClose" data-action="aside-close" aria-label="Close, back to Trends">${ICONS.close}</button></div>`;
 const asideMuscle = (key) => {
   const load = muscleLoad(), strength = view.muscleMode === 'strength', why = muscleWhy(key);
   /* your figure comes along, unless it already stands in the middle */
   const figure = view.route === 'trends' ? '' : body3dSlot('one', [body3dPerson('me', state.name || '', state.body?.cm, strength ? strengthColour : recoveryColour(load), strength ? strengthLabel : recoveryLabel)], '') || '';
-  return `${asideHead(MUSCLE_LATIN[key] || '', esc(MUSCLES.find(([one]) => one === key)[1]))}
+  return `${asideHead(MUSCLE_LATIN[key] || '', esc(MUSCLES.find(([one]) => one === key)[1]), muscleOwn(key))}
     ${figure ? `<div class="muscles has3d picking">${figure}</div>` : ''}
     <div class="asideWhy">${why}<p class="b3iHead">Recovery</p><p class="b3iNext">${recoverySays(load, key)}</p>${lastTrained()[key] ? `<p class="b3iSet">Trained ${plainWhen(lastTrained()[key])} · ${setsSays(load, key)}</p>` : ''}</div>`;
 };
