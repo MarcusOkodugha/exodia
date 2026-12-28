@@ -219,7 +219,7 @@ const reloadInPlace = (tapped = false) => {
   keepTyped();
   view.reloading = true;
   try {
-    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), tapped, earth: earthKept(), time: (view.timeHeld && (!view.brain || earth) ? view.time : null) || null, scroll: pageStood ?? scroller().scrollTop, open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, saidOpen: view.saidOpen || null, draft: view.draft || '', menu: Boolean(view.menu), says: Boolean(typewriter.own), log: view.changeLog || null, aside: view.aside || null, asideFrom: view.asideFrom || 0, menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), tapped, earth: earthKept(), time: (view.timeHeld && (!view.brain || earth) ? view.time : null) || null, scroll: pageStood ?? scroller().scrollTop, rolled: rolledNow(document.getElementById('app')).map(({ node, ...one }) => one), open: [...view.open], plusAt: view.plusAt, trendOpen: view.trendOpen, trendMore: view.trendMore, saidOpen: view.saidOpen || null, draft: view.draft || '', menu: Boolean(view.menu), says: Boolean(typewriter.own), log: view.changeLog || null, aside: view.aside || null, asideFrom: view.asideFrom || 0, menuTops: ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].map((sel) => document.querySelector(sel)?.scrollTop || 0) }));
   } catch {
     // no session storage: reload anyway
   }

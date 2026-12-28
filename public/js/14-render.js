@@ -241,6 +241,60 @@ const keepDraft = () => {
     /* private mode: nothing kept */
   }
 };
+/* Nothing you read, open or write jumps because the page is drawn again (a sync, a friend, a version read in): the one place for it,
+   for every page and list, so a new list has it by itself (Marcus, 28 Dec: "I scroll a little bit and oof, something reloads and it
+   snaps up again"). Every box you scrolled is known here; before a redraw its place, the line at the top of what you read, what is
+   unfolded and the field you write in are noted, after it they are put back. Held by tools/stay-check.cjs. */
+const rolled = new Set();
+document.addEventListener('scroll', ({ target }) => { if (target.nodeType === 1 && target.id !== 'app') rolled.add(target); }, { capture: true, passive: true });
+const ROLL_OWN = '.sheetBody, .right, .calScroll, .tgWho, .timeline, .timeline *, textarea, input'; /* they keep their own place */
+const kindOf = (node) => `${node.tagName.toLowerCase()}${node.classList[0] ? `.${CSS.escape(node.classList[0])}` : ''}`;
+const twinOf = ({ kind, words, nth }, app) => { let left = nth; for (const node of app.querySelectorAll(kind)) if ((words === null || node.textContent.slice(0, 160) === words) && left-- === 0) return node; return null; };
+const markOf = (node, app, byWords = false) => { const kind = kindOf(node), words = byWords ? node.textContent.slice(0, 160) : null; let nth = 0; for (const one of app.querySelectorAll(kind)) { if (one === node) break; if (words === null || one.textContent.slice(0, 160) === words) nth++; } return { node, kind, words, nth }; };
+/* a few lines of what is in sight, from the top: the first one that is still there after the redraw says how far everything moved */
+const readingAt = (app) => {
+  const page = app.querySelector('.page'), room = page?.getBoundingClientRect(), found = [];
+  if (!room || scroller().scrollTop < 5) return found;
+  for (let y = 90; y < innerHeight - 120 && found.length < 5; y += 60) for (const across of [0.2, 0.5]) { const node = document.elementFromPoint(room.left + room.width * across, y); if (node && node !== page && page.contains(node) && node.textContent.trim() && node.offsetHeight < innerHeight / 2 && !found.some((one) => one.node === node)) found.push({ ...markOf(node, app, true), top: node.getBoundingClientRect().top }); }
+  return found;
+};
+const BY_HAND = /^(click|pointer|mouse|touch|key|input|change|hashchange|popstate|submit)/;
+const rolledNow = (app) => [...rolled].filter((node) => (node.isConnected ? app.contains(node) && (node.scrollTop || node.scrollLeft) && !node.matches(ROLL_OWN) : rolled.delete(node) && false)).map((node) => ({ ...markOf(node, app), top: node.scrollTop, left: node.scrollLeft }));
+/* after a new version was loaded a list can still be on its way (what's new is read in): it is put back when it is there, unless you were quicker */
+let rolledLate = null;
+const lateBack = (app) => { if (!rolledLate) return; if (location.hash !== rolledLate.hash || lastUserAt > rolledLate.at || Date.now() - rolledLate.at > 15000) { rolledLate = null; return; } rolledLate.boxes = rolledLate.boxes.filter((one) => !boxBack(one, app)); if (!rolledLate.boxes.length) rolledLate = null; };
+const placesNow = (app) => {
+  const boxes = rolledNow(app);
+  const field = document.activeElement, typing = field && app.contains(field) && field.matches('input, textarea') ? { ...markOf(field, app), id: field.id, data: JSON.stringify(field.dataset), value: field.value, caret: (() => { try { return [field.selectionStart, field.selectionEnd]; } catch { return null; } })() } : null;
+  return { hash: location.hash, boxes, typing, unfolded: [...app.querySelectorAll('details')].filter((node) => node.open).map((node) => markOf(node, app, true)),
+    reading: BY_HAND.test(window.event?.type || '') || view.brain || view.scrollTarget || view.scrollTo || view.trendScroll || view.focusSet || typing?.node.dataset.field ? [] : readingAt(app) }; /* what your own tap moves is the tap's */
+};
+const boxBack = ({ kind, words, nth, top, left }, app) => {
+  const box = twinOf({ kind, words, nth }, app); if (!box) return false;
+  box.scrollTop = top; box.scrollLeft = left; rolled.add(box);
+  return Math.abs(box.scrollTop - top) < 2;
+};
+const placesBack = (was, app) => {
+  if (was.hash !== location.hash) return;
+  for (const one of was.unfolded) if (!one.node.isConnected) { const node = twinOf(one, app); if (node) node.open = true; }
+  for (const one of was.boxes) if (!one.node.isConnected) {
+    const box = twinOf(one, app); if (!box) continue;
+    if (box.innerHTML === one.node.innerHTML) box.replaceChildren(...one.node.childNodes); /* the same words: the very lines you were reading stay */
+    boxBack(one, app);
+  }
+  for (const one of was.reading) {
+    const node = one.node.isConnected ? one.node : twinOf(one, app); if (!node) continue;
+    const moved = node.getBoundingClientRect().top - one.top; if (Math.abs(moved) >= 1) scroller().scrollTop += moved;
+    break;
+  }
+};
+/* the field you write in, for every field the page has no own way for */
+const typingBack = ({ typing, hash }, app) => {
+  if (!typing || typing.node.isConnected || hash !== location.hash || (document.activeElement && document.activeElement !== document.body)) return;
+  const field = typing.id ? document.getElementById(typing.id) : [...app.querySelectorAll(typing.kind)].filter((node) => JSON.stringify(node.dataset) === typing.data)[0]; if (!field) return;
+  if (field.value !== typing.value && field.type !== 'file' && field.type !== 'checkbox') field.value = typing.value;
+  field.focus({ preventScroll: true }); try { if (typing.caret?.[0] != null) field.setSelectionRange(...typing.caret); } catch { /* a number or a time has no caret */ }
+};
 /* On Home the closed days that look the same stay as they are; everything else is drawn new, as always. Rebuilding thirty days
    to open one, add a set or send a note was most of the wait after a tap (22 Dec). False: the whole page is drawn. */
 let shownCards = null; /* the days' cards on screen, as they were written; null when the page isn't Home */
@@ -391,7 +445,9 @@ const render = () => {
     </div>` : ''}${renderLeft()}${devExtras()}${demoPill()}${lastOver = openSwitch()}`;
   // A redraw that changes nothing on screen (most syncs and friend refreshes) leaves the page as it is: no rebuild, no
   // re-layout, so a tap at that moment still lands (Marcus, 1 Dec: "anytime you click anything it happens instantly").
+  let places = null;
   if (pageHtml !== lastPageHtml) {
+    places = lastPageHtml ? placesNow(app) : null;
     redrawing = true;
     if (!(lastPageHtml && view.route === 'home' && drawHome(app, pageHtml))) app.innerHTML = pageHtml;
     shownCards = view.route === 'home' ? dayCards : null;
@@ -413,6 +469,8 @@ const render = () => {
   growHere(placeGrow);
   /* Strength and Recovery keep the taller of the two once switched on this page (set in muscle-mode), through every redraw */
   if (view.anatomyMin) { const box = document.querySelector('.anatomySwitch')?.parentElement; if (box) box.style.minHeight = `${Math.round(view.anatomyMin)}px`; }
+  lateBack(app);
+  if (places) placesBack(places, app); /* after the body and the calendar have their height again */
   levelUpNotify();
   momentSoon();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
@@ -485,6 +543,7 @@ const render = () => {
       if (Math.abs(moved) >= 1) { const holder = scrollerOf(box); if (holder) holder.scrollTop += moved; else window.scrollBy(0, moved); }
     }
   }
+  if (places) typingBack(places, app);
   view.focusDraft = false;
   view.selectDraft = false;
   view.selectBlank = false;
