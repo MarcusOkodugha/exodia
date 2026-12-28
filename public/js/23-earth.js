@@ -311,7 +311,8 @@ const pickCam = (pick) => {
   if (pick.point) return { lat: pick.point.lat, lon: pick.point.lon, s: Math.max(earth.cam.s, camAt(pick.point.lat, pick.point.lon, 13).s) };
   if (pick.week) return weekCam(pick.week);
   const { lat, lon, wide } = pickMiddle(pick);
-  return { lat, lon, s: Math.log2(Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 4, 0.62 / wide))) };
+  const s = Math.log2(Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 4, 0.62 / wide))), up = desktopQuery.matches && pick.trips.some((trip) => trip.legs.length) && !placePicked(pick) ? 80 / (earth.whole * 2 ** s) / EARTH_RAD : 0; /* a flight's words are tall on the computer: the way itself stands over them */
+  return { lat: Math.max(-80, lat - up), lon, s };
 };
 // Chosen: the globe turns to it on its day, in the morning light there, and comes closer; the words give way to the trip's.
 // back: on the way back, so it is no new step.

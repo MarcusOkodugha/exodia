@@ -190,7 +190,7 @@ const timeMore = (iso) => {
   if (wide) { const now = here.offsetHeight; if (now < was) here.style.minHeight = `${was}px`; else roll.scrollTop += now - was; } /* what you tapped under the day stands still, however long that day is */
   else if (time.moreDay !== iso) more.scrollTop = 0;
   time.moreDay = iso;
-  const on = time.want && more.querySelector('.timeRow.on'); if (on && !wide && more.scrollHeight > more.clientHeight + 2) more.scrollTop = Math.max(0, on.offsetTop - 4);
+  const on = time.want && here.querySelector('.timeRow.on'), room = roll.getBoundingClientRect(), row = on?.getBoundingClientRect(); if (on && !wide && row.bottom > room.bottom - 32) roll.scrollTop += row.top - room.top - 4;
 };
 // To a day from anywhere: a note, a place on the map, a row. The strip opens if it is closed and glides there if it is open.
 const timeVisit = (iso, note = null) => {
