@@ -579,6 +579,19 @@
      "yes": "Part of the ask: \"I need to see the damn time that update was\", 28 Dec"
     }
    ]
+  },
+  "914": {
+   "asked": "\"Why are some muscles black? When I was in the timeline mode, the brain was showing, and I switched to show the whole body. It got squished and became narrow. Fix that.\" and \"I don't love the anatomy to show the dude and show the nervous system. Those icons are not good enough. Go fix everything.\", 28 Dec",
+   "also": [
+    {
+     "what": "In Mind with the timeline open, going to the whole body keeps the timeline on the same day and the body shows that day; before, it stayed today's body with today's list on top of the timeline until something else redrew",
+     "yes": "Part of the ask: \"I switched to show the whole body ... Fix that\", 28 Dec"
+    },
+    {
+     "what": "A muscle with no level is see-through in the whole body in the dark also without the timeline, on the light and the dark page",
+     "yes": "Part of the ask: \"Why are some muscles black?\", 28 Dec, and his rule of 29 Nov: never trained is see-through"
+    }
+   ]
   }
  }
 }
