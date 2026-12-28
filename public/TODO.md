@@ -359,6 +359,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] Timeline on the computer: full width, at 70 to 80% of its size, no gray zone, the chosen day stands out by itself, "Today" once, nothing cut off under the strip (Marcus, 28 Dec)
+
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
@@ -540,6 +542,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] The head on Home went small after the calendar was open (Marcus, 28 Dec): the size is kept on the overlay, `timeStage` (35), held by `read`
 - [x] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec): `44-corner.js`, held by `read`
 - [x] A box you missed flies into Notifications and waits there (Marcus, 28 Dec): `missedLeave`, `MISSED` in 43-missed.js, held by `missed`. A level-up still stays until Done; only its pill swiped away goes there. Marcus to confirm the flight on his iPhone
 - [x] Timeline: what you see is switched at the top right, and what stands above it is seen whole when the calendar is open (Marcus, 28 Dec): `timeStage` (35), held by `read`
