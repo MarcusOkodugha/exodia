@@ -311,6 +311,21 @@ const wrapMind = async (mine, list) => {
   briefList(mine, false); await briefMind(mine); body3d.throwSpin?.(0.018);
   try { mindGrow(4200); briefSay(mine, `You wrote ${wrapTimes(list.length, 'note')}${zones.size > 1 ? `, most in ${BRAIN_PARTS[most].name}` : ''}`, DOORS.brain[1], 'Mind'); await briefWait(mine, 5200); } finally { mindGrowEnd(); }
 };
+// Into the brain, looking for something (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then
+// it shoots off to the next thing"): past a few of your notes, along a link when there is one, to the note your trip was read out of; the
+// Earth opens there. Once in the whole Wrap, and only with a trip to find.
+const wrapInside = async (mine, list, trips) => {
+  const [goal] = [...trips].sort((one, two) => two.legs.length - one.legs.length).map(({ id }) => list.find((note) => note.id === id)).filter(Boolean); if (!goal) return;
+  const tied = briefTied(goal).find((note) => list.includes(note)), past = [...new Map(list.filter((note) => note !== goal && note !== tied && partOf(note.place) !== partOf(goal.place)).map((note) => [partOf(note.place), note])).values()].slice(0, tied ? 1 : 2);
+  briefList(mine, false); await briefMind(mine);
+  briefSay(mine, null); insideOpen(true);
+  for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
+  if (!inside) return;
+  insideHintOff(true); briefSay(mine, 'Looking for something', INSIDE_ICON, 'Inside your mind'); await briefWait(mine, 900);
+  for (const note of [...past, tied].filter(Boolean)) { if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); } await briefWait(mine, 1700); }
+  if (inside) { if (tied) brainTo(goal, tied.id); else { brainGo({ sel: partOf(goal.place), note: goal.id }); insideFly(partOf(goal.place), goal.id); } }
+  await briefWait(mine, 1500); briefSay(mine, tripName(trips.find(({ id }) => id === goal.id)), partIcon(goal), 'Found it'); if (inside) parisNow(partOf(goal.place)); buzz(8); await briefWait(mine, 1900);
+};
 const wrapLast = async (mine) => {
   const { hello, year } = mine;
   briefList(mine, false); await briefMind(mine);
@@ -319,5 +334,5 @@ const wrapLast = async (mine) => {
 const wrapScenes = (mine) => {
   const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
   mine.prs = wrapPrs(mine); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
 };

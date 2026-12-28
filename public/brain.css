@@ -496,6 +496,7 @@ html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
 html.yearTurns .earthSun * { visibility: hidden !important; }
+html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say it */
 /* the Wrap on a computer is read from the sofa: its words are big and stand at the right of the figure, clear of the timeline */
 @media (min-width: 1024px) {
   .briefOver.wrapped .briefSaid { position: fixed; left: 60vw; right: 4vw; top: 0; height: 88vh; padding: 0; display: flex; flex-direction: column; justify-content: center; }
