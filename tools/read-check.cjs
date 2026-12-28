@@ -73,6 +73,16 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
       await page.mouse.click(day.x, day.y); await wait(1200);
       hold(`${who}, ${where}: a tap on a box under its week goes to that day, and the boxes stand still`, await see(() => view.time) === day.iso && Math.abs((await at('.timeWeeks'))[1] - box[1]) < 2, [day, await see(() => view.time), box, await at('.timeWeeks')]);
       hold(`${who}, ${where}: and further down the month, with that day marked`, await see((one) => document.querySelector('.timeDate.on')?.dataset.iso === one, day.iso));
+      /* sideways on the boxes and on the months, by dragging and by the wheel, moves the same day everywhere (Marcus, 28 Dec) */
+      for (const part of ['.timeWeeks', '.timeMonths']) {
+        await see((one) => { document.querySelector(one).scrollIntoView({ block: 'nearest' }); }, part); await wait(200);
+        const spot = await see((one) => { const now = document.querySelector(one).getBoundingClientRect(), roll = timeRoll().getBoundingClientRect(), top = Math.max(now.top, roll.top) + 30; return { x: now.left + now.width * 0.6, y: Math.min(top + 60, roll.bottom - 40) }; }, part);
+        await page.mouse.move(spot.x, spot.y); await page.mouse.down(); await page.mouse.move(spot.x + 50, spot.y, { steps: 5 }); await wait(150); await page.mouse.move(spot.x + 70, spot.y, { steps: 3 }); await wait(150); await page.mouse.up(); await wait(400);
+        const back = await see(() => ({ day: view.time, on: document.querySelector('.timeDate.on')?.dataset.iso, strip: timeAt() }));
+        hold(`${who}, ${where}: a drag to the side on ${part} moves the days, never a tap`, back.day < day.iso && back.day === back.on && back.day === back.strip, [day.iso, back]);
+        if (desk) { await page.mouse.wheel(60, 0); await wait(400); hold(`${where}: and so does scrolling sideways on ${part}`, await see((was) => view.time > was, back.day)); }
+        await see((iso) => { timeTo(iso); timeShow(iso); time.put = undefined; }, day.iso); await wait(300);
+      }
       await see(() => { timeRoll().scrollTop = 9999; }); await wait(400); const to = await see((one) => addDays(one, 1), day.iso); await page.click(`.timeDate[data-iso="${to}"]`); await wait(1000); hold(`${who}, ${where}: a day in it too`, await see(() => view.time) === to);
       await see(() => { timeRoll().scrollTop = 0; }); await wait(200); if (await see(() => document.querySelector('.timeHint').getAttribute('aria-expanded') === 'true' && timeRoll() === time.says.more)) await page.click('.timeHint'); await wait(700);
     };

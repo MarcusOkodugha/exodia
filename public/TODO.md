@@ -186,6 +186,9 @@ He wrote, or talked, in one chat. Each ask got a Claude session of its own with 
 ## Shared pieces (read before you build anything)
 
 What Exodia already has. Use the piece; never build a second one. If nothing here or in the code fits, ask Marcus first ("maximum reuse", 25 and 26 Dec). One line each: what it is, its name in the code, its file in `public/js/` by number. Open the code only when you need the piece: `grep -n "const noteTick" public/js/*.js`. What uses it, and which checks run it: `node tools/pick.cjs --who noteTick` (worked out from the code, so never written here). Read only this section: `sed -n '/^## Shared pieces/,/^## Waiting/p' public/TODO.md`.
+- [ ] Timeline, less wasted height (Marcus, 28 Dec): the day you are on is a wide bar in the strip you can click, with something on it; the gap over the calendar gone
+- [ ] Timeline: what you see (CNS, body) always at the top right, and the figure never cut off when the calendar is open (Marcus, 28 Dec)
+- [ ] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec)
 
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
@@ -533,6 +536,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] Scrolling sideways on the boxes and the months under the timeline, not only on the strip (Marcus, 28 Dec, v941): `timeScrolls` (35), held by `read`
 - [x] The body turns by itself in full screen, and a tap beside it no longer keeps it still on every page after (Marcus, 28 Dec): `doExpand`, `attach` in body3d.js, held by `letgo`. It also keeps turning while a muscle is picked or the mouse rests on its row (Claude's pick after "by default, stuff should be spinning", he has not confirmed it; the way back is `idleSpeed`).
 - [x] Curls in the biceps level: pull-up 50%, best curl 30%, row 20% (Marcus, 28 Dec): `SAME_PLACE` (06), held by `next-check` and `rules`
 - [x] The body turns by itself in full screen, and a tap beside it no longer keeps it still on every page after (Marcus, 28 Dec): `doExpand`, `attach` in body3d.js, held by `letgo`. Asked him: should it keep turning while a muscle is picked or the mouse rests on its row?

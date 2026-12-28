@@ -232,7 +232,7 @@ const timeGrab = () => {
 // under its seven days in the strip, and moves with it. Scrolling down, the line over the strip or the words under the day bring them up.
 const timeRoll = () => (time.host === 'earth' && !desktopQuery.matches ? earth.box.querySelector('.earthRoll') : time.says.more); /* what scrolls: on the phone's map all the words together */
 const timeWide = () => time.host === 'earth' && !desktopQuery.matches ? true : time.says.more.offsetHeight > TIME_MORE() + 24;
-const timeHinted = (open) => { const hint = time?.box.querySelector('.timeHint'); if (!hint) return; hint.setAttribute('aria-expanded', String(open)); if (open) timeWeeks(true); };
+const timeHinted = (open) => { const hint = time?.box.querySelector('.timeHint'); if (!hint) return; hint.setAttribute('aria-expanded', String(open)); if (open) { timeWeeks(true); timeMonths(true); } };
 const timeWider = () => {
   const roll = timeRoll(), hint = time.box.querySelector('.timeHint'), behavior = reducedMotion.matches ? 'auto' : 'smooth';
   if (roll !== time.says.more) { const top = roll.scrollTop + time.box.querySelector('.timeWeeks').getBoundingClientRect().top - roll.getBoundingClientRect().top - 40, down = roll.scrollTop < top - 40; roll.scrollTo({ top: down ? top : 0, behavior }); hint.setAttribute('aria-expanded', String(down)); return; }
@@ -263,14 +263,18 @@ const timeWeekAt = (event) => { /* the day under the finger */
   return iso < time.from || iso > time.until ? null : iso;
 };
 // A month as in any calendar, with your days on it: the month of the day you are on, on a wide screen also the ones beside it.
-const timeMonths = () => {
+const timeMonths = (seen = false) => {
   const box = time.says.months, near = desktopQuery.matches && time.box.clientWidth > 700 ? [-1, 0, 1] : [0], { steps } = calendarDays(), notes = asFriend ? null : dayNotes();
   const month = (off) => {
     const from = new Date(Date.UTC(Number(view.time.slice(0, 4)), Number(view.time.slice(5, 7)) - 1 + off, 1)).toISOString().slice(0, 10), blank = (parseIso(from).getDay() + 6) % 7, long = new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)), 0)).getUTCDate();
-    const day = (at) => { const iso = addDays(from, at), had = time.volumes.get(iso), hit = time.hits.has(iso), kind = hit ? ' hit' : had?.pr ? ' pr' : had ? ` s${1 + steps.filter((one) => had.volume > one).length}` : ''; return `<button class="timeDate${kind}${notes?.get(iso)?.size ? ' noted' : ''}${iso === time.today ? ' now' : ''}${iso === view.time ? ' on' : ''}" data-time="go" data-iso="${iso}" aria-label="${dayLabel(iso)}"${at ? '' : ` style="grid-column:${blank + 1}"`}>${at + 1}</button>`; };
+    const day = (at) => { const iso = addDays(from, at), had = time.volumes.get(iso), hit = time.hits.has(iso), kind = hit ? ' hit' : had?.pr ? ' pr' : had ? ` s${1 + steps.filter((one) => had.volume > one).length}` : ''; return `<button class="timeDate${kind}${notes?.get(iso)?.size ? ' noted' : ''}${iso === time.today ? ' now' : ''}" data-time="go" data-iso="${iso}" aria-label="${dayLabel(iso)}"${at ? '' : ` style="grid-column:${blank + 1}"`}>${at + 1}</button>`; };
     return `<div class="timeMonth"><p>${off === near[0] ? `<button data-time="month" data-step="-1" aria-label="The month before">${ICONS.chevRight}</button>` : ''}<b>${EARTH_MONTH.format(new Date(`${from}T00:00Z`))}</b>${off === near.at(-1) ? `<button data-time="month" data-step="1" aria-label="The month after">${ICONS.chevRight}</button>` : ''}</p><div>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((one) => `<i>${one}</i>`).join('')}${Array.from({ length: long }, (_, at) => day(at)).join('')}</div></div>`;
   };
-  if (timeWide() || time.says.more.scrollTop) timeSay('months', near.map(month).join('')); else if (!box.said) timeSay('months', near.map(month).join(''));
+  if (!seen && box.said && !timeWide() && !time.says.more.scrollTop) return; /* not in sight */
+  const drawn = `${view.time.slice(0, 7)}|${near.length}|${time.sig}`;
+  if (box.drawn !== drawn) { box.drawn = drawn; timeSay('months', near.map(month).join('')); }
+  const on = box.querySelector('.timeDate.on'), day = box.querySelector(`[data-iso="${view.time}"]`); /* only the mark moves: what is under your finger stays the same button */
+  if (on !== day) { on?.classList.remove('on'); day?.classList.add('on'); }
 };
 const EARTH_MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const timeStepMonth = (step) => { const at = new Date(Date.UTC(Number(view.time.slice(0, 4)), Number(view.time.slice(5, 7)) - 1 + step, 1)), last = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate(); at.setUTCDate(Math.min(last, Number(view.time.slice(8)))); timeVisit(at.toISOString().slice(0, 10)); };
@@ -283,7 +287,7 @@ const timeScrolls = (more) => {
     if (far < 0 && more.scrollTop <= 0 && size > grab.usual + 0.5) { grab.set(Math.max(grab.usual, size + far), false); if (size + far <= grab.usual) time.says.here.style.minHeight = ''; return true; }
     return false;
   };
-  more.addEventListener('wheel', (event) => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && !event.ctrlKey && by(event.deltaY * (event.deltaMode ? 30 : 1))) event.preventDefault(); }, { passive: false });
+  more.addEventListener('wheel', (event) => { if (event.ctrlKey) return; if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) { event.preventDefault(); time.scroll.scrollLeft += event.deltaX * (event.deltaMode ? 30 : 1); return; } if (by(event.deltaY * (event.deltaMode ? 30 : 1))) event.preventDefault(); }, { passive: false });
   let was = null, side = 0;
   more.addEventListener('touchstart', ({ touches }) => { was = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null; side = 0; }, { passive: true });
   more.addEventListener('touchmove', (event) => {
@@ -293,12 +297,29 @@ const timeScrolls = (more) => {
     if (side === 2 && event.cancelable && by(was.y - y)) event.preventDefault();
     was = { x, y };
   }, { passive: false });
-  /* the boxes: a tap is a day, a drag to the side moves the days as in the strip */
-  const weeks = more.querySelector('.timeWeeks'); let held = null;
-  weeks.addEventListener('pointerdown', (event) => { if (!event.button) held = { x: event.clientX, y: event.clientY, left: time.scroll.scrollLeft, moved: false }; });
-  weeks.addEventListener('pointermove', (event) => { if (!held || (event.pointerType === 'mouse' && !event.buttons)) return; const far = event.clientX - held.x; if (!held.moved && Math.abs(far) < 6) return; if (!held.moved) { held.moved = true; weeks.setPointerCapture(event.pointerId); } time.scroll.scrollLeft = held.left - far; });
-  for (const type of ['pointerup', 'pointercancel']) weeks.addEventListener(type, () => { const one = held; setTimeout(() => { if (held === one) held = null; }, 0); });
-  weeks.addEventListener('click', (event) => { if (held?.moved) return; const iso = timeWeekAt(event); if (iso) { time.want = null; timeVisit(iso); } });
+  /* The boxes and the months: a tap is a day, a drag to the side moves the days as in the strip, also after you let go (Marcus, 28 Dec:
+     "Scrolling horizontally on them, of course, should work, not only the one at the top"). */
+  const weeks = more.querySelector('.timeWeeks'); let held = null, glide = 0;
+  const eat = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
+  for (const part of [weeks, more.querySelector('.timeMonths')]) {
+    part.addEventListener('pointerdown', (event) => { cancelAnimationFrame(glide); held = event.button ? null : { x: event.clientX, left: time.scroll.scrollLeft, moved: false, speed: 0, at: event.timeStamp, last: event.clientX }; });
+    part.addEventListener('pointermove', (event) => {
+      if (!held || (event.pointerType === 'mouse' && !event.buttons)) return;
+      const far = event.clientX - held.x; if (!held.moved && Math.abs(far) < 6) return;
+      if (!held.moved) { held.moved = true; part.setPointerCapture(event.pointerId); }
+      const past = event.timeStamp - held.at; if (past > 0) { held.speed = held.speed * 0.6 + (held.last - event.clientX) / past * 0.4; held.at = event.timeStamp; held.last = event.clientX; }
+      time.scroll.scrollLeft = held.left - far;
+    });
+    part.addEventListener('pointerup', (event) => {
+      const one = held, mine = time; held = null; if (!one?.moved) return;
+      window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 0); /* a drag never picks the day it ends on */
+      let speed = event.timeStamp - one.at > 60 || reducedMotion.matches ? 0 : one.speed, left = mine.scroll.scrollLeft, was = performance.now();
+      const on = (now) => { const past = Math.min(40, now - was); was = now; if (time !== mine || Math.abs(speed) < 0.03) return; left += speed * past; speed *= Math.exp(-past / 325); mine.scroll.scrollLeft = left; glide = requestAnimationFrame(on); };
+      if (Math.abs(speed) > 0.1) glide = requestAnimationFrame(on);
+    });
+    part.addEventListener('pointercancel', () => { held = null; });
+  }
+  weeks.addEventListener('click', (event) => { const iso = timeWeekAt(event); if (iso) { time.want = null; timeVisit(iso); } });
   more.addEventListener('scroll', () => { if (time && more.scrollTop < 40) timeWeeks(); }, { passive: true });
 };
 
