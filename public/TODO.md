@@ -270,6 +270,8 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
+- **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
+- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b).
 - **Boxes of weeks and a month under the timeline**: `timeWeeks`, `timeMonths` (35), in every place it stands.
 
@@ -311,7 +313,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Decide: Claude for imports?** Imports use Gemini (free); Claude Sonnet 5.5 reads hard files better but needs an Anthropic API key with billing (a few cents per file).
 
 ## Epics (plan with Marcus before building)
-- [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything"), first version v960, feature `wrap`, Marcus only.** `45-wrap.js`, played by the brief (`briefPlay(year)`), held by `tools/wrap-check.cjs`. "Leaves" is read as levels. Open: what he says when he has seen it; friends only when he says so (someone without the brain, notes and map has no player yet: it stands on them). Songs are counted from v960 on, so for 2026 it is mostly a song he wrote down. For a later year than 2026 the day you became friends has to come from the server (`friends.at`).
+- [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything"), first version v961, feature `wrap`, Marcus only.** `46-wrap.js`, played by the brief (`briefPlay(year)`), held by `tools/wrap-check.cjs`. "Leaves" is read as levels. Open: what he says when he has seen it; friends only when he says so (someone without the brain, notes and map has no player yet: it stands on them). Songs are counted from v961 on, so for 2026 it is mostly a song he wrote down. For a later year than 2026 the day you became friends has to come from the server (`friends.at`).
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
@@ -540,6 +542,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- [x] **Find anything from the box (Marcus, 28 Dec), beta `notes`.** While a note is written, what fits stands over the box; "/" anywhere makes it a search; what you pick opens where it lives (`45-find.js`, `tools/find-check.cjs`). Open: Cloudflare's AI for what the device can't find (`/api/note-find`, waits for a night).
 - [x] v958: a bigger to-do is a project with its steps under it, once, in To do and Newest (Marcus, 28 Dec). `projectOf` (17b), held by `tools/steps-check.cjs`; swapped with Put on top, taken out in Connect
 - [x] The head on Home went small after the calendar was open (Marcus, 28 Dec): the size is kept on the overlay, `timeStage` (35), held by `read`
 - [x] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec): `44-corner.js`, held by `read`

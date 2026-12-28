@@ -129,7 +129,7 @@ const musicSong = async (at) => {
   } catch (why) { if (music === mine && mine.wait === song && why.name !== 'AbortError') mine.said = why.name === 'NotAllowedError' ? 'Tap play to hear it.' : 'That song could not be played.'; }
   if (music === mine && mine.wait === song) { mine.wait = null; musicDraw(); }
 };
-// What you play here is counted on this device, for the Wrap (45-wrap.js; Marcus, 28 Dec: "music played"): once a song has played for ten
+// What you play here is counted on this device, for the Wrap (46-wrap.js; Marcus, 28 Dec: "music played"): once a song has played for ten
 // seconds. Only the name and how often; Spotify's songs never (its rules).
 const PLAYED_KEY = () => `exodia.played.${syncState?.profile || 'new'}`;
 const musicPlayed = () => { try { return JSON.parse(localStorage.getItem(PLAYED_KEY()) || '{}'); } catch { return {}; } };

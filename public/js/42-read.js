@@ -19,7 +19,7 @@ const readRoom = () => {
   body3d?.brainRoom?.('read', inside ? null : readArea); if (inside) { if (readArea) inside.rooms.set('read', readArea); else inside.rooms.delete('read'); }
 };
 const readPut = (box) => {
-  const x = headX(innerHeight * 0.3 + 40) * innerWidth, wide = Math.min(560, 2 * (innerWidth - mindWide() - 20 - x), 2 * (x - 20)), half = Math.round(innerHeight * 0.5) + (inside ? 60 : 0), top = peekRead && readUnder && Math.abs(readUnder[0] - x) < wide / 2 + 10 ? Math.max(half, readUnder[1] + 26) : half, low = document.querySelector('.dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140;
+  const x = headX(innerHeight * 0.3 + 40) * innerWidth, wide = Math.min(560, 2 * (innerWidth - mindWide() - 20 - x), 2 * (x - 20)), half = Math.round(innerHeight * 0.5) + (inside ? 60 : 0), top = peekRead && readUnder && Math.abs(readUnder[0] - x) < wide / 2 + 10 ? Math.max(half, readUnder[1] + 26) : half, low = document.querySelector('.findOver, .dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140;
   Object.assign(box.style, { left: `${Math.round(x - wide / 2)}px`, width: `${Math.round(wide)}px`, top: `${top}px`, maxHeight: `${Math.max(120, Math.round(low - 14 - top))}px` });
 };
 const readSync = () => {

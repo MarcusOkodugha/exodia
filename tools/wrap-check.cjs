@@ -1,4 +1,4 @@
-// The Wrap (public/js/45-wrap.js): your year, told by the brief's own player. Every number is the one the calendar gives, only this year
+// The Wrap (public/js/46-wrap.js): your year, told by the brief's own player. Every number is the one the calendar gives, only this year
 // counts, what isn't there is left out, a locked note is never in it, a friend doesn't see it, and it stops where you tap.
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/wrap-check.cjs      SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright');

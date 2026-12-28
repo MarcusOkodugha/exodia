@@ -24,7 +24,7 @@ const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
   const waits = briefWaits();
-  return `<div class="briefInvites"><button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : `See your ${briefTime()} brief again`}${ICONS.chevRight}</button>${wrapInvite()}</div>`; /* the year beside it: 45-wrap.js */
+  return `<div class="briefInvites"><button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : `See your ${briefTime()} brief again`}${ICONS.chevRight}</button>${wrapInvite()}</div>`; /* the year beside it: 46-wrap.js */
 };
 
 /* ---------- what you get ---------- */
@@ -443,7 +443,7 @@ const briefScenes = (mine) => {
   if (evening && between.length > 1) between.reverse();
   return [() => briefHello(mine), !evening && todo.all.length && (() => briefToday(mine, { todo })), decision && (() => briefDecide(mine, decision)), told && body3dOn() && (() => briefFriends(mine, told)), grown && (() => briefBody(mine, { news: grown })), old && (() => briefMemory(mine, old)), thought && (() => briefInside(mine, thought)), ...between, () => briefLast(mine, { todo })].filter(Boolean);
 };
-/* year: the Wrap (45-wrap.js), the same way through with its own scenes */
+/* year: the Wrap (46-wrap.js), the same way through with its own scenes */
 const briefPlay = async (year = null) => {
   if (brief || !briefOn() || veilBusy) return;
   if (body3dState === 'failed') { brainRetry(); return; }

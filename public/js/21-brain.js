@@ -73,6 +73,7 @@ const beadsNow = () => { brainLive = null; body3d?.brainFull?.(partsFull()); /* 
 let brainLive = null, liveTimer = 0;
 const brainDraft = () => {
   if (!view.brain || !body3d?.brainNotes) return;
+  if (findAsked() !== null || view.brain.find?.live) { if (brainLive) beadsNow(); findLive(); if (findAsked() !== null) return; } /* a search: what it finds is lit (45-find.js) */
   const text = (document.getElementById('draft')?.value || (view.listening && view.heardSoFar) || '').trim();
   if (text.length < 3 || forTheLog(text) || /\n/.test(text)) { if (brainLive) { beadsNow(); syncBrainList(); } return; }
   const { sel } = view.brain, sorted = notesOn() ? sortNote(text) : { place: PLACE_RULES.find(([, rule]) => rule.test(text))?.[0] || 'thoughts', tags: [], topic: '' };
@@ -679,6 +680,7 @@ const leaveBrain = () => { if (earth) { doorGo('log'); return; } underBack(); br
 const takeNote = () => {
   const draft = document.getElementById('draft');
   const text = draft?.value.trim();
+  if (text && findSend()) return true; /* 45-find.js */
   if ((!text && !((view.brain || earth) && view.noteFiles?.length)) || recording || view.files?.length) return false;
   const long = text && takeLong(draft.value); /* several ideas in one text: shown as whole notes before anything is saved (17i-ideas.js) */
   if (long === null) return true;
