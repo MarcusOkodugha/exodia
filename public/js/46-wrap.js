@@ -198,7 +198,7 @@ const wrapExodia = async (mine, hits) => {
     briefSay(mine, null); if (wide) timeWider(); await briefWait(mine, 1500);
     if (!reducedMotion.matches) {
       let over = null; const done = new Promise((end) => { over = end; });
-      Object.assign(told, { gone: () => brief !== mine, done: over, blue: () => { if (brief !== mine) return; says(); if (wide && time) timeWider(); /* behind the hand: when it goes you stand there again */ wrapFigure().shineAll(2.6, 2600); buzz(12); } });
+      Object.assign(told, { gone: () => brief !== mine, done: over, blue: () => { if (brief !== mine) return; if (wide && time) { const grab = timeGrab(); timeRoll().scrollTop = 0; grab.set(grab.usual, false); time.says.here.style.minHeight = ''; } says(); /* closed at once behind the hand: the words never lie over the days */ wrapFigure().shineAll(2.6, 2600); buzz(12); } });
       playFist(told); await Promise.race([done, briefWait(mine, FIST_TIMES.done + 1500)]);
     } else says();
     await briefWait(mine, 3200);
