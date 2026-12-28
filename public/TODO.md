@@ -209,7 +209,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
 - **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33); whether they join a workout's note, for the pill and the saving alike: `dayTakes` (17b).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
-- **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy.
+- **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy. Both What's new cards stand in `overBox()`: straight over the box and exactly as wide, wherever the box is.
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25). **A way back on the Earth**: `earthStep` before every jump, `earthReturn` (23).
@@ -320,10 +320,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Names clear of the words when people stand side by side, in the brief as in the Wrap (28 Dec), v988.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
   - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
-  - [x] Share it as a video (Marcus, 28 Dec: "share your Exodia wrap to social media", "Get your own Exodia"): 27 seconds, tall, with the launch's sound, made on the phone, `47-share.js`; opened from Home once you have seen the Wrap, v993. Only a real iPhone shows the share sheet and its own encoder.
+  - [x] Share it as a video (Marcus, 28 Dec: "share your Exodia wrap to social media", "Get your own Exodia"): 27 seconds, tall, with the launch's sound, made on the phone, `47-share.js`; the share button beside the Wrap on Home once you have seen it, v994. Only a real iPhone shows the share sheet and its own encoder.
   - [ ] The share button in the last scene of the Wrap too, once its scenes are done (28 Dec).
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
-  - [ ] Big text on the computer after the 2026: higher up or at the right of the figure, readable from the sofa on New Year's Eve (Marcus, 28 Dec).
+  - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
   - [ ] A build-up: the high points grow towards the end, never a chest at Advanced and then purple again (Marcus, 28 Dec).
   - [ ] The Earth spinning at the beginning and in a few places where it means something, not overdone (Marcus, 28 Dec).
   - [ ] 20 kg plates stack up while your training days are counted, one each, beside yourself, then a house, true to scale, clean, no lag (Marcus, 28 Dec).
@@ -331,6 +331,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [ ] "Play your Wrapped again" keeps glowing, warm and shimmering (Marcus, 28 Dec).
   - [ ] Into the brain, looking for something, finding a connection, and off along it to the next scene (Marcus, 28 Dec).
   - [ ] Exodia's 1,000th version as the year of the one who built it, only for Marcus, the real number and day, never promotion (Marcus, 28 Dec, not sure about it).
+  - [ ] The real Exodia hit where the Wrap tells it (calendar, bars, the blue), and one big moment each for sand, Paris light, level-up metal and smoke (Marcus, 28 Dec: "all our heaviest, coolest animations").
   - [ ] What someone without notes sees, so they get the animations too (Marcus, 28 Dec); on Marcus's devices first. "See you in 2027" stays the end, nothing about what is coming.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
@@ -561,6 +562,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **What's new opens from every page, as wide as the box (28 Dec), v991.** It was hidden while the panel over the box or the timeline over your body was open, and in Mind on the phone the tools lay over it. `overBox` in `14-render.js`, held by `tools/news-check.cjs`. 🟡 Not seen on Marcus's own devices yet.
 - [x] v989: the clay line right of the sets stuck out 3 px under the last set when the next one stood under it in grey (Marcus, 28 Dec). Held by `last`.
 
 - **v987** /note on a day you trained goes to that workout, the box says so first, Today's workout is a choice for any note (Marcus, 28 Dec: "It should be clear that it's going to be added to that"). `lateToDay` in 17b can go once his note of that evening has landed.

@@ -163,11 +163,14 @@ const logOpen = () => { const to = view.appVersion, from = Number(kept(LOG_KEY))
 /* The same card from the wide pill, whenever you like: the last ten versions, or everything since you last looked when that is more (Marcus, 28 Dec). */
 const logLatest = () => { const to = Number(view.appVersion); if (!to) return; view.changeLog = { from: Math.min(Number(kept(LOG_KEY)) || to, to - 10), to, at: Date.now() }; loadChanges(); render(); };
 const logShut = () => { keep(LOG_KEY, String(view.changeLog.to)); view.changeLog = null; };
+/* Both What's new cards stand straight over the box and are exactly as wide as it, also over the open panel, the timeline and Mind (Marcus, 28 Dec:
+   "It only works on home screen", "could be the same width as the prompt box"). Held by tools/news-check.cjs. */
+const overBox = (card) => `<div class="overBox">${card}</div>`;
 const logCard = () => {
-  if (!view.changeLog || !view.changes || showSheet() || view.listening || view.composer) return '';
+  if (!view.changeLog || !view.changes || view.listening) return '';
   const since = logSince();
   if (!since.length) return '';
-  return `<div class="newsCard newsLog anatomyGo" data-pill="log" style="--since:-${Math.min(3000, Date.now() - view.changeLog.at)}ms"><button class="newsHead" data-action="log-shut">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button><div class="newsList">${since.map((version) => `<p class="newsItem"><b class="num">v${version}</b> ${view.changes[version].map(esc).join('<br>')}</p>`).join('')}</div><button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
+  return overBox(`<div class="newsCard newsLog anatomyGo" data-pill="log" style="--since:-${Math.min(3000, Date.now() - view.changeLog.at)}ms"><button class="newsHead" data-action="log-shut">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button><div class="newsList">${since.map((version) => `<p class="newsItem"><b class="num">v${version}</b> ${view.changes[version].map(esc).join('<br>')}</p>`).join('')}</div><button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`);
 };
 const anatomyPill = () => {
   const log = logCard();
@@ -180,7 +183,7 @@ const anatomyPill = () => {
     if (pill.key === 'news') setTimeout(() => { const box = document.querySelector('.anatomyGo[data-pill="news"]'); if (view.pillKey !== 'news' || view.newsOpen) return; if (box) missedLeave(box, { id: 'news', kind: 'news', at: Date.now(), news: pill.fresh.map(([id]) => id) }); render(); }, NEWS_MS + 50);
   }
   // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
-  if (pill.key === 'news' && view.newsOpen) return `<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
+  if (pill.key === 'news' && view.newsOpen) return overBox(`<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`);
   if (pill.key === 'home' && view.homeOpen) return `<div class="newsCard anatomyGo" data-pill="home" style="--since:0ms"><button class="newsHead" data-action="home-tip">${pill.label}${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.steps.map((step, at) => `<p class="newsItem"><b class="num">${at + 1}</b>&ensp;${step}</p>`).join('')}<p class="newsItem">Then it opens like an app, and can tell you when a friend wants to train</p></div>`;
   // The Copy pill opens upwards into the friend's lifts, each with its own + (as in Train together), and Copy all
   // (Marcus, 30 Nov).

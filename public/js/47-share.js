@@ -13,8 +13,8 @@ let share = null; /* { over, year, file, url, view } while it is open */
 let shareMade = null; /* the last one, so opening it again is there at once */
 const shareLink = () => `${location.origin}/join`;
 const shareOn = () => Boolean(wrapOn() && wrapYear() && body3dOn() && state.body?.kg && state.body?.sex && window.VideoEncoder && window.VideoFrame && wrapDays(wrapYear()).length > 1);
-/* on Home, on a line of its own, once you have seen your Wrap */
-const shareInvite = () => (shareOn() && briefSeen()[wrapKey(wrapYear())] ? `<button class="textBtn briefInvite" data-share="open">Share your ${wrapName(wrapYear())}${ICONS.chevRight}</button>` : '');
+/* on Home, at the end of the Wrap's own line once you have seen it: a line more would push the brief down */
+const shareInvite = (line) => (line && shareOn() && briefSeen()[wrapKey(wrapYear())] ? `<div class="shareLine">${line}<button class="iconBtn" data-share="open" aria-label="Share your ${wrapName(wrapYear())}">${SHARE_ICON}</button></div>` : line);
 
 /* ---------- a video file ---------- */
 // The film's file (MP4): what the phone's own encoder gives, with the list of what is where in front, so it plays while it still loads.

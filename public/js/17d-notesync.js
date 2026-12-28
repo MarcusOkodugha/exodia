@@ -126,7 +126,7 @@ const notesArrive = (redraw = true) => {
   const { rows, cursor } = noteWaiting;
   noteWaiting = null;
   if (!takeNoteRows(rows, cursor)) return;
-  respell();
+  respell(); lateTries = 0; lateToDay();
   if (redraw) renderSoon();
 };
 for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, () => { noteTouched = true; }, { capture: true, passive: true });

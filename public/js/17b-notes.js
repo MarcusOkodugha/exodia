@@ -756,10 +756,15 @@ const notesToTraining = () => {
 };
 // One note, written right after training with /note on 28 Dec before v987, belongs to that day's workout (Marcus, the same evening: "put
 // this in"). Known by its minute, so its words stand nowhere here. Can go once it has landed.
+// The note or the workout can come from the phone after Exodia opened, so it looks again for a while, and never while you write.
+let lateTries = 0, lateTimer = 0;
 const lateToDay = () => {
+  clearTimeout(lateTimer);
+  const again = () => { if (view.isAdmin !== false && lateTries < 40) { lateTries += 1; lateTimer = setTimeout(lateToDay, lateTries < 10 ? 3000 : 30000); } };
+  if (writingIn() || editing() || view.composer) { again(); return; }
   const from = Date.UTC(2026, 11, 28, 20, 50), session = sessionFor('2026-12-28');
   const note = session && !view.sandbox && notes.find((one) => one.at >= from && one.at < from + 180000 && one.place === 'training' && !one.onDay && !one.locked);
-  if (!note) return;
+  if (!note) { if (!notes.some((one) => one.at >= from && one.at < from + 180000 && one.onDay)) again(); return; }
   note.onDay = session.date;
   if (!session.note?.includes(note.text)) { session.note = session.note ? `${session.note}\n${note.text}` : note.text; save(); }
   saveNotes(); renderQuiet();

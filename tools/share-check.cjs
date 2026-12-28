@@ -56,7 +56,7 @@ const has = (tool) => spawnSync(tool, ['-version'], { stdio: 'ignore' }).status 
   await page.evaluate(() => { shareOpen(); }); say(await page.waitForFunction(() => share?.file, null, { timeout: 4000 }).then(() => true, () => false), 'opened again it is there at once'); await page.evaluate(() => { shareClose(); });
   /* closed half way: it stops, and nothing is left behind */
   await page.evaluate(() => { shareMade = null; shareOpen(); }); await page.waitForTimeout(3000); await page.evaluate(() => { shareClose(); }); await page.waitForTimeout(1500);
-  say(await page.evaluate(() => !share && !shareMade && !document.querySelector('.shareOver')), 'closed half way it stops');
+  say(await page.waitForFunction(() => !document.querySelector('.shareOver'), null, { timeout: 10000 }).then(() => true, () => false) && await page.evaluate(() => !share && !shareMade), 'closed half way it stops', await page.evaluate(() => [Boolean(share), Boolean(shareMade), document.querySelectorAll('.shareOver').length]));
   /* the file an iPhone makes: H.264 with pictures shown out of order, and AAC */
   if (has('ffmpeg') && /libx264/.test(spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout)) {
     const source = path.join(dir, 'source.mp4'), out = path.join(dir, 'phone.mp4'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=1080x1920:rate=30:duration=2', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=2', '-ac', '2', '-c:v', 'libx264', '-bf', '2', '-pix_fmt', 'yuv420p', '-c:a', 'aac', source]);

@@ -24,6 +24,7 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "993": {"asked": "Marcus, 28 Dec: \"depending on the screen size, whatever is the space to put big text more up, or next to you on the right, so you can see it easier, especially on a big screen\"", "also": []},
   "990": {"asked": "Marcus, 28 Dec: \"There's something wrong with the song. You're skipping a part. It starts and then it skips or something\"", "also": []},
   "988": {"asked": "\"Please, for God's sake, do not do different things or different places for no reason\", 28 Dec: the names stood behind the words in the brief, fixed as in the Wrap", "also": []},
   "986": {"asked": "\"also show tour twin in exodia raped\", 28 Dec", "also": []},
@@ -1121,6 +1122,18 @@
   },
   "989": {
    "asked": "\"Den här orangea kammen som är till höger om alla sätt ... Det känns som det är några pixlar som sticker ut under den som ser konstigt. Den där orangea. Fixa.\", 28 Dec",
+   "also": []
+  },
+  "991": {
+   "asked": "\"I added to this note. That's what I wanted to do ... So put this in and make it also work\", 28 Dec (his note still stood by itself on the computer in his picture the same evening)",
+   "also": []
+  },
+  "992": {
+   "asked": "\"It only works on home screen. It doesn't work on some other page. And on the computer, I mean, that orange thing could be the same width as the prompt box\", 28 Dec",
+   "also": []
+  },
+  "994": {
+   "asked": "\"Make it so that also you can share your Exodia wrap to social media ... the video of the animations, compressed and wrapped with the coolest stuff only, in a video with sound and everything\", 28 Dec",
    "also": []
   }
  }
