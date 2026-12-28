@@ -541,6 +541,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v968: a link to Exodia sent in a chat shows a picture (`public/share.png`) with the hand and the welcome page's own words (Marcus, 28 Dec: easier for new people). Everyone who gets a link sees it after the night's checks.
 - [x] v966: someone who just joined no longer gets the orange "New: steer with your hands" over the box after their first lift (Marcus, 28 Dec: easier for new people). Held by `clumsy`.
 - [x] v966: shaking the iPhone brings up no "Undo Typing" once you are done writing or came from another app (`forgetTyping` in 19-inputs.js; Marcus, 28 Dec). Held by `safari`. Only a real iPhone shows whether that was the question that got stuck.
 - [x] v965: the mouse on Projects, or any part in Mind, shows exactly what a click shows, drawn by the same code (Marcus, 28 Dec, the fifth time he asked). `partNotes`, `tools/same-hover.cjs`.
