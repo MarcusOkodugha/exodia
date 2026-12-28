@@ -324,7 +324,7 @@ const briefSand = async (mine) => {
       play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundRest(sound); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
     briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
-    await briefWait(mine, song ? 14000 : 9500);
+    await briefWait(mine, song ? (mine.year ? 10000 : 14000) : 9500);
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
     soundOn(sound); sandOff(sand);
@@ -480,7 +480,7 @@ const briefPlay = async (year = null) => {
   for (const scene of scenes) {
     try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
-    if (year) briefSaw(wrapKey(year)); else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
+    if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
   }
   briefStop();
 };
@@ -514,6 +514,7 @@ document.addEventListener('click', (event) => {
   if (!hit && !over) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (hit === 'play') { briefPlay(); return; }
+  if (hit === 'wrapBare' || hit === 'wrapFew') { view.leftOpen = null; render(); briefPlay(wrapTrial(hit === 'wrapFew')); return; }
   if (hit === 'wrap') { briefPlay(wrapYear()); return; }
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */

@@ -2,7 +2,7 @@
 // feeling like promotion. So really feel like it's personal somehow"): one point of light for every version, and together they are Exodia's own
 // hand. Only on Marcus's user. The number is the version you run, the days are the ones in the repo's history; nothing here is made up.
 const BUILT_ON = [['2026-11-01', 1], ['2026-11-05', 279], ['2026-11-06', 300], ['2026-11-15', 489], ['2026-11-29', 622], ['2026-12-03', 698], ['2026-12-14', 730], ['2026-12-21', 736], ['2026-12-22', 779], ['2026-12-25', 804], ['2026-12-26', 876], ['2026-12-27', 916], ['2026-12-28', 1000]];
-const BUILT_WAS = [[1, '2026-11-01', 'the first one'], [279, '2026-11-05', 'your levels'], [440, '2026-11-13', 'your body in 3D'], [489, '2026-11-15', 'Aura'], [737, '2026-12-22', 'the brain'], [758, '2026-12-22', 'the Earth'], [844, '2026-12-26', 'the timeline'], [1000, '2026-12-28', 'number 1\u00a0000']], BUILT_LONG = 8200;
+const BUILT_WAS = [[1, '2026-11-01', 'the first one'], [279, '2026-11-05', 'your levels'], [440, '2026-11-13', 'your body in 3D'], [489, '2026-11-15', 'Aura'], [737, '2026-12-22', 'the brain'], [758, '2026-12-22', 'the Earth'], [844, '2026-12-26', 'the timeline'], [1000, '2026-12-28', 'number 1\u00a0000']], BUILT_LONG = 6800;
 const builtDay = (version) => { const at = BUILT_ON.findIndex(([, last]) => last >= version); return at < 0 ? null : BUILT_ON[at][0]; };
 const builtOn = async (mine, { many, room, landed }) => {
   const box = document.createElement('div'); box.className = 'briefSand'; box.innerHTML = '<canvas aria-hidden="true"></canvas>'; mine.over.querySelector('.briefSand').after(box);
