@@ -1,0 +1,79 @@
+// The Wrap (public/js/46-wrap.js): your year, told by the brief's own player. Every number is the one the calendar gives, only this year
+// counts, what isn't there is left out, a locked note is never in it, a friend doesn't see it, and it stops where you tap.
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/wrap-check.cjs      SHOTS=<folder> keeps pictures
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
+if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { console.log('Wrap check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
+let fails = 0;
+/* a second of a tone, as a song that came back */
+const tone = () => { const n = 22050, out = Buffer.alloc(44 + n * 2); out.write('RIFF', 0); out.writeUInt32LE(36 + n * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(n, 24); out.writeUInt32LE(n * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(n * 2, 40); for (let at = 0; at < n; at++) out.writeInt16LE(Math.round(Math.sin(at / 12) * 9000), 44 + at * 2); return out; };
+const run = async (desk, admin = true) => {
+  const who = `${desk ? 'computer' : 'phone'}${admin ? '' : ', a friend'}`, say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${who}, ${what}`, ok ? '' : JSON.stringify(more)?.slice(0, 600)); };
+  const T0 = Date.parse('2026-12-28T14:30:00+01:00'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), sessions = [], asked = [], sent = [], errors = [];
+  for (let back = 1; back <= 500; back += back < 40 ? 2 : 5) { const grown = 1.6 - back / 700; sessions.push({ date: iso(back), exercises: [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Barbell Row', 70], ['Barbell Curl', 35]].map(([name, kg]) => ({ name, sets: [8, 5].map((reps) => ({ kg: String(Math.round(kg * grown / 2.5) * 2.5), reps: String(reps) })) })) }); }
+  const visits = { [iso(2)]: { place: 'Gym', minutes: 60 }, [iso(1)]: { place: 'Gym', minutes: 90 }, '2025-12-30': { place: 'Gym', minutes: 600 } };
+  const log = JSON.stringify({ version: 1, deviceId: 'wrap-check', name: 'Wrap test', started: true, bests: {}, log: [], sessions, visits, body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } });
+  const friend = (name, letter) => ({ handle: letter.repeat(16), name, shares: { recovery: true, strength: true, workouts: true }, body: { kg: 72, sex: 'male', cm: 175, exact: true }, sessions: sessions.slice(0, 6), tops: [] });
+  const social = { me: { name: 'Wrap test', handle: 'a'.repeat(16), shares: {} }, friends: [friend('Anna Test', 'b'), friend('Bo Test', 'c'), friend('Cleo Test', 'd')], requests: [], asked: [], plans: [], past: [{ date: iso(1), names: ['Anna Test', 'Bo Test'] }, { date: iso(3), names: ['Anna Test'] }, { date: iso(sessions.length ? 400 : 0), names: ['Cleo Test'] }], notices: [] };
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const context = await browser.newContext({ viewport: desk ? { width: 1100, height: 760 } : { width: 393, height: 852 }, hasTouch: !desk, isMobile: !desk, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm' }), page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(error.message)); page.on('console', (line) => { if (/^brief/.test(line.text())) errors.push(line.text()); });
+  await page.clock.install({ time: new Date(T0) }); await page.clock.resume();
+  await context.addInitScript((data) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, log);
+  await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
+  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+  await context.route('**/api/**', (route) => {
+    const url = route.request().url();
+    if (route.request().method() !== 'GET') { const body = route.request().postData() || ''; sent.push(`${url.split('/api/')[1]} ${/friends|together|plan/.test(url) ? body.slice(0, 60) : ''}`); }
+    if (/api\/song/.test(url)) { asked.push(route.request().postData()); return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'x-song': encodeURIComponent('Testång'), 'x-artist': 'Tester' }, body: tone() }); }
+    if (/aura-song/.test(url)) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : /friends/.test(url) ? social : { admin, cursor: 1, sessions: [], meta: null }) });
+  });
+  await page.goto(`${process.env.BASE}/#/`);
+  const ev = (what, arg) => page.evaluate(what, arg), until = (what, ms = 15000) => page.waitForFunction(what, null, { timeout: ms }).then(() => true, () => false), shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `wrap-${desk ? 'computer' : 'phone'}-${name}.png`) }); };
+  if (!admin) { await until('window.__exodiaBooted'); await page.waitForTimeout(4000); say(await ev(() => !document.querySelector('[data-brief]') && !wrapOn()), 'nothing of it is there'); await browser.close(); return; }
+  await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && brainOn() && typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
+  await ev((soc) => {
+    const one = (id, place, text, back, more = {}) => wholeNote({ id, place, text, at: Date.now() - back * DAY, moved: true, ...more });
+    keepSocial(soc); openNotes();
+    notes = [one('a', 'work', 'Website for the bakery', 1), one('b', 'work', 'Logo in warm colours', 2), one('c', 'thoughts', 'The light was nice', 6), one('e', 'finds', 'Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 90), one('f', 'finds', 'Flight Stockholm to Paris 6 Sep 2025, back 10 Sep', 450), one('o', 'thoughts', 'OLD words of last year', 450), one('h', 'people', 'SECRET words', 1, { locked: true }), one('i', 'finds', 'Flight Stockholm to Oslo 6 May 2026, SECRET', 1, { locked: true })];
+    for (const note of notes) if (note.place === 'finds') dateNote(note);
+    localStorage.setItem(PLAYED_KEY(), JSON.stringify({ '2026|11': { name: 'Less', by: 'Other', times: 2 }, '2026|77': { name: 'Most', by: 'Tester', times: 7 }, '2025|99': { name: 'Old', by: 'Tester', times: 70 } }));
+    view.unlocked = true; saveNotes(); beadsNow(); render();
+    window.saidAll = []; const look = () => { const box = document.querySelector('.briefSaid.on'), text = box?.innerText.trim(); if (text && window.saidAll.at(-1) !== text) window.saidAll.push(text); }; new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }, social);
+  await page.waitForTimeout(500);
+  await until('notes.every((note) => note.trip || note.tripNo !== undefined)'); /* read for places first, or that mark comes in the middle */
+  const line = () => ev(() => { const both = [...document.querySelectorAll('.homePage .briefInvite')].map((one) => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { words: one.innerText.trim(), orange: one.classList.contains('clay'), left, right, top, bottom }; }), card = document.querySelector('.exodiaCard').getBoundingClientRect(); return { both, card: [card.left, card.right, card.top] }; });
+  const home = await line(), [first, wrap] = home.both;
+  say(wrap?.words === '2026' && wrap.orange && wrap.top === first.top && wrap.left - first.right >= 16 && wrap.right <= home.card[1] + 1, 'it stands on the line of the brief, clear of it', home); await shot('home');
+  const truth = await ev(() => { const from = '2026-01-01', to = todayIso(), days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((iso) => iso >= from && iso <= to); return { days: days.length, kg: tonnes(liftedBetween(from, to)), hits: exodiaHistory().days.filter((iso) => iso >= from).length, notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) }; });
+  const start = async () => { await until('!veilBusy && !brief'); await (desk ? page.locator('[data-brief="wrap"]').click() : page.locator('[data-brief="wrap"]').tap()); return until('brief && view.brain && !veilBusy', 25000); };
+  say(await start(), 'a tap starts it');
+  /* let it play by itself, as it is seen */
+  const seen = new Set(); let pictures = 0;
+  for (const from = Date.now(); Date.now() - from < 200000;) {
+    const now = await ev(() => (!brief ? 'end' : veilBusy ? '' : document.querySelector('.briefSand') ? 'sand' : time && placeNow() === 'log' ? 'body' : earth ? 'earth' : view.route === 'together' && !view.brain ? 'friends' : 'mind'));
+    if (now === 'end') break; if (now) seen.add(now); if (SHOTS) await shot(`${String(pictures += 1).padStart(2, '0')}-${now || 'dark'}`); await page.waitForTimeout(SHOTS ? 1500 : 400);
+  }
+  for (const place of ['mind', 'body', 'friends', 'sand', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen]);
+  await until('!brief', 30000); await until('!veilBusy'); await page.waitForTimeout(1200);
+  const said = await ev(() => window.saidAll.join('\n').replace(/\n+/g, '\n')); if (SHOTS) console.log(said);
+  say(said.includes(`All of 2026\n${truth.days} days, ${truth.kg}`), 'the days and tonnes are the calendar\'s', truth);
+  say(/At least 3 hours of training/.test(said), 'only this year\'s hours', said); say(/went up a level\s+[A-Z][a-z ]+: from \w+ to \w+/.test(said), 'the levels', said); say(/\d+ PRs, this one .+\s+(Bench Press|Squat|Deadlift) .+e1RM from \d+ to \d+.kg/.test(said), 'the PRs', said);
+  say(said.includes(`You hit Exodia ${truth.hits} time`) === truth.hits > 0, 'Exodia as often as the calendar says', truth.hits);
+  say(/You trained with Anna 2 times and Bo 1/.test(said) && !/with.*Cleo/.test(said), 'who you trained with this year', said); say(/3 friends connected with you/.test(said), 'the friends', said);
+  say(asked.length === 1 && asked[0] === JSON.stringify({ id: '77' }) && /Your most played, 7 times\s+Most, Tester/.test(said), 'the song you played most', { asked, said });
+  say(/1 trip, /.test(said) && /Stockholm to Rome/.test(said) && !/Paris|Oslo/.test(said), 'this year\'s trip only', said); say(/You wrote 4 notes, most in Projects/.test(said), 'the notes of this year', said); say(!/SECRET|OLD/.test(said), 'never a locked note', said);
+  await ev(() => brainClose()); await until('!view.brain && !veilBusy'); await page.waitForTimeout(900);
+  const had = await line(); say(had.both[1]?.words === '2026' && !had.both[1].orange && had.both[0].orange === first.orange && had.card[2] === home.card[2] && had.both[1].right === wrap.right, 'had, its words are grey, the brief still waits and nothing moved', { had, home });
+  say(await start(), 'and again'); await until("time && placeNow() === 'log'", 30000); await page.waitForTimeout(1500);
+  if (desk) await page.keyboard.press('Escape'); else await page.touchscreen.tap(190, 260);
+  await until('!brief'); await page.waitForTimeout(900); await until('!veilBusy'); await page.waitForTimeout(900);
+  say(await ev(() => !document.querySelector('.briefOver') && !document.documentElement.classList.contains('briefing') && Boolean(time)), 'a tap stops it and you stand in the timeline');
+  const kept = await ev(() => ({ notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) })), apart = (one, two) => { let at = 0; while (at < one.length && one[at] === two[at]) at += 1; return one === two ? '' : [one.slice(Math.max(0, at - 160), at + 120), two.slice(Math.max(0, at - 160), at + 120)]; };
+  say(kept.notes === truth.notes && kept.sessions === truth.sessions, 'your notes and training are as they were', [apart(truth.notes, kept.notes), apart(truth.sessions, kept.sessions)]); say(!errors.length, 'no errors', errors);
+  await browser.close();
+};
+(async () => { await Promise.all([run(false), run(true), run(false, false)]); console.log(fails ? `${fails} went wrong` : 'The Wrap is right'); process.exit(fails ? 1 : 0); })().catch((error) => { console.error(error); process.exit(1); });
