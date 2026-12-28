@@ -327,11 +327,11 @@ const renderPicks = () => {
   return `${picks.slice(0, split).map((name) => button(name, date)).join('')}${cardio}${picks.slice(split).map((name) => button(name, date)).join('')}
     ${query && !query.startsWith("/") && !slashOffer().length && picks.length === 0 ? `<button class="pick" data-action="create" data-name="${esc(query)}"><span style="flex:1"><span class="pickName">Create “${esc(titleCase(query))}”</span></span><span class="plusDot" aria-hidden="true">${ICONS.plus}</span></button>` : ''}`;
 };
-// Below the main picks: a clear line, then every other lift, quieter, so nobody lands there by accident.
+// Yours goes on with everything else you have logged, latest first; the rest stands in its group (quickPicks).
 const quickExtras = () => {
-  const extras = morePicks();
-  const date = view.editContext?.date || view.composerDate || todayIso();
-  return extras.length ? `<p class="quickDivider"><span>More exercises · ${extras.length}</span></p><div class="picks quickExtra">${extras.map((name) => pickButton(name, date)).join('')}</div>` : '';
+  if (/\S/.test(view.draft)) return '';
+  const shown = new Set(pickList()), date = view.editContext?.date || view.composerDate || todayIso();
+  return [...new Set(sortedSessions().flatMap((session) => session.exercises.map((exercise) => exercise.name)))].filter((name) => !shown.has(name)).map((name) => pickButton(name, date)).join('');
 };
 /* While you type a lift's name, or rename one: under the ones that fit, a line that opens the panel on every other lift, A to Z. You can
    also just scroll on to them. The panel is still only as tall as the ones that fit: the rest takes no height of its own. */

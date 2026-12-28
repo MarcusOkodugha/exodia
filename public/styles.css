@@ -1570,7 +1570,6 @@ html.brainDark .dock .prompt .promptBar .modelTag.ready::after { -webkit-text-fi
 .dock .sheet .sheetTop .chev { width: 16px; height: 16px; transform: rotate(180deg); transition: transform 0.25s ease; }
 .dock .sheet .sheetTop.up .chev { transform: none; }
 .dock .sheet.peek .sheetTop { display: none; }
-.dock .sheet .quickAdd > .quickHead:first-child { margin-top: 0; }
 
 .sheet.leaving { pointer-events: none; }
 
@@ -1693,21 +1692,14 @@ html.turned .toastMore > div { max-height: calc(var(--vw) * 0.55); }
 
 .exChev { flex: none; color: var(--text2); opacity: 0.7; }
 
-.quickHead { display: flex; align-items: center; justify-content: space-between; }
-.quickHead .textBtn { min-height: 32px; }
 .quickAdd .picks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; }
 .quickAdd .pick { min-height: 48px; }
 .quickAdd .pick:nth-child(2) { border-top: 0; }
 .quickAdd .pickLast { display: none; }
 .quickAdd .pickName { font-size: 16px; line-height: 20px; }
 
-/* Below the main picks: a clear line with "More exercises", then the rest in a quieter style. The panel snaps back to
-   the main picks after a small scroll, so you only get to the rest on purpose. */
-.quickDivider { display: flex; align-items: center; gap: 12px; margin: 28px 0 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text2); scroll-snap-align: start; scroll-margin-top: 8px; }
-.quickDivider::before, .quickDivider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.quickAdd .quickExtra .pickName { font-size: 15px; color: var(--text2); }
-.quickAdd .quickExtra .plusDot { color: var(--text2); }
-.quickAdd .quickExtra .pick:first-child { border-top: 0; }
+/* Yours, Push, Pull, Legs, Arms over Quick add; the first and the last word stand on the list's own edges. */
+.liftGroups { display: flex; justify-content: space-between; margin: 0 -8px 4px; }
 .sheet.quickMode .quickAdd { scroll-snap-align: start; }
 .sheet.quickMode { height: auto; max-height: var(--sheet-h, 60vh); }
 .sheet.quickMode .sheetBody > * { margin-top: 0; }

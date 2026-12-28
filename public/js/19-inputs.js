@@ -169,7 +169,7 @@ document.addEventListener('input', (event) => {
     if (view.noteForce !== wasNote || view.noteLock !== wasLock) { view.focusDraft = true; view.composer = true; if (typeof view.sheetH !== 'number') view.sheetH = SHEET_SMALL; render(); view.focusDraft = false; return; }
     keepDraft();
     if (!view.composer) {
-      view.composer = true; if (view.nameSized) view.nameSized = false;
+      view.composer = true; if (view.nameSized) view.nameSized = false; if (view.liftGroup) view.liftGroup = null;
       view.sheetH = SHEET_SMALL;
       if (!view.composerDate) view.composerDate = todayIso();
     }

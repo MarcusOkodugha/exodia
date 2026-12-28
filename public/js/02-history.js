@@ -931,7 +931,7 @@ const pickList = () => {
   });
   const rank = (name) => (name.toLowerCase().startsWith(query) ? 0 : 1) * 2 + (recent.includes(name) ? 0 : 1);
   const matches = query ? names.filter(fits).sort((first, second) => rank(first) - rank(second)) : names;
-  // Quick add shows the 12 you most likely want; the rest sit below a divider (morePicks).
+  // Quick add shows the 12 you most likely want; the rest of yours follow, every other lift is in its group (quickPicks).
   return query ? matches : matches.slice(0, 12);
 };
 const morePicks = () => {

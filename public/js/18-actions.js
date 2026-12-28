@@ -1556,6 +1556,9 @@ document.addEventListener('click', (event) => {
     if (!sheetAtTop()) view.sheetBefore = document.querySelector('.dock .sheet')?.getBoundingClientRect().height || SHEET_SMALL;
     setSheet(sheetAtTop() ? Math.round(view.sheetBefore || SHEET_SMALL) : window.innerHeight, true);
     return;
+  } else if (action === 'lift-group') {
+    liftGroupGo(target);
+    return;
   } else if (action === 'all-lifts') {
     const body = target.closest('.sheetBody'), sheet = body.closest('.sheet');
     delete body.dataset.rest; /* it doesn't settle back to the top */

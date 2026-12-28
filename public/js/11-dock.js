@@ -43,7 +43,26 @@ const calloutQuick = () => requestAnimationFrame(() => {
     element.addEventListener('animationend', () => element.classList.remove('callout'), { once: true });
   }
 });
-const quickAdd = () => `<div class="quickAdd"><p class="section quickHead">Quick add</p><div class="picks"><button class="pick importPick" data-action="pick-file"><span style="flex:1"><span class="pickName">Import a file</span><span class="pickLast">A StrengthLog or Strong export, notes, Excel or CSV</span></span><span class="plusDot" aria-hidden="true">${ICONS.clip}</span></button>${renderPicks()}</div>${quickExtras()}</div>`;
+/* Quick add in groups (Marcus, 28 Dec, picked from pictures): Yours is what you do, the others every lift of that kind, A to Z. A lift that
+   fits none of them (a sit-up) stands in Yours. Changing group moves nothing: the panel and the list never get shorter by it (liftGroupGo). */
+const LIFT_GROUPS = [['yours', 'Yours'], ['push', 'Push'], ['pull', 'Pull'], ['legs', 'Legs'], ['arms', 'Arms']];
+const GROUP_OF = { chest: 'push', shoulders: 'push', upperBack: 'pull', rearDelts: 'pull', traps: 'pull', lowerBack: 'pull', quads: 'legs', glutes: 'legs', hamstrings: 'legs', adductors: 'legs', calves: 'legs', biceps: 'arms', triceps: 'arms', forearms: 'arms' };
+const liftGroup = (name) => libraryEntry(name)?.piece || GROUP_OF[musclesFor(name)?.[1]?.[0]] || null;
+const quickPicks = () => {
+  const date = view.editContext?.date || view.composerDate || todayIso(), group = view.liftGroup;
+  if (group) return everyLift().filter((name) => liftGroup(name) === group).map((name) => pickButton(name, date)).join('');
+  return `<button class="pick importPick" data-action="pick-file"><span style="flex:1"><span class="pickName">Import a file</span><span class="pickLast">A StrengthLog or Strong export, notes, Excel or CSV</span></span><span class="plusDot" aria-hidden="true">${ICONS.clip}</span></button>${renderPicks()}${quickExtras()}`;
+};
+const quickAdd = () => `<div class="quickAdd"${view.liftGroup ? ` style="min-height:${view.liftRoom}px"` : ''}><div class="liftGroups" role="group" aria-label="Quick add">${LIFT_GROUPS.map(([id, label]) => `<button class="chip" data-action="lift-group" data-group="${id}" aria-pressed="${(view.liftGroup || 'yours') === id}"><span class="chipFace">${label}</span></button>`).join('')}</div><div class="picks">${quickPicks()}</div></div>`;
+const liftGroupGo = (button) => {
+  const quick = button.closest('.quickAdd'), sheet = button.closest('.sheet'), id = button.dataset.group;
+  view.liftRoom = Math.max(view.liftGroup ? view.liftRoom : 0, quick.offsetHeight);
+  view.liftGroup = id === 'yours' ? null : id;
+  if (sheet && typeof view.sheetH !== 'number') { view.sheetH = sheet.offsetHeight; sheet.style.height = `${view.sheetH}px`; }
+  quick.style.minHeight = `${view.liftRoom}px`;
+  for (const chip of quick.querySelectorAll('.liftGroups .chip')) chip.setAttribute('aria-pressed', String(chip === button));
+  quick.querySelector('.picks').innerHTML = quickPicks();
+};
 
 // On Admin and Feedback the panel above the box shows that page's own conversation, never training or exercises.
 const typingBubble = () => `<div class="bubbleOut" role="status"><p>${writingLine()}</p></div>`;
@@ -119,6 +138,7 @@ const openChat = () => {
   if (!view.composer) SHEET_SMALL = 300; // shorter, so more of the page shows above (Marcus, 28 Nov)
   if (!view.composer) view.addedNow = new Set();
   if (!view.composer && view.nameSized) view.nameSized = false;
+  if (!view.composer && view.liftGroup) view.liftGroup = null;
   view.composer = true;
   if (!view.composerDate) view.composerDate = todayIso();
 };
