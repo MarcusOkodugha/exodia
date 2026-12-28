@@ -38,15 +38,15 @@ const askNotes = (query, tag = '') => {
 const hasTag = (note, tag) => (tag.startsWith('t-') ? note.topic === tag.slice(2) : note.tags?.some((one) => one.id === tag));
 let foundWere = { key: '', list: [] };
 const mindFound = () => {
-  const { query, tag } = view.brain.find, key = `${query}|${tag}|${notesStamp}|${view.unlocked}|${brainNotes().length}`;
-  if (foundWere.key !== key) foundWere = { key, list: tag ? byDay(brainNotes().filter((note) => hasTag(note, tag))) : matchNotes(query, brainNotes()) };
+  const { query, tag, live } = view.brain.find, key = `${query}|${tag}|${Boolean(live)}|${notesStamp}|${view.unlocked}|${brainNotes().length}`;
+  if (foundWere.key !== key) foundWere = { key, list: tag ? byDay(brainNotes().filter((note) => hasTag(note, tag))) : view.brain.find.live ? findNotes(query, brainNotes()) : ((list) => (list.length ? list : findNotes(query, brainNotes())))(matchNotes(query, brainNotes())) };
   return foundWere.list;
 };
 // Newest, or one part with what is done at its end: a page at a time as you scroll, so the first ones are there at once. Nothing
 // to unfold (Marcus, 26 Dec: minimum clicks).
 const MIND_FIRST = 12, MIND_MORE = 12, MIND_AHEAD = 1800; /* px: a few at a time and well ahead, so the hardest flick never meets the end or a slow moment */
 let mindShown = MIND_FIRST;
-const mindNewest = () => byTouch(brainNotes().filter(listed));
+const mindNewest = () => inProjects(byTouch(brainNotes().filter(listed)));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
 const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
 const mindPart = (part) => { const list = [...notesIn(part).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)]; return notesOn() && BRAIN_PARTS[part].id === 'training' ? trainingFirst(list) : list; };

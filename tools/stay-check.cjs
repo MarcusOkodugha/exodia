@@ -46,6 +46,12 @@ const run = async (engine, desk) => {
       if (Math.abs(moved) > 1 || typeof moved !== 'number') fails.push(`${who}, ${hash || 'home'}: something new above it moved what you read by ${moved}`); seen++;
     }
   }
+  /* the mouse over the lifts, Total among them: the chart above them stays where it is (28 Dec) */
+  if (desk) for (const hash of ['', 'trends']) {
+    await page.evaluate((to) => { location.hash = `#/${to}`; }, hash); await page.waitForTimeout(400); const saw = [];
+    for (let at = 0, many = await page.locator('.liftItem').count(); at < Math.min(many, 7); at++) { await page.locator('.liftItem').nth(at).hover(); await page.waitForTimeout(260); saw.push(await page.evaluate(() => { const card = document.querySelector('[data-trend].open'); return ['.chartHead', '.liftHead'].map((what) => Math.round(card.querySelector(what).getBoundingClientRect().top - card.getBoundingClientRect().top)).join(); })); }
+    if (saw.length < 3 || new Set(saw).size > 1) fails.push(`${who}, ${hash || 'home'}: the chart moves as the mouse goes over the lifts: ${saw.join(' ')}`); seen++;
+  }
   /* what you write, in the field without a way of its own */
   await page.evaluate(() => { location.hash = '#/you'; }); await page.waitForTimeout(400);
   const typed = await page.evaluate(() => { const field = document.getElementById('join-link'); field.focus({ preventScroll: true }); field.value = 'half a link'; field.setSelectionRange(4, 6); return Boolean(field); });

@@ -238,6 +238,7 @@ const spokenKind = (said) => {
 let destFor = { key: '', value: null };
 const destination = () => {
   if (!notesOn()) return null;
+  if (!view.confirm && !view.renaming && !view.fixing && findAsked() !== null) return 'find'; /* "/" in it: a search, whatever else it says (45-find.js) */
   if (view.confirm || view.renaming || view.fixing || view.replyTo || view.editContext || view.listening || askedOpen() || view.files?.length || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return null;
   if (view.noteFiles?.length) return 'note';
   const text = view.draft, force = view.noteForce;
@@ -262,6 +263,7 @@ const destination = () => {
   return value;
 };
 const stripped = (text) => {
+  const looks = findAsked(text); if (looks !== null) return { text: looks, locked: Boolean(view.noteLock) };
   let clean = text.trim(), locked = Boolean(view.noteLock);
   if (/^\/lock\b/i.test(clean)) { locked = true; clean = clean.replace(/^\/lock\s*/i, ''); }
   clean = clean.replace(NOTE_SAID, '');
@@ -579,7 +581,59 @@ const linkWeight = (word) => {
 const saysExodia = (note) => note.project === 'Exodia' || /(?<!\p{L})exodias?(?!\p{L})/iu.test(fullText(note));
 // The ones you connected by hand (Marcus, 28 Dec: "there should be a button for me to connect it"): kept on one of the two, read from both.
 const tiedBy = (one, two) => Boolean(one.ties?.includes(two.id) || two.ties?.includes(one.id));
-const tieSet = (one, two) => { const on = !tiedBy(one, two); for (const [from, to] of [[one, two], [two, one]]) { from.ties = (from.ties || []).filter((id) => id !== to.id); if (!from.ties.length) delete from.ties; } if (on) one.ties = [...(one.ties || []), two.id]; saveNotes(); return on; };
+// A to-do that others are a part of is a project, and they hang under it as its steps (Marcus, 28 Dec: "this should switch place, which is above
+// and which is below. The other one became like a project with subtasks"). Which is which, whoever was written or connected first: the one
+// whose words are all in the other says less, so it is the bigger thing. Connected by hand without that, the one with fewer words is on top.
+// Read out of the notes, never stored; only what he changes himself is: note.step is the to-do it was put under, '' is one that stays by itself.
+const bigger = (one, two) => { const a = stepWords(one), b = stepWords(two); return a.all.size - b.all.size || one.at - two.at || (one.id < two.id ? -1 : 1); };
+const stepSaid = new Map();
+const stepWords = (note) => {
+  const was = stepSaid.get(note.id); if (was?.text === note.text) return was;
+  const all = new Set(wordsIn(note.text).filter((word) => !COMMON.has(word)).map(stem)), made = { text: note.text, all, tells: wordsIn(note.text).filter((word) => (word.length > 3 || SHORT_BUT_CLEAR.has(word)) && !COMMON.has(word) && !SAYS_LITTLE.has(word) && !SAYS_LITTLE.has(stem(word))).length };
+  stepSaid.set(note.id, made); return made;
+};
+const partOfIt = (small, big) => { const a = stepWords(big), b = stepWords(small); return a.tells > 1 && a.all.size < b.all.size && [...a.all].every((word) => b.all.has(word)); };
+let stepsWere = { key: '', of: new Map() };
+const stepsNow = () => {
+  const key = `${notesStamp}|${view.unlocked}|${notes.length}|${doneHere.size}`;
+  if (stepsWere.key === key) return stepsWere.of;
+  const open = seenNotes().filter((note) => note.place === 'todo' && listed(note)), byId = new Map(open.map((note) => [note.id, note])), over = new Map();
+  for (const note of open) {
+    if (note.step === '') continue;
+    const said = byId.get(note.step) || (note.own && byId.get(note.under));
+    if (said && said !== note) { over.set(note, said); continue; }
+    let best = null, tied = false;
+    for (const one of open) {
+      if (one === note || one.step === note.id) continue;
+      const hand = tiedBy(note, one); if (!hand && (tied || !partOfIt(note, one))) continue;
+      if (hand && !partOfIt(note, one) && one.step !== '' && (partOfIt(one, note) || bigger(one, note) > 0)) continue;
+      if (!best || (hand && !tied) || bigger(one, best) < 0) { best = one; tied = hand; }
+    }
+    if (best) over.set(note, best);
+  }
+  const of = new Map(); /* one level: a step of a step stands under the same project */
+  for (const note of over.keys()) { const seen = [note]; let top = note; while (over.has(top) && !seen.includes(over.get(top))) seen.push(top = over.get(top)); if (over.has(top)) top = seen.sort(bigger)[0]; if (top !== note) of.set(note.id, top); }
+  stepsWere = { key, of }; return of;
+};
+const projectOf = (note) => (note.place === 'todo' && notesOn() ? stepsNow().get(note.id) || null : null);
+// A list with each project and its steps right under it, where the newest of them stands: nothing new gets lost further down.
+const inProjects = (list) => {
+  const under = new Map(), out = new Set(); if (!notesOn()) return list;
+  for (const note of list) { const top = projectOf(note); if (top) under.set(top, [...(under.get(top) || []), note]); }
+  if (!under.size) return list;
+  const there = new Set(list);
+  for (const note of list) { const top = projectOf(note), first = top && there.has(top) ? top : note; if (out.has(first)) continue; out.add(first); for (const one of under.get(first) || []) out.add(one); }
+  return [...out];
+};
+const goesWith = (one, two) => tiedBy(one, two) || projectOf(one) === two || projectOf(two) === one;
+const tieSet = (one, two) => {
+  const on = !goesWith(one, two), step = projectOf(one) === two ? one : projectOf(two) === one ? two : null;
+  for (const [from, to] of [[one, two], [two, one]]) { from.ties = (from.ties || []).filter((id) => id !== to.id); if (!from.ties.length) delete from.ties; if (from.step === to.id) delete from.step; }
+  if (on) { one.ties = [...(one.ties || []), two.id]; if (one.step === '' && two.step === '') delete (bigger(one, two) > 0 ? one : two).step; } else if (step) step.step = '';
+  saveNotes(); return on;
+};
+/* a step on top instead: the project and what hung under it hang under the step */
+const stepLead = (note) => { const top = projectOf(note); if (!top) return; note.step = ''; top.step = note.id; saveNotes(); };
 /* what a note is about: each word that says something with how much it says, kept until its words change */
 const aboutWere = new WeakMap();
 const aboutOf = (note) => {
@@ -706,6 +760,7 @@ const keepSpoken = (said) => {
 };
 // From the box. True when the notes part took it.
 const sendNotes = () => {
+  if (findSend()) return true;
   if (takeFlights(view.draft)) { view.draft = ''; view.noteForce = null; closeComposer(); render(); setTimeout(() => earthOpen(), 60); return true; }
   let where = destination();
   /* sent as it is: a word too short to judge while typing ("ok") is a note too, unless it's a lift */
@@ -809,10 +864,10 @@ const noteTick = (note, how = 'data-action="note-done" data-id') => (hasTick(not
 const tickShow = (note) => { for (const tick of document.querySelectorAll(`.noteTick[data-tick="${CSS.escape(note.id)}"]`)) { tick.setAttribute('aria-pressed', Boolean(note.done)); tick.innerHTML = note.done ? ICONS.check : ''; tick.closest(TICK_ROWS)?.classList.toggle('done', Boolean(note.done)); } };
 
 // One line in the panel over the box and under "Goes with".
-const noteMini = (note, words = []) => {
+const noteMini = (note, words = [], part = '') => { /* part: the line of it that was found */
   const fresh = view.afterNote === note.id;
   const line = note.lines?.length && note.meeting ? note.lines.at(-1) : null;
-  const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : note.until ? shortOf(note) : note.text;
+  const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : part || (note.until ? shortOf(note) : note.text);
   const hidden = note.locked && !view.unlocked;
   return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}">${hidden ? '' : noteTick(note)}<button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${line ? stampOf(line.at) : noteStamp(note)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : `<span class="noteEnds">${noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}</span>`}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
 };
@@ -820,12 +875,12 @@ const noteMini = (note, words = []) => {
 const notePanel = () => {
   const where = destination(), text = stripped(view.draft).text;
   const words = wordsIn(text).filter((word) => !ASK_WORDS.has(word) && word.length > 2);
-  let found = where === 'find' ? matchNotes(text) : words.length ? matchNotes(words.slice(-4).join(' ')).slice(0, 4) : [];
-  if (where === 'note' && (words.length < 2 || (view.meeting && !view.noteAdd))) found = [];
-  const title = where === 'find' ? (found.length ? 'Most likely' : 'Nothing found yet') : found.length ? 'You already have' : 'Latest';
+  if (findAsked() !== null) return findPanel();
+  const few = where === 'note' && (words.length < 2 || (view.meeting && !view.noteAdd)), found = few ? '' : foundRows(where === 'find' ? 8 : 5); /* 45-find.js: notes and everything else that fits */
+  const title = where === 'find' ? (found ? 'Most likely' : 'Nothing found yet') : found ? 'You already have' : 'Latest';
   const latest = notes.filter((note) => view.unlocked || !note.locked || note.id === view.afterNote).filter((note) => !note.under || note.under !== view.afterNote).sort((one, two) => lastAt(two) - lastAt(one)).slice(0, 8);
-  const rows = found.length || where === 'find' ? found.slice(0, 8) : latest;
-  return `<div class="notePanel"><p class="section">${title}</p>${rows.map((note) => noteMini(note, found.length ? words : [])).join('') || (where === 'find' ? '' : '<p class="noteSaid">Your first note. It shows on your other devices too. A locked one stays here.</p>')}${where === 'find' && text ? `<button class="noteKeep" data-action="note-keep">Save “${esc(text.slice(0, 40))}” as a note</button>` : ''}</div>`;
+  const rows = found || (where === 'find' ? '' : latest.map((note) => noteMini(note)).join('') || '<p class="noteSaid">Your first note. It shows on your other devices too. A locked one stays here.</p>');
+  return `<div class="notePanel findList"><p class="section">${title}</p>${found ? rows + findOffer() : findOffer() + rows}${where === 'find' && text ? `<button class="noteKeep" data-action="note-keep">Save “${esc(text.slice(0, 40))}” as a note</button>` : ''}</div>`;
 };
 // The panel shows notes while the line is one, and right after you sent one.
 const notesHere = () => { const where = destination(); return where === 'note' || where === 'find' || (!view.draft.trim() && !view.showQuick && Boolean(view.afterNote || view.noteForce === 'note')) ? where || 'after' : ''; };
@@ -844,7 +899,7 @@ const destTag = () => {
   return placePill('log', 'Training', 'This is training');
 };
 const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
-const destShows = () => notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
+const destShows = () => (notesOn() && findAsked() !== null) || notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
 const noteChip = () => {
   if (deciding()) return decideChip(); /* 40-decide.js */
   if (view.noteAdd) { const note = notes.find((one) => one.id === view.noteAdd); if (note) return ['Editing', note.text.split('\n')[0].slice(0, 120), 'note-stop', 'Stop editing']; }
@@ -854,6 +909,7 @@ const noteChip = () => {
 const noteHint = () => (view.noteFiles?.length && !view.draft.trim() ? 'Add words, or tap ↑' : view.noteLock ? 'Locked note' : deciding() ? esc(decideHint()) : view.noteAdd ? 'Add to it, or tap + for a picture' : view.meeting ? 'Next line' : view.noteForce === 'note' ? 'Write a note' : '');
 // A day still to come, in clay, and your own words finished for you.
 const noteMirror = () => {
+  if (findMirror()) return findMirror();
   if (destination() !== 'note') return '';
   const due = view.noteLock ? null : dueIn(view.draft), ghost = noteGhost(), cmd = view.draft.match(/^\/(note|lock)\b/i)?.[0] || '';
   if (!due && !ghost && !cmd) return '';
@@ -908,15 +964,15 @@ const movedTo = (note, place) => { learn(note, place); note.place = place; note.
 // delete?"). So whatever opens a note puts the cursor in it.
 const noteActs = (note, mind = false) => {
   const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;
-  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${own('tie', 'Connect')}${act('addto', 'Add to it')}${own('file', 'Picture', ' aria-label="Picture or file"')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('move', 'Move', ' aria-expanded="false"') : act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`)}${(mind ? own : act)(mind ? 'lock' : 'lock-it', note.locked ? UNLOCK : LOCK, ` aria-label="${note.locked ? 'Unlock' : 'Lock'}"`)}`;
+  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${own('tie', 'Connect')}${mind && projectOf(note) ? own('lead', 'Put on top') : ''}${act('addto', 'Add to it')}${own('file', 'Picture', ' aria-label="Picture or file"')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('move', 'Move', ' aria-expanded="false"') : act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`)}${(mind ? own : act)(mind ? 'lock' : 'lock-it', note.locked ? UNLOCK : LOCK, ` aria-label="${note.locked ? 'Unlock' : 'Lock'}"`)}`;
 };
 // Connect: you write a word of the other note, or take one of those that fit, and the line between them is there (Marcus, 28 Dec).
 // The ones you connected stand first with a tick: a tap there takes the line away. view.tieFor: { id, query } while it is open.
 const tieFits = (note, query = '') => {
-  const others = seenNotes().filter((one) => one.id !== note.id), tied = others.filter((one) => tiedBy(note, one)), asked = query.trim();
+  const others = seenNotes().filter((one) => one.id !== note.id), tied = others.filter((one) => goesWith(note, one)), asked = query.trim();
   return [...new Set(asked ? matchNotes(asked, others) : [...tied, ...relatedTo(note, 6), ...others.filter((one) => !one.done)])];
 };
-const tieRow = (note, one) => `<button class="tieRow" data-tie="${one.id}" aria-pressed="${tiedBy(note, one)}">${dot(one.place)}<span>${esc(one.text)}</span>${ICONS.check}</button>`;
+const tieRow = (note, one) => `<button class="tieRow" data-tie="${one.id}" aria-pressed="${goesWith(note, one)}">${dot(one.place)}<span>${esc(one.text)}</span>${ICONS.check}</button>`;
 const tieRows = (note, query) => tieFits(note, query).slice(0, 6).map((one) => tieRow(note, one)).join('') || '<p class="noteSaid">No note with that word</p>';
 // Where a note is read (42-read.js) the first of them stand there by themselves (Marcus, 28 Dec: "I could hover and see what I could connect
 // it to. I don't have to click it"). A click ties it, one more takes it away; the row stays where it is under the mouse.
@@ -940,11 +996,12 @@ document.addEventListener('keydown', (event) => {
   const first = event.key === 'Enter' && view.tieFor.query.trim() && document.querySelector('.tieList [data-tie]'); if (first) first.click(); else tieShut();
 }, true);
 document.addEventListener('click', (event) => {
-  const open = event.target.closest?.('[data-note-tie]'), panel = event.target.closest?.('.tiePanel, .tieCould');
-  if (!open && !panel) return;
+  const lead = event.target.closest?.('[data-note-lead]'), open = event.target.closest?.('[data-note-tie]'), panel = event.target.closest?.('.tiePanel, .tieCould');
+  if (!open && !panel && !lead) return;
   if (panel && event.target.closest('input')) { event.stopImmediatePropagation(); return; }
   event.preventDefault(); event.stopImmediatePropagation();
   if (open) { const note = notes.find((one) => one.id === open.dataset.noteTie); if (editing()) { keepEdit(); document.activeElement.blur(); } if (writing) { const { element } = writing; leaveNote(); element.blur(); } if (note) tieOpen(note); return; }
+  if (lead) { const note = notes.find((one) => one.id === lead.dataset.noteLead); if (editing()) { keepEdit(); document.activeElement.blur(); } if (writing) { const { element } = writing; leaveNote(); element.blur(); } if (note) stepLead(note); tieDraw(); return; }
   const row = event.target.closest('[data-tie]'), could = panel.dataset.for, note = notes.find((one) => one.id === (could || view.tieFor?.id)), other = notes.find((one) => one.id === row?.dataset.tie);
   if (event.target.closest('[data-tie-close]')) { tieShut(); return; }
   if (!note || !other) return;
@@ -1086,6 +1143,7 @@ const noteAction = (action, target) => {
     return;
   }
   if (action === 'note-flip') {
+    if (findAsked() !== null) { findOff('note'); return; }
     const where = destination();
     if (where) { view.meeting = where === 'note' ? null : view.meeting; view.noteAdd = null; view.noteForce = where === 'find' ? 'note' : 'training'; view.noteLock = false; } else view.noteForce = 'note';
     redraw();

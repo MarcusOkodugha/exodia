@@ -270,7 +270,9 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
+- **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
+- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b).
 - **Boxes of weeks and a month under the timeline**: `timeWeeks`, `timeMonths` (35), in every place it stands.
 
 ### What a change can break
@@ -311,9 +313,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Decide: Claude for imports?** Imports use Gemini (free); Claude Sonnet 5.5 reads hard files better but needs an Anthropic API key with billing (a few cents per file).
 
 ## Epics (plan with Marcus before building)
-- [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything").** "Leaves" is read as levels. Not started; his devices first (aim 29 Dec), friends only when he says so. Plan: the player, sound and scenes of the brief (`37-brief`), told over the year, no second player. Scenes: training days, sets and kg, the month you trained most · the body growing from January to now under the timeline (`growLevels`), levels gained · the biggest PRs (`bestPr`) · Exodia hits (`dayHits`) · who you trained with most (`social.past`) · notes and trips, never a locked note · the end. A scene without data is left out, nothing is made up.
-  - Missing: music played is counted nowhere (only the songs kept on the device and songs in notes); the day you became friends is on the server (`friends.at`) but not sent to the app, a small change in `src/worker.js`; days trained together exist only since plans do.
-
+- [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything"), first version v961, feature `wrap`, Marcus only.** `46-wrap.js`, played by the brief (`briefPlay(year)`), held by `tools/wrap-check.cjs`. "Leaves" is read as levels. Open: what he says when he has seen it; friends only when he says so (someone without the brain, notes and map has no player yet: it stands on them). Songs are counted from v961 on, so for 2026 it is mostly a song he wrote down. For a later year than 2026 the day you became friends has to come from the server (`friends.at`).
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
@@ -542,6 +542,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] Timeline on the computer: edge to edge, at 75%, no gray zone, the chosen day stands out by itself (Marcus, 28 Dec): `styles/timeline.css`, held by `read`
+
+- [x] **Find anything from the box (Marcus, 28 Dec), beta `notes`.** While a note is written, what fits stands over the box; "/" anywhere makes it a search; what you pick opens where it lives (`45-find.js`, `tools/find-check.cjs`). Open: Cloudflare's AI for what the device can't find (`/api/note-find`, waits for a night).
+- [x] v958: a bigger to-do is a project with its steps under it, once, in To do and Newest (Marcus, 28 Dec). `projectOf` (17b), held by `tools/steps-check.cjs`; swapped with Put on top, taken out in Connect
 - [x] The head on Home went small after the calendar was open (Marcus, 28 Dec): the size is kept on the overlay, `timeStage` (35), held by `read`
 - [x] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec): `44-corner.js`, held by `read`
 - [x] A box you missed flies into Notifications and waits there (Marcus, 28 Dec): `missedLeave`, `MISSED` in 43-missed.js, held by `missed`. A level-up still stays until Done; only its pill swiped away goes there. Marcus to confirm the flight on his iPhone
@@ -566,6 +569,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] v930 (28 Dec): what you read stays put when the page is drawn again by itself, on every page; held by `tools/stay-check.cjs` (Chrome's engine; a real iPhone still to be seen).
 - [x] v931 (28 Dec): Elite's metal keeps its gold in the dark (`uGilt` in body3d.js); the light page is the same to the pixel. Open, also before this version: `metal` fails on a build and a sweep (28%), for the night's checks.
 - [x] v933 (28 Dec): the key after a finished word is bigger (`.shortKey` in styles/box.css), a tap on it takes the word. One key shown at a time: space only for a shortcut, tab or tap for a name, where a space is a space ("leg " can still become leg curl).
+- [x] v956 (28 Dec): on a computer a new version comes by itself only after ten minutes away; before, every window over Exodia reloaded it (39 versions on 28 Dec). `AWAY_LONG` in 12-shell, held by `updates`.
+- Trends on the computer: the chart no longer jumps 40 points when the mouse goes over Total or a lift without a best single (v958, stay-check)
 - v921 (28 Dec): a muscle's lifts as bars with their share and the kg to the next level; every lift's own next level under its chart in Trends, opened by a tap on the lift in the muscle. Lifts without a Strength Level table (pause squat, T-bar row and other variants and machines) say so.
 - [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - [x] v948: the mouse on a note in Mind reads it in the middle with what it could go with, no click (Marcus, 28 Dec). `readPeek` (42), `tieCould` (17b). Held by `tools/read-check.cjs`

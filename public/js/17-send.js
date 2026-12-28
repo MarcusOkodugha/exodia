@@ -170,6 +170,7 @@ const send = async () => {
     earthOpen(earthSaid(text));
     return;
   }
+  if (!voice && findSend()) return; /* a search opens what it found (45-find.js) */
   // /search from any box: the rest is searched like the search field (sessions, lifts, PRs, notes), shown in the
   // sidebar on a computer and in the menu on a phone; /search alone opens the field.
   if (/^\/search(\s|$)/i.test(text)) {

@@ -49,7 +49,7 @@ const run = async (desk, hour) => {
   await page.waitForTimeout(500);
   const part = hour < 12 ? 'morning' : 'evening', invite = () => ev(() => { const one = document.querySelector('.homePage .briefInvite'), card = document.querySelector('.exodiaCard'); return { words: one?.innerText.trim(), orange: Boolean(one?.classList.contains('clay')), card: Math.round(card?.getBoundingClientRect().top + scroller().scrollTop) }; });
   const waits = await invite(); say(waits.words === `Your ${part} brief is ready` && waits.orange && await ev(() => window.invited) === waits.words, 'it waits under the greeting on Home, in orange', waits); await shot('home');
-  await (desk ? page.locator('.briefInvite').click() : page.locator('.briefInvite').tap()); say(await until('brief && view.brain && !veilBusy', 20000), 'a tap on it starts the brief'); await until("document.querySelector('.briefSaid.on')");
+  await (desk ? page.locator('.briefInvite[data-brief="play"]').click() : page.locator('.briefInvite[data-brief="play"]').tap()); say(await until('brief && view.brain && !veilBusy', 20000), 'a tap on it starts the brief'); await until("document.querySelector('.briefSaid.on')");
   await ev(() => briefStop()); await until('!veilBusy'); await page.waitForTimeout(700); say(await ev(() => briefWaits()), 'stopped at once, it still waits'); asked.length = 0;
   await until('view.brain && !veilBusy'); await page.waitForTimeout(800);
   const morning = hour < 12, name = morning ? 'Morning brief' : 'Evening brief';

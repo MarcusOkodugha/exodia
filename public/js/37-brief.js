@@ -24,7 +24,7 @@ const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
   const waits = briefWaits();
-  return `<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : `See your ${briefTime()} brief again`}${ICONS.chevRight}</button>`;
+  return `<div class="briefInvites"><button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : `See your ${briefTime()} brief again`}${ICONS.chevRight}</button>${wrapInvite()}</div>`; /* the year beside it: 46-wrap.js */
 };
 
 /* ---------- what you get ---------- */
@@ -136,8 +136,8 @@ const briefThought = (evening, skip) => {
 // brings back half a minute of it. Without one, the sand moves to the song of the brief itself.
 const SONG_SAID = /(?<!\p{L})(?:songs?|låt(?:en)?|track|shazam|spotify|soundcloud|music\.apple|listen to|lyssna på)(?!\p{L})/iu;
 const songWords = (note) => note.text.replace(/https?:\/\/\S+/g, ' ').replace(/^\s*(?:(?:good|nice|great|bra|fin)\s+)?(?:songs?|låt(?:en)?|track|shazam(?:ed)?|listen to|lyssna på|spotify)\s*[:,-]?\s*/iu, '').replace(/(?<!\p{L})(?:on|in|from|på|från)\s+(?:spotify|shazam|soundcloud|apple music)(?!\p{L})/iu, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
-const briefSong = async (mine) => {
-  const list = briefNotes().filter((note) => note.place !== 'todo' && SONG_SAID.test(note.text) && /\p{L}{2,}/u.test(songWords(note)));
+const briefSong = async (mine, from = 0) => {
+  const list = briefNotes().filter((note) => note.at >= from && note.place !== 'todo' && SONG_SAID.test(note.text) && /\p{L}{2,}/u.test(songWords(note)));
   const note = briefPick(list, ({ id }) => `song|${id}`);
   if (!note || !mine.sound?.ac) return null;
   try {
@@ -232,13 +232,18 @@ const briefDay = (iso) => { const ago = daysBetween(iso, todayIso()); return ago
 const briefAgo = (days) => (days < 60 ? `${days} days` : days < 345 ? `${Math.round(days / 30.4)} months` : days < 380 ? 'a year' : `${Math.round(days / 365)} years`);
 
 /* ---------- the scenes ---------- */
+/* words from dust in the middle of the dark, for so many ms */
+const briefDust = (mine, words, ms) => {
+  const { hello } = mine; hello.innerHTML = `<span>${words}</span>`;
+  const until = performance.now() + ms;
+  if (reducedMotion.matches) hello.firstChild.classList.add('on'); else dustWords({ find: () => mine.over.isConnected && hello.firstChild, until: () => until, alive: () => brief === mine, home: () => mine.over });
+};
 const briefHello = async (mine) => {
   briefList(mine, false); await briefMind(mine);
   body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018);
-  const { hello } = mine; hello.innerHTML = `<span>${greetingNow()}</span>`;
-  const until = performance.now() + 4300;
+  const { hello } = mine;
   try {
-  if (reducedMotion.matches) hello.firstChild.classList.add('on'); else dustWords({ find: () => mine.over.isConnected && hello.firstChild, until: () => until, alive: () => brief === mine, home: () => mine.over });
+  briefDust(mine, greetingNow(), 4300);
   await briefWait(mine, 1500);
   mindGrow(3600);
   const { length } = briefNotes(); briefSay(mine, length === 1 ? 'One note in your mind' : `${length} notes in your mind`, DOORS.brain[1], 'Mind');
@@ -297,7 +302,7 @@ const briefMemory = async (mine, one) => {
 };
 const briefSand = async (mine) => {
   const { sound } = mine, song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 1200); })]);
-  if (song) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefSay(mine, 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
+  if (song?.note) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefSay(mine, mine.year ? `A song you wrote down in ${mine.year.name}` : 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
   else if (!view.brain) await briefMind(mine);
   const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth, high: mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
@@ -306,7 +311,7 @@ const briefSand = async (mine) => {
       const { ac, ear } = sound, play = sound.song = ac.createBufferSource(), loud = sound.songLoud = ac.createGain();
       play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundMain(sound, 0); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
-    briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? 'Preview from Apple Music' : 'Sound');
+    briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
     await briefWait(mine, song ? 14000 : 9500);
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
@@ -381,7 +386,7 @@ const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
   if (view.musclePick) pickMuscle(null);
 };
 // The people, from dust, as in Aura.
-const briefFriends = async (mine, { date, next, names, handles, kind = 'trained' }) => {
+const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '' }) => {
   briefList(mine, false);
   await briefThere(mine, 'out', () => {
     briefPage('#/together');
@@ -389,7 +394,7 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
     render(); body3d.hideAll();
   });
   const said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
-  briefSay(mine, next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`, SQUAD_ICON, 'Train together');
+  briefSay(mine, says || (next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`), SQUAD_ICON, 'Train together');
   const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
   body3d.appearIn(apart, 1800, 0, 0, 0, null, true);
   await briefWait(mine, apart * (people - 1) + 2300);
@@ -397,6 +402,7 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
   for (let at = 0; at < 60 && ![...document.querySelectorAll('.tgStage .tgNames > *')].every((name) => Number(getComputedStyle(name).opacity) > 0.5); at++) await briefWait(mine, 100);
   body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8);
   await briefWait(mine, 3600);
+  if (then) { briefSay(mine, then, SQUAD_ICON, 'Friends'); await briefWait(mine, 4000); }
   body3d.scatter(1300); await briefWait(mine, 1000);
 };
 const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.200"/><path d="M3.200 19c.5-3.300 2.700-5.200 5.800-5.200s5.300 1.900 5.800 5.200M15.500 5.700a3 3 0 0 1 0 5.600M17.300 14.200c2 .7 3.200 2.400 3.500 4.800"/></svg>';
@@ -437,27 +443,28 @@ const briefScenes = (mine) => {
   if (evening && between.length > 1) between.reverse();
   return [() => briefHello(mine), !evening && todo.all.length && (() => briefToday(mine, { todo })), decision && (() => briefDecide(mine, decision)), told && body3dOn() && (() => briefFriends(mine, told)), grown && (() => briefBody(mine, { news: grown })), old && (() => briefMemory(mine, old)), thought && (() => briefInside(mine, thought)), ...between, () => briefLast(mine, { todo })].filter(Boolean);
 };
-const briefPlay = async () => {
+/* year: the Wrap (46-wrap.js), the same way through with its own scenes */
+const briefPlay = async (year = null) => {
   if (brief || !briefOn() || veilBusy) return;
   if (body3dState === 'failed') { brainRetry(); return; }
   if (!brainReady()) loadBody3d(); /* tapped on Home before the body was built: the dark on the way in waits for it, as with a tap on the brain */
   document.activeElement?.blur?.(); guideClose(); handsStop(); tiltStop(); lookStop();
   const over = document.createElement('div'), bar = document.querySelector('.dock .prompt')?.getBoundingClientRect();
-  over.className = 'briefOver'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', briefName());
+  over.className = 'briefOver'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', year ? wrapName(year) : briefName());
   if (bar?.width) { over.style.setProperty('--briefLeft', `${Math.round(bar.left)}px`); over.style.setProperty('--briefWide', `${Math.round(bar.width)}px`); over.style.setProperty('--briefLow', `${Math.round(innerHeight - bar.bottom)}px`); over.style.setProperty('--briefTall', `${Math.round(bar.height)}px`); }
   const mute = kept(BRIEF_MUTE) === '1';
-  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the brief">${ICONS.stop}</button></div>`;
+  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.stop}</button></div>`;
   document.body.append(over);
-  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), sound: null, skip: null };
+  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null };
   mine.sound = briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
-  mine.song = briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
-  const scenes = briefScenes(mine);
+  mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
+  const scenes = year ? wrapScenes(mine) : briefScenes(mine);
   for (const scene of scenes) {
     try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
-    briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
+    if (year) briefSaw(wrapKey(year)); else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
   }
   briefStop();
 };
@@ -490,6 +497,7 @@ document.addEventListener('click', (event) => {
   if (!hit && !over) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (hit === 'play') { briefPlay(); return; }
+  if (hit === 'wrap') { briefPlay(wrapYear()); return; }
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
   /* the cross stays in sight in Mind and is the way out of it, also while the brief plays (Marcus, 27 Dec) */

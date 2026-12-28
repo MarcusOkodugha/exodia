@@ -1140,6 +1140,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .nowBest { margin: 2px 0 14px; }
 .nowBest p { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
 .nowBar { height: 4px; border-radius: 2px; background: var(--sep); overflow: hidden; }
+.nowBar.none { background: none; }
 .nowBar i { display: block; height: 100%; border-radius: 2px; background: var(--clay); }
 .right .nowBest { margin: 0 0 10px; }
 

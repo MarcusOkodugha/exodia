@@ -73,6 +73,7 @@ const ALONE = [
   ['guide', 'the guide in the mind says what the app has, empty zones are dim with nothing made up in them', page('guide-check')],
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
+  ['wrap', 'the Wrap: your year, counted as the calendar counts it, never a locked note, Marcus only', page('wrap-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
   ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, your own songs stay on the device', page('music-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],
@@ -88,8 +89,10 @@ const ALONE = [
   ['news', 'the wide Exodia 2.0 pill opens the latest changes, and nothing beside it moves', page('news-check')],
   ['missed', 'a box you missed flies into Notifications, waits there once and comes back with a tap', page('missed-check')],
   ['moment', 'a level-up or PR opens your anatomy and stays until you tap Done, on the phone and the computer', page('moment-check')],
+  ['steps', 'a bigger to-do stands on top with its steps under it, once, on the phone and the computer', page('steps-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
+  ['find', 'find anything from the box: "/" anywhere, misspelled, opens where it lives, never a note by it', page('find-check')],
   ['read', 'read in the middle, a new note flies, hover shows what a click shows, boxes and calendar under the timeline, the box on the map', page('read-check')],
   ['map', 'the map: words beside the globe on the computer, a trip with its sun, everything with a place on it, always a way back', page('map-check')],
   ['hand', 'turning by hand glides', page('hand-check')]
