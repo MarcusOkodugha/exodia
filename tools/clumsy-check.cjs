@@ -261,6 +261,22 @@ const checks = [
     await box.fill('105'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(700); seen = await look();
     if (seen.ask) throw new Fail(`still asking after 105: ${JSON.stringify(seen)}`);
   }],
+  /* 28 Dec: how to keep Exodia on the Home Screen, after the first set, only for someone new on an iPhone who can do it, and gone for good once read */
+  ['Someone new on an iPhone hears once how to keep Exodia on the Home Screen, after their first set', { name: 'Olle' }, async (page, context, base) => {
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' }); if (sessionStorage.getItem('new')) return; sessionStorage.setItem('new', '1'); localStorage.removeItem('exodia.v1'); localStorage.removeItem('exodia.sync'); });
+    const pill = () => page.evaluate(() => { const was = view.justAdded; const open = view.composer; view.justAdded = null; view.composer = false; const now = pillNow(); view.justAdded = was; view.composer = open; return now?.key || ''; });
+    if (await pill() === 'home') throw new Fail('someone who was here before is told too');
+    await page.goto('about:blank'); await page.goto(`${base}/#/`); await page.waitForSelector('#onboardName', { timeout: 8000 });
+    await page.fill('#onboardName', 'Olle'); await page.fill('#onboardLast', 'Ny'); await page.locator('[data-action="onboard-start"]').tap(); await page.waitForFunction(() => state.started, null, { timeout: 8000 });
+    if (await pill() === 'home') throw new Fail('told before the first set');
+    await typeIn(page, 'bench 60x8'); await page.locator('.dock [data-action="send"]').first().tap({ force: true }); await page.waitForTimeout(900);
+    if (await pill() !== 'home') throw new Fail(`after the first set: "${await pill()}"`);
+    await page.evaluate(() => { view.justAdded = null; view.composer = false; render(); }); await page.waitForTimeout(700);
+    await page.locator('.anatomyGo[data-pill="home"]').tap(); await page.waitForTimeout(500);
+    if (!/Share.*Add to Home Screen/s.test(await page.locator('.newsCard[data-pill="home"]').innerText())) throw new Fail('the steps are not there');
+    await page.locator('.newsCard[data-pill="home"] .newsHead').tap(); await page.waitForTimeout(500);
+    if (await pill() === 'home') throw new Fail('it came back after it was read');
+  }],
   /* 28 Dec: a friend's own link (/join?by=…) makes you ask to be theirs, once, only when you are in and the server knows your name */
   ['An invite from a friend asks to be their friend once you are in, never before, and only once', { name: 'Olle' }, async (page, context, base) => {
     const by = 'd'.repeat(16), asks = []; let named = '';

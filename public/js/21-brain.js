@@ -62,6 +62,7 @@ const notePairs = () => {
   const there = new Set(list.map((note) => note.id));
   for (const note of list) for (const id of note.ties || []) if (there.has(id)) add(note.id, id); /* by hand: always, however old */
   for (const note of list.slice(0, 80)) { if (note.under) add(note.id, note.under); if (notesOn() && note.tags) for (const other of relatedTo(note, 2)) add(note.id, other.id); }
+  if (notesOn()) songsAll().forEach((note, at, all) => { if (at) add(all[at - 1].id, note.id); }); /* 46-projects.js */
   pairsWere = { key, pairs: [...pairs.values()] };
   return pairsWere.pairs;
 };
@@ -419,8 +420,8 @@ const noteLinks = (note) => {
 /* It hangs from its note by the bend a tree has (36-tree.js; Marcus, 27 Dec: "make it so it feels like that is connected") */
 /* tree: the rest of its project stands right there in the list, never a second time as a link */
 const linkLine = (note, tree = false) => {
-  const near = (one) => one.place === note.place, all = noteLinks(note).filter((one) => !tree || (projectOf(one) || one) !== (projectOf(note) || note)).filter((one) => !tree || !hangHere(note)?.deep || tiedBy(note, one) || !sameProject(note, one)), found = [...all.filter((one) => !near(one)), ...all.filter(near)], about = notesOn() ? aboutLinks(note) : ''; /* the first three, the rest when it is open */
-  return found.length || about ? `<div class="bnLinks${found.slice(0, 12).some(hasTick) ? ' ticks' : ''}">${found.slice(0, 12).map((one, at) => `<div class="bnLinkRow${at > 2 || near(one) ? ' more' : ''}${one.done ? ' done' : ''}"><i class="treeBend" style="--at:1"></i>${noteTick(one, 'data-note-done')}<button class="bnLink" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})">${placeDot(note, one)}<span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span>${near(one) ? '' : `<em>${BRAIN_PARTS[partOf(one.place)].name}</em>`}${ICONS.chevRight}</button></div>`).join('')}${about}</div>` : '';
+  const near = (one) => one.place === note.place, all = noteLinks(note).filter((one) => !tree || (projectOf(one) || one) !== (projectOf(note) || note)).filter((one) => !tree || !hangHere(note)?.deep || tiedBy(note, one) || !sameProject(note, one)), found = [...all.filter((one) => !near(one)), ...all.filter(near)], mates = notesOn() ? songMates(note) : [], songs = mates.filter((one) => !found.includes(one)), later = (one) => near(one) || songs.includes(one) || (hangHere(note)?.deep && mates.includes(one)) /* under Songs the others stand right there */, about = notesOn() ? aboutLinks(note) : ''; /* the first three, the rest when it is open */
+  const rows = [...found, ...songs].slice(0, 12); return rows.length || about ? `<div class="bnLinks${rows.some(hasTick) ? ' ticks' : ''}">${rows.map((one, at) => `<div class="bnLinkRow${at > 2 || later(one) ? ' more' : ''}${one.done ? ' done' : ''}"><i class="treeBend" style="--at:1"></i>${noteTick(one, 'data-note-done')}<button class="bnLink" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})">${placeDot(note, one)}<span>${esc((notesOn() ? songName(one) : shortName(one.text)) || BRAIN_PARTS[partOf(one.place)].name)}</span>${near(one) ? '' : `<em>${BRAIN_PARTS[partOf(one.place)].name}</em>`}${ICONS.chevRight}</button></div>`).join('')}${about}</div>` : '';
 };
 /* centre: the same note where it is read (42-read.js); its row in the list is then only lit */
 const inTree = () => Boolean(view.brain && !view.brain.find && (!brainLive || desktopQuery.matches)); /* the lists that stand as inProjects() puts them */
