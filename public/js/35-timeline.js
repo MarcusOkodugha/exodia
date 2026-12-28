@@ -214,7 +214,7 @@ const timeWhere = (spot = timeSpotOn(view.time), asked = false) => {
   earthFly({ lat: spot.lat, lon: spot.lon, s });
 };
 // The line over the strip drags the day under it higher, over what stands above; that never changes size with it.
-const TIME_MORE = () => (desktopQuery.matches ? 112 : 76);
+const TIME_MORE = () => (innerHeight < 740 ? 48 : desktopQuery.matches ? 112 : 76), timeTall = () => (innerHeight < 740 ? 112 : innerWidth >= 1024 ? 160 : 128); /* a low screen keeps its room for what stands above */
 const timeGrab = () => {
   const { more } = time.says, top = time.box.querySelector('.timeIn').getBoundingClientRect().top, usual = TIME_MORE();
   return { size: () => more.offsetHeight, usual, least: 28, most: Math.max(usual, Math.min(more.scrollHeight + 8, Math.round(more.offsetHeight + top - GRAB_TOP))),
@@ -259,7 +259,7 @@ const timeDraw = (iso) => {
     <div class="timeMore"></div></div>`;
   (host === 'earth' ? earth.box.querySelector('.earthDays') : document.body).append(box);
   const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box), colour = (name) => look.getPropertyValue(name).trim();
-  time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: wide ? 4 : 3, tall: wide ? 160 : innerHeight < 740 ? 112 : 128, tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
+  time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: wide ? 4 : 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
     says: { day: find('Day'), kind: find('Kind'), more: find('More'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 12px ${look.fontFamily}`,
     colours: { text: look.color, sun: colour('--timeSun'), sunOut: `color-mix(in srgb, ${colour('--timeSun')} 0%, transparent)`, clay: colour('--clay'), blue: colour('--exodiaBlue'), places: {} } };
   box.querySelector('.timeStrip').style.height = `${time.tall}px`;
@@ -337,7 +337,8 @@ const timeSyncHere = () => {
 };
 // The Earth turned to another day by itself (you turned the globe, or went back to now): the strip goes along.
 const timeEarth = (iso) => { if (time?.host !== 'earth' || iso === view.time) return; if (iso < time.from || iso > addDays(time.from, time.days - 1)) { view.time = iso; timeBuild(); } timeTo(iso); timeTiles(); timeMark(); timeShow(iso); };
-addEventListener('resize', () => { if (!time) return; const iso = view.time, was = time.half; timeRoom(); if (time.half !== was) { time.inner.style.marginInline = `${time.half}px`; timeTo(iso); growHere(timeTiles); } });
+addEventListener('resize', () => { if (!time) return; const iso = view.time, was = time.half; if (time.tall !== timeTall() && !document.documentElement.classList.contains('keyboard')) { time.tall = timeTall(); time.box.querySelector('.timeStrip').style.height = `${time.tall}px`; timeRoom(); growHere(() => { timeBuild(); timeTo(iso); timeTiles(); timeMark(); }); return; }
+  timeRoom(); if (time.half !== was) { time.inner.style.marginInline = `${time.half}px`; timeTo(iso); growHere(timeTiles); } });
 addEventListener('keydown', (event) => { if (event.key === 'Escape' && time && !time.body && time.host !== 'earth') { event.preventDefault(); event.stopImmediatePropagation(); timeClose(); } }, true);
 document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-time]');

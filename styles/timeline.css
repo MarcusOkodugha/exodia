@@ -41,6 +41,7 @@
 }
 .timeline.onEarth .timeMore { height: auto; -webkit-mask-image: none; mask-image: none; overflow: visible; }
 @media (min-width: 1024px) { .timeline.onEarth .timeMore { height: 152px; overflow-y: auto; } }
+@media (max-height: 739px) { .timeMore { height: var(--timeDay, 48px); } }
 html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } /* the day is dragged over the room they stand in */
 .timeStrip { position: relative; margin: 6px 0 8px; }
 .timeScroll { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; cursor: grab; outline: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
