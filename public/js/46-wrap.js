@@ -184,14 +184,11 @@ const wrapBody = async (mine) => {
   try { tick(); await briefDays(mine, end, soundTill(mine.sound, WRAP_LONG)); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
   count.days = days.length; count.kg = liftedBetween(year.from, year.to);
   figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(8); /* you stand facing us for the pile that comes */
-  mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200);
+  mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 3400);
   await wrapPlates(mine, days.length);
-  const months = new Map(); for (const iso of days) months.set(iso.slice(0, 7), (months.get(iso.slice(0, 7)) || 0) + 1);
-  const [most, times] = [...months].sort((one, two) => two[1] - one[1])[0];
-  if (months.size > 1) { briefSay(mine, `${month(`${most}-15`)} was your biggest month, ${wrapTimes(times, 'day')}`, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200); }
   /* most days have no time of their own, and only those that had made "At least 2 hours": your average time all your training days (Marcus, 28 Dec) */
   const { average, length } = visitAverage(), hours = Math.round(average * days.length / 60);
-  if (hours) { briefSay(mine, `About ${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(days.length, 'day')} × ${length} on average`); await briefWait(mine, 4200); }
+  if (hours) { briefSay(mine, `About ${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(days.length, 'day')} × ${length} on average`); await briefWait(mine, 3600); }
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
@@ -217,11 +214,11 @@ const wrapHigh = async (mine) => {
   const prs = await mine.prs;
   if (prs?.count) for (const [at, { name, date, set, before, max, more }] of [...prs.list].reverse().entries()) {
     const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
-    briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(before)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, 4400);
+    briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(before)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, 3400);
   }
   if (view.musclePick) pickMuscle(null);
   const ups = wrapLevels(year);
-  for (const [at, { key, title, was, tier, level }] of ups.slice(0, 3).reverse().entries()) {
+  for (const [at, { key, title, was, tier, level }] of ups.slice(0, 2).reverse().entries()) {
     briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
     buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE;
     await briefWait(mine, 1500);
@@ -294,7 +291,6 @@ const wrapLocked = async (mine, turn) => {
     coming = false;
     launch?.hit(); figure().shineAll(2.6, 1800); buzz(12);
     briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await briefWait(mine, 4600);
-    if (prs.length) { briefSay(mine, `${wrapTimes(prs.length, 'PR')} in that time`, TIME_ICON, `Since ${dayMonth(turn.iso)}`); await briefWait(mine, 3000); }
   } finally { coming = false; said.setAttribute('aria-live', 'polite'); launch?.off(); if (brief === mine) soundOn(mine.sound, 1.2); }
 };
 /* only with a song of yours; it was fetched while your body grew */
@@ -304,7 +300,7 @@ const wrapEarth = async (mine, trips) => {
   briefList(mine, false);
   await briefThere(mine, 'in', () => { earthShow(earthMoment(trips[0].from, 720), false, true, '', null, false); }, earthLoad());
   briefSay(mine, `${wrapTimes(trips.length, 'trip')}${far ? `, ${far.toLocaleString('sv-SE')}\u00a0km in the air` : ''}`, DOORS.earth[1], 'Map'); await briefWait(mine, 3400);
-  for (const trip of [...trips].sort((one, two) => two.legs.length - one.legs.length).slice(0, 3)) {
+  for (const trip of [...trips].sort((one, two) => two.legs.length - one.legs.length).slice(0, 2)) {
     const pick = earthOf(trip);
     if (desktopQuery.matches) { const { lat, lon } = pickMiddle(pick); earth.spin = 0; earthMove(earthMoment(trip.from, 840)); earthFly({ lat, lon, s: pickCam(pick).s }); } else earthPick(pick); /* on the computer the trip's own words would stand where the way does; at two the sun is out of the picture */
     briefSay(mine, tripName(trip), DOORS.earth[1], tripWhen(trip)); await briefWait(mine, 4600);

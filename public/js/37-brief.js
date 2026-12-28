@@ -324,7 +324,7 @@ const briefSand = async (mine) => {
       play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundRest(sound); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
     briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
-    await briefWait(mine, song ? 14000 : 9500);
+    await briefWait(mine, song ? (mine.year ? 10000 : 14000) : 9500);
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
     soundOn(sound); sandOff(sand);

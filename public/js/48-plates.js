@@ -1,7 +1,7 @@
 // The Wrap's pile (Marcus, 28 Dec: "stacking 20 kg plates, and … stack pile next to the house or a car or something, or a human being, yeah, or
 // yourself"): one blue 20 kg plate for each day you trained, beside your own figure, true to scale; when it grows past you the view goes back
 // until a house stands there too. Drawn flat on one canvas, light for a phone. Real sizes: 450 mm across, 55 mm thick (a Rogue competition plate).
-const PLATE = { wide: 0.45, thick: 0.055 }, HOUSE = { wide: 5.4, eaves: 3.7, ridge: 7.2, x: -2.95 }, PLATES_LONG = 8200;
+const PLATE = { wide: 0.45, thick: 0.055 }, HOUSE = { wide: 5.4, eaves: 3.7, ridge: 7.2, x: -2.95 }, PLATES_LONG = 6800;
 // Your figure as it stands now, cut to its own edges, out of the next picture drawn of it.
 const plateYou = (figure) => new Promise((done) => {
   const late = setTimeout(() => { figure?.film?.(null); done(null); }, 700);
