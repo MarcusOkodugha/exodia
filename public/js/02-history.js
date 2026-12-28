@@ -870,7 +870,7 @@ const checkPr = (name, date = todayIso()) => {
   parisFor(6, 2500); /* a best is Training's: its part of the brain and the cord sparkle (27-rooms.js) */
   prWaits(name, date, top); /* your anatomy opens with it by itself and it stays until you tap Done (38-moment.js; Marcus, 30 Nov and 27 Dec) */
   setTimeout(() => {
-    if (view.toast === shown) clearToast();
+    if (view.toast === shown) { prFlies(); clearToast(); }
   }, top.kind === 'max' ? 6000 : 3500);
 };
 

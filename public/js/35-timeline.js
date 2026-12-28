@@ -169,7 +169,7 @@ const timeLast = (iso) => { const { order } = time; let low = 0, high = order.le
 const timeLifted = (session) => topSets(session).map(({ name, set }) => ({ name, set, pr: dayPrKind(session, name) })).sort((one, two) => (two.pr === 'max') - (one.pr === 'max') || Boolean(two.pr) - Boolean(one.pr));
 const timeNear = (iso, way) => { const { marks } = time, after = marks.findIndex((day) => day > iso), at = way > 0 ? after : (after < 0 ? marks.length : after) - 1; return marks[at] === iso ? marks[at - 1] : marks[at]; };
 const timeWay = (iso, way) => (iso ? `<button class="timeRow timeWay${way < 0 ? ' back' : ''}" data-time="go" data-iso="${iso}">${ICONS.chevRight}<span class="cut">${dayLabel(iso)}</span><span class="num">${esc((sessionFor(iso) && dayKind(sessionFor(iso))) || (time.notesOn.get(iso)?.[0]?.text ?? 'Trained'))}</span></button>` : '');
-// beside: what you wrote and where you were, for the corner at the top left on the computer (43-corner.js); else the day under the strip, there without them.
+// beside: what you wrote and where you were, for the corner at the top left on the computer (44-corner.js); else the day under the strip, there without them.
 const timeMoreHtml = (iso, beside = false) => {
   const session = sessionFor(iso), notes = asFriend ? [] : [...(dayNotes().get(iso) || [])].sort((one, two) => noteOn(one).at - noteOn(two).at), door = asFriend ? 'disabled' : 'data-time="day"';
   const lifts = session ? timeLifted(session).map(({ name, set, pr }) => `<button class="timeLift" ${door}>${dayRow(name, pr, setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, '')}</button>`) : [];

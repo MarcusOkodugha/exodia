@@ -209,6 +209,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
 - **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy.
+- **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25). **A way back on the Earth**: `earthStep` before every jump, `earthReturn` (23).
 - **Dev options**: the one Developer list, `devPanel` (07); a switch in it is `devRow` (22).
@@ -220,6 +221,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Line to drag for more or less text**: `grabLine` (11) with its sizes in `grabOf` (20): the panel, the notes in Mind, a long text in the box.
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
 - **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **A linked note as a row to tap**: `linkLine` (21), hung from its note by a tree's `.treeBend` (notes.css), under a name inside the brain `insideGoes` (29).
+- **A note in the middle of Mind on the computer**: `noteLine(note, true)`, opened by a click (`reading`) or only shown while the mouse rests (`readPeek`, 42). **Notes to tie it to**: `tieFits`, `tieRow` (17b).
 - **A part of the head lit from the page**: `brainPeek` (body3d.js) while the mouse rests, `brainLand` for a moment; its name on the card: `partNamed` (27).
 - **Nothing jumps at a redraw** (a list's own scroll, what is unfolded, the field you write in, the line you read): by itself for every page and list, `placesNow` and `placesBack` (14); never a scroll kept by hand.
 - **Scroll the page**: `scrollPage` and `scroller` (11), also right when the phone lies sideways. **Keep what you tapped under the finger**: `KEEP_STILL` (17).
@@ -537,7 +539,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec): `43-corner.js`, held by `read`
+- [x] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec): `44-corner.js`, held by `read`
+- [x] A box you missed flies into Notifications and waits there (Marcus, 28 Dec): `missedLeave`, `MISSED` in 43-missed.js, held by `missed`. A level-up still stays until Done; only its pill swiped away goes there. Marcus to confirm the flight on his iPhone
 - [x] Timeline: what you see is switched at the top right, and what stands above it is seen whole when the calendar is open (Marcus, 28 Dec): `timeStage` (35), held by `read`
 - [x] Timeline: the day you are on is a wide bar you can click, and less height (Marcus, 28 Dec, v942): `.timePick`, `TIME_PICK` (35), held by `timeline`
 - [x] iPhones with Bold Text on show Exodia as thick as everyone else's (Marcus, 28 Dec, v943): `evenText` in `index.html`, held by `even`; only a real iPhone with the setting on shows it for certain
@@ -561,6 +564,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] v933 (28 Dec): the key after a finished word is bigger (`.shortKey` in styles/box.css), a tap on it takes the word. One key shown at a time: space only for a shortcut, tab or tap for a name, where a space is a space ("leg " can still become leg curl).
 - v921 (28 Dec): a muscle's lifts as bars with their share and the kg to the next level; every lift's own next level under its chart in Trends, opened by a tap on the lift in the muscle. Lifts without a Strength Level table (pause squat, T-bar row and other variants and machines) say so.
 - [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
+- [x] v945: the mouse on a note in Mind reads it in the middle with what it could go with, no click (Marcus, 28 Dec). `readPeek` (42), `tieCould` (17b). Held by `tools/read-check.cjs`
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
 - [x] **The brief waits on Home, yesterday and decisions in it, one PR rule for any number of reps (Marcus, 28 Dec), v921.** `briefInvite`, `briefNews`, `briefGrown`, `briefDecide` in 37-brief.js, betas `brain` and `notes`, held by `tools/brief-check.cjs`; PRs and the best set for everyone, held by `best` in `tools/rules-check.cjs`.
 - [x] **Black muscles and a squished body in Mind (Marcus, 28 Dec), v914, beta `brain`.** Muscles without a level on that day were painted solid in the dark page's plain colour; now see-through as on every page. The opened body now watches its own room (`ro.observe(over)` in body3d.js), so it is never stretched, and the timeline goes along between the brain and the whole body. New icons for Anatomy and CNS. Held by `tools/timeline-check.cjs` (`whole`). You: say if you like the icons.

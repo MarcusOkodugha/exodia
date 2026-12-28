@@ -2543,6 +2543,14 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .fxDayCard + .fxDayCard { margin-top: 18px; }
 .fxDayKind { margin-left: 10px; font-weight: 400; color: var(--text2); }
 
+/* A box you missed, on its way to the bell, and its row there (js/43-missed.js). */
+.missedFly, .missedDot { position: fixed; z-index: 70; margin: 0; box-sizing: border-box; pointer-events: none; will-change: transform, opacity; overflow: hidden; border: 0; }
+.missedDot { width: 17px; height: 17px; border-radius: 50%; background: var(--clay); }
+button.missedRow { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.missedRow .noteChev { align-self: center; }
+.fav.missedIcon { display: grid; place-items: center; background: rgb(var(--clayRgb) / 0.1); color: var(--clayText); }
+.missedIcon svg { width: 18px; height: 18px; }
+
 /* Train together: figures side by side, the plan, what to train, invites, Aura, hands. */
 
 .thinkLine.swap { opacity: 0; transform: translateY(3px); }
@@ -3397,7 +3405,7 @@ html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: 
 .timeDay::after { content: ""; position: absolute; inset: -8px -8px 0; }
 .timeline .timeKg { overflow: hidden; text-overflow: ellipsis; text-align: center; color: var(--text); font-weight: 600; }
 .timeline:is(.inMind, .onEarth) .timeKg { color: var(--onRoom); }
-/* What you have from that day, beside the figure (js/43-corner.js): it starts where the strip starts, on the line of the cross. */
+/* What you have from that day, beside the figure (js/44-corner.js): it starts where the strip starts, on the line of the cross. */
 .timeCorner { position: fixed; top: calc(env(safe-area-inset-top) + 18px); left: max(16px, calc((100vw - 1080px) / 2)); width: 76px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; transition: opacity 0.2s ease; }
 .timeCorner.none { opacity: 0; visibility: hidden; }
 .timeCorner > * { pointer-events: auto; }

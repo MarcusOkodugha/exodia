@@ -581,8 +581,7 @@ const pillSwipeEnd = (event) => {
   pill.addEventListener('click', (click) => { click.stopPropagation(); click.preventDefault(); }, { capture: true, once: true });
   pill.style.transition = 'translate 0.22s ease-out, opacity 0.22s ease-out';
   if (Math.abs(dx) > 70 || fast) {
-    pill.style.translate = `${Math.sign(dx) * innerWidth}px 0`;
-    pill.style.opacity = '0';
+    if (!pillFlies(pill)) { pill.style.translate = `${Math.sign(dx) * innerWidth}px 0`; pill.style.opacity = '0'; } /* one you may want later flies to Notifications (43-missed.js) */
     pillGone(pill.dataset.pill);
     setTimeout(() => { pill.remove(); render(); }, 230);
   } else {

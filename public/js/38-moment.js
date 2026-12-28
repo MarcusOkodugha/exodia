@@ -82,8 +82,8 @@ const momentTake = (one, more) => {
   return { one, more, held, step: 0, on: false, back: view.moment?.back || null };
 };
 const momentRoom = () => { const panel = document.querySelector('.momentPanel'); if (panel) document.body.style.setProperty('--pickH', `${panel.offsetHeight}px`); };
-const momentOpen = async () => {
-  const waiting = moments();
+const momentOpen = async (again = null) => { /* again: one you missed, from Notifications (43-missed.js) */
+  const waiting = [...(again ? [again] : []), ...moments()];
   if (view.moment || !waiting.length) return;
   if (view.toast?.pr) clearToast(); /* showing it: the banner goes */
   const now = view.moment = momentTake(waiting[0], waiting.length > 1);
@@ -128,6 +128,7 @@ const momentDone = () => {
   const now = view.moment;
   if (!now) return;
   momentSeen(now.one);
+  if (now.one.missed) missedGone(now.one.missed);
   const [next, ...rest] = moments();
   if (next) { view.moment = { ...momentTake(next, rest.length > 0), on: true }; render(); momentRoom(); body3d?.attach(document.querySelector('.trendsPage [data-body3d="one"]'), view.route); momentPlay(view.moment); return; }
   view.moment = null;

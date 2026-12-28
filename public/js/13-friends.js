@@ -1481,6 +1481,7 @@ const unseenInvites = () => {
     ...notices.map((notice) => `n|${notice.id}`),
     ...openInvites().filter((plan) => !told.has(`/#/together/${plan.date}`)).map(inviteKey),
     ...(featureOn('friends') ? view.social?.requests || [] : []).filter(() => !told.has('/#/friends')).map((row) => `r|${row.handle}`),
+    ...missedKeys(), /* boxes you missed (43-missed.js) */
   ].filter((key) => !seen.includes(key));
 };
 // Train together in the menu: two plain circles until a workout is lined up; then the people you'll train with (the
@@ -1515,7 +1516,7 @@ const bellButton = () => {
 // Train together, Friends for a request), with the chevron every link row in Exodia has; invites keep a small Going.
 const renderNotifications = () => {
   if (!featureOn('friends')) return renderHome();
-  const requests = view.social?.requests || [];
+  const requests = view.social?.requests || [], missed = missedRows();
   const plans = comingUp();
   const row = (href, who, top, main, sub, extra = '') => `<div class="fxLine noteRow"><a class="fxLink" href="${href}">${avatar(who)}<span class="fxText">${top}<span class="fxName">${main}</span>${sub ? `<span class="fxSub">${sub}</span>` : ''}</span></a>${extra}<a class="noteChev" href="${href}" tabindex="-1" aria-hidden="true">${ICONS.chevRight}</a></div>`;
   const planRows = plans.map((plan) => {
@@ -1531,10 +1532,11 @@ const renderNotifications = () => {
   const recentRows = noticesNew().map((notice) => row(notice.url.startsWith('/#/') ? notice.url.slice(1) : '#/', notice.who || notice.title.split(' ')[0], '', esc(notice.title), `${stamp(notice.created)}${notice.body ? ` · ${esc(notice.body)}` : ''}`)).join('');
   return `<main class="page notificationsPage">
     <h1 class="title">Notifications</h1>
+    ${missed ? `<p class="section">Missed</p><div class="fxList">${missed}</div>` : ''}
     ${requestRows ? `<p class="section">Friend requests</p><div class="fxList">${requestRows}</div>` : ''}
     ${planRows ? `<p class="section">Coming up</p><div class="fxList">${planRows}</div>` : ''}
     ${recentRows ? `<p class="section">Recent</p><div class="fxList">${recentRows}</div>` : ''}
-    ${!planRows && !requestRows && !recentRows ? `<p class="fxEmpty">${view.social ? 'Nothing yet. When a friend plans a workout with you, it shows up here.' : 'Loading…'}</p>` : ''}
+    ${!missed && !planRows && !requestRows && !recentRows ? `<p class="fxEmpty">${view.social ? 'Nothing yet. When a friend plans a workout with you, it shows up here.' : 'Loading…'}</p>` : ''}
   </main>`;
 };
 // Going from anywhere: shown at once, then saved; the plans come back from the server. Taking Going back is quiet.

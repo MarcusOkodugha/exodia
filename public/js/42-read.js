@@ -6,6 +6,11 @@
 // outside and inside; its row at the right is only lit. The same note, drawn by the same noteLine(), so everything in it works the same.
 // Writing in the list itself stays there (inList). With the timeline open the day stands in the middle already (35-timeline.js).
 const reading = () => { const { brain } = view; return desktopQuery.matches && brain?.note && !brain.inList && !brain.body && !brainLive && !flying && time?.host !== 'brain' ? brain.note : null; };
+// The mouse on a note shows it there too, without a click (Marcus, 28 Dec: "I could hover and see what I could connect it to. I don't have to
+// click it"): the very same, with what it goes with. Away from it, it is gone or what you had open is back; a click makes it stay.
+let peekRead = null; /* that note */
+const readNow = () => (peekRead && desktopQuery.matches && view.brain && !view.brain.body && !writing && !brainLive && !flying && time?.host !== 'brain' ? peekRead : reading());
+const readPeek = (id) => { if (id !== peekRead) { peekRead = id; readSync(); } };
 let readArea = null; /* where it lies: names step aside (27-rooms.js) and the dust goes quiet, outside (body3d.js) and inside (29-inside.js) */
 const readRoom = () => {
   const box = document.querySelector('.brainRead'), at = box?.firstElementChild.getBoundingClientRect();
@@ -17,19 +22,20 @@ const readPut = (box) => {
   Object.assign(box.style, { left: `${Math.round(x - wide / 2)}px`, width: `${Math.round(wide)}px`, top: `${top}px`, maxHeight: `${Math.max(120, Math.round(low - 14 - top))}px` });
 };
 const readSync = () => {
-  const id = reading(), note = id && brainNotes().find((one) => one.id === id), old = document.querySelector('.brainRead');
+  const id = readNow(), note = id && brainNotes().find((one) => one.id === id), old = document.querySelector('.brainRead');
   if (!note) { if (old) { old.classList.replace('brainRead', 'brainReadGone'); old.classList.remove('brainList'); old.inert = true; old.animate([{ opacity: 1 }, { opacity: 0 }], 160).onfinish = () => old.remove(); readRoom(); } return; }
-  const box = old || document.createElement('div'), html = `${noteLine(note, true)}<button class="iconBtn readShut" data-read-shut aria-label="Close the note">${ICONS.close}</button>`, was = box.dataset.read;
+  const box = old || document.createElement('div'), html = `${noteLine(note, true)}<button class="iconBtn readShut" data-read-shut aria-label="Close the note">${ICONS.close}</button>`, could = tieCould(note), page = html + could, was = box.dataset.read;
   if (!old) { box.className = 'brainList brainRead'; document.body.append(box); new ResizeObserver(readRoom).observe(box); }
   readPut(box);
-  if (box.page !== html) {
-    box.page = html; box.dataset.read = id; const top = box.scrollTop; box.innerHTML = html; if (was === id) box.scrollTop = top;
-    box.querySelector('.bnNote').insertAdjacentHTML('beforeend', `<div class="bnTools">${noteActs(note, true)}</div>`);
+  if (tieStill && was === id) box.page = page;
+  else if (box.page !== page) {
+    box.page = page; box.dataset.read = id; const top = box.scrollTop; box.innerHTML = html; if (was === id) box.scrollTop = top;
+    box.querySelector('.bnNote').insertAdjacentHTML('beforeend', `${could}<div class="bnTools">${noteActs(note, true)}</div>`);
     if (was !== id && !reducedMotion.matches) box.firstElementChild.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: was ? 0 : 120, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' });
   }
   readRoom();
 };
-const readShut = () => { if (!reading() || !view.brain) return false; if (writing) finishNote(); brainGo({ ...view.brain, note: null }); return true; };
+const readShut = () => { if (peekRead && peekRead !== view.brain?.note) { peekShow(null); readPeek(null); return true; } if (!reading() || !view.brain) return false; if (writing) finishNote(); brainGo({ ...view.brain, note: null }); return true; };
 document.addEventListener('click', (event) => { if (event.target.closest?.('[data-read-shut]')) { event.preventDefault(); event.stopImmediatePropagation(); readShut(); } }, true);
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.target.closest?.('[contenteditable], input, textarea') && readShut()) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
 addEventListener('resize', () => { const box = document.querySelector('.brainRead'); if (box) { readPut(box); readRoom(); } });

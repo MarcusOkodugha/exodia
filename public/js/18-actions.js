@@ -309,10 +309,10 @@ document.addEventListener('click', (event) => {
     const handle = copyPill.dataset.pill.slice(5).split(':')[0], day = `${handle}:${todayIso()}`;
     let aside = {};
     try { aside = JSON.parse(kept('exodia.copyAside') || '{}'); } catch {}
-    const quick = Date.now() - (view.pillAt || 0) < 1500 && !aside[day];
+    const again = view.copyAgain, quick = !again && Date.now() - (view.pillAt || 0) < 1500 && !aside[day];
     if (quick) { keep('exodia.copyAside', JSON.stringify({ [day]: 1 })); view.copySnoozed = handle; } else pillGone(copyPill.dataset.pill);
     view.copyOpen = null;
-    copyPill.classList.add('pillAway');
+    if (quick || !copyFlies(copyPill, handle, again?.date)) copyPill.classList.add('pillAway');
     setTimeout(() => copyPill.remove(), 220);
   }
   const insideDock = Boolean(event.target.closest('.dock'));
@@ -868,6 +868,7 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (action === 'missed-open') { missedOpen(target.dataset.id); return; }
   if (action === 'levelup-go') { momentOpen(); return; }
   if (action === 'moment-done') { momentDone(); return; }
   if (action === 'anatomy-go') {
@@ -887,7 +888,8 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'copy-open') {
-    const handle = target.closest('[data-handle]')?.dataset.handle || null;
+    const handle = target.closest('[data-handle]')?.dataset.handle || null, again = view.copyAgain;
+    if (again) { copyFlies(target.closest('.anatomyGo'), again.handle, again.date); view.copyAgain = null; } /* its head closes it: back to where it waits */
     view.copyOpen = view.copyOpen && (!handle || view.copyOpen === handle) ? null : handle;
     render();
     return;
@@ -1094,6 +1096,7 @@ document.addEventListener('click', (event) => {
     const lifts = target.dataset.cardio ? [] : [...copyable(day, date), ...laterSets(day, date)].filter((exercise) => !target.dataset.lift || exercise.name === target.dataset.lift);
     const cardio = target.dataset.lift ? [] : copyableCardio(day, date).filter((part) => !target.dataset.cardio || part.name === target.dataset.cardio);
     if (!friend || (!lifts.length && !cardio.length)) return;
+    if (lifts.length && !target.dataset.from) copyUsed(friend.handle, date); /* used: it doesn't wait in Notifications */
     if (!lifts.length) { /* only their walk (or run, or football): it joins your day's cardio */
       changeWithUndo(`Copied ${friend.name}'s ${cardio.length === 1 ? cardio[0].name.toLowerCase() : 'cardio'} to ${dayLabel(date)}`, () => { const session = ensureSession(date); setCardioParts(session, [...cardioParts(session), ...cardio.map(({ name, minutes, meters }) => ({ name, minutes, ...(meters ? { meters } : {}) }))]); }, `Copy ${friend.name}`);
       // Undo sits on the row itself for a minute, where the + was (Marcus, 30 Nov: the banner over the list was ugly).
