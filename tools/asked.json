@@ -790,6 +790,10 @@
   "930": {
    "asked": "\"I scroll a little bit and oof, something reloads and it snaps up again. I think we have that in multiple places of the app, so that needs to be fixed\", 28 Dec",
    "also": []
+  },
+  "931": {
+   "asked": "\"in dark mode, it looks like it has lost a bit of the golden tone. Is that true?\", 28 Dec",
+   "also": []
   }
  }
 }

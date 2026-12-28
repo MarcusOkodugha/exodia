@@ -51,7 +51,11 @@ const PLAIN = theme('--bodyPlain', '#E9E5DC'), SKIN = theme('--bodySkin', '#F1EE
 // Finishes: 0 matte, 1 titanium, 2 Silver Surfer chrome (Elite). The metal reflects a made-up studio (dark
 // floor, bright sky, a horizon line and two soft lights) that stays put while the body turns, so the light slides
 // over it. It takes the colour after the fibres, grooves and creases are drawn, so the detail is the same as matte.
+// uGilt: how dark it is around the figure. The metal is the same in both, but beside black its gold reads as silver, so there it takes
+// more of Elite's own colour and warmer light (Marcus, 28 Dec: "in dark mode, it looks like it has lost a bit of the golden tone").
+const GILT = { value: 0 };
 const METAL = `
+  uniform float uGilt;
   vec3 metalEnv(vec3 r, float rough, vec3 sky){
     vec3 c = mix(vec3(0.2, 0.19, 0.185) + 0.2 * rough, sky, smoothstep(-0.3 - 0.5 * rough, 0.25 + 0.6 * rough, r.y));
     c += (1.0 - rough) * 0.45 * exp(-pow((r.y + 0.04) / (0.035 + 0.25 * rough), 2.0));
@@ -63,7 +67,7 @@ const METAL = `
     float shade = clamp(dot(lit, vec3(0.3333)), 0.0, 1.2);
     if (fin < 1.5) { vec3 f0 = mix(base, vec3(lum), 0.3) * 1.08; vec3 e = metalEnv(r, 0.5, vec3(0.93, 0.92, 0.9));
       return mix(f0 * e, vec3(0.4 + 0.6 * lum) * e, 0.5 * fr) * mix(0.6, 1.0, shade); }
-    vec3 f0 = mix(vec3(0.94), base, 0.68); vec3 e = metalEnv(r, 0.06, vec3(0.86, 0.92, 1.0));
+    vec3 f0 = mix(vec3(0.94), base, mix(0.68, 0.8, uGilt)); vec3 e = metalEnv(r, 0.06, mix(vec3(0.86, 0.92, 1.0), vec3(0.97, 0.94, 0.9), uGilt));
     return mix(f0 * e, e, fr) * mix(0.8, 1.0, shade); }`;
 const DEFAULT_CM = 178;
 
@@ -595,7 +599,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // One scene, drawn once per person with that person's colours and bulk as uniforms.
   const plainC = new THREE.Color(PLAIN);
   const U = { uFlesh: { value: 0 }, uPal: { value: Array.from({ length: 16 }, () => plainC) }, uBulk: { value: new Array(16).fill(0) }, uBook: { value: 0 }, uXr: { value: 0 }, uPick: { value: new Array(16).fill(0) }, uPickOn: { value: 0 }, uSel: { value: new THREE.Vector4(-1, 0, -1, 0) },
-    uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 }, uFin: { value: new Array(16).fill(0) }, uMet: { value: new Array(16).fill(1) }, uPrev: { value: Array.from({ length: 16 }, () => new THREE.Color(CLAY)) }, uPrevOn: { value: new Array(16).fill(0) },
+    uGilt: GILT, uClay: { value: new THREE.Color(CLAY) }, uPlain: { value: plainC }, uFreq: { value: 300 }, uGrowOn: { value: new Array(16).fill(0) }, uGrowLo: { value: new Array(16).fill(0) }, uGrowHi: { value: new Array(16).fill(1) }, uGrowT: { value: 2 }, uGrowN: { value: 24 }, uShine: { value: 1 }, uGrowPlain: { value: 0 }, uGrowDir: { value: 0 }, uGrowS: { value: -1 }, uGrowK: { value: 0 }, uAlpha: { value: 1 }, uFin: { value: new Array(16).fill(0) }, uMet: { value: new Array(16).fill(1) }, uPrev: { value: Array.from({ length: 16 }, () => new THREE.Color(CLAY)) }, uPrevOn: { value: new Array(16).fill(0) },
     uP: { value: new THREE.Vector4(LOOK.groove, LOOK.bump, LOOK.crease, LOOK.sheen) }, uQ: { value: new THREE.Vector4(1, LOOK.warm, LOOK.tendon, 0) } };
   // Transparent so that, with the drawing on, every muscle but the picked one can fade away (one pass, not two).
   // The x-ray copy draws the picked muscle where other muscles cover it, clearly, over the drawing, so turning the
@@ -676,7 +680,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   let marks = null; const loadMarks = () => { if (marks) return; marks = true; const tl = new THREE.TextureLoader(), done = () => { dirty = true; kick(); };
     HU.tMark.value = tl.load('/hamsa-mask.png', done); HU.tMarkBack.value = tl.load('/hamsa-mask-back.png', done);
     HU.tCrest.value = tl.load('/hamsa-512.png', done); HU.tCrest.value.anisotropy = 8; };
-  ctxMat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, HU);
+  ctxMat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, HU, { uGilt: GILT });
     sh.vertexShader = 'attribute float aHead; varying float vHead; varying vec3 vHP; varying vec3 vHN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHead = aHead; vHP = position; vHN = normal;');
     sh.fragmentShader = 'uniform float uDissolve; uniform float uHead; uniform vec3 uHeadFill; uniform vec3 uHeadLine; uniform vec4 uHeadBox; uniform float uHeadZ; uniform float uHeadFin; uniform sampler2D tMark; uniform sampler2D tMarkBack; uniform float uHeadLook; uniform vec3 uHeadC; uniform vec3 uCrest; uniform sampler2D tCrest; uniform vec3 uSkinC; uniform vec3 uPlainC; uniform float uSkinFin; uniform float uPlainFin; varying float vHead; varying vec3 vHP; varying vec3 vHN; float crestH = 0.0, ctxFin = 0.0;\n' + METAL + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -723,7 +727,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const muscle = new THREE.Mesh(muscleGeo, muscleMat), ctx = new THREE.Mesh(ctxGeo, ctxMat); fig.add(muscle, ctx);
   // The dust a body forms from: a point on about every fourth corner of its muscles and the rest of it, each starting
   // somewhere in a loose cloud around the body and settling onto its place, from the feet up. One cloud per body shape.
-  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) }, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uHas: { value: new Array(16).fill(0) }, uFin: U.uFin, uMet: U.uMet },
+  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uGilt: GILT, uT: { value: 0 }, uSize: { value: 2 }, uStream: { value: 0 }, uSrc: { value: new THREE.Vector3() }, uArc: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEdge: { value: 30 }, uInk: { value: new THREE.Color(theme('--text', '#1F1E1D')) }, uClay: { value: new THREE.Color(CLAY) }, uPal: { value: Array.from({ length: 16 }, () => new THREE.Color()) }, uHas: { value: new Array(16).fill(0) }, uFin: U.uFin, uMet: U.uMet },
     // Two ways in: a loose cloud round the body, or (uStream) a fast stream pouring from one small spot somewhere on
     // the screen and arcing onto the body, feet first.
     vertexShader: `attribute vec3 aFrom; attribute float aDelay; attribute float aG; uniform float uT; uniform float uSize; uniform float uStream; uniform vec3 uSrc; uniform float uArc; uniform vec3 uPal[16]; uniform float uHas[16]; uniform float uFin[16]; uniform float uMet[16]; uniform vec3 uInk; uniform vec3 uClay; varying float vA; varying vec3 vCol;
@@ -1050,6 +1054,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn, brain.on, cardN, glow, bare);
     /* the brain with its cord is drawn where it lives (the card on Home, in the brain) and where it was turned on; anywhere else it is off (Marcus, 25 Dec) */
     const seen = brain.made && mineAt(i) ? (brain.thin || brain.on > 0 || brain.onTo ? 1 : glow) : 0;
+    GILT.value = nightOf(r);
     const dk = nightOf(r), onDark = brain.pageNight ? (1 - cardN) * (1 - brain.dark) : 0; if (brain.made || onOpen) { BARE.value = sm(Math.min(1, dk * 1.6)) * seen; const lineN = NIGHT.copy(INK.night).lerp(INK.room, 1 - Math.max(brain.line, cardN * 0.22, PAGE_LINE * onDark)); LU.uInk.value.copy(INK.day).lerp(lineN, dk); hullMat.uniforms.uInk.value.copy(INK.hull).lerp(lineN, dk); } U.uBook.value = book;
     /* in the brain with no muscle lit: no muscle to draw; and dark, with only the brain and its cord in view: no body at all */
     const unlit = brain.made && brain.on > 0.999 && f > 0.998 && !sel.y && !sel.w && !brain.litW.some((v) => v > 0.004) && brain.flesh < 0.004 && !people.some((q) => q.appear < 1), alone = unlit && brain.dark >= 0.98 && brain.line < 0.02;
