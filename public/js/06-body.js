@@ -1168,6 +1168,9 @@ const totalLevel = () => {
   const value = parts.every((kg) => kg > 0) ? parts.reduce((sum, kg) => sum + kg, 0) : 0, score = levelScore(value, marks);
   return value ? { lift: { key: 'total', label: TOTAL }, result: { marks, ever: value, everScore: score, best: { value } }, next: Math.floor(score) + 1 } : null;
 };
+/* Total, a plank: nothing to say about how near your best you are. On the computer the line keeps its room, or the whole chart jumps 40 points
+   up and down as the mouse goes over the lifts (Marcus, 28 Dec: "makes stuff jump around randomly") */
+const nowNone = () => (desktopQuery.matches ? '<div class="nowBest" aria-hidden="true"><p>&nbsp;</p><div class="nowBar none"></div></div>' : '');
 const totalCard = () => {
   const { singles, actual, expected } = totalNow(), all = totalRows(), since = addDays(todayIso(), -view.range), rows = all.filter((row) => view.range === 0 || row.date >= since), last = all.at(-1);
   const says = (row) => `${row.lifted ? `<span class="nw">${round(row.lifted)} kg</span> · ` : ''}e1RM ${Math.round(row.estimate)} kg${row.lifted ? ` · S ${round(row.real[0])}, B ${round(row.real[1])}, D ${round(row.real[2])}` : ''}`;
@@ -1178,6 +1181,7 @@ const totalCard = () => {
           <div class="tile"><p class="tileValue num">${expected}<small> kg</small></p><p class="tileLabel">e1RM ${infoButton()}</p><p class="tileSub">Estimates added up</p></div>
           <div class="tile totalOf num">${SBD.map((name, index) => `<p><span>${name === 'Bench Press' ? 'Bench' : name}</span><b>${singles[index] ? round(singles[index]) : '–'}</b></p>`).join('')}</div>
         </div>
+        ${nowNone()}
         ${view.info ? ESTIMATE_INFO : ''}
         <div class="chartHead">
           <p class="chartTitle">Trend</p>
@@ -1238,7 +1242,7 @@ const trendList = () => {
           <div class="tile"><p class="tileValue num">${Math.round(best)}<small> kg</small></p><p class="tileLabel">e1RM ${infoButton()}</p><p class="tileSub">All time</p></div>
           <button class="tile" data-action="jump-session" data-date="${last.date}" aria-label="Latest top set ${lastTop.kg} × ${lastTop.reps}, open ${dayLabel(last.date)}"><p class="tileValue num">${lastTop.kg}<small> × ${lastTop.reps}</small></p><p class="tileLabel">Latest top set</p><p class="tileSub">${dayLabel(last.date)}</p></button>
         </div>
-        ${nowLine(name)}
+        ${nowLine(name) || nowNone()}
         ${view.info ? ESTIMATE_INFO : ''}
         <div class="chartHead">
           <p class="chartTitle">Trend <span class="chartPrs">${prCount(name, view.range ? since : '') || 'No'} ${prCount(name, view.range ? since : '') === 1 ? 'PR' : 'PRs'}</span></p>
