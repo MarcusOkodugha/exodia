@@ -356,7 +356,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec)
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
@@ -538,6 +537,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] Timeline: the day's notes and pictures at the top left, and the small Earth when you traveled (Marcus, 28 Dec): `43-corner.js`, held by `read`
 - [x] Timeline: what you see is switched at the top right, and what stands above it is seen whole when the calendar is open (Marcus, 28 Dec): `timeStage` (35), held by `read`
 - [x] Timeline: the day you are on is a wide bar you can click, and less height (Marcus, 28 Dec, v942): `.timePick`, `TIME_PICK` (35), held by `timeline`
 - [x] iPhones with Bold Text on show Exodia as thick as everyone else's (Marcus, 28 Dec, v943): `evenText` in `index.html`, held by `even`; only a real iPhone with the setting on shows it for certain

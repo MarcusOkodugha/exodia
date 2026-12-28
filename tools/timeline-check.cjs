@@ -131,10 +131,10 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
   // Marcus, 28 Dec: "show straight under, like everything ... Open the day, open that note", "Scrolling it back and forth around should also move the
   // brain around", "Earth and the map ... moving to whatever you were when you did that", "You can get from anywhere to anywhere".
   const connected = async () => {
-    const page = await open(), look = () => page.evaluate(() => ({ day: view.time, rows: [...document.querySelectorAll('.timeMore .timeLift, .timeMore .timeRow')].map((one) => one.innerText.replace(/\s+/g, ' ').trim()), high: time?.says.more.offsetHeight, top: Math.round(time?.box.getBoundingClientRect().top) }));
+    const page = await open(), look = () => page.evaluate(() => ({ day: view.time, rows: [...document.querySelectorAll('.timeline .timeLift, .timeline .timeRow')].map((one) => one.innerText.replace(/\s+/g, ' ').trim()), high: time?.says.more.offsetHeight, top: Math.round(time?.box.getBoundingClientRect().top) }));
     await tap(page, '[data-time="open"]'); await to(page, '2026-12-23'); const full = await look(), order = await page.evaluate(() => timeLifted(sessionFor(view.time)).map((one) => Boolean(one.pr)));
     hold('the day stands under it: every lift, a PR first, and its note', full.rows.length === order.length + 1 && / PR /.test(full.rows[0]) && order.join() === [...order].sort((a, b) => b - a).join() && full.rows.some((one) => /Buy chalk/.test(one)), full.rows);
-    hold('a to-do there has its own checkbox', await page.evaluate(() => Boolean(document.querySelector('.timeMore .noteTick[data-tick="m4"]'))));
+    hold('a to-do there has its own checkbox', await page.evaluate(() => Boolean(document.querySelector('.timeline .noteTick[data-tick="m4"]'))));
     await to(page, '2026-12-24'); const rest = await look(); hold('nothing that day: the nearest day before and after', rest.rows.length === 2, rest.rows);
     hold('nothing moves whatever a day holds', rest.high === full.high && rest.top === full.top, [full.high, rest.high, full.top, rest.top]);
     await page.click('.timeMore [data-time="go"]'); await page.waitForTimeout(900); hold('and a tap goes there', (await look()).day === '2026-12-23', (await look()).day);
@@ -147,11 +147,11 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     await page.evaluate(() => { window.looks = []; const { brainLook } = body3d; body3d.brainLook = (part) => { looks.push(BRAIN_PARTS[part].id); brainLook(part); }; });
     await to(page, '2026-10-14', 500); await to(page, '2026-10-28', 500); hold('Mind: the brain turns to what was added last, also between two notes', (await page.evaluate(() => looks.join())) === 'thoughts,ideas', await page.evaluate(() => looks.join()));
     await page.evaluate(() => brainTap({ note: 'm4' })); await page.waitForTimeout(300); const gone = await page.evaluate(() => { brainTap({ note: 'm5' }); return Boolean(time); }); await page.waitForTimeout(1200);
-    hold("Mind: a note's dot brings its day under the strip", gone && (await look()).day === '2026-10-12' && await page.evaluate(() => /bakery/.test(document.querySelector('.timeMore .timeRow.on')?.innerText)), await look());
+    hold("Mind: a note's dot brings its day under the strip", gone && (await look()).day === '2026-10-12' && await page.evaluate(() => /bakery/.test(document.querySelector('.timeline .timeRow.on')?.innerText)), await look());
     await tap(page, '[data-time="open"]'); await page.evaluate(() => mindNote(brainNotes().find((one) => one.id === 'm5'))); await page.waitForTimeout(1200);
     await page.evaluate(() => { const button = document.createElement('button'); button.dataset.dayGo = '2026-10-12'; button.dataset.note = 'm5'; document.body.append(button); button.click(); button.remove(); }); await page.waitForTimeout(900);
     hold('Mind: See the day under a note opens the strip there, you stay in Mind', await page.evaluate(() => Boolean(view.brain) && time?.host === 'brain' && view.time === '2026-10-12'));
-    await page.click('.timeMore .timePlace'); await page.waitForFunction('earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(700);
+    await page.click('.timeline .timePlace'); await page.waitForFunction('earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(700);
     hold('the place of a note opens the map there, on its day', await page.evaluate(() => time?.host === 'earth' && view.time === '2026-10-12' && earthApart(earth.cam, { lat: 59.343, lon: 18.0497 }) < 0.05 && earth.cam.s > 8), await page.evaluate(() => [view.time, earth.cam]));
     await page.evaluate(() => { const hit = ground.taps.find(({ group }) => group.all.some((at) => ground.points[at].spot)); groundTap([hit.x, hit.y]); }); await page.waitForTimeout(700);
     hold('a tap on a place says every time you were there', await page.evaluate(() => [...document.querySelectorAll('.placeTime')].map((one) => one.dataset.tripDay).join()) === '2026-10-26,2026-10-12', await page.evaluate(() => [...document.querySelectorAll('.placeTime')].map((one) => one.innerText)));

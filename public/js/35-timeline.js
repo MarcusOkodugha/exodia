@@ -169,14 +169,16 @@ const timeLast = (iso) => { const { order } = time; let low = 0, high = order.le
 const timeLifted = (session) => topSets(session).map(({ name, set }) => ({ name, set, pr: dayPrKind(session, name) })).sort((one, two) => (two.pr === 'max') - (one.pr === 'max') || Boolean(two.pr) - Boolean(one.pr));
 const timeNear = (iso, way) => { const { marks } = time, after = marks.findIndex((day) => day > iso), at = way > 0 ? after : (after < 0 ? marks.length : after) - 1; return marks[at] === iso ? marks[at - 1] : marks[at]; };
 const timeWay = (iso, way) => (iso ? `<button class="timeRow timeWay${way < 0 ? ' back' : ''}" data-time="go" data-iso="${iso}">${ICONS.chevRight}<span class="cut">${dayLabel(iso)}</span><span class="num">${esc((sessionFor(iso) && dayKind(sessionFor(iso))) || (time.notesOn.get(iso)?.[0]?.text ?? 'Trained'))}</span></button>` : '');
-const timeMoreHtml = (iso) => {
+// beside: what you wrote and where you were, for the corner at the top left on the computer (43-corner.js); else the day under the strip, there without them.
+const timeMoreHtml = (iso, beside = false) => {
   const session = sessionFor(iso), notes = asFriend ? [] : [...(dayNotes().get(iso) || [])].sort((one, two) => noteOn(one).at - noteOn(two).at), door = asFriend ? 'disabled' : 'data-time="day"';
   const lifts = session ? timeLifted(session).map(({ name, set, pr }) => `<button class="timeLift" ${door}>${dayRow(name, pr, setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, '')}</button>`) : [];
   if (session) for (const part of cardioParts(session)) lifts.push(`<button class="timeRow" ${door}><span class="cut">${esc(part.name)}</span><span class="num">${cardioAmount(part)}</span></button>`);
-  const said = notes.map((note) => { const { at, timed } = noteOn(note), wrote = isoOf(note.at) === iso; return `<div class="timeRow${note.id === time.want ? ' on' : ''}">${noteTick(note)}<button class="timeNote" data-time="note" data-id="${note.id}">${hasTick(note) ? '' : dot(note.place)}<span class="cut">${esc(note.text)}</span><span class="num">${wrote ? clock(note.at) : timed ? clock(at) : ''}</span></button>${timeSpot(note, iso)}</div>`; });
+  const said = notes.map((note) => { const { at, timed } = noteOn(note), wrote = isoOf(note.at) === iso; return `<div class="timeRow${note.id === time.want ? ' on' : ''}">${noteTick(note)}<button class="timeNote" data-time="note" data-id="${note.id}">${hasTick(note) ? '' : dot(note.place)}<span class="cut">${esc(note.text)}</span><span class="num">${wrote ? clock(note.at) : timed ? clock(at) : ''}</span></button>${timeSpot(note, iso)}</div>${beside ? noteFiles(note) : ''}`; });
   /* where your phone was that day without a note there */
   const stops = asFriend || !earthOn() ? [] : weekStops(weekStart(iso)).filter((stop) => stop.iso === iso && !stop.notes.length).map((stop) => `<button class="timeRow" data-time="spot" data-lat="${stop.lat}" data-lon="${stop.lon}">${EARTH_ICON}<span class="cut">${esc(stopSays(stop))}</span><span class="num">${hourOf(stop.at)}</span></button>`);
-  const right = [...said, ...stops];
+  if (beside) return [...said, ...stops].join('');
+  const right = cornerNotes() ? [] : [...said, ...stops];
   if (!lifts.length && !right.length) return `<div>${timeWay(timeNear(iso, -1), -1)}${timeWay(timeNear(iso, 1), 1)}</div>`; /* nothing that day: the nearest that have something */
   return `${lifts.length ? `<div>${lifts.join('')}</div>` : ''}${right.length ? `<div>${right.join('')}</div>` : ''}`;
 };
@@ -184,7 +186,7 @@ const timeMoreHtml = (iso) => {
 const timeSpot = (note, iso) => { const spot = earthOn() && whereOfNote(note)?.spot; return spot ? `<button class="timePlace" data-time="spot" data-id="${note.id}" data-iso="${iso}" aria-label="${esc(spotSays(spot))} on the map">${EARTH_ICON}</button>` : ''; };
 const timeMore = (iso) => {
   const { more, here } = time.says, html = timeMoreHtml(iso);
-  timeWeeks(); timeMonths();
+  timeWeeks(); timeMonths(); cornerShow(iso);
   if (here.said === html) return;
   const roll = timeRoll(), wide = (roll === more && timeWide()) || roll.scrollTop > 0, was = here.offsetHeight;
   here.style.minHeight = ''; timeSay('here', html);
@@ -223,6 +225,8 @@ const TIME_MORE = () => (innerHeight < 740 || desktopQuery.matches ? 60 : 88), t
 // What stands above it is seen whole, never cut off at the waist (Marcus, 28 Dec: "don't cut off the scrolling like this"): it gets smaller as the
 // day and the calendar come up, by the graphics alone, and goes away where only a strip would be left of it.
 const timeStage = (height = time.says.more.offsetHeight, animate = false) => {
+  if (time.host === 'earth') return;
+  cornerRoom(time.box.getBoundingClientRect().top + 48 + time.says.more.offsetHeight - height);
   const canvas = document.querySelector('.body3dOver.on .body3dCanvas'); if (!canvas || !['log', 'brain', 'body'].includes(time.host)) return;
   const { more } = time.says, floor = time.box.getBoundingClientRect().top + 48 + more.offsetHeight - height, whole = floor + height - TIME_MORE(), part = Math.min(1, floor / whole);
   canvas.style.transition = animate && !reducedMotion.matches ? 'scale 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s' : 'none';
@@ -368,7 +372,7 @@ const timeDraw = (iso) => {
     <div class="timeTop"><i class="timePick"></i><div class="timeHead"><span class="timeKind"></span><button class="timeDay" data-time="day"></button><span class="timeLevel"></span></div>
     <div class="timeStrip"><div class="timeScroll" role="slider" tabindex="0" aria-label="Day" aria-valuemin="0"><div class="timeDays"></div></div><i class="timeLine"></i><i class="timeDot sun"></i><i class="timeDot kg"></i></div>
     <div class="timeFoot num"><span class="timeSun"></span><button class="timeKg" data-time="lift" aria-label="Another lift"></button><button class="timeHint" data-time="wide" aria-expanded="false" aria-label="Weeks and calendar"><span>Calendar</span>${ICONS.chev}</button></div></div>
-    <div class="timeMore"><div class="timeHere"></div><canvas class="timeWeeks" aria-hidden="true"></canvas><div class="timeMonths"></div></div></div>`;
+    <div class="timeMore"><div class="timeHere"></div><canvas class="timeWeeks" aria-hidden="true"></canvas><div class="timeMonths"></div></div></div>${host === 'earth' ? '' : cornerHtml()}`;
   (host === 'earth' ? earth.box.querySelector('.earthDays') : document.body).append(box);
   const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box), colour = (name) => look.getPropertyValue(name).trim();
   time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: wide ? 4 : 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
@@ -399,7 +403,7 @@ const timeDraw = (iso) => {
   scroll.addEventListener('keydown', (event) => { const days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (days) { event.preventDefault(); event.stopPropagation(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } });
   if (host === 'earth') for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) box.addEventListener(type, (event) => event.stopPropagation()); /* the globe under it doesn't turn with it */
 };
-const timeGone = () => { if (!time) return; const canvas = document.querySelector('.body3dCanvas'); if (canvas) canvas.style.scale = canvas.style.opacity = canvas.style.transition = ''; document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
+const timeGone = () => { if (!time) return; cornerGone(); const canvas = document.querySelector('.body3dCanvas'); if (canvas) canvas.style.scale = canvas.style.opacity = canvas.style.transition = ''; document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
 // full: the body already had the whole screen, and keeps it when the strip closes.
 const timeOpen = (iso = null) => {
   if (!doorsOn()) return;
