@@ -39,14 +39,14 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 .bnWords > .earthSpot { display: none; }
 /* Open: the address goes on where the words end, so it takes no line of its own (Marcus, 28 Dec: "I hate wasting space"), and the note is one
    thing, further from the next. */
-.bnNote.on > .bnWords > .bnText { display: inline; }
-.bnNote.on > .bnWords > .earthSpot { display: inline-flex; margin-left: 10px; vertical-align: baseline; }
+.bnNote.on > .bnWords > .bnText { display: inline; padding-right: 10px; }
+.bnNote.on > .bnWords > .earthSpot { display: inline-flex; vertical-align: baseline; }
 .bnNote.on > .earthSpot:not(:has(span)) { visibility: hidden; }
 .brainList .bnNote.on { padding-bottom: 20px; }
 .bnTools, .bnSaid { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0 0 !important; font-size: 13px; line-height: 18px; color: var(--text2); }
 .bnSaid { display: block; }
 /* What you can do is white and strong; only what takes you somewhere is orange (Marcus, 28 Dec). On the computer all of it is one line. */
-@media (min-width: 1024px) { .bnTools { gap: 10px clamp(9px, 0.8vw, 15px); font-size: 12.5px; white-space: nowrap; } }
+@media (min-width: 1024px) { .bnTools { gap: 10px clamp(8px, 8px + (100vw - 1440px) * 0.02, 15px); font-size: 12.5px; white-space: nowrap; } }
 .bnTools svg { display: block; width: 16px; height: 16px; }
 .bnTools .notePlaces { flex: 1 0 100%; margin: -6px 0 -4px -5px; }
 .bnTools :is(button, a), .bnSaid button { min-height: 0; text-decoration: none; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-weight: 600; cursor: pointer; }

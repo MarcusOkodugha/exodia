@@ -825,7 +825,7 @@ document.addEventListener('click', (event) => {
     brainShow(); syncBrainList(); return;
   }
   if (target.closest?.('.noteFiles, [data-note-file], .fileView')) return; /* a picture opens large, or one is added (17g-files.js) */
-  if (target.closest?.('.madePanel')) return; /* what Exodia made, being changed (17e-made.js) */
+  if (target.closest?.('.madePanel, .tiePanel, [data-note-tie]')) return; /* what Exodia made, being changed (17e-made.js) */
   if (target.closest?.('.bnLines, .bnNote a, .bnNote [data-action^="note-"], .bnNote [data-day-go], .bnNote [data-mind], [data-mind]')) return; /* a line added later, a link, what is under a note (17b-notes.js, 33-mind.js) */
   if (target.closest?.('.bnNote [data-earth]')) return; /* the small Earth in a note opens the map (23-earth.js) */
   const line = target.closest?.('.brainList .bnNote');

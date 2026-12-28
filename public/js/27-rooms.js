@@ -61,16 +61,51 @@ const noteUsed = (id) => {
 };
 // What you would call it: "Buy flowers for Sara" is "Flowers for Sara".
 const NAME_LEAD = /^(?:(?:idea|note|find|todo|to do|idé)\s*:\s*|(?:remember to|remember|don'?t forget to|don'?t forget|buy|get|call|ask|pay|book|write|send|check|find|fix|look at|look for|try|kom ihåg att|kom ihåg|köp|ring|fråga|betala|boka|skriv|skicka|kolla|hitta|fixa|testa)\s+)/i;
-const NAME_SMALL = /^(?:a|an|the|my|our|en|ett|min|mitt|for|to|at|with|in|on|of|and|or|about|per|from|som|för|till|med|på|i|och|om|av)$/i;
-const NAME_STOP = /^(?:at|about|that|which|when|if|because|so|but|before|after|until|som|när|eftersom|innan|efter|att)$/i;
-const shortName = (text) => {
-  const words = text.trim().replace(NAME_LEAD, '').split(/[,.;:(!?\n–—]/)[0].trim().split(/\s+/).filter(Boolean), said = [];
-  while (words.length > 1 && NAME_SMALL.test(words[0])) words.shift();
-  for (const word of words) { if (said.length && (NAME_STOP.test(word) || said.length === 4 || `${said.join(' ')} ${word}`.length > 20)) break; said.push(word); }
-  while (said.length > 1 && NAME_SMALL.test(said.at(-1))) said.pop();
-  const name = said.join(' ').slice(0, 22);
-  return name.charAt(0).toUpperCase() + name.slice(1);
+const NAME_SMALL = /^(?:a|an|the|my|our|your|his|her|their|en|ett|min|mitt|för|till|for|to|at|with|in|on|of|and|or|about|per|by|as|from|into|near|som|med|på|i|och|om|av|från|each|every|varje)$/i;
+const NAME_EMPTY = /^(?:i|we|you|he|she|it|they|me|us|them|this|that|these|those|there|here|then|also|just|really|very|some|one|is|are|was|were|be|been|am|can|could|will|would|should|may|might|must|has|have|had|do|does|did|get|got|take|make|made|want|need|like|use|used|so|but|if|when|where|what|which|who|how|because|up|out|not|no|show|back|good|add|after|before|efter|innan|must|måste|why|varför|jag|vi|du|han|hon|den|det|de|är|var|blir|kan|ska|vill|har|hade|att|men|så|när|där|här|vad|hur|också|bara|inte|bra)$/i;
+const NAME_KIND = /^(?:flight|flights|flyg|flyget|flygresa|train|tåg|trip|resa|hotel|hotell|meeting|möte|dinner|middag|lunch|birthday|concert|konsert|song|songs|låt|film|movie|book|bok|podcast|recipe|recept|exercise|övning|party|fest|wedding|bröllop|race|lopp)$/i;
+// The words that say what a note is about, in the order you wrote them (Marcus, 28 Dec: "you pick the wrong word to summarize it. Just Stockholm
+// flight. You should probably put Flight Gdańsk Empire"): names, places and what kind of thing it is before the rest, never the day, never the
+// town you live in beside another one. A short note is its own name. words, letters: how much room there is.
+const gists = new Map();
+const gistOf = (text, words = 4, letters = 26) => {
+  const key = `${words} ${text}`;
+  if (gists.has(key)) return gists.get(key);
+  const bare = (word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), cap = (name) => name.charAt(0).toUpperCase() + name.slice(1);
+  const plain = text.trim().replace(/https?:\/\/(?:www\.)?([^\s/]+)\S*/g, '$1').replace(NAME_LEAD, ''), line = plain.split(/[!?\n;(–—]|\.(?=\s|$)/).find((part) => part.trim()) || plain;
+  const undated = line.replace(new RegExp(`[\\s,]*(?:(?<!\\p{L})(?:on|from|to|till|until|between|den|från|-|–)\\s+)*(?:\\d{1,2}\\s*(?:-|–|to|till)\\s*)?(?:${DATE_SAID})(?:\\s+20\\d\\d)?(?:\\s+${TIME_SAID})?(?!\\p{L})`, 'giu'), ' '), said = (undated.trim() ? undated : line).trim().split(/\s+/);
+  while (said.length > 1 && NAME_SMALL.test(said[0])) said.shift();
+  while (said.length > 1 && NAME_SMALL.test(bare(said.at(-1)))) said.pop();
+  const whole = said.join(' ').replace(/[,.:]+$/, '');
+  let name = whole;
+  if (whole.length > letters || said.length > words + 1) {
+    let later = false;
+    const units = []; /* a name of two words is one piece: Sean Kingston */
+    said.forEach((raw, at) => {
+      const word = bare(raw), small = !word || NAME_SMALL.test(word), empty = NAME_EMPTY.test(word), big = !small && !empty && (/\p{Lu}/u.test(word) && (at > 0 || CASED.has(word.toLowerCase())) || /^exodias?$/i.test(word));
+      const last = units.at(-1);
+      if (big && last?.big && last.to === at - 1 && !/[,:]$/.test(said[at - 1])) { last.word += ` ${word}`; last.to = at; } else units.push({ word, at, to: at, small, big, empty, score: small ? 0 : empty ? 0.2 : (/^exodias?$/i.test(word) ? 1.7 : big ? 4 : NAME_KIND.test(word) ? 5 : TOPIC_WORD.has(fold(word)) ? 2.6 : /^\d/.test(word) ? 1 : 2) * (later && !big ? 0.3 : 1) - at * 0.04 + (small || empty || units.some((one) => !one.small && !one.empty) ? 0 : 2) }); /* what it starts with is mostly what it is about */
+      if (/,$/.test(raw)) later = true;
+    });
+    const home = fold(EARTH_PLACE.name), names = units.filter((one) => one.big);
+    if (names.length > 1) for (const one of names) if (fold(one.word) === home) one.score = 0;
+    let kept = new Set();
+    /* small words come along between two that stand close: "Stronger by Kanye West" */
+    const joins = (set) => !names.some((one) => !one.score) && joined(set, true).length <= letters, written = (set) => joined(set, joins(set));
+    const joined = (set, whole) => { let out = '', was = -1; units.forEach((one, at) => { if (!set.has(one)) return; const between = units.slice(was + 1, at), join = whole && was >= 0 && between.length <= 2 && between.length && between.every((small) => small.small && small.word); out += `${out ? ' ' : ''}${join ? `${between.map((small) => small.word).join(' ')} ` : ''}${one.word}`; was = at; }); return out; };
+    const beside = (one, set) => { const at = units.indexOf(one); for (const way of [-1, 1]) { let next = at + way; while (units[next]?.small || units[next]?.empty) next += way; if (set.has(units[next])) return true; } return false; };
+    for (const one of [...units].filter((unit) => unit.score > 0.8).sort((first, second) => second.score - first.score)) {
+      const next = new Set([...kept, one]), count = [...next].reduce((sum, unit) => sum + unit.word.split(' ').length, 0);
+      if (count <= words && written(next).length <= letters && (!kept.size || one.score > 3.2 || (beside(one, kept) && (joins(next) || !joins(kept))))) kept = next;
+    }
+    name = written(kept) || whole.slice(0, letters).replace(/\s+\S*$/, '');
+  }
+  name = cap(name);
+  if (gists.size > 600) gists.clear();
+  gists.set(key, name);
+  return name;
 };
+const shortName = (text) => gistOf(text);
 // At most two a part, five on a phone and eight on the computer. Until you have opened some, the notes most others belong with.
 const namedNotes = (sel = null) => {
   const used = usedNotes(), ties = new Map(), inPart = {};
