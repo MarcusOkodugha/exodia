@@ -43,11 +43,12 @@ document.addEventListener('mousedown', (event) => { if (event.target.closest?.('
 let sheetDrag = null;
 document.addEventListener('pointerdown', (event) => {
   /* the small line, and the whole row of dots under it: up and down there is the same drag (Marcus, 26 Dec: "a little less in the way") */
-  const row = event.target.closest('.brainOne header'), grab = event.target.closest('.grabber') || row?.parentElement.querySelector('.grabber');
+  const over = event.target.closest('.briefOver') ? briefUnder(event) : null, on = over || event.target; /* the brief lies over it (37-brief.js) */
+  const row = on.closest('.brainOne header'), grab = on.closest('.grabber') || row?.parentElement.querySelector('.grabber');
   if (!grab || (row && !grab.getClientRects().length)) return;
   const it = grabOf(grab);
-  sheetDrag = { it, row, x: event.clientX, own: Boolean(grab.dataset.grab), y: event.clientY, h: it.size(), moved: false, samples: [[event.timeStamp, event.clientY]] };
-  if (!row) grab.setPointerCapture?.(event.pointerId);
+  sheetDrag = { it, row, over: Boolean(over), x: event.clientX, own: Boolean(grab.dataset.grab), y: event.clientY, h: it.size(), moved: false, samples: [[event.timeStamp, event.clientY]] };
+  if (!row && !over) grab.setPointerCapture?.(event.pointerId);
 });
 document.addEventListener('pointermove', (event) => {
   if (!sheetDrag) return;
@@ -57,7 +58,7 @@ document.addEventListener('pointermove', (event) => {
     const aside = Math.abs(event.clientX - sheetDrag.x);
     if (Math.max(aside, Math.abs(pulled)) <= 8) return;
     if (aside >= Math.abs(pulled)) { sheetDrag = null; return; }
-    sheetDrag.y = event.clientY; sheetDrag.moved = true; sheetDrag.row.setPointerCapture?.(event.pointerId); return;
+    sheetDrag.y = event.clientY; sheetDrag.moved = true; if (!sheetDrag.over) sheetDrag.row.setPointerCapture?.(event.pointerId); return;
   }
   if (Math.abs(pulled) > 5) sheetDrag.moved = true;
   if (!sheetDrag.moved) return;
