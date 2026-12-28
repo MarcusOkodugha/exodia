@@ -888,6 +888,15 @@
      "yes": "\"expanded to a size where it's clickable\", 28 Dec"
     }
    ]
+  },
+  "947": {
+   "asked": "\"I would like to be able to toggle what you're seeing, always ... That should be in the top right. It always is\" and \"don't cut off the scrolling like this. Make it cleaner\", 28 Dec",
+   "also": [
+    {
+     "what": "On the phone, where the calendar fills the screen, the body and its switches go away while it is open; before, the top of the head was left",
+     "yes": "\"don't cut off the scrolling like this\", 28 Dec"
+    }
+   ]
   }
  }
 }

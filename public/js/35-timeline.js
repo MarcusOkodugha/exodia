@@ -220,10 +220,18 @@ const timeWhere = (spot = timeSpotOn(view.time), asked = false) => {
 };
 // The line over the strip drags the day under it higher, over what stands above; that never changes size with it.
 const TIME_MORE = () => (innerHeight < 740 || desktopQuery.matches ? 60 : 88), timeTall = () => (innerHeight < 740 ? 112 : innerWidth >= 1024 ? 160 : 128); /* a low screen keeps its room for what stands above */
+// What stands above it is seen whole, never cut off at the waist (Marcus, 28 Dec: "don't cut off the scrolling like this"): it gets smaller as the
+// day and the calendar come up, by the graphics alone, and goes away where only a strip would be left of it.
+const timeStage = (height = time.says.more.offsetHeight, animate = false) => {
+  const canvas = document.querySelector('.body3dOver.on .body3dCanvas'); if (!canvas || !['log', 'brain', 'body'].includes(time.host)) return;
+  const { more } = time.says, floor = time.box.getBoundingClientRect().top + 48 + more.offsetHeight - height, whole = floor + height - TIME_MORE(), part = Math.min(1, floor / whole);
+  canvas.style.transition = animate && !reducedMotion.matches ? 'scale 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s' : 'none';
+  canvas.style.transformOrigin = '50% 0'; canvas.style.scale = part > 0.995 ? '' : part.toFixed(4); canvas.style.opacity = part > 0.995 ? '' : Math.max(0, Math.min(1, (floor - 90) / 40)).toFixed(2);
+};
 const timeGrab = () => {
   const { more } = time.says, top = time.box.querySelector('.timeIn').getBoundingClientRect().top, usual = TIME_MORE();
   return { size: () => more.offsetHeight, usual, least: 28, most: Math.max(usual, Math.min(more.scrollHeight + 8, Math.round(more.offsetHeight + top - GRAB_TOP))),
-    set: (height, animate) => { more.style.transition = animate && !reducedMotion.matches ? 'height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none'; grabKeep('timeDay', height === usual ? null : height); document.documentElement.classList.toggle('timeTall', height > usual + 24); timeHinted(height > usual + 24); } };
+    set: (height, animate) => { more.style.transition = animate && !reducedMotion.matches ? 'height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none'; grabKeep('timeDay', height === usual ? null : height); document.documentElement.classList.toggle('timeTall', height > usual + 24); timeHinted(height > usual + 24); timeStage(height, animate); } };
 };
 
 
@@ -351,6 +359,7 @@ const timeRoom = () => {
   if (bar?.height && !document.documentElement.classList.contains('keyboard')) box.style.bottom = `${Math.round(innerHeight - bar.top + 12)}px`;
   document.documentElement.classList.toggle('timeTall', time.says.more.offsetHeight > TIME_MORE() + 24);
   document.documentElement.style.setProperty('--timeH', `${Math.round(innerHeight - box.getBoundingClientRect().top - 56 - (time.says.more.offsetHeight - TIME_MORE()))}px`); /* as at its usual height, however far you dragged it */
+  timeStage();
 };
 const timeDraw = (iso) => {
   const host = timePlace(), box = document.createElement('div'), wide = innerWidth >= 1024;
@@ -390,7 +399,7 @@ const timeDraw = (iso) => {
   scroll.addEventListener('keydown', (event) => { const days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (days) { event.preventDefault(); event.stopPropagation(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } });
   if (host === 'earth') for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) box.addEventListener(type, (event) => event.stopPropagation()); /* the globe under it doesn't turn with it */
 };
-const timeGone = () => { if (!time) return; document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
+const timeGone = () => { if (!time) return; const canvas = document.querySelector('.body3dCanvas'); if (canvas) canvas.style.scale = canvas.style.opacity = canvas.style.transition = ''; document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
 // full: the body already had the whole screen, and keeps it when the strip closes.
 const timeOpen = (iso = null) => {
   if (!doorsOn()) return;

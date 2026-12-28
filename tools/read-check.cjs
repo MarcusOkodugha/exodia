@@ -67,6 +67,11 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
       if (!(await see(() => Boolean(time)))) await page.click('.dock [data-time="open"]'); await wait(1000);
       hold(`${who}, ${where}: it says that there is more`, await see(() => { const hint = document.querySelector('.timeHint').getBoundingClientRect(), box = document.querySelector('.dock .prompt').getBoundingClientRect(); return hint.height > 20 && hint.top > 0 && hint.top + 20 < box.top; }), await at('.timeHint'));
       await page.click('.timeHint'); await wait(1000);
+      if (where === 'Mind') { /* what stands above it is whole, never cut off, and what you see is switched at the top right (Marcus, 28 Dec) */
+        const whole = await see(() => { const now = document.querySelector('.body3dOver .body3dCanvas'), tool = [...document.querySelectorAll('.openTools button')].filter((one) => one.offsetWidth)[0].getBoundingClientRect(); return { scale: Number(now.style.scale || 1), seen: Number(now.style.opacity || 1), floor: time.box.getBoundingClientRect().top + 56, usual: innerHeight - parseFloat(document.documentElement.style.getPropertyValue('--timeH')), top: tool.top, right: innerWidth - tool.right, tools: getComputedStyle(document.querySelector('.openTools')).opacity }; });
+        hold(`${who}: with the calendar open the brain above it is whole or gone, never cut off`, whole.seen === 0 || whole.usual * whole.scale <= whole.floor + 1, whole);
+        if (desk) hold('and what you see is still switched at the top right', whole.top < 70 && whole.right < 30 && whole.tools === '1', whole);
+      }
       const box = await at('.timeWeeks'), day = await see(() => { /* a day in the boxes stands under the same day of the strip */
         const iso = addDays(todayIso(), -21), canvas = document.querySelector('.timeWeeks').getBoundingClientRect(), strip = document.querySelector('.timeStrip').getBoundingClientRect(), step = time.per * 7, first = weekStart(iso);
         return { iso, x: strip.left + timeX(first) + 3 * time.per - time.x + time.half, y: canvas.top + (daysBetween(first, iso) + 0.5) * step }; });

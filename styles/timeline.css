@@ -75,7 +75,10 @@
 .timeline.onEarth .timeMore { height: auto; overflow: visible; }
 @media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 60px); overflow-y: auto; } }
 @media (max-height: 739px) { .timeMore { height: var(--timeDay, 60px); } }
-html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } /* the day is dragged over the room they stand in */
+@media (max-width: 1239px) { html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } } /* the day is dragged over the room they stand in; on a wide screen they stand beside it */
+html.timeTall .body3dOver > :is(.brainNames, .body3dName) { opacity: 0; }
+/* What you see (CNS, anatomy and the rest) is switched at the top right, right under the cross, always (Marcus, 28 Dec). */
+html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: calc(env(safe-area-inset-top) + 54px); justify-content: flex-start; }
 .timeStrip { position: relative; }
 .timeScroll { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; cursor: grab; outline: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 .timeScroll::-webkit-scrollbar { display: none; }
@@ -96,7 +99,7 @@ html.timeBody .body3dOver { bottom: var(--timeH); }
 html.timeDock .dock { z-index: 86; } /* also while the body still flies back */
 html.timeDock .dock::before, html.timeDock .dock .anatomyGo, html.timeDock .dock .newsCard { display: none; }
 html.timeBody .b3dList, html.timeDock [data-action="grow-open"] { display: none; } /* without the box the clock closes it */
-html.timeBody .b3dTools.openTools { z-index: 86; bottom: calc(var(--timeH) + 12px); }
+html.timeBody .b3dTools.openTools { z-index: 86; bottom: auto; }
 /* In Mind it takes the place of the list; on the Earth it has its own place. */
 html.timeOn.inBrain :is(.brainList, .brainAll) { visibility: hidden !important; }
 html.timeOn.inBrain:not(.brainBody) .b3dTools.openTools { z-index: 91; bottom: calc(var(--timeH) + 6px); }
