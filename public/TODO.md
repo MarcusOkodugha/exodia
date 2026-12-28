@@ -310,6 +310,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Decide: Claude for imports?** Imports use Gemini (free); Claude Sonnet 5.5 reads hard files better but needs an Anthropic API key with billing (a few cents per file).
 
 ## Epics (plan with Marcus before building)
+- [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything").** "Leaves" is read as levels. Not started; his devices first (aim 29 Dec), friends only when he says so. Plan: the player, sound and scenes of the brief (`37-brief`), told over the year, no second player. Scenes: training days, sets and kg, the month you trained most · the body growing from January to now under the timeline (`growLevels`), levels gained · the biggest PRs (`bestPr`) · Exodia hits (`dayHits`) · who you trained with most (`social.past`) · notes and trips, never a locked note · the end. A scene without data is left out, nothing is made up.
+  - Missing: music played is counted nowhere (only the songs kept on the device and songs in notes); the day you became friends is on the server (`friends.at`) but not sent to the app, a small change in `src/worker.js`; days trained together exist only since plans do.
 
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
