@@ -570,7 +570,7 @@ const breastGeo = (THREE) => { const g = new THREE.SphereGeometry(1, 40, 28), p 
 // something changes. Animations you started (a build, Aura) still play to the end.
 const calm = { on: false };
 if (typeof document !== 'undefined') document.addEventListener('exodiacalm', (event) => { calm.on = Boolean(event.detail); });
-export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info, onOpen, covered, stay } = {}) {
+export async function createBodyView({ onPick, onRest, onBrain, onExpand, onCollapse, onLost, onWho, onRow, onMiss, names, look, sizing, info, onOpen, covered, stay } = {}) {
   const strong = sizing === 'strong';
   const avgOf = (p, keys) => { const ls = keys.map((g) => (p.muscles || {})[g]?.level).filter((l) => l > 0); return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : 0; };
   // Which shape someone stands in (see SHAPES), in quarter steps so only a few shapes are ever built.
@@ -1313,7 +1313,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (brain.on > 0.5) for (let k = 0; k < 12; k++) { const h = at(x + 20 * Math.cos(k * Math.PI / 6), y + 20 * Math.sin(k * Math.PI / 6)); if (h) return h; } /* a finger just beside a part meant that part */
     if (brain.on > 0.5) { const v = new THREE.Vector3(); let near = 26; for (const [y0, z0] of [[0.66, -0.026], [0.6, -0.043], [0.54, -0.066], [0.48, -0.073], [0.42, -0.07], [0.36, -0.06], [0.3, -0.043], [0.24, -0.028]]) { v.set(0, y0, z0); brain.fig.localToWorld(v).project(cam); near = Math.min(near, Math.hypot((v.x + 1) / 2 * r.w + r.x - x, (1 - v.y) / 2 * (r.h + bleedAt(r)) + r.y - y)); } if (near < 12) return 'b6'; } /* on the cord itself: a tap beside it is beside */
     return null; };
-  const pick = (i, x, y) => { // null: beside the body; 0: on the body, not a muscle; else the group number
+  const pick = (i, x, y, exact = false) => { // null: beside the body; 0: on the body, not a muscle; else the group number
     const r = place(i); if (!r) return null;
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
     offAxis(r, 0, 0, r.w, r.h + bl);
@@ -1323,7 +1323,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const cast = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bl) * 2 - 1)); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects([muscle, ctx], false)[0];
       return hit ? (hit.object === muscle ? muscle.geometry.userData.grp[hit.face.a] : 0) : null; };
-    const g = cast(x, y); if (g) return g;
+    const g = cast(x, y); if (g || exact) return g; /* exact: a mouse at rest. One look; the ring below takes several frames while the figure turns */
     if (g === 0 && brain.made && ctx.geometry.getAttribute('aHead')) { const hit = ray.intersectObjects([muscle, ctx], false)[0]; if (hit?.object === ctx && ctx.geometry.getAttribute('aHead').getX(hit.face.a) > 0.5) return 'bh'; } // the head: the way into the brain
     // A fingertip is wider than a muscle's edge. A tap that just misses (beside the outline at the shoulder, on the
     // skin between two muscles) goes to the muscle most of the ring around it lands on: first 7 px out, then 14.
@@ -1424,6 +1424,19 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (typeof g !== 'string' || g[0] === 'b') hoverSet(typeof g === 'string' ? Number(g.slice(1)) : -1); else { const dot = Number(g.slice(1)); hoverSet(Math.round(brain.made.beads.geometry.getAttribute('aS').getX(dot)), dot); }
   };
   canvas.addEventListener('pointermove', hoverOver); canvas.addEventListener('pointerleave', () => { if (brain.hov !== -1) hoverSet(-1); });
+  // A mouse that rests on a muscle: the page shows what a tap there shows (43-shows.js). Looked up once it lies still, so passing over costs nothing.
+  let restTimer = 0;
+  const restMove = (e) => {
+    if (!onRest || e.pointerType !== 'mouse' || (e.currentTarget === canvas) !== (open >= 0)) return;
+    clearTimeout(restTimer); if (e.buttons || drag || steered) return;
+    const { clientX, clientY, target } = e;
+    restTimer = setTimeout(() => {
+      if (dead || drag || (brain.onTo && !brain.whole)) return; /* in the brain: hoverOver */
+      const b = canvas.getBoundingClientRect(), k = canvas.offsetHeight / b.height || 1, x = (clientX - b.left) * k, y = (clientY - b.top) * k, i = open >= 0 ? open : personAt(x, y), g = (target === canvas || target === hostEl) && i >= 0 ? pick(i, x, y, true) : null;
+      onRest(typeof g === 'number' && g > 0 ? GROUPS[g - 1] : null, canvas, [clientX, clientY]);
+    }, 60);
+  };
+  const restGone = (e) => { clearTimeout(restTimer); if (onRest && e.pointerType === 'mouse' && !e.buttons) onRest(null, canvas); };
   /* A finger that goes up or down beside the figure is scrolling, not turning (Marcus, 26 Dec): the figure takes no touch as a scroll (v458), so it
      turns on by itself as it did, or stands still if it stood, until the finger really goes sideways. */
   const scrolls = (e) => !inOver && !drag.held && e.pointerType !== 'mouse' && Math.abs(e.clientY - drag.y) >= 6 && Math.abs(e.clientY - drag.y) > 1.2 * drag.side; /* a thumb scrolls in a slant; side: the furthest it went sideways, so a turn that came back is still a turn */
@@ -1440,7 +1453,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     if (d.far < 6) { if (!d.held) speed = 0.0001 * Math.sign(d.a - angle || 1); tap(e); } else if (d.page) { /* it scrolled: nothing was put down */ } else if (e.timeStamp - d.lt > 80 || reduced.matches || Math.abs(speed) < 0.004 || fling(d) < FLICK) { speed = 0; rest = true; } else rest = false; kick(); };
   /* The finger scrolled the page after all: it was never meant for the figure, which turns on as it did (Marcus, 26 Dec). One that stood still stays so. */
   const cancel = () => { if (drag) { dragging(false); if (!drag.held) goOnAsBefore(drag); } drag = null; kick(); };
-  const listen = (el, on) => { for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', cancel], ['wheel', wheelTurn]]) el[on ? 'addEventListener' : 'removeEventListener'](n, f, n === 'wheel' ? { passive: false } : undefined); };
+  const listen = (el, on) => { for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', cancel], ['wheel', wheelTurn], ['pointermove', restMove], ['pointerleave', restGone]]) el[on ? 'addEventListener' : 'removeEventListener'](n, f, n === 'wheel' ? { passive: false } : undefined); };
   // On a trackpad two fingers sideways turn the figure, no click, wherever it stands: on every page, full screen and in the mind (Marcus, 27 Dec: "I'm
   // preaching consistency", "like people are used to"; the way they look around inside, 29-inside.js). The side you see goes with your fingers, with
   // the Mac's own glide after them, and it stands still where it lands. Up and down stays the page's: a scroll in a slant neither turns the figure nor

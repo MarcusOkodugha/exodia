@@ -123,11 +123,15 @@ const dotRest = restOn({
 });
 // What a click puts at the right side of the computer stands there meanwhile (asideRest in 09-strength.js): a muscle of the list in the middle, a
 // note on Home's Mind card. You can go over to it; a click in it makes it stay.
-restOn({
+const muscleRest = restOn({
   on: '.muscleRow[data-action="pick-muscle"]', stays: '.muscles, .asidePeek' /* on the text of an open one it stays */, key: (row) => row.dataset.muscle,
-  can: () => !veilBusy && !(view.route === 'together' && view.together?.picking),
+  can: () => !veilBusy && !view.moment && !(view.route === 'together' && view.together?.picking),
   show: (key, row) => { muscleShow(key); if (!row || row.closest('.center')) asideRest('muscle', key === 'brain' ? null : key); }
 });
+/* the same on the body itself: a muscle under the mouse (body3d.js) */
+let muscleSpot = null; /* where the mouse lay: the body turns on under it, and a click there still takes the muscle you see lit */
+const muscleRests = (key, canvas, spot = null) => { if (!desktopQuery.matches || !canvas.isConnected) return; muscleSpot = spot; restTo(muscleRest, key, canvas); };
+const muscleSame = (event) => (event?.pointerType === 'mouse' && muscleSpot && musclePeek && Math.hypot(event.clientX - muscleSpot[0], event.clientY - muscleSpot[1]) < 2 ? musclePeek : null);
 restOn({
   on: '.brainCard :is(.inNoteRow, .inNote[data-brain-note])', stays: '.asidePeek', key: (row) => row.dataset.brainNote || row.querySelector('[data-brain-note]')?.dataset.brainNote,
   can: () => !view.brain && !veilBusy, lost: () => !document.querySelector('.landName.rests'),

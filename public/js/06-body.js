@@ -100,6 +100,7 @@ const body3dOn = () => featureOn('body3d') && body3dState !== 'failed';
 const reducedData = () => Boolean(navigator.connection?.saveData);
 const body3dPick = (key, index = 0) => {
   if (view.moment) return; /* a level-up on screen: only its button does something */
+  if (key && key !== 'brain') key = muscleSame(window.event) || key;
   if (key === 'brain') { if (ownHead() && (view.route !== 'together' || index === Math.max(0, view.squadMe ?? 0))) nervesTap(); return; } /* only your own anatomy has the brain */
   if (view.brain && !view.brain.body) brainGo({ sel: null, note: null, body: true, stay: true }); /* tapped with the cord showing: the whole body, still in the dark, with that muscle and its info */
   if (view.route === 'together' && view.together?.picking && key) {
@@ -205,7 +206,7 @@ const loadBody3d = () => {
   body3dState = 'loading'; if (typeof coldAt === 'function') coldAt('list');
   // A retry asks for a fresh copy: a browser can keep a module that failed to load as failed.
   import(body3dTries ? `/body3d.js?try=${body3dTries}` : '/body3d.js')
-    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onBrain: (hit) => brainTap(hit), onLost: body3dLost, stay: () => Boolean(view.moment), onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; if (view.asideLate && asideFits()) asideDraw(view.aside ? 0 : view.asideFrom || 0); else drawOver(); }, names: Object.fromEntries(MUSCLES) }))
+    .then(({ createBodyView }) => createBodyView({ sizing: 'strong', info: body3dInfo, onRow: squadNamesFollow, onPick: body3dPick, onRest: (...rested) => muscleRests(...rested), onBrain: (hit) => brainTap(hit), onLost: body3dLost, stay: () => Boolean(view.moment), onWho: (link) => { location.hash = link; }, onExpand: () => { view.body3dOpen = true; drawOver(); }, onMiss: () => { if (view.musclePick === 'brain' && !view.body3dOpen) pickMuscle(null); viewBack(); }, onCollapse: () => { view.body3dOpen = false; if (view.brain) brainGo(null); else viewBack(); if (aura) aura.look = null; if (view.together) view.together.openShow = null; if (view.route === 'together' && view.musclePick) pickMuscle(null); if (view.together?.picking) view.together.picking = false; if (view.asideLate && asideFits()) asideDraw(view.aside ? 0 : view.asideFrom || 0); else drawOver(); }, names: Object.fromEntries(MUSCLES) }))
     .then((made) => {
       body3d = made;
       body3dState = 'ready'; if (typeof coldAt === 'function') coldAt('figure');
@@ -507,7 +508,7 @@ const besideBuild = () => {
   const later = (ms) => setTimeout(() => (window.requestIdleCallback || ((run) => setTimeout(run, 200)))(make, { timeout: 2000 }), ms);
   const make = () => {
     if (view.brain || view.body3dOpen || document.hidden || (!headLive && !view.cardOff)) { later(700); return; }
-    import('/body3d.js').then(({ createBodyView }) => createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES), onPick: body3dPick, onOpen: besideOpen, covered: () => Boolean(view.brain || view.body3dOpen || earth), onLost: () => { try { bodyBeside?.destroy(); } catch { /* it was gone already */ } bodyBeside = null; besideState = 'idle'; besideSig = ['', '', '']; render(); } }))
+    import('/body3d.js').then(({ createBodyView }) => createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES), onPick: body3dPick, onRest: (...rested) => muscleRests(...rested), onOpen: besideOpen, covered: () => Boolean(view.brain || view.body3dOpen || earth), onLost: () => { try { bodyBeside?.destroy(); } catch { /* it was gone already */ } bodyBeside = null; besideState = 'idle'; besideSig = ['', '', '']; render(); } }))
       .then((made) => { bodyBeside = made; besideState = 'ready'; document.querySelector('[data-beside]')?.classList.add('b3dFade'); render(); })
       .catch(() => { besideState = 'failed'; }); /* the list beside it says the same; tried again when you come back (bodyAgain) */
   };
