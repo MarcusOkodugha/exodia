@@ -501,7 +501,6 @@ const chartFor = (allPoints, goal = null) => {
   const points = unweighted ? allPoints.filter((point) => point.sets.length) : monthlyBest(allPoints);
   if (points.length === 0) return '';
   if (unweighted) return countChart(points);
-  const lines = { lift: view.lines?.lift !== false, est: view.lines?.est !== false };
   let bestSingle = 0;
   let bestSoFar = 0;
   const rows = points.map((point) => {
@@ -513,8 +512,13 @@ const chartFor = (allPoints, goal = null) => {
     bestSoFar = Math.max(bestSoFar, point.value);
     return { date: point.date, lifted: Number(top.kg), top, from: estimateSet({ sets: point.sets }), sessionEstimate: point.value, estimate: bestSoFar, isPr, rose };
   });
-  const values = rows.flatMap((row) => [...(lines.lift ? [row.lifted] : []), ...(lines.est ? [row.estimate] : [])]);
-  const all = values.length ? values : rows.map((row) => row.lifted);
+  return kgChart(rows, goal, ['Weight lifted', 'e1RM'], (row) => `<span class="nw">${row.top.kg} × ${row.top.reps}</span>${row.top.rpe ? ` @ RPE ${row.top.rpe}` : ''}${row.isPr ? ' · 1RM PR' : ''}${row.sessionEstimate > 0 ? ` · e1RM ${Math.round(row.sessionEstimate)} kg${row.from && (row.from.kg !== row.top.kg || row.from.reps !== row.top.reps) ? ` from ${row.from.kg} × ${row.from.reps}` : ''}` : ''}`, (row) => `${row.top.kg} × ${row.top.reps}`);
+};
+// The two lines in kg, of a lift or of the total: what was really lifted, and the e1RM your sets add up to.
+const kgChart = (rows, goal, names, says, liftSays) => {
+  const lines = { lift: view.lines?.lift !== false, est: view.lines?.est !== false }, lifts = rows.filter((row) => row.lifted > 0);
+  const values = rows.flatMap((row) => [...(lines.lift && row.lifted > 0 ? [row.lifted] : []), ...(lines.est ? [row.estimate] : [])]);
+  const all = values.length ? values : rows.map((row) => row.lifted || row.estimate);
   /* The lift's next level as a dashed line, when it's near enough that your own lines keep their shape (28 Dec). Only for a one-rep max
      in kg, which is what the e1RM line is; an RPE can put that line past it already, and then it says nothing. */
   const target = goal && goal.next <= 5 && !goal.lift.reps && lines.est ? liftTarget(goal, goal.next) : null, peak = Math.max(...all), reach = peak - Math.min(...all) || 10;
@@ -530,10 +534,10 @@ const chartFor = (allPoints, goal = null) => {
   const x = (date) => (rows.length === 1 ? 500 : 0.8 * (order.get(date) / (rows.length - 1)) * 1000 + 0.2 * ((parseIso(date).getTime() - first) / span) * 1000);
   const y = (value) => ((high - value) / (high - low)) * 1000;
   const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (unused, index) => high - index * step);
-  const { picked, line, info } = trendReader(rows, x, (row) => `<span class="nw">${row.top.kg} × ${row.top.reps}</span>${row.top.rpe ? ` @ RPE ${row.top.rpe}` : ''}${row.isPr ? ' · 1RM PR' : ''}${row.sessionEstimate > 0 ? ` · e1RM ${Math.round(row.sessionEstimate)} kg${row.from && (row.from.kg !== row.top.kg || row.from.reps !== row.top.reps) ? ` from ${row.from.kg} × ${row.from.reps}` : ''}` : ''}`);
-  const path = (key) => smoothPath(rows.map((row) => [x(row.date), y(row[key])]));
-  return `<div class="chips lineChips">${[['lift', 'Weight lifted'], ['est', 'e1RM']].map(([key, label]) => `<button class="lineChip ${key}" data-action="toggle-line" data-line="${key}" aria-pressed="${lines[key]}"><i></i>${label}</button>`).join('')}${infoButton()}</div>
-  <div class="trend reads" role="img" aria-label="Weight lifted and estimated 1RM over time">
+  const { picked, line, info } = trendReader(rows, x, says);
+  const path = (key) => smoothPath((key === 'lifted' ? lifts : rows).map((row) => [x(row.date), y(row[key])]));
+  return `<div class="chips lineChips">${[['lift', names[0]], ['est', names[1]]].map(([key, label]) => `<button class="lineChip ${key}" data-action="toggle-line" data-line="${key}" aria-pressed="${lines[key]}"><i></i>${label}</button>`).join('')}${infoButton()}</div>
+  <div class="trend reads" role="img" aria-label="${names[0]} and ${names[1]} over time">
     ${ticks.map((tick) => `<span class="tick" style="top:${(y(tick) / 10).toFixed(2)}%"><b class="num">${tick}</b></span>`).join('')}
     ${goalKg ? `<span class="goalLine" style="top:${(y(goalKg) / 10).toFixed(2)}%"><b class="num">${LEVELS[goal.next - 1]} ${goalKg}</b></span>` : ''}
     <div class="plot">
@@ -542,7 +546,7 @@ const chartFor = (allPoints, goal = null) => {
         ${lines.lift ? `<path d="${path('lifted')}" class="lineLift" vector-effect="non-scaling-stroke"/>` : ''}
       </svg>
       ${line}${lines.est ? rows.filter((row) => row.rose).map((row) => readDot(row, picked, x, y(row.estimate), ' est', `e1RM ${Math.round(row.estimate)} kg`)).join('') : ''/* a dot where a set took your e1RM up (Marcus, 28 Dec: "that one can have dots too") */}
-      ${lines.lift ? rows.map((row) => readDot(row, picked, x, y(row.lifted), row.isPr ? ' pr' : '', `${row.top.kg} × ${row.top.reps}`)).join('') : ''}
+      ${lines.lift ? lifts.map((row) => readDot(row, picked, x, y(row.lifted), row.isPr ? ' pr' : '', liftSays(row))).join('') : ''}
     </div>
   </div>
   <div class="axis num"><span>${dayLabel(rows[0].date)}</span><span>${dayLabel(rows.at(-1).date)}</span></div>

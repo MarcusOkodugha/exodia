@@ -537,6 +537,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] All other lifts, A to Z, under the ones that fit while you type or rename a lift (Marcus, 28 Dec): `restHtml` (10), `everyLift` (02)
 - [x] The panel over the box can be sized while a lift's name is typed (Marcus, 28 Dec): `.sized` on `.sheet.nameMode`, set by `setSheet`
 
+- v928 (28 Dec): Total above squat in Trends, by Strength Level's own table for the three together (`totalNow`, `totalRows`, `totalCard` in 06).
 - v926 (28 Dec): a lift's graph in Trends is read by dragging or with the mouse; dots on the e1RM line. Held by `tools/graph-check.cjs`. Only a real iPhone shows how it feels.
 - [x] v922: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
 

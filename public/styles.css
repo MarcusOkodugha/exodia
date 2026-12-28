@@ -507,6 +507,9 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 /* Strength levels and the strength web: level colours on rows and keys, the levels sheet, the best lifts, your body form. */
 
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; align-items: start; padding: 4px 0 16px; }
+/* The total's third tile: the three lifts it is made of. */
+.totalOf p { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; line-height: 20px; color: var(--text2); }
+.totalOf b { font-weight: 600; color: var(--text); }
 
 .tile { padding: 4px 0 2px; display: block; width: 100%; text-align: left; cursor: pointer; }
 .tileValue { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; white-space: nowrap; }
