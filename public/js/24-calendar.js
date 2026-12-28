@@ -81,6 +81,7 @@ document.addEventListener('click', (event) => {
   const fold = event.target.closest?.('[data-day-fold]'), day = event.target.closest?.('[data-day-go]');
   if (!fold && !day) return;
   event.preventDefault(); event.stopImmediatePropagation();
+  if (day && view.brain && !view.brain.body && !earth && doorsOn() && day.dataset.note) { const note = brainNotes().find((one) => one.id === day.dataset.note); if (note) { timeVisit(day.dataset.dayGo, note); return; } } /* in Mind the day comes to you: when, where and what else (Marcus, 28 Dec) */
   if (day) { dayGo(day.dataset.dayGo, day.dataset.note || null, Boolean(view.route !== 'trends' && asideFits() && day.closest('.right'))); return; }
   const part = fold.dataset.dayFold;
   view.dayFolds[part] = !view.dayFolds[part];

@@ -254,7 +254,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A set in words**: `setWords`; **sets that count**: `validSets`; **e1RM**: `estimate` (01); **your best**: `bestOverall`; **PR**: `prKind` (the rest in 02).
 - **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
 - **Ask the server**: `timedFetch` (02). **Heavy answers worked out once**: `remember` (02).
-- **Days on a line (timeline)**, the only one, also on the Earth and by the clock at a body: `timeOpen(iso)`, `timeClose`, `view.time`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
+- **Days on a line (timeline)**, the only one, also on the Earth and by the clock at a body: `timeOpen(iso)`, `timeClose`, `view.time`, to a day from anywhere `timeVisit(iso, note)`, what stands under it `timeMoreHtml`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
 - **Who you trained with on a past day**: `withWords(iso)` in words, `withFaces(iso)` as faces (13).
 - **Beta or not**: `featureOn` (12), `notesOn`, `brainOn`, `earthOn`. **Computer or phone**: `desktopQuery` (08).
 - **Words over the brain, outside and inside**: never a shadow or a shade behind them; `makeClear` (`brain3d.js`) makes the dust quiet where they stand, told with `body3d.brainRoom(name, area)` outside, `inside.rooms` inside. **More of a note the closer you come**: `insideTold`, `insideTells` (29).
@@ -522,6 +522,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- v914 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
 - [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **The brain and the whole body in Mind spin all the way round (Marcus, 27 Dec), v913, beta `brain`.** They went to and fro since v737 (nobody had asked for it); now `idleSpeed` in body3d.js, the turn every figure has. Still at a note, a picked part or muscle, and where you put it down. Held by `tools/spin-check.cjs`. How smooth it feels on his iPhone is not confirmed.
 - [x] **The to-do list in the mind is clean (Marcus, 27 Dec), betas `brain` and `notes`.** An open part says its name and then come its notes. A linked note hangs from its note. A to-do about more days has its checkbox. A note stood twice when Exodia closed before the server's answer came: its own earlier words then counted as another device's (`sent` in 17d-notesync.js); what already stands twice goes as the notes open (`onceOnly` in 17b-notes.js). Held by `tools/tick-check.cjs`.

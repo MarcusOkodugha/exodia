@@ -368,7 +368,7 @@ const brainTap = (hit) => {
   if (!view.brain) return;
   if (hit === 'close') { brainClose(); return; }
   const named = nameUnder(window.event); if (named) hit = { note: named };
-  if (hit?.note) { const note = view.brainNotes.find((one) => one.id === hit.note); if (note) brainTo(note); return; }
+  if (hit?.note) { const note = view.brainNotes.find((one) => one.id === hit.note); if (note && time?.host === 'brain') timeVisit(noteOn(note).iso, note); /* the timeline is open: its day comes under it */ else if (note) brainTo(note); return; }
   if (typeof hit === 'number') { brainGo({ sel: hit, note: null }); return; } /* a part always shows its notes; a second tap never puts them away */
   if (hit === 'in') { brainBack(); return; }
   const { activeElement: at } = document;

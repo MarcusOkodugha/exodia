@@ -5,7 +5,7 @@
    the box, the notes in Mind, a note while the keyboard is up, and a long text in the box. It moves only what it stands on, and
    each stays where you left it. A tap or a flick goes to the usual size or all the way, as it always did on the panel. */
 const GRAB_LEAST = 150, GRAB_TOP = 72, BOX_USUAL = 136; /* Mind's title and one note; under the cross; the box as in .promptInput */
-const grabLeft = Object.fromEntries(['mindTop', 'writeTop', 'draftMax'].map((name) => [name, parseFloat(kept(`exodia.${name}`)) || null])); /* px; null is the usual */
+const grabLeft = Object.fromEntries(['mindTop', 'writeTop', 'draftMax', 'timeDay'].map((name) => [name, parseFloat(kept(`exodia.${name}`)) || null])); /* px; null is the usual */
 const grabKeep = (name, value) => { grabLeft[name] = value; setVar(`--${name}`, value === null ? '' : `${value}px`); };
 const grabSave = () => { for (const [name, value] of Object.entries(grabLeft)) keep(`exodia.${name}`, value === null ? '' : String(value)); }; /* once you let go */
 const mindBack = () => { const top = grabLeft.mindTop; setVar('--mindBack', String(top ? Math.max(0, Math.min(1, (window.innerHeight * 0.43 - top) / 60)).toFixed(2) : 0)); };
@@ -33,7 +33,7 @@ const sheetGrab = (grab) => {
   const dockBox = document.querySelector('.dock .prompt')?.getBoundingClientRect();
   return { size: () => (grab.isConnected ? grab.closest('.sheet') : document.querySelector('.dock .sheet'))?.offsetHeight || SHEET_PEEK, usual: Math.round(preferredSheet()), least: SHEET_PEEK, most: Math.max(SHEET_PEEK, (dockBox ? dockBox.top : window.innerHeight) - 72), set: setSheet };
 };
-const grabOf = (grab) => ({ mind: mindGrab, box: boxGrab }[grab.dataset.grab] || sheetGrab)(grab);
+const grabOf = (grab) => ({ mind: mindGrab, box: boxGrab, time: timeGrab }[grab.dataset.grab] || sheetGrab)(grab);
 const grabTap = (grab) => { const it = grabOf(grab); it.set(Math.abs(it.size() - it.usual) > 4 ? it.usual : it.most, true); grabSave(); };
 mindBack();
 for (const [name, value] of Object.entries(grabLeft)) if (value) grabKeep(name, value);
@@ -399,7 +399,7 @@ const heldWords = (event, since) => Boolean(event.target.closest?.('[contentedit
 let pageSwipe = null;
 let pageSwipedAt = 0;
 // The anatomy (3D body and flat figures) is never a page swipe: a sideways drag there spins the body.
-const PAGE_SWIPE_SKIP = '.earth, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .wnScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
+const PAGE_SWIPE_SKIP = '.earth, .timeline, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .wnScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
 document.addEventListener('pointerdown', (event) => {
   pageSwipe = null;
   if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || event.target.closest('[contenteditable]:focus') || !['home', 'trends', 'ideas'].includes(view.route)) return;

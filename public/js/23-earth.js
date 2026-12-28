@@ -52,6 +52,7 @@ const earthTime = (minutes) => { const all = Math.floor(minutes + 1e-6) % 1440; 
 const themeRgb = (name) => { const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255); };
 // open: the element, the moment you look at (at), whether it follows the clock (live), and what the globe shows right now.
 let earth = null;
+let earthThen = null; /* what to do once it stands, before the dark lifts */
 let earthDraws = null, earthDots = null; /* earth3d.js and its dots, once asked for */
 
 const earthWords = () => {
@@ -191,8 +192,8 @@ const earthLit = () => {
   const on = (one) => { const lit = one.trips.filter((trip) => chosen.includes(trip)); return lit.some((trip) => trip.legs.length) ? 1 : lit.length ? 0.5 : 0; };
   earth.globe?.trips(earth.ways.map((way) => ({ ...way, on: on(way) })).sort((one, two) => one.on - two.on), earth.places.map((place) => ({ ...place, on: on(place) })));
 };
-// A town with everything that happened there, flights first.
-const earthTown = (place) => ({ town: place.name, title: `${place.name}${place.land && place.land !== place.name ? `, ${place.land}` : ''}`, trips: [...place.trips].sort((one, two) => Boolean(two.legs.length) - Boolean(one.legs.length)), points: [place] });
+// A town with everything that happened there, newest first.
+const earthTown = (place) => ({ town: place.name, title: `${place.name}${place.land && place.land !== place.name ? `, ${place.land}` : ''}`, trips: [...place.trips].sort((one, two) => (one.from < two.from ? 1 : one.from > two.from ? -1 : 0)), points: [place] });
 // Everything you have been to, newest first, under the sun of the day: a tap goes there.
 const earthWhen = (from, to) => { const year = to.slice(0, 4), late = year === todayIso().slice(0, 4) ? '' : ` ${year}`; return from === to ? `${dayMonth(to)}${late}` : `${from.slice(0, 7) === to.slice(0, 7) ? Number(from.slice(8)) : dayMonth(from)} to ${dayMonth(to)}${late}`; };
 const earthPlaces = () => {
@@ -204,11 +205,20 @@ const earthPlaces = () => {
   earth.goes = rows.sort((one, two) => (one.to < two.to ? 1 : one.to > two.to ? -1 : 0));
   earth.box.querySelector('.earthPlaces').innerHTML = `<h2>Places</h2>${earth.goes.map(({ title, when }, index) => `<button class="weekGo" data-go="${index}"><b>${esc(title)}</b><span class="num">${when}</span></button>`).join('') || '<p class="tripSaid">Name a place in a note, and it lands here.</p>'}`;
 };
+// A place you open says every time you were there, newest first: a tap on one brings its day under the timeline (Marcus, 28 Dec: "you see
+// that place you had multiple times. You find that time you think it was, and that's the thought"). The same for a town and for a point.
+const placePicked = (pick) => Boolean(pick && (pick.town || pick.point));
+const timesHtml = (pick) => pick.trips.slice(0, 80).map((trip) => {
+  const note = trip.here?.[0] || trip.note, session = sessionFor(trip.from), word = trip.legs.length ? tripName(trip) : note ? note.text : session ? dayKind(session) || 'Trained' : '';
+  return `<button class="placeTime${trip.from === view.time ? ' on' : ''}" data-trip-day="${trip.from}"${note ? ` data-note="${note.id}"` : ''}><b class="num">${earthWhen(trip.from, trip.from)}</b><span>${esc(word)}</span></button>`;
+}).join('');
+const timesOn = () => { for (const one of earth?.box.querySelectorAll('.placeTime') || []) one.classList.toggle('on', one.dataset.tripDay === view.time); };
 // A pick by its name, to come back to it after a reload.
-const earthPickId = (pick) => (!pick ? '' : pick.town ? `town-${pick.town}` : pick.trips[0].id);
+const earthPickId = (pick) => (!pick ? '' : pick.point ? `at-${pick.point.lat},${pick.point.lon}` : pick.town ? `town-${pick.town}` : pick.trips[0].id);
 const earthFind = (id) => {
   if (!id) return null;
   if (WEEK_ID.test(id)) return weekPick(id);
+  if (/^at-[-\d.]+,[-\d.]+$/.test(id)) { const [lat, lon] = id.slice(3).split(',').map(Number); return placeTimes({ lat, lon }); }
   const town = id.startsWith('town-') && earth.places.find((one) => one.name === id.slice(5)), { list, homes, about } = allTrips(), trip = [...list, ...homes, ...about].find((one) => one.id === id);
   return town ? earthTown(town) : trip ? earthOf(trip) : null;
 };
@@ -276,30 +286,33 @@ const earthPick = (pick, back = false) => {
   if (!pick) {
     if (!earth.pick) return;
     earth.pick = null; /* you stay where you are; the way back stands at the top */
-    box.classList.remove('picked'); panel.querySelector('.earthRoll').scrollTop = 0;
+    box.classList.remove('picked', 'placed'); if (time) timeSync(); panel.querySelector('.earthRoll').scrollTop = 0;
     earth.said = false; earth.day = ''; earthLit(); groundPick();
     return;
   }
   earth.pick = pick;
-  const { from } = pick.trips[0], balls = pick.points.map(earthBall), sum = [0, 1, 2].map((axis) => balls.reduce((all, one) => all + one[axis], 0)), long = Math.hypot(...sum), mid = long < 1e-3 ? balls.at(-1) : sum.map((one) => one / long);
+  const { from } = (placePicked(pick) && pick.trips.find((trip) => trip.from === view.time)) || pick.trips[0], balls = pick.points.map(earthBall), sum = [0, 1, 2].map((axis) => balls.reduce((all, one) => all + one[axis], 0)), long = Math.hypot(...sum), mid = long < 1e-3 ? balls.at(-1) : sum.map((one) => one / long);
   const lat = Math.asin(mid[2]) / EARTH_RAD, lon = Math.atan2(mid[1], mid[0]) / EARTH_RAD, wide = Math.max(0.05, ...balls.map((one) => Math.hypot(...one.map((each, axis) => each - mid[axis]))));
   earth.spin = 0;
   if (!pick.week) earthMove(Math.max(earthMoment(from, 1), Math.min(earthMoment(from, 1438), Date.parse(from) + (8 - lon / 15) * 3600000)));
-  earthFly(pick.week ? weekCam(pick.week) : { lat, lon, s: Math.log2(Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 4, 0.62 / wide))) });
+  earthFly(pick.point ? { lat: pick.point.lat, lon: pick.point.lon, s: Math.max(earth.cam.s, camAt(pick.point.lat, pick.point.lon, 13).s) } : pick.week ? weekCam(pick.week) : { lat, lon, s: Math.log2(Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 4, 0.62 / wide))) });
   panel.querySelector('h2').textContent = pick.title;
   earthTold();
   for (const one of panel.querySelectorAll('.tripList, .earthRoll')) one.scrollTop = 0;
-  earth.names = pick.week ? [] : [...new Map(pick.points.map((point) => [point.name, point])).values()].slice(0, 8).map((point) => { const name = document.createElement('span'); name.textContent = point.name; return { name, ball: earthBall(point) }; });
+  earth.names = pick.week || pick.point ? [] : [...new Map(pick.points.map((point) => [point.name, point])).values()].slice(0, 8).map((point) => { const name = document.createElement('span'); name.textContent = point.name; return { name, ball: earthBall(point) }; });
   box.querySelector('.earthNames').replaceChildren(...earth.names.map((one) => one.name));
   box.classList.add('picked');
   box.classList.toggle('soft', !pick.trips.some((trip) => trip.legs.length));
+  box.classList.toggle('placed', placePicked(pick));
   earthLit();
   groundPick();
+  if (time) { timeEarth(earthClock(earth.at).iso); timeSync(); }
 };
 // The words of what you chose, drawn again when a word in them changed.
 const earthTold = () => {
   const { pick, box } = earth, list = box.querySelector('.tripList');
-  if (pick) list.innerHTML = pick.week ? weekWords(pick.week) : pick.trips.slice(0, 30).map((trip) => tripAbout(trip, pick.trips.length === 1)).join('');
+  box.querySelector('.placeTimes').innerHTML = placePicked(pick) ? timesHtml(pick) : '';
+  if (pick) list.innerHTML = placePicked(pick) ? pick.trips.filter((trip) => trip.legs.length).slice(0, 30).map((trip) => tripAbout(trip, false)).join('') : pick.week ? weekWords(pick.week) : pick.trips.slice(0, 30).map((trip) => tripAbout(trip, pick.trips.length === 1)).join('');
   const next = box.querySelector('[data-week="7"]');
   box.querySelector('.weekStep').hidden = !pick?.week; next.disabled = pick?.week?.from >= weekStart(todayIso());
 };
@@ -459,7 +472,7 @@ const earthShow = (at, live, intro, trip = '', cam = null, strip = true, steps =
     <button class="earthBack" inert aria-label="Back to where you were">${ICONS.chevRight}<span></span></button><button class="earthAll">Places</button>
     ${doorsHtml('earth')}
     <div class="earthFoot"><div class="tripHead"><h2></h2><span class="weekStep" hidden><button data-week="-7" aria-label="The week before">${ICONS.chevRight}</button><button data-week="7" aria-label="The week after">${ICONS.chevRight}</button></span><button class="tripClose" aria-label="Close this trip">${ICONS.close}</button></div>
-      <div class="earthRoll"><div class="tripList"></div>
+      <div class="placeTimes" role="group" aria-label="When you were here"></div><div class="earthRoll"><div class="tripList"></div>
         <div class="earthSun"><div class="earthSays num"><h2 data-earth-say="date"></h2><p class="earthLong" data-earth-say="long"></p><span data-earth-say="time"></span><span data-earth-say="than"></span><span data-earth-say="span"></span></div>
           <div class="earthDays"></div></div>
         <div class="earthPlaces"></div></div></div>
@@ -482,7 +495,7 @@ const earthShow = (at, live, intro, trip = '', cam = null, strip = true, steps =
   box.addEventListener('pointerup', earthUp); box.addEventListener('pointercancel', earthUp);
   box.querySelector('.earthClose').addEventListener('click', () => earthClose());
   box.addEventListener('wheel', earthWheel, { passive: false });
-  box.querySelector('.earthFoot').addEventListener('click', (event) => { const go = event.target.closest('[data-go]'); if (go) { earthPick(earth.goes[go.dataset.go].pick()); return; } if (weekTap(event.target)) return; const day = event.target.closest('[data-trip-day]'); if (day) earthClose(day.dataset.tripDay); else if (event.target.closest('.tripClose')) earthPick(null); });
+  box.querySelector('.earthFoot').addEventListener('click', (event) => { const go = event.target.closest('[data-go]'); if (go) { earthPick(earth.goes[go.dataset.go].pick()); return; } if (weekTap(event.target)) return; const day = event.target.closest('[data-trip-day]'); if (day) { timeVisit(day.dataset.tripDay, brainNotes().find((one) => one.id === day.dataset.note)); } else if (event.target.closest('.tripClose')) earthPick(null); });
   box.querySelector('.earthNow').addEventListener('click', earthNow);
   box.querySelector('.earthFar').addEventListener('click', earthWhole);
   box.querySelector('.earthBack').addEventListener('click', earthReturn);
@@ -495,6 +508,7 @@ const earthShow = (at, live, intro, trip = '', cam = null, strip = true, steps =
   earth.frame = requestAnimationFrame(earthFrame);
   if (strip) view.time = earthClock(at).iso; /* the one timeline, open from the first frame */
   timeSync();
+  const then = earthThen; earthThen = null; then?.();
 };
 // The drawing can arrive after the page (the first time, on slow internet): its place is already there.
 const earthGlobe = () => {

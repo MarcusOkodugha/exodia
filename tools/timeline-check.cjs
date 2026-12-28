@@ -9,7 +9,8 @@ if (!fs.existsSync(THREE)) { console.log('Timeline check skipped: no three.js in
 const T0 = Date.parse('2026-12-26T12:00:00Z'), iso = (back, from = T0) => new Date(from - back * 86400000).toISOString().slice(0, 10);
 const LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Overhead Press', 50], ['Barbell Row', 70], ['Leg Press', 150], ['Barbell Curl', 35], ['Lat Pulldown', 60], ['Triceps Pushdown', 30], ['Seated Leg Curl', 40]];
 const logOf = (days, from = T0) => { const sessions = []; for (let back = 1; back <= days; back += 2) { const grown = 1 + (1 - back / days) * 0.5; sessions.push({ date: iso(back, from), exercises: LIFTS.filter((_, at) => (at + (back >> 1)) % 3 === 0).map(([name, kg]) => ({ name, sets: [8, 6, 5].map((reps) => ({ kg: String(Math.round(kg * grown)), reps: String(reps) })) })) }); } return JSON.stringify({ version: 1, deviceId: 'time', name: 'Alex', started: true, bests: {}, log: [], sessions, body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } }); };
-const NOTES = [['Sick, fever and no training 2-7 Nov', 'training', 40], ['Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 'finds', 120], ['Good ramen at Odenplan', 'finds', 30], ['Sara likes tulips', 'people', 12], ['Buy chalk', 'todo', 3]];
+const SPOT = { name: 'Stockholm', land: 'SE', lat: 59.343, lon: 18.0497, m: 12, by: 'phone', address: 'Odengatan 60' }; /* made up */
+const NOTES = [['Sick, fever and no training 2-7 Nov', 'training', 40], ['Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 'finds', 120], ['Good ramen at Odenplan', 'finds', 30], ['Sara likes tulips', 'people', 12], ['Buy chalk', 'todo', 3], ['The bakery with the green door', 'thoughts', 75, SPOT], ['A lamp made of maps', 'ideas', 61, SPOT]];
 const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && more !== '' ? `: ${typeof more === 'string' ? more : JSON.stringify(more)}` : ''}`); if (!ok) failed.push(name); };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
@@ -24,7 +25,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     await page.goto(`${process.env.BASE}/#/`);
     if (admin) await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && doorsOn()", null, { timeout: 60000 }); else await page.waitForFunction('window.__exodiaBooted');
     if (admin && figure) await page.waitForFunction('body3d?.brainState?.().ready', null, { timeout: 60000 });
-    if (admin) await page.evaluate((list) => { openNotes(); notes = list.map(([text, place, back], at) => { const note = wholeNote({ id: `m${at}`, text, place, at: Date.now() - back * DAY, moved: true }); if (place !== 'todo') dateNote(note); return note; }); saveNotes(); beadsNow(); render(); }, notes);
+    if (admin) await page.evaluate((list) => { openNotes(); notes = list.map(([text, place, back, spot], at) => { const note = wholeNote({ id: `m${at}`, text, place, at: Date.now() - back * DAY, moved: true, ...(spot ? { spot } : {}) }); if (place !== 'todo') dateNote(note); return note; }); saveNotes(); beadsNow(); render(); }, notes);
     return page;
   };
   const icons = (page) => page.evaluate(() => [...document.querySelectorAll(earth ? '.earth .door' : '.dock .door')].map((one) => { const box = one.querySelector('svg').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height), Math.round(box.top), getComputedStyle(one).color].join(); }));
@@ -47,7 +48,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('the icon opens it on today, your body above it and the box in reach', await page.evaluate(() => time?.host === 'log' && time.body && view.time === todayIso() && document.elementFromPoint(60, document.querySelector('.dock .prompt').getBoundingClientRect().top + 20).closest('.dock') !== null));
     hold('the box did not move', await page.evaluate((top) => document.querySelector('.dock .prompt').getBoundingClientRect().bottom === top, was[0]), await page.evaluate((top) => [top, document.querySelector('.dock .prompt').getBoundingClientRect().bottom], was[0]));
     await to(page, '2026-11-05');
-    let said = await page.evaluate(() => ({ day: time.says.day.innerText.trim(), note: time.says.note.innerText.trim(), sun: time.says.sun.innerText, kg: time.says.kg.innerText, level: time.says.level.innerText, bands: time.bands.map((one) => one.word).join(), sig: body3dSig }));
+    let said = await page.evaluate(() => ({ day: time.says.day.innerText.trim(), note: time.says.more.querySelector('.timeNote').innerText.trim(), sun: time.says.sun.innerText, kg: time.says.kg.innerText, level: time.says.level.innerText, bands: time.bands.map((one) => one.word).join(), sig: body3dSig }));
     hold('5 Nov: the day, the sick note, the sun, the lift and the level', /5 Nov/.test(said.day) && /^Sick/.test(said.note) && /^Sun 8 h/.test(said.sun) && /^Bench \d+ kg$/.test(said.kg) && /\d\.\d$/.test(said.level), said);
     hold('sick days and the trip lie over it', said.bands === 'Rome,Sick', said.bands);
     hold('the body is the one of that day', said.sig !== was[2]);
@@ -102,7 +103,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     let look = await icons(page); hold('Mind: three icons, all the same', look.length === 3 && new Set(look).size === 1, look);
     await tap(page, '[data-time="open"]');
     hold('Mind: every note is still there when it opens', await page.evaluate(() => time?.host === 'brain' && beadList().length === brainNotes().length));
-    await to(page, '2026-11-05'); hold('Mind: the notes you had by that day', await page.evaluate(() => beadList().map(({ id }) => id).sort().join() === 'm0,m1'), await page.evaluate(() => beadList()));
+    await to(page, '2026-11-05'); hold('Mind: the notes you had by that day', await page.evaluate(() => beadList().map(({ id }) => id).sort().join() === 'm0,m1,m5,m6'), await page.evaluate(() => beadList()));
     await tap(page, '[data-door="earth"]', 0); await page.waitForFunction('earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(1200);
     hold('it goes along to the Earth, on the same day', await page.evaluate(() => time?.host === 'earth' && view.time === '2026-11-05' && earthClock(earth.at).iso === '2026-11-05'), await page.evaluate(() => [view.time, earthClock(earth.at).iso]));
     look = await icons(page); hold('the Earth: three icons, all the same', look.length === 3 && new Set(look).size === 1, look);
@@ -112,6 +113,41 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     await tap(page, '[data-time="open"]'); await to(page, '2026-11-05'); await page.click('.timeNote'); await page.waitForFunction('!earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(900);
     hold('a tap on the note opens it in Mind', await page.evaluate(() => !time && view.brain?.note === 'm0'), await page.evaluate(() => view.brain));
     hold('no errors in Mind or on the Earth', !page.errors.length, page.errors);
+    await page.context().close();
+  };
+  // Marcus, 28 Dec: "show straight under, like everything ... Open the day, open that note", "Scrolling it back and forth around should also move the
+  // brain around", "Earth and the map ... moving to whatever you were when you did that", "You can get from anywhere to anywhere".
+  const connected = async () => {
+    const page = await open(), look = () => page.evaluate(() => ({ day: view.time, rows: [...document.querySelectorAll('.timeMore .timeLift, .timeMore .timeRow')].map((one) => one.innerText.replace(/\s+/g, ' ').trim()), high: time?.says.more.offsetHeight, top: Math.round(time?.box.getBoundingClientRect().top) }));
+    await tap(page, '[data-time="open"]'); await to(page, '2026-12-23'); const full = await look(), order = await page.evaluate(() => timeLifted(sessionFor(view.time)).map((one) => Boolean(one.pr)));
+    hold('the day stands under it: every lift, a PR first, and its note', full.rows.length === order.length + 1 && / PR /.test(full.rows[0]) && order.join() === [...order].sort((a, b) => b - a).join() && full.rows.some((one) => /Buy chalk/.test(one)), full.rows);
+    hold('a to-do there has its own checkbox', await page.evaluate(() => Boolean(document.querySelector('.timeMore .noteTick[data-tick="m4"]'))));
+    await to(page, '2026-12-24'); const rest = await look(); hold('nothing that day: the nearest day before and after', rest.rows.length === 2, rest.rows);
+    hold('nothing moves whatever a day holds', rest.high === full.high && rest.top === full.top, [full.high, rest.high, full.top, rest.top]);
+    await page.click('.timeMore [data-time="go"]'); await page.waitForTimeout(900); hold('and a tap goes there', (await look()).day === '2026-12-23', (await look()).day);
+    const line = await page.evaluate(() => { const at = document.querySelector('.timeline .grabber').getBoundingClientRect(); return [at.left + at.width / 2, at.top + 14]; }), stage = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--timeH')), before = await stage();
+    await page.mouse.move(...line); await page.mouse.down(); for (let up = 0; up <= 40; up += 8) await page.mouse.move(line[0], line[1] - up); await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(400);
+    hold('the line drags the day higher, the body stays as it was', (await look()).high > full.high + 20 && await stage() === before, [full.high, (await look()).high, before, await stage()]);
+    await page.evaluate(() => { view.sheetDragged = 0; }); /* the clock stands still here */ await page.click('.timeline .grabber'); await page.waitForTimeout(600); hold('a tap on the line puts it back', (await look()).high === full.high, (await look()).high);
+    await tap(page, '[data-time="open"]', 1400);
+    await page.evaluate(() => mindGo()); await page.waitForFunction('view.brain && !veilBusy'); await page.waitForTimeout(700); await tap(page, '[data-time="open"]');
+    await page.evaluate(() => { window.looks = []; const { brainLook } = body3d; body3d.brainLook = (part) => { looks.push(BRAIN_PARTS[part].id); brainLook(part); }; });
+    await to(page, '2026-10-14', 500); await to(page, '2026-10-28', 500); hold('Mind: the brain turns to what was added last, also between two notes', (await page.evaluate(() => looks.join())) === 'thoughts,ideas', await page.evaluate(() => looks.join()));
+    await page.evaluate(() => brainTap({ note: 'm4' })); await page.waitForTimeout(300); const gone = await page.evaluate(() => { brainTap({ note: 'm5' }); return Boolean(time); }); await page.waitForTimeout(1200);
+    hold("Mind: a note's dot brings its day under the strip", gone && (await look()).day === '2026-10-12' && await page.evaluate(() => /bakery/.test(document.querySelector('.timeMore .timeRow.on')?.innerText)), await look());
+    await tap(page, '[data-time="open"]'); await page.evaluate(() => mindNote(brainNotes().find((one) => one.id === 'm5'))); await page.waitForTimeout(1200);
+    await page.evaluate(() => { const button = document.createElement('button'); button.dataset.dayGo = '2026-10-12'; button.dataset.note = 'm5'; document.body.append(button); button.click(); button.remove(); }); await page.waitForTimeout(900);
+    hold('Mind: See the day under a note opens the strip there, you stay in Mind', await page.evaluate(() => Boolean(view.brain) && time?.host === 'brain' && view.time === '2026-10-12'));
+    await page.click('.timeMore .timePlace'); await page.waitForFunction('earth && !veilBusy', null, { timeout: 20000 }); await page.waitForTimeout(700);
+    hold('the place of a note opens the map there, on its day', await page.evaluate(() => time?.host === 'earth' && view.time === '2026-10-12' && earthApart(earth.cam, { lat: 59.343, lon: 18.0497 }) < 0.05 && earth.cam.s > 8), await page.evaluate(() => [view.time, earth.cam]));
+    await page.evaluate(() => { const hit = ground.taps.find(({ group }) => group.all.some((at) => ground.points[at].spot)); groundTap([hit.x, hit.y]); }); await page.waitForTimeout(700);
+    hold('a tap on a place says every time you were there', await page.evaluate(() => [...document.querySelectorAll('.placeTime')].map((one) => one.dataset.tripDay).join()) === '2026-10-26,2026-10-12', await page.evaluate(() => [...document.querySelectorAll('.placeTime')].map((one) => one.innerText)));
+    await page.click('.placeTime[data-trip-day="2026-10-26"]'); await page.waitForTimeout(1300);
+    hold('and a tap on one brings its day, with what you wrote', await page.evaluate(() => view.time === '2026-10-26' && earthClock(earth.at).iso === view.time && document.querySelector('.placeTime.on')?.dataset.tripDay === view.time && /lamp/.test(document.querySelector('.timeMore').innerText)), await look());
+    await page.evaluate(() => earthWhole()); await page.waitForTimeout(1700); await to(page, '2026-09-07', 2200);
+    hold('the map goes to where you were that day', await page.evaluate(() => Math.abs(earth.cam.lat - 41.9) < 0.5 && Math.abs(earth.cam.lon - 12.5) < 0.5 && earth.cam.s > 1), await page.evaluate(() => earth.cam));
+    const was = await page.evaluate(() => JSON.stringify(earth.cam)); await to(page, '2026-07-07', 1300); hold('a day without a place leaves the map where it is', await page.evaluate(() => JSON.stringify(earth.cam)) === was);
+    hold('no errors on the way', !page.errors.length, page.errors);
     await page.context().close();
   };
   // A 3-year log and 300 notes at a phone's speed (4x slower), without the figure: its drawing is the graphics' work on a phone.
@@ -140,7 +176,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('it runs at least as evenly as See how you grew', strip.frames >= grow.frames * 0.9, [strip.frames, grow.frames]);
     await old.context().close();
   };
-  const wanted = process.argv.slice(2), jobs = { everyone, phone, places, clocks, even };
+  const wanted = process.argv.slice(2), jobs = { everyone, phone, places, clocks, connected, even };
   for (const [name, job] of Object.entries(jobs)) if (!wanted.length || wanted.includes(name)) await job().catch((error) => hold(name, false, error.message.split('\n').slice(0, 3).join(' ')));
   await browser.close();
   console.log(failed.length ? `Timeline check: ${failed.length} failed` : 'Timeline check passed'); process.exit(failed.length ? 1 : 0);

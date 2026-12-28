@@ -62,6 +62,15 @@ const weekPick = (id) => {
   const title = from === weekStart(today) ? 'This week' : `${from.slice(0, 7) === to.slice(0, 7) ? Number(from.slice(8)) : dayMonth(from)} to ${dayMonth(to)}`;
   return { week: { from, stops, chosen: note ? stops.findIndex((stop) => stop.notes.some((one) => one.id === note)) : -1 }, title, trips: [{ id: `week-${from}`, from, to, legs: [], stops: [] }], points: stops.length ? stops : [EARTH_PLACE] };
 };
+// Every time you wrote or trained at one point, a day each, newest first.
+const placeTimes = (place) => {
+  const days = new Map(), put = (iso, spot, note) => { if (!days.has(iso)) days.set(iso, { id: `at-${iso}`, from: iso, to: iso, legs: [], stops: [spot], here: [] }); if (note) days.get(iso).here.push(note); }, here = (spot) => spotExact(spot) && earthApart(spot, place) < 0.08;
+  let best = null;
+  if (notesOn()) for (const note of seenNotes()) if (here(note.spot)) { put(isoOf(note.at), note.spot, note); best ||= note.spot; }
+  for (const spot of spotsKept()) if (here(spot)) { put(spot.iso, spot); if (!best?.address) best = spot; }
+  if (!days.size) return null;
+  return { point: { lat: place.lat, lon: place.lon }, title: spotSays(best), trips: [...days.values()].sort((one, two) => (one.from < two.from ? 1 : -1)), points: [{ lat: place.lat, lon: place.lon, name: spotSays(best) }] };
+};
 const weekWords = ({ from, stops }) => {
   const days = [...new Set(stops.map((stop) => stop.iso))].reverse(), now = from === weekStart(todayIso());
   if (!days.length) return `<p class="tripSaid">${now ? 'Write a note or log a set, and the place lands here.' : 'No places kept this week.'}</p>`;
@@ -87,6 +96,8 @@ const groundSize = () => {
   Object.assign(ground, { space: [wide, tall], sharp, stale: true });
   canvas.width = Math.round(wide * sharp); canvas.height = Math.round(tall * sharp);
 };
+// The point of the day you look at is lit.
+const groundHere = (spot) => { if (!ground) return; ground.here = spot?.exact ? spot : null; ground.together = null; groundSoon(); };
 const groundSoon = () => { if (ground) ground.stale = true; };
 // Everything with a place: the week you look at in front, then every other place you wrote or trained at, and the towns of
 // your trips. A place you came back to is one point.
@@ -105,6 +116,7 @@ const groundPoints = () => {
 const groundPick = () => {
   if (!ground) return;
   ground.chosen = earth.pick?.week ? earth.pick.week.chosen : -1;
+  ground.here = earth.pick?.point || null;
   groundPoints();
   earth.box.classList.toggle('weekly', Boolean(earth.pick?.week));
   if (earth.pick?.week) { weekMark(true); weekNames(); }
@@ -144,7 +156,7 @@ const weekMark = (jump) => {
   const row = list.querySelector('.weekStop.on'), roll = desktopQuery.matches ? list : earth.box.querySelector('.earthRoll'); /* what scrolls: the list beside the globe, all the words on the phone */
   if (row) roll.scrollTo({ top: row.offsetTop - list.offsetTop - 40, behavior: jump || reducedMotion.matches ? 'auto' : 'smooth' });
 };
-const weekChoose = (index) => { ground.chosen = index; earth.pick.week.chosen = index; ground.together = null; weekMark(false); groundSoon(); };
+const weekChoose = (index) => { const stop = earth.pick.week.stops[index]; if (stop) timeVisit(stop.iso, stop.notes[0]); /* its day comes under the timeline */ ground.chosen = index; earth.pick.week.chosen = index; ground.together = null; weekMark(false); groundSoon(); };
 // A tap in the words: a stop (you glide there), another week, or the whole week again.
 const weekTap = (target) => {
   const week = earth?.pick?.week, step = target.closest('[data-week]')?.dataset.week;
@@ -280,7 +292,7 @@ const groundTogether = (step) => {
   }
   for (const group of groups) {
     const own = group.all.map((index) => points[index]), first = own[0], many = new Set(own.map((point) => point.says())).size;
-    group.on = first.index === chosen && chosen >= 0; group.quiet = own.every((point) => point.quiet); group.day = own.some((point) => point.stop && points.some((other) => other.index === chosen && other.stop?.iso === point.stop.iso));
+    group.on = (first.index === chosen && chosen >= 0) || Boolean(ground.here && own.some((point) => !point.place && earthApart(point, ground.here) < 0.08)); group.quiet = own.every((point) => point.quiet); group.day = own.some((point) => point.stop && points.some((other) => other.index === chosen && other.stop?.iso === point.stop.iso));
     const towns = new Map(); for (const { town } of own) towns.set(town, (towns.get(town) || 0) + 1);
     const town = [...towns].sort((a, b) => b[1] - a[1])[0][0];
     group.says = step < 9.5 ? town : many > 1 ? `${first.says()} +${many - 1}` : first.says();
@@ -354,9 +366,9 @@ const groundTap = (at) => {
   if (own.length > 1 && earth.level < 15) { const next = camFit(own, 16); if (next.s > earth.cam.s + 0.3) { earthStep(); earthFly(next); return true; } }
   if (first.stop) { weekChoose(first.index); return true; }
   if (first.place) { earthPick(earthTown(first.place)); return true; }
-  /* another week's point: that week, with the point chosen, and you stay where you are */
-  const pick = weekPick(weekId(isoOf(first.at))), { cam } = earth, here = { ...cam };
-  pick.week.chosen = pick.week.stops.findIndex((stop) => earthApart(stop, first) < 0.08);
+  /* any other point: every time you were there, and you stay where you are */
+  const pick = placeTimes(first), here = { ...earth.cam };
+  if (!pick) return true;
   earthPick(pick);
   earth.aim = null; earthLook(here);
   return true;

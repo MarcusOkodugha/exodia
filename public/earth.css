@@ -18,11 +18,12 @@
 .earth .earthSays h2 { position: absolute; left: 0; bottom: 100%; }
 /* The room of the timeline (js/35-timeline.js), kept when it is closed so the globe never moves; the words come down instead. */
 .earthDays { position: relative; width: 100%; max-width: 1080px; height: var(--timeTall); margin-top: 6px; }
+@media (max-width: 1023px) { .earthDays { height: auto; min-height: var(--timeTall); } } /* the day under the strip is as long as it is: the words scroll */
 .earthSays { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 html:not(.timeOn) .earth:not(.picked) .earthSays { transform: translateY(calc(var(--timeTall) + 6px)); }
 html:not(.timeOn) .earth.picked .earthDays { height: 0; margin: 0; }
 @media (max-height: 739px) { .earth { --timeTall: 222px; } }
-@media (min-width: 1024px) { .earth { --timeTall: 272px; } }
+@media (min-width: 1024px) { .earth { --timeTall: 384px; } }
 .earthLong { font-size: min(24px, 6.2vw); line-height: 32px; font-weight: 600; letter-spacing: -0.015em; color: var(--onRoom); }
 .earth.soft > .earthNames span { font-weight: 400; color: color-mix(in srgb, var(--onRoom) 78%, transparent); }
 /* What the day holds, in the bottom row; back to now, on the row of the cross. */
@@ -61,6 +62,14 @@ html:not(.timeOn) .earth.picked .earthSun { padding-top: 24px; }
 .earthNames span { position: absolute; left: 0; top: 0; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; text-shadow: 0 0 6px var(--room), 0 0 3px var(--room); will-change: transform; }
 .tripHead { display: flex; align-items: center; width: 100%; max-width: 600px; padding: 0 6px 0 20px; }
 .earth .tripHead h2 { flex: 1; min-width: 0; font-size: 22px; line-height: 28px; letter-spacing: -0.01em; }
+/* The times you were at a place you opened: a row to swipe on the phone, over the timeline; a list on the computer. */
+.placeTimes { display: none; }
+.earth.placed .placeTimes { display: flex; flex: none; gap: 20px; width: 100%; max-width: 600px; padding: 2px 20px 8px; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
+.placeTime { flex: none; max-width: 168px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 18px; text-align: left; color: color-mix(in srgb, var(--onRoom) 62%, transparent); cursor: pointer; }
+.placeTime b { display: block; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--onRoom); }
+.placeTime span { display: block; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); }
+.placeTime.on b { color: var(--avatar2); }
+@media (max-width: 1023px) { .earth.placed .earthRoll { display: flex; flex-direction: column; } .earth.placed .earthSun { order: -1; margin-top: 0; } .earth.placed .earthSays { display: none; } .earth.placed > .earthFoot { height: calc(var(--trip, 320px) + 112px); } .earth.placed .groundCredit { bottom: calc(var(--trip, 320px) + 92px); } .earth.placed .tripList { margin-top: 16px; } }
 .tripClose { width: 48px; height: 48px; padding: 0; border: 0; background: none; color: color-mix(in srgb, var(--onRoom) 62%, transparent); cursor: pointer; }
 .tripClose svg { display: block; margin: auto; }
 .tripOne + .tripOne { margin-top: 18px; }
@@ -136,6 +145,11 @@ html:not(.timeOn) .earth:not(.picked)::after { height: calc(var(--trip, 320px) -
   html:not(.timeOn) .earth .earthDays { height: 0; margin: 0; }
   .earthFoot > .tripHead { padding: 0; margin-right: -17px; width: auto; max-width: none; }
   .earth.picked .tripList, .earthPlaces { flex: 1; min-height: 0; margin: 0; padding-bottom: 32px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(to top, transparent, black 32px); mask-image: linear-gradient(to top, transparent, black 32px); }
+  .earth.placed .placeTimes { flex: 0 1 auto; flex-direction: column; gap: 4px; min-height: 0; padding: 0 0 24px; overflow: hidden auto; touch-action: pan-y; }
+  .placeTime { display: flex; gap: 12px; align-items: baseline; max-width: none; min-height: 32px; }
+  .placeTime b { flex: none; min-width: 96px; }
+  .placeTime span { flex: 1; min-width: 0; }
+  .placeTime:hover b { color: var(--avatar2); }
   .earthPlaces .weekGo { min-height: 36px; }
   .earthPlaces .weekGo:hover b { color: var(--avatar2); }
   .earth > .earthThings { z-index: 2; left: auto; right: calc(var(--side) - 44px); transform: translateX(100%); top: calc(var(--top) + 64px + var(--says, 52px)); bottom: auto; }
