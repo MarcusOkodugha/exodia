@@ -8,6 +8,8 @@ if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { c
 let fails = 0;
 /* a second of a tone, as a song that came back */
 const tone = () => { const n = 22050, out = Buffer.alloc(44 + n * 2); out.write('RIFF', 0); out.writeUInt32LE(36 + n * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(n, 24); out.writeUInt32LE(n * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(n * 2, 40); for (let at = 0; at < n; at++) out.writeInt16LE(Math.round(Math.sin(at / 12) * 9000), 44 + at * 2); return out; };
+/* six minutes of silence, as the song */
+const SONG = (() => { const n = 8000 * 360, out = Buffer.alloc(44 + n, 128); tone().copy(out, 0, 0, 44); out.writeUInt32LE(36 + n, 4); out.writeUInt32LE(8000, 24); out.writeUInt32LE(8000, 28); out.writeUInt16LE(1, 32); out.writeUInt16LE(8, 34); out.writeUInt32LE(n, 40); return out; })();
 const run = async (desk, admin = true) => {
   const who = `${desk ? 'computer' : 'phone'}${admin ? '' : ', a friend'}`, say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${who}, ${what}`, ok ? '' : JSON.stringify(more)?.slice(0, 600)); };
   const T0 = Date.parse('2026-12-28T14:30:00+01:00'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), sessions = [], asked = [], sent = [], errors = [];
@@ -27,7 +29,7 @@ const run = async (desk, admin = true) => {
     const url = route.request().url();
     if (route.request().method() !== 'GET') { const body = route.request().postData() || ''; sent.push(`${url.split('/api/')[1]} ${/friends|together|plan/.test(url) ? body.slice(0, 60) : ''}`); }
     if (/api\/song/.test(url)) { asked.push(route.request().postData()); return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'x-song': encodeURIComponent('Testång'), 'x-artist': 'Tester' }, body: tone() }); }
-    if (/aura-song/.test(url)) return route.fulfill({ status: 404, body: '' });
+    if (/aura-song/.test(url)) { const [, from] = /bytes=(\d+)-/.exec(route.request().headers().range || '') || [0, 0]; return route.fulfill({ status: 206, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${SONG.length - 1}/${SONG.length}` }, body: SONG.subarray(Number(from)) }); }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : /friends/.test(url) ? social : { admin, cursor: 1, sessions: [], meta: null }) });
   });
   await page.goto(`${process.env.BASE}/#/`);
@@ -51,6 +53,8 @@ const run = async (desk, admin = true) => {
   const truth = await ev(() => { const from = '2026-01-01', to = todayIso(), days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((iso) => iso >= from && iso <= to); return { days: days.length, kg: tonnes(liftedBetween(from, to)), hits: exodiaHistory().days.filter((iso) => iso >= from).length, notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) }; });
   const start = async () => { await until('!veilBusy && !brief'); await (desk ? page.locator('[data-brief="wrap"]').click() : page.locator('[data-brief="wrap"]').tap()); return until('brief && view.brain && !veilBusy', 25000); };
   say(await start(), 'a tap starts it');
+  /* the song: where it stands against the clock, whenever it is heard */
+  await ev(() => { window.songWay = []; let was = null; const { sound } = brief; const look = () => { if (!brief) return; const { audio } = sound, now = performance.now(), one = { now, at: audio.currentTime, loud: sound.main.gain.value, paused: audio.paused }; if (was && Math.abs(one.at - was.at) > (now - was.now) / 1000 + 0.6 || was && one.at < was.at - 0.05) songWay.push([was, one]); window.songAt = one; window.songFrom ??= one.at; was = one; }; setInterval(look, 50); });
   /* let it play by itself, as it is seen */
   const seen = new Set(); let pictures = 0;
   for (const from = Date.now(); Date.now() - from < 200000;) {
@@ -58,6 +62,7 @@ const run = async (desk, admin = true) => {
     if (now === 'end') break; if (now) seen.add(now); if (SHOTS) await shot(`${String(pictures += 1).padStart(2, '0')}-${now || 'dark'}`); await page.waitForTimeout(SHOTS ? 1500 : 400);
   }
   for (const place of ['mind', 'body', 'friends', 'sand', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen]);
+  const song = await ev(() => ({ jumps: songWay, from: songFrom, end: songAt, drop: AURA.drop, synth: 0 })); console.log(who, JSON.stringify(song)); say(song.from > 15 && song.end.at > song.from + 20 && !song.jumps.length, 'the song is never jumped ahead or back (Marcus, 28 Dec)', song);
   await until('!brief', 30000); await until('!veilBusy'); await page.waitForTimeout(1200);
   const said = await ev(() => window.saidAll.join('\n').replace(/\n+/g, '\n')); if (SHOTS) console.log(said);
   say(said.includes(`All of 2026\n${truth.days} days, ${truth.kg}`), 'the days and tonnes are the calendar\'s', truth);

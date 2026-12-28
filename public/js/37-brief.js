@@ -152,8 +152,11 @@ const briefSong = async (mine, from = 0) => {
 /* ---------- the sound ---------- */
 // Aura's song (or its soft beat, when the song can't be had), through one volume, so it can step back for a song of yours, and one ear,
 // which the sand listens with. Started in the tap itself: later the phone doesn't let it.
+const BRIEF_BEFORE = 16; /* seconds from the tap until your body has grown, when that comes first */
 const BRIEF_LOUD = 0.85, BRIEF_MUTE = 'exodia.briefMute';
-const briefSound = () => {
+/* from: where in the song it begins, so that its drop comes by itself when your body has grown (Marcus, 28 Dec: "You're skipping a part": it was
+   jumped ahead while you heard it) */
+const briefSound = (from = 0) => {
   const muted = kept(BRIEF_MUTE) === '1', sound = { muted, ac: null, song: null, synth: null, audio: null };
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* as Aura: the silent switch doesn't take the music away */
@@ -165,17 +168,20 @@ const briefSound = () => {
     const audio = sound.audio = new Audio(); audio.loop = true;
     ac.createMediaElementSource(audio).connect(main);
     const beat = () => { if (!brief || brief.sound !== sound || sound.synth) return; sound.synth = auraSynth(ac, main); };
-    audio.addEventListener('error', beat); audio.src = '/api/aura-song'; audio.play().catch(beat);
+    audio.addEventListener('error', beat); audio.src = `/api/aura-song#t=${from}`; audio.play().catch(beat);
     main.gain.setTargetAtTime(1, ac.currentTime, 0.9);
   } catch { /* no sound here: the pictures go on */ }
   return sound;
 };
 const soundMain = (sound, loud, slow = 0.35) => sound?.main?.gain.setTargetAtTime(Math.max(0.0001, loud), sound.ac.currentTime, slow);
-/* so many seconds before its drop, when that much of it has come in */
-const soundBefore = (sound, seconds) => { const { audio, synth } = sound || {}, to = AURA.drop - seconds; if (!audio || synth) return; for (let at = 0; at < audio.buffered.length; at++) if (audio.buffered.start(at) <= to && audio.buffered.end(at) > AURA.drop + 8) { audio.currentTime = to; return; } };
+/* so many ms until its drop: your body grows that long, the song is never moved for it */
+const soundTill = (sound, usual) => { const { audio, synth } = sound || {}, till = audio && !synth && !audio.paused ? (AURA.drop - audio.currentTime) * 1000 : 0; return till > usual * 0.65 && till < usual * 1.5 ? till : usual; };
+/* it waits while something else is heard, and goes on from the same spot */
+const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(sound, 0, slow); clearTimeout(sound.resting); sound.resting = setTimeout(() => sound.audio?.pause(), slow * 5000); };
+const soundOn = (sound, slow = 0.8) => { if (!sound?.main) return; clearTimeout(sound.resting); if (sound.audio?.paused && !sound.synth) sound.audio.play().catch(() => {}); soundMain(sound, 1, slow); };
 const soundOff = (sound) => {
   if (!sound?.ac) return;
-  const { ac, audio, synth, song } = sound;
+  const { ac, audio, synth, song } = sound; clearTimeout(sound.resting);
   sound.all?.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
   setTimeout(() => { audio?.pause(); audio?.removeAttribute('src'); synth?.stop(); try { song?.stop(); } catch { /* it had ended */ } ac.close().catch(() => {}); }, 1100);
 };
@@ -315,13 +321,13 @@ const briefSand = async (mine) => {
     await briefWait(mine, 500);
     if (song) {
       const { ac, ear } = sound, play = sound.song = ac.createBufferSource(), loud = sound.songLoud = ac.createGain();
-      play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundMain(sound, 0); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
+      play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundRest(sound); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
     briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
     await briefWait(mine, song ? 14000 : 9500);
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
-    soundMain(sound, 1, 0.8); sandOff(sand);
+    soundOn(sound); sandOff(sand);
   }
 };
 const SOUND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3"/></svg>';
@@ -346,11 +352,11 @@ const GROW_LONG = 5600;
 const briefBody = async (mine, { best, old, news = null }) => {
   if (news) { await briefGrown(mine, news); return; }
   const today = todayIso(), first = growDays()[0], from = first > addDays(today, -365) ? first : addDays(today, -365), end = best?.date || growDays().at(-1);
-  briefList(mine, false); soundMain(mine.sound, 0.25, 0.1);
-  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); soundBefore(mine.sound, (GROW_LONG + 900) / 1000); soundMain(mine.sound, 1, 0.5); });
+  briefList(mine, false);
+  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); });
   briefSay(mine, `This is you growing, ${briefAgo(daysBetween(from, end))} in a few seconds`, TIME_ICON, 'Timeline'); body3d.throwSpin?.(0.02);
   await briefWait(mine, 700);
-  await briefDays(mine, end, GROW_LONG);
+  await briefDays(mine, end, soundTill(mine.sound, GROW_LONG));
   body3d.shineAll(2.6, 1800); buzz(8);
   if (best) {
     const { name, set, date } = best, more = briefMore(best), [key] = musclesFor(name)[1];
@@ -371,11 +377,11 @@ const briefBody = async (mine, { best, old, news = null }) => {
 // (levelUp in body3d.js, 38-moment.js), and the PRs come one after another. What waits for your Done keeps waiting.
 const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
   const days = growDays(), end = ups.length ? days[days.indexOf(date) - 1] : date, from = days[0] > addDays(end, -365) ? days[0] : addDays(end, -365), when = briefDay(date);
-  briefSaw(key); briefList(mine, false); soundMain(mine.sound, 0.25, 0.1);
-  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); soundBefore(mine.sound, (GROW_LONG + 900) / 1000); soundMain(mine.sound, 1, 0.5); });
+  briefSaw(key); briefList(mine, false);
+  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); });
   briefSay(mine, handles.length ? `This is you growing, up to ${when}` : `${when[0].toUpperCase()}${when.slice(1)} you ${kind}`, TIME_ICON, 'Timeline'); body3d.throwSpin?.(0.02);
   await briefWait(mine, 700);
-  await briefDays(mine, end, GROW_LONG);
+  await briefDays(mine, end, soundTill(mine.sound, GROW_LONG));
   const figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), told = new Set();
   for (const { key: muscle, title, level, did } of ups) {
     const tier = tierOf(level); told.add(did.name);
@@ -466,7 +472,7 @@ const briefPlay = async (year = null) => {
   document.body.append(over);
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
-  mine.sound = briefSound();
+  mine.sound = briefSound(AURA.drop - (year ? WRAP_BEFORE : BRIEF_BEFORE));
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();

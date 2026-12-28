@@ -319,6 +319,16 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Your twin in the Wrap (Marcus, 28 Dec: "also show tour twin"): the friend whose lifts and strength are most like yours, from the best sets they share anyway (`wrapTwin()`), the two of you side by side, v986.
   - [x] Names clear of the words when people stand side by side, in the brief as in the Wrap (28 Dec), v988.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
+  - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
+  - [ ] Big text on the computer after the 2026: higher up or at the right of the figure, readable from the sofa on New Year's Eve (Marcus, 28 Dec).
+  - [ ] A build-up: the high points grow towards the end, never a chest at Advanced and then purple again (Marcus, 28 Dec).
+  - [ ] The Earth spinning at the beginning and in a few places where it means something, not overdone (Marcus, 28 Dec).
+  - [ ] 20 kg plates stack up while your training days are counted, one each, beside yourself, then a house, true to scale, clean, no lag (Marcus, 28 Dec).
+  - [ ] "One more thing", you have a twin, then a line on the Earth from where they train to where you are, only from what a friend shared (Marcus, 28 Dec).
+  - [ ] "Play your Wrapped again" keeps glowing, warm and shimmering (Marcus, 28 Dec).
+  - [ ] Into the brain, looking for something, finding a connection, and off along it to the next scene (Marcus, 28 Dec).
+  - [ ] Exodia's 1,000th version as the year of the one who built it, only for Marcus, the real number and day, never promotion (Marcus, 28 Dec, not sure about it).
+  - [ ] What someone without notes sees, so they get the animations too (Marcus, 28 Dec); on Marcus's devices first. "See you in 2027" stays the end, nothing about what is coming.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).

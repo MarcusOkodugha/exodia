@@ -119,11 +119,11 @@ const wrapHello = async (mine) => {
   try { briefDust(mine, year.name, 4300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await briefWait(mine, 3900); } finally { hello.classList.remove('year'); hello.innerHTML = ''; }
 };
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
-const WRAP_LONG = 9000;
+const WRAP_LONG = 9000, WRAP_BEFORE = 19; /* seconds from the tap until it has grown */
 const wrapBody = async (mine) => {
   const { year } = mine, days = wrapDays(year), end = days.at(-1), kg = days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 };
-  briefList(mine, false); soundMain(mine.sound, 0.25, 0.1);
-  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(days[0]); soundBefore(mine.sound, (WRAP_LONG + 900) / 1000); soundMain(mine.sound, 1, 0.5); });
+  briefList(mine, false);
+  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(days[0]); });
   const figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), total = () => `${wrapTimes(count.days, 'day')}, ${tonnes(count.kg)}`;
   briefSay(mine, 'Every day you trained', TIME_ICON, month(days[0])); body3d.throwSpin?.(0.02);
   await briefWait(mine, 900);
@@ -135,7 +135,7 @@ const wrapBody = async (mine) => {
     if (line) { line.classList.add('num'); line.textContent = total(); name.textContent = month(view.time); }
     requestAnimationFrame(tick);
   };
-  try { tick(); await briefDays(mine, end, WRAP_LONG); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
+  try { tick(); await briefDays(mine, end, soundTill(mine.sound, WRAP_LONG)); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
   count.days = days.length; count.kg = liftedBetween(year.from, year.to);
   figure().shineAll(2.6, 1800); buzz(8);
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200);
@@ -203,7 +203,7 @@ const wrapLocked = async (mine, turn) => {
   const prs = ((await mine.prs)?.all || []).filter(({ date }) => date >= turn.iso && date <= turn.to), figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
   const launch = launchOn(mine.sound), { said } = mine; /* silent when the sound is off: that is one volume for everything */
   if (brief !== mine) throw GONE;
-  briefList(mine, false); soundMain(mine.sound, 0, 0.3);
+  briefList(mine, false); soundRest(mine.sound);
   let coming = false;
   try {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(turn.from); });
@@ -228,7 +228,7 @@ const wrapLocked = async (mine, turn) => {
     launch?.hit(); figure().shineAll(2.6, 1800); buzz(12);
     briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await briefWait(mine, 4600);
     if (prs.length) { briefSay(mine, `${wrapTimes(prs.length, 'PR')} in that time`, TIME_ICON, `Since ${dayMonth(turn.iso)}`); await briefWait(mine, 3000); }
-  } finally { coming = false; said.setAttribute('aria-live', 'polite'); launch?.off(); if (brief === mine) soundMain(mine.sound, 1, 1.2); }
+  } finally { coming = false; said.setAttribute('aria-live', 'polite'); launch?.off(); if (brief === mine) soundOn(mine.sound, 1.2); }
 };
 /* only with a song of yours; it was fetched while your body grew */
 const wrapMusic = async (mine) => { const song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 3000); })]); if (brief !== mine) throw GONE; if (song) await briefSand(mine); };
