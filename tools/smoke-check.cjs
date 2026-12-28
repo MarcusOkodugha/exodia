@@ -1,3 +1,4 @@
+// The smoke comes once on the way into Mind (Marcus, 27 Dec: "I think one is enough"): over the page, then Mind comes up without a second.
 // The smoke into Mind and out again is really drawn: not only switched on, its ink is seen over the page, from every page Mind
 // opens from. And it comes back by itself after the computer took the graphics away (Marcus, 27 Dec: "Where is the doom smoke").
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/smoke-check.cjs
@@ -25,12 +26,13 @@ const run = async (desk) => {
   await page.goto(`${process.env.BASE}/#/`);
   const ev = (what, arg) => page.evaluate(what, arg), until = (what, ms = 20000) => page.waitForFunction(what, null, { timeout: ms }).then(() => true, () => false), who = desk ? 'computer' : 'phone';
   await until("window.__exodiaBooted && brainOn() && typeof body3d !== 'undefined' && body3d?.brainState?.().ready", 60000);
+  await ev(() => { window.lifts = []; const veil = document.querySelector('.brainVeil'); new MutationObserver(() => { if (veil.classList.contains('lift')) lifts.push(getComputedStyle(veil.querySelector('canvas')).opacity !== '0'); }).observe(veil, { attributes: true, attributeFilter: ['class'] }); });
   say(await until('Boolean(smoke)'), `${who}: the smoke is ready before you go in`);
   const trip = async (what, enter) => {
     for (const [way, act] of [['in', enter], ['out', () => ev(() => brainClose())]]) {
-      await ev(() => { inks.length = 0; }); await act(); const there = await until(way === 'in' ? 'view.brain && !veilBusy' : '!view.brain && !veilBusy'); await page.waitForTimeout(250);
-      const inks = await ev(() => inks), seen = (which) => inks.some((ink) => ink.way === which && ink.uneven > 90);
-      say(there && seen('close') && seen('lift'), `${who}, ${what}, ${way}: the smoke is drawn, closing and opening`, JSON.stringify([there, inks]));
+      await ev(() => { inks.length = 0; lifts.length = 0; }); await act(); const there = await until(way === 'in' ? 'view.brain && !veilBusy' : '!view.brain && !veilBusy'); await page.waitForTimeout(250);
+      const [inks, lifts] = await ev(() => [inks, lifts]), seen = (which) => inks.some((ink) => ink.way === which && ink.uneven > 90);
+      say(there && seen('close') && lifts.length === 1 && (way === 'in' ? !lifts[0] : lifts[0] && seen('lift')), `${who}, ${what}, ${way}: the smoke is drawn, ${way === 'in' ? 'once' : 'closing and opening'}`, JSON.stringify([there, lifts, inks]));
     }
   };
   await trip('the Mind card', () => ev(() => document.querySelector('.brainCard').click()));
