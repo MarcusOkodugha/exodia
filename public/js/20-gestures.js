@@ -414,13 +414,15 @@ document.addEventListener('pointerout', trendRest);
 document.addEventListener('pointerdown', (event) => {
   const chart = event.isPrimary && event.button === 0 && event.target.closest?.('.trend.reads');
   trendDrag = chart ? { chart, id: event.pointerId, x: event.clientX, y: event.clientY, on: false } : null;
+  if (chart) view.reading = true;
 });
 document.addEventListener('pointermove', (event) => {
+  if (trendDrag && event.pointerType === 'mouse' && !event.buttons) trendDone(); /* let go outside the window */
   const chart = trendDrag?.chart || (event.pointerType === 'mouse' && event.target.closest?.('.trend.reads'));
   if (!chart?.isConnected || (trendDrag && event.pointerId !== trendDrag.id)) return;
   if (trendDrag && !trendDrag.on) {
     const dx = Math.abs(event.clientX - trendDrag.x), dy = Math.abs(event.clientY - trendDrag.y);
-    if (dy > 10 && dy > dx) { trendDrag = null; return; }
+    if (dy > 10 && dy > dx) { trendDone(); return; }
     if (dx < 6) return;
     trendDrag.on = true;
     getSelection()?.removeAllRanges();
@@ -434,6 +436,7 @@ document.addEventListener('pointermove', (event) => {
 const trendDone = () => {
   const drag = trendDrag;
   trendDrag = null;
+  if (view.reading) { delete view.reading; if (renderHeld) { renderHeld = false; setTimeout(render, 0); } } /* after the tap itself */
   if (!drag?.on) return;
   drag.chart.dataset.at = '';
   /* the drag's own click is no tap on the dot it ends on */
@@ -443,6 +446,7 @@ const trendDone = () => {
 };
 document.addEventListener('pointerup', trendDone);
 document.addEventListener('pointercancel', trendDone);
+window.addEventListener('blur', () => trendDone());
 document.addEventListener('click', (event) => {
   const chart = !event.target.closest?.('[data-action]') && event.target.closest?.('.trend.reads');
   if (!chart) return;
