@@ -1,0 +1,82 @@
+// What Marcus asked for on 28 Dec: what you open in the brain is read in the middle ("Mainly, you're in the center"), a new note flies to its
+// place and only its title stays, the same box on the map and all your places there, boxes and a calendar under the timeline ("on the same
+// line"), hovering shows what a click shows ("Hover and click should be the same"), CNS twice goes into the Mind, and the place of a note by
+// resting on the pill. Nothing under the mouse or finger moves. Run: THREE_DIR=… sh tools/with-server.sh node tools/read-check.cjs
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR || '/tmp/exodia-tools/node_modules/three';
+if (!fs.existsSync(THREE)) { console.log('Read check skipped: no three.js in THREE_DIR'); process.exit(0); }
+const T0 = Date.parse('2026-12-28T09:36:00Z'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10);
+const LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Overhead Press', 50], ['Barbell Row', 70], ['Barbell Curl', 35]];
+const LOG = JSON.stringify({ version: 1, deviceId: 'read', name: 'Alex', started: true, bests: {}, log: [], sessions: Array.from({ length: 150 }, (_, at) => ({ date: iso(1 + at * 2), exercises: LIFTS.filter((one, i) => (i + at) % 3 === 0).map(([name, kg]) => ({ name, sets: [{ kg: String(Math.round(kg * (1.5 - at / 300))), reps: '5' }] })) })), body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } });
+const spot = (address, lat) => ({ name: 'Stockholm', land: 'SE', lat, lon: 18.05, m: 12, by: 'phone', address }); /* made up */
+const NOTES = [['Exodia songs Take you there', 'work', 0.1], ['Connect Exodia to a bike trainer', 'work', 1], ['Stronger as one of the morning songs, so it can wake you up with music and show you your day', 'work', 2], ['Good ramen at the corner', 'finds', 30, spot('Odengatan 60', 59.343)], ['Sara likes tulips', 'people', 12, spot('Götgatan 40', 59.315)], ['Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 'finds', 120], ['Pizza in Berlin near the station', 'finds', 200], ['Buy chalk', 'todo', 3]];
+let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && more !== '' ? `: ${JSON.stringify(more)}` : ''}`); if (!ok) bad += 1; };
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  const run = async (wide, tall) => {
+    const desk = wide > 1000, who = desk ? 'computer' : 'phone', context = await browser.newContext({ viewport: { width: wide, height: tall }, hasTouch: !desk, isMobile: !desk, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm' }), page = await context.newPage(), errors = [];
+    page.on('pageerror', (error) => errors.push(error.message)); await page.clock.setFixedTime(new Date(T0));
+    await context.addInitScript((log) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', log); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, LOG);
+    await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
+    await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+    await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : /letter/.test(route.request().url()) ? { letters: [] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
+    await page.goto(`${process.env.BASE}/#/`);
+    await page.waitForFunction('window.__exodiaBooted && view.isAdmin && notesOn() && doorsOn() && body3d?.brainState?.().ready', null, { timeout: 90000 });
+    await page.evaluate((list) => { openNotes(); notes = list.map(([text, place, back, at], i) => { const note = wholeNote({ id: `m${i}`, text, place, at: Date.now() - back * DAY, moved: true, ...(at ? { spot: at } : {}) }); if (place !== 'todo') dateNote(note); return note; }); saveNotes(); beadsNow(); render(); }, NOTES);
+    const see = (what, more) => page.evaluate(what, more), wait = (ms) => page.waitForTimeout(ms), at = (what) => see((one) => { const box = document.querySelector(one)?.getBoundingClientRect(); return box && [box.left, box.top, box.width, box.height].map(Math.round); }, what), same = (one, two) => JSON.stringify(one) === JSON.stringify(two);
+    hold(`${who}: notes that say Exodia are tied by themselves`, await see(() => notePairs().some((pair) => pair.includes('m0') && pair.includes('m1'))));
+    if (desk) {
+      await see(() => { location.hash = '#/trends'; }); await wait(3000);
+      const row = '.muscleRow[data-muscle="chest"]'; await page.locator(row).first().scrollIntoViewIfNeeded(); await wait(300);
+      const stood = await at(row); await page.hover(row); await wait(700);
+      hold('resting on a muscle lights it, opens nothing and moves no row', same(stood, await at(row)) && await see((one) => document.querySelector(one).classList.contains('rests') && !view.musclePick && !document.querySelector('.b3dWhy.on') && !view.aside, row));
+      await page.mouse.move(5, 5); await wait(700); hold('away from it, all is as it was', await see(() => !document.querySelector('.muscleRow.rests, .muscles.picking')));
+      await page.click('.muscleRow[data-muscle="brain"]'); await wait(700); hold('CNS once: on, you are still on the page', await see(() => view.musclePick === 'brain' && !view.brain));
+      await page.click('.muscleRow[data-muscle="brain"]'); await page.waitForFunction('view.brain && !veilBusy', null, { timeout: 20000 }).catch(() => {}); hold('CNS again: into the Mind', await see(() => Boolean(view.brain)));
+    } else { await see(() => mindGo({ sel: null, note: null })); await page.waitForFunction('view.brain && !veilBusy'); }
+    await wait(1500);
+    if (desk) {
+      const shown = () => see(() => [names?.list.map((one) => one.id).join(), names?.sel, body3d.brainState().sel]);
+      await page.hover('.brainList [data-brain-part="0"]'); await wait(1200); const rests = await shown(); await page.click('.brainList [data-brain-part="0"]'); await wait(1200);
+      hold('Projects under the mouse shows what a click shows: the same part, names and lines', rests[1] === 0 && same(rests, await shown()), [rests, await shown()]);
+      await see(() => brainGo({ sel: 0, note: 'm2' })); await wait(1200); const read = await at('.brainRead');
+      hold('a note you open is read in the middle, whole', read && read[0] > 150 && read[0] + read[2] < wide - await see(() => mindWide()) + 1 && await see(() => document.querySelector('.brainRead').innerText.includes('show you your day')), read);
+      await page.click('.readShut'); await wait(600); hold('its cross closes it, you stay in the Mind', await see(() => !document.querySelector('.brainRead') && Boolean(view.brain)));
+    }
+    await see(() => brainGo({ sel: null, note: null })); await wait(500);
+    const many = await see(() => notes.length); await page.click('#draft'); await page.keyboard.type('Remember the green door at the bakery');
+    if (desk) {
+      await page.hover('.destTag'); await wait(500); const box = await at('.dock .prompt');
+      hold('resting on the pill shows every place, the box stands still', await see(() => document.querySelectorAll('.placePicks .chip').length === PLACES.length + 1) && same(box, await at('.dock .prompt')));
+      await page.hover('.placePicks .chip[data-place="people"]'); await wait(900); hold('resting on a place lights its part', await see(() => body3d.brainState().sel === partOf('people')));
+      await page.click('.placePicks .chip[data-place="people"]'); await wait(400); hold('one click and it goes there, your words and the cursor stay', await see(() => view.notePick === 'people' && document.activeElement.id === 'draft' && document.getElementById('draft').value.startsWith('Remember')));
+    }
+    await page.keyboard.press('Enter'); await page.waitForSelector('.noteFly', { state: 'attached', timeout: 4000 }).catch(() => {}); const flew = await see(() => Boolean(document.querySelector('.noteFly')));
+    hold('a new note is saved at once and flies to its place', flew && await see((was) => notes.length === was + 1, many)); await wait(3500);
+    hold('and nothing of the way is left', await see(() => !document.querySelector('.noteFly') && !document.documentElement.classList.contains('noteFlying')));
+    const weeks = async (where) => {
+      if (!(await see(() => Boolean(time)))) await page.click('.dock [data-time="open"]'); await wait(1000);
+      hold(`${who}, ${where}: it says that there is more`, await see(() => { const hint = document.querySelector('.timeHint').getBoundingClientRect(), box = document.querySelector('.dock .prompt').getBoundingClientRect(); return hint.height > 20 && hint.top > 0 && hint.top + 20 < box.top; }), await at('.timeHint'));
+      await page.click('.timeHint'); await wait(1000);
+      const box = await at('.timeWeeks'), day = await see(() => { /* a day in the boxes stands under the same day of the strip */
+        const iso = addDays(todayIso(), -21), canvas = document.querySelector('.timeWeeks').getBoundingClientRect(), strip = document.querySelector('.timeStrip').getBoundingClientRect(), step = time.per * 7, first = weekStart(iso);
+        return { iso, x: strip.left + timeX(first) + 3 * time.per - time.x + time.half, y: canvas.top + (daysBetween(first, iso) + 0.5) * step }; });
+      await page.mouse.click(day.x, day.y); await wait(1200);
+      hold(`${who}, ${where}: a tap on a box under its week goes to that day, and the boxes stand still`, await see(() => view.time) === day.iso && Math.abs((await at('.timeWeeks'))[1] - box[1]) < 2, [day, await see(() => view.time), box, await at('.timeWeeks')]);
+      hold(`${who}, ${where}: and further down the month, with that day marked`, await see((one) => document.querySelector('.timeDate.on')?.dataset.iso === one, day.iso));
+      await see(() => { timeRoll().scrollTop = 9999; }); await wait(400); const to = await see((one) => addDays(one, 1), day.iso); await page.click(`.timeDate[data-iso="${to}"]`); await wait(1000); hold(`${who}, ${where}: a day in it too`, await see(() => view.time) === to);
+      await see(() => { timeRoll().scrollTop = 0; }); await wait(200); if (await see(() => document.querySelector('.timeHint').getAttribute('aria-expanded') === 'true' && timeRoll() === time.says.more)) await page.click('.timeHint'); await wait(700);
+    };
+    await weeks('Mind'); await page.click('.dock [data-time="open"]'); await wait(900);
+    const stands = await at('.dock .prompt'); await page.click('.dock [data-door="earth"]'); await page.waitForFunction('earth && !veilBusy', null, { timeout: 30000 }); await wait(3500);
+    hold(`${who}: the same box on the map, in the same place`, same(stands, await at('.dock .prompt')) && await see(() => { const box = document.querySelector('.dock .prompt').getBoundingClientRect(); return Boolean(document.elementFromPoint(box.left + 40, box.top + 20)?.closest('.dock')); }), [stands, await at('.dock .prompt')]);
+    await weeks('the map');
+    if (desk) { const mid = await see(() => [earth.stage[0], document.querySelector('.dock .prompt').getBoundingClientRect()].map((one) => one.left ? one.left + one.width / 2 : one)); hold('the globe stands in the middle, over the box', Math.abs(mid[0] - mid[1]) < 3, mid); }
+    const before = await see(() => notes.length); await page.click('#draft'); await page.keyboard.type('The cafe by the water is good'); await page.keyboard.press('Enter'); await wait(1200); hold(`${who}: a note written on the map lands, and you stay there`, await see((was) => notes.length === was + 1 && Boolean(earth), before));
+    if (!desk) { await page.click('.earth [data-earth="places"], .earth .earthThings button >> nth=-1').catch(() => {}); await wait(700); }
+    hold(`${who}: every place you have is there to go to`, await see(() => { const said = document.querySelector('.earth').innerText; return ['Odengatan 60', 'Götgatan 40', 'Berlin', 'Rome'].every((one) => said.includes(one)); }), await see(() => document.querySelector('.earth').innerText.slice(0, 600)));
+    hold(`${who}: no errors`, !errors.length, errors); await context.close();
+  };
+  await run(1440, 900); await run(393, 852); await browser.close();
+  if (bad) { console.log(`${bad} failed`); process.exit(1); } console.log('Read, fly, hover, weeks and the map hold.');
+})().catch((error) => { console.log(`FAIL ${error.message}`); process.exit(1); });

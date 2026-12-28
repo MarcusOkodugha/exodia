@@ -58,7 +58,7 @@ const readTake = (note, { out, spoken }) => {
   const was = JSON.stringify(note), place = readPlace(note, out);
   for (const { from, to, sure } of out.fixes || []) {
     const [stood] = note.text.match(wordAt(from, 'iu')) || [];
-    if (!stood || stood === to || mine().has(stood.toLowerCase()) || !soundsLike(stood, to)) continue;
+    if (!stood || stood === to || OWN_WORD.test(stood.toLowerCase()) || mine().has(stood.toLowerCase()) || !soundsLike(stood, to)) continue;
     const same = fold(stood) === fold(to);
     /* typed, not sure, or a name with its capital: it is only offered */
     if (!spoken || !sure || (/^\p{Lu}/u.test(stood) && !note.text.startsWith(stood))) { if (!same) (note.offers ||= {})[stood] = to; continue; }

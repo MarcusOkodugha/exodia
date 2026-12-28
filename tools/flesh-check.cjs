@@ -42,7 +42,7 @@ const one = async (browser, wide, part) => {
   await press('flesh'); await is(1, false, 'Anatomy alone');
   await press('cns'); await is(1, true, 'both at once');
   await press('flesh'); await is(0, true, 'CNS alone');
-  await press('cns'); await is(0, false, 'both off again');
+  await page.evaluate(() => pickMuscle(null)); await is(0, false, 'both off again'); /* a tap beside: CNS once more goes into the Mind (Marcus, 28 Dec) */
   await press('flesh'); await page.evaluate('brainBack()'); await page.waitForFunction('body3d.brainState().flesh === 0', null, { timeout: 20000 }).catch(() => {}); say((await now())[0] === 0, `${wide}: back at the brain the muscles are away`);
   } else {
   /* the same everywhere else your body stands: on the page and full screen, Strength and Recovery, Home, Train together */

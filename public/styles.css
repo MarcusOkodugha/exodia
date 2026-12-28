@@ -210,7 +210,8 @@ main.page { overflow-x: clip; }
 
 /* Friends: a soft two-hue circle from the name, the Exodia logo while they have Exodia. */
 .fav { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 600; line-height: 1; }
-.fav b { font-weight: 600; transform: translateY(0.5px); text-shadow: 0 1px 2px rgb(0 0 0 / 0.12); letter-spacing: -0.02em; position: relative; z-index: 1; }
+.favName { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; }
+.favName text { fill: currentColor; text-anchor: middle; text-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
 .fav.exo { background: none; }
 .fav.exo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translateY(1px); }
 .fav.add { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text2); font-size: 18px; font-weight: 400; display: grid; place-items: center; }
@@ -260,6 +261,7 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 .iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
 html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
 html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
+html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, var(--onRoom)); color: var(--onRoom); } html.brainDark .iconSays.inBox span { color: var(--softOnDark); } /* over the dark box, in Mind and on the map */
 /* held with a finger: the phone's own menu and text selection stay out of it */
 .iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 
@@ -605,12 +607,10 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 /* Elite is metal, not a flat box (Marcus, 26 Dec: "it needs to shine, it needs to pop more than what the box does"):
    turned metal, an edge, and a light that runs over it now and then. One piece for every square of Elite: the lists,
    the level key, the best lifts, the card of a muscle. Its shades are mixed from --levelElite in theme.css. */
-.muscleSwatch.tierElite, b.tierElite { position: relative; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--eliteEdge), 0 0 5px var(--levelElite); }
-.muscleSwatch.tierElite { width: 11px; height: 11px; margin: -1.5px; border-radius: 3px; }
+.muscleSwatch.tierElite, b.tierElite { position: relative; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--eliteEdge), 0 0 2px -0.5px var(--levelElite); } /* the same size as the other levels, the glow close to it (Marcus, 28 Dec: "the square looks bigger than the rest") */
 .muscleSwatch.tierElite::after, b.tierElite::after { content: ""; position: absolute; inset: -30%; background: linear-gradient(115deg, transparent 38%, var(--eliteLight) 50%, transparent 62%); transform: translateX(-130%); animation: eliteGlint 7s ease-in-out infinite; pointer-events: none; }
 b.tierElite { background: var(--eliteKey); isolation: isolate; } /* a number stands on it: no dark in it, and the light runs behind it */
 b.tierElite::after { z-index: -1; }
-.body3dName .muscleSwatch.tierElite { margin: -0.5px; }
 @keyframes eliteGlint { 0%, 62% { transform: translateX(-130%); } 78%, 100% { transform: translateX(130%); } }
 @media (prefers-reduced-motion: reduce) { .muscleSwatch.tierElite::after, b.tierElite::after { animation: none; } }
 .tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .eliteWords, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -1142,11 +1142,15 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .dayHand { width: 16px; height: 16px; margin: 0 -21px 0 5px; vertical-align: -2px; object-fit: contain; }
 .homePage .session .dayDate { min-width: 120px; }
 
-/* Who you trained with that day: their face under the day's arrow, where nothing else stands, so no word gives way and nothing moves. */
+/* Who you trained with that day, everyone in one line with room between (Marcus, 28 Dec). On a closed day at the end of its last
+   line, whose words give way, so nothing moves; a day with no such line has them in the room under it. */
+.dayWith { display: flex; flex: none; gap: 6px; max-width: 100%; }
+.dayWith .fav { flex: 0 1 20px; width: 20px; min-width: 0; height: auto; aspect-ratio: 1; font-size: 10px; }
+.dayLast { display: flex; align-items: center; margin-right: -28px; height: 20px; }
+.dayLast .dayOthers { flex: 1; margin-top: 2px; }
+.dayLast .dayWith { max-width: calc(100% - 60px); margin-left: 8px; }
 .daySummary:has(> .dayWith) { position: relative; }
-.dayWith { position: absolute; right: 0; top: 2px; }
-.dayWith .fav { width: 20px; height: 20px; font-size: 10px; }
-.dayWith .fav + .fav { margin-top: -5px; }
+.daySummary > .dayWith { position: absolute; right: 0; top: calc(100% + 1px); }
 
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
 .dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
@@ -1184,7 +1188,12 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .fromTag::after { content: "·"; margin-left: 4px; color: var(--text2); }
 
 /* Where and how long you trained, under an opened day's date. */
-.dayVisit { margin: -4px 0 8px; font-size: 13px; line-height: 18px; color: var(--text2); }
+/* faces first, the words beside them, or under them when there are many */
+.dayVisit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 8px; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+.dayVisitWords { flex: 1 1 150px; min-width: 0; }
+.dayVisit .dayWith { gap: 8px; }
+.dayVisit .fav { flex-basis: 24px; width: 24px; font-size: 11px; }
 
 /* Same day card as on Home (it is the same card), so it reads the same in both places. */
 .calDayCard .session.card { background: none; border: 0; border-radius: 0; padding: 8px 0; }
@@ -2920,7 +2929,7 @@ body:has(.desk) .handGuide { left: 0; }
 .desk .muscles:not(.right .muscles) { grid-template-columns: auto auto minmax(0, 236px); }
 
 /* The picked one a touch deeper and more saturated than its level colour, so it stands out without an outline. */
-.muscleRow.picked { position: relative; z-index: 1; border-radius: 0; background: rgb(var(--clayRgb) / 0.1) !important; box-shadow: 0 0 14px rgb(var(--clayRgb) / 0.32), 0 0 4px rgb(var(--clayRgb) / 0.14); }
+.muscleRow:is(.picked, .rests) { position: relative; z-index: 1; border-radius: 0; background: rgb(var(--clayRgb) / 0.1) !important; box-shadow: 0 0 14px rgb(var(--clayRgb) / 0.32), 0 0 4px rgb(var(--clayRgb) / 0.14); }
 
 .todayNum { display: none; }
 @container (max-width: 174px) { .muscleList .todayNum { display: inline; } }
@@ -3276,8 +3285,30 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeKind, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
 /* The day under the strip: its lifts beside its notes on a wide screen, under each other on the phone. Its height is the same whatever the day holds. */
 .timeIn > .grabber { position: absolute; left: 50%; top: 22px; width: 140px; margin: 0 0 0 -70px; }
-.timeMore { height: var(--timeDay, 76px); margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; -webkit-mask-image: linear-gradient(to top, transparent, #000 18px); mask-image: linear-gradient(to top, transparent, #000 18px); padding-bottom: 14px; box-sizing: border-box; }
-.timeMore > div + div { margin-top: 6px; }
+.timeMore { height: var(--timeDay, 102px); margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; box-sizing: border-box; }
+.timeHere { min-height: 124px; box-sizing: border-box; }
+/* What is further down says so, always in sight at the end of the day; it stays there on top of the boxes while they come up. */
+.timeline button.timeHint { position: sticky; z-index: 1; bottom: 0; display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; font-size: 13px; font-weight: 600; color: color-mix(in srgb, currentColor 78%, transparent); background: linear-gradient(transparent, var(--ground) 9px); }
+.timeHint svg { transition: transform 0.25s ease; }
+.timeHint[aria-expanded="true"] svg { transform: rotate(180deg); }
+.timeWeeks { display: block; width: 100%; height: 147px; margin: 6px 0 18px; touch-action: pan-y; cursor: pointer; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.timeMonths { display: flex; gap: 40px; padding-bottom: 16px; }
+.timeMonth { flex: 1; min-width: 0; }
+.timeMonth p { position: relative; display: flex; align-items: center; justify-content: center; height: 32px; margin: 0 0 2px; font-size: 15px; }
+.timeMonth p b { font-weight: 600; }
+.timeline .timeMonth p button { position: absolute; top: -4px; right: 0; width: 40px; height: 40px; }
+.timeline .timeMonth p button:first-child { right: auto; left: 0; transform: rotate(180deg); }
+.timeMonth p svg { display: block; margin: auto; }
+.timeMonth > div { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; }
+.timeMonth i { font-style: normal; font-size: 11px; line-height: 18px; color: color-mix(in srgb, currentColor 62%, transparent); }
+.timeline .timeDate { --day: transparent; width: 34px; height: 34px; border-radius: 9px; background: var(--day); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.timeDate.s1 { --day: rgb(var(--clayRgb) / 0.22); } .timeDate.s2 { --day: rgb(var(--clayRgb) / 0.38); } .timeDate.s3 { --day: rgb(var(--clayRgb) / 0.56); } .timeDate.s4 { --day: rgb(var(--clayRgb) / 0.78); }
+.timeDate.pr { --day: color-mix(in srgb, var(--exodiaBlue) 72%, transparent); }
+.timeDate.hit { box-shadow: inset 0 0 0 2px var(--exodiaBlue); }
+.timeline .timeDate.now { font-weight: 700; color: var(--avatar2); }
+.timeline .timeDate.on { font-weight: 700; outline: 2px solid currentColor; outline-offset: 0; }
+.timeDate.noted::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.timeHere > div + div { margin-top: 6px; }
 .timeRow { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .timeline button:is(.timeRow, .timeLift, .timeNote) { width: 100%; min-height: 28px; }
 .timeline button.timeLift { display: block; }
@@ -3294,13 +3325,16 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeWay.back svg { transform: rotate(180deg); }
 @media (hover: hover) { .timeMore button:enabled:hover .cut, .timeMore .timeLift:enabled:hover .dayLift { color: var(--avatar2); } }
 @media (min-width: 1024px) {
-  .timeMore { height: var(--timeDay, 112px); }
-  .timeline:not(.onEarth) .timeMore { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-content: start; }
-  .timeline:not(.onEarth) .timeMore > div + div { margin-top: 0; }
+  .timeMore { height: var(--timeDay, 138px); }
+  .timeHere { min-height: 108px; }
+  .timeWeeks { height: 196px; }
+  .timeHere { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-content: start; }
+  .timeHere > div + div { margin-top: 0; }
 }
-.timeline.onEarth .timeMore { height: auto; -webkit-mask-image: none; mask-image: none; overflow: visible; }
-@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: 152px; overflow-y: auto; } }
-@media (max-height: 739px) { .timeMore { height: var(--timeDay, 48px); } }
+.timeline.onEarth .timeMore { height: auto; overflow: visible; }
+@media (max-width: 1023px) { .timeline.onEarth button.timeHint { bottom: -16px; } }
+@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 138px); overflow-y: auto; } }
+@media (max-height: 739px) { .timeMore { height: var(--timeDay, 74px); } }
 html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } /* the day is dragged over the room they stand in */
 .timeStrip { position: relative; margin: 6px 0 8px; }
 .timeScroll { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; cursor: grab; outline: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }

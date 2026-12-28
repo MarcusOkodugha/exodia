@@ -208,7 +208,8 @@ main.page { overflow-x: clip; }
 
 /* Friends: a soft two-hue circle from the name, the Exodia logo while they have Exodia. */
 .fav { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 600; line-height: 1; }
-.fav b { font-weight: 600; transform: translateY(0.5px); text-shadow: 0 1px 2px rgb(0 0 0 / 0.12); letter-spacing: -0.02em; position: relative; z-index: 1; }
+.favName { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; }
+.favName text { fill: currentColor; text-anchor: middle; text-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
 .fav.exo { background: none; }
 .fav.exo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translateY(1px); }
 .fav.add { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text2); font-size: 18px; font-weight: 400; display: grid; place-items: center; }
@@ -258,5 +259,6 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 .iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
 html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
 html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
+html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, var(--onRoom)); color: var(--onRoom); } html.brainDark .iconSays.inBox span { color: var(--softOnDark); } /* over the dark box, in Mind and on the map */
 /* held with a finger: the phone's own menu and text selection stay out of it */
 .iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }

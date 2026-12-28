@@ -61,6 +61,15 @@ html.brainDark .brainList { --decideUnder: var(--room); }
 .decisionActs { display: flex; flex-wrap: wrap; column-gap: 20px; padding: 0 14px 2px; }
 .decisionActs .textBtn { color: inherit; text-decoration: none; }
 .stepSaid { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: color-mix(in srgb, var(--rowc, var(--clay)) 62%, currentColor); overflow-wrap: anywhere; }
+/* The simple questions of a decision hang under its name, with the answers to tap in one line that slides; the line is there before they are. */
+.stepAsk { grid-column: 1 / -1; margin: 0; font-size: 15px; line-height: 23px; overflow-wrap: anywhere; }
+.ownRow button.stepSaid { justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; }
+.ownRow .decisionActs { grid-column: 1 / -1; padding: 0; }
+.decidePicks { grid-column: 1 / -1; min-width: 0; height: 44px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.decidePicks::-webkit-scrollbar { display: none; }
+.decidePicks .chip { flex: none; padding: 0; }
+.decidePicks .chipFace { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; white-space: nowrap; color: inherit; background: color-mix(in srgb, var(--rowc, var(--clay)) 24%, transparent); }
+.decision > .stepSaid { padding: 0 14px 8px; margin-top: -6px; }
 .decideEnd { margin-top: 8px; padding: 4px 0; }
 .decideEnd p { margin: 0; font-size: 15px; line-height: 23px; font-weight: 600; }
 [data-step].dropHere { border-radius: 10px; background: color-mix(in srgb, var(--rowc, var(--clay)) 16%, transparent); }
@@ -105,7 +114,17 @@ html.brainDark .brainList { --decideUnder: var(--room); }
 .noteMore .noteMini > .noteEnds { margin: 27px 0 0; }
 .noteSaid { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--text2); }
 .noteActs { display: flex; flex-wrap: wrap; column-gap: 20px; }
-.noteActs .textBtn { display: inline-flex; align-items: center; color: var(--clayText); text-decoration: none; }
+.noteActs .textBtn { display: inline-flex; align-items: center; color: var(--text); text-decoration: none; }
+.noteActs .textBtn svg { width: 16px; height: 16px; }
+/* Finding the note to connect to: a line to write in and the notes that fit. */
+.tiePanel { grid-column: 1 / -1; margin-top: 6px; }
+.tieFind { display: flex; align-items: center; }
+.tieFind input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 16px; outline: none; caret-color: var(--clay); }
+.tieFind input::placeholder { color: var(--text2); opacity: 1; }
+.tiePanel .tieRow { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.tieRow > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
+.tieRow > svg { flex: none; width: 16px; height: 16px; color: var(--clay); }
+@media (hover: hover) { .tieRow:hover { color: var(--clayText); } html.brainDark .tieRow:hover { color: var(--avatar2); } }
 .noteActs .textBtn.danger { color: var(--text2); }
 .notePlaces { display: flex; flex-wrap: wrap; margin: -4px 0 0 -10px; }
 .notePlaces .chip { height: 36px; }

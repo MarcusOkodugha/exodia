@@ -622,7 +622,10 @@
     }
    ]
   },
-  "916": {"asked": "Can we connect \"now playing\" something to Spotify to Exodia so you can see what is playing, change the song or the next ... Can you actually make the sand move to the song, like the website I sent you that does it? The sound needs to look cleaner, cooler., 28 Dec", "also": []},
+  "916": {
+   "asked": "Can we connect \"now playing\" something to Spotify to Exodia so you can see what is playing, change the song or the next ... Can you actually make the sand move to the song, like the website I sent you that does it? The sound needs to look cleaner, cooler., 28 Dec",
+   "also": []
+  },
   "917": {
    "asked": "\"this whole day today, no update has been out on my computer ... How can we eliminate it so we can get faster implementations in and out and still have quality? Can we have maybe something where it puts it out, but a test can run later at night\", 28 Dec",
    "also": [
@@ -633,6 +636,60 @@
    ]
   },
   "918": {
+   "asked": "\"And why does Doom Smoke show 2 times? Still\", 28 Dec; first asked 27 Dec: \"I think one is enough, right?\"",
+   "also": []
+  },
+  "919": {
+   "asked": "obviously show all that I trained with. Why do I see their avatar but not when I'm in the full screen mode seeing the whole workout? Maybe put them in a line from left to right. And they should not be stacked. The letter needs to be centered. / For Elite, next to Advanced, the square just looks a bit bigger, which is weird. In the list as well, 28 Dec",
+   "also": [
+    {
+     "what": "On a closed day the face stands at the end of its last line; before, it stood under the arrow, where only one fits",
+     "yes": "Part of the ask: \"put them in a line from left to right\", 28 Dec"
+    },
+    {
+     "what": "An opened day names everyone; before, more than two were \"and 2 others\"",
+     "yes": "Part of the ask: \"show all that I trained with\", 28 Dec"
+    }
+   ]
+  },
+  "920": {
+   "asked": "\"I think it should be in the center.\" \"I want to see the timeline and the GitHub-style boxes right under, on the same line.\" \"Why don't these with Exodia get connected by themselves?\" \"I should really see where it goes inside the brain\" \"Clicking anywhere to start editing it should be easier.\" \"Hover and click should be the same.\" 28 Dec. And the decision tree: \"It doesn't fit on everything. We should maybe have a more generic version, or it should be able to auto-pivot to a more generic version depending on what it is.\" and \"Take it really from one of those really successful people or successful decision trees that actually work, but keep it simple. Ideally, I don't have to write as much as I did on this one.\", 28 Dec",
+   "also": [
+    {
+     "what": "On the computer's map the sun's words and the places stand at the right, the globe and everything else in the middle",
+     "yes": "Part of the ask: \"You can also put some stuff to the right, but that's the secondary place to look\", 28 Dec"
+    },
+    {
+     "what": "On the computer a tap beside a note that is read in the middle closes the note first, not the part",
+     "yes": "Part of the ask: \"you can read about it inside the brain\", 28 Dec"
+    },
+    {
+     "what": "The buttons under a note have another order and Add a picture is called Picture, so they fit on one line",
+     "yes": "Part of the ask: \"They should all be able to be in line\", 28 Dec"
+    },
+    {
+     "what": "The training log's dot in the box is plain, in the light and the dark",
+     "yes": "Part of the ask: \"Training and movement, whatever, being green both is a bit weird\", 28 Dec"
+    },
+    {
+     "what": "CNS is turned off with a tap beside it, no longer with a second click on it",
+     "yes": "Part of the ask: \"When I click CNS and I click it again, the brain thing should really open\", 28 Dec"
+    },
+    {
+     "what": "What stands under the timeline's day scrolls inside a room 26 px taller, so the body above it is that much smaller",
+     "yes": "Part of the ask: \"it should be clear that it can be done\", 28 Dec"
+    },
+    {
+     "what": "Titles in the brain are other words than before",
+     "yes": "Part of the ask: \"you pick the wrong word to summarize it\", 28 Dec"
+    },
+    {
+     "what": "A decision in the tree has one more button, Simple questions; \"?\" as an answer in it brings those instead of being kept as the answer",
+     "yes": "Part of the ask: \"it should be able to auto-pivot to a more generic version\", 28 Dec"
+    }
+   ]
+  },
+  "921": {
    "asked": "\"When you tap on a muscle to see how you get it to the next level, you should just show some kind of diagram ... Also, every lift, you should be able to just see the next level\", \"Make it clean, integrated, reuse style\", 28 Dec",
    "also": [
     {

@@ -281,14 +281,24 @@ window.addEventListener('hashchange', addLetGo);
 
 /* ---------- a tap beside the words ---------- */
 // The cursor goes to the nearest letter, as in Notes, also from the space around a note.
+// The first tap into a note never leaves the cursor before its first letter (Marcus, 28 Dec: "sometimes my cursor goes to the left side of the E,
+// which is so annoying"): there it goes after the last word. Once you are in the note it goes exactly where you tap.
+let writeWasIn = null;
+document.addEventListener('pointerdown', () => { writeWasIn = document.activeElement; }, true);
+document.addEventListener('click', (event) => {
+  const box = event.target.closest?.('.noteText[contenteditable], .bnText'), picked = getSelection();
+  if (!box || box === writeWasIn || document.activeElement !== box || !picked.isCollapsed || !box.contains(picked.anchorNode)) return;
+  const before = document.createRange(); before.selectNodeContents(box); before.setEnd(picked.anchorNode, picked.anchorOffset);
+  if (!before.toString()) writeAtEnd(box);
+}, true);
 const writeAt = (box, x, y) => {
   const room = box.getBoundingClientRect(), at = [Math.max(room.left + 1, Math.min(room.right - 1, x)), Math.max(room.top + 2, Math.min(room.bottom - 2, y))];
-  if (y > room.bottom) { writeAtEnd(box); return; }
+  if (y > room.bottom || x < room.left - 1) { writeAtEnd(box); return; } /* beside the words: after the last one, never before the first letter (Marcus, 28 Dec) */
   box.focus({ preventScroll: true });
   const spot = document.caretPositionFromPoint?.(...at), range = spot ? null : document.caretRangeFromPoint?.(...at), node = spot?.offsetNode || range?.startContainer;
   if (node && box.contains(node)) getSelection().collapse(node, spot ? spot.offset : range.startOffset); else writeAtEnd(box);
 };
-const BESIDE = 'button, a, input, [contenteditable], [data-action], .noteFiles, .madePanel, .bnTools, .bnMore, .bnLinks, .decision, .decideEnd';
+const BESIDE = 'button, a, input, [contenteditable], [data-action], .noteFiles, .madePanel, .tiePanel, .ownRows, .bnTools, .bnMore, .bnLinks, .decision, .decideEnd';
 const wordsBeside = (event) => {
   if (event.defaultPrevented || event.button || event.target.closest?.(BESIDE) || getSelection()?.isCollapsed === false) return null;
   return event.target.closest?.('.noteFace, .noteLineRow')?.querySelector('.noteText') || event.target.closest?.('.dayNote')?.querySelector('.dayWords') || (writingIn() && event.target.closest?.('.brainList .bnNote')?.querySelector('.bnText')) || null;

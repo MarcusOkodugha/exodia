@@ -28,8 +28,8 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     if (admin) await page.evaluate((list) => { openNotes(); notes = list.map(([text, place, back, spot], at) => { const note = wholeNote({ id: `m${at}`, text, place, at: Date.now() - back * DAY, moved: true, ...(spot ? { spot } : {}) }); if (place !== 'todo') dateNote(note); return note; }); saveNotes(); beadsNow(); render(); }, notes);
     return page;
   };
-  const icons = (page) => page.evaluate(() => [...document.querySelectorAll(earth ? '.earth .door' : '.dock .door')].map((one) => { const box = one.querySelector('svg').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height), Math.round(box.top), getComputedStyle(one).color].join(); }));
-  const tap = async (page, what, wait = 900) => { await page.click(`${await page.evaluate(() => (earth ? '.earth' : '.dock'))} ${what}`); await page.waitForTimeout(wait); };
+  const icons = (page) => page.evaluate(() => [...document.querySelectorAll('.dock .door')].map((one) => { const box = one.querySelector('svg').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height), Math.round(box.top), getComputedStyle(one).color].join(); }));
+  const tap = async (page, what, wait = 900) => { await page.click(`.dock ${what}`); await page.waitForTimeout(wait); };
   const to = async (page, day, wait = 1400) => { await page.evaluate((iso) => { time.scroll.scrollLeft = daysBetween(time.from, iso) * time.per + 1; }, day); await page.waitForTimeout(wait); };
 
   const everyone = async () => {

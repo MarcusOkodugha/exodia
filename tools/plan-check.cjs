@@ -124,12 +124,18 @@ const phone = async () => {
     ok(`${width}: names that arrive move nothing`, bare === await heights(), `${bare} ${await heights()}`);
     const faces = await page.evaluate(() => [...document.querySelectorAll('.homePage .dayWith')].map((one) => one.title).join('|'));
     ok(`${width}: the face of who you trained with on closed past days`, faces === 'Trained with Romi|Trained with Romi and Ann', faces);
+    /* everyone, in one line from left to right with room between, the letter in the middle of its circle (Marcus, 28 Dec) */
+    const inLine = (where) => page.evaluate((sel) => { const row = document.querySelector(sel), boxes = [...row.querySelectorAll('.fav')].map((one) => one.getBoundingClientRect()); return { many: boxes.length, line: boxes.every((box, at) => !at || (Math.abs(box.top - boxes[0].top) < 0.5 && box.left - boxes[at - 1].right >= 5)), inside: boxes.at(-1).right <= innerWidth && boxes[0].left >= 0, round: boxes.every((box) => Math.abs(box.width - box.height) < 0.5), middle: [...row.querySelectorAll('.favName text')].every((text) => { const size = parseFloat(getComputedStyle(text).fontSize), spot = text.getStartPositionOfChar(0); return Math.abs(spot.y - 0.364 * size - text.ownerSVGElement.getBoundingClientRect().height / 2) < 0.1; }) }; }, where);
+    const two = await inLine(`#session-${plus(today, -3)} .dayWith`);
+    ok(`${width}: closed, both faces in one line with room between`, two.many === 2 && two.line && two.inside && two.round && two.middle, JSON.stringify(two));
     if (shots) await page.screenshot({ path: `${shots}/with-${width}.png` });
     await page.evaluate((date) => { view.open.clear(); render(); view.open.add(date); render(); }, plus(today, -4)); await page.waitForTimeout(300);
-    const line = () => page.evaluate(() => document.querySelector('.homePage .session.open .dayVisit')?.textContent);
-    ok(`${width}: opened, it says with whom`, await line() === 'With Romi and 2 others', await line());
+    const line = () => page.evaluate(() => document.querySelector('.homePage .session.open .dayVisitWords')?.textContent);
+    ok(`${width}: opened, it says with whom`, await line() === 'With Romi, Ann and Bo', await line());
+    const three = await inLine('.homePage .session.open .dayWith');
+    ok(`${width}: opened, everyone's face in one line`, three.many === 3 && three.line && three.inside && three.round && three.middle, JSON.stringify(three));
     const calm = await heights(); await page.evaluate((date) => { view.editDay = date; render(); }, plus(today, -4)); await page.waitForTimeout(300);
-    ok(`${width}: also while you edit`, await line() === 'With Romi and 2 others', `${await line()} ${calm}`);
+    ok(`${width}: also while you edit`, await line() === 'With Romi, Ann and Bo', `${await line()} ${calm}`);
     await page.close();
   }
   await browser.close();

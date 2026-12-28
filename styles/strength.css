@@ -104,12 +104,10 @@
 /* Elite is metal, not a flat box (Marcus, 26 Dec: "it needs to shine, it needs to pop more than what the box does"):
    turned metal, an edge, and a light that runs over it now and then. One piece for every square of Elite: the lists,
    the level key, the best lifts, the card of a muscle. Its shades are mixed from --levelElite in theme.css. */
-.muscleSwatch.tierElite, b.tierElite { position: relative; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--eliteEdge), 0 0 5px var(--levelElite); }
-.muscleSwatch.tierElite { width: 11px; height: 11px; margin: -1.5px; border-radius: 3px; }
+.muscleSwatch.tierElite, b.tierElite { position: relative; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--eliteEdge), 0 0 2px -0.5px var(--levelElite); } /* the same size as the other levels, the glow close to it (Marcus, 28 Dec: "the square looks bigger than the rest") */
 .muscleSwatch.tierElite::after, b.tierElite::after { content: ""; position: absolute; inset: -30%; background: linear-gradient(115deg, transparent 38%, var(--eliteLight) 50%, transparent 62%); transform: translateX(-130%); animation: eliteGlint 7s ease-in-out infinite; pointer-events: none; }
 b.tierElite { background: var(--eliteKey); isolation: isolate; } /* a number stands on it: no dark in it, and the light runs behind it */
 b.tierElite::after { z-index: -1; }
-.body3dName .muscleSwatch.tierElite { margin: -0.5px; }
 @keyframes eliteGlint { 0%, 62% { transform: translateX(-130%); } 78%, 100% { transform: translateX(130%); } }
 @media (prefers-reduced-motion: reduce) { .muscleSwatch.tierElite::after, b.tierElite::after { animation: none; } }
 .tierElite ~ .tierWord, .sumCell b[data-tier="tierElite"], .eliteWords, .body3dName .tierElite + span { background: var(--eliteWords); -webkit-background-clip: text; background-clip: text; color: transparent; }

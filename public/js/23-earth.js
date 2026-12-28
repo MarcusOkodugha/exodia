@@ -89,14 +89,13 @@ const earthTurn = ({ dec, lon }) => {
 const half = (deg) => ((deg + 180) % 360 + 360) % 360 - 180; /* the short way round */
 const earthSize = () => {
   if (!earth) return;
-  doorsOver();
+  earthSides(); doorsOver();
   const { box } = earth, stage = box.querySelector('.earthStage'), says = box.querySelector('.earthSays');
   box.style.setProperty('--says', `${says.offsetHeight}px`);
   const { offsetLeft: left, offsetTop: top, offsetWidth: wide, offsetHeight: tall } = stage;
   const beside = desktopQuery.matches, whole = Math.max(40, beside ? Math.min(wide / 2.8, tall * 0.475, 400) : Math.min(wide * 0.46, tall * 0.475, 330));
   earth.stage = [left + wide / 2, top + tall / 2]; earth.wide = [left, left + wide];
-  /* on the computer the globe and its sun stand in the middle together, beside the words */
-  earth.rest = beside ? [left + (wide - 2.7 * whole) / 2 + whole, top + tall / 2] : earth.stage;
+  earth.rest = earth.stage; /* in the middle, over the box (Marcus, 28 Dec: "in the center") */
   earth.whole = whole;
   earth.space = [box.clientWidth, box.clientHeight];
   box.style.setProperty('--trip', `${box.clientHeight - top - tall}px`);
@@ -171,6 +170,13 @@ const earthPut = (point) => { const v = earthTurned(point, earth.turn); return {
 // ----- Your travels on the globe (25-travels.js) -----
 const sameWay = (leg, other) => (samePlace(leg.a, other.a) && samePlace(leg.b, other.b)) || (samePlace(leg.a, other.b) && samePlace(leg.b, other.a));
 // One line a way and one dot a place, however often you went. Lit: what you chose, or the trips of the day you look at.
+// What you look at stands in the middle over the box: the day, the timeline and what you open. On the computer the sun of the day and your
+// places stand beside it, the second place to look (Marcus, 28 Dec); on the phone they are in the same roll as the rest.
+const earthSides = () => {
+  const { box } = earth, side = box.querySelector('.earthSide'), says = box.querySelector('.earthSays'), places = box.querySelector('.earthPlaces'), beside = desktopQuery.matches;
+  if ((says.parentElement === side) === beside) return;
+  if (beside) side.append(says, places); else { box.querySelector('.earthSun').prepend(says); box.querySelector('.earthRoll').append(places); }
+};
 const earthTrips = () => {
   const { list, about } = allTrips(), ways = [], places = [];
   for (const trip of [...list, ...about]) {
@@ -199,14 +205,33 @@ const earthWhen = (from, to) => { const year = to.slice(0, 4), late = year === t
 const earthPlaces = () => {
   const rows = allTrips().list.filter((trip) => trip.legs.length).map((trip) => ({ title: tripName(trip), when: earthWhen(trip.from, trip.to), to: trip.to, pick: () => earthOf(trip) }));
   for (const place of earth.places) {
-    const days = place.trips.filter((trip) => !trip.legs.length).map((trip) => trip.to).sort();
+    const days = place.trips.map((trip) => trip.to).sort();
     if (days.length) rows.push({ title: place.name, when: earthWhen(days.at(-1), days.at(-1)), to: days.at(-1), pick: () => earthTown(place) });
   }
+  /* and every address you wrote or trained at (Marcus, 28 Dec: "Why are there only three places? I have more for sure") */
+  const exact = earthExact();
+  for (const { spot, iso } of exact) rows.push({ title: spotSays(spot), when: earthWhen(iso, iso), to: iso, pick: () => placeTimes(spot) });
   earth.goes = rows.sort((one, two) => (one.to < two.to ? 1 : one.to > two.to ? -1 : 0));
-  earth.box.querySelector('.earthPlaces').innerHTML = `<h2>Places</h2>${earth.goes.map(({ title, when }, index) => `<button class="weekGo" data-go="${index}"><b>${esc(title)}</b><span class="num">${when}</span></button>`).join('') || '<p class="tripSaid">Name a place in a note, and it lands here.</p>'}`;
+  earth.box.querySelector('.earthPlaces').innerHTML = /* newest first */ `<h2>Places</h2>${earth.goes.map(({ title, when }, index) => `<button class="weekGo" data-go="${index}"><b>${esc(title)}</b><span class="num">${when}</span></button>`).join('') || '<p class="tripSaid">Name a place in a note, and it lands here.</p>'}`;
 };
 // A place you open says every time you were there, newest first: a tap on one brings its day under the timeline (Marcus, 28 Dec: "you see
 // that place you had multiple times. You find that time you think it was, and that's the thought"). The same for a town and for a point.
+// Every exact point once, the newest time you were there.
+const earthExact = () => {
+  const all = [], found = [];
+  if (notesOn()) for (const note of seenNotes()) if (spotExact(note.spot)) all.push({ spot: note.spot, at: note.at, iso: isoOf(note.at) });
+  for (const spot of spotsKept()) if (spotExact(spot)) all.push({ spot, at: spot.at, iso: spot.iso });
+  for (const one of all.sort((first, second) => second.at - first.at)) if (found.length < 60 && !found.some((other) => earthApart(other.spot, one.spot) < 0.08)) found.push(one);
+  return found;
+};
+// The mouse on a place takes the map there, a click opens it.
+let goSoon = 0;
+document.addEventListener('pointerover', (event) => {
+  if (event.pointerType !== 'mouse' || !earth) return;
+  clearTimeout(goSoon);
+  const row = event.target.closest?.('.earthSide [data-go]'); if (!row) return;
+  goSoon = setTimeout(() => { const pick = row.isConnected && earth && !earth.leaving && !earth.drag && earth.goes[row.dataset.go]?.pick(); if (!pick) return; earthRoam(); earth.intro = null; earthFly(pickCam(pick)); }, 160);
+});
 const placePicked = (pick) => Boolean(pick && (pick.town || pick.point));
 const timesHtml = (pick) => pick.trips.slice(0, 80).map((trip) => {
   const note = trip.here?.[0] || trip.note, session = sessionFor(trip.from), word = trip.legs.length ? tripName(trip) : note ? note.text : session ? dayKind(session) || 'Trained' : '';
@@ -278,6 +303,17 @@ const tripAbout = (trip, alone) => {
     ${trained.length ? `<p class="tripSaid">${esc(trained.join(', '))}</p>` : ''}
     ${far && alone ? `<p class="tripSaid num">${hoursMinutes(there)} of sun in ${esc(far.name)}${gap ? `, ${gap >= 60 ? hoursMinutes(gap) : `${gap} min`} ${apart > 0 ? 'more' : 'less'} than in ${EARTH_PLACE.name}` : ''}</p>` : ''}</section>`;
 };
+const pickMiddle = (pick) => {
+  const balls = pick.points.map(earthBall), sum = [0, 1, 2].map((axis) => balls.reduce((all, one) => all + one[axis], 0)), long = Math.hypot(...sum), mid = long < 1e-3 ? balls.at(-1) : sum.map((one) => one / long);
+  return { lat: Math.asin(mid[2]) / EARTH_RAD, lon: Math.atan2(mid[1], mid[0]) / EARTH_RAD, wide: Math.max(0.05, ...balls.map((one) => Math.hypot(...one.map((each, axis) => each - mid[axis])))) };
+};
+const pickCam = (pick) => {
+  if (pick.point) return { lat: pick.point.lat, lon: pick.point.lon, s: Math.max(earth.cam.s, camAt(pick.point.lat, pick.point.lon, 13).s) };
+  if (pick.week) return weekCam(pick.week);
+  const { lat, lon, wide } = pickMiddle(pick);
+  const s = Math.log2(Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 4, 0.62 / wide))), up = desktopQuery.matches && pick.trips.some((trip) => trip.legs.length) && !placePicked(pick) ? 80 / (earth.whole * 2 ** s) / EARTH_RAD : 0; /* a flight's words are tall on the computer: the way itself stands over them */
+  return { lat: Math.max(-80, lat - up), lon, s };
+};
 // Chosen: the globe turns to it on its day, in the morning light there, and comes closer; the words give way to the trip's.
 // back: on the way back, so it is no new step.
 const earthPick = (pick, back = false) => {
@@ -291,11 +327,10 @@ const earthPick = (pick, back = false) => {
     return;
   }
   earth.pick = pick;
-  const { from } = (placePicked(pick) && pick.trips.find((trip) => trip.from === view.time)) || pick.trips[0], balls = pick.points.map(earthBall), sum = [0, 1, 2].map((axis) => balls.reduce((all, one) => all + one[axis], 0)), long = Math.hypot(...sum), mid = long < 1e-3 ? balls.at(-1) : sum.map((one) => one / long);
-  const lat = Math.asin(mid[2]) / EARTH_RAD, lon = Math.atan2(mid[1], mid[0]) / EARTH_RAD, wide = Math.max(0.05, ...balls.map((one) => Math.hypot(...one.map((each, axis) => each - mid[axis]))));
+  const { from } = (placePicked(pick) && pick.trips.find((trip) => trip.from === view.time)) || pick.trips[0], { lon } = pickMiddle(pick);
   earth.spin = 0;
   if (!pick.week) earthMove(Math.max(earthMoment(from, 1), Math.min(earthMoment(from, 1438), Date.parse(from) + (8 - lon / 15) * 3600000)));
-  earthFly(pick.point ? { lat: pick.point.lat, lon: pick.point.lon, s: Math.max(earth.cam.s, camAt(pick.point.lat, pick.point.lon, 13).s) } : pick.week ? weekCam(pick.week) : { lat, lon, s: Math.log2(Math.max(1, Math.min(pick.points.length > 1 ? 3.6 : 4, 0.62 / wide))) });
+  earthFly(pickCam(pick));
   panel.querySelector('h2').textContent = pick.title;
   earthTold();
   for (const one of panel.querySelectorAll('.tripList, .earthRoll')) one.scrollTop = 0;
@@ -378,9 +413,10 @@ const earthUnder = (event) => {
 // Two fingers bring it closer, or a scroll on the computer. A quick pinch goes on by itself to the next distance that fits:
 // the street, the town with your places in it, the country, the whole Earth (earthNext in 28-week.js).
 const earthPinch = () => { const [one, two] = [...earth.fingers.values()]; return { apart: Math.max(20, Math.hypot(one[0] - two[0], one[1] - two[1])), at: [(one[0] + two[0]) / 2, (one[1] + two[1]) / 2] }; };
-const earthWheel = (event) => { if (!earth || event.target.closest('.earthFoot')) return; event.preventDefault(); if (!earth.cam.s && event.deltaY >= 0) return; earthRoam(); earth.intro = null; earthZoom(earth.cam.s - Math.max(-60, Math.min(60, event.deltaY)) * (event.ctrlKey ? 0.022 : 0.008), earthPoint(event)); };
+const earthWheel = (event) => { if (!earth || event.target.closest('.earthFoot, .earthSide')) return; event.preventDefault(); if (!earth.cam.s && event.deltaY >= 0) return; earthRoam(); earth.intro = null; earthZoom(earth.cam.s - Math.max(-60, Math.min(60, event.deltaY)) * (event.ctrlKey ? 0.022 : 0.008), earthPoint(event)); };
 const earthDown = (event) => {
-  if (event.button || event.target.closest('.earthFoot')) return;
+  if (event.button || event.target.closest('.earthFoot, .earthSide, .groundInfo')) return;
+  if (document.activeElement?.id === 'draft') { document.activeElement.blur(); return; } /* a tap beside puts the keyboard away */
   if (['globe', 'map'].includes(earth.drag) && earth.fingers.size === 1) {
     earth.fingers.set(event.pointerId, earthPoint(event)); earth.box.setPointerCapture(event.pointerId);
     const pinch = earthPinch();
@@ -448,8 +484,8 @@ const earthHover = (event) => {
 };
 const earthNow = () => { earthFly({ ...earth.cam, s: 0 }); Object.assign(earth, { at: Date.now(), live: true, spin: 0, intro: null, said: false }); };
 const earthKey = (event) => {
-  if (!earth || event.target.closest?.('.earthFoot :is(input, [contenteditable])')) return;
-  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll('button:enabled, .timeScroll, .noteText, .made[role]')].filter((one) => !one.closest('[inert]') && one.checkVisibility({ opacityProperty: true, visibilityProperty: true })); stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
+  if (!earth || event.target.closest?.('.dock, .overlay, .earthFoot :is(input, [contenteditable])')) return;
+  if (event.key === 'Tab') { event.preventDefault(); const stops = [...earth.box.querySelectorAll('button:enabled, .timeScroll, .noteText, .made[role]'), ...document.querySelectorAll('.dock :is(button:enabled, #draft)')].filter((one) => !one.closest('[inert]') && one.checkVisibility({ opacityProperty: true, visibilityProperty: true })); stops[(stops.indexOf(document.activeElement) + (event.shiftKey ? stops.length - 1 : 1)) % stops.length].focus(); return; }
   event.stopPropagation();
   if (event.key === 'Escape') { event.preventDefault(); if (earth.steps.length) earthReturn(); else if (earth.pick || earth.cam.s > 1) earthWhole(); else earthClose(); return; }
   if (['+', '=', '-'].includes(event.key)) { event.preventDefault(); earthStep(); earthNext(event.key === '-' ? -5 : 5, earth.cam.s, earth.centre); return; }
@@ -470,7 +506,7 @@ const earthShow = (at, live, intro, trip = '', cam = null, strip = true, steps =
     <button class="earthThings" inert><span data-earth-say="things"></span>${ICONS.chevRight}</button>
     <button class="earthNow" inert>Back to now</button><button class="earthWeek">This week</button><button class="earthFar" inert>Whole Earth</button>
     <button class="earthBack" inert aria-label="Back to where you were">${ICONS.chevRight}<span></span></button><button class="earthAll">Places</button>
-    ${doorsHtml('earth')}
+    <div class="earthSide"></div>
     <div class="earthFoot"><div class="tripHead"><h2></h2><span class="weekStep" hidden><button data-week="-7" aria-label="The week before">${ICONS.chevRight}</button><button data-week="7" aria-label="The week after">${ICONS.chevRight}</button></span><button class="tripClose" aria-label="Close this trip">${ICONS.close}</button></div>
       <div class="placeTimes" role="group" aria-label="When you were here"></div><div class="earthRoll"><div class="tripList"></div>
         <div class="earthSun"><div class="earthSays num"><h2 data-earth-say="date"></h2><p class="earthLong" data-earth-say="long"></p><span data-earth-say="time"></span><span data-earth-say="than"></span><span data-earth-say="span"></span></div>
@@ -479,7 +515,8 @@ const earthShow = (at, live, intro, trip = '', cam = null, strip = true, steps =
     <span class="earthHover" aria-hidden="true"></span>`;
   document.body.appendChild(box);
   earth = { box, at, live, shown: sunOver(at), intro: intro && !reducedMotion.matches ? {} : null, sharp: Math.min(2, devicePixelRatio || 1), cam: { lat: EARTH_PLACE.lat, lon: EARTH_PLACE.lon, s: 0 }, fingers: new Map(), steps: [], back: document.activeElement };
-  document.getElementById('app').inert = true;
+  document.documentElement.classList.add('onMap'); document.getElementById('app').inert = !doorsOn(); /* the box stays with you, as in Mind (Marcus, 28 Dec) */
+  earthSides(); syncDock(); brainHint();
   body3d?.pause?.(true); /* the figure under it rests, so the Earth has the graphics to itself */
   barTint();
   /* a piece a frame, all before the dark lifts: the words, the days, the globe */
@@ -495,7 +532,8 @@ const earthShow = (at, live, intro, trip = '', cam = null, strip = true, steps =
   box.addEventListener('pointerup', earthUp); box.addEventListener('pointercancel', earthUp);
   box.querySelector('.earthClose').addEventListener('click', () => earthClose());
   box.addEventListener('wheel', earthWheel, { passive: false });
-  box.querySelector('.earthFoot').addEventListener('click', (event) => { const go = event.target.closest('[data-go]'); if (go) { earthPick(earth.goes[go.dataset.go].pick()); return; } if (weekTap(event.target)) return; const day = event.target.closest('[data-trip-day]'); if (day) { timeVisit(day.dataset.tripDay, brainNotes().find((one) => one.id === day.dataset.note)); } else if (event.target.closest('.tripClose')) earthPick(null); });
+  box.addEventListener('click', (event) => { const go = event.target.closest('[data-go]'), pick = go && earth.goes[go.dataset.go].pick(); if (pick) { clearTimeout(goSoon); earthPick(pick); } });
+  box.querySelector('.earthFoot').addEventListener('click', (event) => { if (weekTap(event.target)) return; const day = event.target.closest('[data-trip-day]'); if (day) { timeVisit(day.dataset.tripDay, brainNotes().find((one) => one.id === day.dataset.note)); } else if (event.target.closest('.tripClose')) earthPick(null); });
   box.querySelector('.earthNow').addEventListener('click', earthNow);
   box.querySelector('.earthFar').addEventListener('click', earthWhole);
   box.querySelector('.earthBack').addEventListener('click', earthReturn);
@@ -536,8 +574,8 @@ const earthGone = () => {
   groundGone();
   box.querySelector('.earthGlobe').getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
   box.remove(); earth = null;
-  document.getElementById('app').inert = false;
-  barTint(); body3d?.pause?.(false); syncDock(); timeSync();
+  document.documentElement.classList.remove('onMap'); document.getElementById('app').inert = false;
+  barTint(); body3d?.pause?.(false); syncDock(); brainHint(); timeSync();
   if (back?.isConnected && back.id !== 'draft') back.focus?.({ preventScroll: true });
 };
 // Closed while the smoke is still lifting: it closes as soon as that is done, the tap is never lost.

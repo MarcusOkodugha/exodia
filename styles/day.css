@@ -353,11 +353,15 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .dayHand { width: 16px; height: 16px; margin: 0 -21px 0 5px; vertical-align: -2px; object-fit: contain; }
 .homePage .session .dayDate { min-width: 120px; }
 
-/* Who you trained with that day: their face under the day's arrow, where nothing else stands, so no word gives way and nothing moves. */
+/* Who you trained with that day, everyone in one line with room between (Marcus, 28 Dec). On a closed day at the end of its last
+   line, whose words give way, so nothing moves; a day with no such line has them in the room under it. */
+.dayWith { display: flex; flex: none; gap: 6px; max-width: 100%; }
+.dayWith .fav { flex: 0 1 20px; width: 20px; min-width: 0; height: auto; aspect-ratio: 1; font-size: 10px; }
+.dayLast { display: flex; align-items: center; margin-right: -28px; height: 20px; }
+.dayLast .dayOthers { flex: 1; margin-top: 2px; }
+.dayLast .dayWith { max-width: calc(100% - 60px); margin-left: 8px; }
 .daySummary:has(> .dayWith) { position: relative; }
-.dayWith { position: absolute; right: 0; top: 2px; }
-.dayWith .fav { width: 20px; height: 20px; font-size: 10px; }
-.dayWith .fav + .fav { margin-top: -5px; }
+.daySummary > .dayWith { position: absolute; right: 0; top: calc(100% + 1px); }
 
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
 .dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
@@ -395,7 +399,12 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .fromTag::after { content: "·"; margin-left: 4px; color: var(--text2); }
 
 /* Where and how long you trained, under an opened day's date. */
-.dayVisit { margin: -4px 0 8px; font-size: 13px; line-height: 18px; color: var(--text2); }
+/* faces first, the words beside them, or under them when there are many */
+.dayVisit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 8px; font-size: 13px; line-height: 18px; color: var(--text2); }
+
+.dayVisitWords { flex: 1 1 150px; min-width: 0; }
+.dayVisit .dayWith { gap: 8px; }
+.dayVisit .fav { flex-basis: 24px; width: 24px; font-size: 11px; }
 
 /* Same day card as on Home (it is the same card), so it reads the same in both places. */
 .calDayCard .session.card { background: none; border: 0; border-radius: 0; padding: 8px 0; }

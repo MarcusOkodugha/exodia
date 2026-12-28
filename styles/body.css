@@ -30,7 +30,7 @@
 .desk .muscles:not(.right .muscles) { grid-template-columns: auto auto minmax(0, 236px); }
 
 /* The picked one a touch deeper and more saturated than its level colour, so it stands out without an outline. */
-.muscleRow.picked { position: relative; z-index: 1; border-radius: 0; background: rgb(var(--clayRgb) / 0.1) !important; box-shadow: 0 0 14px rgb(var(--clayRgb) / 0.32), 0 0 4px rgb(var(--clayRgb) / 0.14); }
+.muscleRow:is(.picked, .rests) { position: relative; z-index: 1; border-radius: 0; background: rgb(var(--clayRgb) / 0.1) !important; box-shadow: 0 0 14px rgb(var(--clayRgb) / 0.32), 0 0 4px rgb(var(--clayRgb) / 0.14); }
 
 .todayNum { display: none; }
 @container (max-width: 174px) { .muscleList .todayNum { display: inline; } }
