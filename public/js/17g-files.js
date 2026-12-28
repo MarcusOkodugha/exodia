@@ -104,7 +104,7 @@ const filesTake = async (picked, id = '') => {
   }
   if (picked.length > FILE_MAX) failed = `The first ${FILE_MAX} are in. Add the rest after these.`;
   view.status = failed;
-  if (!id && view.noteFiles?.length && !view.brain) { view.showQuick = false; view.quickHidden = true; if (!view.composer) openChat(); view.sheetH = SHEET_PEEK; }
+  if (!id && view.noteFiles?.length && !view.brain && !earth) { view.showQuick = false; view.quickHidden = true; if (!view.composer) openChat(); view.sheetH = SHEET_PEEK; }
   /* words you are writing somewhere stay as they are: the note shows its picture when you leave them */
   if (!writingIn() && !writing) filesDraw(); else if (id) filesUnder(id);
   /* now the work; sent meanwhile, the note already has its picture's place */
@@ -127,7 +127,7 @@ const filesInto = (note) => {
   note.files = [...(note.files || []), ...files]; note.edited = Date.now(); view.noteFiles = null; view.notePics = null;
 };
 // Where a picture goes when no note was pointed at: a new note, except training files and the gym's own recordings on Home.
-const noteTakesAll = () => notesOn() && (Boolean(view.brain) || Boolean(view.noteFiles?.length) || destination() === 'note');
+const noteTakesAll = () => notesOn() && (Boolean(view.brain || earth) || Boolean(view.noteFiles?.length) || destination() === 'note');
 const TRAINING_FILE = /\.(csv|tsv|txt|json|xlsx?|ods|numbers|zip|md)$/i;
 const filesToNotes = (files) => {
   if (!notesOn() || view.onboard || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return files;

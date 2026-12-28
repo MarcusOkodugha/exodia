@@ -15,6 +15,7 @@ const mindGo = (into = { sel: null, note: null }) => {
   if (veilBusy) { mindSoon = setTimeout(() => mindGo(into), 40); return; } /* the dark is still on its way: the tap waits for it */
   if (!brainOn() || body3dState === 'failed') { mindMissed(into); return; }
   document.activeElement?.blur?.();
+  if (earth) { if (view.brain) brainGo(into); else brainLeft = into; doorGo('brain'); return; } /* from the map: in the same dark */
   if (view.brain) { brainGo(into); return; }
   const drawn = view.composer || view.menu;
   view.composer = false; view.menu = false;

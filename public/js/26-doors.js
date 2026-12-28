@@ -1,7 +1,7 @@
 // The way between your three places: the log, the brain and the map. Two small icons in the box's own row, always the two
 // places you are not in. The one you tap becomes the way back, in the same spot, so one finger goes to and fro. One dark
-// takes you straight there, and each place is as you left it. On the Earth, which has no box, they stand exactly where the
-// box has them. Shown only where both the brain and the Earth are on (betas).
+// takes you straight there, and each place is as you left it. The box itself comes along to the Earth too, so they never move.
+// Shown only where both the brain and the Earth are on (betas).
 const placeNow = () => (earth ? 'earth' : view.brain ? 'brain' : 'log');
 const doorIcon = (path) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const DOORS = {
@@ -14,13 +14,12 @@ const doorsHtml = (here = placeNow()) => {
   if (!doorsOn()) return '';
   return `<nav class="doors" aria-label="Go to">${timeDoor()}${[here === 'brain' ? 'log' : 'brain', here === 'earth' ? 'log' : 'earth'].map((place) => `<button class="roundBtn door" data-door="${place}" aria-label="${DOORS[place][0]}">${DOORS[place][1]}</button>`).join('')}</nav>`;
 };
-// On the Earth: in the same place on the screen as in the box, which is still there under it. The timeline ends above them.
+// The words on the Earth end above the box.
 const doorsOver = () => {
-  const over = earth?.box.querySelector('.doors'), bar = document.querySelector('.dock .promptButtons')?.getBoundingClientRect();
-  if (!over || !bar?.width) return;
-  const [x, y] = earthPoint({ clientX: bar.right, clientY: (bar.top + bar.bottom) / 2 });
-  over.style.left = `${Math.round(x - 48)}px`;
-  earth.box.style.setProperty('--doors', `${Math.round(earth.box.clientHeight - y)}px`);
+  const bar = document.querySelector('.dock .prompt')?.getBoundingClientRect(), root = document.documentElement;
+  if (!earth || !bar?.width || root.classList.contains('keyboard')) return;
+  const y = root.classList.contains('turned') ? innerHeight - bar.top : bar.top; /* the box lies along the short side of a turned phone */
+  earth.box.style.setProperty('--doors', `${Math.max(0, Math.round((earth.box.clientHeight || innerHeight) - y - 20))}px`);
 };
 // Where you were in the brain and on the Earth, for as long as Exodia is open.
 let brainLeft = null, earthLeft = null, doorSoon = 0;

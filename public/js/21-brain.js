@@ -120,7 +120,8 @@ const barTint = () => {
   if (!veilBusy) barPaint(colour);
 };
 /* On the hint itself: set on the whole page, the phone works out every element's look again. */
-const brainHint = () => { if (view.brain) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', JSON.stringify(deciding() ? decideHint() : view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`))); };
+const onMap = () => typeof earth !== 'undefined' && Boolean(earth); /* asked before 23-earth.js is there, too */
+const brainHint = () => { if (view.brain || onMap()) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', JSON.stringify(deciding() ? decideHint() : onMap() || view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`))); };
 const brainShow = () => {
   const { brain } = view, root = document.documentElement;
   if (brain && !body3d?.brainSet) return;
@@ -598,7 +599,7 @@ const fileNote = (text) => {
   if (notesOn()) { // the box's own way of sorting, dating and spelling a note
     if (deciding() && decideTake(stripped(text).text || text)) { Object.assign(view, { noteForce: null, noteLock: false, heardSoFar: '' }); placeForget(); return; } /* into the decision tree (40-decide.js) */
     openNotes();
-    const { text: words, locked } = stripped(text), { sel } = view.brain || {}, note = addNote(words || text, { locked, id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '', pick: view.notePick });
+    const { text: words, locked } = stripped(text), { sel } = (!earth && view.brain) || {}, note = addNote(words || text, { locked, id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '', pick: view.notePick });
     Object.assign(view, { noteForce: null, noteLock: false, brainGone: null, heardSoFar: '' }); placeForget();
     showFiled(note);
     return;
@@ -614,6 +615,7 @@ const fileNote = (text) => {
   showFiled(note);
 };
 const showFiled = (note) => {
+  if (earth) { beadsNow(); earthNoted(note); return; }
   const part = partOf(note.place);
   if (!view.brain) { beadsNow(); render(); return; }
   beadsNow();
@@ -667,20 +669,21 @@ const takeList = (text) => {
 // In the brain, what you write or say in the box is a note. Everywhere else the box works as always. Sets the phone
 // reads by itself and commands are never kept as notes: they leave the brain and go the box's normal way.
 const forTheLog = (text) => /^\s*\//.test(text) || !(notesOn() && saysTodo(text)) && Boolean(parseLocally(text)?.exercises.length);
-const leaveBrain = () => { underBack(); brainGo(null); body3d?.brainShut?.(); view.body3dOpen = false; };
+const leaveBrain = () => { if (earth) { doorGo('log'); return; } underBack(); brainGo(null); body3d?.brainShut?.(); view.body3dOpen = false; };
 const takeNote = () => {
   const draft = document.getElementById('draft');
   const text = draft?.value.trim();
-  if ((!text && !(view.brain && view.noteFiles?.length)) || recording || view.files?.length) return false;
+  if ((!text && !((view.brain || earth) && view.noteFiles?.length)) || recording || view.files?.length) return false;
   const long = text && takeLong(draft.value); /* several ideas in one text: shown as whole notes before anything is saved (17i-ideas.js) */
   if (long === null) return true;
   if (long) { draft.value = ''; draft.dispatchEvent(new Event('input', { bubbles: true })); draft.blur(); closeComposer(); cutPage(); return true; }
   if (LIST_SAID.test(`${text}\n`) && notesOn()) { if (!/\n/.test(text)) return false; draft.value = ''; draft.dispatchEvent(new Event('input', { bubbles: true })); draft.blur(); return takeList(text); }
-  if (!view.brain) return false;
+  if (!view.brain && !earth) return false;
+  if (earth && /^\/(sun|earth)(\s|$)/i.test(text)) { draft.value = ''; draft.dispatchEvent(new Event('input', { bubbles: true })); draft.blur(); timeVisit(earthSaid(text) || todayIso()); return true; }
   const asks = notesOn() && destination() === 'find';
   if (forTheLog(text) || (notesOn() && view.noteForce === 'training') || (asks && howAnswer(text))) { leaveBrain(); return false; }
   if (asks) { askNotes(askWords(text)); return true; } /* found right here, in the brain */
-  clearTimeout(liveTimer); brainDraft(); /* the last letters count: the dot is where it lands */
+  clearTimeout(liveTimer); if (!earth) brainDraft(); /* the last letters count: the dot is where it lands */
   const kept = brainLive, { notePick } = view;
   draft.value = '';
   draft.dispatchEvent(new Event('input', { bubbles: true }));

@@ -82,8 +82,11 @@ let ground = null;
 const groundOpen = () => {
   const { box } = earth, sheet = document.createElement('div');
   sheet.className = 'ground';
-  sheet.innerHTML = '<div class="groundSquares"></div><canvas></canvas><p class="groundCredit">OpenFreeMap © OpenMapTiles, data from OpenStreetMap</p>';
+  sheet.innerHTML = '<div class="groundSquares"></div><canvas></canvas>';
   sheet.setAttribute('aria-hidden', 'true');
+  /* the free map asks for this line: it is one tap away and never in the picture (Marcus, 28 Dec: "dont show this") */
+  box.insertAdjacentHTML('beforeend', '<div class="groundInfo"><button aria-label="Where the map comes from" aria-expanded="false"><i>i</i></button><p class="groundCredit">OpenFreeMap © OpenMapTiles, data from OpenStreetMap</p></div>');
+  box.querySelector('.groundInfo button').addEventListener('click', ({ currentTarget: one }) => one.setAttribute('aria-expanded', String(one.getAttribute('aria-expanded') !== 'true')));
   box.insertBefore(sheet, box.querySelector('.earthClose'));
   const canvas = sheet.querySelector('canvas'), look = getComputedStyle(document.documentElement);
   ground = { sheet, canvas, ink: canvas.getContext('2d'), under: sheet.querySelector('.groundSquares'), squares: new Map(), busy: 0, points: [], chosen: -1, far: box.querySelector('.earthFar'), colours: Object.fromEntries(['--room', '--onRoom', '--clay', '--avatar2'].map((name) => [name, look.getPropertyValue(name).trim()])) };
@@ -153,7 +156,7 @@ const groundNames = async () => {
 const weekMark = (jump) => {
   const list = earth.box.querySelector('.tripList');
   for (const one of list.querySelectorAll('.weekStop')) one.classList.toggle('on', Number(one.dataset.stop) === ground.chosen);
-  const row = list.querySelector('.weekStop.on'), roll = desktopQuery.matches ? list : earth.box.querySelector('.earthRoll'); /* what scrolls: the list beside the globe, all the words on the phone */
+  const row = list.querySelector('.weekStop.on'), roll = desktopQuery.matches ? list : earth.box.querySelector('.earthRoll'); /* what scrolls: the words over the timeline, all of them on the phone */
   if (row) roll.scrollTo({ top: row.offsetTop - list.offsetTop - 40, behavior: jump || reducedMotion.matches ? 'auto' : 'smooth' });
 };
 const weekChoose = (index) => { const stop = earth.pick.week.stops[index]; if (stop && time) timeVisit(stop.iso, stop.notes[0]); /* its day comes under the timeline */ ground.chosen = index; earth.pick.week.chosen = index; ground.together = null; weekMark(false); groundSoon(); };

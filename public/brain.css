@@ -90,7 +90,7 @@ html.brainDark .bnTools :is(button, a) { color: var(--inkOnDark); }
 /* The box turns into dark glass with the room. */
 html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, transparent); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); color: var(--inkOnDark); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 /* On a phone the box is see-through without the blur: blurring a moving picture is slow there. */
-@media (max-width: 1023px) { html.inBrain .dock .prompt { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+@media (max-width: 1023px) { :is(html.inBrain, html.onMap) .dock .prompt { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 /* Everything in the dark box reads the dark room's colours, so a chip such as "Adding to Yesterday" is never dark on dark (Marcus, 23 Dec). */
 html.brainDark .dock .prompt { --text: var(--inkOnDark); --text2: var(--softOnDark); }
 html.brainDark :is(.brainOne, .brainList) { --text: var(--inkOnDark); --text2: var(--softOnDark); } /* anything inside the notes' list that reads the page's colours reads the dark room's */
@@ -101,13 +101,13 @@ html.brainDark .dock .prompt .promptBar button:not(.send, .door, .roundBtn:last-
 html.brainDark .brainList .muscleRow .muscleSwatch { filter: saturate(1.15) brightness(1.12); box-shadow: 0 0 10px color-mix(in srgb, var(--rowc) 70%, transparent); }
 html.inBrain:not(.brainBody) .body3dName, html.inBrain .body3dWho { display: none; }
 /* The box stays with you in the brain. */
-html.inBrain .dock { z-index: 86; background: none; transition: opacity 0.25s ease, visibility 0s; }
+:is(html.inBrain, html.onMap) .dock { z-index: 86; background: none; transition: opacity 0.25s ease, visibility 0s; }
 /* Undo after a note is deleted lies over the brain, in the brain's own colours. */
 html.inBrain .toast { z-index: 92; }
 html.brainDark .toast { background: color-mix(in srgb, var(--room) 88%, var(--onRoom)); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); }
 html.brainDark .toast .toastTitle { color: var(--inkOnDark); }
 html.brainDark .toast .toastAct { color: var(--avatar2); }
-html.inBrain .dock .sheet, html.inBrain .dock::before, html.inBrain .dock .anatomyGo:not(.newsLog) { display: none; }
+:is(html.inBrain, html.onMap) :is(.dock .sheet, .dock .anatomyGo:not(.newsLog)), :is(html.inBrain, html.onMap) .dock::before { display: none; }
 /* The whole body in the dark: the body has the screen to itself. What names and explains a muscle is the anatomy's own. */
 html.brainBody .dock { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s ease, visibility 0s 0.25s; }
 html.brainBody :is(.body3dName, .b3dList, .body3dInfo) { color: var(--inkOnDark); --text: var(--inkOnDark); --text2: var(--softOnDark); }
@@ -265,10 +265,10 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
 /* In the brain the box takes notes, so it says so. */
-html.inBrain .dock .hint:not(.says) { font-size: 0 !important; }
-html.inBrain .dock .hint:not(.says) > * { display: none; }
-html.inBrain .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
-html.inBrain .dock .hint.says { min-height: 51px; line-height: 27px; } /* as tall as "Write a note", so the box stands still while Exodia 2.0 says what it is */
+:is(html.inBrain, html.onMap) .dock .hint:not(.says) { font-size: 0 !important; }
+:is(html.inBrain, html.onMap) .dock .hint:not(.says) > * { display: none; }
+:is(html.inBrain, html.onMap) .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
+:is(html.inBrain, html.onMap) .dock .hint.says { min-height: 51px; line-height: 27px; } /* as tall as "Write a note", so the box stands still while Exodia 2.0 says what it is */
 html.brainDark .dock .hint.says .slashCmd { color: var(--clay); }
 html.brainDark .dock .hint::before { color: var(--softOnDark); }
 
@@ -485,7 +485,12 @@ html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 .brainReadGone { position: fixed; z-index: 85; pointer-events: none; }
 
 /* ----- A new note on its way (41-read.js) ----- */
+html.onMap .noteFly { z-index: 115; }
 .noteFly { position: fixed; z-index: 95; pointer-events: none; text-align: left; color: var(--inkOnDark); font-size: 18px; line-height: 26px; font-weight: 500; will-change: transform; }
 .noteFly span { display: inline-block; } .noteFly span[hidden] { display: none; } .noteFly .out { margin: 0; }
 html.noteFlying .brainOne .bnPage { opacity: 0; }
 .brainOne .bnPage { transition: opacity 0.35s ease; }
+
+/* The box stays with you on the map too, in the same place (Marcus, 28 Dec). The veil (120) covers both. */
+html.onMap .dock { z-index: 111; }
+html.onMap .toast { z-index: 113; }

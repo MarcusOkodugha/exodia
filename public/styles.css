@@ -3266,11 +3266,11 @@ body:has(.momentPanel) .body3dClose { display: none; }
 @media (hover: hover) { .timeMore button:enabled:hover .cut, .timeMore .timeLift:enabled:hover .dayLift { color: var(--avatar2); } }
 @media (min-width: 1024px) {
   .timeMore { height: var(--timeDay, 112px); }
-  .timeline:not(.onEarth) .timeMore { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-content: start; }
-  .timeline:not(.onEarth) .timeMore > div + div { margin-top: 0; }
+  .timeMore { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-content: start; }
+  .timeMore > div + div { margin-top: 0; }
 }
 .timeline.onEarth .timeMore { height: auto; -webkit-mask-image: none; mask-image: none; overflow: visible; }
-@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: 152px; overflow-y: auto; } }
+@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 112px); overflow-y: auto; } }
 @media (max-height: 739px) { .timeMore { height: var(--timeDay, 48px); } }
 html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } /* the day is dragged over the room they stand in */
 .timeStrip { position: relative; margin: 6px 0 8px; }

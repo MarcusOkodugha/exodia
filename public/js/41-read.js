@@ -53,17 +53,28 @@ const flyFirst = (words) => {
   while (end > 1 && NAME_SMALL.test(words[end - 1])) end -= 1;
   return Array.from({ length: end }, (_, at) => at);
 };
-const flySpot = (id) => { const one = inside ? inside.list?.find((it) => it.note === id) : names?.list.find((it) => it.id === id), at = inside ? one?.spot : one?.dot; return at ? { x: at.x + (inside ? 14 : one.dx ?? NAME_GAP), y: at.y + (inside ? -10 : one.dy ?? -NAME_TALL / 2) } : null; };
+// On the map it goes to the point where you wrote it, else to Mind's own icon in the box; the row under the timeline is its list.
+const earthNoted = (note) => {
+  if (view.brain) view.brain = { ...view.brain, sel: partOf(note.place), note: null };
+  earthTrips(); groundPoints(); timeVisit(isoOf(note.at), note); syncDock();
+  flying = reducedMotion.matches ? null : note.id; if (flying) noteFly(note);
+};
+const flySpot = (id) => {
+  if (earth) {
+    const note = notes.find((one) => one.id === id), spot = note && whereOfNote(note)?.spot, at = spot && earthPut(earthBall(spot)), door = document.querySelector('.dock [data-door="brain"]')?.getBoundingClientRect();
+    return at?.front && at.x > 0 && at.x < innerWidth - 60 && at.y > 40 && at.y < innerHeight * 0.7 ? { x: at.x + 10, y: at.y - 10 } : door ? { x: door.left, y: door.top } : null;
+  }
+  const one = inside ? inside.list?.find((it) => it.note === id) : names?.list.find((it) => it.id === id), at = inside ? one?.spot : one?.dot; return at ? { x: at.x + (inside ? 14 : one.dx ?? NAME_GAP), y: at.y + (inside ? -10 : one.dy ?? -NAME_TALL / 2) } : null; };
 const flyEnd = () => { flying = null; document.documentElement.classList.remove('noteFlying'); document.querySelector('.noteFly')?.remove(); };
 const noteFly = async (note) => {
   document.querySelector('.noteFly')?.remove();
   const id = note.id, from = document.querySelector('.dock .promptBar')?.getBoundingClientRect(), all = note.text.trim().split(/\s+/), words = all.slice(0, 44), title = shortName(note.text);
   if (!from || !title || note.locked) { flyEnd(); return; }
-  const box = document.createElement('div'), room = desktopQuery.matches ? headX(innerHeight * 0.3 + 40) * innerWidth : innerWidth / 2, wide = Math.min(520, innerWidth - 48), on = () => flying === id && box.isConnected, rest = (ms) => new Promise((done) => setTimeout(done, ms));
+  const box = document.createElement('div'), room = earth ? from.left + from.width / 2 : desktopQuery.matches ? headX(innerHeight * 0.3 + 40) * innerWidth : innerWidth / 2, wide = Math.min(520, innerWidth - 48), on = () => flying === id && box.isConnected, rest = (ms) => new Promise((done) => setTimeout(done, ms));
   box.className = 'noteFly'; box.setAttribute('aria-hidden', 'true'); box.style.width = `${wide}px`;
   box.innerHTML = words.map((word) => `<span>${esc(word)}</span>`).join(' ') + (all.length > words.length ? ' <span>…</span>' : '');
   document.body.append(box); document.documentElement.classList.add('noteFlying');
-  const spans = [...box.children], tall = box.offsetHeight, x = room - wide / 2, y = Math.round(innerHeight * (desktopQuery.matches ? 0.5 : 0.56)) - (desktopQuery.matches ? 0 : tall / 2), soft = 'cubic-bezier(0.22, 0.8, 0.26, 1)';
+  const spans = [...box.children], tall = box.offsetHeight, x = room - wide / 2, y = earth ? Math.round(earth.stage[1] - tall / 2) : Math.round(innerHeight * (desktopQuery.matches ? 0.5 : 0.56)) - (desktopQuery.matches ? 0 : tall / 2), soft = 'cubic-bezier(0.22, 0.8, 0.26, 1)';
   box.style.left = `${x}px`; box.style.top = `${y}px`;
   /* the words that stay go to their new places, the others fade where they stand */
   const closeUp = (kept, ms) => {
@@ -73,14 +84,14 @@ const noteFly = async (note) => {
     spans.forEach((span, at) => { if (span.hidden) return; const now = span.getBoundingClientRect(); span.animate([{ transform: `translate(${were[at].left - now.left}px, ${were[at].top - now.top}px)` }, { transform: 'none' }], { duration: ms, easing: soft }); });
   };
   box.animate([{ transform: `translate(${from.left + 16 - x}px, ${from.top + 12 - y}px)`, opacity: 0.4 }, { opacity: 1, offset: 0.3 }, { transform: 'none', opacity: 1 }], { duration: FLY.up, easing: soft });
-  const row = document.querySelector(`.b3dList [data-line="${CSS.escape(id)}"]`), last = flyKept(words, title), some = new Set([...flyFirst(words), ...last]);
+  const rowNow = () => document.querySelector(earth ? `.timeline .timeNote[data-id="${CSS.escape(id)}"]` : `.b3dList [data-line="${CSS.escape(id)}"]`), last = flyKept(words, title), some = new Set([...flyFirst(words), ...last]);
   await rest(FLY.up + FLY.read); if (!on()) return;
   if (note.text.trim().length > 62 && some.size > last.size) { closeUp(some, FLY.close); await rest(FLY.close + FLY.read); if (!on()) return; }
   if (last.size && last.size < spans.length) { closeUp(last, FLY.close); const first = spans.find((span) => !span.hidden); first.textContent = first.textContent.charAt(0).toUpperCase() + first.textContent.slice(1); await rest(FLY.close + 260); if (!on()) return; }
-  const shown = spans.filter((span) => !span.hidden), start = shown[0]?.getBoundingClientRect(), spot = flySpot(id), side = desktopQuery.matches && row?.isConnected && row.querySelector('.bnText')?.getBoundingClientRect(), small = 14 / 18;
+  const shown = spans.filter((span) => !span.hidden), start = shown[0]?.getBoundingClientRect(), spot = flySpot(id), row = rowNow(), side = desktopQuery.matches && row?.querySelector('.bnText, .cut')?.getBoundingClientRect(), small = 14 / 18;
   const go = (one, to) => one.animate([{ transform: 'none' }, { transform: `translate(${to.x - start.left}px, ${to.y - start.top}px) scale(${small})` }], { duration: FLY.land, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' });
   box.style.transformOrigin = `${start.left - x}px ${start.top - y}px`;
-  if (side?.width) { const twin = box.cloneNode(true); twin.classList.add('twin'); document.body.append(twin); go(twin, { x: side.left, y: side.top }).onfinish = () => { twin.remove(); if (row.isConnected) row.animate([{ background: 'color-mix(in srgb, var(--rowc) 34%, transparent)' }, { background: 'transparent' }], { duration: 1100, easing: 'ease-out' }); }; }
+  if (side?.width) { const twin = box.cloneNode(true); twin.classList.add('twin'); document.body.append(twin); go(twin, { x: side.left, y: side.top }).onfinish = () => { twin.remove(); if (row.isConnected) row.animate([{ background: 'color-mix(in srgb, var(--rowc, var(--clay)) 34%, transparent)' }, { background: 'transparent' }], { duration: 1100, easing: 'ease-out' }); }; }
   if (spot) go(box, spot); else box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
   await rest(FLY.land); if (on()) flyEnd();
 };
