@@ -548,6 +548,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v989: the clay line right of the sets stuck out 3 px under the last set when the next one stood under it in grey (Marcus, 28 Dec). Held by `last`.
 
 - **v987** /note on a day you trained goes to that workout, the box says so first, Today's workout is a choice for any note (Marcus, 28 Dec: "It should be clear that it's going to be added to that"). `lateToDay` in 17b can go once his note of that evening has landed.
 - [x] v983: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.

@@ -57,6 +57,8 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
     ['The next of last time shows in grey and counts nowhere', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true }), set(80, 5, { warmup: true })] }], async (page) => {
       is('rows', await rows(page), '60x8 80x5 (100x5)');
       is('saved', await saved(page), '60x8W 80x5W');
+      /* the clay line at the right ends exactly at the last set's own line, nothing sticks out under it (Marcus, 28 Dec) */
+      is('the side line', await page.evaluate(() => [...document.querySelectorAll('.session.open .exercise')[0].querySelectorAll('.setSwipe')].map((row) => { const look = getComputedStyle(row, '::after'); return look.display === 'none' ? '' : `${look.bottom} ${look.backgroundPosition}`; })), ['0px 0px calc(100% - 3px)', '3px 0px 100%', '']);
       is('sets counted', await page.evaluate(() => sessionSets(sessionFor(todayIso()))), 2);
     }],
     ['Only its numbers log it: beside them, and just under the +, a tap does nothing', [{ name: 'Bench Press', sets: [set(100, 5)] }, { name: 'Squat', sets: [set(140, 5)] }], async (page) => {
