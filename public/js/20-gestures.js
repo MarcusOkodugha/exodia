@@ -11,9 +11,9 @@ const grabSave = () => { for (const [name, value] of Object.entries(grabLeft)) k
 const mindBack = () => { const top = grabLeft.mindTop; setVar('--mindBack', String(top ? Math.max(0, Math.min(1, (window.innerHeight * 0.43 - top) / 60)).toFixed(2) : 0)); };
 const mindGrab = () => {
   const list = document.querySelector('.brainOne'), pad = document.documentElement.classList.contains('notePad'), room = pad ? 0 : 28; /* the line's own strip over the title */
-  const name = pad ? 'writeTop' : 'mindTop', bottom = list.getBoundingClientRect().bottom, usual = Math.round(bottom - window.innerHeight * (pad ? 0.3 : 0.43) + room);
+  const name = pad ? 'writeTop' : 'mindTop', under = parseFloat(getComputedStyle(list).paddingBottom) || 0 /* the row of buttons and the keyboard, while you write */, bottom = list.getBoundingClientRect().bottom - under, usual = Math.round(bottom - window.innerHeight * (pad ? 0.3 : 0.43) + room);
   return {
-    size: () => list.offsetHeight, usual, least: GRAB_LEAST, most: Math.round(bottom - GRAB_TOP + room),
+    size: () => list.offsetHeight - under, usual, least: GRAB_LEAST, most: Math.round(bottom - GRAB_TOP + room),
     set: (height, animate) => {
       list.style.transition = animate && !reducedMotion.matches ? 'top 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
       grabKeep(name, height === usual ? null : Math.round(bottom - height + room)); mindBack(); frontAt = null;

@@ -256,10 +256,14 @@ html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-presse
 html .dock .prompt .promptBar button:is(.writeDone, .writeOut) { background: none !important; }
 html:is(.brainDark, .night) .dock .prompt .promptBar button:is(.writeDone, .writeOut) { color: var(--avatar2) !important; }
 @media (max-width: 1023px) {
-  html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: calc(var(--kb, 0px) + 56px); background: linear-gradient(180deg, transparent, var(--room) 48px); padding-top: 48px; }
+  html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, transparent, var(--room) 48px); padding: 48px 20px calc(var(--kb, 0px) + 56px); } /* down to the edge: no legs behind the row of buttons (Marcus's picture, 28 Dec) */
   html.notePad .brainOne header { display: none; }
   html.notePad .brainOne > .grabber { top: 20px; }
   html.notePad .brainOne::before { display: none; }
+  /* The icons stand above Done, and above the box when the keyboard lifts that: they lay on top of it (Marcus's picture, 28 Dec). */
+  html.notePad.inBrain:not(.brainBody) .b3dTools.openTools { flex-wrap: nowrap; bottom: calc(var(--kb, 0px) + 62px); }
+  html.notePad.inBrain:not(.brainBody) .openTools > * { flex-basis: 0; min-height: 0; } /* one column on a small phone too */
+  html.keyboard:not(.notePad).inBrain:not(.brainBody) .b3dTools.openTools { bottom: calc(var(--kb, 0px) + var(--dock-h, 130px) + 6px); }
 }
 html.notePad .dock.noteWriting { padding: 4px 16px; }
 html.notePad .dock.noteWriting::before { height: 20px; }
