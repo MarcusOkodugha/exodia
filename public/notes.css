@@ -61,6 +61,15 @@ html.brainDark .brainList { --decideUnder: var(--room); }
 .decisionActs { display: flex; flex-wrap: wrap; column-gap: 20px; padding: 0 14px 2px; }
 .decisionActs .textBtn { color: inherit; text-decoration: none; }
 .stepSaid { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: color-mix(in srgb, var(--rowc, var(--clay)) 62%, currentColor); overflow-wrap: anywhere; }
+/* The simple questions of a decision hang under its name, with the answers to tap in one line that slides; the line is there before they are. */
+.stepAsk { grid-column: 1 / -1; margin: 0; font-size: 15px; line-height: 23px; overflow-wrap: anywhere; }
+.ownRow button.stepSaid { justify-self: start; min-height: 32px; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; }
+.ownRow .decisionActs { grid-column: 1 / -1; padding: 0; }
+.decidePicks { grid-column: 1 / -1; min-width: 0; height: 44px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.decidePicks::-webkit-scrollbar { display: none; }
+.decidePicks .chip { flex: none; padding: 0; }
+.decidePicks .chipFace { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; white-space: nowrap; color: inherit; background: color-mix(in srgb, var(--rowc, var(--clay)) 24%, transparent); }
+.decision > .stepSaid { padding: 0 14px 8px; margin-top: -6px; }
 .decideEnd { margin-top: 8px; padding: 4px 0; }
 .decideEnd p { margin: 0; font-size: 15px; line-height: 23px; font-weight: 600; }
 [data-step].dropHere { border-radius: 10px; background: color-mix(in srgb, var(--rowc, var(--clay)) 16%, transparent); }

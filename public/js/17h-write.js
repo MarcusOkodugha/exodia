@@ -288,7 +288,7 @@ const writeAt = (box, x, y) => {
   const spot = document.caretPositionFromPoint?.(...at), range = spot ? null : document.caretRangeFromPoint?.(...at), node = spot?.offsetNode || range?.startContainer;
   if (node && box.contains(node)) getSelection().collapse(node, spot ? spot.offset : range.startOffset); else writeAtEnd(box);
 };
-const BESIDE = 'button, a, input, [contenteditable], [data-action], .noteFiles, .madePanel, .bnTools, .bnMore, .bnLinks, .decision, .decideEnd';
+const BESIDE = 'button, a, input, [contenteditable], [data-action], .noteFiles, .madePanel, .bnTools, .bnMore, .bnLinks, .decision, .ownRows, .decideEnd';
 const wordsBeside = (event) => {
   if (event.defaultPrevented || event.button || event.target.closest?.(BESIDE) || getSelection()?.isCollapsed === false) return null;
   return event.target.closest?.('.noteFace, .noteLineRow')?.querySelector('.noteText') || event.target.closest?.('.dayNote')?.querySelector('.dayWords') || (writingIn() && event.target.closest?.('.brainList .bnNote')?.querySelector('.bnText')) || null;
