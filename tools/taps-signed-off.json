@@ -63,7 +63,7 @@
  "Marcus home | [data-action=\"add-set\"]": "+1 sets · changes anatomyCheck replacing toast toastTimer · caret kg",
  "Marcus home | [data-action=\"edit-day\"]": "changes editContext editDay editStart fixing moveDay",
  "Marcus home | [data-action=\"home-more\"]": "changes homeCount",
- "Marcus home | [data-action=\"log-last\"]": "+1 sets · changes anatomyCheck replacing toast toastTimer",
+ "Marcus home | [data-action=\"log-last\"]": "+1 sets · changes anatomyCheck replacing toast toastTimer · caret kg",
  "Marcus home | [data-action=\"mic\"]": "changes live micAttempt",
  "Marcus home | [data-action=\"model-info\"]": "shows it",
  "Marcus home | [data-action=\"open-composer\"]": "changes composer composerDate dayPicked · caret draft",
