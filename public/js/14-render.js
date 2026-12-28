@@ -294,7 +294,7 @@ const drawHome = (app, pageHtml) => {
 const render = () => {
   keepDraft();
   if (notesOn()) { openNotes(); dayBack(); }
-  if (document.documentElement.classList.contains('b3dDrag')) { renderHeld = true; return; }
+  if (document.documentElement.classList.contains('b3dDrag') || view.reading) { renderHeld = true; return; } /* also with a finger on a graph: a redraw would take it from under it (28 Dec) */
   if (editing() || document.activeElement?.matches?.('.madeSay input, .dayWords')) return; /* writing in a note: its words stay under the caret; leaving it draws the page */
   wakeSync();
   keepPrivateUrl();

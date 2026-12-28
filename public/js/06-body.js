@@ -336,9 +336,10 @@ const liftTarget = (part, need) => {
   if (lift.reps && !result.weighted) return { value: Math.ceil(mark - 1e-6), plus: Math.max(1, Math.ceil(mark - 1e-6) - Math.floor(now)), unit: 'reps' };
   if (lift.reps) return { value: Math.ceil(mark - 1e-6), plus: Math.max(1, Math.ceil(mark - now - 1e-6)), unit: lift.key === 'sit-ups' ? 'e1RM' : 'belt' };
   const age = ageFactor(state.body.age), value = Math.ceil(mark / age - 1e-6);
+  if (lift.key === 'total') return { value, plus: Math.max(1, value - Math.round(now / age)), unit: 'total' };
   return { value, plus: Math.max(1, value - Math.round(now / age)), unit: 'max', five: Math.ceil(weightFor(mark / age, 5) / 2.5) * 2.5 };
 };
-const targetSays = (target) => (target.unit === 'reps' ? `<b>+${target.plus} ${target.plus === 1 ? 'rep' : 'reps'}</b>, ${target.value} in one set` : target.unit === 'belt' ? `<b>+${target.plus} kg</b>, to +${target.value} kg` : target.unit === 'e1RM' ? `<b>+${target.plus} kg</b>, to ${target.value} kg e1RM` : `<b>+${target.plus} kg</b>, to ${target.value} kg 1RM, about ${target.five} × 5`);
+const targetSays = (target) => (target.unit === 'total' ? `<b>+${target.plus} kg</b>, from ${target.value - target.plus} to ${target.value} kg e1RM${totalNow().expected > target.value - target.plus ? ', RPE not counted' : ''}` : target.unit === 'reps' ? `<b>+${target.plus} ${target.plus === 1 ? 'rep' : 'reps'}</b>, ${target.value} in one set` : target.unit === 'belt' ? `<b>+${target.plus} kg</b>, to +${target.value} kg` : target.unit === 'e1RM' ? `<b>+${target.plus} kg</b>, to ${target.value} kg e1RM` : `<b>+${target.plus} kg</b>, to ${target.value} kg 1RM, about ${target.five} × 5`);
 const targetShort = (target) => (target.unit === 'reps' ? `<b>+${target.plus} ${target.plus === 1 ? 'rep' : 'reps'}</b>` : `<b>+${target.plus} kg</b>`);
 // The lifts you've done for a muscle, the biggest share first, each with the level it alone would need to take the muscle to its next one
 // while the others stay as they are: the same sum as muscleLevelsFresh.
@@ -358,6 +359,7 @@ const muscleParts = (key) => {
 // Always the same height, also for a lift without levels, so the list under it stays where it is when you pick another.
 const liftNextOf = (name) => {
   if (!state.body?.kg || !state.body?.sex) return null;
+  if (name === TOTAL) return totalLevel();
   const lift = liftOfName(name), part = lift && { lift, result: liftStrength(lift, state.body) };
   return part?.result.marks && part.result.everScore > 0 ? { ...part, next: Math.floor(part.result.everScore) + 1 } : null;
 };
@@ -365,7 +367,7 @@ const liftNext = (name) => {
   const part = liftNextOf(name), score = part?.result.everScore || 0;
   if (!part) return `<div class="liftNext none"><p class="b3iTop"><span class="b3iName">Next level</span></p>${levelBar(0)}<p class="b3iSet">${state.body?.kg && state.body?.sex ? 'There are no strength levels for this lift.' : 'Add your bodyweight under Strength to see it.'}</p></div>`;
   const target = part.next > 5 ? null : liftTarget(part, part.next);
-  return `<div class="liftNext"><p class="b3iTop"><span class="b3iName">${target ? `Next level: ${LEVELS[part.next - 1]}` : 'Past Elite'}</span>${levelBox(score)}</p>${levelBar(score, target ? part.next : 0)}<p class="b3iSet num">${target ? targetSays(target) : `Best: ${liftSetSays(part)}`}</p></div>`;
+  return `<div class="liftNext"><p class="b3iTop"><span class="b3iName">${target ? `Next level: ${LEVELS[part.next - 1]}` : 'Past Elite'}</span>${levelBox(score)}</p>${levelBar(score, target ? part.next : 0)}<p class="b3iSet num">${target ? targetSays(target) : name === TOTAL ? `e1RM total ${Math.round(part.result.best.value / ageFactor(state.body.age))} kg` : `Best: ${liftSetSays(part)}`}</p></div>`;
 };
 // The (i) next to a picked muscle in the opened Strength figure: which lifts set its level (each one's best set and
 // level, the main lift first) and what the main lift needs for the next level at your bodyweight, sex and age.
@@ -1107,19 +1109,69 @@ const liftPicker = (big, rest) => {
   const all = [...LIFT_ORDER.filter((name) => big.includes(name)), ...rest];
   const first = 6;
   const visible = view.trendMore || all.length <= first ? all : [...all.slice(0, first), ...(all.indexOf(current) >= first ? [current] : [])];
-  return `<p class="liftHead"><span>Your lifts · best set</span><span class="liftHint">Tap one to see its trend</span></p><div class="liftList">${visible.map((name, index) => `<button class="liftItem" data-action="pick-trend" data-name="${esc(name)}"${index >= 3 ? ' data-scroll="1"' : ''} aria-pressed="${current === name}"><span class="liftDot" aria-hidden="true"></span><span class="liftItemName"><span class="liftItemText">${esc(name)}</span><small class="liftCount num">${liftDays(name)} ${liftDays(name) === 1 ? "session" : "sessions"}</small></span>${current === name ? '<span class="onChart">On chart</span>' : ''}<span class="liftItemBest">${liftKg(name)}</span></button>`).join('')}</div>
+  const sum = totalNow(); /* above squat (Marcus, 28 Dec): what you really lifted, and apart from it what your sets add up to */
+  const total = sum.expected ? `<button class="liftItem" data-action="pick-trend" data-name="${TOTAL}" aria-pressed="${current === TOTAL}"><span class="liftDot" aria-hidden="true"></span><span class="liftItemName"><span class="liftItemText">${TOTAL}</span><small class="liftCount num">est. ${sum.expected} kg</small></span>${current === TOTAL ? '<span class="onChart">On chart</span>' : ''}<span class="liftItemBest"><span class="liftNum num">${sum.actual || '–'}</span><span class="liftUnit">${sum.actual ? 'kg' : ''}</span><span class="liftReps"></span></span></button>` : '';
+  return `<p class="liftHead"><span>Your lifts · best set</span><span class="liftHint">Tap one to see its trend</span></p><div class="liftList">${total}${visible.map((name, index) => `<button class="liftItem" data-action="pick-trend" data-name="${esc(name)}"${index >= 3 ? ' data-scroll="1"' : ''} aria-pressed="${current === name}"><span class="liftDot" aria-hidden="true"></span><span class="liftItemName"><span class="liftItemText">${esc(name)}</span><small class="liftCount num">${liftDays(name)} ${liftDays(name) === 1 ? "session" : "sessions"}</small></span>${current === name ? '<span class="onChart">On chart</span>' : ''}<span class="liftItemBest">${liftKg(name)}</span></button>`).join('')}</div>
     ${all.length > first ? `<button class="liftExpand" data-action="trend-more" aria-expanded="${Boolean(view.trendMore)}">${view.trendMore ? 'Show fewer' : `Show all ${all.length} lifts`}${ICONS.chev}</button>` : ''}`;
 };
 
 // Your SBD total in the empty corner beside the title: heaviest real singles of squat, bench and deadlift added up,
 // and the total your best estimated maxes add up to. Shown once all three lifts have numbers.
 const SBD = ['Squat', 'Bench Press', 'Deadlift'];
+const TOTAL = 'Total';
+const rangeChips = () => [[90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']].map(([days, label]) => `<button class="chip" data-action="range" data-days="${days}" aria-pressed="${view.range === days}"><span class="chipFace">${label}</span></button>`).join('');
+const totalNow = () => {
+  const singles = SBD.map((name) => singleBefore(name, '9999-12-31')), estimates = SBD.map((name) => bestOverall(name)), whole = estimates.every((value) => value > 0);
+  return { singles, estimates, actual: whole && singles.every((value) => value > 0) ? Math.round(singles.reduce((sum, value) => sum + value, 0)) : 0, expected: whole ? Math.round(estimates.reduce((sum, value) => sum + value, 0)) : 0 };
+};
+// The days your total went up, from the first day all three had been done: the heaviest real singles added up, and the best e1RMs.
+const totalRows = () => remember('totalRows', () => {
+  const real = [0, 0, 0], est = [0, 0, 0], rows = [], sum = (list) => list.reduce((all, value) => all + value, 0);
+  for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
+    for (const exercise of session.exercises) {
+      const at = SBD.findIndex((name) => countsFor(name).includes(exercise.name));
+      if (at < 0) continue;
+      est[at] = Math.max(est[at], topEstimate(exercise));
+      real[at] = Math.max(real[at], ...validSets(exercise).filter((set) => !set.warmup && Number(set.reps) === 1).map((set) => Number(set.kg)));
+    }
+    if (est.some((value) => !(value > 0))) continue;
+    const lifted = real.every((value) => value > 0) ? sum(real) : 0, estimate = sum(est), last = rows.at(-1);
+    if (last && lifted <= last.lifted && Math.round(estimate * 10) <= Math.round(last.estimate * 10)) continue;
+    rows.push({ date: session.date, lifted, estimate, real: [...real], rose: !last || Math.round(estimate * 10) > Math.round(last.estimate * 10) });
+  }
+  if (rows.length <= 36) return rows;
+  const months = new Map(); /* too many dots to tap: how each month ended, as for a lift */
+  for (const row of rows) { const month = row.date.slice(0, 7), was = months.get(month); months.set(month, { ...row, rose: row.rose || Boolean(was?.rose) }); }
+  return [...months.values()];
+});
+// Its level, from Strength Level's own table for the three added up, by e1RM as every lift's.
+const totalLevel = () => {
+  const body = state.body, marks = standardAt(STANDARDS.total[body.sex], body.kg), parts = ['squat', 'bench-press', 'deadlift'].map((key) => liftByKey(key)?.result.ever || 0);
+  const value = parts.every((kg) => kg > 0) ? parts.reduce((sum, kg) => sum + kg, 0) : 0, score = levelScore(value, marks);
+  return value ? { lift: { key: 'total', label: TOTAL }, result: { marks, ever: value, everScore: score, best: { value } }, next: Math.floor(score) + 1 } : null;
+};
+const totalCard = () => {
+  const { singles, actual, expected } = totalNow(), all = totalRows(), since = addDays(todayIso(), -view.range), rows = all.filter((row) => view.range === 0 || row.date >= since), last = all.at(-1);
+  const says = (row) => `${row.lifted ? `<span class="nw">${round(row.lifted)} kg</span> · ` : ''}e1RM ${Math.round(row.estimate)} kg${row.lifted ? ` · S ${round(row.real[0])}, B ${round(row.real[1])}, D ${round(row.real[2])}` : ''}`;
+  return `<section class="card open" data-trend="${TOTAL}">
+      <p class="head trendHead"><span class="headName">${TOTAL}</span></p>
+        <div class="tiles">
+          <div class="tile"><p class="tileValue num">${actual || '–'}<small>${actual ? ' kg' : ''}</small></p><p class="tileLabel">Really lifted</p><p class="tileSub">1RMs added up</p></div>
+          <div class="tile"><p class="tileValue num">${expected}<small> kg</small></p><p class="tileLabel">e1RM ${infoButton()}</p><p class="tileSub">Estimates added up</p></div>
+          <div class="tile totalOf num">${SBD.map((name, index) => `<p><span>${name === 'Bench Press' ? 'Bench' : name}</span><b>${singles[index] ? round(singles[index]) : '–'}</b></p>`).join('')}</div>
+        </div>
+        ${view.info ? ESTIMATE_INFO : ''}
+        <div class="chartHead">
+          <p class="chartTitle">Trend</p>
+          ${rangeChips()}
+        </div>
+        ${rows.length ? kgChart(rows, liftNextOf(TOTAL), ['Really lifted', 'e1RM'], says, (row) => `${round(row.lifted)} kg`) : last ? emptyChart('new total', all.map((row) => ({ date: row.date, value: row.estimate }))) : ''}
+        ${liftNext(TOTAL)}
+    </section>`;
+};
 const sbdTotal = () => {
-  const singles = SBD.map((name) => singleBefore(name, '9999-12-31'));
-  const estimates = SBD.map((name) => bestOverall(name));
-  if (estimates.some((value) => !(value > 0))) return '';
-  const actual = singles.every((value) => value > 0) ? Math.round(singles.reduce((sum, value) => sum + value, 0)) : 0;
-  const expected = Math.round(estimates.reduce((sum, value) => sum + value, 0));
+  const { singles, estimates, actual, expected } = totalNow();
+  if (!expected) return '';
   const detail = SBD.map((name, index) => `${name} ${singles[index] ? round(singles[index]) : '–'} (est. ${Math.round(estimates[index])})`).join(', ');
   return `<p class="sbdTotal num" title="${esc(detail)}"><span class="sbdLabel">SBD total</span><b>${actual ? `${actual} kg` : '–'}</b><span class="sbdEst">est. ${expected} kg</span></p>`;
 };
@@ -1149,7 +1201,8 @@ const renderTrends = (side = false) => {
   const names = [...history.keys()].sort((first, second) => history.get(second).at(-1).date.localeCompare(history.get(first).at(-1).date));
   const big = BIG_THREE.filter((name) => history.has(name));
   const rest = names.filter((name) => !big.includes(name));
-  if (!history.has(view.trendOpen) && names.length) view.trendOpen = ['Squat', 'Bench Press', 'Deadlift'].find((name) => big.includes(name)) || names[0];
+  const total = view.trendOpen === TOTAL && totalNow().expected > 0;
+  if (!total && !history.has(view.trendOpen) && names.length) view.trendOpen = ['Squat', 'Bench Press', 'Deadlift'].find((name) => big.includes(name)) || names[0];
   const card = (name) => {
     const all = history.get(name);
     const open = view.trendOpen === name;
@@ -1171,7 +1224,7 @@ const renderTrends = (side = false) => {
         ${view.info ? ESTIMATE_INFO : ''}
         <div class="chartHead">
           <p class="chartTitle">Trend <span class="chartPrs">${prCount(name, view.range ? since : '') || 'No'} ${prCount(name, view.range ? since : '') === 1 ? 'PR' : 'PRs'}</span></p>
-          ${[[90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']].map(([days, label]) => `<button class="chip" data-action="range" data-days="${days}" aria-pressed="${view.range === days}"><span class="chipFace">${label}</span></button>`).join('')}
+          ${rangeChips()}
         </div>
         ${points.length ? chartFor(points, liftNextOf(name)) : emptyChart(name, all)}
         ${liftNext(name)}
@@ -1181,7 +1234,7 @@ const renderTrends = (side = false) => {
   return `${side ? '<div class="trendsPage trendsSide">' : '<main class="page trendsPage">'}
     ${side ? '<h2 class="title">Trends</h2>' : `<p class="eyebrow">${todayLine()}</p>
     <div class="titleRow"><h1 class="title">Trends</h1>${sbdTotal()}</div>`}
-    ${names.length ? `<div class="list">${card(view.trendOpen).replace(/<\/section>\s*$/, `${liftPicker(big, rest)}</section>`)}</div>` : `<p class="section">Big 3</p><div class="list">${BIG_THREE.map(emptyLift).join('')}</div>`}
+    ${names.length ? `<div class="list">${(total ? totalCard() : card(view.trendOpen)).replace(/<\/section>\s*$/, `${liftPicker(big, rest)}</section>`)}</div>` : `<p class="section">Big 3</p><div class="list">${BIG_THREE.map(emptyLift).join('')}</div>`}
     ${side && view.route === 'friend' ? '' : renderMuscles()/* a friend's page has one anatomy: theirs */}
     ${phoneWay ? `${renderStrength()}${renderVolume()}` : ''}
     ${side && ['friend', 'together'].includes(view.route) ? '' : renderCalendar(side)/* these pages have their own days to pick */}

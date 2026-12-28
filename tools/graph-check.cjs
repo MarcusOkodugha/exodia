@@ -38,7 +38,18 @@ const run = async (browser, desk) => {
   const dot = page.locator('.dot.est[data-date="2026-11-05"]'); if (desk) await dot.click(); else await dot.tap(); await page.waitForTimeout(200);
   say(/85 × 8 · e1RM 106 kg/.test((await at()).says), `${who}: a dot on the e1RM line can be tapped`, await at());
   await page.evaluate(() => { view.trendOpen = 'Plank'; view.chartPick = null; render(); }); await page.waitForTimeout(300);
+  setTimeout(() => page.evaluate(() => { lastPageHtml = ''; render(); }).catch(() => {}), 60); /* a redraw in the middle of it, as when a sync lands */
   await drag(0.9, 0.02); await page.waitForTimeout(150); say(/60 s/.test((await at()).says), `${who}: seconds are read the same way`, await at());
+  /* the total above squat (Marcus, 28 Dec): really lifted 1RMs, and apart from them the estimates; its graph is read the same way */
+  const total = await page.evaluate(() => {
+    const own = state, day = (date, sets) => ({ date, cardio: 0, exercises: sets.map(([name, kg, reps]) => ({ name, sets: [{ kg: String(kg), reps: String(reps) }] })) });
+    state = { ...own, body: { kg: 100, sex: 'male', cm: 182, age: 30 }, sessions: [day('2026-10-01', [['Squat', 180, 1], ['Bench Press', 120, 1], ['Deadlift', 220, 1]]), day('2026-10-08', [['Bench Press', 120, 5]]), day('2026-10-15', [['Deadlift', 230, 1]])] }; memo.clear(); view.trendOpen = 'Total'; view.chartPick = null; render();
+    const first = document.querySelector('.liftList .liftItem'), said = { row: first.dataset.name, now: [totalNow().actual, totalNow().expected], days: totalRows().map((one) => [one.lifted, Math.round(one.estimate)]), next: document.querySelector('.liftNext').textContent, says: document.querySelector('.readSays').textContent };
+    state = own; memo.clear(); return said;
+  });
+  say(total.row === 'Total' && total.now.join() === '530,545' && JSON.stringify(total.days) === '[[520,520],[520,535],[530,545]]', `${who}: the total stands first: 530 really lifted, 545 estimated, each day it went up`, total);
+  say(/Next level: Advanced/.test(total.next) && /\+26 kg, from 545 to 571 kg/.test(total.next) && /530 kg · e1RM 545 kg · S 180, B 120, D 230/.test(total.says), `${who}: its next level comes from Strength Level's table for the three together`, total);
+  await page.evaluate(() => { view.trendOpen = 'Plank'; view.chartPick = null; lastPageHtml = ''; render(); }); await page.waitForTimeout(200);
   await page.locator('.pickInfo').click(); await page.waitForTimeout(500); say((await at().catch(() => null)) === null || await page.evaluate(() => view.route === 'home'), `${who}: Open day opens it on Home`);
   await context.close();
 };
