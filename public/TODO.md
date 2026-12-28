@@ -540,6 +540,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v974: the welcome page says who invited you when you come in by a friend's own link (Marcus picked it from three pictures, 28 Dec). `invitedLine` in 13-friends.js, the first name goes along in the link. Held by `clumsy`.
 - [x] v971: the Exodia card says what an Exodia is until your first one, then never again (Marcus picked it from three pictures, 28 Dec). `.exoWhat` in 04-exodia-card.js. Held by `clumsy`.
 - [x] v970: inside Mind the view moves quicker when you turn or tilt the phone (Marcus, 28 Dec): it follows the hand closely instead of trailing it (`insideTrail`), and sideways it goes 1.4 times as far, as up and down did (`insideWay`, 29-inside.js); a whole turn is still one. Held by `look` and `zones`. Beta `brain`. Only a real iPhone shows how it feels.
 - [x] v972: inside Mind the view moves quicker when you turn or tilt the phone (Marcus, 28 Dec): it follows the hand closely instead of trailing it (`insideTrail`), and sideways it goes 1.4 times as far, as up and down did (`insideWay`, 29-inside.js); a whole turn is still one. Held by `look` and `zones`. Beta `brain`. Only a real iPhone shows how it feels.
