@@ -1384,7 +1384,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   function mineAt(i) { const me = people.findIndex((p) => p.id === 'me'); return i === (me >= 0 ? me : 0); } /* your own figure: in Train together it can stand anywhere in the row */
   const openUp = (i) => { if (onOpen) onOpen(i); else if (doExpand(i) && onExpand) onExpand(i); };
   const tap = (e) => {
-    const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    const b = canvas.getBoundingClientRect(), k = canvas.offsetHeight / b.height || 1, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k; /* smaller over the open calendar (35-timeline.js) */
     if (open >= 0) {
       if ((ts[open] || 0) < 0.5) return;
       const g = pick(open, x, y);
@@ -1420,7 +1420,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const hoverOver = (e) => {
     if (e.pointerType !== 'mouse' || drag || open < 0 || !brain.onTo || brain.whole || !brain.made) { if (brain.hov !== -1) hoverSet(-1); return; }
     const now = performance.now(); if (now - hoverAt < 80) return; hoverAt = now;
-    const b = canvas.getBoundingClientRect(), g = pick(open, e.clientX - b.left, e.clientY - b.top);
+    const b = canvas.getBoundingClientRect(), k = canvas.offsetHeight / b.height || 1, g = pick(open, (e.clientX - b.left) * k, (e.clientY - b.top) * k);
     hoverSet(typeof g !== 'string' ? -1 : g[0] === 'b' ? Number(g.slice(1)) : Math.round(brain.made.beads.geometry.getAttribute('aS').getX(Number(g.slice(1)))));
   };
   canvas.addEventListener('pointermove', hoverOver); canvas.addEventListener('pointerleave', () => { if (brain.hov !== -1) hoverSet(-1); });
