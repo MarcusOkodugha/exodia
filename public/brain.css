@@ -483,6 +483,9 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefSand canvas.on { opacity: 1; }
 html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthAll, .earthBack, .earthFoot > .tripHead, .tripList, .earthPlaces) { transition: opacity 0.35s ease; opacity: 0 !important; }
 html.briefing .timeline { pointer-events: none; }
+/* people side by side in the Wrap: their names and feet stand clear of the words */
+@media (max-width: 1023px) { html.wrapping .tgStage.full .tgNames { translate: 0 -40px; } }
+@media (min-width: 1024px) { html.wrapping .tgStage.full { padding-bottom: 140px; } }
 /* on the Earth the box is one row: what stands over it makes room for the words */
 @media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }
 html.briefing .brainList { transition: opacity 0.35s ease; }

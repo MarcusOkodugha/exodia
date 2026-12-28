@@ -78,6 +78,23 @@ const wrapTogether = (year) => {
   const said = list.map(([name, count], index) => `${name.split(' ')[0]} ${index ? count : wrapTimes(count, 'time')}`);
   return { names: list.map(([name]) => name), handles: list.map(([name]) => handle(name)), says: `You trained with ${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0]}`, then: added };
 };
+// Your twin (Marcus, 28 Dec: "also show tour twin"): the friend who trains most like you, by what they share with you anyway, their best set
+// of each lift. The more of your lifts of this year you have in common, and the closer you are in them, the more alike. From three lifts on.
+const TWIN_LEAST = 3;
+const wrapTwin = (year) => {
+  if (!featureOn('friends') || !body3dOn()) return null;
+  const mine = new Map(), known = (name) => musclesFor(name)?.[1]?.length;
+  for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets } of exercises) if (known(name)) for (const set of validSets({ sets })) { const max = liftedMax(name, set); if (max > (mine.get(name) || 0)) mine.set(name, max); }
+  const alike = friendsList().filter((friend) => friend.shares?.strength).map((friend) => {
+    const theirs = asPerson(friendState(friend), () => new Map((friend.tops || []).filter(({ name, set }) => known(name) && set).map(({ name, set }) => [name, liftedMax(name, set)]).filter(([, max]) => max > 0)));
+    const both = [...mine].filter(([name]) => theirs.has(name)).map(([name, max]) => ({ name, max, other: theirs.get(name), near: Math.min(max, theirs.get(name)) / Math.max(max, theirs.get(name)) }));
+    return { friend, both, like: both.reduce((sum, { near }) => sum + near, 0) / (mine.size + theirs.size - both.length) };
+  }).filter(({ both }) => both.length >= TWIN_LEAST).sort((one, two) => two.like - one.like);
+  if (!alike.length) return null;
+  const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`;
+  const { name, max, other } = [...both].sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
+  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: `${first} trains most like you`, then: [`${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
+};
 const wrapTrips = (year) => (earthOn() ? allTrips().list.filter((trip) => wrapIn(year, trip.from) && !notes.find((note) => note.id === trip.id)?.locked).sort((one, two) => (one.from < two.from ? -1 : 1)) : []);
 const wrapNotes = (year) => briefKept().filter((note) => wrapIn(year, isoOf(note.at)));
 const briefKept = () => { openNotes(); return notes.filter((note) => !note.locked && partOf(note.place) >= 0); }; /* a to-do that is done was still written */
@@ -238,7 +255,7 @@ const wrapLast = async (mine) => {
   try { briefDust(mine, `See you in ${Number(year.name) + 1}`, 5000); await briefWait(mine, 1300); const prs = await mine.prs; briefSay(mine, [mine.total || wrapTimes(wrapDays(year).length, 'day'), prs?.count && wrapTimes(prs.count, 'PR')].filter(Boolean).join(', '), TIME_ICON, wrapName(year)); await briefWait(mine, 5000); } finally { hello.innerHTML = ''; }
 };
 const wrapScenes = (mine) => {
-  const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, turn = wrapTurn(year), together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
+  const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, turn = wrapTurn(year), together = wrapTogether(year), twin = wrapTwin(year), trips = wrapTrips(year), written = wrapNotes(year);
   mine.prs = wrapPrs(mine);
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), body && turn && (() => wrapLocked(mine, turn)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => wrapLast(mine)].filter(Boolean);
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), body && turn && (() => wrapLocked(mine, turn)), together && (() => briefFriends(mine, together)), twin && (() => briefFriends(mine, twin)), () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => wrapLast(mine)].filter(Boolean);
 };

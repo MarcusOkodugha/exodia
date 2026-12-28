@@ -392,7 +392,7 @@ const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
   if (view.musclePick) pickMuscle(null);
 };
 // The people, from dust, as in Aura.
-const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '' }) => {
+const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '', title = '' }) => {
   briefList(mine, false);
   await briefThere(mine, 'out', () => {
     briefPage('#/together');
@@ -400,7 +400,7 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
     render(); body3d.hideAll();
   });
   const said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
-  briefSay(mine, says || (next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`), SQUAD_ICON, 'Train together');
+  briefSay(mine, says || (next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`), SQUAD_ICON, title || 'Train together');
   const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
   body3d.appearIn(apart, 1800, 0, 0, 0, null, true);
   await briefWait(mine, apart * (people - 1) + 2300);
@@ -408,7 +408,7 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
   for (let at = 0; at < 60 && ![...document.querySelectorAll('.tgStage .tgNames > *')].every((name) => Number(getComputedStyle(name).opacity) > 0.5); at++) await briefWait(mine, 100);
   body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8);
   await briefWait(mine, 3600);
-  if (then) { briefSay(mine, then, SQUAD_ICON, 'Friends'); await briefWait(mine, 4000); }
+  for (const more of [then].flat().filter(Boolean)) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await briefWait(mine, 4000); }
   body3d.scatter(1300); await briefWait(mine, 1000);
 };
 const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.200"/><path d="M3.200 19c.5-3.300 2.700-5.200 5.800-5.200s5.300 1.900 5.800 5.200M15.500 5.700a3 3 0 0 1 0 5.600M17.300 14.200c2 .7 3.200 2.400 3.500 4.800"/></svg>';
@@ -467,7 +467,7 @@ const briefPlay = async (year = null) => {
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
   mine.sound = briefSound();
-  document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
+  document.documentElement.classList.add('briefing', ...(year ? ['wrapping'] : [])); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
   const scenes = year ? wrapScenes(mine) : briefScenes(mine);
@@ -487,7 +487,7 @@ const briefStop = () => {
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };
-  root.classList.remove('briefing', 'briefList');
+  root.classList.remove('briefing', 'briefList', 'wrapping');
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
     if (view.route === 'together' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); }); return; }
     if (placeNow() === 'log' && !view.night) { throughDark('out', () => { light(); render(); }); return; }
