@@ -57,7 +57,7 @@ const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="c
 // The computer has room for the parts under each other; this row stands above them.
 const mindRow = () => {
   const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindSeen() : [];
-  return `<div class="muscleRow mindRow${open ? ' picked open' : peeked.has('mind') ? ' peek' : ''}" style="--rowc:var(--onRoom)" data-mind="${find ? 'clear' : 'all'}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch bnSwatch"></i><span class="mindName">${find ? esc(find.query) : 'Newest'}</span><span class="mindEnd">${open ? mindTool() : ''}<span class="num mindCount">${growing ? esc(growing.said) : mindList().length}</span>${ICONS.chevRight}</span></div>${open ? `<div class="b3dWhy on" data-block="mind"><div class="b3dWhyIn mindAll">${find ? '' : cutLine()}${list.map(noteLine).join('') || '<p class="bnQuiet">Nothing about that yet</p>'}</div></div>` : peeked.has('mind') ? peekBlock('mind', true) : ''}`;
+  return `<div class="muscleRow mindRow${open ? ' picked open' : peeked.has('mind') ? ' peek' : ''}" style="--rowc:var(--onRoom)" data-mind="${find ? 'clear' : 'all'}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch bnSwatch"></i><span class="mindName">${find ? esc(find.query) : 'Newest'}</span><span class="mindEnd">${open ? mindTool() : ''}<span class="num mindCount">${growing ? esc(growing.said) : mindList().length}</span>${ICONS.chevRight}</span></div>${open ? `<div class="b3dWhy on" data-block="mind"><div class="b3dWhyIn mindAll">${find ? '' : cutLine()}${list.map((note) => noteLine(note)).join('') || '<p class="bnQuiet">Nothing about that yet</p>'}</div></div>` : peeked.has('mind') ? peekBlock('mind', true) : ''}`;
 };
 const mindMore = () => {
   if (!view.brain || view.brain.body || brainLive || (desktopQuery.matches && mindKey() === null)) return;
@@ -68,7 +68,7 @@ const mindMore = () => {
   const from = mindShown; mindShown += MIND_MORE;
   const shown = new Set([...lines].map((line) => line.dataset.line));
   const one = last.closest('.brainOne'), back = one && !view.brain.find && memoryCard() && view.memory?.note.id; /* it stands on top as a memory, not a second time further down */
-  const added = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back).map(noteLine).join('');
+  const added = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back).map((note) => noteLine(note)).join('');
   last.insertAdjacentHTML('afterend', added);
   if (one?.page) one.page = `${one.page.slice(0, -'</div>'.length)}${added}</div>`; /* as brainPage() would write it */
   if (frontAt) frontAt.push(...frontLines(box, [...box.querySelectorAll('.bnNote')].slice(lines.length)));

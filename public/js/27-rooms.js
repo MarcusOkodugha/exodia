@@ -62,7 +62,7 @@ const noteUsed = (id) => {
 // What you would call it: "Buy flowers for Sara" is "Flowers for Sara".
 const NAME_LEAD = /^(?:(?:idea|note|find|todo|to do|idé)\s*:\s*|(?:remember to|remember|don'?t forget to|don'?t forget|buy|get|call|ask|pay|book|write|send|check|find|fix|look at|look for|try|kom ihåg att|kom ihåg|köp|ring|fråga|betala|boka|skriv|skicka|kolla|hitta|fixa|testa)\s+)/i;
 const NAME_SMALL = /^(?:a|an|the|my|our|your|his|her|their|en|ett|min|mitt|för|till|for|to|at|with|in|on|of|and|or|about|per|by|as|from|into|near|som|med|på|i|och|om|av|från|each|every|varje)$/i;
-const NAME_EMPTY = /^(?:i|we|you|he|she|it|they|me|us|them|this|that|these|those|there|here|then|also|just|really|very|some|one|is|are|was|were|be|been|am|can|could|will|would|should|may|might|must|has|have|had|do|does|did|get|got|take|make|made|want|need|like|use|used|so|but|if|when|where|what|which|who|how|because|up|out|not|no|show|back|good|add|after|before|efter|innan|must|måste|why|varför|jag|vi|du|han|hon|den|det|de|är|var|blir|kan|ska|vill|har|hade|att|men|så|när|där|här|vad|hur|också|bara|inte|bra)$/i;
+const NAME_EMPTY = /^(?:i|we|you|he|she|it|they|me|us|them|this|that|these|those|there|here|then|also|just|really|very|much|many|more|most|lots|all|again|next|mycket|många|mer|alla|igen|some|one|is|are|was|were|be|been|am|can|could|will|would|should|may|might|must|has|have|had|do|does|did|get|got|take|make|made|want|need|like|use|used|so|but|if|when|where|what|which|who|how|because|up|out|not|no|show|back|good|add|after|before|efter|innan|must|måste|why|varför|jag|vi|du|han|hon|den|det|de|är|var|blir|kan|ska|vill|har|hade|att|men|så|när|där|här|vad|hur|också|bara|inte|bra)$/i;
 const NAME_KIND = /^(?:flight|flights|flyg|flyget|flygresa|train|tåg|trip|resa|hotel|hotell|meeting|möte|dinner|middag|lunch|birthday|concert|konsert|song|songs|låt|film|movie|book|bok|podcast|recipe|recept|exercise|övning|party|fest|wedding|bröllop|race|lopp)$/i;
 // The words that say what a note is about, in the order you wrote them (Marcus, 28 Dec: "you pick the wrong word to summarize it. Just Stockholm
 // flight. You should probably put Flight Gdańsk Empire"): names, places and what kind of thing it is before the rest, never the day, never the
@@ -78,7 +78,7 @@ const gistOf = (text, words = 4, letters = 26) => {
   while (said.length > 1 && NAME_SMALL.test(bare(said.at(-1)))) said.pop();
   const whole = said.join(' ').replace(/[,.:]+$/, '');
   let name = whole;
-  if (whole.length > letters || said.length > words + 1) {
+  if (whole.length > Math.max(letters, 30) || said.length > words + 1) {
     let later = false;
     const units = []; /* a name of two words is one piece: Sean Kingston */
     said.forEach((raw, at) => {
@@ -112,7 +112,7 @@ const namedNotes = (sel = null) => {
   if (typeof sel === 'number' && sel !== 5) { /* a part picked: its most useful notes, named on their dots (Marcus, 23 Dec: "Pressure washer", not the whole note) */
     for (const pair of notePairs()) for (const id of pair) ties.set(id, (ties.get(id) || 0) + 1);
     const mine = brainNotes().filter((note) => !note.locked && !note.done && (!note.under || note.own) && partOf(note.place) === sel);
-    return mine.map((note, index) => ({ note, score: usedNow(used[note.id]) * 2 + Math.min(1.2, (ties.get(note.id) || 0) * 0.35) + (note.project ? 0.3 : 0) + 0.5 * 0.9 ** index }))
+    return mine.map((note, index) => ({ note, score: (note.id === flown ? 9 : 0) + usedNow(used[note.id]) * 2 + Math.min(1.2, (ties.get(note.id) || 0) * 0.35) + (note.project ? 0.3 : 0) + 0.5 * 0.9 ** index }))
       .sort((one, two) => two.score - one.score).slice(0, desktopQuery.matches ? 6 : 4)
       .map(({ note }) => ({ id: note.id, part: sel, name: shortName(note.text) })).filter((one) => one.name);
   }
@@ -159,8 +159,8 @@ const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names.laid) namesLaid(spots);
   const { sel, body } = view.brain, quiet = body || Boolean(brainLive), at0 = noteAt(); /* the note you are at has its ring, and its words stand in the list: its short name beside them said it twice (Marcus, 26 Dec) */
   names.list.forEach((one, index) => {
-    const at = spots[index], under = partArea && at && at.x + one.dx < partArea[2] && at.x + one.dx + one.wide > partArea[0] && at.y + one.dy < partArea[3] && at.y + one.dy + NAME_TALL > partArea[1], on = !one.out && at && !quiet && !under && one.id !== at0 && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
-    if (one.far !== far) { one.far = far; one.tag.classList.toggle('far', far); }
+    const at = spots[index], crosses = (area) => area && at && at.x + one.dx < area[2] && at.x + one.dx + one.wide > area[0] && at.y + one.dy < area[3] && at.y + one.dy + NAME_TALL > area[1], under = crosses(partArea) || crosses(readArea), on = !one.out && at && !quiet && !under && (one.id !== at0 || (one.id === flown && !flying)) && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
+    one.dot = at; if (one.far !== far) { one.far = far; one.tag.classList.toggle('far', far); }
     if (one.shown !== shown) { one.shown = shown; one.tag.style.opacity = shown; if (!on) body3d.brainRoom(one.id, null); }
     if (on && at) { one.x = at.x + one.dx; one.y = at.y + one.dy; one.tag.style.transform = `translate3d(${one.x.toFixed(1)}px,${one.y.toFixed(1)}px,0)`; body3d.brainRoom(one.id, [one.x, one.y, one.x + one.wide, one.y + NAME_TALL]); }
   });

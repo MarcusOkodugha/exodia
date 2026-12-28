@@ -46,7 +46,7 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 .bnTools, .bnSaid { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0 0 !important; font-size: 13px; line-height: 18px; color: var(--text2); }
 .bnSaid { display: block; }
 /* What you can do is white and strong; only what takes you somewhere is orange (Marcus, 28 Dec). On the computer all of it is one line. */
-@media (min-width: 1024px) { .bnTools { gap: 10px clamp(8px, 8px + (100vw - 1440px) * 0.02, 15px); font-size: 12.5px; white-space: nowrap; } }
+@media (min-width: 1024px) { .bnTools { gap: 10px clamp(6.5px, 6.5px + (100vw - 1440px) * 0.03, 14px); letter-spacing: -0.1px; margin-right: -20px !important; font-size: clamp(12px, 12px + (100vw - 1440px) * 0.008, 13px); white-space: nowrap; } }
 .bnTools svg { display: block; width: 16px; height: 16px; }
 .bnTools .notePlaces { flex: 1 0 100%; margin: -6px 0 -4px -5px; }
 .bnTools :is(button, a), .bnSaid button { min-height: 0; text-decoration: none; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-weight: 600; cursor: pointer; }
@@ -260,7 +260,7 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 /* The list keeps clear of the tools column, and the brain's row fits in with the muscles. */
 @media (min-width: 1024px) {
   .b3dList.brainList { right: 58px; }
-  html { --mindWide: min(520px, calc(30vw + 16px)); } /* mindWide() in 21-brain.js */
+  html { --mindWide: max(min(460px, 26vw + 16px), min(600px, 50vw - 320px)); } /* mindWide() in 21-brain.js: as wide as there is room beside the box */
   :is(.b3dList.brainList, html.inBrain .b3dList) { width: var(--mindWide); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
@@ -475,3 +475,17 @@ html.briefing .timeline { pointer-events: none; }
 html.briefing .brainList { transition: opacity 0.35s ease; }
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
+
+/* ----- Read in the center (41-read.js) ----- */
+.brainList.brainRead { position: fixed; z-index: 85; overflow: hidden auto; scrollbar-width: none; animation: none; overscroll-behavior: contain; }
+.brainRead::-webkit-scrollbar { display: none; }
+.brainList.brainRead .bnNote { margin: 0; padding: 0 34px 4px 0; font-size: 17px; line-height: 24px; }
+.brainRead .bnNote > .bnTools { margin-top: 12px !important; }
+.readShut { position: absolute; top: -3px; right: -6px; width: 30px; height: 30px; min-height: 0; color: var(--softOnDark); }
+.brainReadGone { position: fixed; z-index: 85; pointer-events: none; }
+
+/* ----- A new note on its way (41-read.js) ----- */
+.noteFly { position: fixed; z-index: 95; pointer-events: none; text-align: left; color: var(--inkOnDark); font-size: 18px; line-height: 26px; font-weight: 500; will-change: transform; }
+.noteFly span { display: inline-block; } .noteFly span[hidden] { display: none; } .noteFly .out { margin: 0; }
+html.noteFlying .brainOne .bnPage { opacity: 0; }
+.brainOne .bnPage { transition: opacity 0.35s ease; }
