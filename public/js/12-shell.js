@@ -184,7 +184,7 @@ for (const type of ['pointerup', 'pointercancel']) document.addEventListener(typ
   }
   const sideways = Math.abs(dx) > -dy;
   banner.style.transition = 'transform 0.22s ease-out, opacity 0.22s ease-out';
-  banner.style.transform = sideways ? `translate(${Math.sign(dx) * (innerWidth + 40)}px, ${dy}px)` : `translate(${dx}px, -160px)`;
+  if (banner.classList.contains('toast') && prFlies(banner)) banner.style.transition = 'none'; else banner.style.transform = sideways ? `translate(${Math.sign(dx) * (innerWidth + 40)}px, ${dy}px)` : `translate(${dx}px, -160px)`;
   banner.style.opacity = '0';
   setTimeout(() => {
     if (banner.classList.contains('toast')) {

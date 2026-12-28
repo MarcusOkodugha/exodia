@@ -2543,6 +2543,14 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .fxDayCard + .fxDayCard { margin-top: 18px; }
 .fxDayKind { margin-left: 10px; font-weight: 400; color: var(--text2); }
 
+/* A box you missed, on its way to the bell, and its row there (js/43-missed.js). */
+.missedFly, .missedDot { position: fixed; z-index: 70; margin: 0; box-sizing: border-box; pointer-events: none; will-change: transform, opacity; overflow: hidden; border: 0; }
+.missedDot { width: 17px; height: 17px; border-radius: 50%; background: var(--clay); }
+button.missedRow { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.missedRow .noteChev { align-self: center; }
+.fav.missedIcon { display: grid; place-items: center; background: rgb(var(--clayRgb) / 0.1); color: var(--clayText); }
+.missedIcon svg { width: 18px; height: 18px; }
+
 /* Train together: figures side by side, the plan, what to train, invites, Aura, hands. */
 
 .thinkLine.swap { opacity: 0; transform: translateY(3px); }

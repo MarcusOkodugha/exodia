@@ -905,6 +905,19 @@
   "948": {
    "asked": "\"When I put a note in, like Wakanda technology, I could hover and see what I could connect it to. I don't have to click it\", 28 Dec",
    "also": []
+  },
+  "949": {
+   "asked": "\"If you ignored it, you clicked on the side two times, or whatever the rule was ... It clearly flies to notifications, so they can just click there and see ... All those kinds of boxes that maybe you missed\", 28 Dec",
+   "also": [
+    {
+     "what": "A swiped away level-up or friend's lifts waits in Notifications; before it was gone for good",
+     "yes": "Part of the ask: \"All those kinds of boxes that maybe you missed\", 28 Dec"
+    },
+    {
+     "what": "Without a weight in Settings the banner of a PR and the ten second What's new pill wait there too",
+     "yes": "Part of the ask: \"All those kinds of boxes that maybe you missed\", 28 Dec"
+    }
+   ]
   }
  }
 }

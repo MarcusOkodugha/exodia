@@ -72,7 +72,8 @@ const NEWS_MS = 10000;
 // Swiped away (Marcus, 30 Nov: "when someone clearly wants it gone, it goes"): each pill is done for good, the way its
 // own end would be. A tap beside the Copy pill only steps it aside until the next time you're on Home.
 const pillGone = (key) => {
-  if (key === 'log') { if (view.changeLog) logShut(); }
+  if (key.startsWith('copy-') && view.copyAgain) view.copyAgain = view.copyOpen = null; /* brought back from Notifications: it waits there again */
+  else if (key === 'log') { if (view.changeLog) logShut(); }
   else if (key === 'news') keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
   else if (key === 'anatomy') keep(ANATOMY_KEY, 'done');
   else if (key === 'body') keep('exodia.bodyPill', 'done');
@@ -84,6 +85,12 @@ const pillGone = (key) => {
 // Training together today and a friend in it logged something you don't have (Marcus, 30 Nov): the pill opens into
 // their lifts, each with its own +. While it's open it stays over your day as you copy, one lift after another.
 const copyPillNow = () => {
+  /* one you missed, brought back from Notifications (43-missed.js): the same card, also for a day that has passed */
+  if (view.copyAgain && view.copyOpen === view.copyAgain.handle && featureOn('friends')) {
+    const { handle, date } = view.copyAgain, friend = friendByHandle(handle), lifts = copyable(friendDay(friend, date), date);
+    if (friend && lifts.length) return { key: `copy-${handle}:again`, label: `${friend.name.split(' ')[0]} logged ${lifts.length === 1 ? lifts[0].name : `${lifts.length} lifts`}${date === todayIso() ? '' : ` ${plainWhen(date)}`}`, action: 'copy-open', handle, date, dir: 'up', friend, lifts };
+  }
+  view.copyAgain = null;
   if (view.route === 'home' && featureOn('friends')) {
     const plan = togetherPlan(todayIso());
     const mineIn = plan?.members?.some((member) => member.me);
@@ -146,7 +153,11 @@ const anatomyPill = () => {
   if (log) return log;
   const pill = pillNow();
   if (!pill) return '';
-  if (view.pillKey !== pill.key) { view.pillKey = pill.key; view.pillAt = Date.now(); if (pill.key === 'news') setTimeout(() => { if (view.pillKey === 'news' && !view.newsOpen) render(); }, NEWS_MS + 50); }
+  if (view.pillKey !== pill.key) {
+    view.pillKey = pill.key; view.pillAt = Date.now();
+    if (pill.lifts && !view.copyAgain) copyShown(pill.handle, pill.date);
+    if (pill.key === 'news') setTimeout(() => { const box = document.querySelector('.anatomyGo[data-pill="news"]'); if (view.pillKey !== 'news' || view.newsOpen) return; if (box) missedLeave(box, { id: 'news', kind: 'news', at: Date.now(), news: pill.fresh.map(([id]) => id) }); render(); }, NEWS_MS + 50);
+  }
   // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
   if (pill.key === 'news' && view.newsOpen) return `<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
   // The Copy pill opens upwards into the friend's lifts, each with its own + (as in Train together), and Copy all
