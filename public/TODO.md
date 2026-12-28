@@ -548,6 +548,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] v981: a ride, run or walk alone in the line ("Bike 10") goes from Mind to the training log, as sets did (Marcus, 28 Dec). `movedOnly` in 21-brain.js. Held by `leave`.
+- [x] v981: the next set follows your plates on the way up (Marcus, 28 Dec): the first jump from the bar gives the step (40 or 50, a press 20 after it), up to the heaviest ever, in grey and with +; the same weight twice and + repeats it; a tapped grey set has the cursor after its weight. `nextUp` in 03-days.js, held by `last` (tools/last-check.cjs). The number pad after a tap: only a real iPhone shows it.
 - [x] v974: the welcome page says who invited you when you come in by a friend's own link (Marcus picked it from three pictures, 28 Dec). `invitedLine` in 13-friends.js, the first name goes along in the link. Held by `clumsy`.
 
 - [x] **Lag in Mind on the iPhone (28 Dec), v973, beta `brain`.** The iPhone said 5 pictures in 100 late in Mind (1 in 100 on 22 Dec): since v907 the brain spins all the time, twice the pictures, and the page was laid out several times for each. `place()` in body3d.js no longer asks for that when the figure is fully open; /api/pace: `m` on a brain row is the brain's own sharpness.

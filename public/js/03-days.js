@@ -14,6 +14,9 @@ const refreshSetCells = (session, exerciseIndex) => {
     const html = cells(set);
     if (cell.innerHTML !== html) cell.innerHTML = html;
   }
+  /* the next step in grey follows the number you type, in its own row */
+  const step = document.querySelector(`.lastTap[data-kg][data-date="${session.date}"][data-exercise="${exerciseIndex}"]`)?.closest('.lastSwipe'), up = step && nextUp(session, exercise);
+  if (up) { const made = document.createElement('template'); made.innerHTML = greyRow(session, exercise, exerciseIndex, { at: -1, set: up, index: exercise.sets.length }); patchNode(step, made.content.firstElementChild); }
 };
 
 // The lift you just added from Quick add: its first weight box gets the keyboard (inside the tap, so phones raise it)
@@ -65,7 +68,29 @@ const lastPlaces = (sets, last) => {
     return at;
   });
 };
-const lastFor = (session, exercise) => (session.date === todayIso() && !exercise.from && session.exercises.find((one) => one.name === exercise.name) === exercise ? lastSetsFor(exercise.name, session.date, true) || [] : []);
+const takesGrey = (session, exercise) => session.date === todayIso() && !exercise.from && session.exercises.find((one) => one.name === exercise.name) === exercise;
+const lastFor = (session, exercise) => (takesGrey(session, exercise) ? lastSetsFor(exercise.name, session.date, true) || [] : []);
+/* The next step up by your plates (Marcus, 28 Dec: "if I start with 20, and the next step is 60 … then it's 100, 140", "just keep
+   suggesting up until your all-time PR"). The first jump says which plates you use: 20 to 60 is the blue ones, so 40 more each time,
+   20 to 70 the red ones, 50 more. A press goes on with a green 10 a side: 70, 90, 110. The last step is your heaviest ever, then it is
+   last time's sets again. Only on a barbell, only on the way up, never after a lighter set. A day that starts at 60 or 70 far under
+   your best counts as started with the bar. What today starts at anything else is as it was: last time's sets. */
+const BAR_PRESS = new Set(['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Pause Bench Press', 'Close-Grip Bench Press', 'Overhead Press', 'Seated Overhead Press']);
+const BAR_LIFT = new Set([...BAR_PRESS, 'Deadlift', 'Sumo Deadlift', 'Romanian Deadlift', 'Stiff-Legged Deadlift', 'Pause Deadlift', 'Deficit Deadlift', 'Rack Pull', 'Squat', 'Front Squat', 'Pause Squat', 'Box Squat', 'Hip Thrust', 'Barbell Row', 'Pendlay Row']);
+const plateStep = (jump) => (jump > 0 && jump % 50 === 0 ? 50 : jump >= 40 ? 40 : jump > 0 && jump % 10 === 0 ? jump : 20);
+const nextUp = (session, exercise) => {
+  const { name, sets } = exercise;
+  if (!BAR_LIFT.has(name) || !sets.length || !takesGrey(session, exercise)) return null;
+  const kgs = sets.map((set) => Number(set.kg) || 0), now = kgs.at(-1), best = remember(`heaviest|${name}`, () => heaviestLifted(name)?.kg || 0);
+  if (!(now > 0) || now >= best || now < Math.max(...kgs)) return null;
+  if ((kgs[0] === 60 || kgs[0] === 70) && best >= kgs[0] * 1.5) kgs.unshift(20);
+  if (kgs[0] !== 20) return null;
+  const last = lastSetsFor(name, session.date) || [], usual = last.map((set) => Number(set.kg)).find((kg) => kg > 20);
+  const second = kgs.find((kg) => kg > 20) ?? ([30, 40, 50, 60, 70].includes(usual) ? usual : best >= 75 ? 60 : 40);
+  const step = BAR_PRESS.has(name) ? Math.min(20, plateStep(second - 20)) : plateStep(second - 20);
+  const kg = Math.min(best, now < second ? second : second + step * (Math.floor((now - second) / step) + 1)), same = last.find((set) => Number(set.kg) === kg);
+  return { kg: String(kg), reps: String(same?.reps ?? sets.at(-1).reps), ...(same?.warmup ? { warmup: true } : {}), usual: Boolean(same) };
+};
 /* The rows of a lift in order: { index } a set of today, { at, set } one of last time's, index where it would go in. */
 const liftRows = (session, exercise) => {
   const last = lastFor(session, exercise), places = lastPlaces(exercise.sets, last), rows = [];
@@ -76,6 +101,8 @@ const liftRows = (session, exercise) => {
     rows.push({ index });
   });
   grey(last.length, exercise.sets.length);
+  const up = nextUp(session, exercise);
+  if (up) return [...rows.filter((row) => !row.grey), { at: -1, set: up, index: exercise.sets.length, grey: true }];
   /* Only the next one, under your last set (Marcus, 26 Dec): with all of them a tap on nearly half of today's card logged a set. */
   const mine = rows.findLastIndex((row) => !row.grey);
   return rows.filter((row, at) => !row.grey || at === mine + 1);
@@ -86,9 +113,9 @@ const keepPlaces = (session, exercise) => {
   if (last.length) lastPlaces(exercise.sets, last).forEach((at, index) => { const set = exercise.sets[index]; if (!Number.isInteger(set.was)) Object.assign(set, { was: at }, at >= 0 ? { past: true } : {}); });
 };
 const greyRow = (session, exercise, exerciseIndex, { at, set, index }) => {
-  const hold = isHold(set), body = hold || shownBodyweight(exercise.name), kg = body && !(Number(set.kg) > 0) ? 'BW' : esc(set.kg);
-  return `<div class="swipe setSwipe lastSwipe"><div class="setRow lastRow"><span class="setNo"></span><button class="lastTap" data-action="log-last" data-date="${session.date}" data-exercise="${exerciseIndex}" data-at="${at}" data-index="${index}" aria-label="Log ${esc(exercise.name)} ${kg}${kg === 'BW' ? '' : ' kg'} ${hold ? holdTime(set.sec) : `× ${esc(set.reps)}`}, as last time">
-      <span class="lastNum num">${kg}</span><span class="unit">${body ? '+kg' : 'kg'}</span><span class="unit" style="text-align:center">${hold ? '' : '×'}</span><span class="lastNum num">${esc(hold ? set.sec : set.reps)}</span></button><span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : ''}</span></span><span class="pct"><span class="lastTag">Last time</span></span></div></div>`;
+  const step = at < 0, before = !step || set.usual, hold = isHold(set), body = hold || shownBodyweight(exercise.name), kg = body && !(Number(set.kg) > 0) ? 'BW' : esc(set.kg);
+  return `<div class="swipe setSwipe lastSwipe"><div class="setRow lastRow"><span class="setNo"></span><button class="lastTap" data-action="log-last" data-date="${session.date}" data-exercise="${exerciseIndex}" data-at="${at}" data-index="${index}" aria-label="Log ${esc(exercise.name)} ${kg}${kg === 'BW' ? '' : ' kg'} ${hold ? holdTime(set.sec) : `× ${esc(set.reps)}`}${before ? ', as last time' : ''}"${step ? ` data-kg="${esc(set.kg)}" data-reps="${esc(set.reps)}"` : ''}>
+      <span class="lastNum num">${kg}</span><span class="unit">${body ? '+kg' : 'kg'}</span><span class="unit" style="text-align:center">${hold ? '' : '×'}</span><span class="lastNum num">${esc(hold ? set.sec : set.reps)}</span></button><span class="rpeTag num"><span class="rpeText">${set.warmup ? 'W' : ''}</span></span><span class="pct"><span class="lastTag">${before ? 'Last time' : 'Next'}</span></span></div></div>`;
 };
 const renderExercise = (session, exercise, exerciseIndex) => {
   const editing = view.editDay === session.date;

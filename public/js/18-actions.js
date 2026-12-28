@@ -93,6 +93,14 @@ const plusRest = () => {
   if (matchMedia('(pointer: coarse)').matches) keepEditInView(box, padTop()); /* one move, together with the pad, not after it */
   for (const wait of [380, 700]) setTimeout(() => keepEditInView(box), wait);
 };
+/* The new weight gets the caret and the number pad (Marcus, 5 Dec), at once when the pad opens clear of the + and the
+   new row. Else it waits until the tapping stops, so the pad never comes up under the finger. */
+const caretSoon = (box, low) => {
+  const fits = !matchMedia('(pointer: coarse)').matches || low < padTop() - 8;
+  const typing = document.activeElement?.matches?.('.page input[data-field]') && document.activeElement.inputMode !== 'none';
+  if (!fits && typing) plusBox.wait = true;
+  else { if (!fits) box.inputMode = 'none'; caretIn(box); }
+};
 const tapPlus = (target, session) => {
   const { date } = session, at = target.dataset.exercise, exercise = session.exercises[Number(at)];
   if (!exercise) return;
@@ -102,14 +110,16 @@ const tapPlus = (target, session) => {
   /* Following last time's sets: the next one from last time (the working set after the warm-ups), else a copy of the last. */
   const prev = lastSetsFor(exercise.name, date);
   const follows = prev && rows < prev.length && exercise.sets.every((set, index) => Number(set.kg) === Number(prev[index].kg));
-  const lines = liftRows(session, exercise).length, grey = follows && lastFor(session, exercise).length > 0; /* it takes the grey set's own row */
-  const last = (follows ? prev[rows] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
+  /* On the way up by your plates it is the step in grey; the same weight twice is your working set, and + goes on with it. */
+  const kgs = exercise.sets.map((set) => Number(set.kg)), step = kgs.at(-1) > kgs[0] && kgs.at(-1) === kgs.at(-2) ? null : nextUp(session, exercise);
+  const lines = liftRows(session, exercise).length, grey = Boolean(step) || (follows && lastFor(session, exercise).length > 0); /* it takes the grey set's own row */
+  const last = step || (follows ? prev[rows] : null) || exercise.sets.at(-1) || { kg: '', reps: '' };
   view.plusAt ??= {};
   view.plusAt[`${date}|${exercise.name}`] = plusRow(date, exercise);
   /* a number typed just before is its own Undo, and so is each set */
   const title = `Added a ${exercise.name} set ${onDay(date)}`, typed = undoSteps.at(-1);
   if (typed && !typed.title) typed.title = `Changed ${exercise.name} ${onDay(date)}`;
-  changeWithUndo(title, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), ...(grey ? { was: rows, ...(last.warmup ? { warmup: true } : {}) } : {}), edited: true }), 'Add set');
+  changeWithUndo(title, () => exercise.sets.push({ kg: last.kg, reps: last.reps, ...(isHold(last) ? { sec: last.sec } : {}), ...(grey ? { ...(step ? {} : { was: rows }), ...(last.warmup ? { warmup: true } : {}) } : {}), edited: true }), 'Add set');
   const spot = anchorOf(target);
   if (!patchDay(session, Number(at))) render();
   const button = target.isConnected ? target : [...document.querySelectorAll(spot.selector)].find((one) => one.matches('.rowPlus') === target.matches('.rowPlus'));
@@ -119,13 +129,7 @@ const tapPlus = (target, session) => {
   clearTimeout(plusTimer);
   plusTimer = setTimeout(plusRest, PLUS_REST);
   if (!box) return;
-  /* The new weight gets the caret and the number pad (Marcus, 5 Dec), at once when the pad opens clear of the + and the
-     new row. Else it waits until the tapping stops, so the pad never comes up under the finger. */
-  const low = Math.max(top + target.offsetHeight, box.closest('.setRow').getBoundingClientRect().bottom - (button?.matches('.rowPlus') ? 0 : 40));
-  const fits = !matchMedia('(pointer: coarse)').matches || low < padTop() - 8;
-  const typing = document.activeElement?.matches?.('.page input[data-field]') && document.activeElement.inputMode !== 'none';
-  if (!fits && typing) plusBox.wait = true;
-  else { if (!fits) box.inputMode = 'none'; caretIn(box); }
+  caretSoon(box, Math.max(top + target.offsetHeight, box.closest('.setRow').getBoundingClientRect().bottom - (button?.matches('.rowPlus') ? 0 : 40)));
   if (undoSteps.length) undoSteps.at(-1).title = title; /* leaving the number just typed renamed it */
   const more = liftRows(session, exercise).length > lines;
   popAddedSet({ date, exercise: at, rows, grown: more && !grey });
@@ -138,23 +142,24 @@ const tapPlus = (target, session) => {
 const greyOf = (box) => box?.closest('.exercise').querySelector('.lastSwipe');
 const tapLast = (target, session) => {
   const at = Number(target.dataset.at), index = Number(target.dataset.index), lift = Number(target.dataset.exercise), exercise = session.exercises[lift];
-  const set = exercise && liftRows(session, exercise).find((line) => line.grey && line.at === at)?.set;
+  /* always the numbers you saw, also when the number above was changed just before; at -1 is a step up by your plates */
+  const set = exercise && (at < 0 ? { kg: target.dataset.kg, reps: target.dataset.reps, ...(target.closest('.lastRow').querySelector('.rpeText').textContent ? { warmup: true } : {}) } : lastFor(session, exercise)[at]);
   if (!set) return;
   buzz(8);
-  const waiting = document.activeElement;
-  if (waiting?.inputMode === 'none') waiting.blur(); /* a + just before: its number pad stays away */
   const plus = `${session.date}|${exercise.name}`, typed = undoSteps.at(-1);
   if (index <= view.plusAt?.[plus]) view.plusAt[plus] += 1;
   if (typed && !typed.title) typed.title = `Changed ${exercise.name} ${onDay(session.date)}`;
   const { kg, reps, sec, warmup } = set;
-  changeWithUndo(`Added a ${exercise.name} set ${onDay(session.date)}`, () => exercise.sets.splice(index, 0, { kg: String(kg), reps: String(reps), ...(isHold(set) ? { sec } : {}), ...(warmup ? { warmup } : {}), was: at, edited: true }), 'Add set');
+  changeWithUndo(`Added a ${exercise.name} set ${onDay(session.date)}`, () => exercise.sets.splice(index, 0, { kg: String(kg), reps: String(reps), ...(isHold(set) ? { sec } : {}), ...(warmup ? { warmup } : {}), ...(at < 0 ? {} : { was: at }), edited: true }), 'Add set');
   if (!patchDay(session, lift)) render();
   plusAt = Date.now();
-  plusBox = { date: session.date, exercise: String(lift), set: -1 };
+  plusBox = { date: session.date, exercise: String(lift), set: index };
   clearTimeout(plusTimer);
   plusTimer = setTimeout(plusRest, PLUS_REST);
-  const row = setRowsOf(document.getElementById(`session-${session.date}`), lift)[index]?.closest('.setRow');
+  const box = setRowsOf(document.getElementById(`session-${session.date}`), lift)[index], row = box?.closest('.setRow');
   if (!row) return;
+  caretSoon(box, row.getBoundingClientRect().bottom); /* after the number, to change it right away (Marcus, 28 Dec) */
+  if (undoSteps.length) undoSteps.at(-1).title = `Added a ${exercise.name} set ${onDay(session.date)}`; /* leaving a number just typed renamed it */
   popOnce(row.querySelectorAll('.pill'));
   growIn(greyOf(row));
   row.style.pointerEvents = 'none'; /* a double tap never lands on the number or the + that came under the finger */
@@ -251,7 +256,9 @@ const deleteRow = (action, target) => {
 
 // Tapping a lift's name while typing keeps the keyboard up (the name goes into the box).
 document.addEventListener('mousedown', (event) => {
-  if (event.target.closest(`[data-action="fill-name"], [data-action="add-set"]`)) event.preventDefault();
+  if (event.target.closest(`[data-action="fill-name"], [data-action="add-set"], [data-action="log-last"]`)) event.preventDefault();
+  /* the second tap of a double one, on a row that just took last time's set: the caret stays in it */
+  else if (plusBusy() && event.target.closest('.setSwipe') && !event.target.closest('input, button')) event.preventDefault();
 });
 // A tapped muscle lights up on the body and in the list, the rest fades back. Tap it again, or anywhere else, to clear.
 function pickMuscle(key) {
