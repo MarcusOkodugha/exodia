@@ -129,12 +129,16 @@ const soundOff = (sound) => {
   sound.all?.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
   setTimeout(() => { audio?.pause(); audio?.removeAttribute('src'); synth?.stop(); try { song?.stop(); } catch { /* it had ended */ } ac.close().catch(() => {}); }, 1100);
 };
-const soundHeard = (sound) => { /* how loud, and how high it lies: 0 to 1 */
+/* what an ear hears right now, each 0 to 1: how loud, the bass, the middle and the high of it, and how high it lies on the whole */
+const earHeard = (ear, heard) => {
+  ear.getByteFrequencyData(heard);
+  const each = ear.context.sampleRate / ear.fftSize, band = (low, high) => { let sum = 0; const from = Math.max(1, Math.round(low / each)), to = Math.min(heard.length, Math.max(from + 1, Math.round(high / each))); for (let at = from; at < to; at++) sum += heard[at]; return sum / (to - from) / 255; };
+  const bands = [band(35, 170), band(170, 1600), band(1600, 8000)], all = bands[0] + bands[1] + bands[2];
+  return { loud: Math.min(1, bands[0] * 0.4 + bands[1] * 0.4 + bands[2] * 0.2), bands, tone: all ? Math.min(1, (bands[1] * 0.5 + bands[2]) / all) : 0 };
+};
+const soundHeard = (sound) => {
   if (!sound?.ear) return null;
-  sound.ear.getByteFrequencyData(sound.heard);
-  let all = 0, high = 0; const { heard } = sound, top = 220;
-  for (let at = 1; at < top; at++) { all += heard[at]; high += heard[at] * at; }
-  return all ? { loud: Math.min(1, all / top / 135), tone: Math.min(1, high / all / 95) } : null;
+  return earHeard(sound.ear, sound.heard);
 };
 
 /* ---------- the way through ---------- */
@@ -221,7 +225,7 @@ const briefSand = async (mine) => {
   const { sound } = mine, song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 1200); })]);
   if (song) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefSay(mine, 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
   else if (!view.brain) await briefMind(mine);
-  const sand = sandOn(mine); if (!sand) return;
+  const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth, high: mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
     await briefWait(mine, 500);
     if (song) {
@@ -392,19 +396,22 @@ document.addEventListener('click', (event) => {
 document.addEventListener('pointerup', (event) => { if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
 
 /* ---------- the sand ---------- */
-const sandOn = (mine) => {
+// The one plate of sand, in the brief and with your music (41-music.js). host: what it lies in, hears: gives what is heard right now or
+// nothing, room: the pixels it has, from the top; follows: without a sound it lies still.
+const sandOn = (host, { hears, room, follows = false }) => {
   const box = document.createElement('div'); box.className = 'briefSand'; box.innerHTML = '<canvas aria-hidden="true"></canvas>';
-  mine.over.prepend(box);
+  host.prepend(box);
   try {
-    const worker = new Worker('/sand.js'), canvas = box.firstChild, drawn = canvas.transferControlToOffscreen(), look = getComputedStyle(document.documentElement), { innerWidth: wide, innerHeight: high } = window, low = mine.said.getBoundingClientRect().top;
-    const sand = mine.sand = { box, worker, frame: 0 };
-    worker.onmessage = ({ data }) => { if (data.seen) canvas.classList.add('on'); };
+    const worker = new Worker('/sand.js'), canvas = box.firstChild, drawn = canvas.transferControlToOffscreen(), look = getComputedStyle(document.documentElement);
+    const sand = { box, worker, frame: 0, off: false };
+    worker.onmessage = ({ data }) => { if (data.seen) canvas.classList.add('on'); if (data.why) console.warn('sand', data.why); };
     worker.onerror = () => {}; /* the plain dark does it */
-    worker.postMessage({ canvas: drawn, day: Math.floor(Math.random() * 10), colours: ['--onRoom', '--levelBeginner', '--avatar3', '--levelBeginner', '--avatar2', '--onRoom', '--avatar3', '--clay'].map((name) => look.getPropertyValue(name).trim()) }, [drawn]);
-    worker.postMessage({ wide, high, size: Math.min(wide * 1.08, low * 0.92), x: wide / 2, y: low / 2, top: -200, clear: high * 9, sharp: Math.min(2, devicePixelRatio || 1), still: reducedMotion.matches });
-    const listen = () => { if (mine.sand !== sand) return; const heard = soundHeard(mine.sound); if (heard) worker.postMessage(heard); sand.frame = setTimeout(listen, 33); };
+    worker.postMessage({ canvas: drawn, follows, day: Math.floor(Math.random() * 10), colours: ['--room', '--sandDish', '--onRoom', '--onRoom', '--levelElite', '--levelBeginner', '--clay'].map((name) => look.getPropertyValue(name).trim()) }, [drawn]);
+    sand.lay = () => { const { top, left, wide, high } = room(); worker.postMessage({ wide: box.clientWidth, high: box.clientHeight, size: Math.min(wide * 0.98, high * 0.98), x: left + wide / 2, y: top + high / 2, sharp: Math.min(2, devicePixelRatio || 1), still: reducedMotion.matches }); };
+    sand.lay(); addEventListener('resize', sand.lay);
+    const listen = () => { if (sand.off) return; const heard = document.hidden ? null : hears(); if (heard) worker.postMessage(heard); sand.frame = setTimeout(listen, 25); };
     listen(); requestAnimationFrame(() => box.classList.add('on')); body3d?.pause?.(true);
     return sand;
   } catch { box.remove(); return null; }
 };
-const sandOff = (sand) => { if (brief?.sand === sand) brief.sand = null; clearTimeout(sand.frame); sand.box.classList.remove('on'); if (!earth && !inside) body3d?.pause?.(false); setTimeout(() => { sand.worker.terminate(); sand.box.remove(); }, 700); };
+const sandOff = (sand) => { if (sand.off) return; sand.off = true; if (brief?.sand === sand) brief.sand = null; clearTimeout(sand.frame); removeEventListener('resize', sand.lay); sand.box.classList.remove('on'); if (!earth && !inside) body3d?.pause?.(false); setTimeout(() => { sand.worker.terminate(); sand.box.remove(); }, 700); };

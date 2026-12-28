@@ -8,6 +8,7 @@ const fs = require('fs');
 const http2 = require('http2');
 const os = require('os');
 const path = require('path');
+const { fastWorker } = require('./lanes.cjs');
 const zlib = require('zlib');
 
 const repo = path.join(__dirname, '..');
@@ -36,15 +37,18 @@ for (const name of ['old', 'one', 'two', 'three']) {
 
 // The server: any version, any speed, or no network at all.
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', at('key.pem'), '-out', at('cert.pem'), '-days', '2', '-subj', '/CN=exodia.test'], { stdio: 'ignore' });
-const net = { version: 'old', wait: 0, kbps: 0, off: false, free: 0, sent: [] };
+const net = { version: 'old', wait: 0, kbps: 0, off: false, free: 0, sent: [], fast: '', cookie: true }; /* fast: what Marcus's devices get (lanes.cjs); cookie: do they still say so */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const server = http2.createSecureServer({ key: fs.readFileSync(at('key.pem')), cert: fs.readFileSync(at('cert.pem')), allowHTTP1: true }, (request, response) => {
   if (net.off) return response.stream?.destroy();
   const name = decodeURIComponent(request.url.split('?')[0]);
-  let status = 200, body, headers = { 'content-type': 'application/json' };
+  let status = 200, body, headers = { 'content-type': 'application/json', ...(net.fast ? { 'set-cookie': 'exodia_lane=fast; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Lax' } : {}) };
   if (name.startsWith('/api/')) body = Buffer.from(name === '/api/sync' ? '{"admin":false,"cursor":1,"sessions":[],"meta":null}' : '{}');
   else {
-    const file = at(net.version, name === '/' ? 'index.html' : name);
+    /* as src/worker.js and the deploy do it: another /sw.js for his devices, and the newest version's files under /fast */
+    const his = net.fast && /exodia_lane=fast/.test(request.headers.cookie || '') && net.cookie, lane = name.startsWith('/fast/'), own = lane ? name.slice(5) : name;
+    if (his && name === '/sw.js') { response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'private, no-cache' }); response.end(fastWorker(fs.readFileSync(at(net.fast, 'sw.js'), 'utf8'))); return; }
+    const file = at(lane ? net.fast || 'none' : net.version, own === '/' ? 'index.html' : own);
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
     const raw = fs.readFileSync(file), etag = `"${crypto.createHash('md5').update(raw).digest('hex')}"`;
     headers = { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'public, max-age=0, must-revalidate', etag };
@@ -236,6 +240,21 @@ const checks = {
       return (await (await caches.open('exodia-3d-1')).keys()).filter((one) => new URL(one.url).pathname === path).length; }, MODEL));
     return [saw.join() === ['one', 0, 'one', MODEL, 'two', 0, 'three', 'two', 2, 0, 1].join(), saw];
   },
+  /* Marcus, 28 Dec: a version reaches him in minutes, everyone else the last one that passed all its checks. */
+  'The fast lane: his device takes the newest while the address itself has everyone\'s, whole, with its own files and fonts, offline too; back at the same number nothing is lost; a lost cookie never brings the older one': async () => {
+    await start('one'); Object.assign(net, { fast: 'two', sent: [] });
+    await page.evaluate(() => fetch('/api/sync', { method: 'POST', body: '{}' })); await look(); await sleep(2500); await shut(); await open(1500);
+    const saw = [(await seen()).from, await late('/body3d.js'), await page.evaluate(() => [!/fast/.test(location.pathname), [...document.fonts].length > 0, performance.getEntriesByType('resource').some((one) => /\/fast\//.test(one.name) || /^\/fast/.test(new URL(one.name).pathname))].join(' '))];
+    await shut(); net.off = true; await open(1500); saw.push((await seen()).from); net.off = false; await shut();
+    net.cookie = false; await open(2500); await look().catch(() => {}); await sleep(1500); await shut(); await open(1500); saw.push((await seen()).from);
+    net.cookie = true; net.version = 'two'; await look(); await sleep(1500); await shut(); await open(1500); saw.push((await seen()).from);
+    net.fast = 'three'; await look(); await sleep(2500); await shut(); await open(1500); saw.push((await seen()).from, await late('/places.txt').then(() => 'there'));
+    return [saw.join() === 'two,two,true true false,two,two,two,three,there', saw];
+  },
+  'The fast lane never touches anyone else': async () => {
+    await start('one'); net.fast = 'two'; net.cookie = false; await look(); await sleep(2000); await shut(); await open(1500);
+    return [(await seen()).from === 'one', await seen()];
+  },
   'Saved copies thrown away come back whole, for offline': async () => {
     await start('one');
     await page.evaluate(async () => { for (const name of await caches.keys()) await caches.delete(name); });
@@ -251,7 +270,7 @@ const [part, parts] = (process.env.PART || '1/1').split('/').map(Number);
   let failed = 0;
   for (const [what, check] of Object.entries(checks).filter((_, index) => index % parts === part - 1)) {
     fs.rmSync(at('phone'), { recursive: true, force: true });
-    Object.assign(net, { wait: 0, kbps: 0, off: false, free: 0 });
+    Object.assign(net, { wait: 0, kbps: 0, off: false, free: 0, fast: '', cookie: true });
     const [ok, ...saw] = await check().catch((error) => [false, error.message]);
     if (!ok) failed += 1;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` (saw: ${JSON.stringify(saw).slice(0, 1500)})`}`);

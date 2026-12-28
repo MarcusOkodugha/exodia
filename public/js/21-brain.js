@@ -109,7 +109,7 @@ const barPaint = (colour, again = false) => {
   if (next) { next.style.backgroundColor = colour; strip.replaceWith(next); }
 };
 const inTheDark = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth)); /* asked before 23-earth.js is there, too */
-const barColour = () => getComputedStyle(document.documentElement).getPropertyValue(inTheDark() ? '--room' : '--bg').trim();
+const barColour = () => getComputedStyle(document.documentElement).getPropertyValue(inTheDark() || (typeof music !== 'undefined' && music) ? '--room' : '--bg').trim();
 // Dark in the brain and on the Earth, the page's own colour everywhere else. While the smoke moves, the smoke colours the bar.
 const barTint = () => {
   const dark = inTheDark(), meta = document.querySelector('meta[name="theme-color"]'), colour = barColour();
