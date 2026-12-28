@@ -1,6 +1,8 @@
 /* The Exodia card, its ring and hit animation, and the Colours panel (the look of the figure and the logo). */
 
 .bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0 0 16px; width: 100%; text-align: left; cursor: pointer; }
+/* What an Exodia is, until your first one (Marcus, 28 Dec, picked from three pictures). */
+.exoWhat { margin: -4px 0 14px; font-size: 13px; line-height: 18px; color: var(--text2); }
 
 .barTop { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-bottom: 6px; }
 .barLabel { font-size: 13px; line-height: 18px; font-weight: 600; }
