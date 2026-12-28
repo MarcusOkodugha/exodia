@@ -977,8 +977,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   // The rectangle, zoom and camera height of person i right now, between their place in the row and the whole screen.
   const place = (i) => {
     const s = slots[i]; if (!s) return null;
-    let ox = 0, oy = 0; if (inOver && hostEl) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; }
-    const e = ease(ts[i] || 0);
+    const e = ease(ts[i] || 0); let ox = 0, oy = 0; if (inOver && hostEl && e < 1) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; } /* fully open its place on the page doesn't count: asking for it many times a picture made the phone lay out the page each time */
     const p = people[i], fly = p && p.appear !== undefined && p.enterFrom ? p.enterFrom * Math.pow(1 - p.appear, 3) * hostW * 0.8 : 0;
     const slide = p && p.slideX ? p.slideX * (p.slideK ?? 1) : 0, dip = p && p.dip ? 1 - 0.28 * p.dip : 1; /* swapping places: see setPeople */
     if (e <= 0) return { x: ox + s.x + fly + slide, y: oy + s.y, w: s.w, h: s.h, ppu: s.ppu * dip, cy: s.cy, e };
@@ -1525,7 +1524,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainSoon() { brain.soon = true; }, // the next opening goes straight into the brain
     brainPace: () => ({ slowest: Math.round(pace.worst), slow: pace.slow, frames: pace.n, sharp: Math.min(DPR_OPEN, calmPr) }),
     // What the phone measured since it was last asked: { turn: { n, slow, worst, sum }, open, rest, page, touch }.
-    paces: () => { const out = { ...paces, sharp: { move: movePr(), spin: Math.min(DPR_OPEN, spinMost) } }; for (const what in paces) delete paces[what]; return out; },
+    paces: () => { const out = { ...paces, sharp: { move: movePr(), spin: Math.min(DPR_OPEN, spinMost), brain: brainPr() } }; for (const what in paces) delete paces[what]; return out; },
     pause(on) { paused = Boolean(on); if (!on) { dirty = true; kick(); } }, // something covers the page (the Earth): nothing is drawn under it
     brainNight(card, page, thin) { brain.thin = Boolean(thin); brain.home = card || page ? 1 : 0; brain.card = Boolean(card); brain.pageNight = Boolean(page); dirty = true; kick(); },
     brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; const { go } = brain; if (!go || live !== null) goEnd(); if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); if (brain.go) { /* a note saved while you are on your way: you go on */ const way = brain.made.wayOf(...brain.go.ids); if (way) { brain.go.way = way; brain.beadWas = way.a; brain.bead = way.b; brain.made.tripOn(way, true); } else goEnd(); } dirty = true; kick(); },

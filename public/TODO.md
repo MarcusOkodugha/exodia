@@ -363,6 +363,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **Mind a little less sharp when a phone drops frames (28 Dec): waits for Marcus's yes**, it changes how the brain looks. Built and tested: more than 1 picture in 30 late for eight seconds takes the sharpness from 2 to 1.5 to 1.25.
+- [ ] **Half of Home blinked black on the iPhone (28 Dec, on v917).** Not reproduced: 1,800 pictures of Home, Mind, inside and back in Chrome show none. Since v973 the phone counts how often its graphics were taken away: `lost` in /api/pace. Look there first.
 
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
@@ -545,6 +547,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] v974: the welcome page says who invited you when you come in by a friend's own link (Marcus picked it from three pictures, 28 Dec). `invitedLine` in 13-friends.js, the first name goes along in the link. Held by `clumsy`.
+
+- [x] **Lag in Mind on the iPhone (28 Dec), v973, beta `brain`.** The iPhone said 5 pictures in 100 late in Mind (1 in 100 on 22 Dec): since v907 the brain spins all the time, twice the pictures, and the page was laid out several times for each. `place()` in body3d.js no longer asks for that when the figure is fully open; /api/pace: `m` on a brain row is the brain's own sharpness.
 - [x] v971: the Exodia card says what an Exodia is until your first one, then never again (Marcus picked it from three pictures, 28 Dec). `.exoWhat` in 04-exodia-card.js. Held by `clumsy`.
 - [x] v970: inside Mind the view moves quicker when you turn or tilt the phone (Marcus, 28 Dec): it follows the hand closely instead of trailing it (`insideTrail`), and sideways it goes 1.4 times as far, as up and down did (`insideWay`, 29-inside.js); a whole turn is still one. Held by `look` and `zones`. Beta `brain`. Only a real iPhone shows how it feels.
 - [x] v972: inside Mind the view moves quicker when you turn or tilt the phone (Marcus, 28 Dec): it follows the hand closely instead of trailing it (`insideTrail`), and sideways it goes 1.4 times as far, as up and down did (`insideWay`, 29-inside.js); a whole turn is still one. Held by `look` and `zones`. Beta `brain`. Only a real iPhone shows how it feels.
