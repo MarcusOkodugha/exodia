@@ -640,6 +640,7 @@ document.addEventListener('click', (event) => {
       undoSteps = [];
     } else save();
     dropOnboard();
+    if (!view.sandbox) keep(HOME_KEY, 'waiting'); /* how to keep Exodia on the Home Screen, after their first set (homePill) */
     if (!view.sandbox) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(',')); /* everything is new to someone who just came in: "New: …" is for what comes after today (Marcus, 28 Dec: easier for new people) */
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
     const parts = action === 'onboard-blank' ? [] : [view.onboard.file?.text, view.onboard.data.trim()].filter((part) => part?.trim());
@@ -892,6 +893,11 @@ document.addEventListener('click', (event) => {
     const handle = target.closest('[data-handle]')?.dataset.handle || null, again = view.copyAgain;
     if (again) { copyFlies(target.closest('.anatomyGo'), again.handle, again.date); view.copyAgain = null; } /* its head closes it: back to where it waits */
     view.copyOpen = view.copyOpen && (!handle || view.copyOpen === handle) ? null : handle;
+    render();
+    return;
+  }
+  if (action === 'home-tip') {
+    if (view.homeOpen) pillGone('home'); else view.homeOpen = true;
     render();
     return;
   }

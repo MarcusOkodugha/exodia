@@ -77,6 +77,7 @@ const pillGone = (key) => {
   else if (key === 'news') keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
   else if (key === 'anatomy') keep(ANATOMY_KEY, 'done');
   else if (key === 'body') keep('exodia.bodyPill', 'done');
+  else if (key === 'home') { keep(HOME_KEY, 'done'); view.homeOpen = false; }
   else if (key === 'visits') keep('exodia.visitsPill', '');
   else if (key === 'cut') view.cutHidden = true; /* the text itself still waits */
   else if (key.startsWith('copy-')) keep('exodia.copyHidden', [...kept('exodia.copyHidden').split('|').filter(Boolean), `${key.slice(5).split(':')[0]}:${todayIso()}`].slice(-20).join('|')); /* that friend, for the day */
@@ -104,6 +105,23 @@ const copyPillNow = () => {
   }
   return null;
 };
+// Exodia on the Home Screen (Marcus, 28 Dec, picked from three pictures): on an iPhone nothing said how, so someone new stayed in a
+// browser tab, where no notification ever comes. Only someone who came in from now on, on an iPhone, in Safari or Chrome (the others
+// can't, or do it another way), after their first set. The first day it goes before the anatomy, later after it; closed or swiped, it is done.
+const HOME_KEY = 'exodia.homeTip';
+const homeSteps = () => {
+  const ua = navigator.userAgent;
+  if (!/iPhone/.test(ua) || navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) return null;
+  const safari = Number(/Version\/(\d+)[\d.]* Mobile\/\w+ Safari/.exec(ua)?.[1]) || 0;
+  if (!/CriOS/.test(ua) && !safari) return null;
+  return [/CriOS/.test(ua) ? 'Tap Share, in the address bar' : safari >= 26 ? 'Tap ••• beside the address, then Share' : 'Tap Share, under the page', 'Scroll down to Add to Home Screen, then Add'];
+};
+const homePill = () => {
+  const at = kept(HOME_KEY);
+  if (!at || at === 'done' || view.route !== 'home' || !state.sessions.some((session) => session.exercises.length)) return null;
+  const steps = homeSteps();
+  return steps && { key: 'home', label: 'Keep Exodia on your Home Screen', action: 'home-tip', dir: 'down', steps };
+};
 const pillNow = () => {
   if (view.route !== 'home') view.copySnoozed = null; /* back on Home, the Copy pill has its second chance */
   if (view.copyOpen && !showSheet()) { const open = copyPillNow(); if (open) return open; view.copyOpen = null; }
@@ -113,6 +131,9 @@ const pillNow = () => {
   if (copy) return copy;
   const text = cutPill(); /* a long text that waits to be saved (17i-ideas.js) */
   if (text) return text;
+  const home = homePill();
+  if (home && kept(HOME_KEY) === 'waiting') keep(HOME_KEY, todayIso());
+  if (home && (view.homeOpen || kept(HOME_KEY) === todayIso())) return home;
   if (['waiting', 'see'].includes(anatomyNudge()) && view.route !== 'trends') return { key: 'anatomy', label: anatomyNudge() === 'see' ? 'See your anatomy' : 'Your anatomy is ready', action: 'anatomy-go', dir: 'right' };
   if (kept('exodia.bodyPill') === 'waiting') {
     if (view.route === 'you' || (state.body?.kg && state.body?.sex && state.body?.cm)) keep('exodia.bodyPill', 'done');
@@ -131,7 +152,7 @@ const pillNow = () => {
   else if (fresh.length && view.route === 'home' && state.sessions.length) return { key: 'news', label: `New: ${fresh[0][1].toLowerCase()}`, action: 'news-open', dir: view.newsOpen ? 'up' : 'down', fresh };
   const visits = Number(kept('exodia.visitsPill')) || 0;
   if (visits && view.route !== 'together') return { key: 'visits', label: `See your ${visits} gym ${visits === 1 ? 'visit' : 'visits'}`, action: 'visits-go', dir: view.route === 'trends' ? 'down' : 'right' };
-  return null;
+  return home;
 };
 /* What's new after an update (Marcus, 26 Dec: "when I click update, I should be able to see the change log with that orange glow"; it
    was there from v204 and went with the quiet updates of v515). The card What's new already had, with the versions since you last saw it:
@@ -160,6 +181,7 @@ const anatomyPill = () => {
   }
   // What's new opens upwards out of its pill: the big things, each one line, and at the bottom the way to all of it.
   if (pill.key === 'news' && view.newsOpen) return `<div class="newsCard anatomyGo" data-pill="news" style="--since:0ms"><button class="newsHead" data-action="news-open">What's new${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.fresh.map(([, title, text]) => `<p class="newsItem"><b>${esc(title)}</b> ${esc(text)}</p>`).join('')}<button class="newsAll" data-action="news-go">Everything in Settings${ICONS.chevRight.replace('class="exChev"', 'class="exChev back"')}</button></div>`;
+  if (pill.key === 'home' && view.homeOpen) return `<div class="newsCard anatomyGo" data-pill="home" style="--since:0ms"><button class="newsHead" data-action="home-tip">${pill.label}${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.steps.map((step, at) => `<p class="newsItem"><b class="num">${at + 1}</b>&ensp;${step}</p>`).join('')}<p class="newsItem">Then it opens like an app, and can tell you when a friend wants to train</p></div>`;
   // The Copy pill opens upwards into the friend's lifts, each with its own + (as in Train together), and Copy all
   // (Marcus, 30 Nov).
   if (pill.lifts && view.copyOpen === pill.handle) return `<div class="newsCard copyCard anatomyGo" data-pill="${pill.key}" style="--since:0ms"><button class="newsHead" data-action="copy-open">${esc(pill.label.replace(/ · Copy$/, ''))}${ICONS.chevRight.replace('class="exChev"', 'class="exChev down"')}</button>${pill.lifts.map((exercise) => `<button class="copyLift" data-action="together-copy" data-handle="${pill.handle}" data-lift="${esc(exercise.name)}" data-date="${pill.date}" aria-label="Copy ${esc(pill.friend.name)}'s ${esc(exercise.name)}"><span class="copyLiftText"><b>${esc(exercise.name)}</b> ${esc(condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) })), exercise.name))}</span><span class="copyPlus" aria-hidden="true">${ICONS.plusThin}</span></button>`).join('')}${pill.lifts.length > 1 ? `<button class="newsAll copyAll" data-action="together-copy" data-handle="${pill.handle}" data-date="${pill.date}">Copy all</button>` : ''}</div>`;
