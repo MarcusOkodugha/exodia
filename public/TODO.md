@@ -533,6 +533,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] What the kg beside a lift is for, "+2 kg to Adv." (Marcus, 28 Dec): `muscleWhy` (06)
 - [x] The muscle's own level by its name in every view that opens a muscle (Marcus, 28 Dec): `muscleOwn` (06), held by `next-check`
 - [x] Quick add in groups, Yours, Push, Pull, Legs, Arms (Marcus picked it from three pictures, 28 Dec): `LIFT_GROUPS`, `liftGroup`, `liftGroupGo` (11)
 - [x] All other lifts, A to Z, under the ones that fit while you type or rename a lift (Marcus, 28 Dec): `restHtml` (10), `everyLift` (02)
