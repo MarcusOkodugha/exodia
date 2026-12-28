@@ -12,7 +12,7 @@
 // view.time: the day under the line, while it is open. view.timeHeld: you opened it, so it goes along when you leave the Earth.
 const TIME_ICON = doorIcon('<rect x="3.8" y="5" width="16.4" height="15.4" rx="3"/><path d="M3.8 10.1h16.4M8.2 3.2v3.6M15.8 3.2v3.6"/>');
 const timeDoor = () => `<button class="roundBtn door" data-time="open" aria-pressed="${Boolean(view.time)}" aria-label="Timeline">${TIME_ICON}</button>`;
-const TIME_PICK = 116; /* the bar of the day you are on, as wide as .timePick (Marcus, 28 Dec: "expanded to a size where it's clickable and has some information on it") */
+const TIME_PICK = 72; /* how wide the day you are on can be clicked, around its line (Marcus, 28 Dec: "expanded to a size where it's clickable", then "this highlighted zone looks weird": no box, the day stands out by its line, dots, date and lift) */
 const TIME_TILE = 90, TIME_SICK = /\b(sick|ill|fever|flu|covid|sjuk|feber|förkyld|magsjuk|influensa|injured|skadad)\b/i;
 let time = null; /* { box, scroll, host, per, tall, body, tiles, ... } while it is on screen */
 
@@ -43,10 +43,10 @@ const timeX = (iso) => daysBetween(time.from, iso) * time.per + time.per / 2;
 const timeSunY = (iso) => time.tall * 0.24 - (sunDay(iso).minutes - 330) / 820 * (time.tall * 0.24 - 4);
 // Everything worked out once, when it opens, when your log or notes change or when you pick another lift.
 const timeBuild = () => {
-  const { tall } = time, today = todayIso(), here = view.time || today, list = timeNotes(), days = [...calendarDays().days.keys()], said = list.map((note) => noteOn(note)), clamp = (iso) => (iso < '2000-01-02' ? '2000-01-02' : iso > '2099-12-30' ? '2099-12-30' : iso);
+  const { tall } = time, room = Math.max(90, Math.ceil(time.half / time.per) + 7) /* days all the way to both edges */, today = todayIso(), here = view.time || today, list = timeNotes(), days = [...calendarDays().days.keys()], said = list.map((note) => noteOn(note)), clamp = (iso) => (iso < '2000-01-02' ? '2000-01-02' : iso > '2099-12-30' ? '2099-12-30' : iso);
   time.sig = timeSig(); time.today = today; time.lift = timeLift();
-  time.from = clamp([addDays(today, -366), addDays(here, -90), ...days, ...said.map(({ iso }) => iso)].sort()[0]);
-  time.until = clamp([addDays(today, 366), addDays(here, 90), ...said.map(({ to, iso }) => (to > iso ? to : iso))].sort().at(-1));
+  time.from = clamp([addDays(today, -366), addDays(here, -room), ...days, ...said.map(({ iso }) => iso)].sort()[0]);
+  time.until = clamp([addDays(today, 366), addDays(here, room), ...said.map(({ to, iso }) => (to > iso ? to : iso))].sort().at(-1));
   time.days = daysBetween(time.from, time.until) + 1;
   const points = time.lift ? timePoints(time.lift) : [], values = points.map(([, kg]) => kg), low = Math.min(...values), high = Math.max(...values), top = tall * 0.32, foot = tall * 0.68;
   time.lineY = (kg) => (high > low ? foot - (kg - low) / (high - low) * (foot - top) : (top + foot) / 2);
@@ -64,6 +64,7 @@ const timeBuild = () => {
   for (const band of time.bands) { const at = band.x + band.wide + 5, row = at > ends[0] ? 0 : at > ends[1] ? 1 : -1; band.row = row; if (row >= 0) ends[row] = at + ink.measureText(band.word).width + 6; }
   time.notesOn = new Map(); for (const note of list) for (let iso = noteOn(note).iso, { to } = noteOn(note), count = 0; count < 60; iso = addDays(iso, 1), count += 1) { time.notesOn.set(iso, [...(time.notesOn.get(iso) || []), note]); if (!(to > iso)) break; }
   const wide = time.days * time.per; time.inner.style.width = `${wide}px`; time.inner.style.marginInline = `${time.half}px`; /* the first and the last day both come under the line */
+  let word = time.inner.querySelector('.timeNow'); if (!word) { word = document.createElement('span'); word.className = 'timeNow'; word.textContent = 'Today'; time.inner.append(word); } word.style.left = `${timeX(today)}px`;
   for (const tile of time.tiles.values()) tile.remove();
   time.tiles.clear();
 };
@@ -100,7 +101,7 @@ const timeTile = (index) => {
   ink.fillStyle = colours.text; ink.globalAlpha = 0.6;
   for (let at = -14; at < many; at++) { const iso = addDays(time.from, first + at); if (iso.endsWith('-01')) ink.fillText(`${CAL_MONTHS[Number(iso.slice(5, 7)) - 1]}${iso.slice(5, 7) === '01' ? ` ${iso.slice(0, 4)}` : ''}`, timeX(iso), tall - 4); }
   const now = timeX(time.today);
-  if (near(now, 60)) { ink.globalAlpha = 0.35; ink.fillRect(now - 0.5, 0, 1, under); ink.globalAlpha = 0.6; ink.textAlign = 'right'; ink.fillText('Today', now - 5, 11); }
+  if (near(now, 60)) { ink.globalAlpha = 0.35; ink.fillRect(now - 0.5, 0, 1, under); } /* its word is .timeNow: not there while you are on it, the date says it already */
   time.inner.append(tile); time.tiles.set(index, tile);
   return true;
 };
@@ -131,7 +132,7 @@ const timeMark = () => { /* the two dots ride on their lines, every frame, by th
 };
 const timeSay = (name, html) => { const spot = time.says[name]; if (spot.said !== html) { spot.said = html; spot.innerHTML = html; } };
 const timeShow = (iso) => {
-  view.time = iso;
+  view.time = iso; time.inner.classList.toggle('onNow', iso === time.today);
   const session = sessionFor(iso), said = time.notesOn.get(iso) || [], wanted = said.find((note) => note.id === time.want), has = asFriend ? {} : dayHas(iso), kg = timeKg(iso), grew = time.figure && growChanges().has(iso);
   timeSay('day', `${dayLabel(iso)}${has.trained || has.notes ? ICONS.chevRight : ''}`); time.says.day.disabled = !(has.trained || has.notes);
   timeSay('kind', [session ? esc(`${dayKind(session) || 'Trained'}${asFriend ? '' : withWords(iso)}`) : said.length || asFriend || iso > time.today ? '' : 'Rest', grew ? 'anatomy changed' : ''].filter(Boolean).join(' · '));
@@ -236,7 +237,7 @@ const timeWhere = (spot = timeSpotOn(view.time), asked = false) => {
   earthFly({ lat: spot.lat, lon: spot.lon, s });
 };
 // The line over the strip drags the day under it higher, over what stands above; that never changes size with it.
-const TIME_MORE = () => (innerHeight < 740 || desktopQuery.matches ? 60 : 88), timeTall = () => (innerHeight < 740 ? 112 : innerWidth >= 1024 ? 160 : 128); /* a low screen keeps its room for what stands above */
+const TIME_MORE = () => (desktopQuery.matches ? 48 : innerHeight < 740 ? 60 : 88), timeTall = () => (innerHeight < 740 ? 112 : innerWidth >= 1024 ? 120 : 128); /* a low screen keeps its room for what stands above */
 // What stands above it is seen whole, never cut off at the waist (Marcus, 28 Dec: "don't cut off the scrolling like this"): it gets smaller as the
 // day and the calendar come up, by the graphics alone, and goes away where only a strip would be left of it.
 const timeStage = (height = time.says.more.offsetHeight, animate = false) => {
@@ -293,7 +294,7 @@ const timeWeekAt = (event) => { /* the day under the finger */
 };
 // A month as in any calendar, with your days on it: the month of the day you are on, on a wide screen also the ones beside it.
 const timeMonths = (seen = false) => {
-  const box = time.says.months, near = desktopQuery.matches && time.box.clientWidth > 700 ? [-1, 0, 1] : [0], at = time.peek?.iso || view.time /* the months stand still under the mouse */, { steps } = calendarDays(), notes = asFriend ? null : dayNotes();
+  const box = time.says.months, side = desktopQuery.matches ? Math.max(1, Math.min(4, Math.floor((box.clientWidth / 236 - 1) / 2))) : 0, near = Array.from({ length: side * 2 + 1 }, (_, nth) => nth - side) /* as many as the width holds, the day's own in the middle */, at = time.peek?.iso || view.time /* the months stand still under the mouse */, { steps } = calendarDays(), notes = asFriend ? null : dayNotes();
   const month = (off) => {
     const from = new Date(Date.UTC(Number(at.slice(0, 4)), Number(at.slice(5, 7)) - 1 + off, 1)).toISOString().slice(0, 10), blank = (parseIso(from).getDay() + 6) % 7, long = new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)), 0)).getUTCDate();
     const day = (nth) => { const iso = addDays(from, nth), had = time.volumes.get(iso), hit = time.hits.has(iso), kind = hit ? ' hit' : had?.pr ? ' pr' : had ? ` s${1 + steps.filter((one) => had.volume > one).length}` : ''; return `<button class="timeDate${kind}${notes?.get(iso)?.size ? ' noted' : ''}${iso === time.today ? ' now' : ''}" data-time="go" data-iso="${iso}" aria-label="${dayLabel(iso)}"${nth ? '' : ` style="grid-column:${blank + 1}"`}>${nth + 1}</button>`; };
@@ -374,7 +375,7 @@ const timeFits = () => ['trends', 'home', 'friend'].includes(view.route) && body
 const timeRoom = () => {
   const { box, host } = time, bar = ['log', 'brain'].includes(host) ? document.querySelector('.dock .prompt')?.getBoundingClientRect() : null;
   time.half = time.scroll.clientWidth / 2;
-  if (host !== 'earth') { const { more } = time.says, over = GRAB_TOP - box.querySelector('.timeIn').getBoundingClientRect().top; if (over > 0 && more.offsetHeight > TIME_MORE()) { const height = Math.max(TIME_MORE(), Math.round(more.offsetHeight - over)); more.style.transition = 'none'; grabKeep('timeDay', height === TIME_MORE() ? null : height); } } /* a lower window: never higher than there is room for */
+  if (host !== 'earth' && typeof grabKeep === 'function' /* a reload with it open draws it before 20-gestures.js is there, which calls this again */) { const { more } = time.says, over = GRAB_TOP - box.querySelector('.timeIn').getBoundingClientRect().top; if (over > 0 && more.offsetHeight > TIME_MORE()) { const height = Math.max(TIME_MORE(), Math.round(more.offsetHeight - over)); more.style.transition = 'none'; grabKeep('timeDay', height === TIME_MORE() ? null : height); } } /* a lower window: never higher than there is room for */
   if (host === 'earth') return; /* it has its own place there, under the words of the sun */
   box.classList.toggle('noBox', !bar?.height); /* a friend's page and the body in the dark have no box: it stands at the bottom */
   if (bar?.height && !document.documentElement.classList.contains('keyboard')) box.style.bottom = `${Math.round(innerHeight - bar.top + 12)}px`;
@@ -393,14 +394,14 @@ const timeDraw = (iso) => {
   const host = timePlace(), box = document.createElement('div'), wide = innerWidth >= 1024;
   box.className = `timeline ${{ earth: 'onEarth', brain: 'inMind', body: 'inMind onBody', log: 'inLog' }[host]}`; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Timeline');
   box.innerHTML = `<div class="timeIn">${host === 'earth' ? '' : grabLine('time')}
-    <div class="timeTop"><i class="timePick"></i><div class="timeHead"><span class="timeKind"></span><button class="timeDay" data-time="day"></button><span class="timeLevel"></span></div>
+    <div class="timeTop"><div class="timeHead"><span class="timeKind"></span><button class="timeDay" data-time="day"></button><span class="timeLevel"></span></div>
     <div class="timeStrip"><div class="timeScroll" role="slider" tabindex="0" aria-label="Day" aria-valuemin="0"><div class="timeDays"></div></div><i class="timeLine"></i><i class="timeDot sun"></i><i class="timeDot kg"></i></div>
     <div class="timeFoot num"><span class="timeSun"></span><button class="timeKg" data-time="lift" aria-label="Another lift"></button><button class="timeHint" data-time="wide" aria-expanded="false" aria-label="Weeks and calendar"><span>Calendar</span>${ICONS.chev}</button></div></div>
     <div class="timeMore"><div class="timeHere"></div><canvas class="timeWeeks" aria-hidden="true"></canvas><div class="timeMonths"></div></div></div>${host === 'earth' ? '' : cornerHtml()}`;
   (host === 'earth' ? earth.box.querySelector('.earthDays') : document.body).append(box);
   const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box), colour = (name) => look.getPropertyValue(name).trim();
-  time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: wide ? 4 : 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
-    says: { day: find('Day'), kind: find('Kind'), more: find('More'), here: find('Here'), months: find('Months'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 12px ${look.fontFamily}`,
+  time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
+    says: { day: find('Day'), kind: find('Kind'), more: find('More'), here: find('Here'), months: find('Months'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 ${wide ? 11 : 12}px ${look.fontFamily}`,
     colours: { text: look.color, sun: colour('--timeSun'), sunOut: `color-mix(in srgb, ${colour('--timeSun')} 0%, transparent)`, clay: colour('--clay'), blue: colour('--exodiaBlue'), places: {} } };
   box.querySelector('.timeStrip').style.height = `${time.tall}px`;
   view.time = iso; timeRoom(); timeBuild(); time.scroll.setAttribute('aria-valuemax', time.days - 1);

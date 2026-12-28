@@ -956,6 +956,19 @@
   "956": {
    "asked": "\"fix this glitch and find more and fix\", \"it's because I resized to smaller with calendar, that broke the head\" and \"wherever I hover it make it react\", 28 Dec",
    "also": []
+  },
+  "963": {
+   "asked": "\"this highlighted zone looks weird, maybe don't need it, and scale all of this down on computer by about 70 80%, make it look good but fit more of each timeline and have what we have selected now pop up more instead\" and \"use full width on the computer on this view also\", 28 Dec",
+   "also": [
+    {
+     "what": "On the phone the gray box is gone too, and the day is larger there as well",
+     "yes": "\"this highlighted zone looks weird, maybe don't need it\", 28 Dec"
+    },
+    {
+     "what": "The timeline on the map on the computer is as small, so the globe over it is larger",
+     "yes": "\"scale all of this down on computer\", 28 Dec"
+    }
+   ]
   }
  }
 }

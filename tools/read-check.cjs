@@ -132,6 +132,7 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
       }
       /* the mouse passing by changes no size and moves nothing; dragged low, the page behind stays out of sight */
       await page.click('.dock [data-time="open"]'); await wait(1600); const stand = () => see(() => ['.body3dOver .body3dCanvas', '.timeStrip', '.timeWeeks', '.timeMonths'].map((one) => { const { top, left, width, height } = document.querySelector(one).getBoundingClientRect(); return [top, left, width, height].map(Math.round).join(); }));
+      hold('the timeline goes from edge to edge, no word in it is cut, and Today stands there once', await see(() => { const strip = document.querySelector('.timeStrip').getBoundingClientRect(), whole = [...document.querySelectorAll('.timeHead > *, .timeFoot > *')].every((one) => one.scrollWidth <= one.clientWidth + 1); return strip.left < 60 && innerWidth - strip.right < 60 && whole && view.time === todayIso() && getComputedStyle(document.querySelector('.timeNow')).visibility === 'hidden'; }), await at('.timeStrip'));
       for (const open of [false, true]) {
         if (open) { await see(() => timeWider()); await wait(900); }
         const was = await stand(), moved = new Set(); const line = await at('.timeline .grabber'), strip = await at('.timeStrip');

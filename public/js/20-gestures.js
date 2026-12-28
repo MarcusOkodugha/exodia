@@ -37,6 +37,7 @@ const grabOf = (grab) => ({ mind: mindGrab, box: boxGrab, time: timeGrab }[grab.
 const grabTap = (grab) => { const it = grabOf(grab); it.set(Math.abs(it.size() - it.usual) > 4 ? it.usual : it.most, true); grabSave(); };
 mindBack();
 for (const [name, value] of Object.entries(grabLeft)) if (value) grabKeep(name, value);
+if (time) timeRoom(); /* the timeline was open at the reload: it stands at the height you left it */
 document.addEventListener('mousedown', (event) => { if (event.target.closest?.('.grabber[data-grab]')) event.preventDefault(); }, true); /* the cursor and the keyboard stay */
 
 let sheetDrag = null;

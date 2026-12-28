@@ -3329,11 +3329,10 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeline button { position: relative; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .timeline button:disabled { cursor: default; }
 .timeTop { position: relative; }
-/* The day you are on is one wide bar through the strip: its day on top, your lift at its foot, the lines run through it. A tap opens the day. */
-.timePick { position: absolute; z-index: -1; left: 50%; top: 0; bottom: 0; width: 116px; margin-left: -58px; border-radius: 12px; background: color-mix(in srgb, currentColor 6%, transparent); pointer-events: none; }
-.timeHead, .timeFoot { display: grid; grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); column-gap: 18px; align-items: center; font-size: 13px; }
+/* The day you are on stands out by itself: its day large over the line, your lift at its foot. A tap by the line opens it. */
+.timeHead, .timeFoot { display: grid; grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 14px; align-items: center; font-size: 13px; }
 .timeHead { height: 30px; }
-.timeline .timeDay { display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.timeline .timeDay { display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; padding-left: 18px; font-size: 17px; font-weight: 700; white-space: nowrap; }
 .timeKind, .timeLevel, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
 .timeKind { max-height: 30px; overflow: hidden; line-height: 15px; } /* two long names take two lines, never the strip */
 /* The day under the strip: its lifts beside its notes on a wide screen, under each other on the phone. Its height is the same whatever the day holds. */
@@ -3378,20 +3377,35 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeWay svg { flex: none; }
 .timeWay.back svg { transform: rotate(180deg); }
 @media (hover: hover) { .timeMore button:enabled:hover .cut, .timeMore .timeLift:enabled:hover .dayLift { color: var(--avatar2); } }
+/* On the computer it goes from edge to edge, at three quarters of its size, so more time fits (Marcus, 28 Dec: "scale all of this down", "use full width").
+   The room at both sides is the tools' and the cross's, so the day stays in the middle, right under the figure. */
 @media (min-width: 1024px) {
-  .timeMore { height: var(--timeDay, 60px); }
-  .timeHere { min-height: 60px; }
-  .timeHere > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); column-gap: 32px; align-content: start; } /* side by side: two rows hold a whole day */
-  .timeline .timeDate { width: 28px; height: 28px; border-radius: 7px; font-size: 13px; }
-  .timeDate.noted::after { bottom: 2px; }
-  .timeWeeks { height: 196px; }
-  .timeHere:has(> div + div) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-content: start; }
-  .timeHere > div + div { margin-top: 0; }
+  .timeline { padding-inline: 56px; font-size: 13px; line-height: 18px; }
+  .timeIn { max-width: none; }
+  .timeHead, .timeFoot { font-size: 12px; }
+  .timeFoot { height: 22px; }
+  .timeline button.timeHint { height: 22px; font-size: 12px; }
+  .timeNow { font-size: 11px; line-height: 12px; }
+  .timeMore { height: var(--timeDay, 48px); }
+  /* the day itself, in the middle under its line: every word whole, as many beside each other as fit, two rows for nearly any day */
+  .timeHere { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 0 36px; height: 48px; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+  .timeHere > div { display: contents; }
+  .timeline button:is(.timeRow, .timeLift, .timeNote), .timeRow { width: auto; min-height: 24px; }
+  .timeMore .dayRow { grid-template-columns: max-content max-content max-content max-content max-content; column-gap: 6px; }
+  .timeMore .timeRow .cut { flex: none; max-width: min(420px, 40vw); text-overflow: ellipsis; -webkit-mask-image: none; mask-image: none; }
+  .timeMore .num { max-width: min(420px, 40vw); font-size: 12px; text-overflow: ellipsis; }
+  .timeWeeks { height: 147px; margin: 2px 0 8px; }
+  .timeMonths { gap: 28px; }
+  .timeMonth p { height: 24px; font-size: 13px; }
+  .timeline .timeMonth p button { top: -8px; }
+  .timeMonth i { font-size: 10px; line-height: 15px; }
+  .timeline .timeDate { width: 24px; height: 22px; border-radius: 6px; font-size: 12px; }
+  .timeDate.noted::after { bottom: 1px; width: 3px; height: 3px; margin-left: -1.5px; }
 }
 .timeline.onEarth .timeMore { height: auto; overflow: visible; }
-@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 60px); overflow-y: auto; } }
-@media (max-height: 739px) { .timeMore { height: var(--timeDay, 60px); } }
-@media (max-width: 1239px) { html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } } /* the day is dragged over the room they stand in; on a wide screen they stand beside it */
+@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 48px); overflow-y: auto; } }
+@media (max-height: 739px) and (max-width: 1023px) { .timeMore { height: var(--timeDay, 60px); } }
+@media (max-width: 1023px) { html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } } /* the day is dragged over the room they stand in; on a wide screen they stand beside it */
 html.timeTall .body3dOver > :is(.brainNames, .body3dName) { opacity: 0; }
 /* What you see (CNS, anatomy and the rest) is switched at the top right, right under the cross, always (Marcus, 28 Dec). */
 html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: calc(env(safe-area-inset-top) + 54px); justify-content: flex-start; }
@@ -3401,13 +3415,15 @@ html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: 
 .timeScroll:active { cursor: grabbing; }
 .timeDays { position: relative; height: 100%; }
 .timeDays canvas { position: absolute; top: 0; display: block; }
-.timeLine { position: absolute; left: 50%; top: 0; bottom: 18px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--clay); pointer-events: none; }
-.timeDot { position: absolute; left: 50%; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--clay); pointer-events: none; will-change: transform; }
-.timePick:has(~ .timeStrip .timeScroll:focus-visible) { background: color-mix(in srgb, currentColor 11%, transparent); }
+.timeLine { position: absolute; left: 50%; top: 0; bottom: 18px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--clay); pointer-events: none; }
+.timeDot { position: absolute; left: 50%; top: 0; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--clay); box-shadow: 0 0 0 3px var(--ground); pointer-events: none; will-change: transform; }
+.timeNow { position: absolute; z-index: 1; top: 0; margin-left: -5px; transform: translateX(-100%); font-size: 12px; font-weight: 500; line-height: 14px; color: color-mix(in srgb, currentColor 62%, transparent); }
+.onNow .timeNow { visibility: hidden; }
+.timeScroll:focus-visible ~ .timeLine { box-shadow: 0 0 0 1px var(--clay); }
 .timeFoot { height: 24px; white-space: nowrap; }
 .timeLevel { text-align: right; }
 .timeDay::after { content: ""; position: absolute; inset: -8px -8px 0; }
-.timeline .timeKg { overflow: hidden; text-overflow: ellipsis; text-align: center; color: var(--text); font-weight: 600; }
+.timeline .timeKg { text-align: center; color: var(--text); font-size: 14px; font-weight: 700; }
 .timeline:is(.inMind, .onEarth) .timeKg { color: var(--onRoom); }
 /* What you have from that day, beside the figure (js/44-corner.js): it starts where the strip starts, on the line of the cross. */
 .timeCorner { position: fixed; top: calc(env(safe-area-inset-top) + 18px); left: max(16px, calc((100vw - 1080px) / 2)); width: 76px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; transition: opacity 0.2s ease; }
@@ -3421,8 +3437,7 @@ html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: 
 .timeline .timeCorner .notePic { height: 72px; max-width: 76px; }
 @media (max-width: 1023px) { .inMind .timeCorner { width: 56px; } .inMind .cornerEarth canvas { width: 56px; height: 56px; } .timeline.inMind .timeCorner .notePic { height: 56px; max-width: 56px; } } /* clear of the head */
 @media (min-width: 1024px) {
-  .timeCorner { width: 320px; }
-  .inMind .timeCorner { width: 210px; } /* the head is wider than the body */
+  .timeCorner { left: 56px; width: clamp(150px, calc(50vw - 350px), 320px); } /* clear of the head, wider than the body */
   .timeline .cornerEarth { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; font-weight: 600; }
   .cornerEarth canvas { flex: none; width: 104px; height: 104px; }
   .cornerEarth span { display: block; }
