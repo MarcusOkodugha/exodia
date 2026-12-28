@@ -236,7 +236,7 @@ const pillPaint = () => {
     const slot = pill.closest('.destSlot'), beside = pill.parentElement.querySelector('.modelVer'), was = pill.offsetWidth, hold = document.createElement('div');
     hold.innerHTML = modelButton(); const [next, time] = hold.children;
     if (beside) { if (time) beside.replaceWith(time); else beside.remove(); } else if (time) pill.after(time); /* the time is the new one's after an update */
-    for (const name of ['class', 'style', 'aria-label', 'data-word', 'data-says', 'data-wide']) { const value = next.getAttribute(name); if (value === null) pill.removeAttribute(name); else pill.setAttribute(name, value); } /* the same button stays under the finger */
+    for (const name of ['class', 'style', 'aria-label', 'data-word', 'data-says', 'data-wide', 'data-opens']) { const value = next.getAttribute(name); if (value === null) pill.removeAttribute(name); else pill.setAttribute(name, value); } /* the same button stays under the finger */
     const now = pill.offsetWidth, own = pill.dataset.wide ? view.pillOwn : now;
     if (was !== now && was && !reducedMotion.matches) pill.animate([{ width: `${was}px`, marginRight: `${own - was}px` }, { width: `${now}px`, marginRight: `${own - now}px` }], { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
     if (slot) slot.dataset.html = modelButton();
@@ -244,6 +244,7 @@ const pillPaint = () => {
 };
 const updateSay = (word, ms = 0) => {
   clearTimeout(updateSaysTimer);
+  if (view.updateSays !== word) view.updateSaidAt = Date.now();
   view.updateSays = word;
   pillPaint();
   document.querySelectorAll('.drawerVersion').forEach((line) => { line.textContent = word || versionText(); });

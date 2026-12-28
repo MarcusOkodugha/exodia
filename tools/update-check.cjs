@@ -211,7 +211,7 @@ const checks = {
     await start('one'); await sight();
     const saw = [await log()];
     net.version = 'two'; await page.click('.dock .modelTag'); await sleep(2500); saw.push((await seen()).from, await comes());
-    await page.mouse.click(200, 90); await sleep(400); saw.push(await log()); /* read */
+    await page.mouse.click(200, 90); await sleep(400); saw.push(await log()); /* read */ await sleep(6500); /* the pill is its name again: while it is wide with the time a tap opens the card on purpose (news-check.cjs) */
     await page.click('.dock .modelTag'); await sleep(1500); saw.push(await log());
     net.version = 'three'; await sight(); await look(); await sleep(2500); await shut(); await open(1500); await sight(); saw.push((await seen()).from, await log()); /* by itself: nothing in sight */
     await page.click('.dock .modelTag'); saw.push(await comes());

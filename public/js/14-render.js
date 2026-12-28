@@ -132,6 +132,8 @@ const pillNow = () => {
 const LOG_KEY = 'exodia.logSeen';
 const logSince = () => Object.keys(view.changes || {}).map(Number).filter((version) => version > view.changeLog.from && version <= view.changeLog.to).sort((one, two) => two - one).slice(0, 30);
 const logOpen = () => { const to = view.appVersion, from = Number(kept(LOG_KEY)); if (!to || !from || from >= to || view.changeLog) return; view.changeLog = { from, to, at: Date.now() }; loadChanges(); if (view.changes) render(); };
+/* The same card from the wide pill, whenever you like: the last ten versions, or everything since you last looked when that is more (Marcus, 28 Dec). */
+const logLatest = () => { const to = Number(view.appVersion); if (!to) return; view.changeLog = { from: Math.min(Number(kept(LOG_KEY)) || to, to - 10), to, at: Date.now() }; loadChanges(); render(); };
 const logShut = () => { keep(LOG_KEY, String(view.changeLog.to)); view.changeLog = null; };
 const logCard = () => {
   if (!view.changeLog || !view.changes || showSheet() || view.listening || view.composer) return '';
