@@ -533,7 +533,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
-- v927 (28 Dec): Total above squat in Trends, by Strength Level's own table for the three together (`totalNow`, `totalRows`, `totalCard` in 06).
+- v928 (28 Dec): Total above squat in Trends, by Strength Level's own table for the three together (`totalNow`, `totalRows`, `totalCard` in 06).
 - v926 (28 Dec): a lift's graph in Trends is read by dragging or with the mouse; dots on the e1RM line. Held by `tools/graph-check.cjs`. Only a real iPhone shows how it feels.
 - [x] v922: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
 
