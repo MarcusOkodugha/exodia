@@ -24,6 +24,10 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "1007": {"asked": "Marcus, 28 Dec: \"I want all our heaviest, coolest animations to be a part of Wrapped, as long as they make sense. What are we missing that is super cool?\"", "also": []},
+  "1006": {"asked": "Marcus, 28 Dec: \"Sometimes don't overdo it … he's not milking it, he's really everything is exceptional here\"", "also": []},
+  "1005": {"asked": "Marcus, 28 Dec: \"for those who don't have anything in their brain, can you what do you suggest we do for them so they still get those cool animation, but they haven't really started yet or something?\"", "also": []},
+  "1002": {"asked": "Marcus, 28 Dec: \"we hit 1,000 exotic versions on December whatever, and then on the screen show like the features or something cool … This has to be cool for New Year's Eve without feeling like promotion. So really feel like it's personal somehow\"", "also": []},
   "1001": {"asked": "Marcus, 28 Dec: \"have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing\"", "also": []},
   "1000": {"asked": "Marcus, 28 Dec: \"something between. It really needs to like get ready or something, and then you see your twin … Like one more thing, you have a twin, something like that\"", "also": []},
   "999": {"asked": "Marcus, 28 Dec: \"when it's jumping, like how many times you train, have it like an animation that is clean, stacking 20 kg plates, and if it starts a bit, stack pile next to the house or a car or something, or a human being, yeah, or yourself\"", "also": []},
@@ -1144,6 +1148,14 @@
    "also": []
   },
   "1003": {
+   "asked": "\"hovering on stuff sometimes is too slow. Like, I hover quickly on my mouse, anatomy, traps, shoulder, and the figure should react instantly. No latency. Super quick feeling\", 28 Dec",
+   "also": []
+  },
+  "1004": {
+   "asked": "Marcus, 28 Dec: \"on computer, the text could be bigger … big text more up, or next to you on the right\": for a moment those words lay over the open calendar",
+   "also": []
+  },
+  "1008": {
    "asked": "\"is the prompt box now not centered on the computer? It's making me oof insane. I told you to center the head, and you didn't center the prompt box.\", 28 Dec",
    "also": [
     {

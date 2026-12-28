@@ -1212,7 +1212,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       for (let s = 0; s < 9; s++) { const at = brain.hov >= 0 && (s === brain.hov || (s === 8 && brain.hov === 6)) && brain.on > 0.5 ? 1 : 0; if (brain.hovW[s] !== at) { brain.hovW[s] = ease2(brain.hovW[s], at, 140); if (Math.abs(brain.hovW[s] - at) < 0.004) brain.hovW[s] = at; anim = true; } }
       { const to = brain.hov >= 0 && brain.on > 0.5 ? 1 : 0; if (brain.hovK !== to) { brain.hovK = ease2(brain.hovK, to, 140); if (Math.abs(brain.hovK - to) < 0.004) brain.hovK = to; anim = true; } }
       for (let s = 0; s < 9; s++) { const to = lit !== null && (s === lit || (s === 8 && brain.sel === 6)) ? soft : 0; /* 8 is the cord with its nerves, out over the muscles: only when you pick Movement, never for a part that glows or sparkles by itself (Marcus, 22 Dec) */ if (brain.w[s] !== to) anim = true; brain.w[s] = ease2(brain.w[s], to, brain.tour === null ? 150 : 320); if (brain.hits[s] > 0) { brain.hits[s] = Math.max(0, brain.hits[s] - ms / 1100); anim = true; } }
-      if (brain.paris) { const { part, from, ms: long } = brain.paris, u = (now - from) / long, lights = brain.made.U.uParis.value; lights[part] = u >= 1 ? 0 : sm(Math.min(1, Math.max(0, u) * 9)) * (1 - sm(Math.max(0, (u - 0.72) / 0.28))); if (u >= 1) { brain.paris = null; anim = true; } } /* it sparkles, then it is calm again */
+      if (brain.paris) { const { part, from, ms: long } = brain.paris, u = (now - from) / long, lights = brain.made.U.uParis.value; const how = u >= 1 ? 0 : sm(Math.min(1, Math.max(0, u) * 9)) * (1 - sm(Math.max(0, (u - 0.72) / 0.28))); if (part < 0) lights.fill(how); else lights[part] = how; /* -1: all of it, at the end of the Wrap */ if (u >= 1) { brain.paris = null; anim = true; } } /* it sparkles, then it is calm again */
       if (brain.glow !== brain.glowTo) { brain.glow = Math.max(0, Math.min(1, brain.glow + Math.sign(brain.glowTo - brain.glow) * ms / (reduced.matches ? 1 : 420))); anim = true; }
       brain.any = ease2(brain.any, lit !== null && soft === 1 ? 1 : 0, 170);
       { const to = brain.tour !== null && !brain.go && brain.rest !== null && aimZ === null && !reduced.matches && !calm.on && now - brain.tourAt > 220 ? 1 - Math.min(1, Math.abs(Math.atan2(Math.sin(brain.rest - angle), Math.cos(brain.rest - angle))) / 0.9) : 0; if (brain.near !== to) { brain.near = ease2(brain.near, to, 240); anim = true; } } /* a little closer to the note it stands at, a little back on the way to the next */
@@ -1273,6 +1273,8 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     if ((what === 'page' || what === 'rest') && quickPhone && one.run >= 12) idleSlow = true;
     if (inOver && quickPhone && brain.onTo && what === 'brainrest' && one.run >= 8) brainSlow = true; /* fewer pictures of the slow turn, never less sharp */ };
   const kick = () => { if (!raf && live()) raf = requestAnimationFrame(tick); };
+  /* what is picked stands as it will stand once every fade is over */
+  const allNow = () => { sel.y = selGroup ? 1 : 0; sel.w = 0; brain.glow = brain.glowTo; brain.bare = brain.bareTo; brain.flesh = brain.onTo ? (brain.whole ? brain.fleshTo : 0) : brain.glowTo ? brain.fleshTo : 0; };
 
   // Tapping.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1396,28 +1398,33 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
      nudged it, and its thin lines shimmered). It turns from 6 px on, what a tap may be, from where the finger is by then, so nothing jumps. */
   const HELD = 6;
   // A mouse over the brain: the part under it lifts a little, so its dots are easier to hit. Computer only; a finger has no hover.
-  let hoverAt = 0;
+  let hoverAt = 0, hoverLate = 0, hoverTook = 0;
   const hoverSet = (part, dot = -1) => { if (brain.hov === part && brain.hovDot === dot) return; brain.hovDot = dot; if (brain.hov !== part) { brain.hov = part; dirty = true; kick(); } if (onBrain) onBrain({ over: part, note: dot < 0 ? null : brain.made.beadIds()[dot] }); };
   const hoverOver = (e) => {
+    clearTimeout(hoverLate); if (dead) return;
     if (e.pointerType !== 'mouse' || drag || open < 0 || !brain.onTo || brain.whole || !brain.made) { if (brain.hov !== -1) hoverSet(-1); return; }
-    const now = performance.now(); if (now - hoverAt < 80) return; hoverAt = now;
-    const b = canvas.getBoundingClientRect(), k = canvas.offsetHeight / b.height || 1, g = pick(open, (e.clientX - b.left) * k, (e.clientY - b.top) * k);
+    const now = performance.now(), gap = hoverTook < 5 ? 24 : 80; if (now - hoverAt < gap) { hoverLate = setTimeout(() => hoverOver(e), gap); return; } hoverAt = now; /* the last look is always where the mouse is now */
+    const b = canvas.getBoundingClientRect(), k = canvas.offsetHeight / b.height || 1, g = pick(open, (e.clientX - b.left) * k, (e.clientY - b.top) * k); hoverTook = performance.now() - now;
     if (typeof g !== 'string' || g[0] === 'b') hoverSet(typeof g === 'string' ? Number(g.slice(1)) : -1); else { const dot = Number(g.slice(1)); hoverSet(Math.round(brain.made.beads.geometry.getAttribute('aS').getX(dot)), dot); }
   };
-  canvas.addEventListener('pointermove', hoverOver); canvas.addEventListener('pointerleave', () => { if (brain.hov !== -1) hoverSet(-1); });
-  // A mouse that rests on a muscle: the page shows what a tap there shows (43-shows.js). Looked up once it lies still, so passing over costs nothing.
-  let restTimer = 0;
+  canvas.addEventListener('pointermove', hoverOver); canvas.addEventListener('pointerleave', () => { clearTimeout(hoverLate); if (brain.hov !== -1) hoverSet(-1); });
+  // A mouse on a muscle: the page shows what a tap there shows (43-shows.js), in every picture while it moves. Where looking it up takes too long
+  // for that (restTook, ms) it waits until the mouse lies still.
+  let restTimer = 0, restFrame = 0, restTook = 0;
   const restMove = (e) => {
     if (!onRest || e.pointerType !== 'mouse' || (e.currentTarget === canvas) !== (open >= 0)) return;
-    clearTimeout(restTimer); if (e.buttons || drag || steered) return;
+    clearTimeout(restTimer); cancelAnimationFrame(restFrame); if (e.buttons || drag || steered) return;
     const { clientX, clientY, target } = e;
-    restTimer = setTimeout(() => {
+    const look = () => {
       if (dead || drag || (brain.onTo && !brain.whole)) return; /* in the brain: hoverOver */
+      const from = performance.now();
       const b = canvas.getBoundingClientRect(), k = canvas.offsetHeight / b.height || 1, x = (clientX - b.left) * k, y = (clientY - b.top) * k, i = open >= 0 ? open : personAt(x, y), g = (target === canvas || target === hostEl) && i >= 0 ? pick(i, x, y, true) : null;
+      restTook = performance.now() - from;
       onRest(typeof g === 'number' && g > 0 ? GROUPS[g - 1] : null, canvas, [clientX, clientY]);
-    }, 60);
+    };
+    if (restTook < 5) restFrame = requestAnimationFrame(look); else restTimer = setTimeout(look, 60);
   };
-  const restGone = (e) => { clearTimeout(restTimer); if (onRest && e.pointerType === 'mouse' && !e.buttons) onRest(null, canvas); };
+  const restGone = (e) => { clearTimeout(restTimer); cancelAnimationFrame(restFrame); if (onRest && e.pointerType === 'mouse' && !e.buttons) onRest(null, canvas); };
   /* A finger that goes up or down beside the figure is scrolling, not turning (Marcus, 26 Dec): the figure takes no touch as a scroll (v458), so it
      turns on by itself as it did, or stands still if it stood, until the finger really goes sideways. */
   const scrolls = (e) => !inOver && !drag.held && e.pointerType !== 'mouse' && Math.abs(e.clientY - drag.y) >= 6 && Math.abs(e.clientY - drag.y) > 1.2 * drag.side; /* a thumb scrolls in a slant; side: the furthest it went sideways, so a turn that came back is still a turn */
@@ -1526,7 +1533,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     ready: (list) => Promise.all((list || []).map((p) => want(strong ? shapeOf(p, avgOf(p, GROUPS)) : null, p.sex === 'female'))), // these people's bodies are built
     pose(at, then, going = 0) { if (dead || inOver) return; angle = at; speed = going; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
-    brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5, whole = false, turn = true, flesh } = {}) { if (!brain.made || dead) return; goEnd(); if (flesh !== undefined) brain.fleshTo = flesh ? 1 : 0;
+    brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5, whole = false, turn = true, flesh, now = false } = {}) { if (!brain.made || dead) return; goEnd(); if (flesh !== undefined) brain.fleshTo = flesh ? 1 : 0;
       const ppu1 = Math.min(H / (height * 1.18), W / (height * WIDE * 1.18)), first = on && !brain.onTo, out = on === false && brain.onTo;
       if (on !== undefined) { brain.onTo = on ? 1 : 0; brain.darkTo = on ? 1 : 0; if (first) { brain.glow = brain.glowTo = brain.flesh = 0; pace.n = pace.slow = pace.worst = 0; pace.last = null; if (inOver) setPr(brainPr()); brain.rest = FIRST; brain.restWas = rest; rest = false; /* another page: it turns, and the page's own figure stands again when you are back */ hold = true; speed = 0; face = null; spunSincePick = false; if (selGroup) handle.setSelected(null); if (brain.on === 0) { brain.cz = handZoom; brain.cy = center.y; brain.cfx = 0.5; brain.cfy = 0.5; } } if (!on) { brain.sel = null; brain.lit = []; brain.dive = 0; beadTo(-1, true); hold = false; face = null; rest ||= brain.restWas; brain.restWas = false; if (!rest) speed = reduced.matches ? 0 : 0.0001; } }
       if (selGroup && !whole) handle.setSelected(null); { const was = brain.whole; brain.whole = Boolean(on && whole); if (brain.whole && !was) brain.fresh = true; } if (bead !== undefined) beadTo(bead, first); if (lit !== undefined) brain.lit = lit;
@@ -1538,6 +1545,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       brain.fx = fx; brain.fy = fy; const [y, w, h] = look3 === 'body' ? [center.y, height * WIDE, height * 1.02] : look3 === 'cord' ? [0.46, 0.5, 0.98] : [0.8, 0.2, 0.2];
       brain.y = y; brain.zoom = Math.max(look3 === 'body' ? 0.4 : 1, Math.min(9, Math.min(W * wide / w, H * tall / h) / ppu1)); if (first) { brain.at = performance.now(); brain.on = brain.dark = 1; brain.cz = handZoom = brain.zoom; brain.cy = brain.y; brain.cfx = fx; brain.cfy = fy; brain.line = 0; brain.view = look3; angle = face ?? brain.rest; tiltX = 0; panY = 0; anims.length = 0; if (open >= 0) ts[open] = 1; }
       if (out) { brain.on = brain.dark = brain.cz = brain.flesh = 0; handZoom = 1; brain.w.fill(0); brain.any = 0; brain.live = null; brain.grow = 1; setPr(inOver ? DPR_OPEN : DPR); }
+      if (now && brain.sel !== null) { for (let one = 0; one < 9; one++) brain.w[one] = one === brain.sel || (one === 8 && brain.sel === 6) ? 1 : 0; brain.any = 1; } /* the mouse is on this part: it burns at once, the head turns to it meanwhile */
       brain.view = look3; dirty = true; kick(); },
     brainLook(part) { if (dead) return; brain.tour = null; brain.turnV = 0; brain.shown = false; brain.rest = partFace(part); kick(); }, // turns the brain so this part faces you
     // A note picked by going through the list: its dot lights up and the head turns until the dot is on the side you see, by
@@ -1564,7 +1572,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainFace(key) { if (dead) return; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0; spunSincePick = false; kick(); },
     brainFile(s) { if (!brain.made) return; brain.hits[s] = 0.7; brain.wave = 1; brain.landing = [s]; dirty = true; kick(); },
     brainSkin: () => [muscle.geometry, ctx.geometry], // what the nerves must stay inside of (tools/flesh-check.cjs)
-    brainState: () => ({ flesh: brain.flesh, bare: brain.bare, picked: Boolean(brain.glowTo), grow: brain.grow, on: brain.on, onTo: brain.onTo, dark: brain.dark, sel: brain.sel, tour: brain.tour, turnV: brain.turnV, angle, zoom: handZoom, dive: brain.dive, going: Boolean(brain.go), ready: Boolean(brain.made) }),
+    brainState: () => ({ shown: GROUPS[selGroup - 1] || null, shownK: sel.y, glow: brain.glow, lit: brain.sel === null ? 0 : brain.w[brain.sel], flesh: brain.flesh, bare: brain.bare, picked: Boolean(brain.glowTo), grow: brain.grow, on: brain.on, onTo: brain.onTo, dark: brain.dark, sel: brain.sel, tour: brain.tour, turnV: brain.turnV, angle, zoom: handZoom, dive: brain.dive, going: Boolean(brain.go), ready: Boolean(brain.made) }),
     /* where the line your figure turns around is drawn, across the screen: what stands under it stands right under it (tools/line-check.cjs) */
     lineAt() { const r = place(Math.max(0, open)); if (!r || !inOver) return null; if (cam.view) cam.clearViewOffset(); aim(r); const x = brain.on > 0 && brain.fig ? placeOn(new THREE.Vector3(0, brain.y, -0.014), r).x : (new THREE.Vector3(0, cam.position.y, 0).project(cam).x + 1) / 2 * r.w + r.x, at = canvas.getBoundingClientRect(); dirty = true; return at.left + x * at.width / W; },
     attach(host, page) { // page: the route it stands on; the same one again keeps a figure at rest
@@ -1642,14 +1650,16 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     },
     // 'brain' is picked like a muscle: nothing moves, the muscles become lines, and the brain with its cord and nerves lights
     // up. Going in to the notes is its own step (brainSet).
-    setSelected(key) {
-      const g = GROUPS.indexOf(key) + 1; const glow = key === 'brain' && brain.made ? 1 : 0; if (g === selGroup && glow === brain.glowTo) return; brain.glowTo = glow; spunSincePick = false;
+    // now: the mouse is on it. It stands there in the very next picture, whole, nothing fades (Marcus, 28 Dec: "the figure should react instantly. No latency").
+    setSelected(key, now = false) {
+      const g = GROUPS.indexOf(key) + 1; const glow = key === 'brain' && brain.made ? 1 : 0; if (g === selGroup && glow === brain.glowTo && !now) return; brain.glowTo = glow; spunSincePick = false;
       if (sel.y > 0.01) { sel.z = sel.x; sel.w = sel.y; } sel.y = 0; if (g) sel.x = g; selGroup = g;
+      if (now) allNow();
       showName();
       dirty = true; kick();
     },
     // Anatomy on a page: flesh, the muscles stay while CNS is on; bare, they step back without it. Nothing turns or stops for it.
-    anatomy(flesh, bare) { const a = flesh ? 1 : 0, b = bare ? 1 : 0; if (dead || (brain.fleshTo === a && brain.bareTo === b)) return; brain.fleshTo = a; brain.bareTo = b; dirty = true; kick(); },
+    anatomy(flesh, bare, now = false) { const a = flesh ? 1 : 0, b = bare ? 1 : 0; if (dead || (brain.fleshTo === a && brain.bareTo === b && !now)) return; brain.fleshTo = a; brain.bareTo = b; if (now) allNow(); dirty = true; kick(); },
     // Level-up. The figure turns to the side the muscle is on; the muscle drains from the top down, takes the new
     // colour and size, builds up from the bottom slice by slice with a lit edge, then one shimmer runs over it.
     levelUp(index, key, color, level, fin = 0) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
