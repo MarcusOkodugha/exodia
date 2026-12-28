@@ -15,11 +15,22 @@ const briefOn = () => brainOn() && notesOn();
 const briefTime = (hour = new Date().getHours()) => (hour < 5 || hour >= 18 ? 'evening' : hour < 12 ? 'morning' : 'afternoon'); /* the same hours as the greeting on Home */
 const briefName = () => ({ morning: 'Morning brief', afternoon: 'Afternoon brief', evening: 'Evening brief' })[briefTime()];
 const briefTool = () => (briefOn() ? `<button class="iconBtn b3dTool briefTool" data-brief="play" aria-label="${briefName()}">${BRIEF_ICON}</button>` : '');
+// On Home it waits for you under the greeting (Marcus, 28 Dec: "it feels like it's ready, waiting for me", "in a minimal way with maybe the
+// orange"; the button that stood beside the date until v866 "looks out of place"). Orange until you have had this one, then grey; the line
+// keeps its place either way. The icon in Mind stays.
+const briefPart = () => `brief|${briefTime()}`;
+const briefPartDay = () => (new Date().getHours() < 5 ? addDays(todayIso(), -1) : todayIso()); /* past midnight it is still last evening's */
+const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
+const briefInvite = () => {
+  if (!briefOn() || asFriend || view.preview) return '';
+  const waits = briefWaits();
+  return `<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : `See your ${briefTime()} brief again`}${ICONS.chevRight}</button>`;
+};
 
 /* ---------- what you get ---------- */
 // What it showed you last rests, so tomorrow's is another one.
 const briefSeen = () => { try { return JSON.parse(localStorage.getItem(BRIEF_KEY()) || '{}'); } catch { return {}; } };
-const briefSaw = (key) => { const seen = briefSeen(), today = todayIso(); seen[key] = today; for (const one of Object.keys(seen)) if (daysBetween(seen[one], today) > 60) delete seen[one]; try { localStorage.setItem(BRIEF_KEY(), JSON.stringify(seen)); } catch { /* it may come once more */ } };
+const briefSaw = (key, day = todayIso()) => { const seen = briefSeen(), today = todayIso(); seen[key] = day; for (const one of Object.keys(seen)) if (daysBetween(seen[one], today) > 60) delete seen[one]; try { localStorage.setItem(BRIEF_KEY(), JSON.stringify(seen)); } catch { /* it may come once more */ } };
 const briefPick = (list, keyOf) => { /* by chance among the ones you haven't seen for the longest time */
   if (!list.length) return null;
   const seen = briefSeen(), since = (one) => { const day = seen[keyOf(one)]; return day ? daysBetween(day, todayIso()) : 99; }, most = Math.max(...list.map(since)), rested = list.filter((one) => since(one) === most), one = rested[Math.floor(Math.random() * rested.length)];
@@ -44,7 +55,46 @@ const briefBest = () => {
   }
   return briefPick([...found.values()], ({ name }) => `best|${name}`);
 };
-const briefPr = (name, date) => validSets(sessionFor(date).exercises.find((one) => one.name === name)).filter((set) => prKind(name, date, set)).sort((one, two) => Number(two.kg) - Number(one.kg))[0] || null;
+const briefPr = (name, date) => bestPr(name, date, validSets(sessionFor(date).exercises.find((one) => one.name === name)))?.set || null;
+// Your last training, of today or the two days before (Marcus, 28 Dec: "yesterday you hit push and pull with these people … You hit the PR
+// of this", and the animation of the muscle that went up a level): who was there, what went up, which PRs. Told once, not again in the
+// evening unless you logged more; asked for again in the same part of the day it comes again.
+const briefNews = (mine) => {
+  const today = todayIso(), session = sortedSessions().find((one) => one.date <= today && one.exercises.some((exercise) => validSets(exercise).length));
+  if (!session || daysBetween(session.date, today) > 2) return null;
+  const { date } = session, key = `day|${date}|${sessionSets(session)}|`, seen = Object.keys(briefSeen()).filter((one) => one.startsWith(key));
+  if (seen.length && !(seen.includes(key + mine.time) && briefSeen()[key + mine.time] === today)) return null;
+  const names = trainedWith(date), handles = names.map((name) => friendsList().find((friend) => friend.name === name)?.handle).filter(Boolean);
+  const prs = session.exercises.filter(({ name }) => musclesFor(name)?.[1]?.length).map(({ name, sets }) => ({ name, date, ...(bestPr(name, date, validSets({ sets })) || {}) })).filter(({ set }) => set).sort((one, two) => (two.kind === 'max') - (one.kind === 'max') || Number(two.set.kg) - Number(one.set.kg));
+  return { date, key: key + mine.time, kind: briefKind(session), names, handles, prs, ups: briefUps(session, prs) };
+};
+const briefKind = (session) => { const kind = dayKind(session), day = / day$/i.test(kind); return !kind ? 'trained' : session.label ? `did ${kind}` : `hit ${(day ? kind.slice(0, -4) : kind).toLowerCase().replace(' + ', ' and ')}`; };
+/* the muscles that day took to a higher level, with the lift that did it; the levels are the timeline's */
+const briefUps = (session, prs) => {
+  const days = growDays(), before = days[days.indexOf(session.date) - 1];
+  if (!before || !state.body?.kg || !state.body?.sex) return [];
+  const [was, now] = [growLevels(before), growLevels(session.date)], rank = (level) => TIER_RANK[tierOf(level || 0)?.[2]] || 0;
+  return MUSCLES.filter(([key]) => rank(was[key]) > 0 && rank(now[key]) > rank(was[key])).map(([key, title]) => {
+    const did = [...prs, ...topSets(session)].find(({ name }) => prMuscles(name).includes(key));
+    return did && { key, title, level: now[key], did };
+  }).filter(Boolean).sort((one, two) => two.level - one.level).slice(0, 3);
+};
+const briefPrSays = ({ name, date, set, kind }) => (kind !== 'max' && highestYet(name, date, set) && Number(set.reps) > 1 ? `, your highest e1RM: ${Math.round(liftedMax(name, set))}\u00a0kg` : briefMore({ name, date, set }) ? `, up ${String(briefMore({ name, date, set })).replace('.', ',')}\u00a0kg` : ', more than ever');
+const briefSet = (name, set) => setWords(name, set).replace(/ /g, '\u00a0');
+// A decision and the way it took through the tree (Marcus, 28 Dec: "show those steps. That's a cool mechanic we have"). One you had in the
+// last days rests, unless it moved on since.
+const briefDecision = (evening) => {
+  const today = todayIso(), seen = briefSeen(), list = briefNotes().filter((note) => decidesOn(note) && !(evening && ['todo', 'work'].includes(note.place))).flatMap((note) => decisionsOf(note).map((line) => ({ note, line, key: `decide|${line.at}|${line.trail?.length || 0}|${line.step}` })));
+  const fresh = list.filter(({ note, line, key }) => { const ago = seen[key] ? daysBetween(seen[key], today) : 99; return (ago === 0 || ago > 6) && briefSteps(note, line).length; }), done = fresh.filter(({ line }) => !line.step);
+  return briefPick(done.length ? done : fresh, ({ key }) => key);
+};
+/* the questions the decision goes through: its own, once those are there (40-decide), else the tree's */
+const briefTree = (note, line) => (typeof stepsOf === 'function' ? stepsOf(note, line) : treeSteps(note));
+/* what was asked and what was answered, in order; an answer changed later counts once, as it stands */
+const briefSteps = (note, line) => {
+  const steps = briefTree(note, line), said = line.own ? ownSaid(line) : (line.trail || []).filter(([at]) => at > 100);
+  return said.filter(([at], index) => said.findLastIndex(([one]) => one === at) === index).map(([at, words]) => ({ at, words, asks: steps.find((step) => step.at === at)?.text.replace(NUMBERED, '').replace(line.own ? /^(?:Yes|No): / : '', '') })).filter(({ asks }) => asks);
+};
 const briefMore = ({ name, date, set }) => { /* how much more than you had ever lifted for that many reps */
   const before = priorSets(name, date).filter((other) => other.reps >= Number(set.reps)).map((other) => other.kg), more = before.length ? Number(set.kg) - Math.max(...before) : 0;
   return more > 0 ? Math.round(more * 100) / 100 : 0;
@@ -166,7 +216,7 @@ const briefLeave = () => {
   if (view.squadFull || view.route === 'together') { body3d?.appearIn(null); body3d?.calm(); view.squadFull = false; view.together = null; briefPage('#/'); }
 };
 const briefPage = (hash) => { if (location.hash === hash || (hash === '#/' && !location.hash)) return; history.replaceState(null, '', hash); route(); nightNow(); };
-const briefMind = async (mine, into = { sel: null, note: null }) => { if (view.brain && !view.brain.body && !inside && !time) { brainGo(into); return; } await briefThere(mine, 'in', () => brainEnter(into)); };
+const briefMind = async (mine, into = { sel: null, note: null }) => { if (view.brain && !view.brain.body && !inside && !time) { brainGo(into); return; } await briefThere(mine, 'in', () => { if (brainReady()) brainEnter(into); else briefStop(); }, brainReady() ? null : brainComing()); };
 // The words, where the box stands: which of Exodia's own icons this is, and one thing about it.
 const briefSay = (mine, words, icon = '', name = '') => {
   if (brief !== mine) return;
@@ -205,6 +255,30 @@ const briefToday = async (mine, { todo }) => {
   if (next.length) { brainGo({ sel: partOf(next[0].place), note: next[0].id }); briefSay(mine, late.includes(next[0]) ? 'Still waiting for you' : now.includes(next[0]) ? 'Then this' : 'When you have time', partIcon(next[0]), partName(next[0])); await briefWait(mine, 3400); }
 };
 // What it is tied to: into the brain, and along the line of light from one to the other.
+// The decision opens in its tree, and its steps come one after another as you took them.
+const briefDecide = async (mine, { note, line }) => {
+  const steps = briefSteps(note, line), shown = steps.slice(-6), box = () => decisionBox(line.at);
+  briefList(mine, true); await briefMind(mine, { sel: partOf(note.place), note: note.id });
+  briefSay(mine, line.text, partIcon(note), line.step ? 'You are deciding' : 'You decided'); await briefWait(mine, 700);
+  view.decide = { note: note.id, line: line.at }; decideShow();
+  const row = (at) => (line.own ? document.querySelector(`.brainList .ownRow[data-own="${line.at}"][data-step="${at}"]`) : document.querySelector(`.brainList .noteLineRow[data-step="${at}"]`));
+  const light = (upTo) => { document.querySelector('.brainList')?.classList.add('briefSteps'); steps.forEach(({ at }, index) => { const one = row(at); one?.classList.toggle('stepNow', at === shown[upTo]?.at); one?.classList.toggle('stepWas', index < steps.length - shown.length + upTo); }); };
+  try {
+    light(-1); if (box()) decideSeen(box());
+    await briefWait(mine, 2300);
+    for (let at = 0; at < shown.length; at += 1) {
+      light(at); const one = row(shown[at].at); if (one) { decideSeen(one); if (line.own && !reducedMotion.matches) growIn(one); }
+      briefSay(mine, shown[at].words, partIcon(note), shown[at].asks.split(/(?<=[.!?])\s+/).at(-1)); /* the question itself; all of it stands lit in the tree */ await briefWait(mine, 2700);
+    }
+    light(shown.length);
+    const last = shown.at(-1).words, now = line.step ? briefTree(note, line).find((step) => step.at === line.step) : null;
+    if (now) briefSay(mine, now.text.replace(NUMBERED, '').replace(/^(?:Yes|No): /, ''), partIcon(note), 'Still open'); else briefSay(mine, `${line.text.replace(/[?.!\s]+$/, '')}: ${last}`, partIcon(note), 'Decided');
+    await briefWait(mine, 3200);
+  } finally {
+    document.querySelector('.brainList')?.classList.remove('briefSteps');
+    if (brief === mine) { decideOff(); decideShow(); } else if (view.decide && line.step) decidePick(note, line.at); /* stopped here: it stays open, ready for your answer */
+  }
+};
 const briefInside = async (mine, note) => {
   const listed = document.documentElement.classList.contains('briefList'), evening = mine.time === 'evening', tied = briefTied(note).filter((one) => !evening || !['todo', 'work'].includes(one.place))[0];
   briefSay(mine, null); briefList(mine, false); if (listed) await briefWait(mine, 380); /* gone before another one stands there */
@@ -258,7 +332,8 @@ const briefDays = (mine, iso, ms) => new Promise((done, not) => {
 });
 // Your body through the days, up to the day you did better than ever; the song drops there.
 const GROW_LONG = 5600;
-const briefBody = async (mine, { best, old }) => {
+const briefBody = async (mine, { best, old, news = null }) => {
+  if (news) { await briefGrown(mine, news); return; }
   const today = todayIso(), first = growDays()[0], from = first > addDays(today, -365) ? first : addDays(today, -365), end = best?.date || growDays().at(-1);
   briefList(mine, false); soundMain(mine.sound, 0.25, 0.1);
   await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); soundBefore(mine.sound, (GROW_LONG + 900) / 1000); soundMain(mine.sound, 1, 0.5); });
@@ -269,7 +344,7 @@ const briefBody = async (mine, { best, old }) => {
   if (best) {
     const { name, set, date } = best, more = briefMore(best), [key] = musclesFor(name)[1];
     pickMuscle(key); body3d.faceMuscle(key);
-    briefSay(mine, `${name} ${setWords(name, set).replace(/ /g, '\u00a0')}, ${more ? `up ${String(more).replace('.', ',')}\u00a0kg` : 'more than ever'}`, TIME_ICON, `Your best, ${briefDay(date)}`);
+    briefSay(mine, `${name} ${setWords(name, set).replace(/ /g, '\u00a0')}, ${more ? `up ${String(more).replace('.', ',')}\u00a0kg` : highestYet(name, date, set) ? `your highest e1RM: ${Math.round(liftedMax(name, set))}\u00a0kg` : 'more than ever'}`, TIME_ICON, `Your best, ${briefDay(date)}`);
   } else briefSay(mine, `${growDays().length} days of training made this`, TIME_ICON, 'Timeline');
   await briefWait(mine, 5200);
   if (old) {
@@ -281,8 +356,32 @@ const briefBody = async (mine, { best, old }) => {
   }
   if (view.musclePick) pickMuscle(null);
 };
+// Your last training on your own body: it grows up to the day before, then what went up a level builds up as it does with Done
+// (levelUp in body3d.js, 38-moment.js), and the PRs come one after another. What waits for your Done keeps waiting.
+const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
+  const days = growDays(), end = ups.length ? days[days.indexOf(date) - 1] : date, from = days[0] > addDays(end, -365) ? days[0] : addDays(end, -365), when = briefDay(date);
+  briefSaw(key); briefList(mine, false); soundMain(mine.sound, 0.25, 0.1);
+  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); soundBefore(mine.sound, (GROW_LONG + 900) / 1000); soundMain(mine.sound, 1, 0.5); });
+  briefSay(mine, handles.length ? `This is you growing, up to ${when}` : `${when[0].toUpperCase()}${when.slice(1)} you ${kind}`, TIME_ICON, 'Timeline'); body3d.throwSpin?.(0.02);
+  await briefWait(mine, 700);
+  await briefDays(mine, end, GROW_LONG);
+  const figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), told = new Set();
+  for (const { key: muscle, title, level, did } of ups) {
+    const tier = tierOf(level); told.add(did.name);
+    briefSay(mine, `${title}: ${tier[1]}, with ${did.name} ${briefSet(did.name, did.set)}`, TIME_ICON, `Level up, ${when}`);
+    buzz(8); await Promise.race([figure().levelUp(0, muscle, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE;
+    await briefWait(mine, 1700);
+  }
+  if (ups.length) briefDays(mine, date, 900).catch(() => {}); else { figure().shineAll(2.6, 1800); buzz(8); }
+  await briefWait(mine, 60);
+  for (const pr of [...prs].sort((one, two) => told.has(one.name) - told.has(two.name)).slice(0, 3)) {
+    const [muscle] = musclesFor(pr.name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
+    briefSay(mine, `${pr.name} ${briefSet(pr.name, pr.set)}${briefPrSays(pr)}`, TIME_ICON, `New PR, ${when}`); await briefWait(mine, 4000);
+  }
+  if (view.musclePick) pickMuscle(null);
+};
 // The people, from dust, as in Aura.
-const briefFriends = async (mine, { date, next, names, handles }) => {
+const briefFriends = async (mine, { date, next, names, handles, kind = 'trained' }) => {
   briefList(mine, false);
   await briefThere(mine, 'out', () => {
     briefPage('#/together');
@@ -290,7 +389,7 @@ const briefFriends = async (mine, { date, next, names, handles }) => {
     render(); body3d.hideAll();
   });
   const said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
-  briefSay(mine, next ? `You train with ${said} ${planWhen(date)}` : `You trained with ${said} ${briefDay(date)}`, SQUAD_ICON, 'Train together');
+  briefSay(mine, next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`, SQUAD_ICON, 'Train together');
   const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
   body3d.appearIn(apart, 1800, 0, 0, 0, null, true);
   await briefWait(mine, apart * (people - 1) + 2300);
@@ -330,15 +429,18 @@ const briefLast = async (mine, { todo }) => {
 /* ---------- from the tap to the end ---------- */
 // Which scenes, and in which order: your day first and the end last, what lies between is another one every time.
 const briefScenes = (mine) => {
-  const evening = mine.time === 'evening', todo = briefTodo(), memory = memoryToday(), body = !asFriend && body3d && state.body?.kg && state.body?.sex && growDays().length > 1, people = briefWith(), trip = briefTrip();
+  const evening = mine.time === 'evening', todo = briefTodo(), memory = memoryToday(), body = !asFriend && body3dOn() && state.body?.kg && state.body?.sex && growDays().length > 1, news = asFriend ? null : briefNews(mine), told = news?.names.length && news.handles.length ? news : null, people = told ? null : briefWith(), trip = briefTrip(), decision = briefDecision(evening);
+  const grown = body && news && (news.ups.length || news.prs.length) ? news : null; /* a day without either: the best of the last weeks, as before */
   const old = memory && !memory.note.locked && !(evening && ['todo', 'work'].includes(memory.note.place)) ? memory : null, thought = briefThought(evening, old?.note.id);
-  const between = [() => briefSand(mine), body && ((lifts) => () => briefBody(mine, lifts))({ best: briefBest(), old: briefOld() }), people && (() => briefFriends(mine, people)), earthOn() && (() => briefEarth(mine, trip))].filter(Boolean);
+  const between = [() => briefSand(mine), body && !grown && ((lifts) => () => briefBody(mine, lifts))({ best: briefBest(), old: briefOld() }), people && (() => briefFriends(mine, people)), earthOn() && (() => briefEarth(mine, trip))].filter(Boolean);
   for (let at = between.length - 1; at > 0; at--) { const to = Math.floor(Math.random() * (at + 1)); [between[at], between[to]] = [between[to], between[at]]; }
   if (evening && between.length > 1) between.reverse();
-  return [() => briefHello(mine), !evening && todo.all.length && (() => briefToday(mine, { todo })), old && (() => briefMemory(mine, old)), thought && (() => briefInside(mine, thought)), ...between, () => briefLast(mine, { todo })].filter(Boolean);
+  return [() => briefHello(mine), !evening && todo.all.length && (() => briefToday(mine, { todo })), decision && (() => briefDecide(mine, decision)), told && body3dOn() && (() => briefFriends(mine, told)), grown && (() => briefBody(mine, { news: grown })), old && (() => briefMemory(mine, old)), thought && (() => briefInside(mine, thought)), ...between, () => briefLast(mine, { todo })].filter(Boolean);
 };
 const briefPlay = async () => {
   if (brief || !briefOn() || veilBusy) return;
+  if (body3dState === 'failed') { brainRetry(); return; }
+  if (!brainReady()) loadBody3d(); /* tapped on Home before the body was built: the dark on the way in waits for it, as with a tap on the brain */
   document.activeElement?.blur?.(); guideClose(); handsStop(); tiltStop(); lookStop();
   const over = document.createElement('div'), bar = document.querySelector('.dock .prompt')?.getBoundingClientRect();
   over.className = 'briefOver'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', briefName());
@@ -355,6 +457,7 @@ const briefPlay = async () => {
   for (const scene of scenes) {
     try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
+    briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
   }
   briefStop();
 };

@@ -1,7 +1,14 @@
 {
-  "921": [
+  "922": [
     "Tap a muscle: every lift that sets it has a bar, how much it counts, and how many kg more would take the muscle to its next level. Tap a lift to open it in Trends",
     "Trends: every lift shows its own next level right under its chart, and a dashed line on the chart when it's near"
+  ],
+  "921": [
+    "PRs count the same at 10 reps and 11: the set with the highest e1RM you have ever lifted is a PR, whatever its reps. 100 × 11 after 100 × 10 counts. Every PR you already had stays",
+    "A day shows each lift’s best set: the one with the highest e1RM, or a new heaviest single. e1RM in Trends counts any number of reps too",
+    "Your brief waits under the greeting on Home, in orange until you have had it (beta)",
+    "The brief shows your last training: who was there, the muscle that went up a level building up, and your PRs (beta)",
+    "The brief shows a decision you made and the steps that took you there (beta)"
   ],
   "920": [
     "Notes: what you open in Mind is read in the middle on the computer. The cross, Escape or a tap beside closes it (beta)",

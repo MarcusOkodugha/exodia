@@ -3283,6 +3283,7 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeHead { display: flex; justify-content: space-between; align-items: baseline; height: 24px; }
 .timeline .timeDay { display: flex; align-items: center; gap: 4px; font-size: 17px; line-height: 24px; font-weight: 600; }
 .timeKind, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
+.timeKind { min-width: 0; margin-left: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* two long names stay on their line, never over the strip */
 /* The day under the strip: its lifts beside its notes on a wide screen, under each other on the phone. Its height is the same whatever the day holds. */
 .timeIn > .grabber { position: absolute; left: 50%; top: 22px; width: 140px; margin: 0 0 0 -70px; }
 .timeMore { height: var(--timeDay, 102px); margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; box-sizing: border-box; }

@@ -13,7 +13,8 @@ const FILE = process.env.SIGNED || path.join(__dirname, 'rules-signed-off.json')
 const DECIDED = {
   percent: 'The % beside a set is of your heaviest real single, never an estimate or RPE (8 Nov, again 26 Dec); over 100% only with a PR (4, 5 and 6 Dec)',
   e1rm: 'e1RM is the estimate, and only a real single is called 1RM (22 Dec)',
-  pr: 'A PR is only a real lift: a heavier single, or more kg than ever for that many reps; never an estimate or RPE (8 Nov)',
+  pr: 'A PR is only a set really lifted: a heavier single, or more kg than ever for that many reps; never RPE (8 Nov). The highest e1RM ever is one too, with any number of reps (28 Dec)',
+  best: 'The best set of a day is the one with the highest e1RM, 10 reps or 11 (28 Dec), and a single heavier than ever before it',
   warmups: 'Warm-ups only on the big lifts, only at the start, only under 80% of your e1RM (30 Nov)',
   exodia: 'Exodia is a rolling 10 days: 2 heavy presses, a heavy deadlift, legs (squat, hack squat or leg press at 80%), arms, 2 moves (12 Nov, legs 5 Dec)',
   recovery: 'Recovery has four steps; heavy days take the full time; only intense cardio counts (6 Nov, 7 Dec)',
@@ -51,7 +52,7 @@ const NAMES = ['Leg Curl', 'Lying Leg Curl', 'Pause Squat', 'Pull-ups', 'Squat (
   });
   await page.goto(`${process.env.BASE}/`); await page.waitForTimeout(1500);
   const answers = await page.evaluate(({ typed, names }) => {
-    const out = { percent: {}, e1rm: {}, pr: {}, warmups: {}, exodia: {}, recovery: {}, levels: {}, typed: {}, names: {}, shortcuts: {} };
+    const out = { percent: {}, e1rm: {}, pr: {}, best: {}, warmups: {}, exodia: {}, recovery: {}, levels: {}, typed: {}, names: {}, shortcuts: {} };
     const safe = (fn) => { try { return fn(); } catch (error) { return `(${String(error.message).slice(0, 80)})`; } };
     const text = (html, pick) => { const at = document.createElement('div'); at.innerHTML = html; return at.querySelector(pick)?.textContent || ''; };
     for (const session of sortedSessions()) for (const exercise of session.exercises) {
@@ -65,6 +66,13 @@ const NAMES = ['Leg Curl', 'Lying Leg Curl', 'Pause Squat', 'Pull-ups', 'Squat (
     for (const [key] of MUSCLES) { if (key in load.fresh) out.recovery[key] = `${safe(() => recoveryStep(load, key)) || 'never'}, ${daysLeft(load, key)} days`; if (levels[key] !== undefined) out.levels[key] = Number(levels[key]).toFixed(2); }
     for (const line of typed) out.typed[line] = safe(() => { const got = parseLocally(line) || parseLocally(devLines(line)); /* as 17-send reads it */ return got ? JSON.stringify({ ...(got.entries ? { entries: got.entries } : got) }).replace(/"(heard|raw|text)":"[^"]*",?/g, '') : 'asks the AI'; });
     for (const name of names) out.names[name] = safe(() => strengthLogName(name));
+    /* reps over 10 beside fewer (Marcus, 28 Dec), on a log of its own */
+    const own = state, I = 'Incline Bench Press', on = (date, ...sets) => ({ date, cardio: 0, exercises: [{ name: I, sets }] });
+    for (const [what, last] of [['100 x 11 after 100 x 10', [S(110, 3), S(100, 11)]], ['100 x 10 again', [S(100, 10)]], ['60 x 20, lighter and no best', [S(60, 20)]], ['90 x 12, the most for 12', [S(90, 12)]], ['112.5 x 1 and 100 x 11', [S(112.5, 1), S(100, 11)]], ['100 x 9 @7, a best only with RPE', [{ ...S(100, 9), rpe: '7' }]]]) {
+      try { state = { ...own, sessions: [on('2026-05-01', S(95, 10)), on('2026-05-05', S(97.5, 10)), on('2026-05-10', S(100, 10), S(80, 15)), on('2026-05-15', S(110, 1)), on('2026-05-20', ...last)] }; lastSaved = `rules ${what}`;
+        const day = state.sessions.at(-1); out.best[what] = safe(() => { const { set } = topSets(day)[0]; return `${set.kg} x ${set.reps}, PR: ${last.filter((one) => prKind(I, day.date, one)).map((one) => `${one.kg} x ${one.reps}`).join(' and ') || 'none'}, e1RM ${Math.round(bestOverall(I))}`; });
+      } finally { state = own; lastSaved = 'rules done'; }
+    }
     out.shortcuts = safe(() => Object.fromEntries(Object.entries(SHORTCUTS).map(([key, value]) => [key, String(value)])));
     return out;
   }, { typed: TYPED, names: NAMES });
