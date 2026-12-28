@@ -30,6 +30,12 @@ const run = async (browser, desk) => {
     return { tried, bad };
   });
   say(wrong.tried > 15 && !wrong.bad.length, `${who}: the kg shown for each lift take the muscle to its next level, clearly less does not (${wrong.tried} tried)`, wrong.bad);
+  /* biceps: pull-up, then the best curl, then the row (Marcus, 28 Dec); a second, weaker curl changes nothing and no curl still gives a level */
+  const curls = await page.evaluate(() => {
+    const at = (scores) => muscleLevelsFresh(scores).biceps, near = (one, two) => Math.abs(one - two) < 1e-9, all = { 'pull-ups': 3, 'bent-over-row': 4, 'hammer-curl': 4.5 };
+    return [near(at(all), 3 * 0.5 + 4.5 * 0.3 + 4 * 0.2), near(at({ ...all, 'barbell-curl': 2 }), at(all)), at({ 'pull-ups': 3, 'bent-over-row': 4 }) > 3, at({ 'dumbbell-curl': 2 }) === 2];
+  });
+  say(curls.every(Boolean), `${who}: biceps from pull-up, the best curl and the row`, curls);
   const heights = await page.evaluate(() => ['Bench Press', 'T-Bar Row', 'Pull-Up'].map((name) => { view.trendOpen = name; render(); return document.querySelector('.liftNext').offsetHeight; }));
   say(new Set(heights).size === 1, `${who}: the next level is as high for a lift without levels`, heights);
   await page.evaluate(() => { view.trendOpen = 'Squat'; render(); pickMuscle('chest'); });

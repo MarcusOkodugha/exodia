@@ -534,6 +534,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] The body turns by itself in full screen, and a tap beside it no longer keeps it still on every page after (Marcus, 28 Dec): `doExpand`, `attach` in body3d.js, held by `letgo`. It also keeps turning while a muscle is picked or the mouse rests on its row (Claude's pick after "by default, stuff should be spinning", he has not confirmed it; the way back is `idleSpeed`).
+- [x] Curls in the biceps level: pull-up 50%, best curl 30%, row 20% (Marcus, 28 Dec): `SAME_PLACE` (06), held by `next-check` and `rules`
+- [x] The body turns by itself in full screen, and a tap beside it no longer keeps it still on every page after (Marcus, 28 Dec): `doExpand`, `attach` in body3d.js, held by `letgo`. Asked him: should it keep turning while a muscle is picked or the mouse rests on its row?
 - [x] What the kg beside a lift is for, "+2 kg to Adv." (Marcus, 28 Dec): `muscleWhy` (06)
 - [x] The muscle's own level by its name in every view that opens a muscle (Marcus, 28 Dec): `muscleOwn` (06), held by `next-check`
 - [x] Quick add in groups, Yours, Push, Pull, Legs, Arms (Marcus picked it from three pictures, 28 Dec): `LIFT_GROUPS`, `liftGroup`, `liftGroupGo` (11)
