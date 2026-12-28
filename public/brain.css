@@ -482,6 +482,7 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 @media (min-width: 1024px) { .briefHello { left: 60%; right: 24px; top: 44%; } }
 .briefHello span { display: inline-block; opacity: 0; transition: opacity 0.5s ease; }
 .briefHello .on { opacity: 1; }
+.briefHello.mid { font-size: clamp(42px, 5.4vw, 130px); line-height: 1.1; top: 42%; white-space: nowrap; }
 .briefHello.year { font-size: 112px; line-height: 120px; letter-spacing: -2px; }
 .briefLine.num { font-variant-numeric: tabular-nums; }
 .briefSand { position: absolute; inset: 0; background: var(--room); opacity: 0; transition: opacity 0.7s ease; }
@@ -495,6 +496,7 @@ html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
 html.yearTurns .earthSun * { visibility: hidden !important; }
+html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say it */
 /* the Wrap on a computer is read from the sofa: its words are big and stand at the right of the figure, clear of the timeline */
 @media (min-width: 1024px) {
   .briefOver.wrapped .briefSaid { position: fixed; left: 60vw; right: 4vw; top: 0; height: 88vh; padding: 0; display: flex; flex-direction: column; justify-content: center; }
@@ -511,6 +513,7 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .briefOver.wrapped .briefWhat svg { flex: none; width: 1.25em; height: 1.25em; }
   .briefOver.wrapped .briefLine { margin-top: 0.2em !important; font-family: var(--serif); font-size: clamp(38px, min(3.9vw, 7.4vh), 100px); line-height: 1.12; font-weight: 400; letter-spacing: -0.01em; -webkit-line-clamp: 5; }
   .briefOver.wrapped .briefHello:not(.year) { top: 45%; font-size: clamp(40px, 3.9vw, 100px); line-height: 1.1; }
+  .briefOver.wrapped .briefHello.mid { left: 0; right: 0; top: 42%; text-align: center; font-size: clamp(56px, 6vw, 140px); }
   .briefOver.wrapped .briefHello.year { font-size: clamp(112px, 9vw, 230px); line-height: 1.08; }
   html.briefing.wrapped .tgStage.full { padding-right: 40vw; padding-bottom: 40px; }
 }

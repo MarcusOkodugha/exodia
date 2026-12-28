@@ -94,7 +94,19 @@ const wrapTwin = (year) => {
   if (!alike.length) return null;
   const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`;
   const { name, max, other } = [...both].sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
-  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: `${first} trains most like you`, then: [`${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
+  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: 'Someone trains just like you', then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
+};
+// It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
+// a twin"): the dark, the song steps back, two lines out of dust, then the song and the two of you. A friend's place is not something Exodia
+// has or friends share, so there is no line on the Earth between you.
+const wrapReveal = async (mine, twin) => {
+  const { over, hello } = mine, dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
+  try {
+    briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); soundMain(mine.sound, 0.12, 0.5); await briefWait(mine, 1300);
+    briefDust(mine, 'One more thing', 2600); await briefWait(mine, 3500);
+    briefDust(mine, 'You have a twin', 2600); buzz(8); await briefWait(mine, 3100);
+  } finally { hello.classList.remove('mid'); hello.innerHTML = ''; if (brief === mine) soundMain(mine.sound, 1, 0.5); setTimeout(() => dark.classList.remove('on'), 500); setTimeout(() => dark.remove(), 1300); }
+  await briefFriends(mine, twin);
 };
 const wrapTrips = (year) => (earthOn() ? allTrips().list.filter((trip) => wrapIn(year, trip.from) && !notes.find((note) => note.id === trip.id)?.locked).sort((one, two) => (one.from < two.from ? -1 : 1)) : []);
 const wrapNotes = (year) => briefKept().filter((note) => wrapIn(year, isoOf(note.at)));
@@ -134,6 +146,18 @@ const wrapHello = async (mine) => {
     briefDust(mine, year.name, 5300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await briefWait(mine, 4900);
   } finally { hello.classList.remove('year'); hello.innerHTML = ''; root.classList.remove('yearTurns'); }
 };
+const wrapMetres = (metres) => `${metres.toFixed(1).replace('.', ',')}\u00a0m`;
+const wrapPlates = async (mine, many) => {
+  const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
+  let count = 0; const words = () => `${count} ${count === 1 ? 'plate' : 'plates'}`;
+  briefSay(mine, words(), TIME_ICON, '20 kg for each day you trained'); const you = await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
+  const pile = platesOn(mine, { many, tall, you, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 56, high: bar.top - 56 - 28 }), landed: (now) => { count = now; const line = said.querySelector('.briefLine'); if (line && /plate/.test(line.textContent)) { line.classList.add('num'); line.textContent = words(); } if (now < 8 || now % 8 === 0) buzz(4); } });
+  said.setAttribute('aria-live', 'off');
+  try {
+    await Promise.race([pile.done, briefWait(mine, pile.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60);
+    const times = pile.top / tall; briefSay(mine, pile.top > HOUSE.ridge ? 'Taller than a house' : times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as you` : `${words()} high`, TIME_ICON, `${words()}, ${wrapMetres(pile.top)}`); await briefWait(mine, 4200);
+  } finally { said.setAttribute('aria-live', 'polite'); pile.off(); }
+};
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
 const WRAP_LONG = 9000, WRAP_BEFORE = 19; /* seconds from the tap until it has grown */
@@ -154,8 +178,9 @@ const wrapBody = async (mine) => {
   };
   try { tick(); await briefDays(mine, end, soundTill(mine.sound, WRAP_LONG)); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
   count.days = days.length; count.kg = liftedBetween(year.from, year.to);
-  figure().shineAll(2.6, 1800); buzz(8);
+  figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(8); /* you stand facing us for the pile that comes */
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200);
+  await wrapPlates(mine, days.length);
   const months = new Map(); for (const iso of days) months.set(iso.slice(0, 7), (months.get(iso.slice(0, 7)) || 0) + 1);
   const [most, times] = [...months].sort((one, two) => two[1] - one[1])[0];
   if (months.size > 1) { briefSay(mine, `${month(`${most}-15`)} was your biggest month, ${wrapTimes(times, 'day')}`, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200); }
@@ -286,6 +311,21 @@ const wrapMind = async (mine, list) => {
   briefList(mine, false); await briefMind(mine); body3d.throwSpin?.(0.018);
   try { mindGrow(4200); briefSay(mine, `You wrote ${wrapTimes(list.length, 'note')}${zones.size > 1 ? `, most in ${BRAIN_PARTS[most].name}` : ''}`, DOORS.brain[1], 'Mind'); await briefWait(mine, 5200); } finally { mindGrowEnd(); }
 };
+// Into the brain, looking for something (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then
+// it shoots off to the next thing"): past a few of your notes, along a link when there is one, to the note your trip was read out of; the
+// Earth opens there. Once in the whole Wrap, and only with a trip to find.
+const wrapInside = async (mine, list, trips) => {
+  const [goal] = [...trips].sort((one, two) => two.legs.length - one.legs.length).map(({ id }) => list.find((note) => note.id === id)).filter(Boolean); if (!goal) return;
+  const tied = briefTied(goal).find((note) => list.includes(note)), past = [...new Map(list.filter((note) => note !== goal && note !== tied && partOf(note.place) !== partOf(goal.place)).map((note) => [partOf(note.place), note])).values()].slice(0, tied ? 1 : 2);
+  briefList(mine, false); await briefMind(mine);
+  briefSay(mine, null); insideOpen(true);
+  for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
+  if (!inside) return;
+  insideHintOff(true); briefSay(mine, 'Looking for something', INSIDE_ICON, 'Inside your mind'); await briefWait(mine, 900);
+  for (const note of [...past, tied].filter(Boolean)) { if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); } await briefWait(mine, 1700); }
+  if (inside) { if (tied) brainTo(goal, tied.id); else { brainGo({ sel: partOf(goal.place), note: goal.id }); insideFly(partOf(goal.place), goal.id); } }
+  await briefWait(mine, 1500); briefSay(mine, tripName(trips.find(({ id }) => id === goal.id)), partIcon(goal), 'Found it'); if (inside) parisNow(partOf(goal.place)); buzz(8); await briefWait(mine, 1900);
+};
 const wrapLast = async (mine) => {
   const { hello, year } = mine;
   briefList(mine, false); await briefMind(mine);
@@ -294,5 +334,5 @@ const wrapLast = async (mine) => {
 const wrapScenes = (mine) => {
   const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
   mine.prs = wrapPrs(mine); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => { const twin = wrapTwin(year); return twin && briefFriends(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
 };

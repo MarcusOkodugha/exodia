@@ -235,7 +235,7 @@ const briefSay = (mine, words, icon = '', name = '') => {
   const { said } = mine, now = words ? `<p class="briefWhat">${icon}<span>${esc(name)}</span></p><p class="briefLine">${esc(words)}</p>` : '';
   clearTimeout(mine.saying); if (mine.words === now) return; mine.words = now;
   said.classList.remove('on');
-  mine.saying = setTimeout(() => { if (brief !== mine) return; said.innerHTML = now; mine.over.dataset.at = earth ? 'map' : time ? 'time' : mine.hello.firstChild ? 'dust' : view.brain ? 'mind' : ''; if (now) requestAnimationFrame(() => said.classList.add('on')); }, said.innerHTML ? 260 : 0);
+  mine.saying = setTimeout(() => { if (brief !== mine) return; said.innerHTML = now; mine.over.dataset.at = mine.put ?? (earth ? 'map' : time ? 'time' : mine.hello.firstChild ? 'dust' : view.brain ? 'mind' : ''); if (now) requestAnimationFrame(() => said.classList.add('on')); }, said.innerHTML ? 260 : 0);
 };
 /* the note's list is shown only where the scene is about what stands in it */
 const briefList = (mine, on) => document.documentElement.classList.toggle('briefList', on);
