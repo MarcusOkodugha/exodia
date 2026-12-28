@@ -547,7 +547,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] v985: the list in Mind ends above the box while you type (28 Dec, found by a test, his answer still open). `--under` in notes.css. Held by `leave`.
+- [x] v985: the list in Mind ends above the box while you type (found by a test 28 Dec, Marcus's yes 29 Dec). `--under` in notes.css. Held by `leave`.
 - [x] v984: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
 - [x] v982: a ride, run or walk alone in the line ("Bike 10") goes from Mind to the training log, as sets did (Marcus, 28 Dec). `movedOnly` in 21-brain.js. Held by `leave`.
 - [x] v981: the next set follows your plates on the way up (Marcus, 28 Dec): the first jump from the bar gives the step (40 or 50, a press 20 after it), up to the heaviest ever, in grey and with +; the same weight twice and + repeats it; a tapped grey set has the cursor after its weight. `nextUp` in 03-days.js, held by `last` (tools/last-check.cjs). The number pad after a tap: only a real iPhone shows it.
