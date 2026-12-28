@@ -1868,7 +1868,15 @@ html.turned .grabber[data-grab] { display: none; }
 /* While typing a name, the panel is only as tall as the lifts that match. */
 /* Searching a lift's name (typing in the box, or renaming one you held): the panel opens taller, so more lifts show
    while you type. The keyboard's room still caps it. */
-.sheet.nameMode { height: auto !important; max-height: min(var(--sheet-room, 70vh), 480px) !important; }
+/* Until you size it yourself (setSheet): then it stays as tall as you made it. */
+.sheet.nameMode:not(.sized) { height: auto !important; max-height: min(var(--sheet-room, 70vh), 480px) !important; }
+.sheet.nameMode .sheetBody > * { margin-top: 0; }
+/* All other lifts under the ones that fit (restHtml): the line stays at the bottom of the panel until you get to it. */
+.sheet.nameMode .picks { margin-bottom: 0; }
+.allLifts { position: sticky; bottom: 0; z-index: 1; flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; border-top: 1px solid var(--sep); background: var(--bg); color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
+.allLifts .num { flex: 1; color: var(--text2); font-weight: 400; }
+.allLifts .chev { width: 16px; height: 16px; margin-right: 6px; }
+.restLifts { flex: none; height: 0; }
 .sheet.nameMode .sheetBody { padding-top: 4px; }
 .pickOpen { white-space: nowrap; color: var(--clayText); font-weight: 600; }
 .pickOpen .exChev { width: 12px; height: 12px; vertical-align: -1px; margin-left: 1px; }

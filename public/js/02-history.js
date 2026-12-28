@@ -936,10 +936,12 @@ const pickList = () => {
 };
 const morePicks = () => {
   if (/\S/.test(view.draft)) return [];
-  const shown = new Set(pickList());
-  const logged = sortedSessions().flatMap((session) => session.exercises.map((exercise) => exercise.name));
-  return [...new Set([...logged, ...LIBRARY.map((entry) => entry.name)])].filter((name) => !shown.has(name));
+  return restLifts(pickList());
 };
+// Every lift that isn't already in the list above, A to Z (Marcus, 28 Dec: "they need to just be in alphabetical order. It's easier").
+const restLifts = (above) => { const shown = new Set(above); return everyLift().filter((name) => !shown.has(name)); };
+const everyLift = () => remember('everyLift', () => [...new Set([...loggedNames(), ...LIBRARY.map((entry) => entry.name)])].sort((one, two) => one.localeCompare(two, 'en', { sensitivity: 'base', numeric: true })));
+const loggedNames = () => state.sessions.flatMap((session) => session.exercises.map((exercise) => exercise.name));
 
 const renderBars = (pieces) => pieces.map((piece) => `
   <div>
