@@ -12,7 +12,6 @@ const SAYS = { /* what stands on the button: what it is for, in plain words. Onl
   '[data-door="brain"]': 'Your notes and to-dos',
   '[data-door="earth"]': 'Your places and trips on the Earth',
   '[data-music="open"]': 'Play a song and see it move the sand, or steer your Spotify',
-  '[data-music="listen"]': 'The sand moves to what the microphone hears. Nothing is recorded',
   '[data-time="open"]': 'Every day on one line, to slide through',
   '[data-action="open-quick"]': 'Pick a lift instead of typing it',
   '[data-action="mic"]': 'Say what you did or want to keep'

@@ -1,18 +1,21 @@
 'use strict';
 // Music (Marcus, 28 Dec: "instead of being in Spotify, be inside Exodia, and then we will see the sand move", "the sound needs to look
 // cleaner, cooler"). One page over Exodia: the plate of sand (sandOn, 37-brief), and under it what is playing. Two ways to play:
-//   Exodia: half a minute of any song (Apple's open search, as in the brief) or a whole song from a file. The sand hears it itself.
+//   Exodia: your own songs, picked once from your files and kept on this device, or half a minute of any song (Apple's open search, as
+//   in the brief). The sand gets the song's exact sound from the player itself, also in headphones. Never through the microphone (Marcus,
+//   28 Dec: "I don't like using the mic for this, find a real solution").
 //   Spotify: the remote for the Spotify that plays on your phone, computer or speaker: play, pause, back, next, another song, a playlist.
-// Spotify's rules (developer.spotify.com/policy): nothing of Spotify's may be analysed, no gestures, its name and a link stand beside the
-// song. So nothing Spotify sends ever reaches the sand: there the sand hears the room through the microphone, only after your tap.
-// On an iPhone the microphone stops the music of other apps (WebKit asks iOS for it without "mix with others", AudioSessionIOS.mm, read
-// 28 Dec): with Spotify on this same iPhone the page says so and doesn't take the microphone.
+// Spotify's songs are locked for every app and its rules (developer.spotify.com/policy) forbid analysing them or tying pictures to them, and
+// steering by gestures; its name and a link stand beside the song. So nothing of Spotify's reaches the sand: while it plays, the sand goes
+// through its own shapes in its own time. In Chrome on a computer it could be caught by sharing the tab's sound; that breaks the same rule
+// and could cost him the access, so it isn't built. An iPhone gives no web page the sound of another app at all.
 // The key to your Spotify stays on this device (localStorage), never in the repo and never on Exodia's server. Beta `music`.
 const musicOn = () => brainOn() && notesOn() && featureOn('music');
 const MUSIC_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="17.500" r="2.800"/><circle cx="17" cy="15.500" r="2.800"/><path d="M9.800 17.500V6.200l10-2v11.300"/></svg>';
 const MUSIC_PLAY = '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.300v13.400c0 .8.900 1.300 1.600.8l10-6.700a1 1 0 0 0 0-1.600l-10-6.700c-.7-.5-1.600 0-1.600.8z"/></svg>';
 const MUSIC_PAUSE = '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.500" y="5" width="4" height="14" rx="1.200"/><rect x="13.500" y="5" width="4" height="14" rx="1.200"/></svg>';
 const MUSIC_NEXT = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 6.200v11.600c0 .8.900 1.300 1.600.8L15 12.800V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v5.200L6.600 5.400C5.900 4.900 5 5.400 5 6.200z"/></svg>';
+const MUSIC_SHUFFLE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.500c5 0 6 10 11 10H21M18 14l3 3-3 3M3 17h3.500c1.700 0 2.900-1.100 3.900-2.600M13.600 9.600C14.600 8.100 15.800 7 17.500 7H21M18 4l3 3-3 3"/></svg>';
 let music = null; /* { over, sand, from, list, at, ... } while the page is open */
 
 /* ---------- Spotify ---------- */
@@ -66,7 +69,7 @@ const spotifyLook = async (soon = 0) => {
     const now = await spotify('me/player');
     if (music !== mine || mine.asked !== asked) return;
     mine.away = false;
-    mine.spot = now?.item ? { ...spotifyOf(now.item), on: now.is_playing, at: now.progress_ms || 0, seen: performance.now(), device: now.device?.name || '', kind: now.device?.type || '' } : null;
+    mine.spot = now?.item ? { ...spotifyOf(now.item), on: now.is_playing, shuffle: Boolean(now.shuffle_state), at: now.progress_ms || 0, seen: performance.now(), device: now.device?.name || '', kind: now.device?.type || '' } : null;
     mine.said = now?.item ? '' : 'Nothing plays. Start a song in Spotify, then it shows here.';
     const left = mine.spot?.on && mine.spot.ms ? mine.spot.ms - mine.spot.at + 400 : Infinity;
     again(Math.min(left, mine.spot?.on ? 5000 : 9000));
@@ -112,9 +115,10 @@ const musicEar = () => {
 const musicKept = { list: [], at: -1 }; /* what you played here, as long as Exodia is open */
 const musicSong = async (at) => {
   const mine = music, song = mine.list[at]; if (!song) return;
-  musicDeaf(); const { audio } = musicEar();
+  const { audio } = musicEar();
   mine.at = musicKept.at = at; mine.said = ''; mine.wait = song; audio.pause(); musicDraw();
   try {
+    if (song.blob) { song.src = URL.createObjectURL(song.blob); song.blob = null; }
     if (!song.src) {
       const response = await timedFetch('/api/song', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ id: song.id }) }, 9000);
       if (!response.ok) throw new Error('none');
@@ -127,50 +131,33 @@ const musicSong = async (at) => {
 };
 const musicAdd = (songs) => { const mine = music; mine.list.push(...songs); musicSong(mine.list.length - songs.length); };
 const musicPicker = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.mp3,.m4a,.wav,.aac,.flac', multiple: true, hidden: true });
-musicPicker.addEventListener('change', () => { const files = [...musicPicker.files]; musicPicker.value = ''; if (music && files.length) musicAdd(files.map((file) => ({ name: file.name.replace(/\.\w+$/, ''), by: 'Your own file', src: URL.createObjectURL(file) }))); });
+musicPicker.addEventListener('change', () => { const files = [...musicPicker.files]; musicPicker.value = ''; if (music && files.length) { musicFound(null); musicAdd(files.map((file) => { const song = { key: `${file.name}|${file.size}`, name: file.name.replace(/\.\w+$/, '').replace(/_/g, ' '), by: 'Your own song', src: URL.createObjectURL(file) }; songsKeep(song, file); return song; })); } });
+/* your own songs stay on this device (IndexedDB), picked once; they are never sent anywhere */
+const songsBase = () => new Promise((done, not) => { const ask = indexedDB.open('exodia-songs', 1); ask.onupgradeneeded = () => ask.result.createObjectStore('songs', { keyPath: 'key' }); ask.onsuccess = () => done(ask.result); ask.onerror = () => not(ask.error); });
+const songsDo = async (mode, what) => { const base = await songsBase(); try { return await new Promise((done, not) => { const turn = base.transaction('songs', mode), ask = what(turn.objectStore('songs')); turn.oncomplete = () => done(ask.result); turn.onabort = turn.onerror = () => not(turn.error); }); } finally { base.close(); } };
+const songsKeep = async ({ key, name }, file) => {
+  try { const bytes = await file.arrayBuffer(); await songsDo('readwrite', (store) => store.put({ key, name, at: Date.now(), type: file.type, bytes })); navigator.storage?.persist?.().catch(() => {}); } catch { if (music) { music.said = 'No room to keep that song here. It plays now, but is gone when Exodia closes.'; musicDraw(); } }
+};
+const songsMine = async () => { try { const names = await songsDo('readonly', (store) => store.getAll()); return names.sort((one, two) => two.at - one.at).map(({ key, name, type, bytes }) => ({ key, name, by: 'Your own song', blob: new Blob([bytes], { type }) })); } catch { return []; } };
 
-/* ---------- the microphone, for the sand ---------- */
-// Heard and forgotten at once: nothing is recorded and nothing leaves the phone.
-const musicHere = () => APPLE_TOUCH && music?.from === 'spotify' && music.spot?.on && !['Computer', 'Speaker', 'TV', 'AVR', 'STB', 'AudioDongle', 'GameConsole', 'CastVideo', 'CastAudio', 'Automobile'].includes(music.spot.kind);
-const musicDeaf = () => { if (!music?.mic) return; const { stream, ac } = music.mic; music.mic = null; stream?.getTracks().forEach((track) => track.stop()); ac?.close().catch(() => {}); };
-const musicListen = async () => {
-  const mine = music;
-  if (mine.mic) { musicDeaf(); musicDraw(); return; }
-  if (musicHere()) { mine.said = 'The microphone would stop Spotify on this iPhone. Play it on a computer or speaker and the sand hears it.'; musicDraw(); return; }
-  musicPlayer?.audio.pause();
-  const mic = mine.mic = { stream: null, ac: null }; mine.said = ''; musicDraw();
-  try {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch { /* older phones */ }
-    const ac = mic.ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.().catch(() => {});
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); /* a song, not a voice */
-    if (music !== mine || mine.mic !== mic) { stream.getTracks().forEach((track) => track.stop()); ac.close().catch(() => {}); return; }
-    mic.stream = stream; const ear = ac.createAnalyser(), more = ac.createGain(); ear.fftSize = 2048; ear.smoothingTimeConstant = 0.35; more.gain.value = 3;
-    ac.createMediaStreamSource(stream).connect(more); more.connect(ear); Object.assign(mic, { ear, heard: new Uint8Array(ear.frequencyBinCount) });
-    stream.getAudioTracks()[0].addEventListener('ended', () => { if (music?.mic === mic) { musicDeaf(); musicDraw(); } });
-  } catch { if (music === mine && mine.mic === mic) { musicDeaf(); mine.said = 'The microphone is off for Exodia.'; } }
-  musicDraw();
-};
-const musicHears = () => {
-  if (!music) return null;
-  if (music.mic) return music.mic.ear ? earHeard(music.mic.ear, music.mic.heard) : null;
-  return musicPlayer && !musicPlayer.audio.paused && !music.wait ? earHeard(musicPlayer.ear, musicPlayer.heard) : null;
-};
+const musicHears = () => (music?.from === 'exodia' && musicPlayer && !musicPlayer.audio.paused && !music.wait ? earHeard(musicPlayer.ear, musicPlayer.heard) : null);
 
 /* ---------- the page ---------- */
 const musicBit = (action, icon, label, more = '') => `<button class="iconBtn" data-music="${action}" aria-label="${label}"${more}>${icon}</button>`;
 const musicOpen = () => {
   if (music || !musicOn() || brief) return;
-  document.activeElement?.blur?.(); if (recording || view.listening) stopRecording(); handsStop(); tiltStop(); lookStop();
+  document.activeElement?.blur?.(); handsStop(); tiltStop(); lookStop();
   const over = document.createElement('div'); over.className = 'music'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', 'Music');
   over.innerHTML = `<div class="musicTop"><label class="musicFind">${ICONS.search}<input type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Find a song" aria-label="Find a song"></label>${musicBit('close', ICONS.close, 'Close')}</div>
     <div class="musicRoom"></div><div class="musicFound" hidden></div>
     <div class="musicLow"><div class="musicSaid" aria-live="polite"></div><div class="musicNow"></div><div class="musicLine"><i></i></div><div class="musicKeys"></div>
     <div class="segment musicFrom">${['exodia', 'spotify'].map((from) => `<button class="segmentOption" data-music="from" data-from="${from}">${from === 'spotify' ? 'Spotify' : 'Exodia'}</button>`).join('')}<span class="segmentKnob" aria-hidden="true"></span></div></div>`;
   document.body.append(over, musicPicker);
-  music = { over, from: kept('exodia.musicFrom') === 'spotify' ? 'spotify' : 'exodia', list: musicKept.list, at: musicKept.at, spot: null, said: '', mic: null, find: '', drawn: {} };
+  music = { over, from: kept('exodia.musicFrom') === 'spotify' ? 'spotify' : 'exodia', list: musicKept.list, at: musicKept.at, spot: null, said: '', find: '', drawn: {} };
   musicDraw(); barPaint(barColour());
   const room = over.querySelector('.musicRoom');
   music.sand = sandOn(over, { hears: musicHears, follows: true, room: () => { const box = room.getBoundingClientRect(); return { top: box.top, left: box.left, wide: box.width, high: box.height }; } });
+  musicDraw();
   requestAnimationFrame(() => over.classList.add('on'));
   const step = () => { if (music?.over !== over) return; musicStep(); music.frame = setTimeout(step, 250); }; step();
   if (musicPlayer && !musicPlayer.audio.paused) musicEar();
@@ -178,7 +165,7 @@ const musicOpen = () => {
 };
 const musicClose = () => {
   if (!music) return;
-  const { over, sand, look, frame, finding } = music; musicDeaf(); clearTimeout(look); clearTimeout(frame); clearTimeout(finding); music = null;
+  const { over, sand, look, frame, finding } = music; clearTimeout(look); clearTimeout(frame); clearTimeout(finding); music = null;
   musicPlayer?.audio.pause(); document.activeElement?.blur?.();
   if (sand) sandOff(sand); over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   barTint();
@@ -188,17 +175,18 @@ const musicPut = (what, html) => { if (music.drawn[what] === html) return; music
 const musicOnNow = () => (music.from === 'spotify' ? Boolean(music.spot?.on) : Boolean(music.wait || (musicPlayer && music.at >= 0 && !musicPlayer.audio.paused)));
 const musicDraw = () => {
   if (!music) return;
-  const { over, from, spot, mic } = music, far = from === 'spotify', shut = far && !spotifyKey(), song = far ? spot : music.list[music.at], on = musicOnNow();
+  music.sand?.worker.postMessage({ follows: !(music.from === 'spotify' && music.spot?.on) });
+  const { over, from, spot } = music, far = from === 'spotify', shut = far && !spotifyKey(), song = far ? spot : music.list[music.at], on = musicOnNow();
   for (const one of over.querySelectorAll('.musicFrom .segmentOption')) one.setAttribute('aria-pressed', String(one.dataset.from === from));
-  over.querySelector('.segmentKnob').classList.toggle('on', far); over.classList.toggle('shut', shut); over.classList.toggle('hearing', Boolean(mic));
-  musicPut('.musicSaid', music.said ? `<p>${esc(music.said)}</p>` : mic ? '<p>The sand hears the room</p>' : '');
+  over.querySelector('.segmentKnob').classList.toggle('on', far); over.classList.toggle('shut', shut);
+  musicPut('.musicSaid', music.said ? `<p>${esc(music.said)}</p>` : '');
   if (shut) musicPut('.musicNow', `<form class="musicJoin"><p>Steer your Spotify from here. Paste the Client ID from Spotify's developer page, once on each device.</p><div><input type="text" name="id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID" value="${esc(localStorage.getItem(SPOTIFY_ID) || '')}"><button class="textBtn clay" type="submit">Connect</button></div></form>`);
   else {
-    const cover = song?.big || song?.cover, words = song ? `<b>${esc(song.name)}</b><span>${esc(song.by)}</span>` : `<b>${far ? 'Your Spotify' : 'Pick a song'}</b><span>${far ? 'Waiting for a song' : 'Find one above, or open your own'}</span>`;
+    const cover = song?.big || song?.cover, words = song ? `<b>${esc(song.name)}</b><span>${esc(song.by)}</span>` : `<b>${far ? 'Your Spotify' : 'Pick a song'}</b><span>${far ? 'Waiting for a song' : 'Find one above, or add your own with +'}</span>`;
     musicPut('.musicNow', `<div class="musicCover">${cover ? `<img src="${esc(cover)}" alt="">` : MUSIC_ICON}</div><p class="musicName">${words}</p>${song?.link ? `<a class="musicLink" href="${esc(song.link)}" target="_blank" rel="noopener">${far ? 'Spotify' : 'Apple Music'}</a>` : ''}`);
   }
   const none = shut || (!song && !far) ? ' disabled' : '';
-  musicPut('.musicKeys', `${far ? musicBit('lists', ICONS.menu, 'Your playlists', shut ? ' disabled' : '') : musicBit('file', ICONS.clip, 'Open your own song')}${musicBit('back', MUSIC_NEXT.replace('<svg', '<svg class="turned"'), 'Back', none)}<button class="iconBtn musicPlay" data-music="play" aria-label="${on ? 'Pause' : 'Play'}"${none}>${on ? MUSIC_PAUSE : MUSIC_PLAY}</button>${musicBit('next', MUSIC_NEXT, 'Next', !far && music.at >= music.list.length - 1 ? ' disabled' : none)}${musicBit('listen', ICONS.mic, mic ? 'Stop listening' : 'Let the sand listen', ` aria-pressed="${Boolean(mic)}"`)}`);
+  musicPut('.musicKeys', `${musicBit('lists', ICONS.menu, far ? 'Your playlists' : 'Your songs', shut ? ' disabled' : '')}${musicBit('back', MUSIC_NEXT.replace('<svg', '<svg class="turned"'), 'Back', none)}<button class="iconBtn musicPlay" data-music="play" aria-label="${on ? 'Pause' : 'Play'}"${none}>${on ? MUSIC_PAUSE : MUSIC_PLAY}</button>${musicBit('next', MUSIC_NEXT, 'Next', !far && music.at >= music.list.length - 1 ? ' disabled' : none)}${far ? musicBit('shuffle', MUSIC_SHUFFLE, song?.shuffle ? 'Shuffle off' : 'Shuffle', ` aria-pressed="${Boolean(song?.shuffle)}"${none}`) : musicBit('file', ICONS.plusThin, 'Add your own songs')}`);
   musicStep();
 };
 /* how far the song is */
@@ -222,8 +210,12 @@ const musicSearch = async (words) => {
   } catch (why) { if (still()) musicFound([], from === 'spotify' ? musicWhy(why) : 'The search didn\'t answer. Try once more.'); }
 };
 const musicPick = (song) => {
-  const field = music.over.querySelector('.musicFind input'); field.value = ''; music.find = ''; field.blur(); musicFound(null);
-  if (music.from === 'exodia') { musicAdd([{ ...song }]); return; }
+  const field = music.over.querySelector('.musicFind input'); field.value = ''; music.find = ''; field.blur(); if (music.from === 'spotify') musicFound(null);
+  if (music.from === 'exodia') {
+    /* one of your own: the others go on after it */
+    if (song.blob) { const list = music.found, at = list.indexOf(song), was = music.list.length; music.list.push(...list.slice(at)); musicFound(null); musicSong(was); } else { musicFound(null); musicAdd([{ ...song }]); }
+    return;
+  }
   music.said = '';
   if (song.off) { spotifyKeep(null); localStorage.removeItem(SPOTIFY_ID); clearTimeout(music.look); music.spot = null; musicDraw(); return; }
   if (song.list) { spotifyDo('me/player/play', 'PUT', { context_uri: song.uri }, 700); return; }
@@ -231,18 +223,20 @@ const musicPick = (song) => {
   spotifyDo('me/player/play', 'PUT', song.album ? { context_uri: song.album, offset: { uri: song.uri } } : { uris: [song.uri] }, 700); /* the album goes on after it, as in Spotify */
 };
 const MUSIC_DO = {
-  open: musicOpen, close: musicClose, listen: musicListen,
+  open: musicOpen, close: musicClose,
   file: () => { musicEar(); musicPicker.click(); },
-  from: ({ from }) => { if (music.from === from) return; keep('exodia.musicFrom', from); musicDeaf(); musicPlayer?.audio.pause(); Object.assign(music, { from, said: '', find: '' }); music.over.querySelector('.musicFind input').value = ''; musicFound(null); musicDraw(); spotifyLook(); },
+  from: ({ from }) => { if (music.from === from) return; keep('exodia.musicFrom', from); musicPlayer?.audio.pause(); Object.assign(music, { from, said: '', find: '' }); music.over.querySelector('.musicFind input').value = ''; musicFound(null); musicDraw(); spotifyLook(); },
   lists: async () => {
     const mine = music; if (mine.found) { musicFound(null); return; }
+    if (mine.from === 'exodia') { const list = await songsMine(); if (music === mine && mine.from === 'exodia') musicFound(list, 'Add songs from your files with the +. They stay here.'); return; }
     try { const { items = [] } = await spotify('me/playlists?limit=30'); if (music === mine && mine.from === 'spotify') musicFound(items.filter(Boolean).map((one) => ({ ...spotifyOf(one), by: 'Playlist', list: true })).concat({ name: 'Disconnect Spotify', by: 'On this device', off: true })); } catch (why) { if (music === mine) { mine.said = musicWhy(why); musicDraw(); } }
   },
   play: () => {
     if (music.from === 'spotify') { const { spot } = music, on = Boolean(spot?.on); if (spot) music.spot = { ...spot, on: !on, at: spot.at + (on ? performance.now() - spot.seen : 0), seen: performance.now() }; musicDraw(); spotifyDo(`me/player/${on ? 'pause' : 'play'}`, 'PUT'); return; }
-    musicDeaf(); const { audio } = musicEar(); if (music.wait) return;
+    const { audio } = musicEar(); if (music.wait) return;
     if (!music.list[music.at]?.src) musicSong(music.at); else if (audio.paused) { if (audio.src !== music.list[music.at].src) audio.src = music.list[music.at].src; audio.play().catch(() => {}); } else audio.pause();
   },
+  shuffle: () => { const to = !music.spot?.shuffle; music.spot = { ...music.spot, shuffle: to }; musicDraw(); spotifyDo(`me/player/shuffle?state=${to}`, 'PUT'); },
   next: () => { if (music.from === 'spotify') spotifyDo('me/player/next', 'POST'); else musicSong(music.at + 1); },
   back: () => { if (music.from === 'spotify') { spotifyDo('me/player/previous', 'POST'); return; } const { audio } = musicEar(); if (audio.currentTime > 3 || music.at < 1) { audio.currentTime = 0; musicStep(); } else musicSong(music.at - 1); },
   pick: ({ at }) => { if (music.from === 'exodia') musicEar(); musicPick(music.found[at]); },
@@ -273,5 +267,5 @@ addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && field?.closest('.musicFind')) { event.preventDefault(); if (music.from === 'exodia') musicEar(); if (music.found?.length) musicPick(music.found[0]); return; }
   if (event.key === ' ' && !field && !event.target.closest?.('button, a')) { event.preventDefault(); MUSIC_DO.play(); }
 }, true);
-document.addEventListener('visibilitychange', () => { if (!music) return; if (document.hidden) { if (music.mic) { musicDeaf(); musicDraw(); } clearTimeout(music.look); } else spotifyLook(); });
+document.addEventListener('visibilitychange', () => { if (!music) return; if (document.hidden) clearTimeout(music.look); else spotifyLook(); });
 spotifyReturn();

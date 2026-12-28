@@ -199,6 +199,7 @@ self.onmessage = ({ data }) => {
   if (data.canvas) { let ok = false; try { ok = start(data.canvas, data.colours); } catch (why) { self.postMessage({ why: String(why) }); } if (!ok) { gl = null; self.postMessage({ ok }); return; } tune(data.day || 0, performance.now()); follows = Boolean(data.follows); return; }
   if (!gl) return;
   if ('loud' in data) { hears(data, performance.now()); return; }
+  if ('follows' in data && !data.wide) { if (follows && !data.follows) quiet = 0; if (!follows && data.follows) changed = performance.now() - 2000; follows = data.follows; return; }
   if ('rest' in data) { resting = data.rest; if (!resting && !still && !going) { going = true; last = performance.now(); next(frame); } return; }
   if (data.wide) {
     const k = data.sharp; gl.canvas.width = Math.round(data.wide * k); gl.canvas.height = Math.round(data.high * k); still = data.still; quiet = 0;

@@ -70,7 +70,7 @@ const ALONE = [
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
-  ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, the microphone goes off with the page', page('music-check')],
+  ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, your own songs stay on the device', page('music-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],
   ['cross', 'the way out of Mind is always there and works; orange only for what is on', page('cross-check')],
   ['leave', 'out of Mind by any way: nothing of it stays, the page stands where it was', page('leave-check')],
