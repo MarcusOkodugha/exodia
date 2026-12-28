@@ -908,13 +908,15 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
      canvas. full: the canvas's sharpness; pr: the sharpness drawn right now. */
   let full = DPR, low = null, lowTimer = 0;
   const gl = renderer.getContext(), lowQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { t: { value: null }, uCut: { value: new THREE.Vector2(1, 1) } }, vertexShader: 'uniform vec2 uCut; varying vec2 vUv; void main(){ vUv = uv * uCut; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }' })), lowScene = new THREE.Scene(); lowQuad.frustumCulled = false; lowScene.add(lowQuad);
-  const lowFits = (w, h) => Boolean(low && low.width >= Math.floor(w * movePr()) && low.height >= Math.floor(h * movePr()));
-  const lowMake = () => { if (dead || onOpen || inOver || DPR_OPEN <= movePr() || document.hidden) return; const w = Math.floor(window.innerWidth * movePr()), h = Math.floor(window.innerHeight * movePr()); if (low && low.width === w && low.height === h) return;
+  /* It holds the sharpest of the two that are less than full: under the finger, or the slow turn on a phone that stepped down. It was made for
+     the finger's alone, so on Marcus's iPhone (1.25 and 2) the turning body was cut at 1.25 / 2 of the width and smeared from there (28 Dec). */
+  const lowPr = () => Math.max(movePr(), spinMost < DPR_OPEN ? spinMost : 0), lowFits = (w, h, v) => Boolean(low && low.width >= Math.floor(w * v) && low.height >= Math.floor(h * v));
+  const lowMake = () => { if (dead || onOpen || inOver || DPR_OPEN <= movePr() || document.hidden) return; const w = Math.floor(window.innerWidth * lowPr()), h = Math.floor(window.innerHeight * lowPr()); if (low && low.width === w && low.height === h) return;
     try { low?.dispose(); low = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthBuffer: true, generateMipmaps: false }); renderer.initRenderTarget(low); lowQuad.material.uniforms.t.value = low.texture; if (!renderer.properties.get(low).__webglMultisampledFramebuffer) { low.dispose(); low = null; return; }
       /* used once, one point large, so the first real use is not the slow one */
       renderer.setScissor(0, 0, 1, 1); renderer.render(lowScene, veilCam); dirty = true; kick(); } catch { low = null; } };
   const lowSoon = () => { clearTimeout(lowTimer); lowTimer = setTimeout(() => (window.requestIdleCallback || setTimeout)(lowMake), 1200); };
-  const softTo = (v) => { const to = v < full && lowFits(W, H) ? v : full; if (to === pr) return false; pr = to; dirty = true; return true; };
+  const softTo = (v) => { const to = v >= full ? full : [v, movePr()].find((one) => one < full && lowFits(W, H, one)) || full; /* stepped down just now: the finger's, until the picture is made anew */ if (to === pr) return false; pr = to; dirty = true; return true; };
   const port = (x, y, w, h) => { const k = pr / full; renderer.setViewport(x * k, y * k, w * k, h * k); }, cut = (x, y, w, h) => { const k = pr / full; renderer.setScissor(x * k, y * k, w * k, h * k); };
   const pace = { n: 0, slow: 0, worst: 0, last: null, quick: false };
   const INK = { day: new THREE.Color('#3A3633'), hull: new THREE.Color('#4F4A45'), night: new THREE.Color(theme('--bodySkin', '#F1EEE7')), room: new THREE.Color(theme('--room', '#141413')) }, NIGHT = new THREE.Color(), PAPER = new THREE.Color(theme('--bg', '#FAF9F5'));
@@ -970,7 +972,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       if (inOver) { overW = over.clientWidth; overH = over.clientHeight; }
     }
     const w = inOver ? overW : hostW, h = inOver ? overH : hostH + bleedPx;
-    if (w > 0 && h > 0 && (w !== W || h !== H)) { W = w; H = h; renderer.setDrawingBufferSize(W, H, coarse ? 1 : full); if (coarse || (pr < full && !lowFits(W, H))) pr = coarse ? pr : full; dirty = true; }
+    if (w > 0 && h > 0 && (w !== W || h !== H)) { W = w; H = h; renderer.setDrawingBufferSize(W, H, coarse ? 1 : full); if (coarse || (pr < full && !lowFits(W, H, pr))) pr = coarse ? pr : full; dirty = true; }
   };
   // The rectangle, zoom and camera height of person i right now, between their place in the row and the whole screen.
   const place = (i) => {

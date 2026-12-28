@@ -1,4 +1,4 @@
-const CACHE = 'exodia-v974';
+const CACHE = 'exodia-v975';
 const BUILT = '2026-12-28T19:45'; // when this version shipped (Stockholm time): bump with CACHE
 const FROM = ''; // where this version's files stand on the server: the deploy writes '/fast' here for Marcus's devices (tools/lanes.cjs)
 const PIECES = ['palm', 'thumb-left', 'index', 'middle', 'ring', 'thumb-right'].flatMap((name) => [`/fist/${name}-line.png`, `/fist/${name}-fill.png`]);
