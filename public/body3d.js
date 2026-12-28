@@ -55,7 +55,7 @@ const PLAIN = theme('--bodyPlain', '#E9E5DC'), SKIN = theme('--bodySkin', '#F1EE
 // more of Elite's own colour and warmer light (Marcus, 28 Dec: "in dark mode, it looks like it has lost a bit of the golden tone").
 const GILT = { value: 0 };
 const METAL = `
-  uniform float uGilt; float mSoft = 0.0; /* see vOwn: the forearms' softer polish */
+  uniform float uGilt; float mSoft = 0.0; float mMend = 0.0; /* see vOwn: the forearms' softer polish */
   vec3 metalEnv(vec3 r, float rough, vec3 sky){
     vec3 c = mix(vec3(0.2, 0.19, 0.185) + 0.2 * rough + 0.16 * mSoft, sky, smoothstep(-0.3 - 0.5 * rough, 0.25 + 0.6 * rough, r.y));
     c += (1.0 - rough) * 0.45 * exp(-pow((r.y + 0.04) / (0.035 + 0.25 * rough), 2.0));
@@ -63,7 +63,7 @@ const METAL = `
     c += 0.5 * pow(max(dot(r, normalize(vec3(0.8, 0.2, 0.4))), 0.0), mix(40.0, 5.0, rough));
     return c; }
   vec3 metalLook(vec3 base, vec3 lit, vec3 n, vec3 v, float fin){
-    if (mSoft > 0.0) n = normalize(n + v * mSoft * max(0.0, 0.45 - dot(n, v))); /* a point whose normal looks away from you gave plain white */
+    if (mMend > 0.0) n = normalize(n + v * mMend * max(0.0, mix(0.3, 0.45, mSoft) - dot(n, v))); /* a point whose normal looks away from you gave plain white */
     vec3 r = reflect(-v, n); float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0), lum = dot(base, vec3(0.299, 0.587, 0.114));
     float shade = clamp(dot(lit, vec3(0.3333)), 0.0, 1.2);
     if (fin < 1.5) { vec3 f0 = mix(base, vec3(lum), 0.3) * 1.08; vec3 e = metalEnv(r, 0.5, vec3(0.93, 0.92, 0.9));
@@ -445,7 +445,7 @@ float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * 
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
-const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying vec4 vPrev; varying float vFin; varying float vMet;';
+const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying float vMend; varying vec4 vPrev; varying float vFin; varying float vMet;';
 const V_PARS = `
   attribute vec4 aApex; attribute vec3 aAxis; attribute vec2 aNear; attribute float aGroup; attribute float aO; attribute float aEnd;
   uniform float uFlesh; uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform vec3 uPrev[16]; uniform float uPrevOn[16]; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK; uniform float uFin[16]; uniform float uMet[16];
@@ -481,6 +481,7 @@ const V_BODY = `
   /* Below 0: Elite forearms (Marcus, 28 Dec: "it looks a bit broken"). They are thin strands with gaps: the insides seen through
      them were white shards, and the dark floor of the studio broke over them in hard patches. So their insides take their own
      colour and their polish is softer (mSoft); every other muscle keeps the mirror. */
+  vMend = step(1.5, vFin) * step(vFin, 2.5) * vMet;
   vOwn -= (1.0 - step(0.5, abs(aGroup - 9.0))) * step(1.5, vFin) * step(vFin, 2.5) * vMet;
   vPrev = vec4(uPrev[gi], uPrevOn[gi]); /* a colour this muscle keeps above a body paint's edge (the clay of the day's muscles) */
   vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
@@ -647,7 +648,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
         #ifndef XRAY
           // A muscle still waiting for its turn in a build is plain inside too (its inside showed faint orange through the body).
           bool waiting = uGrowPlain > 0.5 && (vGrow.x > 1.5 || (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT));
-          if (!gl_FrontFacing) diffuseColor.rgb = keep ? vPrev.rgb : mix(uPlain * 0.97, vCol, waiting ? 0.0 : abs(vOwn)); // through a gap between two abs sheets you see abs, not pale specks
+          if (!gl_FrontFacing) diffuseColor.rgb = keep ? vPrev.rgb : mix(uPlain * 0.97, vCol, waiting ? 0.0 : max(abs(vOwn), vMend)); // through a gap between two abs sheets you see abs, not pale specks
         #endif
         float tend = smoothstep(0.45, 0.95, vShade.y) * vDef.y; float fAmt = (1.0 - 0.85 * tend) * uQ.x * vDef.x * (1.0 - 0.6 * vFade); float fG = fibre(normalize(vON));
         diffuseColor.rgb = mix(diffuseColor.rgb, uPlain * 1.04, tend * uQ.z);
@@ -663,7 +664,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
           normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
       .replace('#include <opaque_fragment>', `
         float met = vFin > 0.5 && vFin < 2.5 ? vMet : 0.0; vec3 eye = normalize(vViewPosition);
-        if (met > 0.0) { mSoft = max(-vOwn, 0.0); vec3 mn = !gl_FrontFacing && mSoft > 0.0 && dot(normal, eye) < 0.0 ? -normal : normal; outgoingLight = mix(outgoingLight, metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), mn, eye, vFin), met); }
+        if (met > 0.0) { mSoft = max(-vOwn, 0.0); mMend = vMend; vec3 mn = !gl_FrontFacing && mMend > 0.0 && dot(normal, eye) < 0.0 ? -normal : normal; outgoingLight = mix(outgoingLight, metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), mn, eye, vFin), met); }
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
         vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + eye);
         outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + met * (0.6 + 0.6 * step(1.5, vFin)) - 0.4 * step(2.5, vFin)); /* stone: no shine */
