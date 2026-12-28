@@ -274,6 +274,8 @@ const checks = [
     const START = 'Squat:140x1 Bench Press:100x1 Deadlift:180x1', day = async () => (await state(page)).today.join(' ');
     const said = async (text, result) => { answer = result; await typeIn(page, text); await page.locator('.dock [data-action="send"]').first().tap({ force: true }); await page.waitForTimeout(1500); };
     if (await day() !== START) throw new Fail(`at the start: ${await day()}`);
+    /* 28 Dec: "New: steer with your hands" stood over the box of someone who had joined a minute ago, when everything is new */
+    if (await page.evaluate(() => { const was = view.justAdded; view.justAdded = null; const pill = pillNow(); view.justAdded = was; return kept('exodia.highlightsSeen').split(',').length !== HIGHLIGHTS.length || pill?.key === 'news'; })) throw new Fail('someone new is told what is new');
     if (!/Added Squat.*Bench Press.*Deadlift/.test((await state(page)).log.join())) throw new Fail(`not in the log: ${(await state(page)).log.join()}`);
     await page.evaluate(() => { undoStep(); render(); });
     if (await day() !== START) throw new Fail(`Undo took the first lifts: ${await day()}`);

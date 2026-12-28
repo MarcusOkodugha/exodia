@@ -640,6 +640,7 @@ document.addEventListener('click', (event) => {
       undoSteps = [];
     } else save();
     dropOnboard();
+    if (!view.sandbox) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(',')); /* everything is new to someone who just came in: "New: …" is for what comes after today (Marcus, 28 Dec: easier for new people) */
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
     const parts = action === 'onboard-blank' ? [] : [view.onboard.file?.text, view.onboard.data.trim()].filter((part) => part?.trim());
     // Notifications start on and the phone asks once, inside this tap (as the old setup step's Done did).
@@ -863,7 +864,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'news-close') {
-    keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+    if (!view.sandbox) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
     view.newsOpen = false;
     render();
     return;

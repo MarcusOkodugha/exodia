@@ -541,6 +541,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v966: someone who just joined no longer gets the orange "New: steer with your hands" over the box after their first lift (Marcus, 28 Dec: easier for new people). Held by `clumsy`.
 - [x] v965: the mouse on Projects, or any part in Mind, shows exactly what a click shows, drawn by the same code (Marcus, 28 Dec, the fifth time he asked). `partNotes`, `tools/same-hover.cjs`.
 - [x] v964: in Projects a shared name (Exodia) is the main one by itself, its notes under it, Songs with all songs under that; opened, closed, moved and renamed by hand (Marcus, 28 Dec). `46-projects.js`, held by `tools/projects-check.cjs`
 - [x] Timeline on the computer: edge to edge, at 75%, no gray zone, the chosen day stands out by itself (Marcus, 28 Dec): `styles/timeline.css`, held by `read`
