@@ -24,7 +24,6 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "1003": {"asked": "Marcus, 28 Dec: \"on computer, the text could be bigger … big text more up, or next to you on the right\": for a moment those words lay over the open calendar", "also": []},
   "1002": {"asked": "Marcus, 28 Dec: \"we hit 1,000 exotic versions on December whatever, and then on the screen show like the features or something cool … This has to be cool for New Year's Eve without feeling like promotion. So really feel like it's personal somehow\"", "also": []},
   "1001": {"asked": "Marcus, 28 Dec: \"have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing\"", "also": []},
   "1000": {"asked": "Marcus, 28 Dec: \"something between. It really needs to like get ready or something, and then you see your twin … Like one more thing, you have a twin, something like that\"", "also": []},
@@ -1143,6 +1142,14 @@
   },
   "996": {
    "asked": "\"Make it so that also you can share your Exodia wrap to social media ... the video of the animations, compressed and wrapped with the coolest stuff only, in a video with sound and everything\", 28 Dec",
+   "also": []
+  },
+  "1003": {
+   "asked": "\"hovering on stuff sometimes is too slow. Like, I hover quickly on my mouse, anatomy, traps, shoulder, and the figure should react instantly. No latency. Super quick feeling\", 28 Dec",
+   "also": []
+  },
+  "1004": {
+   "asked": "Marcus, 28 Dec: \"on computer, the text could be bigger … big text more up, or next to you on the right\": for a moment those words lay over the open calendar",
    "also": []
   }
  }
