@@ -207,7 +207,13 @@ document.addEventListener('click', (event) => {
 const RESUME_KEY = 'exodia.resume';
 /* Beside another window Exodia is still in sight: it reloaded there in front of you with every version, a black page in the
    dark (Marcus, 27 Dec: "always reloading"). In Mind or with your body opened it waits too: a reload closed them. */
-const outOfSight = () => document.hidden && !view.brain && !view.body3dOpen;
+/* On a computer every window that covers Exodia for a second counts as out of sight. With many versions in a day it had reloaded nearly every
+   time you came back, the figure built again before your eyes (Marcus, 28 Dec: "the whole thing reloads"). There a version waits until you
+   have been away for ten minutes; a tap on Update takes it at once, closing and opening too. A phone takes it when you leave, as before. */
+const AWAY_LONG = 600000;
+let goneSince = document.hidden ? Date.now() : 0;
+document.addEventListener('visibilitychange', () => { goneSince = document.hidden ? goneSince || Date.now() : 0; });
+const outOfSight = () => document.hidden && !view.brain && !view.body3dOpen && (navigator.maxTouchPoints > 0 || (goneSince > 0 && Date.now() - goneSince >= AWAY_LONG));
 // A day's name or cardio numbers still being typed are kept when the app goes out of sight: iPhone can close it there, and
 // a new version loads there, and both threw them away (22 Dec).
 const keepTyped = () => {
