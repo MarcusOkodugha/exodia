@@ -55,19 +55,20 @@ const PLAIN = theme('--bodyPlain', '#E9E5DC'), SKIN = theme('--bodySkin', '#F1EE
 // more of Elite's own colour and warmer light (Marcus, 28 Dec: "in dark mode, it looks like it has lost a bit of the golden tone").
 const GILT = { value: 0 };
 const METAL = `
-  uniform float uGilt;
+  uniform float uGilt; float mSoft = 0.0; /* see vOwn: the forearms' softer polish */
   vec3 metalEnv(vec3 r, float rough, vec3 sky){
-    vec3 c = mix(vec3(0.2, 0.19, 0.185) + 0.2 * rough, sky, smoothstep(-0.3 - 0.5 * rough, 0.25 + 0.6 * rough, r.y));
+    vec3 c = mix(vec3(0.2, 0.19, 0.185) + 0.2 * rough + 0.16 * mSoft, sky, smoothstep(-0.3 - 0.5 * rough, 0.25 + 0.6 * rough, r.y));
     c += (1.0 - rough) * 0.45 * exp(-pow((r.y + 0.04) / (0.035 + 0.25 * rough), 2.0));
     c += 1.3 * pow(max(dot(r, normalize(vec3(-0.55, 0.65, 0.55))), 0.0), mix(90.0, 7.0, rough));
     c += 0.5 * pow(max(dot(r, normalize(vec3(0.8, 0.2, 0.4))), 0.0), mix(40.0, 5.0, rough));
     return c; }
   vec3 metalLook(vec3 base, vec3 lit, vec3 n, vec3 v, float fin){
+    if (mSoft > 0.0) n = normalize(n + v * mSoft * max(0.0, 0.45 - dot(n, v))); /* a point whose normal looks away from you gave plain white */
     vec3 r = reflect(-v, n); float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0), lum = dot(base, vec3(0.299, 0.587, 0.114));
     float shade = clamp(dot(lit, vec3(0.3333)), 0.0, 1.2);
     if (fin < 1.5) { vec3 f0 = mix(base, vec3(lum), 0.3) * 1.08; vec3 e = metalEnv(r, 0.5, vec3(0.93, 0.92, 0.9));
       return mix(f0 * e, vec3(0.4 + 0.6 * lum) * e, 0.5 * fr) * mix(0.6, 1.0, shade); }
-    vec3 f0 = mix(vec3(0.94), base, mix(0.68, 0.8, uGilt)); vec3 e = metalEnv(r, 0.06, mix(vec3(0.86, 0.92, 1.0), vec3(0.97, 0.94, 0.9), uGilt));
+    vec3 f0 = mix(vec3(0.94), base, mix(0.68, 0.8, uGilt)); vec3 e = metalEnv(r, mix(0.06, 0.45, mSoft), mix(vec3(0.86, 0.92, 1.0), vec3(0.97, 0.94, 0.9), uGilt));
     return mix(f0 * e, e, fr) * mix(0.8, 1.0, shade); }`;
 const DEFAULT_CM = 178;
 
@@ -477,6 +478,10 @@ const V_BODY = `
      while a muscle is built, fades or steps back it keeps its shine. Only in a row of many, where the ones stepping back
      turn plain, does it go, together with the colour. uMet: the share of it while colours glide into others (setPeople). */
   vFin = uFin[gi]; vMet = uMet[gi] * (1.0 - (1.0 - uBook) * vFade * vFade);
+  /* Below 0: Elite forearms (Marcus, 28 Dec: "it looks a bit broken"). They are thin strands with gaps: the insides seen through
+     them were white shards, and the dark floor of the studio broke over them in hard patches. So their insides take their own
+     colour and their polish is softer (mSoft); every other muscle keeps the mirror. */
+  vOwn -= (1.0 - step(0.5, abs(aGroup - 9.0))) * step(1.5, vFin) * step(vFin, 2.5) * vMet;
   vPrev = vec4(uPrev[gi], uPrevOn[gi]); /* a colour this muscle keeps above a body paint's edge (the clay of the day's muscles) */
   vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
   float bulk = mix(uBulk[gi], uBulk[int(aNear.x + 0.5)], aNear.y);
@@ -642,7 +647,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
         #ifndef XRAY
           // A muscle still waiting for its turn in a build is plain inside too (its inside showed faint orange through the body).
           bool waiting = uGrowPlain > 0.5 && (vGrow.x > 1.5 || (vGrow.x > 0.5 && floor(vGrow.y * uGrowN) / uGrowN >= uGrowT));
-          if (!gl_FrontFacing) diffuseColor.rgb = keep ? vPrev.rgb : mix(uPlain * 0.97, vCol, waiting ? 0.0 : vOwn); // through a gap between two abs sheets you see abs, not pale specks
+          if (!gl_FrontFacing) diffuseColor.rgb = keep ? vPrev.rgb : mix(uPlain * 0.97, vCol, waiting ? 0.0 : abs(vOwn)); // through a gap between two abs sheets you see abs, not pale specks
         #endif
         float tend = smoothstep(0.45, 0.95, vShade.y) * vDef.y; float fAmt = (1.0 - 0.85 * tend) * uQ.x * vDef.x * (1.0 - 0.6 * vFade); float fG = fibre(normalize(vON));
         diffuseColor.rgb = mix(diffuseColor.rgb, uPlain * 1.04, tend * uQ.z);
@@ -657,9 +662,10 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
       .replace('#include <opaque_fragment>', `
-        float met = vFin > 0.5 && vFin < 2.5 ? vMet : 0.0; if (met > 0.0) outgoingLight = mix(outgoingLight, metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), normal, normalize(vViewPosition), vFin), met);
+        float met = vFin > 0.5 && vFin < 2.5 ? vMet : 0.0; vec3 eye = normalize(vViewPosition);
+        if (met > 0.0) { mSoft = max(-vOwn, 0.0); vec3 mn = !gl_FrontFacing && mSoft > 0.0 && dot(normal, eye) < 0.0 ? -normal : normal; outgoingLight = mix(outgoingLight, metalLook(diffuseColor.rgb, outgoingLight / max(diffuseColor.rgb, vec3(0.03)), mn, eye, vFin), met); }
         outgoingLight *= mix(vec3(1.0), mix(vec3(0.5), vec3(0.66, 0.42, 0.37), uQ.y), clamp((1.0 - vShade.x) * 1.5 * vDef.x, 0.0, 1.0) * uP.z * (1.0 - 0.85 * tend));
-        vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + normalize(vViewPosition));
+        vec3 hv = normalize(normalize(vec3(2.0, 3.0, 4.0)) + eye);
         outgoingLight += vec3(1.0, 0.97, 0.93) * pow(max(dot(normal, hv), 0.0), 26.0) * uP.w * (1.0 + met * (0.6 + 0.6 * step(1.5, vFin)) - 0.4 * step(2.5, vFin)); /* stone: no shine */
         outgoingLight += mix(vec3(1.0, 0.97, 0.93), uClay, 0.7) * (0.3 * uShine * exp(-pow((vGrow.y - uGrowS) / (0.07 * sqrt(uShine)), 2.0)) + 0.25 * growGlow) * vGrow.x; // the shimmer that runs over it once
         #include <opaque_fragment>`); };
