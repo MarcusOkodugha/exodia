@@ -26,6 +26,7 @@ const run = async ({ who, wide, high, beta = true, iphone = false }) => {
     if (/next/.test(url)) number += 1; if (/previous/.test(url)) number -= 1; if (/pause/.test(url)) on = false; if (/player\/play$/.test(url)) on = true;
     return give(route, /me\/player$/.test(url) ? { is_playing: on, progress_ms: 60000, device: { name: 'It', type: iphone ? 'Smartphone' : 'Computer' }, item: track(number) } : /playlists/.test(url) ? { items: [{ id: 'p', uri: 'spotify:playlist:p', name: 'Leg day', images: [] }] } : /search/.test(url) ? { tracks: { items: [track(9)] } } : {});
   });
+  const asked = async (what) => { for (let at = 0; at < 30 && !calls.includes(what); at++) await page.waitForTimeout(100); return calls.includes(what); }; /* the page is ahead of what it asks */
   const own = []; /* what goes to Exodia's own server */
   await context.route('**/api/**', (route) => {
     const ask = route.request(), url = ask.url(); if (!url.startsWith(process.env.BASE)) return route.fallback();
@@ -56,7 +57,7 @@ const run = async ({ who, wide, high, beta = true, iphone = false }) => {
   tell(await until('typeof music !== "undefined" && music?.spot?.name === "Song 1"', 25000) && !/code=/.test(page.url()), 'back from Spotify with the page open and the song on it', page.url()); await page.waitForTimeout(500); await same('Spotify plays'); await shot('spotify');
   tell(calls.some((one) => /grant_type=authorization_code/.test(one) && /code_verifier=[\w-]{43,}/.test(one)) && !calls.join().includes('client_secret'), 'asked with proof and without any secret', calls);
   {
-    await tap('[data-music="next"]'); tell(await until('music.spot?.name === "Song 2"', 5000), 'next'); await tap('[data-music="play"]'); tell(await until('music.spot && !music.spot.on', 3000) && calls.includes('PUT me/player/pause'), 'pause');
+    await tap('[data-music="next"]'); tell(await until('music.spot?.name === "Song 2"', 5000), 'next'); await tap('[data-music="play"]'); tell(await until('music.spot && !music.spot.on', 3000) && await asked('PUT me/player/pause'), 'pause');
     await tap('[data-music="lists"]'); await until('music.found?.length'); await tap('.musicFound button'); await page.waitForTimeout(300); await page.locator('.musicFind input').fill('abc'); await until('music.found?.[0]?.name === "Song 9"'); await tap('.musicFound button'); await page.waitForTimeout(500);
     tell(calls.filter((one) => one === 'PUT me/player/play').length === 2, 'a playlist and a song you searched for', calls); await same('after a pick');
   }
