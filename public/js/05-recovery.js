@@ -31,7 +31,7 @@ const muscleLoad = (today = todayIso()) => {
       // moderate day three quarters of it, a light one half. A lift with nothing to compare to counts as moderate.
       // Three or more working sets at half your best or more are moderate too: 3×10 leg curls at 60% of your best
       // tire the hamstrings as much as the squats tired the quads that day (Marcus, 19 Nov).
-      const best = bestOverall(exercise.name);
+      const best = bestHeavy(exercise.name);
       const top = Math.max(0, ...working.map((set) => setValue(exercise.name, set)));
       const ratio = best > 0 && top > 0 ? top / best : null;
       const hard = ratio === null ? 0.75 : ratio >= 0.85 ? 1 : ratio >= 0.7 || (count >= 3 && ratio >= 0.5) ? 0.75 : 0.5;
@@ -85,7 +85,7 @@ const lastTrained = () => remember('lastTrained', () => {
       if (!rule) continue;
       const working = validSets(exercise).filter((set) => !set.warmup);
       const count = working.length;
-      const best = count && count < 2 ? bestOverall(exercise.name) : 0;
+      const best = count && count < 2 ? bestHeavy(exercise.name) : 0;
       const heavy = best > 0 && Math.max(...working.map((set) => setValue(exercise.name, set))) >= best * 0.85;
       for (const [keys, share] of [[rule[1], 1], [rule[2] ?? [], 0.5]]) for (const key of keys) if ((count * share >= 1 || (heavy && count >= 1)) && !(last[key] > session.date)) last[key] = session.date;
     }

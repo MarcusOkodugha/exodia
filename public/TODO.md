@@ -251,7 +251,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 ### Numbers, days, saving
 - **Colours**: names in `public/theme.css`, in JS `themeColour` (01). **Elite's square**: the class `tierElite`, metal by itself (strength.css), never a flat colour.
 - **Days**: `todayIso`, `addDays`, `dayLabel`, `onDay` inside a sentence (01); time of day `clock` (17b).
-- **A set in words**: `setWords`; **sets that count**: `validSets`; **e1RM**: `estimate` (01); **your best**: `bestOverall`; **PR**: `prKind` (the rest in 02).
+- **A set in words**: `setWords`; **sets that count**: `validSets`; **e1RM**: `estimate` (01); **your best**: `bestOverall`; **PR**: `prKind`, the best one of a day `bestPr`, why it is one `prWhy`; **a lift's best set of a day**: `bestSet`, `topSets` (the rest in 02).
 - **Text into HTML**: `esc` (01), always. **Save the log**: `save` (01). **A small setting on this phone**: `keep`, `kept` (14).
 - **Ask the server**: `timedFetch` (02). **Heavy answers worked out once**: `remember` (02).
 - **Days on a line (timeline)**, the only one, also on the Earth and by the clock at a body: `timeOpen(iso)`, `timeClose`, `view.time`, to a day from anywhere `timeVisit(iso, note)`, what stands under it `timeMoreHtml`, `timeBands` for what lasts more days (35); a mouse wheel over a strip of days: `sideways` (06).
@@ -529,9 +529,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] v921: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
+- [x] v922: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
 - [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
+- [x] **The brief waits on Home, yesterday and decisions in it, one PR rule for any number of reps (Marcus, 28 Dec), v921.** `briefInvite`, `briefNews`, `briefGrown`, `briefDecide` in 37-brief.js, betas `brain` and `notes`, held by `tools/brief-check.cjs`; PRs and the best set for everyone, held by `best` in `tools/rules-check.cjs`.
 - [x] **Black muscles and a squished body in Mind (Marcus, 28 Dec), v914, beta `brain`.** Muscles without a level on that day were painted solid in the dark page's plain colour; now see-through as on every page. The opened body now watches its own room (`ro.observe(over)` in body3d.js), so it is never stretched, and the timeline goes along between the brain and the whole body. New icons for Anatomy and CNS. Held by `tools/timeline-check.cjs` (`whole`). You: say if you like the icons.
 - [x] **The cross out of Mind is always there, orange means on (Marcus, 27 Dec), v908, beta `brain`.** Closing the body and opening Mind while it still flew back left the cross away for good (`doExpand` in body3d.js never put `in` back); with the timeline open on a low screen the brief's icon lay on it. In Mind it now waits for no class. Orange only for what is on: the brain icon inside, a locked note's lock; the brief is grey like the rest. Held by `tools/cross-check.cjs`.
 - [x] **The brain and the whole body in Mind spin all the way round (Marcus, 27 Dec), v913, beta `brain`.** They went to and fro since v737 (nobody had asked for it); now `idleSpeed` in body3d.js, the turn every figure has. Still at a note, a picked part or muscle, and where you put it down. Held by `tools/spin-check.cjs`. How smooth it feels on his iPhone is not confirmed.

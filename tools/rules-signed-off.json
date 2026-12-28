@@ -7,6 +7,13 @@
    ],
    "words": "How is 145 not 100% when eas this cngd aginnnnnnnnnnnn? (26 Dec)",
    "answers": 63
+  },
+  {
+   "rules": [
+    "best"
+   ],
+   "words": "just show the best set that would give the highest estimated 1 rep max. That way we just know, then it's not confusing. ... Have those count as a rep PR also., 28 Dec",
+   "answers": 6
   }
  ],
  "answers": {
@@ -148,6 +155,14 @@
    "2026-01-26 Bench Press 1: 145 x 1": "PR",
    "2025-12-27 Bench Press 1: 130 x 1": "PR",
    "2025-12-27 Deadlift 1: 220 x 1": "PR"
+  },
+  "best": {
+   "100 x 11 after 100 x 10": "100 x 11, PR: 110 x 3 and 100 x 11, e1RM 137",
+   "100 x 10 again": "100 x 10, PR: none, e1RM 133",
+   "60 x 20, lighter and no best": "60 x 20, PR: none, e1RM 133",
+   "90 x 12, the most for 12": "90 x 12, PR: 90 x 12, e1RM 133",
+   "112.5 x 1 and 100 x 11": "112.5 x 1, PR: 112.5 x 1 and 100 x 11, e1RM 137",
+   "100 x 9 @7, a best only with RPE": "100 x 9, PR: none, e1RM 140"
   },
   "warmups": {
    "Bench Press: 20 x 8, 60 x 5, 100 x 5, 120 x 5": "W W - -",

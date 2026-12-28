@@ -91,7 +91,7 @@ const searchLocal = (query) => {
     const lifting = wanted.length || kgs.length || reps.length || wantsPr;
     for (const exercise of lifting ? session.exercises : []) {
       if (wanted.length && !wanted.includes(exercise.name)) continue;
-      const top = topSets({ exercises: [exercise] })[0]?.set;
+      const top = bestSet(session, exercise);
       for (const set of validSets(exercise)) {
         let score = (wanted.length ? 3 : 0) + (set === top ? 0.5 : 0);
         if (kgs.length && !kgs.includes(Number(set.kg))) continue;
@@ -121,7 +121,7 @@ const searchLocal = (query) => {
 const WEEKDAY_SHORT = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 const searchIndexLine = (session) => `${session.date} ${WEEKDAY_SHORT.format(parseIso(session.date))}${session.label ? ` "${session.label}"` : ''}: ${session.exercises.map((exercise) => {
     const sets = validSets(exercise);
-    const top = topSets({ exercises: [exercise] })[0]?.set;
+    const top = sets.filter((set) => !set.warmup).sort((one, two) => Number(two.kg) - Number(one.kg) || Number(two.reps) - Number(one.reps))[0]; /* the heaviest: what the search is told a top set is */
     const prs = sets.filter((set) => prKind(exercise.name, session.date, set));
     return `${exercise.name} ${sets.length} sets, top ${top ? `${top.kg}x${top.reps}` : '-'}${prs.length ? `, PR ${prs.map((set) => `${set.kg}x${set.reps}`).join(' ')}` : ''}`;
   }).join('; ')}${session.cardio ? `; cardio ${session.cardio} min` : ''}${session.note ? `; note "${session.note.replace(/\s+/g, ' ').slice(0, 160)}"` : ''}`;
