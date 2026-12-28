@@ -449,7 +449,7 @@ const dayVisit = (date, editing = false) => {
   openWith.set(date, known);
   const parts = [known.length ? `With ${everyoneWith(known)}` : '', ...(visit ? [visit.place !== 'Gym' ? visit.place : '', visit.time ? `in at ${visit.time}` : '', visit.minutes ? humanMinutes(visit.minutes) : ''] : [])].filter(Boolean);
   if (!parts.length) return '';
-  return `<p class="dayVisit">${known.length && !facesInHead() ? `<span class="dayWith" aria-hidden="true">${facesOf(known)}</span>` : ''}<span class="dayVisitWords">${esc(parts.join(' · '))}</span></p>`;
+  return `<p class="dayVisit">${known.length && !facesInHead() ? `<span class="dayWith" aria-hidden="true" data-action="day-together" data-date="${date}">${facesOf(known)}</span>` : ''}${known.length ? `<button class="dayVisitWords" data-action="day-together" data-date="${date}">${esc(parts.join(' · '))}</button>` : `<span class="dayVisitWords">${esc(parts.join(' · '))}</span>`}</p>`;
 };
 const renderSession = (session) => {
   const pendings = inFlight().filter((pending) => pending.date === session.date && pending.known !== false);

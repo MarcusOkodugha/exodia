@@ -578,8 +578,10 @@ const route = () => {
     history.replaceState(null, '', '#/together');
     loadSocial();
     syncTogether();
+    if (planDay[1] < todayIso()) view.whenTo = planDay[1];
     route();
     view.togetherWith = null;
+    if (planDay[1] < todayIso()) { view.visitOpen = planDay[1]; view.whenTo = planDay[1]; render(); }
     return;
   }
   const friendPage = name.match(/^friend\/([a-f0-9]{16})$/);
