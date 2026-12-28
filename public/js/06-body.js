@@ -1102,7 +1102,7 @@ const renderTrends = (side = false) => {
     const points = all.filter((point) => view.range === 0 || point.date >= since);
     const lifted = heaviestLifted(name);
     const last = all.at(-1);
-    const lastTop = last.sets.reduce((winner, set) => (!winner || Number(set.kg) > Number(winner.kg) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) > Number(winner.reps)) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) === Number(winner.reps) && Number(set.sec || 0) > Number(winner.sec || 0)) ? set : winner), null);
+    const lastPr = bestPr(name, last.date, last.sets), lastTop = lastPr?.kind === 'max' ? lastPr.set : bestSet({}, { name, sets: last.sets });
     return `<section class="card${open ? ' open' : ''}" data-trend="${esc(name)}">
       <p class="head trendHead"><span class="headName">${esc(name)}</span></p>
       ${open ? `

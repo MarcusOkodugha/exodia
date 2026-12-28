@@ -109,16 +109,15 @@ const setWords = (name, set) => (isHold(set) ? `${setKgText(name, set)} · ${hol
 const bodyLoad = (name, kg) => (isBodyweightLift(name) && Number(state.body?.kg) > 0 ? Number(kg || 0) + Number(state.body.kg) : Number(kg));
 const repsInTank = (set) => (Number(set.rpe) >= 1 ? Math.min(5, Math.max(0, 10 - Number(set.rpe))) : 0);
 const setEstimate = (set) => (set.warmup ? 0 : estimate(Number(set.kg), Number(set.reps) + repsInTank(set)));
-// The day's estimate comes from its sets of 1–10 reps (counting reps left in the tank). Higher-rep sets only count
-// when there's nothing heavier, because 12+ reps say little about a one-rep max.
-const estimateSets = (exercise) => {
-  const sets = validSets(exercise).filter((set) => !set.warmup);
-  const heavy = sets.filter((set) => Number(set.reps) + repsInTank(set) <= 10);
-  return heavy.length ? heavy : sets;
-};
+// The day's estimate comes from its set with the highest e1RM, whatever its reps (Marcus, 28 Dec: "it's confusing the way we handle PRs
+// after 10 reps to 11. Just make it consistent"). Until then sets over 10 reps were left out as soon as there was a heavier one.
+const estimateSets = (exercise) => validSets(exercise).filter((set) => !set.warmup);
 const estimateSet = (exercise) => estimateSets(exercise).reduce((winner, set) => (!winner || setEstimate(set) > setEstimate(winner) ? set : winner), null);
 const setValue = (name, set) => estimate(bodyLoad(name, set.kg), Number(set.reps) + repsInTank(set));
 const topEstimate = (exercise) => Math.max(0, ...estimateSets(exercise).map((set) => setValue(exercise.name, set)));
+// What Exodia and recovery measure a day against still leaves sets over 10 reps out once there is a heavier one: he asked for PRs and the
+// best set, not for another Exodia or recovery (28 Dec). heavySet and bestHeavy below are theirs too.
+const topHeavy = (exercise) => { const sets = estimateSets(exercise), heavy = sets.filter(heavySet); return Math.max(0, ...(heavy.length ? heavy : sets).map((set) => setValue(exercise.name, set))); };
 
 // Harder variants count for their main lift (a 140 kg paused bench means you bench at least 140), never the other way.
 const HARDER_VARIANTS = {
@@ -166,22 +165,21 @@ const remember = (key, compute, day = null) => {
   return memo.get(key);
 };
 const bestBefore = (name, date, logged = false) => remember(`best|${name}|${date}|${logged}`, () => bestBeforeFresh(name, date, logged), date);
-// Sets over 10 reps say little about a one-rep max (100 × 14 "estimates" 147), so once a lift has any set of 1–10
-// reps they never make its all-time best. The day's own point on the chart still uses them when that day has nothing heavier.
 const heavySet = (set) => !set.warmup && Number(set.reps) + repsInTank(set) <= 10;
 const liftHasHeavy = (name) => remember(`heavy|${name}`, () => state.sessions.some((session) => session.exercises.some((exercise) => countsFor(name).includes(exercise.name) && validSets(exercise).some(heavySet))));
-const bestDayEstimate = (name, exercise) => (liftHasHeavy(name) ? Math.max(0, ...validSets(exercise).filter(heavySet).map((set) => setValue(exercise.name, set))) : topEstimate(exercise));
-const bestBeforeFresh = (name, date, logged = false) => {
+const bestHeavyDay = (name, exercise) => (liftHasHeavy(name) ? Math.max(0, ...validSets(exercise).filter(heavySet).map((set) => setValue(exercise.name, set))) : topEstimate(exercise));
+const bestHeavy = (name) => remember(`bestHeavy|${name}`, () => bestBeforeFresh(name, '9999-12-31', false, bestHeavyDay)); /* recovery's */
+const bestBeforeFresh = (name, date, logged = false, ofDay = (unused, exercise) => topEstimate(exercise)) => {
   let best = logged ? 0 : Number(state.bests?.[name]) || 0;
   for (const session of state.sessions) {
     if (session.date >= date) continue;
-    for (const exercise of session.exercises) if (countsFor(name).includes(exercise.name)) best = Math.max(best, bestDayEstimate(name, exercise));
+    for (const exercise of session.exercises) if (countsFor(name).includes(exercise.name)) best = Math.max(best, ofDay(name, exercise));
   }
   return best;
 };
 const bestOverall = (name) => bestBefore(name, '9999-12-31');
 // Form vs best: your best estimated one-rep max from the last 10 weeks against your best ever (the Est. 1RM tile),
-// both from sets of 1–10 reps. The best ever includes these 10 weeks, so it tops out at 100%: "At your best".
+// both from any number of reps. The best ever includes these 10 weeks, so it tops out at 100%: "At your best".
 const FORM_DAYS = 70;
 const nowVsBest = (name) => {
   const best = bestOverall(name);
@@ -190,7 +188,7 @@ const nowVsBest = (name) => {
   let now = 0;
   for (const session of state.sessions) {
     if (session.date < since) continue;
-    for (const exercise of session.exercises) if (countsFor(name).includes(exercise.name)) now = Math.max(now, bestDayEstimate(name, exercise));
+    for (const exercise of session.exercises) if (countsFor(name).includes(exercise.name)) now = Math.max(now, topEstimate(exercise));
   }
   const pct = Math.min(100, Math.round((now / best) * 100));
   return { pct, now: Math.round(now), best: Math.round(best) };
@@ -329,13 +327,13 @@ const dayHits = () => {
         const best = bestOf(exercise.name);
         const share = entry.piece === 'legs' ? HEAVY_SHARE : WORK_SHARE;
         /* legs: one working set at 80% is enough, like a heavy press (Marcus, 5 Dec); arms keep 2 working sets */
-        if (working.length >= (entry.piece === 'legs' ? 1 : 2) && (!best || isBodyweightLift(exercise.name) || topEstimate(exercise) >= best * share)) hit[entry.piece] = true;
+        if (working.length >= (entry.piece === 'legs' ? 1 : 2) && (!best || isBodyweightLift(exercise.name) || topHeavy(exercise) >= best * share)) hit[entry.piece] = true;
         continue;
       }
       if (!entry.heavy || (entry.piece !== 'pull' && entry.piece !== 'push')) continue;
-      if (topEstimate(exercise) >= bestOf(exercise.name) * HEAVY_SHARE) hit[entry.piece] = true;
+      if (topHeavy(exercise) >= bestOf(exercise.name) * HEAVY_SHARE) hit[entry.piece] = true;
     }
-    for (const exercise of session.exercises) bestBy[exercise.name] = Math.max(bestBy[exercise.name] || 0, topEstimate(exercise));
+    for (const exercise of session.exercises) bestBy[exercise.name] = Math.max(bestBy[exercise.name] || 0, topHeavy(exercise));
     map.set(session.date, hit);
     after.set(session.date, { ...bestBy }); /* the bests as they stand after this day, for the next walk to start from */
   }
@@ -838,27 +836,35 @@ const prKind = (name, date, set) => {
   const before = Math.max(singleBefore(name, date, true), ...today.filter((other) => Number(other.reps) === 1).map((other) => Number(other.kg)));
   if (reps === 1 && singleBefore(name, date, true) > 0 && kg > before) return 'max';
   if (earlierDays(name, date) < 3) return null;
-  // A rep PR is a real lift too, never an estimate or RPE: more kg than you've ever lifted for this many reps or more
-  // (140 × 2 when your heaviest double was 135). 140 × 1 @8 with a 145 single is not a PR. Light sets of reps you've
-  // never done before don't count (nothing to beat), and sets over 10 reps only count when a lift has none of 1–10.
-  if (reps > 10 && liftHasHeavy(name)) return null;
-  const basis = [...priorSets(name, date), ...today.map((other) => ({ kg: Number(other.kg), reps: Number(other.reps) }))].filter((other) => other.reps >= reps);
+  // A rep PR is a set you really lifted, one rule for any number of reps (Marcus, 28 Dec: "just show the best set that would give the
+  // highest estimated 1 rep max … Have those count as a rep PR also"): the highest e1RM you ever lifted (100 × 11 after 100 × 10), or,
+  // as before, more kg than ever for this many reps or more (140 × 2 when your heaviest double was 135). RPE never counts:
+  // 140 × 1 @8 with a 145 single is not a PR. A light set of reps you've never done before isn't one either.
+  const others = [...priorSets(name, date), ...today.map((other) => ({ kg: Number(other.kg), reps: Number(other.reps) }))];
+  if (!others.length) return null;
+  if (liftedMax(name, { kg, reps }) > Math.max(...others.map((other) => liftedMax(name, other))) + 0.001) return 'est';
+  const basis = others.filter((other) => other.reps >= reps);
   return basis.length && kg > Math.max(...basis.map((other) => other.kg)) ? 'est' : null;
 };
+/* the e1RM of a set as it was lifted, without RPE: what PRs compare */
+const liftedMax = (name, set) => estimate(bodyLoad(name, set.kg), Number(set.reps));
+/* the best of a day's PRs: a heavier single first, else the highest e1RM */
+const bestPr = (name, date, sets) => sets.map((set) => ({ set, kind: prKind(name, date, set) })).filter(({ kind }) => kind).sort((one, two) => (two.kind === 'max') - (one.kind === 'max') || liftedMax(name, two.set) - liftedMax(name, one.set))[0] || null;
+const highestYet = (name, date, set) => liftedMax(name, set) > Math.max(0, ...priorSets(name, date).map((other) => liftedMax(name, other))) + 0.001;
+const prWhy = (name, date, set) => (highestYet(name, date, set) ? `your highest e1RM, ${Math.round(liftedMax(name, set))} kg` : `your heaviest for ${set.reps}`);
 
 const checkPr = (name, date = todayIso()) => {
   const session = sessionFor(date);
   const exercise = session && session.exercises.find((item) => item.name === name);
   if (!exercise) return;
   if (askAboutKg(exercise, date)) return;
-  const prs = validSets(exercise).map((set) => ({ kg: Number(set.kg), reps: Number(set.reps), est: setEstimate(set), kind: prKind(name, date, set) })).filter((set) => set.kind);
-  const top = prs.filter((set) => set.kind === 'max').sort((first, second) => second.kg - first.kg)[0] || prs.sort((first, second) => second.kg - first.kg)[0];
+  const best = bestPr(name, date, validSets(exercise)), top = best && { kg: Number(best.set.kg), reps: Number(best.set.reps), kind: best.kind };
   const key = top ? `${name}:${date}:${top.kg}x${top.reps}` : '';
   if (!top || announced.has(key)) return;
   announced.add(key);
   view.toast = top.kind === 'max'
     ? { kind: 'max', name, pr: true, title: `New 1RM PR · ${name}`, text: `${top.kg} kg, +${round(top.kg - singleBefore(name, date))} kg · tap to see it` }
-    : { kind: 'rep', name, pr: true, title: `New PR · ${name}`, text: `${top.kg} × ${top.reps}, your heaviest for ${top.reps} · tap to see it` }; /* no Undo or Edit on a PR (Marcus, 30 Nov) */
+    : { kind: 'rep', name, pr: true, title: `New PR · ${name}`, text: `${top.kg} × ${top.reps}, ${prWhy(name, date, top)} · tap to see it` }; /* no Undo or Edit on a PR (Marcus, 30 Nov) */
   const shown = view.toast;
   buzz([12, 60, 12]);
   parisFor(6, 2500); /* a best is Training's: its part of the brain and the cord sparkle (27-rooms.js) */
@@ -944,13 +950,18 @@ const renderBars = (pieces) => pieces.map((piece) => `
 const BIG_THREE = ['Bench Press', 'Squat', 'Deadlift'];
 const BIG_LIFTS = ['Bench Press', 'Pause Bench Press', 'Close-Grip Bench Press', 'Squat', 'Front Squat', 'Pause Squat', 'Deadlift', 'Sumo Deadlift'];
 
+// A lift's best set of a day: the set with the highest e1RM, and a single heavier than ever before it (Marcus, 28 Dec: "just show the best set that would
+// give the highest estimated 1 rep max"; before, it was the heaviest, so PR could stand beside a set that wasn't it).
+const bestSet = (session, { name, sets }) => {
+  const all = validSets({ sets }).filter((set) => !set.warmup), single = session.date && all.length > 1 && dayPrKind(session, name) === 'max' ? bestPr(name, session.date, all) : null;
+  if (single) return single.set;
+  const by = (set) => [setValue(name, set), Number(set.kg), Number(set.reps), Number(set.sec || 0)], more = (one, two) => { const at = one.findIndex((value, index) => value !== two[index]); return at >= 0 && one[at] > two[at]; };
+  return all.reduce((winner, set) => (!winner || more(by(set), by(winner)) ? set : winner), null);
+};
 const topSets = (session) => session.exercises
-  .map((exercise) => ({
-    name: exercise.name,
-    set: validSets(exercise).filter((set) => !set.warmup).reduce((winner, set) => (!winner || Number(set.kg) > Number(winner.kg) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) > Number(winner.reps)) || (Number(set.kg) === Number(winner.kg) && Number(set.reps) === Number(winner.reps) && Number(set.sec || 0) > Number(winner.sec || 0)) ? set : winner), null)
-  }))
+  .map((exercise) => ({ name: exercise.name, set: bestSet(session, exercise), most: Math.max(0, ...validSets(exercise).filter((set) => !set.warmup).map((set) => Number(set.kg))) }))
   .filter((item) => item.set)
-  .sort((first, second) => Number(BIG_LIFTS.includes(second.name)) - Number(BIG_LIFTS.includes(first.name)) || Number(second.set.kg) - Number(first.set.kg));
+  .sort((first, second) => Number(BIG_LIFTS.includes(second.name)) - Number(BIG_LIFTS.includes(first.name)) || second.most - first.most); /* the lifts keep their order: the heaviest first */
 
 const e1rmCell = (value) => (value ? `<span class="e1rm">${Math.round(value)}</span>` : '');
 const COLUMN_HEAD = '<span class="colHead">e1RM</span>';
