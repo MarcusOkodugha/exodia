@@ -62,6 +62,10 @@ const run = async (desk, admin = true) => {
   const said = await ev(() => window.saidAll.join('\n').replace(/\n+/g, '\n')); if (SHOTS) console.log(said);
   say(said.includes(`All of 2026\n${truth.days} days, ${truth.kg}`), 'the days and tonnes are the calendar\'s', truth);
   say(said.includes(`${truth.days} days × 4h 10m on average\nAbout ${Math.round(truth.days * 250 / 60)} hours of training`), 'the hours: your average time all training days this year (Marcus, 28 Dec)', said); say(/went up a level\s+[A-Z][a-z ]+: from \w+ to \w+/.test(said), 'the levels', said); say(/\d+ PRs, this one .+\s+(Bench Press|Squat|Deadlift) .+e1RM from \d+ to \d+.kg/.test(said), 'the PRs', said);
+  /* the made-up log goes from every fifth day to every second, 38 days before today */
+  const turn = await ev(() => { const it = wrapTurn(wrapYear()); return it && { ...it, prs: it.iso }; }), even = await ev(() => { const { sessions } = state; try { state.sessions = sessions.filter((one, at) => at % 2 === 0 && one.date < '2026-11-01'); growFresh(); return wrapTurn({ name: '2026', from: '2026-01-01', to: '2026-10-31' }); } finally { state.sessions = sessions; growFresh(); } });
+  say(turn && Math.abs((T0 - Date.parse(turn.iso)) / 86400000 - 38) < 4 && even === null, 'the day your training became regular is found in the log, and a year without one has none', { turn, even });
+  say(/On this day, something happened/.test(said) && /You locked in/.test(said) && /1 PR since that day|\d+ PRs since that day/.test(said) && /From 1,\d to 3,\d days a week/.test(said), 'you locked in, the PRs come, more days a week', said);
   say(said.includes(`You hit Exodia ${truth.hits} time`) === truth.hits > 0, 'Exodia as often as the calendar says', truth.hits);
   say(/You trained with Anna 2 times and Bo 1/.test(said) && !/with.*Cleo/.test(said), 'who you trained with this year', said); say(/3 friends connected with you/.test(said), 'the friends', said);
   say(asked.length === 1 && asked[0] === JSON.stringify({ id: '77' }) && /Your most played, 7 times\s+Most, Tester/.test(said), 'the song you played most', { asked, said });

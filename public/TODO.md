@@ -318,7 +318,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Hours (Marcus, 28 Dec: "Atlest 2hours of trainig ?????", "take my avg tile and calulate that for all teanigs days rhis year"): his average time × this year's training days, said as "About", with the two numbers over it; the average is the calendar's own (`visitAverage`), v978.
   - [ ] "show your twin" in the Wrap (Marcus, 28 Dec): a twin Exodia already has, otherwise the friend who trains most like him.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
-  - [ ] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): a real day out of his log, or no scene.
+  - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
