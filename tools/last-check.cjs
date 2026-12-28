@@ -33,13 +33,19 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
   /* what stands in a lift, top to bottom: grey in brackets */
   const rows = (page, lift = 0) => page.evaluate((at) => [...document.querySelectorAll('.session.open .exercise')[at].querySelectorAll('.setSwipe')].map((row) => { const [kg, reps] = [...row.querySelectorAll('.pill, .lastNum')].map((one) => one.value ?? one.textContent); return row.querySelector('.lastRow') ? `(${kg}x${reps})` : `${kg}x${reps}`; }).join(' '), lift);
   const saved = (page, lift = 0) => page.evaluate((at) => { const all = JSON.parse(localStorage.getItem('exodia.v1')).sessions.find((one) => one.date === todayIso()); return (all?.exercises[at]?.sets || []).map((one) => `${one.kg}x${one.reps}${one.warmup ? 'W' : ''}`).join(' '); }, lift);
+  /* the box you are in, which set, and after how many figures: a tapped set waits for its right number (Marcus, 28 Dec) */
+  const caret = (page) => page.evaluate(() => { const on = document.activeElement; return on?.dataset?.field ? `${on.dataset.field}/${on.dataset.set}/${on.selectionStart}` : ''; });
+  /* a lift with a best of its own, and the steps the grey row offers, tapped one after the other until they stop */
+  const best = (page, name, kg) => page.evaluate(([lift, most]) => { state.bests = { ...state.bests, [lift]: most }; save(); render(); }, [name, kg]);
+  const steps = async (page) => { const seen = []; for (let left = 12; left && await page.locator('.lastTap[data-kg]').count(); left -= 1) { seen.push(await grey(page).getAttribute('data-kg')); await grey(page).tap(); await page.waitForTimeout(750); } return seen.join(' '); };
+  const type = async (page, nth, kg) => { await page.locator('.session.open input[data-field="kg"]').nth(nth).tap(); await page.keyboard.press('Control+A'); await page.keyboard.type(kg); };
   const grey = (page, nth = 0) => page.locator('.session.open .lastTap').nth(nth);
-  /* a tap, and how far any row, name or button on the page moved in any frame after it */
+  /* a tap, and how far any row, name or button moved in any frame after it. A tapped grey set opens the number pad, and the page may scroll for that (plus-check): with a lift given, only what moves on the page itself counts */
   const still = async (page, tap, lift = Infinity) => { /* lift: what stands under that lift may make room for its next row */
     await page.evaluate((lift) => {
-      const end = document.querySelectorAll('.session.open .exercise')[lift]?.querySelector('.lastSwipe'), all = [...document.querySelectorAll('.setSwipe, .exName, .dayActions .textBtn, .headRow')].filter((one) => !end || one === end || one.compareDocumentPosition(end) & 4), from = all.map((one) => one.getBoundingClientRect().top);
+      const end = document.querySelectorAll('.session.open .exercise')[lift]?.querySelector('.lastSwipe'), all = [...document.querySelectorAll('.setSwipe, .exName, .dayActions .textBtn, .headRow')].filter((one) => !end || one === end || one.compareDocumentPosition(end) & 4), page = () => (Number.isFinite(lift) ? scrollY : 0), from = all.map((one) => one.getBoundingClientRect().top + page());
       window.most = 0; window.watching = true;
-      const look = () => { all.forEach((one, index) => { if (one.isConnected) window.most = Math.max(window.most, Math.abs(one.getBoundingClientRect().top - from[index])); }); if (window.watching) requestAnimationFrame(look); };
+      const look = () => { all.forEach((one, index) => { if (one.isConnected) window.most = Math.max(window.most, Math.abs(one.getBoundingClientRect().top + page() - from[index])); }); if (window.watching) requestAnimationFrame(look); };
       look();
     }, lift);
     await tap();
@@ -64,7 +70,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
       await still(page, () => grey(page).tap(), 0);
       is('rows', await rows(page), '60x8 80x5 100x5 (100x5)');
       is('saved', await saved(page), '60x8W 80x5W 100x5');
-      is('caret', await page.evaluate(() => Boolean(document.activeElement?.dataset?.field)), false);
+      is('caret', await caret(page), 'kg/2/3');
       await page.locator('.toast [data-action="undo-change"]').tap({ timeout: 4000 });
       await page.waitForTimeout(500);
       is('after Undo', await rows(page), '60x8 80x5 (100x5)');
@@ -75,7 +81,7 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
       for (const x of [0.2, 0.2]) { await page.touchscreen.tap(box.x + box.width * x, box.y + box.height / 2); await page.waitForTimeout(90); }
       await page.waitForTimeout(900);
       is('saved', await saved(page), '100x5 100x5');
-      is('caret', await page.evaluate(() => Boolean(document.activeElement?.dataset?.field)), false);
+      is('caret', await caret(page), 'kg/1/3');
     }],
     ['One after the other down the list, the last one ends it', [{ name: 'Bench Press', sets: [set(60, 8, { warmup: true })] }], async (page) => {
       for (let left = 4; left; left -= 1) { await grey(page).tap(); await page.waitForTimeout(450); }
@@ -114,6 +120,39 @@ const is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(wan
       await grey(page, 2).evaluate((one) => one.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
       await still(page, () => grey(page, 2).tap(), 2);
       is('the hold', await page.evaluate(() => state.sessions.find((one) => one.date === todayIso()).exercises[2].sets[1].sec), '45');
+    }],
+    ['Blue plates on deadlift: 40 more each time, up to the best ever', [{ name: 'Deadlift', sets: [set(20, 5)] }], async (page) => {
+      await best(page, 'Deadlift', 300);
+      is('steps', await steps(page), '60 100 140 180 220 260 300');
+    }],
+    ['A set of its own on the way: the steps go on, by tap and by +', [{ name: 'Deadlift', sets: [set(60, 8), set(100, 5), set(140, 5), set(180, 1), set(220, 1), set(260, 1), set(280, 1)] }], async (page) => {
+      await best(page, 'Deadlift', 300);
+      is('rows', (await rows(page)).split(' ').at(-1), '(300x1)');
+      await page.locator('.rowPlus').first().tap(); await page.waitForTimeout(1200);
+      is('+', (await saved(page)).split(' ').at(-1), '300x1');
+      is('nothing over the best', await page.locator('.lastTap').count(), 0);
+    }],
+    ['Red plates: 50 more on deadlift; 60 typed over with 70 changes the next one', [{ name: 'Deadlift', sets: [set(20, 5)] }], async (page) => {
+      await best(page, 'Deadlift', 300);
+      await grey(page).tap(); await page.waitForTimeout(700);
+      is('caret', await caret(page), 'kg/1/2');
+      await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await page.keyboard.type('70');
+      is('while typing', await grey(page).getAttribute('data-kg'), '120');
+      is('steps', await steps(page), '120 170 220 270 300');
+    }],
+    ['Bench goes on with a green 10 a side, + too, and the same weight twice is repeated', [{ name: 'Bench Press', sets: [set(20, 10), set(70, 5)] }], async (page) => {
+      await best(page, 'Bench Press', 145);
+      for (let left = 2; left; left -= 1) { await page.locator('.rowPlus').first().tap(); await page.waitForTimeout(200); }
+      await page.waitForTimeout(900);
+      is('+ twice', await saved(page), '20x10 70x5 90x5 110x5');
+      await type(page, 3, '90'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(400);
+      await page.locator('.rowPlus').first().tap(); await page.waitForTimeout(1000);
+      is('the working set again', await saved(page), '20x10 70x5 90x5 90x5 90x5');
+      is('steps', await steps(page), '110 130 145');
+    }],
+    ['No barbell, or a day that starts at a working weight: as it was', [{ name: 'Squat', sets: [set(140, 5)] }, { name: 'Leg Press', sets: [set(20, 5)] }], async (page) => {
+      await best(page, 'Squat', 200); await best(page, 'Leg Press', 300);
+      is('steps', await page.locator('.lastTap').count(), 0);
     }],
     ['More than last time, and earlier days: no grey', [{ name: 'Bench Press', sets: Array.from({ length: 6 }, () => set(100, 5)) }], async (page) => {
       is('rows', await rows(page), '100x5 100x5 100x5 100x5 100x5 100x5');
