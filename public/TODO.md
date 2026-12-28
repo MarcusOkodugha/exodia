@@ -539,7 +539,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] iPhones with Bold Text on show Exodia as thick as everyone else's (Marcus, 28 Dec, v942): `evenText` in `index.html`, held by `even`; only a real iPhone with the setting on shows it for certain
+- [x] iPhones with Bold Text on show Exodia as thick as everyone else's (Marcus, 28 Dec, v943): `evenText` in `index.html`, held by `even`; only a real iPhone with the setting on shows it for certain
 - [x] The wide Exodia 2.0 pill opens the latest changes, the orange card (Marcus, 28 Dec): `pillOpens` (11), `logLatest` (14), held by `news`
 - [x] Scrolling sideways on the boxes and the months under the timeline, not only on the strip (Marcus, 28 Dec, v941): `timeScrolls` (35), held by `read`
 - [x] The body turns by itself in full screen, and a tap beside it no longer keeps it still on every page after (Marcus, 28 Dec): `doExpand`, `attach` in body3d.js, held by `letgo`. It also keeps turning while a muscle is picked or the mouse rests on its row (Claude's pick after "by default, stuff should be spinning", he has not confirmed it; the way back is `idleSpeed`).
