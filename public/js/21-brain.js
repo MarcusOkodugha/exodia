@@ -144,10 +144,10 @@ const brainGo = (brain) => { guideLeft(); if (view.decide && (!brain || brain.bo
 // see how they belong together (Marcus, 25 Dec). Your words are there at once, the figure follows. The way back stays first in its links.
 // at: the note whose link was tapped, also when it isn't the open one (Marcus, 26 Dec: "it should be easy to travel between them").
 let cameFrom = null; /* { id, from } */
-const brainTo = (note, at = null) => {
+const brainTo = (note, at = null, inList = false) => { /* inList: it goes on in the list, not in the middle (41-read.js) */
   const from = at || view.brain.note || frontId, was = view.brainNotes.find((one) => one.id === from), sel = partOf(note.place);
   if (was && was !== note) cameFrom = { id: note.id, from };
-  brainGo({ sel, note: note.id });
+  brainGo({ sel, note: note.id, ...(inList ? { inList } : {}) });
   if (was && was !== note) { const home = partOf(was.place); tieFor(was, note, Boolean(at)); if (inside) insideTravel(from, note.id); else body3d?.brainTravel?.(from, note.id, home); }
   if (desktopQuery.matches) setTimeout(() => { if (view.brain?.note === note.id && !writing) brainStepNote(); }, 380); /* its part has folded out by then */
 };
@@ -809,7 +809,7 @@ document.addEventListener('click', (event) => {
       return;
     }
     const { element } = writing || {}; if (element) { leaveNote(); element.blur(); }
-    if (noteTo) { movedTo(note, more.dataset.place); beadsNow(); if (view.brain) brainTo(note); } else fixNote(note);
+    if (noteTo) { movedTo(note, more.dataset.place); beadsNow(); if (view.brain) { const { inList } = view.brain; brainTo(note, null, inList); } } else fixNote(note);
     brainShow(); syncBrainList(); return;
   }
   const jump = target.closest?.('[data-note-link]');
