@@ -79,6 +79,10 @@ const setSheet = (height, animate = false) => {
   view.sheetH = height;
   const sheet = document.querySelector('.dock .sheet');
   if (!sheet) return;
+  /* While you type a lift's name the panel is as tall as its matches, until you size it yourself: then it stays there
+     (Marcus, 28 Dec: "Resizing here doesn't seem to work"). */
+  const names = Boolean(nameQuery() || view.renaming);
+  if (names && typeof height === 'number' && !view.nameSized) { view.nameSized = true; sheet.style.height = `${sheet.offsetHeight}px`; sheet.classList.add('sized'); void sheet.offsetHeight; }
   sheet.classList.toggle('peek', sheetPeek());
   sheet.classList.toggle('small', sheetSmall());
   const sizeBtn = sheet.querySelector('[data-action="sheet-size"]');
@@ -88,7 +92,7 @@ const setSheet = (height, animate = false) => {
   sheet.style.transition = animate && !reducedMotion.matches ? 'height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
   sheet.style.height = typeof height === 'number' ? `${height}px` : '';
   sheet.style.maxHeight = typeof height === 'number' ? 'var(--sheet-room, none)' : '';
-  if (!sheetPeek()) scrollChat();
+  if (!sheetPeek() && !names) scrollChat(); /* the list of lifts stays where you scrolled it */
 };
 // Next to "Quick add": an arrow up makes the panel full size, an arrow down takes it back to the small size.
 const sheetFull = () => typeof view.sheetH !== 'number' || view.sheetH > SHEET_SMALL + 4;
@@ -97,7 +101,7 @@ const sizeButton = () => `<button class="sizeBtn${sheetFull() ? ' full' : ''}" d
 // same arrow brings it back (Marcus, 28 Nov: the Full log pill wasted the top).
 const sheetAtTop = () => typeof view.sheetH === 'number' && view.sheetH >= window.innerHeight - 4;
 const topButton = () => `<button class="sheetTop${sheetAtTop() ? ' up' : ''}" data-action="sheet-top" aria-label="${sheetAtTop() ? 'Make smaller' : 'Open all the way'}">${ICONS.chev}</button>`;
-const renderSheet = () => `<div class="sheet${notesHere() ? ' noteMode' : ''}${quickShown() ? ' quickMode' : ''}${nameQuery() || view.renaming ? ' nameMode' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
+const renderSheet = () => `<div class="sheet${notesHere() ? ' noteMode' : ''}${quickShown() ? ' quickMode' : ''}${nameQuery() || view.renaming ? ' nameMode' : ''}${view.nameSized ? ' sized' : ''}${sheetPeek() ? ' peek' : ''}${sheetSmall() ? ' small' : ''}" role="group" aria-label="Chat"${sheetStyle()}>
   <button class="grabber" data-action="sheet-toggle" aria-label="${sheetPeek() ? 'Show more' : 'Show less'}"></button>
   ${topButton()}
   <div class="sheetBody scroll" data-mode="${nameQuery() ? `q:${esc(nameQuery())}` : notesHere() ? `n:${esc(view.draft)}` : quickShown() ? 'quick' : 'chat'}">${sheetBody()}</div>
@@ -114,6 +118,7 @@ const openChat = () => {
   if (!view.composer) view.quickHidden = false;
   if (!view.composer) SHEET_SMALL = 300; // shorter, so more of the page shows above (Marcus, 28 Nov)
   if (!view.composer) view.addedNow = new Set();
+  if (!view.composer && view.nameSized) view.nameSized = false;
   view.composer = true;
   if (!view.composerDate) view.composerDate = todayIso();
 };

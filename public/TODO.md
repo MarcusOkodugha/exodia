@@ -352,6 +352,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
+- [ ] Lifts easy to find (Marcus, 28 Dec): a clear button to the whole list and all lifts A to Z under the matches while typing; then pictures of ideas for finding one among 67
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
@@ -533,6 +534,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] The panel over the box can be sized while a lift's name is typed (Marcus, 28 Dec): `.sized` on `.sheet.nameMode`, set by `setSheet`
 
 - v926 (28 Dec): a lift's graph in Trends is read by dragging or with the mouse; dots on the e1RM line. Held by `tools/graph-check.cjs`. Only a real iPhone shows how it feels.
 - [x] v922: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
