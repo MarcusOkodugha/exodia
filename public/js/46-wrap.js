@@ -255,7 +255,7 @@ const wrapLast = async (mine) => {
   try { briefDust(mine, `See you in ${Number(year.name) + 1}`, 5000); await briefWait(mine, 1300); const prs = await mine.prs; briefSay(mine, [mine.total || wrapTimes(wrapDays(year).length, 'day'), prs?.count && wrapTimes(prs.count, 'PR')].filter(Boolean).join(', '), TIME_ICON, wrapName(year)); await briefWait(mine, 5000); } finally { hello.innerHTML = ''; }
 };
 const wrapScenes = (mine) => {
-  const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, turn = wrapTurn(year), together = wrapTogether(year), twin = wrapTwin(year), trips = wrapTrips(year), written = wrapNotes(year);
-  mine.prs = wrapPrs(mine);
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), body && turn && (() => wrapLocked(mine, turn)), together && (() => briefFriends(mine, together)), twin && (() => briefFriends(mine, twin)), () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => wrapLast(mine)].filter(Boolean);
+  const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
+  mine.prs = wrapPrs(mine); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), together && (() => briefFriends(mine, together)), () => { const twin = wrapTwin(year); return twin && briefFriends(mine, twin); }, () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => wrapLast(mine)].filter(Boolean);
 };
