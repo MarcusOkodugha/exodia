@@ -57,7 +57,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(600);
     await page.evaluate((phone) => brainOpen({ sel: phone ? null : 0, note: null }), phone); await page.waitForTimeout(300); await page.waitForFunction(() => !veilBusy, null, { timeout: 30000 }); await page.waitForTimeout(2500);
     if (!phone) { await page.evaluate(() => brainGo({ sel: BRAIN_PARTS.findIndex((part) => part.id === 'todo'), note: null })); await page.waitForTimeout(1200); }
-    await holds('mind', '.brainList', 'c', async () => say(await page.evaluate(() => view.brain && !view.brain.note), `${at}, mind: it opens no note`));
+    await holds('mind', '.b3dList.brainList' /* not the note the mouse reads in the middle */, 'c', async () => say(await page.evaluate(() => view.brain && !view.brain.note), `${at}, mind: it opens no note`));
     await page.evaluate(() => { view.brainTopic = 'd'; brainGo({ sel: partOf('work'), note: 'd' }); }); await page.waitForTimeout(1500);
     await holds('mind-topic', phone ? '.bnTopicRow' : '.brainRead .bnTopicRow', 'e'); /* on the computer it is read in the middle (Marcus, 28 Dec) */
     /* the Earth's list of a week and a trip draw their notes with mapNote */
