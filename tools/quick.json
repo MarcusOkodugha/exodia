@@ -1,7 +1,7 @@
 {
- "files": "ad3fee35dae72971680fcc68",
- "at": "2026-12-28T13:47:57.895Z",
- "seconds": 69,
+ "files": "8f6b0d64041f2ed5726c8a5e",
+ "at": "2026-12-28T13:49:55.596Z",
+ "seconds": 66,
  "ran": [
   "quick",
   "taps",
@@ -10,6 +10,7 @@
   "last",
   "rules",
   "names",
+  "shows",
   "percent",
   "center",
   "notes",
