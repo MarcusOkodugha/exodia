@@ -449,6 +449,9 @@ const briefScenes = (mine) => {
   if (evening && between.length > 1) between.reverse();
   return [() => briefHello(mine), !evening && todo.all.length && (() => briefToday(mine, { todo })), decision && (() => briefDecide(mine, decision)), told && body3dOn() && (() => briefFriends(mine, told)), grown && (() => briefBody(mine, { news: grown })), old && (() => briefMemory(mine, old)), thought && (() => briefInside(mine, thought)), ...between, () => briefLast(mine, { todo })].filter(Boolean);
 };
+// Your lock is closed while it plays and stands as you had it after: every place it opens (the list in Mind, the timeline's days, the map) then
+// leaves a locked note out by itself.
+const briefLock = (unlocked) => { view.unlocked = unlocked; beadsNow(); syncBrainList(); if (time) timeSync(); const tool = lockTool(); if (tool) document.querySelectorAll('[data-brain-lock]').forEach((one) => { one.outerHTML = tool; }); };
 /* year: the Wrap (46-wrap.js), the same way through with its own scenes */
 const briefPlay = async (year = null) => {
   if (brief || !briefOn() || veilBusy) return;
@@ -461,7 +464,8 @@ const briefPlay = async (year = null) => {
   const mute = kept(BRIEF_MUTE) === '1';
   over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.stop}</button></div>`;
   document.body.append(over);
-  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null };
+  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
+  if (mine.unlocked) briefLock(false);
   mine.sound = briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
@@ -479,6 +483,7 @@ const briefPlay = async (year = null) => {
 const briefStop = () => {
   if (!brief) return;
   const mine = brief, { over, sand, sound } = mine; brief = null;
+  if (mine.unlocked && !document.hidden) briefLock(true); /* out of sight it locks, as always */
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };

@@ -44,6 +44,8 @@ const run = async (desk, hour) => {
     for (const note of notes) if (note.place === 'finds') dateNote(note);
     view.unlocked = true; saveNotes(); beadsNow(); render();
     window.saidAll = []; new MutationObserver(() => { const text = document.querySelector('.briefSaid')?.innerText.trim(); if (text && window.saidAll.at(-1) !== text) window.saidAll.push(text); }).observe(document.body, { childList: true, subtree: true });
+    /* what stands on the page while it plays, not only the brief's own words (the timeline's corner showed them on the computer, 28 Dec) */
+    window.leaked = new Set(); let since = 0; setInterval(() => { if (!brief) { since = 0; return; } since ||= performance.now(); if (performance.now() - since < 700) return; for (const one of document.querySelectorAll('.timeline, .timeCorner, .timeIn, .brainOne, .b3dList, .body3dOver, .earth, .briefOver')) if (/SECRET/.test(one.textContent)) window.leaked.add(one.className); }, 100);
     window.invited = document.querySelector('.homePage .briefInvite')?.className.includes('clay') && document.querySelector('.briefInvite').innerText.trim();
   }, social);
   await page.waitForTimeout(500);
@@ -100,6 +102,7 @@ const run = async (desk, hour) => {
   let now = await back(); say(clean(now) && await ev(() => Boolean(view.brain) && !inside && view.brain.sel === partOf(new Date().getHours() < 12 ? 'todo' : 'thoughts')), 'it ends in Mind with everything back', { now, was: before.night, sel: await ev(() => [placeNow(), view.brain?.sel]) });
   const said = await ev(() => window.saidAll.join('\n'));
   say(!/SECRET/.test(said) && !asked.join().includes('SECRET'), 'a locked note is never in it, also when yours are open', said);
+  const lock = await ev(() => ({ leaked: [...window.leaked], open: view.unlocked, tool: document.querySelector('[data-brain-lock]')?.getAttribute('aria-pressed'), notes: brainNotes().filter((note) => note.locked).length })); say(!lock.leaked.length, 'no place it opens shows a locked note', lock); say(lock.open === true && lock.tool !== 'false' && lock.notes > 0, 'after it your lock is as you had it', lock);
   say(asked.length === 1 && asked[0] === JSON.stringify({ song: 'Midnight City by M83' }), 'only the words of the song leave, once', asked); say(/Testång, Tester/.test(said), 'the song that came back is named', said);
   say(/Yesterday you hit push and pull with Friend one and Friend two/.test(said), 'who you trained with, and what', said); say(/Level up, yesterday\s+[A-Z][a-z ]+: [A-Z][a-z]+, with Bench Press/.test(said), 'the muscle that went up a level', said); say(/New PR, yesterday\s+Bench Press 140.×.11, your highest e1RM: 191.kg/.test(said), '11 reps are a PR as 10 are', said);
   say(/You decided\s+Should I sell the old bike/.test(said), 'a decision comes with its steps', said);
