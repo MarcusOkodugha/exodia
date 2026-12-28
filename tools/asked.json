@@ -669,10 +669,6 @@
     {
      "what": "A decision in the tree has one more button, Simple questions; \"?\" as an answer in it brings those instead of being kept as the answer",
      "yes": "Part of the ask: \"it should be able to auto-pivot to a more generic version\", 28 Dec"
-    },
-    {
-     "what": "The words of a new decision, and what was already answered about it, go to the AI at Cloudflare for answers to tap, as other notes do; never a locked note's",
-     "yes": "Part of the ask: \"It was not maybe AI enough to understand\", 28 Dec"
     }
    ]
   }
