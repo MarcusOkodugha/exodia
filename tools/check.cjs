@@ -89,6 +89,7 @@ const ALONE = [
   ['news', 'the wide Exodia 2.0 pill opens the latest changes, and nothing beside it moves', page('news-check')],
   ['missed', 'a box you missed flies into Notifications, waits there once and comes back with a tap', page('missed-check')],
   ['moment', 'a level-up or PR opens your anatomy and stays until you tap Done, on the phone and the computer', page('moment-check')],
+  ['steps', 'a bigger to-do stands on top with its steps under it, once, on the phone and the computer', page('steps-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
   ['read', 'read in the middle, a new note flies, hover shows what a click shows, boxes and calendar under the timeline, the box on the map', page('read-check')],
