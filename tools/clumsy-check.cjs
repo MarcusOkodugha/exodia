@@ -261,6 +261,20 @@ const checks = [
     await box.fill('105'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(700); seen = await look();
     if (seen.ask) throw new Fail(`still asking after 105: ${JSON.stringify(seen)}`);
   }],
+  /* 28 Dec: a friend's own link (/join?by=…) makes you ask to be theirs, once, only when you are in and the server knows your name */
+  ['An invite from a friend asks to be their friend once you are in, never before, and only once', { name: 'Olle' }, async (page, context, base) => {
+    const by = 'd'.repeat(16), asks = []; let named = '';
+    await page.route('**/api/features', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"launched":["friends"]}' }));
+    await page.route('**/api/friends', (route) => { const body = JSON.parse(route.request().postData() || '{}'); if (body.action === 'ask') asks.push(body.handle); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ friends: [], requests: [], notices: [], plans: [], people: [], asked: asks.map((handle) => ({ handle, name: 'Kim' })), me: { handle: 'b'.repeat(16), name: named } }) }); });
+    await page.addInitScript(() => { if (sessionStorage.getItem('new')) return; sessionStorage.setItem('new', '1'); localStorage.removeItem('exodia.v1'); localStorage.removeItem('exodia.sync'); });
+    await page.goto('about:blank'); await page.goto(`${base}/join?by=${by}`); await page.waitForSelector('#onboardName', { timeout: 8000 });
+    const load = async () => { await page.evaluate(() => loadSocial()); await page.waitForTimeout(400); };
+    await load(); if (asks.length) throw new Fail('asked before they were in');
+    await page.reload(); await page.waitForSelector('#onboardName', { timeout: 8000 });
+    await page.fill('#onboardName', 'Olle'); await page.fill('#onboardLast', 'Ny'); await page.locator('[data-action="onboard-start"]').tap(); await page.waitForFunction(() => state.started, null, { timeout: 8000 });
+    named = 'Olle Ny'; await load(); await load();
+    if (asks.join() !== by) throw new Fail(`asked: ${asks.join() || 'nobody'}`);
+  }],
   /* 27 Dec: a new friend typed three lifts at the start, added a workout, and the three were gone; Undo did nothing and the log never had them. */
   ['Lifts typed at the start stay when a workout is added, stand in the log, and Undo works, also after a reload', { name: 'Olle' }, async (page, context, base) => {
     let answer = {};
