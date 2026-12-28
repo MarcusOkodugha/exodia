@@ -374,6 +374,7 @@ const renderHome = () => {
         ${ICONS.chev}
       </button>
       <button class="bars" data-action="toggle-exodia" tabindex="-1" aria-hidden="true">${renderBars(pieces)}</button>
+      ${hits || view.exodiaOpen ? '' : '<p class="exoWhat">Train all five within 10 days and that’s an Exodia.</p>'}
       ${view.exodiaOpen ? `<div class="rules${view.rulesEnter ? ' enter' : ''}">${pieces.map((piece) => `<div class="rule"><span><b>${piece.name}</b> <span class="muted">· ${piece.rule}</span></span><span class="muted num">${pieceWhen(piece)}</span></div>`).join('')}<div class="exoFoot"><p class="empty">Heavy means your top set is at least 80% of your best. Last 10 days, any program.</p>${exodiaRing(complete)}</div></div>` : ''}
     </section>${brainCard()}
     <p class="section sessionsHead">Sessions${sessions[0] && !view.open.has(sessions[0].date) ? COLUMN_HEAD : ''}</p>

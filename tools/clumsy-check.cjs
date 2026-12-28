@@ -277,6 +277,17 @@ const checks = [
     await page.locator('.newsCard[data-pill="home"] .newsHead').tap(); await page.waitForTimeout(500);
     if (await pill() === 'home') throw new Fail('it came back after it was read');
   }],
+  /* 28 Dec: "0 of 5" said nothing to someone new */
+  ['The Exodia card says what an Exodia is until your first one, and not while it is open', { name: 'Olle' }, async (page) => {
+    const said = () => page.locator('.exoWhat').count();
+    if (await said() !== 1) throw new Fail('no line without an Exodia');
+    await page.locator('.exodiaCard .head').tap(); await page.waitForTimeout(400); if (await said()) throw new Fail('it stands there twice while the card is open');
+    await page.locator('.exodiaCard .head').tap(); await page.waitForTimeout(400);
+    const lift = (name, kg, count, reps = 3) => ({ name, sets: sets(kg, reps, count) });
+    await page.evaluate((days) => { state.sessions = days; save(); render(); }, [{ date: iso(1), cardio: 30, exercises: [lift('Bench Press', 100, 3), lift('Barbell Curl', 40, 3, 8), lift('Squat', 140, 3)] }, { date: iso(3), cardio: 30, exercises: [lift('Bench Press', 100, 3), lift('Deadlift', 180, 3)] }]); await page.waitForTimeout(600);
+    const hits = await page.evaluate(() => exodiaHistory().hits); if (!hits) throw new Fail('the made-up days are no Exodia');
+    if (await said()) throw new Fail('still explained after the first Exodia');
+  }],
   /* 28 Dec: a friend's own link (/join?by=…) makes you ask to be theirs, once, only when you are in and the server knows your name */
   ['An invite from a friend asks to be their friend once you are in, never before, and only once', { name: 'Olle' }, async (page, context, base) => {
     const by = 'd'.repeat(16), asks = []; let named = '';
