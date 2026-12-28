@@ -31,6 +31,9 @@ const run = async (n, w, h) => {
   hold('what counts as a search', JSON.stringify(read) === JSON.stringify([null, 'code test', 'code test', 'sara', 'x', 'x', 'x', 'code test', 'ramen', null, null, null, null, null, null, null, null, null]), read);
   await type('wring code'); hold('the note comes up by itself, misspelled too', await S(() => destination() === 'note' && foundNow()[0]?.id === 'm1'));
   await S(() => { notes.push({ ...notes[0], id: 'mL', text: 'interview secret', locked: true }); notesStamp += 1; }); await type('/ secret'); hold('a locked note is never found', !(await S(() => foundNow().length))); await S(() => { notes.pop(); notesStamp += 1; });
+  let sent = null; await a.page.context().route('**/api/note-find', (r) => { sent = r.request().postData(); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"found":[7]}' }); });
+  await S(() => { notes.push({ ...notes[0], id: 'mL', text: 'interview secret', locked: true }); notesStamp += 1; }); await type('/ climbing powder'); await a.wait(1100);
+  hold('nothing here: Exodia is asked, never with a locked note', sent && !sent.includes('secret') && await S(() => foundNow()[0]?.id === 'm7'), sent); await S(() => { notes.pop(); notesStamp += 1; });
   await type('/ bech pres'); await a.page.keyboard.press('Enter'); await a.wait(900); let s = await st(); hold('lift opens its chart', s.trend === 'Bench Press' && s.draft === '', s);
   await type('/ 23 dec'); await a.page.keyboard.press('Enter'); await a.wait(1500); s = await st(); hold('day on the timeline', s.time === '2026-12-23', s); await S(() => timeClose()); await a.wait(700);
   await type('/ dark mode'); await a.page.keyboard.press('Enter'); await a.wait(900); s = await st(); hold('settings', s.hash === '#/you', s);
