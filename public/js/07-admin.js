@@ -739,7 +739,8 @@ const loadChanges = () => {
   view.changesLoading = true;
   fetch('/changes.json').then((response) => response.json()).then((all) => {
     view.changes = all;
-    if (view.route === 'you' || view.changeLog) renderSoon();
+    if (view.changeLog && !document.activeElement?.matches('.page input')) render(); /* on the computer the box always has the cursor: the card waited until you clicked somewhere else */
+    else if (view.route === 'you' || view.changeLog) renderSoon();
   }).catch(() => {
     view.changes = {};
   }).finally(() => {

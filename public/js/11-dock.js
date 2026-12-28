@@ -479,19 +479,24 @@ const pillSays = () => {
   const word = pillWord(), when = shippedAt();
   if (!/^(Newest|Updated)$/.test(word) || !when.length) return [word];
   const time = when.join(' '), version = view.appVersion || installedVersion();
-  return [`${word} · ${time} · v${version}`, `${word} · ${time}`, ...(when.length > 1 ? [time] : [`${word} ${time}`]), when.at(-1)];
+  return [`${word} · ${time} · v${version} · What's new`, `${word} · ${time} · What's new`, `${word} · ${time} · v${version}`, `${word} · ${time}`, ...(when.length > 1 ? [time] : [`${word} ${time}`]), when.at(-1)];
 };
+/* Wide, with the time in it, a tap on it opens the latest changes, the orange card (Marcus, 28 Dec: "when it's expanded, click to see the latest
+   changes with the orange thing again"): an arrow up says so, with the words where there is room. A tap that comes as the word does is still one to look. */
+const pillOpens = () => /^(Newest|Updated)$/.test(view.updateSays || '') && Boolean(view.appVersion);
+const PILL_ARROW = 15;
 const pillFit = () => {
-  const says = pillSays(), pill = says.length > 1 && document.querySelector('.dock .modelTag[data-action="model-info"]'), end = pill && document.querySelector('.dock .promptButtons');
+  const arrow = pillOpens() ? PILL_ARROW : 0, says = pillSays(), pill = says.length > 1 && document.querySelector('.dock .modelTag[data-action="model-info"]'), end = pill && document.querySelector('.dock .promptButtons');
   if (!end) return { says: says.at(-1), wide: 0 };
   const probe = document.createElement('button'); probe.className = 'modelTag pillProbe'; pill.parentElement.appendChild(probe);
   const room = end.getBoundingClientRect().left - pill.getBoundingClientRect().left - 6, own = view.pillOwn = pill.dataset.wide ? view.pillOwn : pill.offsetWidth;
   let found = { says: says.at(-1), wide: 0 };
-  for (const one of says) { probe.textContent = one; const wide = Math.ceil(probe.getBoundingClientRect().width); if (wide <= room) { found = { says: one, wide: wide > own ? wide : 0 }; break; } }
+  if (arrow) probe.style.padding = '0 12px';
+  for (const one of says) { probe.textContent = one; const wide = Math.ceil(probe.getBoundingClientRect().width) + arrow; if (wide <= Math.max(room, one === says.at(-1) ? own : 0)) { found = { says: one, wide: wide > own ? wide : 0, arrow: arrow && Math.round((Math.max(wide, own) - wide) / 2) + 12 }; break; } }
   probe.remove(); return found;
 };
-const pillLabel = () => (view.updateSays ? `Exodia 2.0, ${view.pillFit?.says || view.updateSays}` : 'Exodia 2.0, update now');
-const modelButton = () => { const fit = view.updateSays && view.pillFit, says = fit?.says || pillWord(); return `<button class="modelTag${pillWord() ? ' ready' : ''}" data-action="model-info"${pillWord() ? ` data-word="${pillWord()}" data-says="${says}" aria-label="${pillLabel()}"` : ''}${fit?.wide ? ` data-wide="${fit.wide}" style="width:${fit.wide}px;margin-right:${view.pillOwn - fit.wide}px"` : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`; };
+const pillLabel = () => (view.updateSays ? `Exodia 2.0, ${(view.pillFit?.says || view.updateSays).replace(" · What's new", '')}${view.pillFit?.arrow ? ', see what\'s new' : ''}` : 'Exodia 2.0, update now');
+const modelButton = () => { const fit = view.updateSays && view.pillFit, says = fit?.says || pillWord(); return `<button class="modelTag${pillWord() ? ' ready' : ''}" data-action="model-info"${pillWord() ? ` data-word="${pillWord()}" data-says="${says}" aria-label="${pillLabel()}"` : ''}${fit?.arrow ? ' data-opens' : ''}${fit?.wide ? ` data-wide="${fit.wide}"` : ''}${fit?.wide || fit?.arrow ? ` style="${fit.wide ? `width:${fit.wide}px;margin-right:${view.pillOwn - fit.wide}px;` : ''}${fit.arrow ? `--arrow:${fit.arrow}px` : ''}"` : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`; };
 const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writingIn() ? ' noteWriting' : ''}">${anatomyPill()}
   ${showSheet() ? renderSheet() : ''}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
