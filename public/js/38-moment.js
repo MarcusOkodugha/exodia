@@ -72,7 +72,7 @@ const momentStep = (step) => { if (!view.moment) return; view.moment.step = step
 let momentTouch = 0, momentTimer = null;
 for (const kind of ['pointerdown', 'pointerup', 'keydown', 'wheel']) document.addEventListener(kind, () => { momentTouch = Date.now(); }, { passive: true, capture: true });
 const momentQuiet = () => !document.hidden && Date.now() - momentTouch > 1400 && ['home', 'trends', 'log'].includes(view.route) && !prBusy() && !(showSheet() && (view.showQuick || view.pending.length)) && !onboarding()
-  && !(view.brain || view.body3dOpen || view.besideOpen || view.time || view.growOpen || view.confirm || view.kgAsk || view.changeLog || view.newsOpen || view.copyOpen || view.splitAsk || view.linkOffer || view.celebrating || view.briefDark || view.draft?.trim() || aura || earth || veilBusy);
+  && !(view.brain || view.body3dOpen || view.besideOpen || view.time || view.growOpen || view.confirm || view.kgAsk || view.changeLog || view.newsOpen || view.homeOpen || view.copyOpen || view.splitAsk || view.linkOffer || view.celebrating || view.briefDark || view.draft?.trim() || aura || earth || veilBusy);
 const momentSoon = () => {
   if (momentTimer || view.moment || asFriend || !moments().length) return;
   momentTimer = setTimeout(() => { momentTimer = null; if (momentQuiet()) momentOpen(); else momentSoon(); }, 1500);
