@@ -361,6 +361,7 @@ const renderHome = () => {
   const complete = pieces.filter((piece) => piece.complete).length;
   const { left } = exodiaHistory(); /* while blue: the days until the first piece runs out (Marcus, 26 Dec: on top of the card) */
   const hits = exodiaHistory().hits + (view.devHit && complete < 5 ? 1 : 0) - (view.celebrating ? 1 : 0);
+  const { hits: ever, last: hitOn } = exodiaHistory(), explain = !ever || (ever === 1 && hitOn === todayIso()); /* the day of your first one it stays, so nothing under the card jumps while it is hit */
   const weekVolume = state.sessions.filter((session) => session.date >= addDays(todayIso(), -(EXODIA_DAYS - 1))).reduce((sum, session) => sum + sessionVolume(session), 0);
   const sessions = sortedSessions().filter((session) => session.exercises.length > 0 || session.cardio > 0);
   return `<main class="page homePage">
@@ -374,7 +375,7 @@ const renderHome = () => {
         ${ICONS.chev}
       </button>
       <button class="bars" data-action="toggle-exodia" tabindex="-1" aria-hidden="true">${renderBars(pieces)}</button>
-      ${hits || view.exodiaOpen ? '' : '<p class="exoWhat">Train all five within 10 days and that’s an Exodia.</p>'}
+      ${explain && !view.exodiaOpen ? '<p class="exoWhat">Train all five within 10 days and that’s an Exodia.</p>' : ''}
       ${view.exodiaOpen ? `<div class="rules${view.rulesEnter ? ' enter' : ''}">${pieces.map((piece) => `<div class="rule"><span><b>${piece.name}</b> <span class="muted">· ${piece.rule}</span></span><span class="muted num">${pieceWhen(piece)}</span></div>`).join('')}<div class="exoFoot"><p class="empty">Heavy means your top set is at least 80% of your best. Last 10 days, any program.</p>${exodiaRing(complete)}</div></div>` : ''}
     </section>${brainCard()}
     <p class="section sessionsHead">Sessions${sessions[0] && !view.open.has(sessions[0].date) ? COLUMN_HEAD : ''}</p>
