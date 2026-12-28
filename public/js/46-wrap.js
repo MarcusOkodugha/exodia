@@ -113,11 +113,26 @@ const wrapSong = async (mine) => {
 };
 
 /* ---------- the scenes ---------- */
+/* The Earth turns while the year goes by on it: the days from the first to the last, the light with them (Marcus, 28 Dec: "when it begins,
+   maybe, show the earth spinning"). At the end it is today, with the sun over you. */
+const YEAR_TURNS = 3;
 const wrapHello = async (mine) => {
-  const { hello, year } = mine;
-  briefList(mine, false); await briefMind(mine);
-  body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018); hello.classList.add('year');
-  try { briefDust(mine, year.name, 4300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await briefWait(mine, 3900); } finally { hello.classList.remove('year'); hello.innerHTML = ''; }
+  const { hello, year, over } = mine, root = document.documentElement; hello.classList.add('year');
+  try {
+    briefList(mine, false);
+    if (earthOn() && !reducedMotion.matches) {
+      const last = todayIso() < year.to ? todayIso() : year.to, days = daysBetween(year.from, last), long = 6600; root.classList.add('yearTurns');
+      await briefThere(mine, 'in', () => { over.dataset.at = 'map'; earthShow(earthMoment(year.from, 780), false, false, '', null, false); }, earthLoad());
+      const sky = earth, from = performance.now(), turn = (now) => {
+        if (brief !== mine || earth !== sky || !sky) return;
+        const t = Math.min(1, Math.max(0, now - from) / long), k = 1 - (1 - t) ** 2.2, noon = 780 + 1440 * YEAR_TURNS * k;
+        earthMove(earthMoment(addDays(year.from, Math.round(days * k)), 0) + (noon % 1440) * 60000);
+        if (t < 1) requestAnimationFrame(turn);
+      };
+      requestAnimationFrame(turn);
+    } else { await briefMind(mine); body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018); }
+    briefDust(mine, year.name, 5300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await briefWait(mine, 4900);
+  } finally { hello.classList.remove('year'); hello.innerHTML = ''; root.classList.remove('yearTurns'); }
 };
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);

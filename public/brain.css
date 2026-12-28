@@ -492,6 +492,8 @@ html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClos
 html.briefing .timeline { pointer-events: none; }
 /* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
 html.briefing .tgStage.full { padding-bottom: 140px; }
+html.yearTurns .earthSun { visibility: hidden; }
+html.yearTurns .earthSun * { visibility: hidden !important; }
 /* the Wrap on a computer is read from the sofa: its words are big and stand at the right of the figure, clear of the timeline */
 @media (min-width: 1024px) {
   .briefOver.wrapped .briefSaid { position: fixed; left: 60vw; right: 4vw; top: 0; height: 88vh; padding: 0; display: flex; flex-direction: column; justify-content: center; }
@@ -500,7 +502,8 @@ html.briefing .tgStage.full { padding-bottom: 140px; }
   .briefOver.wrapped[data-at="dust"] .briefSaid { left: 70vw; right: 2vw; top: 62vh; height: auto; }
   .briefOver.wrapped .briefHello { left: 70vw; right: 0; padding: 0; text-align: left; white-space: nowrap; }
   .briefOver.wrapped[data-at="map"] .briefSaid { left: 66vw; top: 46vh; height: 50vh; }
-  html.briefing.wrapped :is(.earthSun, .earthSun *) { visibility: hidden !important; }
+  .briefOver.wrapped[data-at="map"] .briefHello { left: 66vw; top: 12vh; }
+  html.briefing.wrapped :is(.earthSun, .earthSun *, .earthSays, .earthSays *) { visibility: hidden !important; }
   .briefOver.wrapped .briefBar { justify-content: flex-end; }
   .briefOver.wrapped .briefWhat { height: auto; gap: 0.5em; font-size: clamp(17px, 1.4vw, 34px); line-height: 1.3; }
   .briefOver.wrapped .briefWhat span:last-child { white-space: normal; }
