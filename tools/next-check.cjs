@@ -33,6 +33,17 @@ const run = async (browser, desk) => {
   const heights = await page.evaluate(() => ['Bench Press', 'T-Bar Row', 'Pull-Up'].map((name) => { view.trendOpen = name; render(); return document.querySelector('.liftNext').offsetHeight; }));
   say(new Set(heights).size === 1, `${who}: the next level is as high for a lift without levels`, heights);
   await page.evaluate(() => { view.trendOpen = 'Squat'; render(); pickMuscle('chest'); });
+  /* the whole muscle's own level by its name, every muscle, on one line (Marcus, 28 Dec) */
+  const names = await page.evaluate(async () => {
+    const bad = [], wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    for (const [key] of MUSCLES) {
+      pickMuscle(key); await wait(450);
+      const line = [...document.querySelectorAll('.asideIn .titleRow, .b3dWhy.wide.on .b3iTitle')].find((one) => one.offsetParent), level = line?.querySelector('.b3iLevel'), want = muscleLevels()[key];
+      if (want ? !level?.textContent.endsWith(levelNumber(want)) || line.scrollWidth > line.clientWidth + 12 || line.offsetHeight > 48 : level) bad.push([key, want, line?.textContent, line?.offsetHeight, line?.scrollWidth, line?.clientWidth]);
+    }
+    pickMuscle('chest'); await wait(450); return bad;
+  });
+  say(!names.length, `${who}: every muscle you open says its own level by its name`, names);
   const row = page.locator('button.b3iLift[data-name="Incline Bench Press"]:visible').first(); await row.waitFor({ timeout: 8000 }); await page.waitForTimeout(400);
   await row.scrollIntoViewIfNeeded(); await row.click(); await page.waitForTimeout(700);
   const now = await page.evaluate(() => { const box = document.querySelector('.liftNext').getBoundingClientRect(); return { lift: view.trendOpen, route: view.route, seen: box.top > 0 && box.bottom < innerHeight, says: document.querySelector('.liftNext').textContent }; });

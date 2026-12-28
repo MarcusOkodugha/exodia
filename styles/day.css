@@ -151,7 +151,7 @@ html.turned .swipeFace { touch-action: pan-x; }
 
 /* Editing a day: each lift's name is a field like the numbers (same underline); tap it to rename. */
 .exHead .exName.exNameEdit { border-radius: 0; padding-right: 2px; }
-.exHead:has(> .exNameEdit)::before { content: ""; position: absolute; left: 30px; right: 76px; bottom: 3px; height: 1px; background: #D6D3C8; pointer-events: none; } /* one length on every lift, into the clay line */
+.exHead:has(> .exNameEdit)::before { content: ""; position: absolute; left: 30px; right: 76px; bottom: 3px; height: 1px; background: var(--infoRing); pointer-events: none; } /* one length on every lift, into the clay line */
 .exHead:has(> .exNameEdit:focus)::before { height: 2px; background: var(--clay); }
 
 /* Undo beside a lift just added from Quick add: right after its name, in the row it already has. */
@@ -437,6 +437,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .headRow:has(> .dayUndo) .dayKind { display: none; } /* for the minute Undo shows: no cut-off day name beside it */
 .right .titleRow { margin-top: 5px; align-items: center; }
 .right .titleRow .title { margin: 0; min-width: 0; }
+.right .titleRow .b3iLevel { flex: 1; display: flex; align-items: center; gap: 7px; padding-top: 5px; font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Open in Log and Move to another day share one quiet row at the end of an edited day. */
 .dayMore { display: flex; gap: 20px; }

@@ -294,6 +294,9 @@ const strengthLabel = (key, title, level) => (level ? `${title} · ${tierOf(leve
 const liftNamed = (part) => part.result.best?.name || libraryEntry(part.lift.label)?.name || part.lift.label;
 const liftWhen = (date) => parseIso(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: 'numeric' }) });
 const levelBox = (score, short = false) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${(short ? levelShort : levelWord)(score)} ${levelNumber(score)}</span>`;
+// The whole muscle's own level, beside its name wherever its lifts are listed (Marcus, 28 Dec: "Show clearly in the views
+// where it's relevant what actually the level of the whole chest is"): the same words and number as in the list of muscles.
+const muscleOwn = (key) => { const level = muscleLevels()?.[key]; return level ? levelBox(level, true) : ''; };
 const liftSetSays = (part) => {
   const { best } = part.result;
   const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
@@ -392,14 +395,16 @@ const muscleWhy = (key) => {
   /* a tap on a lift of your own opens its trend, with its own next level under the chart (Marcus, 28 Dec) */
   const row = (part) => {
     const target = shares.length > 1 && part.need > part.result.everScore && part.need <= LIFT_REACH ? liftTarget(part, part.need) : null, name = liftNamed(part);
-    const inside = `<span class="b3iTop"><span class="b3iName">${esc(name)}${shares.length > 1 ? ` <small class="num">${Math.round(part.of * 100)}%</small>` : ''}</span>${levelBox(part.result.everScore, true)}${asFriend ? '' : ICONS.chevRight}</span>${levelBar(part.result.everScore, part.need <= LIFT_REACH ? part.need : 0, top)}<span class="b3iSet num"><span>${liftSetSays(part)} · ${liftWhen(part.result.best.date)}</span>${target ? `<span class="b3iPlus">${targetShort(target)}</span>` : ''}</span>`;
+    const inside = `<span class="b3iTop"><span class="b3iName">${esc(name)}${shares.length > 1 ? ` <small class="num">${Math.round(part.of * 100)}%</small>` : ''}</span>${levelBox(part.result.everScore, true)}${asFriend ? '' : ICONS.chevRight}</span>${levelBar(part.result.everScore, part.need <= LIFT_REACH ? part.need : 0, top)}<span class="b3iSet num"><span class="b3iDid"><span>${liftSetSays(part)}</span><span>&nbsp;· ${liftWhen(part.result.best.date)}</span></span>${target ? `<span class="b3iPlus">${targetShort(target)} to ${levelShort(next)}</span>` : ''}</span>`;
     return asFriend ? `<div class="b3iLift">${inside}</div>` : `<button class="b3iLift" data-action="open-trend" data-chart="1" data-name="${esc(name)}">${inside}</button>`;
   };
   const rows = shares.map(row).join('');
   // The main lift (the biggest share) alone is enough for the next level: a muscle never sits below its main lift.
   // Not done yet while one other lift is: that one carries the level on its own, so it's the one to name.
   const main = parts[0].result.everScore > 0 || done.length !== 1 ? parts[0] : done[0];
-  const foot = shares.length > 1 && next <= 5 ? `<p class="b3iHead">Next: ${LEVELS[next - 1]} ${next}.0${shares.filter((part) => part.need <= LIFT_REACH).length > 1 ? ', with any one of these' : ''}</p><p class="b3iSet">${bodySays().replace('At', 'On your 1RM, at')}</p>` : nextSays(main, level);
+  /* the kg beside a lift is what it takes to bring the whole muscle there, not the lift itself (Marcus, 28 Dec: "it's not so clear what the +2 kg means") */
+  const goal = `${LEVELS[next - 1]} ${next}.0`, ways = shares.filter((part) => part.need > part.result.everScore && part.need <= LIFT_REACH).length;
+  const foot = shares.length > 1 && next <= 5 ? `<p class="b3iHead">${ways > 1 ? `Any one takes the ${MUSCLES.find(([one]) => one === key)[1].toLowerCase()} to ${goal}` : `Next: ${goal}`}</p><p class="b3iSet">${bodySays().replace('At', 'On your 1RM, at')}</p>` : nextSays(main, level);
   return `<p class="b3iHead">${done.length > 1 ? 'Set by these lifts' : 'Set by'}</p>${rows}${foot}`;
 };
 // Your own figure on Trends and Home, or a friend's on their page, read from their log, bodyweight, sex and age.
@@ -451,7 +456,7 @@ const syncB3dWhy = () => {
   why.className = `b3dWhy${wide ? ' wide' : ''}${fresh ? ' on' : ''}`;
   why.dataset.key = key;
   const title = key === 'brain' ? 'CNS' : MUSCLES.find(([one]) => one === key)?.[1] || key;
-  why.innerHTML = `<div class="b3dWhyIn">${wide ? `<p class="b3iTitle">${esc(title)}${MUSCLE_LATIN[key] ? ` <span>${MUSCLE_LATIN[key]}</span>` : ''}</p>` : ''}${html}</div>`;
+  why.innerHTML = `<div class="b3dWhyIn">${wide ? `<p class="b3iTitle">${esc(title)}${MUSCLE_LATIN[key] ? ` <span class="muscleLatin">${MUSCLE_LATIN[key]}</span>` : ''}${muscleOwn(key)}</p>` : ''}${html}</div>`;
   if (wide) wide.after(why); else row.after(why);
   if (!fresh) requestAnimationFrame(() => requestAnimationFrame(() => why.classList.add('on')));
 };

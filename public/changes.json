@@ -1,7 +1,16 @@
 {
-  "935": [
+  "938": [
     "The 3D body turns by itself when you open it full screen, also with a muscle picked or after you stopped it on the page",
     "A tap beside the body stops it on that page only: on the next page it turns again"
+  ],
+  "937": [
+    "The kg beside a lift that sets a muscle now says where it takes you: \"+2 kg to Adv.\""
+  ],
+  "936": [
+    "In the dark, the line under a lift you edit is as quiet as the ones under its sets"
+  ],
+  "935": [
+    "A muscle you open says its own level right by its name, on the phone, on the computer and in Train together"
   ],
   "934": [
     "Quick add in groups: Yours, Push, Pull, Legs, Arms. Yours is your own lifts; tap a group and every lift of that kind stands there, A to Z"
