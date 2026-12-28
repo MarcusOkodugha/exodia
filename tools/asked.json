@@ -921,12 +921,7 @@
   },
   "950": {
    "asked": "\"For everything I say, can we have hover? Then you build something and you put it, and then the next thing with the same component, you don't have it. This is a problem\", 28 Dec",
-   "also": [
-    {
-     "what": "On the computer the chart of Total is 40 px taller, so the list of lifts under it stands still when you go from one lift to another",
-     "yes": "Needed for the ask: nothing may move under the mouse"
-    }
-   ]
+   "also": []
   }
  }
 }

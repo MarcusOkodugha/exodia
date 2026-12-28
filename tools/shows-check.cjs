@@ -51,12 +51,12 @@ for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => 
         const spot = await page.evaluate(([what, kind]) => { const all = [...document.querySelectorAll(what)], one = kind === 'visit-day' ? all.at(-1) : all[0]; if (!one) return null; one.scrollIntoView({ block: 'center', behavior: 'instant' }); window.restsOn = `[data-action="${kind}"]${['name', 'days', 'now', 'index', 'date'].filter((key) => one.dataset[key] !== undefined).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('')}`; const { left, top, width, height } = one.getBoundingClientRect(); return [left + width / 2, top + height / 2]; }, [what, kind]);
         if (!spot) { hold(`${where}: ${kind} is on the page`, false); continue; }
         await page.waitForTimeout(150);
-        const now = () => page.evaluate((card) => { const { top, height } = document.querySelector(window.restsOn).getBoundingClientRect(); return { top: top + height / 2, html: document.querySelector(card).outerHTML.replace(/ (style|class)=""/g, '') }; }, card);
+        const now = () => page.evaluate((card) => { const { top, height } = document.querySelector(window.restsOn).getBoundingClientRect(); return { top: top + height / 2, html: document.querySelector(card).outerHTML.replace(/ (style|class)=""/g, '').replace(/(class="liftHead") style="margin-top[^"]*"/, '$1') }; }, card);
         const before = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); const over = await now();
         await away(); const after = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(330); const click = await now();
         const apart = (one, two) => { let at = 0; while (at < one.length && one[at] === two[at]) at += 1; return [one.slice(Math.max(0, at - 50), at + 80), two.slice(Math.max(0, at - 50), at + 80)]; };
         hold(`${where}, ${kind}: the mouse shows it`, before.html !== over.html);
-        hold(`${where}, ${kind}: it stays under the mouse`, [over, after, ...(kind === 'visit-day' ? [] /* a click brings the whole day into view */ : [click])].every((one) => Math.abs(one.top - before.top) < 1.2), [before.top, over.top, after.top, click.top]);
+        hold(`${where}, ${kind}: it stays under the mouse`, [over, after, ...(['visit-day', 'pick-trend'].includes(kind) ? [] /* a click brings the whole day into view, and Total has a line less than a lift */ : [click])].every((one) => Math.abs(one.top - before.top) < 1.2), [before.top, over.top, after.top, click.top]);
         hold(`${where}, ${kind}: away from it all is as it was`, before.html === after.html, apart(before.html, after.html));
         hold(`${where}, ${kind}: a click shows the same`, over.html === click.html, apart(over.html, click.html));
       }

@@ -22,11 +22,13 @@ const restLook = (target) => {
     if (key !== one.at) one.timer = setTimeout(() => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, key === null ? one.away : REST);
   }
 };
-document.addEventListener('pointerover', (event) => { if (event.pointerType === 'mouse' && !event.buttons) restLook(event.target); }, { passive: true });
+let restClick = null; /* where the mouse clicked: what a redraw puts under it shows nothing until the mouse itself moves */
+document.addEventListener('pointerover', (event) => { if (event.pointerType !== 'mouse' || event.buttons || (restClick && Math.hypot(event.clientX - restClick[0], event.clientY - restClick[1]) < 2)) return; restClick = null; restLook(event.target); }, { passive: true });
+document.addEventListener('pointermove', (event) => { if (restClick && event.pointerType === 'mouse' && Math.hypot(event.clientX - restClick[0], event.clientY - restClick[1]) >= 2) { restClick = null; restLook(event.target); } }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { for (const one of rests) { clearTimeout(one.timer); one.timer = one.at === null ? 0 : setTimeout(() => { one.timer = 0; restSet(one, null); }, one.away); } });
 // Nothing comes or goes between press and release. What you clicked counts as shown already: a day you closed doesn't open again under the mouse.
 document.addEventListener('pointerdown', (event) => { for (const one of rests) { clearTimeout(one.timer); one.timer = 0; const element = event.pointerType === 'mouse' && desktopQuery.matches && event.target.closest?.(one.on); if (element) one.at = one.key(element) ?? one.at; } }, { capture: true, passive: true });
-document.addEventListener('pointerup', (event) => { if (event.pointerType === 'mouse') setTimeout(() => restLook(document.elementFromPoint(event.clientX, event.clientY)), 0); }, { capture: true, passive: true });
+document.addEventListener('pointerup', (event) => { if (event.pointerType === 'mouse') restClick = [event.clientX, event.clientY]; }, { capture: true, passive: true });
 
 /* ---------- a tap that changes what a card shows ---------- */
 // What each of these taps sets in `view`: the tap itself uses this line too, so the two can't differ.
@@ -70,9 +72,11 @@ const shownHtml = ({ action, side, nth }) => { const page = document.createEleme
 /* was: how it is drawn now, from before `view` changed */
 const shownDraw = (now, was, under = null) => {
   const card = shownCard(now), next = shownHtml(now); if (!card || !was || !next) return;
-  const top = under?.getBoundingClientRect().top, moved = () => under.getBoundingClientRect().top - top;
+  const listAt = card.querySelector('.liftHead')?.getBoundingClientRect().top, top = under?.getBoundingClientRect().top, moved = () => under.getBoundingClientRect().top - top;
   const page = scrollerOf(card) || document.scrollingElement; page.style.overflowAnchor = 'none'; /* the browser would scroll along with a line that comes or goes */
   redraws(card, was, next); fitNames();
+  /* Total has a line less than a lift: the list under it stays where it is, with room above it while the mouse is there, also when the page is drawn anew meanwhile (trendList) */
+  const list = card.querySelector('.liftHead'); if (list) { list.style.removeProperty('margin-top'); const higher = listAt - list.getBoundingClientRect().top; if (under && higher > 0.5) { now.room = parseFloat(getComputedStyle(list).marginTop) + higher; list.style.marginTop = `${now.room}px`; } }
   if (under?.isConnected && Math.abs(moved()) > 0.5) page.scrollBy({ top: moved(), behavior: 'instant' });
   requestAnimationFrame(() => requestAnimationFrame(() => page.style.removeProperty('overflow-anchor')));
 };
