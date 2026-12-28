@@ -853,6 +853,19 @@
   "941": {
    "asked": "\"Scrolling horizontally on them, of course, should work, not only the one at the top\", 28 Dec",
    "also": []
+  },
+  "944": {
+   "asked": "\"The day you are on, inside the sun-moving thing at the top, that bar should be expanded to a size where it's clickable and has some information on it\" and \"I need you not to waste space. Look how much vertical space we have wasted\", 28 Dec",
+   "also": [
+    {
+     "what": "\"Weeks and calendar\" is now \"Calendar\", at the right under the strip instead of on a line of its own; what you trained and your level stand at both sides of the day",
+     "yes": "\"I need you not to waste space\", 28 Dec"
+    },
+    {
+     "what": "A click close to the day you are on opens that day instead of going to a day beside it; the bars and dots at the foot still pick their own day",
+     "yes": "\"expanded to a size where it's clickable\", 28 Dec"
+    }
+   ]
   }
  }
 }
