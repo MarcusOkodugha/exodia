@@ -963,7 +963,7 @@
   },
   "958": {
    "asked": "\"fix the promlbe wher the whole thing relodes or makes sutt jump aroud randomly\" (Marcus, 28 Dec)",
-   "also": ["On the computer Total, and lifts without a best single, have an empty line above the chart, so the chart starts 40 points lower there"]
+   "also": [{ "what": "On the computer Total, and lifts without a best single, have an empty line above the chart, so the chart starts 40 points lower there" }]
   }
  }
 }
