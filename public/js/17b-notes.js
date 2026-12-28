@@ -912,11 +912,20 @@ const noteActs = (note, mind = false) => {
 };
 // Connect: you write a word of the other note, or take one of those that fit, and the line between them is there (Marcus, 28 Dec).
 // The ones you connected stand first with a tick: a tap there takes the line away. view.tieFor: { id, query } while it is open.
-const tieRows = (note, query) => {
+const tieFits = (note, query = '') => {
   const others = seenNotes().filter((one) => one.id !== note.id), tied = others.filter((one) => tiedBy(note, one)), asked = query.trim();
-  const list = asked ? matchNotes(asked, others) : [...tied, ...relatedTo(note, 6), ...others.filter((one) => !one.done)];
-  return [...new Set(list)].slice(0, 6).map((one) => `<button class="tieRow" data-tie="${one.id}" aria-pressed="${tiedBy(note, one)}">${dot(one.place)}<span>${esc(one.text)}</span>${tiedBy(note, one) ? ICONS.check : ''}</button>`).join('') || '<p class="noteSaid">No note with that word</p>';
+  return [...new Set(asked ? matchNotes(asked, others) : [...tied, ...relatedTo(note, 6), ...others.filter((one) => !one.done)])];
 };
+const tieRow = (note, one) => `<button class="tieRow" data-tie="${one.id}" aria-pressed="${tiedBy(note, one)}">${dot(one.place)}<span>${esc(one.text)}</span>${ICONS.check}</button>`;
+const tieRows = (note, query) => tieFits(note, query).slice(0, 6).map((one) => tieRow(note, one)).join('') || '<p class="noteSaid">No note with that word</p>';
+// Where a note is read (42-read.js) the first of them stand there by themselves (Marcus, 28 Dec: "I could hover and see what I could connect
+// it to. I don't have to click it"). A click ties it, one more takes it away; the row stays where it is under the mouse.
+const tieCould = (note) => {
+  if (view.tieFor?.id === note.id) return '';
+  const linked = new Set(noteLinks(note)), rows = tieFits(note).filter((one) => !linked.has(one) && !tiedBy(note, one) && one.under !== note.id && note.under !== one.id).slice(0, 3);
+  return rows.length ? `<div class="tieCould" data-for="${note.id}" role="group" aria-label="Could go with"><p class="noteSaid">Could go with</p>${rows.map((one) => tieRow(note, one)).join('')}</div>` : '';
+};
+let tieStill = false; /* a tie made there: nothing under the mouse is drawn again */
 const tiePanel = (note) => (view.tieFor?.id === note.id ? `<div class="tiePanel" role="group" aria-label="Connect to another note"><label class="tieFind"><input type="text" value="${esc(view.tieFor.query)}" placeholder="Connect to…" aria-label="Find the note to connect" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="iconBtn" data-tie-close aria-label="Close">${ICONS.close}</button></label><div class="tieList">${tieRows(note, view.tieFor.query)}</div></div>` : '');
 const tieDraw = () => { if (view.brain) { beadsNow(); syncBrainList(); } if (!view.brain || view.aside) redraw(); };
 const tieShut = () => { view.tieFor = null; document.activeElement?.closest?.('.tiePanel') && document.activeElement.blur(); tieDraw(); };
@@ -931,15 +940,17 @@ document.addEventListener('keydown', (event) => {
   const first = event.key === 'Enter' && view.tieFor.query.trim() && document.querySelector('.tieList [data-tie]'); if (first) first.click(); else tieShut();
 }, true);
 document.addEventListener('click', (event) => {
-  const open = event.target.closest?.('[data-note-tie]'), panel = event.target.closest?.('.tiePanel');
+  const open = event.target.closest?.('[data-note-tie]'), panel = event.target.closest?.('.tiePanel, .tieCould');
   if (!open && !panel) return;
   if (panel && event.target.closest('input')) { event.stopImmediatePropagation(); return; }
   event.preventDefault(); event.stopImmediatePropagation();
   if (open) { const note = notes.find((one) => one.id === open.dataset.noteTie); if (editing()) { keepEdit(); document.activeElement.blur(); } if (writing) { const { element } = writing; leaveNote(); element.blur(); } if (note) tieOpen(note); return; }
-  const note = notes.find((one) => one.id === view.tieFor?.id), other = notes.find((one) => one.id === event.target.closest('[data-tie]')?.dataset.tie);
+  const row = event.target.closest('[data-tie]'), could = panel.dataset.for, note = notes.find((one) => one.id === (could || view.tieFor?.id)), other = notes.find((one) => one.id === row?.dataset.tie);
   if (event.target.closest('[data-tie-close]')) { tieShut(); return; }
   if (!note || !other) return;
-  const on = tieSet(note, other); tieShut();
+  if (could) tieStill = true;
+  const on = tieSet(note, other); tieStill = false;
+  if (could) row.setAttribute('aria-pressed', on); else tieShut();
   if (on && view.brain) body3d?.brainNotes?.(beadList(), notePairs(), note.id, true); /* the line grows between them */
 }, true);
 // What there is to know about a note, over what you can do with it: your own words, how long, what it leads to, what it takes.

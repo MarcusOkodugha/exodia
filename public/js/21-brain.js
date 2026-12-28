@@ -139,7 +139,7 @@ const brainShow = () => {
   body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay, flesh: Boolean(view.flesh) });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
-const brainGo = (brain) => { guideLeft(); if (view.decide && (!brain || brain.body || brain.sel !== view.brain?.sel || (brain.note && brain.note !== view.decide.note))) decideOff(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); timeSync(); /* the strip goes along between the brain and the whole body, on the same day */ syncBrainList(); if (brain && !brain.body && again) namesIn(); else if (brain) namesOf(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
+const brainGo = (brain) => { guideLeft(); if (view.decide && (!brain || brain.body || brain.sel !== view.brain?.sel || (brain.note && brain.note !== view.decide.note))) decideOff(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; peekRead = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); timeSync(); /* the strip goes along between the brain and the whole body, on the same day */ syncBrainList(); if (brain && !brain.body && again) namesIn(); else if (brain) namesOf(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
 // To another note, by a link, its dot or its name. Tied to the one you are at: you travel along the line between them, so you
 // see how they belong together (Marcus, 25 Dec). Your words are there at once, the figure follows. The way back stays first in its links.
 // at: the note whose link was tapped, also when it isn't the open one (Marcus, 26 Dec: "it should be easy to travel between them").
@@ -741,7 +741,7 @@ document.addEventListener('focusin', (event) => {
   document.querySelector('.bnTools')?.remove();
   const locked = view.brainNotes.find((one) => one.id === id)?.locked;
   line.insertAdjacentHTML('beforeend', `<div class="bnTools">${notesOn() ? noteActs(view.brainNotes.find((one) => one.id === id), true) : `<button data-note-lock="${id}">${locked ? 'Unlock' : 'Lock'}</button><button data-note-delete="${id}">Delete</button>`}</div>`);
-  if (view.brain) { view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync(); }
+  if (view.brain) { peek = null; peekRead = null; view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync(); }
 });
 // A line under a note opens the same as its first words: what you can do with the note stands under it (Marcus, 26 Dec).
 document.addEventListener('focusin', (event) => {
@@ -754,7 +754,7 @@ document.addEventListener('focusin', (event) => {
     line.insertAdjacentHTML('beforeend', `<div class="bnTools">${noteActs(view.brainNotes.find((one) => one.id === id), true)}</div>`);
   }
   if (list) delete list.page;
-  view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync();
+  peek = null; peekRead = null; view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync();
 });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnLines .noteText') && !event.target.closest('.brainRead')) document.querySelector('.bnTools')?.remove(); });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnText') && writing) { leaveNote(); setTimeout(() => { if (!writing) syncBrainList(); }, 0); } });
@@ -835,7 +835,7 @@ document.addEventListener('click', (event) => {
     brainShow(); syncBrainList(); return;
   }
   if (target.closest?.('.noteFiles, [data-note-file], .fileView')) return; /* a picture opens large, or one is added (17g-files.js) */
-  if (target.closest?.('.madePanel, .tiePanel, [data-note-tie]')) return; /* what Exodia made, being changed (17e-made.js) */
+  if (target.closest?.('.madePanel, .tiePanel, .tieCould, [data-note-tie]')) return; /* what Exodia made, being changed (17e-made.js) */
   if (target.closest?.('.bnLines, .bnNote a, .bnNote [data-action^="note-"], .bnNote [data-day-go], .bnNote [data-mind], [data-mind]')) return; /* a line added later, a link, what is under a note (17b-notes.js, 33-mind.js) */
   if (target.closest?.('.bnNote [data-earth]')) return; /* the small Earth in a note opens the map (23-earth.js) */
   const line = target.closest?.('.brainList .bnNote');

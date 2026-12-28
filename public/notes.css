@@ -121,9 +121,11 @@ html.brainDark .brainList { --decideUnder: var(--room); }
 .tieFind { display: flex; align-items: center; }
 .tieFind input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 16px; outline: none; caret-color: var(--clay); }
 .tieFind input::placeholder { color: var(--text2); opacity: 1; }
-.tiePanel .tieRow { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.tieCould { grid-column: 1 / -1; margin-top: 10px; }
+.tieRow { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .tieRow > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
 .tieRow > svg { flex: none; width: 16px; height: 16px; color: var(--clay); }
+.tieRow[aria-pressed="false"] > svg { display: none; }
 @media (hover: hover) { .tieRow:hover { color: var(--clayText); } html.brainDark .tieRow:hover { color: var(--avatar2); } }
 .noteActs .textBtn.danger { color: var(--text2); }
 .notePlaces { display: flex; flex-wrap: wrap; margin: -4px 0 0 -10px; }
