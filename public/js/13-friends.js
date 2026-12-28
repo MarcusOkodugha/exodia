@@ -34,6 +34,25 @@ const loadEveryone = () => {
     .catch(() => {})
     .finally(() => { view.everyoneLoading = false; });
 };
+// Your own invite (Marcus, 14 Nov: "a link that opens Exodia and sends a friend request to the one who shared it"): /join?by=<your
+// handle, the one your friends page already has>. Whoever opens it asks to be your friend by itself, once they are in and the server
+// knows their name; you still say yes. Kept on the phone until then, so the welcome page and closing the app in between don't lose it.
+const INVITED_KEY = 'exodia.invitedBy';
+try {
+  const by = new URLSearchParams(location.search).get('by');
+  if (/^[a-f0-9]{16}$/.test(by || '')) localStorage.setItem(INVITED_KEY, by);
+  if (by !== null) history.replaceState(history.state, '', `${location.pathname}${location.hash}`);
+} catch { /* private mode: they can still add each other by name */ }
+const inviteBy = () => `${location.origin}/join${view.social?.me?.handle ? `?by=${view.social.me.handle}` : ''}`;
+const askInviter = (data) => {
+  let by = '';
+  try { by = localStorage.getItem(INVITED_KEY) || ''; } catch { return; }
+  if (!by || view.sandbox || state.demo || !state.started || !data?.me?.name) return;
+  const known = by === data.me.handle || [...(data.friends || []), ...(data.asked || [])].some((one) => one.handle === by);
+  const done = () => { try { localStorage.removeItem(INVITED_KEY); } catch { /* asked again, the server ignores it */ } };
+  if (known) return done();
+  socialPost('/api/friends', { action: 'ask', handle: by }).then(({ ok, status, data: next }) => { if (ok || status === 404) done(); if (ok) { keepSocial(next); render(); } }).catch(() => {}); /* offline: at the next load */
+};
 const loadSocial = () => {
   // On the Mac without the server: the test friends (20-gestures devFriends).
   if (LOCAL_DEV && !navigator.webdriver && !view.social?.friends?.length) apiReachable().then((up) => { if (!up && !view.social?.friends?.length) { keepSocial(devFriends()); prepareBodies(); render(); } });
@@ -53,6 +72,7 @@ const loadSocial = () => {
       if (ok) socialSeen = seen;
       if (ok) {
         keepSocial(data);
+        askInviter(data);
         if (view.route === 'notifications') markInvitesSeen();
         if (view.route === 'together') markPlansSeen();
         prepareBodies();
@@ -405,6 +425,7 @@ const renderFriends = () => {
   return `<main class="page friendsPage">
     <h1 class="title">Friends</h1>
     <label class="fxSearch">${ICONS.search}<span class="sr">Search names</span><input id="friendSearch" type="search" placeholder="Search names" autocomplete="off" enterkeyhint="search" value="${esc(search.q)}"></label>
+    <div class="fxLine"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="fxText"><span class="fxName">Invite someone new</span></span><button class="fxBtn clay" data-action="share-invite" data-mine>${view.copiedInvite ? 'Copied' : 'Send link'}</button></div>
     ${search.q.trim().length < 2 && view.everyone?.length ? `<p class="section">People on Exodia</p><div class="fxList">${view.everyone.filter((row) => row.status !== 'friends' && row.status !== 'asked').map((row) => person(row, statusButton(row))).join('')}</div>` : ''}
     ${search.q.trim().length >= 2 ? `<div class="fxList">${search.people.length ? search.people.map((row) => person(row, statusButton(row))).join('') : `<p class="fxEmpty">${search.loading ? 'Looking…' : 'Nobody with that name yet.'}</p>`}</div>` : ''}
     ${social?.requests?.length ? `<p class="section">Wants to be your friend</p><div class="fxList">${social.requests.map((row) => person(row, `<button class="fxBtn quiet" data-action="friend-decline" data-handle="${row.handle}">No</button><button class="fxBtn clay" data-action="friend-accept" data-handle="${row.handle}">Accept</button>`)).join('')}</div>` : ''}

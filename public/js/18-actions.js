@@ -1780,7 +1780,7 @@ document.addEventListener('click', (event) => {
     });
     return;
   } else if (action === 'share-invite') {
-    const link = inviteLink(view.isAdmin ? view.shareName || '' : '');
+    const link = 'mine' in target.dataset ? inviteBy() : inviteLink(view.isAdmin ? view.shareName || '' : '');
     if (navigator.share) navigator.share({ title: 'Exodia', text: 'Try Exodia, a training log you talk to.', url: link }).catch(() => {});
     else navigator.clipboard.writeText(link).then(() => {
       view.copiedInvite = true;
