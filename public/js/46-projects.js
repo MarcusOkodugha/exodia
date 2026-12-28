@@ -19,26 +19,40 @@ const songOf = (text, name = '') => {
   const by = SONG_BY.exec(own);
   return by && by[1].split(/\s+/).length < 7 && !/(?:ed|made|written)$/i.test(by[1]) && /(?<!\p{L})(?:songs?|music|musik|låt(?:en)?|listen|lyssna|spotify|sand|track|album|alarm)(?!\p{L})/iu.test(line) ? by[0] : '';
 };
+// A song wherever it lives and whatever it starts with (Marcus, 28 Dec: "why songs not linked"): its name, '' when it is one without a name to
+// read (a link, a list of songs), null when it is no song. Without the project's name in front only the word song itself, a colon or "by" counts:
+// "Track my sleep" is no song.
+const SONG_PLAY = /^(?:play|spela|add|listen to|lyssna på)\s+(.+)$/iu, SONG_LINK = /(?:open\.spotify\.com\/(?:intl-\w+\/)?track|spotify\.link|music\.apple\.com)\//i, SONG_COLON = /(?<!\p{L})(?:songs?|låt(?:en|ar)?)\s*:\s*(\S.*)$/iu, SONG_LIST = /^(?:songs|låtar(?:na)?|playlist|spellista)\s*:?$/iu, SONG_FOR = /^(songs?|låt(?:ar|arna|en)?|music|musik)\s+(?:for|in|to|till|för|i)\s+exodia\s*[:,–-]?\s+(?=\S)/iu;
+const songIn = (note) => {
+  const line = note.text.trim().split('\n')[0].replace(SONG_FOR, '$1: '), named = afterName(line, 'exodia'), own = named ?? line;
+  if (SONG_LIST.test(own)) return note.lines?.length || note.text.trim().includes('\n') ? '' : null;
+  const play = SONG_PLAY.exec(own)?.[1], by = play && SONG_BY.exec(play); if (by && !NOT_A_NAME.test(by[2]) && (named !== null || saysExodia(note) || !/^add/i.test(own))) return by[0];
+  const song = named === null && /^(?:track|music)\s+[^:]*$/iu.test(own) && !SONG_BY.test(own) ? '' : songOf(line, 'exodia'); if (song) return song;
+  const said = SONG_COLON.exec(own)?.[1].trim(); if (said) return kindName(said);
+  return SONG_LINK.test(fullText(note)) ? '' : null;
+};
 const GROUPS_KEY = 'exodia.projects.open';
 const groupsShut = () => { try { return JSON.parse(kept(GROUPS_KEY) || '{}'); } catch { return {}; } };
 const groupOpen = (key) => groupsShut()[key] ?? !key.endsWith(KIND_ELSE);
 const kindName = (word) => word.charAt(0).toUpperCase() + word.slice(1);
-let treeWere = { key: '', groups: new Map(), of: new Map(), songs: new Map() };
+let treeWere = { key: '', groups: new Map(), of: new Map(), songs: new Map(), away: [] };
 // Every group there is and where each note of Projects stands: of: note id > group key.
 const projTree = () => {
   const key = `${notesStamp}|${view.unlocked}|${brainNotes().length}|${doneHere.size}`;
   if (treeWere.key === key) return treeWere;
-  const mine = notesOn() ? brainNotes().filter((note) => note.place === 'work' && listed(note)) : [], groups = new Map(), of = new Map(), songs = new Map(), names = new Map([['exodia', 'Exodia']]), leads = new Map();
+  const everyone = notesOn() ? brainNotes().filter(listed) : [], mine = notesOn() ? brainNotes().filter((note) => note.place === 'work' && listed(note)) : [], groups = new Map(), of = new Map(), songs = new Map(), names = new Map([['exodia', 'Exodia']]), leads = new Map();
   for (const note of mine) { const lead = /^[\p{L}][\p{L}\d]{3,}/u.exec(note.text.trim())?.[0], low = lead?.toLowerCase(); if (low && !COMMON.has(low) && !SAYS_LITTLE.has(low) && !SAYS_LITTLE.has(stem(low)) && !NOT_A_NAME.test(low) && !NAME_LEAD.test(`${low} x`)) leads.set(low, [...(leads.get(low) || []), lead]); }
   for (const [low, all] of leads) if (all.length >= PROJECT_LEADS && !names.has(low)) names.set(low, kindName(all[0]));
+  for (const note of everyone) { const song = note.hang === '' ? null : songIn(note); if (song !== null) songs.set(note.id, song); }
+  const away = everyone.filter((note) => note.place !== 'work' && songs.has(note.id) && partOf(note.place) >= 0); /* these stay where they are, a row under Songs leads to each */
   const about = (note, low) => (low === 'exodia' ? saysExodia(note) : new RegExp(`(?<!\\p{L})${low}(?!\\p{L})`, 'iu').test(fullText(note))), inside = new Map();
   for (const note of mine) {
     if (typeof note.hang === 'string') { if (note.hang) inside.set(note, note.hang.split('/')[0]); continue; }
-    const all = [...names.keys()].filter((low) => about(note, low)), first = all.find((low) => afterName(note.text, low) !== null) || (all.includes('exodia') ? 'exodia' : all[0]);
+    const all = [...names.keys()].filter((low) => about(note, low)), first = all.find((low) => afterName(note.text, low) !== null) || (all.includes('exodia') ? 'exodia' : all[0]) || (songs.has(note.id) && songs.size > 1 ? 'exodia' : ''); /* every song is one of Exodia's */
     if (first) inside.set(note, first);
   }
   for (const low of new Set(inside.values())) {
-    const its = mine.filter((note) => inside.get(note) === low); if (its.length < 2 && !its.some((note) => note.hang)) continue;
+    const its = mine.filter((note) => inside.get(note) === low); if (its.length < 2 && !its.some((note) => note.hang) && !(low === 'exodia' && its.length && away.length)) continue;
     const kinds = new Map(), kindOf = (note) => {
       if (songs.has(note.id)) return KIND_SONG;
       const word = /^[\p{L}]{3,}/u.exec(afterName(note.text, low) || '')?.[0].toLowerCase(); /* "Kitchen lamps over the table" is one of the lamps */
@@ -48,28 +62,32 @@ const projTree = () => {
     for (const note of its) { if (typeof note.hang === 'string') continue; const kind = kindOf(note); if (kind) kinds.set(kind, [...(kinds.get(kind) || []), note]); }
     groups.set(low, { key: low, name: names.get(low) || kindName(low), deep: 0 });
     for (const note of its) {
-      const kind = typeof note.hang === 'string' ? note.hang.split('/')[1] || '' : kindOf(note), put = kind && (note.hang || kinds.get(kind)?.length > 1 || its.some((one) => one.hang === `${low}/${kind}`)) ? `${low}/${kind}` : low;
+      const kind = typeof note.hang === 'string' ? note.hang.split('/')[1] || '' : kindOf(note), put = kind && (note.hang || kinds.get(kind)?.length > 1 || (low === 'exodia' && kind === KIND_SONG && away.length) || its.some((one) => one.hang === `${low}/${kind}`)) ? `${low}/${kind}` : low;
       if (put !== low && !groups.has(put)) { const word = kind === KIND_SONG ? 'songs' : /^[\p{L}]{3,}/u.exec(afterName(kinds.get(kind)?.[0]?.text || '', low) || '')?.[0] || kind; groups.set(put, { key: put, name: kindName(word), deep: 1 }); }
       of.set(note.id, put);
     }
   }
+  if (away.length && groups.has('exodia') && !groups.has(`exodia/${KIND_SONG}`)) groups.set(`exodia/${KIND_SONG}`, { key: `exodia/${KIND_SONG}`, name: 'Songs', deep: 1 });
   /* what he called them himself, the latest one */
   const said = new Map(); for (const note of mine) for (const [group, [name, at]] of Object.entries(note.calls || {})) if (groups.has(group) && !(said.get(group) > at)) { said.set(group, at); groups.get(group).name = name; }
-  treeWere = { key, groups, of, songs }; return treeWere;
+  treeWere = { key, groups, of, songs, away }; return treeWere;
 };
+// Songs belong together, all of them (Marcus, 28 Dec): one line from each to the next in the brain, and an open one shows the others.
+const songsAll = () => { const { songs, groups } = projTree(); return songs.size ? byDay(brainNotes().filter((note) => songs.has(note.id) && (note.place !== 'work' || groups.size))) : []; };
+const songMates = (note) => { const all = notesOn() ? songsAll() : []; return all.includes(note) ? all.filter((one) => one !== note) : []; };
 // Notes about it that live in another part of the mind: they stay there, and a row leads to each.
-const projElse = (low) => (low === 'exodia' ? brainNotes().filter((note) => note.place !== 'work' && listed(note) && saysExodia(note) && partOf(note.place) >= 0) : brainNotes().filter((note) => note.place !== 'work' && listed(note) && new RegExp(`(?<!\\p{L})${low}(?!\\p{L})`, 'iu').test(fullText(note))));
+const projElse = (low) => (low === 'exodia' ? brainNotes().filter((note) => note.place !== 'work' && listed(note) && saysExodia(note) && !projTree().away.includes(note) && partOf(note.place) >= 0) : brainNotes().filter((note) => note.place !== 'work' && listed(note) && new RegExp(`(?<!\\p{L})${low}(?!\\p{L})`, 'iu').test(fullText(note))));
 // The whole list of Projects from top to bottom, each row with how deep it hangs and which lines pass it. all: closed ones too.
 const projRows = (all = false) => {
-  const { groups, of } = projTree(), list = byDay(brainNotes().filter((note) => note.place === 'work' && (note.id === view.brain?.note || listed(note)))), rows = [], here = view.brain?.note;
+  const { groups, of, away } = projTree(), list = byDay(brainNotes().filter((note) => note.place === 'work' && (note.id === view.brain?.note || listed(note)))), rows = [], here = view.brain?.note;
   const notesOf = (key, deep, open) => { for (const note of list) if (of.get(note.id) === key && (open || note.id === here)) rows.push({ note, deep }); };
   for (const [key, group] of groups) {
     if (group.deep) continue;
     const subs = [...groups.values()].filter((one) => one.key.startsWith(`${key}/`)), open = all || groupOpen(key), other = projElse(key), many = (its) => list.filter(its).length;
-    rows.push({ head: group, deep: 0, open, count: many((note) => of.get(note.id)?.split('/')[0] === key) });
+    rows.push({ head: group, deep: 0, open, count: many((note) => of.get(note.id)?.split('/')[0] === key) + (key === 'exodia' ? away.length : 0) });
     for (const sub of subs) {
-      const shown = all || groupOpen(sub.key), its = many((note) => of.get(note.id) === sub.key);
-      if (open || of.get(here) === sub.key) { rows.push({ head: sub, deep: 1, open: shown, count: its }); notesOf(sub.key, 2, open && shown); }
+      const shown = all || groupOpen(sub.key), abroad = sub.key === `exodia/${KIND_SONG}` ? away : [], its = many((note) => of.get(note.id) === sub.key) + abroad.length;
+      if (open || of.get(here) === sub.key) { rows.push({ head: sub, deep: 1, open: shown, count: its }); notesOf(sub.key, 2, open && shown); if (open && shown && !all) for (const link of byDay(abroad)) rows.push({ link, deep: 2 }); }
     }
     notesOf(key, 1, open);
     if (open && other.length && !all) { const more = { key: `${key}/${KIND_ELSE}`, name: 'In other parts' }, shown = groupOpen(more.key); rows.push({ head: more, deep: 1, open: shown, count: other.length }); if (shown) for (const link of byDay(other)) rows.push({ link, deep: 2 }); }
@@ -83,12 +101,13 @@ const hangLines = (row) => `${row.rails.map((level) => `<i class="treeRail" styl
 let hangs = null; /* the row being drawn, for noteLine */
 const hangHere = (note) => (hangs?.note === note ? hangs : null);
 const songHere = (note) => { const { of, songs } = projTree(); return hangHere(note)?.deep === 2 && of.get(note.id).endsWith(`/${KIND_SONG}`) ? songs.get(note.id) || '' : ''; };
+const songName = (note) => projTree().songs.get(note.id) || shortName(note.text);
 const sameProject = (one, two) => { const { of } = projTree(), at = of.get(one.id)?.split('/')[0]; return Boolean(at) && of.get(two.id)?.split('/')[0] === at; };
 let naming = null; /* the group whose name you are writing */
 const headRow = ({ head, open, count }, row) => (naming === head.key
   ? `<div class="hang projHead naming" style="--deep:${row.deep}" data-row="${head.key}">${hangLines(row)}<input class="projField" value="${esc(head.name)}" maxlength="40" aria-label="Name" enterkeyhint="done" autocomplete="off"></div>`
   : `<div class="hang projHead" style="--deep:${row.deep}" data-row="${head.key}">${hangLines(row)}<button class="projOpen" data-proj="${head.key}" aria-expanded="${open}"><b>${esc(head.name)}</b><span class="num">${count}</span>${ICONS.chevRight}</button>${open && !head.key.endsWith(KIND_ELSE) ? `<button class="projName" data-proj-name="${head.key}">Rename</button>` : ''}</div>`);
-const linkRow = ({ link }, row) => `<div class="hang bnLinkRow${link.done ? ' done' : ''}" style="--deep:${row.deep}" data-row="${link.id}">${hangLines(row)}${noteTick(link, 'data-note-done')}<button class="bnLink" data-note-link="${link.id}" style="--place:var(${placeOf(link.place).colour})"><i></i><span>${esc(shortName(link.text))}</span><em>${BRAIN_PARTS[partOf(link.place)].name}</em>${ICONS.chevRight}</button></div>`;
+const linkRow = ({ link }, row) => `<div class="hang bnLinkRow${link.done ? ' done' : ''}" style="--deep:${row.deep}" data-row="${link.id}">${hangLines(row)}${noteTick(link, 'data-note-done')}<button class="bnLink" data-note-link="${link.id}" style="--place:var(${placeOf(link.place).colour})"><i></i><span>${esc(songName(link))}</span><em>${BRAIN_PARTS[partOf(link.place)].name}</em>${ICONS.chevRight}</button></div>`;
 // Draws a piece of the list of Projects: the notes given, with the heads that stand over each. before: the note above it.
 const projDraw = (list, draw, before = null) => {
   const rows = projRows(), start = before ? rows.findIndex((row) => row.note === before) : -1; let at = before && start < 0 ? rows.length : start + 1, out = '';
