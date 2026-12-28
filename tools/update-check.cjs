@@ -63,7 +63,7 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/p
 let context, page, address;
 const open = async (stay) => {
   net.free = 0;
-  context = await chromium.launchPersistentContext(at('phone'), { env, headless: true, viewport: { width: 393, height: 852 }, args: ['--ignore-certificate-errors', '--no-proxy-server', '--host-resolver-rules=MAP exodia.test 127.0.0.1'] });
+  context = await chromium.launchPersistentContext(at('phone'), { env, headless: true, viewport: { width: 393, height: 852 }, hasTouch: true, args: ['--ignore-certificate-errors', '--no-proxy-server', '--host-resolver-rules=MAP exodia.test 127.0.0.1'] });
   await context.addInitScript(() => { try { localStorage['exodia.v1'] ||= JSON.stringify({ version: 1, deviceId: 'update-check', name: 'Tester', started: true, bests: {}, body: { kg: 90, sex: 'male' }, sessions: [] }); } catch { /* about:blank */ } });
   page = context.pages()[0] || await context.newPage();
   await page.goto(address, { waitUntil: 'commit' });
@@ -125,6 +125,15 @@ const checks = {
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }).catch(() => {});
     await sleep(2000);
     return [looking.from === 'one' && looking.ready && (await seen()).from === 'two', looking, await seen()];
+  },
+  /* Marcus, 28 Dec: "fix the problem where the whole thing reloads" */
+  'On a computer a window over the app for a moment reloads nothing; away for ten minutes does': async () => {
+    await start('one'); await page.evaluate(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true }));
+    net.version = 'two'; await look(); await sleep(3000);
+    const away = (hidden) => page.evaluate((gone) => { Object.defineProperty(document, 'hidden', { value: gone, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event(gone ? 'blur' : 'focus')); }, hidden).catch(() => {});
+    const saw = []; for (let i = 0; i < 2; i += 1) { await away(true); await sleep(5000); await away(false); await sleep(500); const now = await seen(); saw.push(now.from, now.ready); }
+    await away(true); await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 660000; }); await sleep(6500); saw.push((await seen()).from);
+    return [saw.join() === 'one,true,one,true,two', saw];
   },
   'Tapping Exodia 2.0 takes a newer version that is ready, also while the box writes, and the pill itself says Update without a redraw': async () => {
     const saw = [];
