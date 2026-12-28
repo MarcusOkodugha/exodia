@@ -132,7 +132,7 @@ const placeGoes = (text) => {
   const { place } = sortNote(text);
   return PROJECT_SAID.test(text) ? projectPlace(place) : view.noteFiles?.some(isPic) && place === 'thoughts' ? 'memories' : place;
 };
-const placePill = (id, name, says) => `<button class="modelTag destTag" data-action="note-pick-open" aria-expanded="${Boolean(view.placeOpen)}" aria-label="${says}. Tap to choose where it goes">${id ? dot(id) : ''}${name}${ICONS.chev}</button>`;
+const placePill = (id, name, says) => `<button class="modelTag destTag" data-action="note-pick-open" aria-expanded="${Boolean(view.placeOpen)}" aria-label="${says}. Tap to choose where it goes">${id ? dot(id) : ''}<span>${name}</span>${ICONS.chev}</button>`;
 const placePicks = () => {
   if (!view.placeOpen) return '';
   const speaking = view.listening || Boolean(view.voiceBlob), where = speaking ? (view.noteForce === 'training' ? null : 'note') : destination(), text = speaking ? view.heardSoFar || '' : stripped(view.draft).text;

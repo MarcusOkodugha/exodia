@@ -190,6 +190,7 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
+- `inMiddle(words)` (`01-core.js`): a letter or number in the middle of its circle or square, everywhere (levels, avatars, counts, the i). Words on a button: `text-box` in `styles/base.css`. Measured by `tools/center-check.cjs` (v941)
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
 - **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).

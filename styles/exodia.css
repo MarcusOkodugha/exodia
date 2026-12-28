@@ -21,7 +21,7 @@
 
 .weekBar[aria-pressed="true"] .barValue { color: var(--text); font-weight: 600; }
 
-.exodiaHits { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--clay); color: #FFFFFF; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.exodiaHits { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--clay); color: #FFFFFF; font-size: 13px; font-weight: 700; }
 .sessionsHead { display: flex; padding-right: 28px; }
 
 /* Exodia hit: the bars, the counter and the logos turn blue until a piece drops off the rolling week. */

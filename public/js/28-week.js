@@ -85,7 +85,7 @@ const groundOpen = () => {
   sheet.innerHTML = '<div class="groundSquares"></div><canvas></canvas>';
   sheet.setAttribute('aria-hidden', 'true');
   /* the free map asks for this line: it is one tap away and never in the picture (Marcus, 28 Dec: "dont show this") */
-  box.insertAdjacentHTML('beforeend', '<div class="groundInfo"><button aria-label="Where the map comes from" aria-expanded="false"><i>i</i></button><p class="groundCredit">OpenFreeMap © OpenMapTiles, data from OpenStreetMap</p></div>');
+  box.insertAdjacentHTML('beforeend', `<div class="groundInfo"><button aria-label="Where the map comes from" aria-expanded="false"><i>${inMiddle('i')}</i></button><p class="groundCredit">OpenFreeMap © OpenMapTiles, data from OpenStreetMap</p></div>`);
   box.querySelector('.groundInfo button').addEventListener('click', ({ currentTarget: one }) => one.setAttribute('aria-expanded', String(one.getAttribute('aria-expanded') !== 'true')));
   box.insertBefore(sheet, box.querySelector('.earthClose'));
   const canvas = sheet.querySelector('canvas'), look = getComputedStyle(document.documentElement);

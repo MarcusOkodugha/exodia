@@ -211,8 +211,14 @@ main.page { overflow-x: clip; }
 
 /* Friends: a soft two-hue circle from the name, the Exodia logo while they have Exodia. */
 .fav { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 600; line-height: 1; }
-.favName { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; }
-.favName text { fill: currentColor; text-anchor: middle; text-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+/* What stands in the middle of a circle or a square: inMiddle() in 01-core.js. The shape itself needs nothing but this. */
+.mid { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mid text { fill: currentColor; text-anchor: middle; }
+.levelKey b, .levelRow b, .exodiaHits, .infoBtn, .groundInfo i { position: relative; box-sizing: border-box; }
+.levelKey b, .levelRow b, .exodiaHits { display: inline-block; }
+/* Words on a button or pill: their own height is in the middle, not their line, on every phone's own letters. */
+.segmentOption, .tgCta, .contextChip > span, .destTag > span, .adminLeftBtn > span:not(.leftDot) { text-box: trim-both cap alphabetic; }
+.fav .mid text { text-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
 .fav.exo { background: none; }
 .fav.exo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translateY(1px); }
 .fav.add { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text2); font-size: 18px; font-weight: 400; display: grid; place-items: center; }
@@ -384,7 +390,7 @@ html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, va
 
 .weekBar[aria-pressed="true"] .barValue { color: var(--text); font-weight: 600; }
 
-.exodiaHits { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--clay); color: #FFFFFF; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.exodiaHits { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--clay); color: #FFFFFF; font-size: 13px; font-weight: 700; }
 .sessionsHead { display: flex; padding-right: 28px; }
 
 /* Exodia hit: the bars, the counter and the logos turn blue until a piece drops off the rolling week. */
@@ -673,7 +679,7 @@ b.tierElite::after { z-index: -1; }
    colour, then the name. Shrinks a little on narrow phones so it never wraps. */
 .levelKey { display: flex; flex-wrap: nowrap; justify-content: center; margin: 10px 0 0; line-height: 16px; color: var(--text2); white-space: nowrap; gap: 0 clamp(3px, 1.2cqw, 12px); font-size: clamp(8.5px, 3.05cqw, 12.5px); }
 .levelKey span { display: inline-flex; align-items: center; gap: 3px; }
-.levelKey b { display: inline-grid; place-items: center; border-radius: 4px; font-weight: 700; color: #FFFFFF; font-size: clamp(8px, 2.6cqw, 10px); width: clamp(11px, 3.6cqw, 15px); height: clamp(11px, 3.6cqw, 15px); }
+.levelKey b { border-radius: 4px; font-weight: 700; color: #FFFFFF; font-size: clamp(8px, 2.6cqw, 10px); width: round(clamp(11px, 3.6cqw, 15px), 1px); height: round(clamp(11px, 3.6cqw, 15px), 1px); }
 .levelKey b.tierBeg { color: #4A4740; }
 .levelKey b.tierNov { color: #2F4A33; }
 .levelKey b.tierElite, .levelRow b.tierElite { color: var(--onElite); }
@@ -685,7 +691,7 @@ b.tierElite::after { z-index: -1; }
 /* Level key: each level is a button that opens what the levels mean right under the key; an i does the same. */
 .levelKeyItem { display: inline-flex; align-items: center; gap: 3px; padding: 6px 0; margin: -6px 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .levelKeyItem[aria-pressed="true"] { color: var(--text); font-weight: 600; }
-.levelKey .infoBtn { width: clamp(12px, 3.9cqw, 16px); height: clamp(12px, 3.9cqw, 16px); font-size: clamp(8px, 2.5cqw, 10px); align-self: center; }
+.levelKey .infoBtn { width: round(clamp(12px, 3.9cqw, 16px), 1px); height: round(clamp(12px, 3.9cqw, 16px), 1px); font-size: clamp(8px, 2.5cqw, 10px); align-self: center; }
 
 /* The key holds an i too, so it runs a touch smaller to stay on one line at 375. */
 .levelInfo { margin: 12px 4px 4px; text-align: left; font-size: 13px; line-height: 18px; color: var(--text2); }
@@ -693,7 +699,7 @@ b.tierElite::after { z-index: -1; }
 .levelInfo p { margin: 0; }
 .levelRows { display: grid; row-gap: 8px; margin: 10px 0; }
 .levelRow { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; }
-.levelRow b { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #FFFFFF; align-self: center; }
+.levelRow b { width: 15px; height: 15px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #FFFFFF; align-self: center; }
 .levelRow b.tierBeg { color: #4A4740; }
 .levelRow b.tierNov { color: #2F4A33; }
 .levelName { color: var(--text); font-weight: 500; }
@@ -703,8 +709,6 @@ b.tierElite::after { z-index: -1; }
 .levelInfoNote { font-size: 12px; line-height: 17px; }
 .levelInfoNote + .levelInfoNote { margin-top: 6px; }
 
-/* Level numbers sit in the optical middle of their squares (a 16px line made them sit low). */
-.levelKey b, .levelRow b { line-height: 1; padding-top: 0.5px; box-sizing: border-box; }
 
 /* Your most impressive lift, at the bottom of Trends (the computer: bottom of the right panel). No box. */
 .feat { margin: 0 4px; }
@@ -2403,7 +2407,7 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 
 .fxErr { flex: none; font-size: 12px; font-weight: 600; color: var(--clayText); background: rgb(var(--clayRgb) / 0.1); padding: 2px 8px; border-radius: 999px; }
 
-.fxCount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--clay); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.fxCount { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--clay); color: #fff; font-size: 12px; font-weight: 600; }
 
 /* The Friends page. */
 .fxSearch { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; margin: 4px 0 6px; border-radius: 12px; background: var(--field); color: var(--text2); }
@@ -2472,7 +2476,7 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .bellBtn { position: relative; border: 0; background: none; color: var(--text); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.25s ease; }
 .bellBtn.on { background: rgb(var(--clayRgb) / 0.1); color: var(--clayText); }
 
-.bellCount { position: absolute; top: 5px; right: 4px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--clay); color: #fff; font-size: 11px; line-height: 17px; font-weight: 700; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.bellCount { position: absolute; top: 5px; right: 4px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--clay); color: #fff; font-size: 11px; font-weight: 700; box-shadow: 0 0 0 2px var(--bg); }
 .bellBtn.glow { animation: bellGlow 2.6s ease-out var(--since, 0ms) both; }
 .bellBtn.glow .bellCount { animation: bellPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) var(--since, 0ms) both; }
 .bellBtn.glow svg { transform-origin: 50% 12%; animation: bellRing 0.9s ease-in-out calc(var(--since, 0ms) + 250ms) both; }

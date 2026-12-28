@@ -174,7 +174,7 @@ const avatarLook = () => {
 // to be centered"). In SVG no browser rounds it to a whole pixel: down by half a capital's height, and sideways for the letters
 // whose own room is uneven, both in parts of the letter's size, measured in fonts/sans.woff2.
 const LETTER_LEAN = { B: -0.014, D: -0.011, E: -0.008, F: -0.012, J: 0.017, K: -0.024, L: -0.016, P: -0.015, R: -0.025 };
-const avatarLetters = (letters) => `<svg class="favName"><text x="50%" y="50%" dx="${LETTER_LEAN[letters.at(-1)] || 0}em" dy="0.364em">${esc(letters)}</text></svg>`;
+const avatarLetters = (letters) => inMiddle(letters, LETTER_LEAN[letters.at(-1)]);
 const avatar = (name, exodia = false) => {
   if (exodia) return '<span class="fav exo" aria-hidden="true"><img src="/hamsa-512-blue.png" alt="" draggable="false"></span>';
   const look = avatarLook().get(name) || { background: auroraOf(name), letters: String(name).trim().slice(0, 1).toUpperCase() };
@@ -389,7 +389,7 @@ const friendsSide = () => {
   return `<div class="fxSide"><p class="drawerLabel">Friends</p>
     ${friends.length ? `<a class="fxRow${view.route === 'together' ? ' on' : ''}" href="#/together">${togetherIcon()}<span class="fxName">Train together</span></a>` : ''}
     ${friends.length > 5 ? '<div class="fxScroll">' : ''}${friends.map((friend) => `<a class="fxRow${view.route === 'friend' && view.friendHandle === friend.handle ? ' on' : ''}" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span>${friendStatus(friend) ? `<span class="fxSub">${friendStatus(friend)}</span>` : ''}</span>${view.isAdmin && friend.admin?.errors ? `<span class="fxErr" data-action="friend-fails" data-handle="${friend.handle}">${friend.admin.errors} ${friend.admin.errors === 1 ? 'error' : 'errors'}</span>` : ''}</a>`).join('')}${friends.length > 5 ? '</div>' : ''}
-    <a class="fxRow fxAdd${view.route === 'friends' ? ' on' : ''}" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="fxName">Add friends</span>${requests ? `<span class="fxCount">${requests}</span>` : ''}</a></div>`;
+    <a class="fxRow fxAdd${view.route === 'friends' ? ' on' : ''}" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="fxName">Add friends</span>${requests ? `<span class="fxCount">${inMiddle(requests)}</span>` : ''}</a></div>`;
 };
 
 // The Friends page: find people by name, answer requests, and choose what friends see.
@@ -1509,7 +1509,7 @@ const bellButton = () => {
   if (count && !view.bellGlowAt) view.bellGlowAt = Date.now();
   const since = view.bellGlowAt ? Date.now() - view.bellGlowAt : 0;
   const glow = count && since < 2600 ? ` glow" style="--since:-${since}ms` : '';
-  return `<a class="iconBtn bellBtn${view.route === 'notifications' ? ' on' : ''}${glow}" href="#/notifications" aria-label="Notifications${count ? `, ${count} new` : ''}">${ICONS.bell}${count ? `<span class="bellCount num">${count}</span>` : ''}</a>`;
+  return `<a class="iconBtn bellBtn${view.route === 'notifications' ? ' on' : ''}${glow}" href="#/notifications" aria-label="Notifications${count ? `, ${count} new` : ''}">${ICONS.bell}${count ? `<span class="bellCount num">${inMiddle(count)}</span>` : ''}</a>`;
 };
 // The Notifications page: the same title, sections and rows as Friends. Each row opens where it's about (the plan in
 // Train together, Friends for a request), with the chevron every link row in Exodia has; invites keep a small Going.

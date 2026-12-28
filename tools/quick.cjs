@@ -18,6 +18,7 @@ const CHECKS = [
   ['rules', page('rules-check')],
   ['names', plain('names-check')],
   ['percent', page('percent-check')],
+  ['center', page('center-check'), { ONLY: '^(home|trends|typing|friends)$' }],
   ['notes', plain('note-check')],
   ['muscles', plain('muscle-check')],
   ['twice', plain('dupes')],

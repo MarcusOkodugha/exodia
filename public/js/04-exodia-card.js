@@ -369,7 +369,7 @@ const renderHome = () => {
     <section class="card exodiaCard${view.exodiaOpen ? ' open' : ''}${view.reveal ? ' reveal' : ''}${view.blue ? ' hit' : ''}" style="margin-top:20px">
       <button class="head" data-action="toggle-exodia" aria-expanded="${view.exodiaOpen}">
         <span class="headName">Exodia</span>
-        <span class="exodiaHits num" aria-label="Exodia hit ${hits} times">${hits}</span>
+        <span class="exodiaHits num" aria-label="Exodia hit ${hits} times">${inMiddle(hits)}</span>
         <span class="meta num">${complete < 5 ? `${complete} of 5` : left ? `${left} ${left === 1 ? 'day' : 'days'} left` : 'Complete'} · ${tonnes(weekVolume)}</span>
         ${ICONS.chev}
       </button>
