@@ -79,6 +79,7 @@ const ALONE = [
   ['decide', 'a decision tree you use: his old note becomes the tree, a decision is typed, dragged and moves on when answered', page('decide-check')],
   ['grab', 'the one line to drag for more or less text: follows the finger, stays where you left it', page('grab-check')],
   ['same', 'what looks the same is the same: every piece of the notes in Mind, outside and inside the brain; the dots; the Mind card under the mouse', page('same-check')],
+  ['graph', 'a finger or the mouse along a lift\'s graph reads each day, dots on both lines, nothing moves', page('graph-check')],
   ['next', 'the kg a muscle needs of each lift really take it to the next level, and a tap on a lift opens its trend', page('next-check')],
   ['moment', 'a level-up or PR opens your anatomy and stays until you tap Done, on the phone and the computer', page('moment-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],

@@ -450,6 +450,19 @@ const emptyChart = (name, all) => {
   </div>
   <div class="axis num"><span>${dayLabel(addDays(todayIso(), -view.range))}</span><span>Today</span></div>`;
 };
+// Reading a graph (Marcus, 28 Dec: "you can use your thumb to drag around"): a finger or a held mouse along it, or the mouse just resting
+// on it, reads the nearest day; let go and it stays there (trendTo, 20-gestures). What it reads stands on two lines under the graph that are
+// always there, the latest day until you pick one, so nothing on the page moves for it. One graph at a time: trendRead is the one on screen.
+let trendRead = null;
+const trendReader = (rows, x, says) => {
+  trendRead = { days: rows.map((row) => ({ date: row.date, left: x(row.date) / 10 })), last: rows.at(-1).date, says: (date) => {
+    const row = rows.find((one) => one.date === date) || rows.at(-1);
+    return `<span class="pickDay"><b>${dayLabel(row.date)}</b><span class="pickOpen">Open day${ICONS.chevRight}</span></span><span class="readSays">${says(row)}</span>`;
+  } };
+  const picked = rows.find((row) => row.date === view.chartPick);
+  return { picked, line: `<i class="readLine" style="left:${picked ? x(picked.date) / 10 : 0}%"${picked ? '' : ' hidden'}></i>`, info: `<button class="pickInfo num" data-action="jump-session" data-date="${(picked || rows.at(-1)).date}">${trendRead.says(picked?.date)}</button>` };
+};
+const readDot = (row, picked, x, top, kind, label) => `<button class="dot${kind}${row === picked ? ' on' : ''}" data-action="pick-point" data-date="${row.date}" style="left:${x(row.date) / 10}%;top:${top / 10}%" aria-label="${dayLabel(row.date)}, ${label}"></button>`;
 // Reps (or seconds) per day for lifts done without added weight: one line, a dot per session, same frame as chartFor.
 const countChart = (points) => {
   const timed = points.some((point) => point.sets.some(isHold));
@@ -458,7 +471,6 @@ const countChart = (points) => {
     const top = point.sets.reduce((winner, set) => (!winner || amount(set) > amount(winner) ? set : winner), null);
     return { date: point.date, value: amount(top), top };
   });
-  const picked = rows.find((row) => row.date === view.chartPick);
   const all = rows.map((row) => row.value);
   const step = [1, 2, 5, 10, 20, 25, 50, 100].find((size) => (Math.max(...all) - Math.min(...all) || 10) / size <= 4) || 200;
   const low = Math.max(0, Math.floor(Math.min(...all) / step) * step);
@@ -470,17 +482,17 @@ const countChart = (points) => {
   const y = (value) => ((high - value) / (high - low)) * 1000;
   const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (unused, index) => high - index * step);
   const unit = timed ? 'Seconds' : 'Reps';
-  const said = (set) => (timed ? `${set.sec} s` : `${Number(set.kg) > 0 ? set.kg : 'BW'} × ${set.reps}`);
+  const said = (set) => (timed ? `${set.sec} s` : `${Number(set.kg) > 0 ? set.kg : 'BW'} × ${set.reps}`), { picked, line, info } = trendReader(rows, x, (row) => said(row.top));
   return `<div class="chips lineChips"><button class="lineChip lift" aria-pressed="true" tabindex="-1"><i></i>${unit}</button></div>
-  <div class="trend" role="img" aria-label="${unit} over time">
+  <div class="trend reads" role="img" aria-label="${unit} over time">
     ${ticks.map((tick) => `<span class="tick" style="top:${(y(tick) / 10).toFixed(2)}%"><b class="num">${tick}</b></span>`).join('')}
     <div class="plot">
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="${smoothPath(rows.map((row) => [x(row.date), y(row.value)]))}" class="lineLift" vector-effect="non-scaling-stroke"/></svg>
-      ${rows.map((row) => `<button class="dot${row === picked ? ' on' : ''}" data-action="pick-point" data-date="${row.date}" style="left:${x(row.date) / 10}%;top:${y(row.value) / 10}%" aria-label="${dayLabel(row.date)}, ${said(row.top)}"></button>`).join('')}
+      ${line}${rows.map((row) => readDot(row, picked, x, y(row.value), '', said(row.top))).join('')}
     </div>
   </div>
   <div class="axis num"><span>${dayLabel(rows[0].date)}</span><span>${dayLabel(rows.at(-1).date)}</span></div>
-  ${picked ? `<button class="pickInfo num" data-action="jump-session" data-date="${picked.date}" aria-label="Open ${dayLabel(picked.date)} on Home"><b>${dayLabel(picked.date)}</b> · <span class="nw">${said(picked.top)}</span> <span class="pickOpen">Open day${ICONS.chevRight}</span></button>` : ''}`;
+  ${info}`;
 };
 const chartFor = (allPoints, goal = null) => {
   /* No added weight on any day (sit-ups, dips at bodyweight, planks): the chart shows reps (seconds for holds), since a
@@ -497,10 +509,10 @@ const chartFor = (allPoints, goal = null) => {
     const single = Math.max(0, ...point.sets.filter((set) => Number(set.reps) === 1).map((set) => Number(set.kg)));
     const isPr = single > bestSingle && bestSingle > 0;
     bestSingle = Math.max(bestSingle, single);
+    const rose = Math.round(point.value * 10) > Math.round(bestSoFar * 10);
     bestSoFar = Math.max(bestSoFar, point.value);
-    return { date: point.date, lifted: Number(top.kg), top, from: estimateSet({ sets: point.sets }), sessionEstimate: point.value, estimate: bestSoFar, isPr };
+    return { date: point.date, lifted: Number(top.kg), top, from: estimateSet({ sets: point.sets }), sessionEstimate: point.value, estimate: bestSoFar, isPr, rose };
   });
-  const picked = rows.find((row) => row.date === view.chartPick);
   const values = rows.flatMap((row) => [...(lines.lift ? [row.lifted] : []), ...(lines.est ? [row.estimate] : [])]);
   const all = values.length ? values : rows.map((row) => row.lifted);
   /* The lift's next level as a dashed line, when it's near enough that your own lines keep their shape (28 Dec). Only for a one-rep max
@@ -518,9 +530,10 @@ const chartFor = (allPoints, goal = null) => {
   const x = (date) => (rows.length === 1 ? 500 : 0.8 * (order.get(date) / (rows.length - 1)) * 1000 + 0.2 * ((parseIso(date).getTime() - first) / span) * 1000);
   const y = (value) => ((high - value) / (high - low)) * 1000;
   const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (unused, index) => high - index * step);
+  const { picked, line, info } = trendReader(rows, x, (row) => `<span class="nw">${row.top.kg} × ${row.top.reps}</span>${row.top.rpe ? ` @ RPE ${row.top.rpe}` : ''}${row.isPr ? ' · 1RM PR' : ''}${row.sessionEstimate > 0 ? ` · e1RM ${Math.round(row.sessionEstimate)} kg${row.from && (row.from.kg !== row.top.kg || row.from.reps !== row.top.reps) ? ` from ${row.from.kg} × ${row.from.reps}` : ''}` : ''}`);
   const path = (key) => smoothPath(rows.map((row) => [x(row.date), y(row[key])]));
   return `<div class="chips lineChips">${[['lift', 'Weight lifted'], ['est', 'e1RM']].map(([key, label]) => `<button class="lineChip ${key}" data-action="toggle-line" data-line="${key}" aria-pressed="${lines[key]}"><i></i>${label}</button>`).join('')}${infoButton()}</div>
-  <div class="trend" role="img" aria-label="Weight lifted and estimated 1RM over time">
+  <div class="trend reads" role="img" aria-label="Weight lifted and estimated 1RM over time">
     ${ticks.map((tick) => `<span class="tick" style="top:${(y(tick) / 10).toFixed(2)}%"><b class="num">${tick}</b></span>`).join('')}
     ${goalKg ? `<span class="goalLine" style="top:${(y(goalKg) / 10).toFixed(2)}%"><b class="num">${LEVELS[goal.next - 1]} ${goalKg}</b></span>` : ''}
     <div class="plot">
@@ -528,11 +541,12 @@ const chartFor = (allPoints, goal = null) => {
         ${lines.est ? `<path d="${path('estimate')}" class="lineEst" vector-effect="non-scaling-stroke"/>` : ''}
         ${lines.lift ? `<path d="${path('lifted')}" class="lineLift" vector-effect="non-scaling-stroke"/>` : ''}
       </svg>
-      ${lines.lift ? rows.map((row) => `<button class="dot${row.isPr ? ' pr' : ''}${row === picked ? ' on' : ''}" data-action="pick-point" data-date="${row.date}" style="left:${x(row.date) / 10}%;top:${y(row.lifted) / 10}%" aria-label="${dayLabel(row.date)}, ${row.top.kg} × ${row.top.reps}"></button>`).join('') : ''}
+      ${line}${lines.est ? rows.filter((row) => row.rose).map((row) => readDot(row, picked, x, y(row.estimate), ' est', `e1RM ${Math.round(row.estimate)} kg`)).join('') : ''/* a dot where a set took your e1RM up (Marcus, 28 Dec: "that one can have dots too") */}
+      ${lines.lift ? rows.map((row) => readDot(row, picked, x, y(row.lifted), row.isPr ? ' pr' : '', `${row.top.kg} × ${row.top.reps}`)).join('') : ''}
     </div>
   </div>
   <div class="axis num"><span>${dayLabel(rows[0].date)}</span><span>${dayLabel(rows.at(-1).date)}</span></div>
-  ${picked ? `<button class="pickInfo num" data-action="jump-session" data-date="${picked.date}" aria-label="Open ${dayLabel(picked.date)} on Home"><b>${dayLabel(picked.date)}</b> · <span class="nw">${picked.top.kg} × ${picked.top.reps}</span>${picked.top.rpe ? ` @ RPE ${picked.top.rpe}` : ''} ${picked.sessionEstimate > 0 ? ` · <span class="nw">est. ${Math.round(picked.sessionEstimate)}&nbsp;kg${picked.from && (picked.from.kg !== picked.top.kg || picked.from.reps !== picked.top.reps) ? ` from ${picked.from.kg} × ${picked.from.reps}` : ''}</span>` : ''}${picked.isPr ? ' · 1RM PR' : ''} <span class="pickOpen">Open day${ICONS.chevRight}</span></button>` : ''}`;
+  ${info}`;
 };
 
 // Top of the body to the bottom (Marcus, 15 Nov), so the list reads the way the figure stands.
