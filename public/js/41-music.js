@@ -125,9 +125,22 @@ const musicSong = async (at) => {
       song.src = URL.createObjectURL(await response.blob());
     }
     if (music !== mine || mine.wait !== song) return;
-    audio.src = song.src; await audio.play();
+    audio.src = song.src; await audio.play(); musicCount(song);
   } catch (why) { if (music === mine && mine.wait === song && why.name !== 'AbortError') mine.said = why.name === 'NotAllowedError' ? 'Tap play to hear it.' : 'That song could not be played.'; }
   if (music === mine && mine.wait === song) { mine.wait = null; musicDraw(); }
+};
+// What you play here is counted on this device, for the Wrap (45-wrap.js; Marcus, 28 Dec: "music played"): once a song has played for ten
+// seconds. Only the name and how often; Spotify's songs never (its rules).
+const PLAYED_KEY = () => `exodia.played.${syncState?.profile || 'new'}`;
+const musicPlayed = () => { try { return JSON.parse(localStorage.getItem(PLAYED_KEY()) || '{}'); } catch { return {}; } };
+const musicCount = (song) => {
+  const { audio } = musicPlayer, { src } = audio;
+  setTimeout(() => {
+    if (audio.paused || audio.src !== src) return;
+    const all = musicPlayed(), key = `${todayIso().slice(0, 4)}|${song.key || song.id}`, one = all[key] || { name: song.name, by: song.key ? '' : song.by, times: 0 };
+    all[key] = { ...one, times: one.times + 1 };
+    try { localStorage.setItem(PLAYED_KEY(), JSON.stringify(all)); } catch { /* no room: not counted */ }
+  }, 10000);
 };
 const musicAdd = (songs) => { const mine = music; mine.list.push(...songs); musicSong(mine.list.length - songs.length); };
 const musicPicker = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.mp3,.m4a,.wav,.aac,.flac', multiple: true, hidden: true });

@@ -952,6 +952,15 @@
   "955": {
    "asked": "\"I don't have to click it. For everything I say, can we have hover?\", 28 Dec",
    "also": []
+  },
+  "957": {
+   "asked": "\"Exodia wrap, and we should do this before New Year. You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything\", 28 Dec",
+   "also": [
+    {
+     "what": "Songs played on the Music page are counted on the device (name and how often), nothing of it is sent; Spotify's are not",
+     "yes": "\"like a brief but everything: music played\", 28 Dec"
+    }
+   ]
   }
  }
 }
