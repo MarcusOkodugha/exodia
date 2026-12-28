@@ -363,7 +363,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] **Mind a little less sharp when a phone drops frames (28 Dec): waits for Marcus's yes**, it changes how the brain looks. Built and tested: more than 1 picture in 30 late for eight seconds takes the sharpness from 2 to 1.5 to 1.25.
+- [x] **Mind less sharp when a phone drops frames: no (Marcus, 28 Dec, "No, keep it sharp").** Never lower the brain's sharpness further to win speed; find the time elsewhere. The older step (2 to 1.5, only in heavy lag) stays as it was.
 - [ ] **Half of Home blinked black on the iPhone (28 Dec, on v917).** Not reproduced: 1,800 pictures of Home, Mind, inside and back in Chrome show none. Since v975 the phone counts how often its graphics were taken away: `lost` in /api/pace. Look there first.
 
 
