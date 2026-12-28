@@ -258,5 +258,6 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 .iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
 html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
 html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
+html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, var(--onRoom)); color: var(--onRoom); } html.brainDark .iconSays.inBox span { color: var(--softOnDark); } /* over the dark box, in Mind and on the map */
 /* held with a finger: the phone's own menu and text selection stay out of it */
 .iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }

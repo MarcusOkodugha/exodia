@@ -182,11 +182,15 @@ const timeMoreHtml = (iso) => {
 // The place of a note, beside it: over the log and Mind it opens the map there, on the map it takes you there.
 const timeSpot = (note, iso) => { const spot = earthOn() && whereOfNote(note)?.spot; return spot ? `<button class="timePlace" data-time="spot" data-id="${note.id}" data-iso="${iso}" aria-label="${esc(spotSays(spot))} on the map">${EARTH_ICON}</button>` : ''; };
 const timeMore = (iso) => {
-  const { more } = time.says, html = timeMoreHtml(iso);
-  if (more.said === html) return;
-  timeSay('more', html);
-  if (time.moreDay !== iso) { time.moreDay = iso; more.scrollTop = 0; }
-  const on = time.want && more.querySelector('.timeRow.on'); if (on && more.scrollHeight > more.clientHeight + 2) more.scrollTop = Math.max(0, on.offsetTop - 4);
+  const { more, here } = time.says, html = timeMoreHtml(iso);
+  timeWeeks(); timeMonths();
+  if (here.said === html) return;
+  const roll = timeRoll(), wide = (roll === more && timeWide()) || roll.scrollTop > 0, was = here.offsetHeight;
+  here.style.minHeight = ''; timeSay('here', html);
+  if (wide) { const now = here.offsetHeight; if (now < was) here.style.minHeight = `${was}px`; else roll.scrollTop += now - was; } /* what you tapped under the day stands still, however long that day is */
+  else if (time.moreDay !== iso) more.scrollTop = 0;
+  time.moreDay = iso;
+  const on = time.want && more.querySelector('.timeRow.on'); if (on && !wide && more.scrollHeight > more.clientHeight + 2) more.scrollTop = Math.max(0, on.offsetTop - 4);
 };
 // To a day from anywhere: a note, a place on the map, a row. The strip opens if it is closed and glides there if it is open.
 const timeVisit = (iso, note = null) => {
@@ -214,11 +218,88 @@ const timeWhere = (spot = timeSpotOn(view.time), asked = false) => {
   earthFly({ lat: spot.lat, lon: spot.lon, s });
 };
 // The line over the strip drags the day under it higher, over what stands above; that never changes size with it.
-const TIME_MORE = () => (innerHeight < 740 ? 48 : desktopQuery.matches ? 112 : 76), timeTall = () => (innerHeight < 740 ? 112 : innerWidth >= 1024 ? 160 : 128); /* a low screen keeps its room for what stands above */
+const TIME_MORE = () => (innerHeight < 740 ? 74 : desktopQuery.matches ? 138 : 102), timeTall = () => (innerHeight < 740 ? 112 : innerWidth >= 1024 ? 160 : 128); /* a low screen keeps its room for what stands above */
 const timeGrab = () => {
   const { more } = time.says, top = time.box.querySelector('.timeIn').getBoundingClientRect().top, usual = TIME_MORE();
   return { size: () => more.offsetHeight, usual, least: 28, most: Math.max(usual, Math.min(more.scrollHeight + 8, Math.round(more.offsetHeight + top - GRAB_TOP))),
-    set: (height, animate) => { more.style.transition = animate && !reducedMotion.matches ? 'height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none'; grabKeep('timeDay', height === usual ? null : height); document.documentElement.classList.toggle('timeTall', height > usual + 24); } };
+    set: (height, animate) => { more.style.transition = animate && !reducedMotion.matches ? 'height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none'; grabKeep('timeDay', height === usual ? null : height); document.documentElement.classList.toggle('timeTall', height > usual + 24); timeHinted(height > usual + 24); } };
+};
+
+
+/* ---------- the weeks and the calendar, further down ---------- */
+// Marcus, 28 Dec: "the timeline and the GitHub-style boxes right under, on the same line. When I scroll, I see the boxes, and I can tap the
+// boxes. I can even scroll more down and see a calendar, and it should be clear that it can be done." Each column of boxes is a week and stands
+// under its seven days in the strip, and moves with it. Scrolling down, the line over the strip or the words under the day bring them up.
+const timeRoll = () => (time.host === 'earth' && !desktopQuery.matches ? earth.box.querySelector('.earthRoll') : time.says.more); /* what scrolls: on the phone's map all the words together */
+const timeWide = () => time.host === 'earth' && !desktopQuery.matches ? true : time.says.more.offsetHeight > TIME_MORE() + 24;
+const timeHinted = (open) => { const hint = time?.box.querySelector('.timeHint'); if (!hint) return; hint.setAttribute('aria-expanded', String(open)); if (open) timeWeeks(true); };
+const timeWider = () => {
+  const roll = timeRoll(), hint = time.box.querySelector('.timeHint'), behavior = reducedMotion.matches ? 'auto' : 'smooth';
+  if (roll !== time.says.more) { const top = roll.scrollTop + time.box.querySelector('.timeWeeks').getBoundingClientRect().top - roll.getBoundingClientRect().top - 40, down = roll.scrollTop < top - 40; roll.scrollTo({ top: down ? top : 0, behavior }); hint.setAttribute('aria-expanded', String(down)); return; }
+  const grab = timeGrab(), open = grab.size() > grab.usual + 24;
+  if (open) roll.scrollTo({ top: 0, behavior });
+  grab.set(open ? grab.usual : grab.most, true); if (open) time.says.here.style.minHeight = '';
+};
+const timeWeeks = (seen = false) => {
+  const box = time.box.querySelector('.timeWeeks'), { per, x, colours } = time, wide = box.clientWidth, step = per * 7, side = step - (per > 3 ? 4 : 3), sharp = Math.min(3, devicePixelRatio || 1);
+  if (!wide || (!seen && !timeWide() && !time.says.more.scrollTop)) return; /* not in sight */
+  const tall = step * 7, ink = box.getContext('2d'), { steps } = calendarDays(), notes = asFriend ? null : dayNotes();
+  if (box.width !== Math.round(wide * sharp)) { box.width = Math.round(wide * sharp); box.height = Math.round(tall * sharp); box.style.height = `${tall}px`; }
+  ink.setTransform(sharp, 0, 0, sharp, 0, 0); ink.clearRect(0, 0, wide, tall);
+  const left = x - time.half, first = weekStart(addDays(time.from, Math.max(0, Math.floor(left / per)))), many = Math.ceil(wide / step) + 1, now = view.time;
+  for (let week = 0; week <= many; week += 1) for (let day = 0; day < 7; day += 1) {
+    const iso = addDays(first, week * 7 + day); if (iso < time.from || iso > time.until) continue;
+    const atX = timeX(addDays(first, week * 7)) - per / 2 - left + (step - side) / 2, atY = day * step + (step - side) / 2, had = time.volumes.get(iso), hit = time.hits.has(iso);
+    ink.beginPath(); ink.roundRect(atX, atY, side, side, side * 0.24);
+    ink.globalAlpha = !had || hit ? (iso > time.today ? 0.05 : 0.11) : had.pr ? 1 : had.volume > steps[2] ? 1 : had.volume > steps[1] ? 0.75 : had.volume > steps[0] ? 0.5 : 0.28;
+    ink.fillStyle = !had || hit ? colours.text : had.pr ? colours.blue : colours.clay; ink.fill(); ink.globalAlpha = 1;
+    if (hit) { ink.strokeStyle = colours.blue; ink.lineWidth = 2; ink.beginPath(); ink.roundRect(atX + 1, atY + 1, side - 2, side - 2, side * 0.2); ink.stroke(); }
+    if (notes?.get(iso)?.size) { ink.fillStyle = colours.text; ink.beginPath(); ink.arc(atX + side / 2, atY + side / 2, side * 0.16, 0, 7); ink.fill(); }
+    if (iso === now) { ink.strokeStyle = colours.text; ink.lineWidth = 2; ink.beginPath(); ink.roundRect(atX - 1, atY - 1, side + 2, side + 2, side * 0.28); ink.stroke(); }
+  }
+};
+const timeWeekAt = (event) => { /* the day under the finger */
+  const box = time.box.querySelector('.timeWeeks').getBoundingClientRect(), step = time.per * 7, x = event.clientX - box.left + time.x - time.half, first = weekStart(time.from), week = Math.floor((x - timeX(first) + time.per / 2) / step), iso = addDays(first, week * 7 + Math.max(0, Math.min(6, Math.floor((event.clientY - box.top) / step))));
+  return iso < time.from || iso > time.until ? null : iso;
+};
+// A month as in any calendar, with your days on it: the month of the day you are on, on a wide screen also the ones beside it.
+const timeMonths = () => {
+  const box = time.says.months, near = desktopQuery.matches && time.box.clientWidth > 700 ? [-1, 0, 1] : [0], { steps } = calendarDays(), notes = asFriend ? null : dayNotes();
+  const month = (off) => {
+    const from = new Date(Date.UTC(Number(view.time.slice(0, 4)), Number(view.time.slice(5, 7)) - 1 + off, 1)).toISOString().slice(0, 10), blank = (parseIso(from).getDay() + 6) % 7, long = new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)), 0)).getUTCDate();
+    const day = (at) => { const iso = addDays(from, at), had = time.volumes.get(iso), hit = time.hits.has(iso), kind = hit ? ' hit' : had?.pr ? ' pr' : had ? ` s${1 + steps.filter((one) => had.volume > one).length}` : ''; return `<button class="timeDate${kind}${notes?.get(iso)?.size ? ' noted' : ''}${iso === time.today ? ' now' : ''}${iso === view.time ? ' on' : ''}" data-time="go" data-iso="${iso}" aria-label="${dayLabel(iso)}"${at ? '' : ` style="grid-column:${blank + 1}"`}>${at + 1}</button>`; };
+    return `<div class="timeMonth"><p>${off === near[0] ? `<button data-time="month" data-step="-1" aria-label="The month before">${ICONS.chevRight}</button>` : ''}<b>${EARTH_MONTH.format(new Date(`${from}T00:00Z`))}</b>${off === near.at(-1) ? `<button data-time="month" data-step="1" aria-label="The month after">${ICONS.chevRight}</button>` : ''}</p><div>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((one) => `<i>${one}</i>`).join('')}${Array.from({ length: long }, (_, at) => day(at)).join('')}</div></div>`;
+  };
+  if (timeWide() || time.says.more.scrollTop) timeSay('months', near.map(month).join('')); else if (!box.said) timeSay('months', near.map(month).join(''));
+};
+const EARTH_MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const timeStepMonth = (step) => { const at = new Date(Date.UTC(Number(view.time.slice(0, 4)), Number(view.time.slice(5, 7)) - 1 + step, 1)), last = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 0)).getUTCDate(); at.setUTCDate(Math.min(last, Number(view.time.slice(8)))); timeVisit(at.toISOString().slice(0, 10)); };
+// Scrolling under the strip first makes room upwards, exactly as far as you scroll, and then scrolls; back up it gives the room back.
+const timeScrolls = (more) => {
+  const by = (far) => { /* true: used for the room */
+    if (timeRoll() !== more) return false;
+    const grab = timeGrab(), size = grab.size();
+    if (far > 0 && size < grab.most - 0.5) { grab.set(Math.min(grab.most, size + far), false); return true; }
+    if (far < 0 && more.scrollTop <= 0 && size > grab.usual + 0.5) { grab.set(Math.max(grab.usual, size + far), false); if (size + far <= grab.usual) time.says.here.style.minHeight = ''; return true; }
+    return false;
+  };
+  more.addEventListener('wheel', (event) => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && !event.ctrlKey && by(event.deltaY * (event.deltaMode ? 30 : 1))) event.preventDefault(); }, { passive: false });
+  let was = null, side = 0;
+  more.addEventListener('touchstart', ({ touches }) => { was = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null; side = 0; }, { passive: true });
+  more.addEventListener('touchmove', (event) => {
+    if (!was) return;
+    const { clientX: x, clientY: y } = event.touches[0];
+    if (!side) { if (Math.hypot(x - was.x, y - was.y) < 6) return; side = Math.abs(x - was.x) > Math.abs(y - was.y) ? 1 : 2; }
+    if (side === 2 && event.cancelable && by(was.y - y)) event.preventDefault();
+    was = { x, y };
+  }, { passive: false });
+  /* the boxes: a tap is a day, a drag to the side moves the days as in the strip */
+  const weeks = more.querySelector('.timeWeeks'); let held = null;
+  weeks.addEventListener('pointerdown', (event) => { if (!event.button) held = { x: event.clientX, y: event.clientY, left: time.scroll.scrollLeft, moved: false }; });
+  weeks.addEventListener('pointermove', (event) => { if (!held || (event.pointerType === 'mouse' && !event.buttons)) return; const far = event.clientX - held.x; if (!held.moved && Math.abs(far) < 6) return; if (!held.moved) { held.moved = true; weeks.setPointerCapture(event.pointerId); } time.scroll.scrollLeft = held.left - far; });
+  for (const type of ['pointerup', 'pointercancel']) weeks.addEventListener(type, () => { const one = held; setTimeout(() => { if (held === one) held = null; }, 0); });
+  weeks.addEventListener('click', (event) => { if (held?.moved) return; const iso = timeWeekAt(event); if (iso) { time.want = null; timeVisit(iso); } });
+  more.addEventListener('scroll', () => { if (time && more.scrollTop < 40) timeWeeks(); }, { passive: true });
 };
 
 const timeTrained = (iso) => { const days = growDays(); let low = 0, high = days.length; while (low < high) { const middle = (low + high) >> 1; if (days[middle] <= iso) low = middle + 1; else high = middle; } return days[Math.max(0, low - 1)]; };
@@ -256,11 +337,11 @@ const timeDraw = (iso) => {
     <div class="timeHead"><button class="timeDay" data-time="day"></button><span class="timeKind"></span></div>
     <div class="timeStrip"><div class="timeScroll" role="slider" tabindex="0" aria-label="Day" aria-valuemin="0"><div class="timeDays"></div></div><i class="timeLine"></i><i class="timeDot sun"></i><i class="timeDot kg"></i></div>
     <div class="timeFoot num"><span class="timeSun"></span><button class="timeKg" data-time="lift" aria-label="Another lift"></button><span class="timeLevel"></span></div>
-    <div class="timeMore"></div></div>`;
+    <div class="timeMore"><div class="timeHere"></div><button class="timeHint" data-time="wide" aria-expanded="false"><span>Weeks and calendar</span>${ICONS.chev}</button><canvas class="timeWeeks" aria-hidden="true"></canvas><div class="timeMonths"></div></div></div>`;
   (host === 'earth' ? earth.box.querySelector('.earthDays') : document.body).append(box);
   const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box), colour = (name) => look.getPropertyValue(name).trim();
   time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: wide ? 4 : 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
-    says: { day: find('Day'), kind: find('Kind'), more: find('More'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 12px ${look.fontFamily}`,
+    says: { day: find('Day'), kind: find('Kind'), more: find('More'), here: find('Here'), months: find('Months'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 12px ${look.fontFamily}`,
     colours: { text: look.color, sun: colour('--timeSun'), sunOut: `color-mix(in srgb, ${colour('--timeSun')} 0%, transparent)`, clay: colour('--clay'), blue: colour('--exodiaBlue'), places: {} } };
   box.querySelector('.timeStrip').style.height = `${time.tall}px`;
   view.time = iso; timeRoom(); timeBuild(); time.scroll.setAttribute('aria-valuemax', time.days - 1);
@@ -269,13 +350,13 @@ const timeDraw = (iso) => {
   scroll.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => growHere(() => {
     tick = 0; if (time?.scroll !== scroll) return;
     time.x = scroll.scrollLeft; /* read once, before anything is written: reading it again would lay the page out again */
-    timeTiles(); timeMark();
+    timeTiles(); timeMark(); timeWeeks();
     if (time.put !== undefined && Math.abs(time.x - time.put) < 1) return; /* put there by the app, not by you */
     time.put = undefined; time.moved = true;
     const day = timeAt(); if (day !== view.time) timeShow(day);
   })); }, { passive: true });
   scroll.addEventListener('touchmove', () => { time.x = scroll.scrollLeft; const day = timeAt(); if (day !== touched && time.notesOn.has(day)) buzz(4); touched = day; }, { passive: true }); /* a tick for every day with a note */
-  sideways(box.querySelector('.timeStrip'), scroll);
+  sideways(box.querySelector('.timeStrip'), scroll); timeScrolls(time.says.more);
   scroll.addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false }; });
   scroll.addEventListener('click', (event) => { /* a tap goes to that day, or to the note's you meant */
     const x = event.clientX - scroll.getBoundingClientRect().left + scroll.scrollLeft - time.half, off = (one) => Math.abs(one.x - x), near = [...(time.times ? [] : time.dots), ...time.marks.filter((iso) => Math.abs(timeX(iso) - x) < 9).map((iso) => ({ x: timeX(iso) + 0.01 })), ...(time.times || []).map((at) => ({ x: at }))].filter((one) => off(one) < 9).sort((one, two) => (time.times ? time.times.includes(two.x) - time.times.includes(one.x) : 0) || off(one) - off(two))[0];
@@ -349,6 +430,8 @@ document.addEventListener('click', (event) => {
   if (!time) return;
   if (what === 'lift') { growHere(() => { const lifts = timeLifts(); view.timeLift = lifts[(lifts.indexOf(timeLift()) + 1) % lifts.length]; }); timeSync(); return; }
   if (what === 'go') { timeVisit(hit.dataset.iso); return; }
+  if (what === 'wide') { timeWider(); return; }
+  if (what === 'month') { timeStepMonth(Number(hit.dataset.step)); return; }
   if (what === 'spot') {
     const { id, lat, lon } = hit.dataset, note = id && brainNotes().find((one) => one.id === id), at = note ? whereOfNote(note)?.spot : { lat: Number(lat), lon: Number(lon), m: 1 };
     if (!at) return;

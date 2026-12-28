@@ -260,6 +260,7 @@ html.looking main.page .title, html.looking main.page .eyebrow, html.looking mai
 .iconSays[data-side="right"] { text-align: left; padding: 10px 40px 10px 6px; background: linear-gradient(270deg, transparent, var(--sayBg) 34px); }
 html.brainDark .iconSays:not(.inBox) { --sayBg: var(--room); color: var(--onRoom); }
 html.brainDark .iconSays:not(.inBox) span { color: var(--softOnDark); }
+html.brainDark .iconSays.inBox { --sayBg: color-mix(in srgb, var(--room) 90%, var(--onRoom)); color: var(--onRoom); } html.brainDark .iconSays.inBox span { color: var(--softOnDark); } /* over the dark box, in Mind and on the map */
 /* held with a finger: the phone's own menu and text selection stay out of it */
 .iconBtn, .roundBtn, .chevBtn, .rowPlus, .editBtn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 
@@ -3247,8 +3248,30 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeKind, .timeFoot { color: color-mix(in srgb, currentColor 62%, transparent); }
 /* The day under the strip: its lifts beside its notes on a wide screen, under each other on the phone. Its height is the same whatever the day holds. */
 .timeIn > .grabber { position: absolute; left: 50%; top: 22px; width: 140px; margin: 0 0 0 -70px; }
-.timeMore { height: var(--timeDay, 76px); margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; -webkit-mask-image: linear-gradient(to top, transparent, #000 18px); mask-image: linear-gradient(to top, transparent, #000 18px); padding-bottom: 14px; box-sizing: border-box; }
-.timeMore > div + div { margin-top: 6px; }
+.timeMore { height: var(--timeDay, 102px); margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; box-sizing: border-box; }
+.timeHere { min-height: 124px; box-sizing: border-box; }
+/* What is further down says so, always in sight at the end of the day; it stays there on top of the boxes while they come up. */
+.timeline button.timeHint { position: sticky; z-index: 1; bottom: 0; display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; font-size: 13px; font-weight: 600; color: color-mix(in srgb, currentColor 78%, transparent); background: linear-gradient(transparent, var(--ground) 9px); }
+.timeHint svg { transition: transform 0.25s ease; }
+.timeHint[aria-expanded="true"] svg { transform: rotate(180deg); }
+.timeWeeks { display: block; width: 100%; height: 147px; margin: 6px 0 18px; touch-action: pan-y; cursor: pointer; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.timeMonths { display: flex; gap: 40px; padding-bottom: 16px; }
+.timeMonth { flex: 1; min-width: 0; }
+.timeMonth p { position: relative; display: flex; align-items: center; justify-content: center; height: 32px; margin: 0 0 2px; font-size: 15px; }
+.timeMonth p b { font-weight: 600; }
+.timeline .timeMonth p button { position: absolute; top: -4px; right: 0; width: 40px; height: 40px; }
+.timeline .timeMonth p button:first-child { right: auto; left: 0; transform: rotate(180deg); }
+.timeMonth p svg { display: block; margin: auto; }
+.timeMonth > div { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; }
+.timeMonth i { font-style: normal; font-size: 11px; line-height: 18px; color: color-mix(in srgb, currentColor 62%, transparent); }
+.timeline .timeDate { --day: transparent; width: 34px; height: 34px; border-radius: 9px; background: var(--day); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.timeDate.s1 { --day: rgb(var(--clayRgb) / 0.22); } .timeDate.s2 { --day: rgb(var(--clayRgb) / 0.38); } .timeDate.s3 { --day: rgb(var(--clayRgb) / 0.56); } .timeDate.s4 { --day: rgb(var(--clayRgb) / 0.78); }
+.timeDate.pr { --day: color-mix(in srgb, var(--exodiaBlue) 72%, transparent); }
+.timeDate.hit { box-shadow: inset 0 0 0 2px var(--exodiaBlue); }
+.timeline .timeDate.now { font-weight: 700; color: var(--avatar2); }
+.timeline .timeDate.on { font-weight: 700; outline: 2px solid currentColor; outline-offset: 0; }
+.timeDate.noted::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.timeHere > div + div { margin-top: 6px; }
 .timeRow { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .timeline button:is(.timeRow, .timeLift, .timeNote) { width: 100%; min-height: 28px; }
 .timeline button.timeLift { display: block; }
@@ -3265,13 +3288,16 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeWay.back svg { transform: rotate(180deg); }
 @media (hover: hover) { .timeMore button:enabled:hover .cut, .timeMore .timeLift:enabled:hover .dayLift { color: var(--avatar2); } }
 @media (min-width: 1024px) {
-  .timeMore { height: var(--timeDay, 112px); }
-  .timeMore { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-content: start; }
-  .timeMore > div + div { margin-top: 0; }
+  .timeMore { height: var(--timeDay, 138px); }
+  .timeHere { min-height: 108px; }
+  .timeWeeks { height: 196px; }
+  .timeHere { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; align-content: start; }
+  .timeHere > div + div { margin-top: 0; }
 }
-.timeline.onEarth .timeMore { height: auto; -webkit-mask-image: none; mask-image: none; overflow: visible; }
-@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 112px); overflow-y: auto; } }
-@media (max-height: 739px) { .timeMore { height: var(--timeDay, 48px); } }
+.timeline.onEarth .timeMore { height: auto; overflow: visible; }
+@media (max-width: 1023px) { .timeline.onEarth button.timeHint { bottom: -6px; } }
+@media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 138px); overflow-y: auto; } }
+@media (max-height: 739px) { .timeMore { height: var(--timeDay, 74px); } }
 html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } /* the day is dragged over the room they stand in */
 .timeStrip { position: relative; margin: 6px 0 8px; }
 .timeScroll { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; cursor: grab; outline: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
