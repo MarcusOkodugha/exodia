@@ -1,6 +1,8 @@
 /* The first screens of a new Exodia, and the example data's pill. */
 
 .onboardLogo { display: block; width: 56px; height: 56px; margin: 0 0 18px; }
+.onboardFrom { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 16px; line-height: 22px; color: var(--text2); }
+.onboardFrom b { font-weight: 600; color: var(--text); }
 .onboardLead { margin: 8px 0 28px; font-size: 17px; line-height: 24px; color: var(--text2); }
 .onboardField { display: block; width: 100%; padding: 8px 0 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; line-height: 24px; -webkit-appearance: none; appearance: none; }
 .onboardField:focus { outline: none; border-bottom-color: var(--clay); }
