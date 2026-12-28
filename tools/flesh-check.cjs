@@ -15,7 +15,7 @@ const one = async (browser, wide, part) => {
   await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
   if (THREE) await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
   await page.goto(`${process.env.BASE}/#/${part === 'mind' ? '' : 'trends'}`);
-  await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 40000 });
+  await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 90000 });
   if (part === 'mind') {
   if (phone) {
     /* every point of a nerve below the knee, against the body's own surface at that height: outside when the surface leaves more than half the way round open */
@@ -50,7 +50,9 @@ const one = async (browser, wide, part) => {
   const tour = async (name, row) => {
     const flesh = `${row} [data-flesh]`, cns = `${row} [data-muscle="brain"]`;
     await page.waitForFunction((list) => list.every((sel) => [...document.querySelectorAll(sel)].some((one) => one.checkVisibility({ visibilityProperty: true }))), [flesh, cns], { timeout: 15000 }).catch(() => {});
-    const tap = async (sel) => { const box = await page.evaluate((one) => { const el = [...document.querySelectorAll(one)].find((x) => x.checkVisibility({ visibilityProperty: true })); if (!el) return null; el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); if (!box) { say(false, `${wide} ${name}: ${sel} is not there`); return false; } await page.mouse.click(...box); return true; };
+    const spot = (sel) => page.evaluate((one) => { const el = [...document.querySelectorAll(one)].find((x) => x.checkVisibility({ visibilityProperty: true })); if (!el) return null; el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+    /* tapped where it stands: the words under CNS still unfold for a moment and push the row under them down, so on a slow machine the tap landed beside it, on v913 too (28 Dec) */
+    const tap = async (sel) => { let box = await spot(sel); for (let k = 0, was = ''; k < 20 && box && String(box) !== was; k++) { was = String(box); await page.waitForTimeout(150); box = await spot(sel); } if (!box) { say(false, `${wide} ${name}: ${sel} is not there`); return false; } await page.mouse.click(...box); return true; };
     const said = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((one) => one.getAttribute('aria-pressed')).join(), flesh);
     const step = async (sel, want, word, what) => { if (!await tap(sel)) return; for (let k = 0; k < 40 && await state() !== want; k++) await page.waitForTimeout(150); const at = await state(), words = await said(); say(at === want && words.split(',').every((one) => one === word), `${wide} ${name}: ${what}`, `${at} (${want}) ${words}`); if (SHOTS) { await page.waitForTimeout(1500); await page.screenshot({ path: `${SHOTS}/${name}-${what}-${wide}.png`.replace(/ /g, '-') }); } };
     say(await state() === '1,0,false' && (await said()).split(',').every((one) => one === 'true'), `${wide} ${name}: it starts with the anatomy on`, `${await state()} ${await said()}`);
@@ -75,7 +77,8 @@ const one = async (browser, wide, part) => {
 };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  await Promise.all((process.env.WIDE ? [Number(process.env.WIDE)] : [393, 1440]).flatMap((wide) => (process.env.PART ? [process.env.PART] : ['mind', 'pages', 'together']).map((part) => one(browser, wide, part).catch((error) => say(false, `${wide}: ${error.message.split('\n')[0]}`)))));
+  const jobs = (process.env.WIDE ? [Number(process.env.WIDE)] : [393, 1440]).flatMap((wide) => (process.env.PART ? [process.env.PART] : ['mind', 'pages', 'together']).map((part) => [wide, part])); let next = 0;
+  await Promise.all([0, 1, 2].map(async () => { while (next < jobs.length) { const [wide, part] = jobs[next++]; await one(browser, wide, part).catch((error) => say(false, `${wide} ${part}: ${error.message.split('\n')[0]}`)); } })); /* six bodies at once starved each other without a graphics card */
   await browser.close();
   console.log(fails ? `${fails} wrong` : 'Anatomy and CNS: fine'); process.exit(fails ? 1 : 0);
 })();

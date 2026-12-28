@@ -1043,7 +1043,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     // Picking muscles for a plan: each person shows the muscles they'll train, solid, the rest as the drawing.
     const cardN = brain.card ? 1 - sm(Math.min(1, r.e * 2)) : 0; /* on a dark card the body is lines of light too */
     const glow = brain.made && mineAt(i) ? sm(brain.glow) : 0; /* the brain picked in the whole body: every muscle steps back, brain, cord and nerves light up */
-    U.uPick.value = brain.on > 0.001 ? p.pick.map((v, g) => Math.max(v * (1 - sm(Math.min(1, brain.on * 1.3))), brain.litW[g], g ? brain.flesh : 0)) : p.pick; /* flesh: Anatomy is on in the whole body in the dark, every muscle solid in its colour (Marcus, 26 Dec) */ U.uFlesh.value = brain.flesh > 0 && (brain.on > 0.001 || pickOn < 1) ? 1 : 0;
+    U.uPick.value = brain.on > 0.001 ? p.pick.map((v, g) => Math.max(v * (1 - sm(Math.min(1, brain.on * 1.3))), brain.litW[g], g && p.has[g] ? brain.flesh : 0)) : p.pick; /* flesh: Anatomy is on in the whole body in the dark, every muscle solid in its colour (Marcus, 26 Dec); one with no level that day has no colour and is see-through, as on every page (29 Nov): solid it looked black (28 Dec) */ U.uFlesh.value = brain.flesh > 0 && (brain.on > 0.001 || pickOn < 1) ? 1 : 0;
     /* on a page the same (Marcus, 27 Dec): with Anatomy on beside CNS the muscles stay as they stood there; turned off by itself they step back too */
     const bare = brain.made && mineAt(i) && !p.fx ? sm(brain.bare) : 0, away = Math.max(glow * (1 - brain.flesh), bare * (1 - glow * brain.flesh));
     U.uPickOn.value = Math.max(pickOn, brain.on, cardN, glow, bare); if (cardN + glow + bare > 0.001 && brain.on < 0.001) U.uPick.value = p.pick.map((v, g) => (g ? v * pickOn + 1 - pickOn : v) * (1 - cardN) * (1 - away));
@@ -1470,6 +1470,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const resized = () => { if (dead) return; measured = false;
     const w = inOver ? over.clientWidth : hostEl ? hostEl.clientWidth : 0, h = inOver ? over.clientHeight : hostEl ? hostEl.clientHeight : 0;
     if (!W || !H || (inOver ? w === W && h === H : w === hostW && h === hostH)) { size(); if (dirty) render(); kick(); return; } // first size, or nothing changed
+    if (inOver && w === W && Math.abs(h - H) > 90) { size(); render(); kick(); return; } // another room at once (the timeline came, went or grew), not an edge being dragged: drawn before it is painted, or one frame stood stretched
     if (!coarse && pr > 1) { coarse = true; W = H = 0; pr = full; }
     clearTimeout(settleTimer); settleTimer = setTimeout(() => { if (dead) return; coarse = false; W = H = 0; size(); render(); kick(); lowSoon(); }, 200);
     dirty = true; if (live()) kick(); else { size(); render(); } };
@@ -1564,7 +1565,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     attach(host, page) { // page: the route it stands on; the same one again keeps a figure at rest
       if (dead || !host) return;
       measured = false;
-      if (host !== hostEl) { if (page !== restOn) rest = false; restOn = page; if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } listen(host, true); if (ro) { ro.disconnect(); ro.observe(host); } hostEl = host; host.classList.add('body3dHost'); hostW = hostH = 0; }
+      if (host !== hostEl) { if (page !== restOn) rest = false; restOn = page; if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } listen(host, true); if (ro) { ro.disconnect(); ro.observe(host); ro.observe(over); /* the opened body too: when its room changed (the timeline, the whole body) the old picture was stretched into it (Marcus, 28 Dec: "squished") */ } hostEl = host; host.classList.add('body3dHost'); hostW = hostH = 0; }
       if (!inOver && canvas.parentNode !== host) host.appendChild(canvas); fit();
       // Draw before the browser paints, so a moved or resized canvas never shows empty.
       size(); render(); kick();

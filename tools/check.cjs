@@ -11,10 +11,10 @@ const fs = require('fs'), path = require('path');
 const { FILE, fingerprint, passed } = require('./passed.cjs');
 const OUT = '/tmp/exodia-check', LIMIT = 420000;
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
-/* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so two at a time */
+/* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so three at a time; DELICATE: these fail when a third runs beside them (measured 28 Dec), so two */
 /* the longest first, so that none is left running alone at the end (measured 28 Dec) */
 const LONGEST = ['updates', 'taps', 'flesh', 'leave', 'mind', 'whole', 'away', 'moment', 'guide', 'decide', 'tick', 'beside', 'brief', 'dark', 'same', 'icons'], longestFirst = (list) => { const at = ([name]) => (LONGEST.indexOf(name) + 1 || 99); return [...list].sort((a, b) => at(a) - at(b)); };
-const PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air', 'moment', 'colours', 'decide', 'links', 'mind', 'spin'];
+const DELICATE = ['flesh', 'spin', 'look', 'air', 'moment'], PAIR = ['graphics', 'inside', 'hover', 'memory', 'look', 'zones', 'tick', 'clear', 'whole', 'flesh', 'guide', 'brief', 'leave', 'cross', 'away', 'tree', 'grab', 'same', 'map', 'air', 'moment', 'colours', 'decide', 'links', 'mind', 'spin'];
 const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
@@ -139,8 +139,8 @@ const run = (check, last = false) => new Promise((finish) => {
 (async () => {
   const chosen = (list) => list.filter(([name]) => needs.has(name)), first = longestFirst(chosen(TOGETHER));
   let next = 0; await Promise.all([0, 1, 2].map(async () => { while (next < first.length) await run(first[next++]); }));
-  const two = longestFirst(chosen(ALONE).filter(([name]) => PAIR.includes(name))); let after = 0;
-  await Promise.all([0, 1].map(async () => { while (after < two.length) await run(two[after++]); }));
+  const two = longestFirst(chosen(ALONE).filter(([name]) => PAIR.includes(name))); const side = async (list, lanes) => { let after = 0; await Promise.all(Array.from({ length: lanes }, async () => { while (after < list.length) await run(list[after++]); })); };
+  await side(two.filter(([name]) => !DELICATE.includes(name)), 3); await side(two.filter(([name]) => DELICATE.includes(name)), 2);
   for (const one of chosen(ALONE)) if (!PAIR.includes(one[0])) await run(one);
   for (const one of [...TOGETHER, ...ALONE].filter(([name]) => shaky.includes(name))) await run(one, true); /* a busy computer fails once, a broken button twice */
   const minutes = ((Date.now() - started) / 60000).toFixed(1);

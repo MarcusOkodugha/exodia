@@ -97,6 +97,19 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('no errors by the clocks', !page.errors.length, page.errors);
     await page.context().close();
   };
+  // Mind with the strip open, then the whole body (Marcus, 28 Dec: "It got squished and became narrow"): the picture is never stretched
+  // into its new room, and the strip goes along at once, on the same day, on the phone and on the computer.
+  const whole = () => Promise.all([[393, 852], [1440, 900]].map(async ([wide, tall]) => {
+    const page = await open({ wide, tall }), drawn = () => page.evaluate(() => { const one = document.querySelector('.body3dOver canvas'), box = one.getBoundingClientRect(); return (box.width / box.height) / (one.width / one.height); });
+    const even = async (name) => { const by = await drawn(); hold(`${wide}: ${name}, never stretched`, Math.abs(by - 1) < 0.01, by.toFixed(3)); };
+    await page.evaluate(() => mindGo()); await page.waitForFunction('view.brain && !veilBusy'); await page.waitForTimeout(600);
+    await tap(page, '[data-time="open"]'); await to(page, '2026-11-05'); await even('the brain above the strip');
+    await page.evaluate(() => brainBody()); await page.waitForTimeout(600); await even('the whole body above it');
+    hold(`${wide}: the strip went along, the body is the one of that day`, await page.evaluate(() => time?.host === 'body' && time.figure && view.time === '2026-11-05'), await page.evaluate(() => [time?.host, view.time]));
+    await page.evaluate(() => brainBack()); await page.waitForTimeout(900); await even('back at the brain');
+    hold(`${wide}: and still that day`, await page.evaluate(() => time?.host === 'brain' && view.time === '2026-11-05'), await page.evaluate(() => [time?.host, view.time]));
+    hold(`${wide}: no errors`, !page.errors.length, page.errors); await page.context().close();
+  }));
   const places = async () => {
     const page = await open();
     await page.evaluate(() => mindGo()); await page.waitForFunction('view.brain && !veilBusy'); await page.waitForTimeout(900);
@@ -176,7 +189,7 @@ const failed = [], hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     hold('it runs at least as evenly as See how you grew', strip.frames >= grow.frames * 0.9, [strip.frames, grow.frames]);
     await old.context().close();
   };
-  const wanted = process.argv.slice(2), jobs = { everyone, phone, places, clocks, connected, even };
+  const wanted = process.argv.slice(2), jobs = { everyone, phone, places, clocks, whole, connected, even };
   for (const [name, job] of Object.entries(jobs)) if (!wanted.length || wanted.includes(name)) await job().catch((error) => hold(name, false, error.message.split('\n').slice(0, 3).join(' ')));
   await browser.close();
   console.log(failed.length ? `Timeline check: ${failed.length} failed` : 'Timeline check passed'); process.exit(failed.length ? 1 : 0);
