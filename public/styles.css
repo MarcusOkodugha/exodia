@@ -879,7 +879,13 @@ b.tierElite::after { z-index: -1; }
 
 .setNo, .unit { font-size: 15px; line-height: 20px; color: var(--text2); }
 
-.setSwipe::after { content: ""; position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 76px; border-top: var(--hair) solid rgb(var(--clayRgb) / 0.36); border-right: var(--hair) solid rgb(var(--clayRgb) / 0.36); pointer-events: none; }
+/* The e1RM column's lines lie on the same height as the grey ones: every row has its own at the bottom, where the kg and reps have
+   theirs, and the first stands under the lift's name, where its grey line ends (Marcus, 28 Dec: "this gray line doesn't line up with
+   the orange"). The last set has none, the side line stops there. */
+.setSwipe::after, .exHead.lined::after { content: ""; position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 76px; border-right: var(--hair) solid rgb(var(--clayRgb) / 0.36); background: linear-gradient(rgb(var(--clayRgb) / 0.36), rgb(var(--clayRgb) / 0.36)) 0 calc(100% - 3px) / 100% 1px no-repeat; pointer-events: none; }
+.exHead.lined::after { top: auto; height: 4px; }
+.setSwipe:last-of-type::after { bottom: 3px; background: none; }
+.fromRow + .setSwipe::after { border-top: var(--hair) solid rgb(var(--clayRgb) / 0.36); }
 .setSwipe.open::after { display: none; }
 
 /* Last time's sets, not logged yet: the same row and columns in grey, no lines to type on. A tap logs it. */
@@ -933,14 +939,15 @@ html.turned .swipeFace { touch-action: pan-x; }
 .editBtn { margin-right: 12px; flex: none; height: 32px; margin-left: 14px; padding: 0 6px; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; min-width: 32px; color: var(--text2); }
 
 /* Editing a day: each lift's name is a field like the numbers (same underline); tap it to rename. */
-.exHead .exName.exNameEdit { box-shadow: inset 0 -1px 0 #D6D3C8; border-radius: 0; padding-right: 2px; }
+.exHead .exName.exNameEdit { border-radius: 0; padding-right: 2px; }
+.exHead:has(> .exNameEdit)::before { content: ""; position: absolute; left: 30px; right: 76px; bottom: 3px; height: 1px; background: #D6D3C8; pointer-events: none; } /* one length on every lift, into the clay line */
+.exHead:has(> .exNameEdit:focus)::before { height: 2px; background: var(--clay); }
 
 /* Undo beside a lift just added from Quick add: right after its name, in the row it already has. */
 .exHead .exName:has(+ .addedUndo) { margin-right: 0; }
 
 /* Editing a day: the lift's name is typed right on the lift; it looks like the name, with the editing underline. */
 .exHead input.exNameInput { flex: 1 1 auto; min-width: 0; width: 100%; margin-right: 8px; padding: 0 2px 0 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; font-weight: 500; line-height: 22px; -webkit-user-select: text; user-select: text; outline: none; }
-.exHead input.exNameInput:focus { box-shadow: inset 0 -1.5px 0 var(--clay); }
 
 .headRow { display: flex; align-items: center; }
 .headRow .head { flex: 1; min-width: 0; }
@@ -1189,7 +1196,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 
 /* Where and how long you trained, under an opened day's date. */
 /* faces first, the words beside them, or under them when there are many */
-.dayVisit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 8px; font-size: 13px; line-height: 18px; color: var(--text2); }
+.dayVisit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 4px; font-size: 13px; line-height: 18px; color: var(--text2); }
 
 .dayVisitWords { flex: 1 1 150px; min-width: 0; }
 .dayVisit .dayWith { gap: 8px; }
