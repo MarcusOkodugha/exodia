@@ -116,7 +116,7 @@ html.brainBody .body3dInfo { background: color-mix(in srgb, var(--room) 74%, tra
 @media (max-width: 1023px) { html.brainBody .body3dInfo { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--room) 86%, transparent); } }
 html.brainBody .b3dList :is(.muscleRow, .muscleRow.open, .b3dWhy, .sumCell) { background: none !important; box-shadow: none !important; }
 html.brainBody .b3dList .muscleRow:is(.picked, .open) > span:first-of-type { font-weight: 600; }
-html.brainBody .b3dList:has(.muscleRow.picked) .muscleRow:not(.picked) { opacity: 0.55; }
+html.brainBody .b3dList:has(.muscleRow:is(.picked, .rests)) .muscleRow:not(.picked, .rests) { opacity: 0.55; }
 html.brainBody .b3dList .muscleRow:not(.picked):hover { opacity: 1; }
 .edgeStrip { position: fixed; z-index: 85; top: 0; bottom: 0; left: 0; width: 22px; display: none; touch-action: none; }
 @media (max-width: 1023px) and (pointer: coarse) { html.brainOn:has(.body3dOver.on) .edgeStrip { display: block; } }

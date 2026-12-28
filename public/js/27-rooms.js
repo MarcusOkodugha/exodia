@@ -124,16 +124,18 @@ const namedNotes = (sel = null) => {
     .map(({ note, part }) => ({ id: note.id, part, name: shortName(note.text) })).filter((one) => one.name);
 };
 let names = null; /* { box, list }: chosen as you come in, the same until you leave */
+const partHere = () => (peek ? peek.part : view.brain?.sel ?? null); /* the part you are at: what the mouse rests on shows as if you had clicked it (Marcus, 28 Dec: "Hover and click should be the same") */
+const namesOf = () => { if (view.brain && !view.brain.body && (names ? names.sel : undefined) !== partHere()) namesIn(); };
 const namesIn = () => {
   namesOut();
-  const list = body3d?.brainNames ? namedNotes(view.brain?.sel) : [];
+  const sel = partHere(), list = body3d?.brainNames ? namedNotes(sel) : [];
   if (!list.length) return;
   const box = document.createElement('div');
   box.className = 'brainNames'; box.setAttribute('aria-hidden', 'true');
   for (const one of list) { one.tag = document.createElement('span'); one.tag.textContent = one.name; box.appendChild(one.tag); }
   document.body.appendChild(box);
   for (const one of list) one.wide = one.tag.offsetWidth;
-  names = { box, list, laid: false };
+  names = { box, list, sel, laid: false };
   body3d.brainNames(list.map((one) => one.id), namesPut);
 };
 const namesOut = () => { stepList = null; partSays(); if (!names) return; body3d?.brainNames?.([], null); for (const one of names.list) body3d?.brainRoom?.(one.id, null); names.box.remove(); names = null; };
@@ -157,7 +159,7 @@ const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names || !view.brain) return;
   if (!spots) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; body3d.brainRoom(one.id, null); } return; } /* on the way along a line (body3d.js): they come back where you arrive */
   if (!names.laid) namesLaid(spots);
-  const { sel, body } = view.brain, quiet = body || Boolean(brainLive), at0 = noteAt(); /* the note you are at has its ring, and its words stand in the list: its short name beside them said it twice (Marcus, 26 Dec) */
+  const { body } = view.brain, sel = partHere(), quiet = body || Boolean(brainLive), at0 = noteAt(); /* the note you are at has its ring, and its words stand in the list: its short name beside them said it twice (Marcus, 26 Dec) */
   names.list.forEach((one, index) => {
     const at = spots[index], crosses = (area) => area && at && at.x + one.dx < area[2] && at.x + one.dx + one.wide > area[0] && at.y + one.dy < area[3] && at.y + one.dy + NAME_TALL > area[1], under = crosses(partArea) || crosses(readArea), on = !one.out && at && !quiet && !under && (one.id !== at0 || (one.id === flown && !flying)) && (sel === null || sel === one.part) ? 1 : 0, far = Boolean(on) && at.front < -0.05 /* a dot on the far side shines through too, its name a little softer */, shown = String(on);
     one.dot = at; if (one.far !== far) { one.far = far; one.tag.classList.toggle('far', far); }

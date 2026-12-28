@@ -55,7 +55,7 @@ const peekEnd = () => { clearTimeout(peekTimer); clearTimeout(peekGone); peek = 
 const peekShow = (next) => {
   if (next?.part === peek?.part && next?.note === peek?.note) return;
   const was = peek; peek = next;
-  brainShow(); partSays();
+  brainShow(); namesOf(); partSays();
   if (next) { if (inside) insideFly(next.part, next.note, true); else if (next.note) body3d?.brainAt?.(next.note); }
   else if (was && view.brain.sel === null && !inside) body3d?.brainLook?.(was.part);
 };
@@ -129,6 +129,42 @@ document.addEventListener('pointermove', (event) => {
 // A row that was unfolded and is now opened, or the other way round, grows from the height it had.
 const peekHeights = (list) => new Map([...list.querySelectorAll('.b3dWhy[data-block]')].map((block) => [block.dataset.block, block.offsetHeight]));
 const peekGrow = (list, were) => { if (!reducedMotion.matches) for (const block of list.querySelectorAll('.b3dWhy.on[data-block]')) { const was = were.get(block.dataset.block), now = block.offsetHeight; if (was && Math.abs(was - now) > 1) block.animate([{ height: `${was}px` }, { height: `${now}px` }], { duration: 260, easing: 'ease' }); } };
+// The list of muscles the same (Marcus, 28 Dec: "when I hover in this list, it also shows that muscle", "Hover and click should be the same"):
+// the body shows the muscle, or CNS, exactly as after a click. Its text comes with the click only, so no row moves under the mouse.
+let musclePeek = null, muscleTimer = 0;
+const muscleShow = (key) => {
+  if (key === musclePeek) return;
+  musclePeek = key; const at = key || view.musclePick || null;
+  if (document.querySelector('[data-body3d]')) body3d?.setSelected(at);
+  if (document.querySelector('[data-beside]')) bodyBeside?.setSelected(at);
+  for (const box of document.querySelectorAll('.muscles')) box.classList.toggle('picking', Boolean(at));
+  for (const row of document.querySelectorAll('.muscleRow[data-action="pick-muscle"]')) row.classList.toggle('rests', row.dataset.muscle === key);
+};
+const muscleRest = (key) => { clearTimeout(muscleTimer); if (key !== musclePeek) muscleTimer = setTimeout(() => { if (!veilBusy && !(view.route === 'together' && view.together?.picking)) muscleShow(key); }, key ? PEEK_REST : PEEK_AWAY); };
+document.addEventListener('pointerover', (event) => {
+  if (event.pointerType !== 'mouse' || event.buttons) return;
+  const row = desktopQuery.matches && event.target.closest?.('.muscleRow[data-action="pick-muscle"]');
+  if (row || musclePeek || muscleTimer) muscleRest(row ? row.dataset.muscle : event.target.closest?.('.muscles') && musclePeek ? musclePeek : null); /* on the text of an open one it stays */
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => { if (musclePeek || muscleTimer) muscleRest(null); });
+document.addEventListener('pointerdown', () => { clearTimeout(muscleTimer); }, { capture: true, passive: true });
+
+// The pill in the box that says where your words go (Marcus, 28 Dec: "it should be easier to select, maybe hover or something, on what
+// category"): rest on it and every place stands there, rest on a place and its part of the brain lights up, one click and it goes there.
+let placeRest = false, placeTimer = 0; /* the places are out only because the mouse rests there */
+const placeRests = () => { clearTimeout(placeTimer); const was = placeRest && view.placeOpen; placeRest = false; return was; }; /* a click on the pill: they stay */
+const placeOver = (event) => {
+  if (event.pointerType !== 'mouse' || event.buttons || !desktopQuery.matches) return;
+  const pill = event.target.closest?.('.destTag[data-action="note-pick-open"]'), row = event.target.closest?.('.placePicks'), chip = event.target.closest?.('.placePicks .chip');
+  if (!pill && !row && !placeRest) return;
+  clearTimeout(placeTimer);
+  if (chip && view.brain && !view.brain.body && !veilBusy) { const part = partOf(chip.dataset.place); placeTimer = setTimeout(() => { if (view.brain) peekShow(part < 0 ? null : { part, note: null }); }, PEEK_REST); return; }
+  if (pill && !view.placeOpen) placeTimer = setTimeout(() => { if (veilBusy) return; placeRest = view.placeOpen = true; redraw(); }, PEEK_REST);
+  else if (placeRest && !pill && !row) placeTimer = setTimeout(() => { if (!placeRest) return; placeRest = view.placeOpen = false; if (peek && !peekIn) peekShow(null); redraw(); }, PEEK_AWAY * 2); /* time to cross from the pill to the row */
+};
+document.addEventListener('pointerover', placeOver, { passive: true });
+document.addEventListener('pointerdown', () => clearTimeout(placeTimer), { capture: true, passive: true });
+
 // On Home's Mind card the same (Marcus, 26 Dec: "when I hover on the Mind card … reuse that functionality even there"): rest on a note
 // and its part of your head lights up, turns to you and says its name where the count stands. Away from it all is as it was.
 let cardPeek = null, cardTimer = 0;

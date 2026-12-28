@@ -768,7 +768,7 @@ const isoOf = (at) => isoDate(new Date(at));
 const noteDay = (at) => { const iso = isoOf(at), today = todayIso(); return iso === today ? '' : iso === addDays(today, -1) ? 'Yesterday' : `${DAY_MONTH.format(new Date(at))}${iso.slice(0, 4) !== today.slice(0, 4) && Math.abs(at - Date.now()) > 180 * DAY ? ` ${iso.slice(0, 4)}` : ''}`; };
 const stampOf = (at) => { const day = noteDay(at); return day || clock(at); };
 const dueText = (note) => { if (note.until) return planText(note); if (note.under && note.due) { const source = notes.find((one) => one.id === note.under); return `Before ${shortDay(note.due)}${source && (view.unlocked || !source.locked) ? `, ${shortOf(source)}` : ''}`; } const iso = isoOf(note.due); const day = iso === todayIso() ? 'Today' : iso === addDays(todayIso(), 1) ? 'Tomorrow' : new Date(note.due).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); return `${day}${note.timed ? ` ${clock(note.due)}` : ''}`; };
-const dot = (id) => `<i class="noteDot" style="background:var(${placeOf(id).colour})"></i>`;
+const dot = (id) => `<i class="noteDot" style="background:${id === 'log' ? 'currentColor' : `var(${placeOf(id).colour})`}"></i>`; /* the training log is no part of the brain: plain, so it isn't Movement's green (Marcus, 28 Dec) */
 const whereOf = (note) => note.until && note.place === 'todo' ? 'Coming up' : note.topic && TOPICS[note.topic] ? `${TOPICS[note.topic][0]}` : placeOf(note.place).name;
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'Link'; } };
 const lit = (text, words) => words.length ? esc(text).replace(new RegExp(`(^|[^\\p{L}&])(${words.map((word) => word.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).join('|')})(?=[^\\p{L}]|$)`, 'giu'), '$1<mark>$2</mark>') : esc(text);
@@ -814,7 +814,7 @@ const notesHere = () => { const where = destination(); return where === 'note' |
 
 // The pill in the box says where it will land, and a tap lets you choose (placePicks in 33-mind.js).
 const destTag = () => {
-  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('training', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('training', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
+  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('log', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeOf(placeGoes(text)).name, 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('log', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
   const where = destination();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
@@ -823,7 +823,7 @@ const destTag = () => {
     return `${placePill(place, place ? placeOf(place).name : 'Note', 'This is a note')}${lock}`;
   }
   if (where === 'find') return `<button class="modelTag destTag" data-action="note-flip" aria-label="Finds it in your notes. Tap to save it as a note">${ICONS.search}Find</button>`;
-  return placePill('training', 'Training', 'This is training');
+  return placePill('log', 'Training', 'This is training');
 };
 const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
 const destShows = () => notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
@@ -1048,7 +1048,7 @@ const noteAction = (action, target) => {
     openChat(); view.focusDraft = true; render(); view.focusDraft = false;
     return;
   }
-  if (action === 'note-pick-open') { view.placeOpen = !view.placeOpen; redraw(); const row = document.querySelector('.placePicks'), on = row?.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2; return; } /* the place it is in now stands in sight, also one at the end of the row */
+  if (action === 'note-pick-open') { if (placeRests()) return; view.placeOpen = !view.placeOpen; redraw(); const row = document.querySelector('.placePicks'), on = row?.querySelector('[aria-pressed="true"]'); if (on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.clientWidth) / 2; return; } /* the place it is in now stands in sight, also one at the end of the row */
   if (action === 'note-pick') {
     const log = target.dataset.place === 'log', was = view.noteForce;
     Object.assign(view, { placeOpen: false, notePick: log ? null : target.dataset.place, noteForce: log ? 'training' : 'note' });

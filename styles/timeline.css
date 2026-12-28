@@ -64,7 +64,7 @@
   .timeHere > div + div { margin-top: 0; }
 }
 .timeline.onEarth .timeMore { height: auto; overflow: visible; }
-@media (max-width: 1023px) { .timeline.onEarth button.timeHint { bottom: -6px; } }
+@media (max-width: 1023px) { .timeline.onEarth button.timeHint { bottom: -16px; } }
 @media (min-width: 1024px) { .timeline.onEarth .timeMore { height: var(--timeDay, 138px); overflow-y: auto; } }
 @media (max-height: 739px) { .timeMore { height: var(--timeDay, 74px); } }
 html.timeTall .b3dTools.openTools { opacity: 0; pointer-events: none; } /* the day is dragged over the room they stand in */

@@ -1208,6 +1208,7 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'pick-muscle') {
     const key = target.dataset.muscle;
+    if (key === 'brain') { nervesTap(); return; } /* the row and the icon as the brain itself: once is on, again goes in (Marcus, 28 Dec: "When I click CNS and I click it again, the brain thing should really open") */
     pickMuscle(view.musclePick === key ? null : key);
     return;
   }
