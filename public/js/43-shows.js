@@ -10,22 +10,23 @@ const REST = 130, REST_AWAY = 240; /* ms: resting on it, gone from it. A mouse p
 
 /* ---------- resting on something ---------- */
 // on: what the mouse rests on. key: which one it is, null for none here. show(key, element): shows it, null when the mouse is gone.
-// stays: where the mouse may go meanwhile (what came up). can: false while it has to wait.
+// stays: where the mouse may go meanwhile (what came up). can: false while it has to wait. lost: a redraw took it away, it comes again.
 const rests = [];
 const restOn = (one) => { rests.push({ away: REST_AWAY, stays: null, can: () => true, at: null, timer: 0, ...one }); };
+const restAway = (one) => (asidePeek && one.stays?.includes('.asidePeek') ? PEEK_CROSS : one.away); /* the way over to the right side */
 const restSet = (one, key, element) => { one.at = key; one.show(key, element); };
 const restLook = (target) => {
   for (const one of rests) {
     const element = desktopQuery.matches ? target?.closest?.(one.on) : null, key = element ? one.key(element) ?? null : one.at !== null && one.stays && target?.closest?.(one.stays) ? one.at : null;
     if (key === null && one.at === null && !one.timer) continue;
     clearTimeout(one.timer); one.timer = 0;
-    if (key !== one.at) one.timer = setTimeout(() => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, key === null ? one.away : REST);
+    if (key !== one.at || (element && one.lost?.())) one.timer = setTimeout(() => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, key === null ? restAway(one) : REST);
   }
 };
 let restClick = null; /* where the mouse clicked: what a redraw puts under it shows nothing until the mouse itself moves */
 document.addEventListener('pointerover', (event) => { if (event.pointerType !== 'mouse' || event.buttons || (restClick && Math.hypot(event.clientX - restClick[0], event.clientY - restClick[1]) < 2)) return; restClick = null; restLook(event.target); }, { passive: true });
 document.addEventListener('pointermove', (event) => { if (restClick && event.pointerType === 'mouse' && Math.hypot(event.clientX - restClick[0], event.clientY - restClick[1]) >= 2) { restClick = null; restLook(event.target); } }, { passive: true });
-document.documentElement.addEventListener('pointerleave', () => { for (const one of rests) { clearTimeout(one.timer); one.timer = one.at === null ? 0 : setTimeout(() => { one.timer = 0; restSet(one, null); }, one.away); } });
+document.documentElement.addEventListener('pointerleave', () => { for (const one of rests) { clearTimeout(one.timer); one.timer = one.at === null ? 0 : setTimeout(() => { one.timer = 0; restSet(one, null); }, restAway(one)); } });
 // Nothing comes or goes between press and release. What you clicked counts as shown already: a day you closed doesn't open again under the mouse.
 document.addEventListener('pointerdown', (event) => { for (const one of rests) { clearTimeout(one.timer); one.timer = 0; const element = event.pointerType === 'mouse' && desktopQuery.matches && event.target.closest?.(one.on); if (element) one.at = one.key(element) ?? one.at; } }, { capture: true, passive: true });
 document.addEventListener('pointerup', (event) => { if (event.pointerType === 'mouse') restClick = [event.clientX, event.clientY]; }, { capture: true, passive: true });
@@ -108,5 +109,28 @@ document.addEventListener('pointerdown', (event) => {
   else { const card = shownCard(shown), draw = shownBack(false); addEventListener('pointerup', () => setTimeout(() => { if (!shown && card?.isConnected) draw(); }, 0), { once: true, capture: true }); }
 }, { capture: true, passive: true });
 for (const type of ['hashchange', 'pagehide']) addEventListener(type, () => shownBack(false), true);
-// The lists of muscles: what it does stands in 30-hover.js.
-restOn({ on: '.muscleRow[data-action="pick-muscle"]', stays: '.muscles' /* on the text of an open one it stays */, key: (row) => row.dataset.muscle, can: () => !veilBusy && !(view.route === 'together' && view.together?.picking), show: (key) => muscleShow(key) });
+// What a click puts at the right side of the computer stands there meanwhile (asideRest in 09-strength.js): a muscle of the list in the middle, a
+// note on Home's Mind card. You can go over to it; a click in it makes it stay.
+restOn({
+  on: '.muscleRow[data-action="pick-muscle"]', stays: '.muscles, .asidePeek' /* on the text of an open one it stays */, key: (row) => row.dataset.muscle,
+  can: () => !veilBusy && !(view.route === 'together' && view.together?.picking),
+  show: (key, row) => { muscleShow(key); if (!row || row.closest('.center')) asideRest('muscle', key === 'brain' ? null : key); }
+});
+restOn({
+  on: '.brainCard :is(.inNoteRow, .inNote[data-brain-note])', stays: '.asidePeek', key: (row) => row.dataset.brainNote || row.querySelector('[data-brain-note]')?.dataset.brainNote,
+  can: () => !view.brain && !veilBusy, lost: () => !document.querySelector('.landName.rests'),
+  show: (id) => { const note = !view.brain && id && view.brainNotes.find((one) => one.id === id); cardShow(note ? partOf(note.place) : null); if (notesOn()) asideRest('note', note ? id : null); }
+});
+document.addEventListener('click', (event) => {
+  const box = asidePeek && event.target.closest?.('.asidePeek'); if (!box) return;
+  const { kind, key, top } = asidePeek, words = kind === 'note' && event.target.closest('.noteText');
+  if (!view.aside) view.asideFrom = top;
+  view.aside = { kind, key }; if (kind === 'note') { view.musclePick = null; view.noteOpen2 = key; } else view.musclePick = key;
+  setTimeout(() => { /* the tap itself first */
+    if (!asidePeek) return;
+    if (!view.aside || !asideFits()) { asideRest(null, null); return; }
+    if (words) document.activeElement?.blur?.(); /* nothing is drawn while you write */
+    asideDraw(box.scrollTop); if (words) writeAt(document.querySelector('.asideNote .noteFace .noteText'), event.clientX, event.clientY); /* where you clicked */
+  }, 0);
+}, true);
+addEventListener('hashchange', () => asideRest(null, null), true);

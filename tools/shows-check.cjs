@@ -46,6 +46,7 @@ for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => 
       await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
       await page.goto(`${process.env.BASE}/${hash}`); await page.waitForFunction('window.__exodiaBooted && document.querySelector(".calCard")', null, { timeout: 30000 }); await page.waitForTimeout(1500);
       const away = async () => { await page.mouse.move(650, 2); await page.waitForTimeout(420); };
+      const apart = (one, two) => { let at = 0; while (at < one.length && one[at] === two[at]) at += 1; return [one.slice(Math.max(0, at - 50), at + 80), two.slice(Math.max(0, at - 50), at + 80)]; };
       for (const [kind, what, card] of SEEN) {
         await away();
         const spot = await page.evaluate(([what, kind]) => { const all = [...document.querySelectorAll(what)], one = kind === 'visit-day' ? all.at(-1) : all[0]; if (!one) return null; one.scrollIntoView({ block: 'center', behavior: 'instant' }); window.restsOn = `[data-action="${kind}"]${['name', 'days', 'now', 'index', 'date'].filter((key) => one.dataset[key] !== undefined).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('')}`; const { left, top, width, height } = one.getBoundingClientRect(); return [left + width / 2, top + height / 2]; }, [what, kind]);
@@ -54,7 +55,6 @@ for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => 
         const now = () => page.evaluate((card) => { const { top, height } = document.querySelector(window.restsOn).getBoundingClientRect(); return { top: top + height / 2, html: document.querySelector(card).outerHTML.replace(/ (style|class)=""/g, '').replace(/(class="liftHead") style="margin-top[^"]*"/, '$1') }; }, card);
         const before = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); const over = await now();
         await away(); const after = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(330); const click = await now();
-        const apart = (one, two) => { let at = 0; while (at < one.length && one[at] === two[at]) at += 1; return [one.slice(Math.max(0, at - 50), at + 80), two.slice(Math.max(0, at - 50), at + 80)]; };
         hold(`${where}, ${kind}: the mouse shows it`, before.html !== over.html);
         hold(`${where}, ${kind}: it stays under the mouse`, [over, after, ...(['visit-day', 'pick-trend'].includes(kind) ? [] /* a click brings the whole day into view, and Total has a line less than a lift */ : [click])].every((one) => Math.abs(one.top - before.top) < 1.2), [before.top, over.top, after.top, click.top]);
         hold(`${where}, ${kind}: away from it all is as it was`, before.html === after.html, apart(before.html, after.html));
@@ -65,6 +65,27 @@ for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => 
       hold(`${where}: a mouse passing over the list draws nothing`, passes === 0, String(passes));
       const slow = await page.evaluate(() => { const row = [...document.querySelectorAll('[data-action="pick-trend"]')].at(-1), one = rests.find((it) => it.on.includes('trendsPage')), from = performance.now(); one.show(one.key(row), row); document.body.offsetHeight; const took = performance.now() - from; one.show(null); return took; });
       hold(`${where}: showing one is done within a frame or two`, slow < 40, `${slow.toFixed(0)} ms`);
+      /* what a click puts at the right side of the computer: a note on Home's card, a muscle in the list on Trends */
+      await away();
+      const note = hash === '#/', row = await page.evaluate((note) => {
+        if (note) { body3dState = 'loading'; /* no 3D here: the card without its head */ notes.splice(0, notes.length, ...['Wakanda technology', 'Wakanda film night', 'Buy a rope'].map((text, at) => wholeNote({ id: `s${at}`, place: at ? 'todo' : 'ideas', text, at: Date.now() - (at + 1) * 7200000 }))); saveNotes(); render(); }
+        const one = document.querySelector(note ? '.brainCard .inNote[data-brain-note]' : '.center .muscleRow[data-muscle="chest"]'); one?.scrollIntoView({ block: 'center', behavior: 'instant' }); const right = document.querySelector('.right'); right.scrollTop = 120; const box = one?.getBoundingClientRect(); return box ? [box.left + 30, box.top + box.height / 2] : null;
+      }, note), what = `${where}, ${note ? 'a note on the card' : 'a muscle'}`;
+      hold(`${what} is on the page`, Boolean(row));
+      if (row) {
+        const side = () => page.evaluate(() => { const box = document.querySelector('.asidePeek .asideIn') || document.querySelector('.right > .asideIn'), right = document.querySelector('.right'); return { over: Boolean(document.querySelector('.asidePeek')), html: box.innerHTML.replace(/ (style|class)=""/g, ''), at: Math.round(box.getBoundingClientRect().top + (box.closest('.asidePeek') || right).scrollTop), top: right.scrollTop }; });
+        await page.waitForTimeout(150); const was = await side(); await page.mouse.move(...row); await page.waitForTimeout(330); const seen = await side();
+        await page.evaluate(() => { state.drawnTwice = 1; render(); }); const again = await side(); await away(); await page.waitForTimeout(400); const back = await side();
+        hold(`${what}: the mouse shows it at the right`, seen.over && seen.html !== was.html); hold(`${what}: a redraw leaves it there`, again.over && again.html === seen.html && again.top === seen.top);
+        hold(`${what}: away from it all is as it was`, !back.over && back.html === was.html && back.top === was.top, [was.top, back.top, back.over]);
+        await page.mouse.move(...row); await page.waitForTimeout(330); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(500); const click = await side();
+        hold(`${what}: a click shows the same, at the same height`, !click.over && click.html === seen.html && click.at === seen.at, [click.over, click.at, seen.at, ...apart(seen.html, click.html)]);
+        await away(); await page.waitForTimeout(400); hold(`${what}: after a click it stays`, (await side()).html === click.html);
+        /* over to it and a click in it: it stays too, and does what it does */
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(100); if (await page.evaluate(() => Boolean(view.aside))) await page.evaluate(() => asideShut());
+        await page.mouse.move(...row); await page.waitForTimeout(330); const to = await page.evaluate(() => { const box = document.querySelector('.asidePeek :is(.noteText, .asideWhy)')?.getBoundingClientRect(); return box && [box.left + 20, box.top + 8]; });
+        if (!to) hold(`${what}: it comes again`, false); else { await page.mouse.move(...to, { steps: 6 }); await page.waitForTimeout(800); hold(`${what}: you can go over to it`, (await side()).over); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(300); const kept = await page.evaluate(() => ({ aside: view.aside?.kind, over: Boolean(document.querySelector('.asidePeek')), writes: Boolean(document.activeElement.closest('.right .noteText')) })); hold(`${what}: a click in it keeps it`, kept.aside && !kept.over && kept.writes === note, kept); }
+      }
     } catch (error) { hold(`${where}: stopped`, false, error.message.slice(0, 300)); }
   }));
   await browser.close();

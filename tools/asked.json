@@ -931,6 +931,15 @@
   "951": {
    "asked": "\"For everything I say, can we have hover? Then you build something and you put it, and then the next thing with the same component, you don't have it. This is a problem\", 28 Dec",
    "also": []
+  },
+  "952": {
+   "asked": "\"I could hover and see what I could connect it to. I don't have to click it. For everything I say, can we have hover?\", 28 Dec",
+   "also": [
+    {
+     "what": "A note opened at the right on Home has the three notes it could go with under it, as in Mind",
+     "yes": "\"The same place with the same button, but in another place, you don't have it. This is a problem\", 28 Dec"
+    }
+   ]
   }
  }
 }

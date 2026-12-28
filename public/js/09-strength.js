@@ -441,10 +441,14 @@ const rightTotal = () => {
 // view.aside: { kind: 'muscle' | 'note', key }, or null for Trends.
 const asideRoute = () => desktopQuery.matches && !['friend', 'together'].includes(view.route);
 const asideFits = () => asideRoute() && !view.body3dOpen && !view.brain;
+// asidePeek: what the mouse rests on, over the right side until it's gone (43-shows.js). What is there stays as it is under it, scroll and figure
+// too. A click makes it the right side's own.
+let asidePeek = null; /* { kind, key, top } */
 const asideDraw = (top) => {
+  const seen = asidePeek; asidePeek = null;
   view.rightTo = top;
   render();
-  if (!reducedMotion.matches) document.querySelector('.asideIn')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  if (!seen && !reducedMotion.matches) document.querySelector('.asideIn')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
 };
 const asideOpen = (kind, key) => {
   if (!view.aside) view.asideFrom = document.querySelector('.right')?.scrollTop || 0;
@@ -466,13 +470,29 @@ const asideMuscle = (key) => {
     ${figure ? `<div class="muscles has3d picking">${figure}</div>` : ''}
     <div class="asideWhy">${why}<p class="b3iHead">Recovery</p><p class="b3iNext">${recoverySays(load, key)}</p>${lastTrained()[key] ? `<p class="b3iSet">Trained ${plainWhen(lastTrained()[key])} · ${setsSays(load, key)}</p>` : ''}</div>`;
 };
+const asideTells = ({ kind, key }) => {
+  const note = kind === 'note' && notesOn() && seenNotes().find((one) => one.id === key);
+  return note ? `${asideHead(dayLabel(isoOf(note.at)), placeOf(note.place).name)}<div class="asideNote">${noteRow(note)}${tieCould(note)}</div>` : kind === 'note' ? '' : asideMuscle(key);
+};
 const asideHtml = () => {
   if (!view.aside || !asideRoute()) return '';
-  const { kind, key } = view.aside, note = kind === 'note' && notesOn() && seenNotes().find((one) => one.id === key);
-  if (kind === 'note' && !note) { view.aside = null; view.rightTo ??= view.asideFrom || 0; return ''; } /* deleted or locked: Trends is back */
-  return `<div class="asideIn">${note ? `${asideHead(dayLabel(isoOf(note.at)), placeOf(note.place).name)}<div class="asideNote">${noteRow(note)}</div>` : asideMuscle(key)}</div>`;
+  const html = asideTells(view.aside);
+  if (!html) { view.aside = null; view.rightTo ??= view.asideFrom || 0; return ''; } /* deleted or locked: Trends is back */
+  return `<div class="asideIn">${html}</div>`;
 };
-const rightHtml = () => asideHtml() || `${rightTotal()}<div class="asideIn">${view.route === 'trends' ? `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>` : renderTrends(true)}</div>`;
+const asidePeekHtml = () => {
+  if (!asidePeek || !asideFits()) return '';
+  const was = view.noteOpen2; if (asidePeek.kind === 'note') view.noteOpen2 = asidePeek.key; /* open, as a click opens it */
+  const html = asideTells(asidePeek); view.noteOpen2 = was;
+  return html && `<div class="asidePeek" style="top: ${asidePeek.top}px"><div class="asideIn">${html}</div></div>`;
+};
+const asideRest = (kind, key) => {
+  const right = document.querySelector('.right'); right?.querySelector('.asidePeek')?.remove();
+  asidePeek = right && key && asideFits() && view.aside?.key !== key ? { kind, key, top: right.scrollTop } : null;
+  if (asidePeek) right.insertAdjacentHTML('beforeend', asidePeekHtml());
+};
+const rightHtml = () => `${rightOwn()}${asidePeekHtml()}`;
+const rightOwn = () => asideHtml() || `${rightTotal()}<div class="asideIn">${view.route === 'trends' ? `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>` : renderTrends(true)}</div>`;
 
 const SHORT_NAMES = { 'Bench Press': 'Bench', 'Pause Bench Press': 'P.bench', 'Close-Grip Bench Press': 'CG bench', 'Dumbbell Bench Press': 'DB', 'Incline Bench Press': 'Inc', 'Incline Dumbbell Press': 'Inc DB', 'Overhead Press': 'OHP', 'Deadlift': 'DL', 'Stiff-Legged Deadlift': 'SLDL', 'Romanian Deadlift': 'RDL', 'Squat': 'SQ', 'Hack Squat': 'Hack', 'Leg Press': 'Leg press', 'Leg Extension': 'Leg ext', 'Lat Pulldown': 'Lat pull', 'Hip Thrust': 'Thrust', 'Barbell Curl': 'Curl' };
 

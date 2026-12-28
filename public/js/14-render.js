@@ -443,7 +443,7 @@ const render = () => {
   view.rightTo = null; view.asideLate = false;
   // The menu, the computer's sidebar and their lists keep their place too: a redraw (a sync, a friend) used to throw the
   // menu to the top, then the search field's focus pulled it back down: the jump up and down while searching (29 Nov).
-  const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll', '.newsList'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
+  const keepScroll = ['.drawer', '.side', '#drawerList', '.fxScroll', '.newsList', '.asidePeek'].map((sel) => [sel, document.querySelector(sel)?.scrollTop || 0]);
   // The session calendar scrolls sideways back through the years; a redraw (tapping a day) keeps it where it was.
   const calLeft = [...document.querySelectorAll('.calScroll')].map((strip) => strip.scrollLeft);
   const whoLeft = document.querySelector('.tgWho')?.scrollLeft; /* and the row of friends in Train together: it jumped back to the start when you picked someone */

@@ -160,22 +160,12 @@ document.addEventListener('pointerover', placeOver, { passive: true });
 document.addEventListener('pointerdown', () => clearTimeout(placeTimer), { capture: true, passive: true });
 
 // On Home's Mind card the same (Marcus, 26 Dec: "when I hover on the Mind card … reuse that functionality even there"): rest on a note
-// and its part of your head lights up, turns to you and says its name where the count stands. Away from it all is as it was.
-let cardPeek = null, cardTimer = 0;
+// and its part of your head lights up, turns to you and says its name where the count stands; the note itself stands at the right, as after a click (43-shows.js). Away from it all is as it was.
 const cardShow = (part) => {
-  cardPeek = part; body3d?.brainPeek?.(part);
+  if (headLive) body3d?.brainPeek?.(part);
   const row = document.querySelector('.brainCard .oneHead'), count = row?.querySelector('.brainCount'), was = row?.querySelector('.landName.rests');
   if (!count) return;
   if (was) was.remove();
   count.classList.toggle('under', part !== null);
   if (part !== null) partNamed(row, count, part).classList.add('rests');
 };
-document.addEventListener('pointerover', (event) => {
-  if (event.pointerType !== 'mouse' || event.buttons || (view.route !== 'home' && cardPeek === null)) return;
-  const line = !view.brain && !veilBusy && headLive && event.target.closest?.('.brainCard :is(.inNoteRow, .inNote)'), id = line && (line.dataset.brainNote || line.querySelector('[data-brain-note]')?.dataset.brainNote);
-  const note = id && view.brainNotes.find((one) => one.id === id), part = note ? partOf(note.place) : null;
-  clearTimeout(cardTimer);
-  if (part === cardPeek && (part === null || document.querySelector('.landName.rests'))) return;
-  cardTimer = setTimeout(() => cardShow(view.brain ? null : part), part === null ? PEEK_AWAY : PEEK_REST);
-}, { passive: true });
-document.documentElement.addEventListener('pointerleave', () => { clearTimeout(cardTimer); if (cardPeek !== null) cardTimer = setTimeout(() => cardShow(null), PEEK_AWAY); });

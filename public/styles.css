@@ -28,6 +28,10 @@
   --handW: clamp(72px, 7.5vw, 144px);
 } }
 .asideWhy, .asideNote { margin-top: 20px; }
+/* What the mouse rests on, over the right side: the same place and margins, what is under it stays where it was. */
+.asidePeek { position: absolute; left: 0; right: 0; height: 100%; padding: inherit; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; animation: asidePeekIn 0.16s ease-out; }
+.right:has(> .asidePeek) { overflow: hidden; } .right:has(> .asidePeek) > :not(.asidePeek) { visibility: hidden; }
+@keyframes asidePeekIn { from { opacity: 0; } }
 @media (display-mode: window-controls-overlay) { .asideIn > .eyebrow { margin-top: -28px; } }
 
 * { box-sizing: border-box; }
