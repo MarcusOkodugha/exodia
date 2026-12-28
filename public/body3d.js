@@ -895,7 +895,8 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   /* how far to turn to see a part: its own side, or the nearer one when it is on both */
   const TOUR_MOST = 2.1;
   const partFace = (part) => brain.made?.faceOf(part, angle) ?? 1.2;
-  let calmPr = 2; try { calmPr = localStorage.getItem('exodia.brainPr') === '1.5' ? 1.5 : 2; } catch {}
+  let calmPr = 2; try { const had = Number(localStorage.getItem('exodia.brainPr')); calmPr = had === 1.5 || had === 1.25 ? had : 2; } catch {}
+  const calmer = () => { calmPr = calmPr > 1.5 ? 1.5 : 1.25; try { localStorage.setItem('exodia.brainPr', String(calmPr)); } catch {} setPr(brainPr()); }, stutter = { n: 0, slow: 0, bad: 0 };
   /* How sharp the opened figure is drawn. At rest always the screen's full sharpness. While it opens, closes or turns under
      the finger, at most 2 (nobody can see the difference while it moves, and it is less than half the work); a phone that
      still drops frames then steps down once more, and remembers. The slow turn by itself steps down only if the phone
@@ -975,8 +976,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   // The rectangle, zoom and camera height of person i right now, between their place in the row and the whole screen.
   const place = (i) => {
     const s = slots[i]; if (!s) return null;
-    let ox = 0, oy = 0; if (inOver && hostEl) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; }
-    const e = ease(ts[i] || 0);
+    const e = ease(ts[i] || 0); let ox = 0, oy = 0; if (inOver && hostEl && e < 1) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; } /* fully open its place on the page doesn't count: asking for it many times a picture made the phone lay out the page each time */
     const p = people[i], fly = p && p.appear !== undefined && p.enterFrom ? p.enterFrom * Math.pow(1 - p.appear, 3) * hostW * 0.8 : 0;
     const slide = p && p.slideX ? p.slideX * (p.slideK ?? 1) : 0, dip = p && p.dip ? 1 - 0.28 * p.dip : 1; /* swapping places: see setPeople */
     if (e <= 0) return { x: ox + s.x + fly + slide, y: oy + s.y, w: s.w, h: s.h, ppu: s.ppu * dip, cy: s.cy, e };
@@ -1288,6 +1288,9 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const one = paces[what] ||= { n: 0, slow: 0, worst: 0, sum: 0, run: 0 }; one.n++; one.sum += gap; if (gap > 4 && gap < 21) quickPhone = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > one.worst) one.worst = gap; if (gap > 25) { one.slow++; one.run++; } else one.run = Math.max(0, one.run - 0.2);
     if ((what === 'page' || (what === 'rest' && spinMost <= 2)) && quickPhone && one.run >= 12) idleSlow = true;
     if (!inOver || !quickPhone) return;
+    /* A picture late now and then, one in thirty for eight seconds, is lag you feel too, and the rule below never saw it (Marcus, 28 Dec: lag in Mind on his
+       iPhone; it had measured 5 late in 100 and still drew at full sharpness, twice as many pictures a second since the brain spins). Then a little less sharp, and remembered. */
+    if (brain.onTo && calmPr > 1.25) { stutter.n++; if (gap > 25) stutter.slow++; if (stutter.n >= 240) { stutter.bad = stutter.slow >= 8 ? stutter.bad + 1 : 0; stutter.n = stutter.slow = 0; if (stutter.bad >= 2) { stutter.bad = 0; calmer(); return; } } }
     if (brain.onTo) { if (one.run >= 8 && what === 'brainrest' && !brainSlow) { one.run = 0; brainSlow = true; /* fewer pictures of the slow turn first, sharpness after that */ return; } if (one.run >= 8 && calmPr > 1.5) { one.run = 0; calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } return; } /* the brain is points of light: a little less sharp is never seen, a slow turn is */
     if ((what === 'turn' || what === 'open') && one.run >= 5 && moveMost > 1.25) { one.run = 0; moveMost = Math.max(1.25, moveMost - 0.25); keep('exodia.movePr', moveMost); }
     if (what === 'rest' && one.run >= 12 && spinMost > 2) { one.run = 0; spinMost = Math.max(2, spinMost - 0.5); keep('exodia.spinPr', spinMost); } };
@@ -1523,7 +1526,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainSoon() { brain.soon = true; }, // the next opening goes straight into the brain
     brainPace: () => ({ slowest: Math.round(pace.worst), slow: pace.slow, frames: pace.n, sharp: Math.min(DPR_OPEN, calmPr) }),
     // What the phone measured since it was last asked: { turn: { n, slow, worst, sum }, open, rest, page, touch }.
-    paces: () => { const out = { ...paces, sharp: { move: movePr(), spin: Math.min(DPR_OPEN, spinMost) } }; for (const what in paces) delete paces[what]; return out; },
+    paces: () => { const out = { ...paces, sharp: { move: movePr(), spin: Math.min(DPR_OPEN, spinMost), brain: brainPr() } }; for (const what in paces) delete paces[what]; return out; },
     pause(on) { paused = Boolean(on); if (!on) { dirty = true; kick(); } }, // something covers the page (the Earth): nothing is drawn under it
     brainNight(card, page, thin) { brain.thin = Boolean(thin); brain.home = card || page ? 1 : 0; brain.card = Boolean(card); brain.pageNight = Boolean(page); dirty = true; kick(); },
     brainNotes(list, pairs = [], live = null, again = true) { if (!brain.made) return; const { go } = brain; if (!go || live !== null) goEnd(); if (live !== null && again) brain.grow = 0; else if (live === null) brain.grow = 1; brain.live = live; brain.made.setNotes(list, pairs, live); if (brain.go) { /* a note saved while you are on your way: you go on */ const way = brain.made.wayOf(...brain.go.ids); if (way) { brain.go.way = way; brain.beadWas = way.a; brain.bead = way.b; brain.made.tripOn(way, true); } else goEnd(); } dirty = true; kick(); },
