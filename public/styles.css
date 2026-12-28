@@ -1149,15 +1149,20 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .dayHand { width: 16px; height: 16px; margin: 0 -21px 0 5px; vertical-align: -2px; object-fit: contain; }
 .homePage .session .dayDate { min-width: 120px; }
 
-/* Who you trained with that day, everyone in one line with room between (Marcus, 28 Dec). On a closed day at the end of its last
-   line, whose words give way, so nothing moves; a day with no such line has them in the room under it. */
-.dayWith { display: flex; flex: none; gap: 6px; max-width: 100%; }
-.dayWith .fav { flex: 0 1 20px; width: 20px; min-width: 0; height: auto; aspect-ratio: 1; font-size: 10px; }
-.dayLast { display: flex; align-items: center; margin-right: -28px; height: 20px; }
+/* Who you trained with that day, everyone in one line with room between; more than fit scroll sideways (Marcus, 28 Dec). On the phone
+   they end the closed day's last line, right under the e1RM; its words give way, so nothing moves. A day with no such line has them
+   in the room under it. On the computer they stand after the kind of day. */
+.dayWith { display: flex; flex: none; gap: 6px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.dayWith::-webkit-scrollbar { display: none; }
+.dayWith .fav { width: 20px; height: 20px; font-size: 10px; }
+.dayLast { display: flex; align-items: center; height: 20px; }
 .dayLast .dayOthers { flex: 1; margin-top: 2px; }
-.dayLast .dayWith { max-width: calc(100% - 60px); margin-left: 8px; }
+.dayLast .dayWith { max-width: 60%; margin-left: 8px; }
 .daySummary:has(> .dayWith) { position: relative; }
-.daySummary > .dayWith { position: absolute; right: 0; top: calc(100% + 1px); }
+.daySummary > .dayWith { position: absolute; right: 28px; top: calc(100% + 1px); }
+.head .dayKind:has(+ .dayWith) { flex: 0 1 auto; }
+.head .dayKindInput:has(+ .dayWith) { flex: 0 1 auto; width: auto; field-sizing: content; }
+.head > .dayWith { flex: 1 1 0; min-width: 46px; margin: 0 12px; }
 
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
 .dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
@@ -1200,7 +1205,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 
 .dayVisitWords { flex: 1 1 150px; min-width: 0; }
 .dayVisit .dayWith { gap: 8px; }
-.dayVisit .fav { flex-basis: 24px; width: 24px; font-size: 11px; }
+.dayVisit .fav { width: 24px; height: 24px; font-size: 11px; }
 
 /* Same day card as on Home (it is the same card), so it reads the same in both places. */
 .calDayCard .session.card { background: none; border: 0; border-radius: 0; padding: 8px 0; }

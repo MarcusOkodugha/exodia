@@ -406,8 +406,11 @@ const hasPr = (session, name) => Boolean(dayPrKind(session, name));
 
 const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? (/[s:]/.test(String(reps)) ? '·' : '×') : ''}</span><span class="dayReps">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
 
+// Who you trained with: on the computer after the kind of day ("Push + Pull"), open or closed, in the same spot; on the phone that
+// line is full, so there they end the day's last line, under the e1RM (Marcus, 28 Dec: "end where it says 120", "after push + pull").
+const facesInHead = () => desktopQuery.matches;
 const daySummary = (session) => {
-  const [first, ...rest] = topSets(session);
+  const [first, ...rest] = topSets(session), faces = facesInHead() ? '' : withFaces(session.date);
   const second = rest.find(({ name }) => hasPr(session, name)) || rest[0];
   const others = [
     ...rest.filter((item) => item !== second).map(({ name }) => name),
@@ -419,7 +422,7 @@ const daySummary = (session) => {
   };
   // A cardio-only day already says what and how long in its header ("Football · 90 min").
   if (!first) return session.cardio ? '' : dayRow('Nothing logged yet', false, '', '', '');
-  return `${row(first)}${second ? row(second) : ''}${others.length ? `<span class="dayLast"><span class="dayOthers">+ ${esc(others.join(', '))}</span>${withFaces(session.date)}</span>` : withFaces(session.date)}`;
+  return `${row(first)}${second ? row(second) : ''}${others.length ? `<span class="dayLast"><span class="dayOthers">+ ${esc(others.join(', '))}</span>${faces}</span>` : faces}`;
 };
 
 // Days you hit Exodia get the small blue Exodia hand after the date, the same blue as in the Trends calendar.
@@ -446,7 +449,7 @@ const dayVisit = (date, editing = false) => {
   openWith.set(date, known);
   const parts = [known.length ? `With ${everyoneWith(known)}` : '', ...(visit ? [visit.place !== 'Gym' ? visit.place : '', visit.time ? `in at ${visit.time}` : '', visit.minutes ? humanMinutes(visit.minutes) : ''] : [])].filter(Boolean);
   if (!parts.length) return '';
-  return `<p class="dayVisit">${known.length ? `<span class="dayWith" aria-hidden="true">${facesOf(known)}</span>` : ''}<span class="dayVisitWords">${esc(parts.join(' · '))}</span></p>`;
+  return `<p class="dayVisit">${known.length && !facesInHead() ? `<span class="dayWith" aria-hidden="true">${facesOf(known)}</span>` : ''}<span class="dayVisitWords">${esc(parts.join(' · '))}</span></p>`;
 };
 const renderSession = (session) => {
   const pendings = inFlight().filter((pending) => pending.date === session.date && pending.known !== false);
@@ -462,11 +465,11 @@ const renderSession = (session) => {
     <div class="headRow">
       ${editing ? `<div class="head">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
-        <label class="sr" for="label-${session.date}">Name this day</label><input id="label-${session.date}" class="dayKindInput" placeholder="${esc(dayKind(session) || 'Name this day')}" value="${esc(session.label || '')}" data-day-label="${session.date}" autocomplete="off">
+        <label class="sr" for="label-${session.date}">Name this day</label><input id="label-${session.date}" class="dayKindInput" placeholder="${esc(dayKind(session) || 'Name this day')}" value="${esc(session.label || '')}" data-day-label="${session.date}" autocomplete="off">${facesInHead() ? withFaces(session.date) : ''}
         <span class="meta num">${tonnes(sessionVolume(session))}</span>
       </div>` : `<button class="head" data-action="toggle-session" data-date="${session.date}" aria-expanded="${open}">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
-        <span class="dayKind">${esc(dayKind(session))}${!open && !topSets(session).length && session.cardio ? esc(withWords(session.date)) : ''/* only cardio: there is no line below for the face */}</span>
+        <span class="dayKind">${esc(dayKind(session))}${!open && !topSets(session).length && session.cardio && !facesInHead() ? esc(withWords(session.date)) : ''/* only cardio: there is no line below for the face */}</span>${facesInHead() ? withFaces(session.date) : ''}
         <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? tonnes(sessionVolume(session)) : `${tonnes(sessionVolume(session))} · ${setCount(sessionSets(session))}`}</span>
       </button>`}
       ${!editing && undoDay() === session.date ? '<button class="dayUndo" data-action="added-undo">Undo</button>' : ''}
