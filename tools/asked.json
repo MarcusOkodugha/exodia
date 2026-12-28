@@ -621,6 +621,15 @@
      "yes": "Part of the ask: \"why can't I open days?\", 28 Dec"
     }
    ]
+  },
+  "916": {
+   "asked": "\"this whole day today, no update has been out on my computer ... How can we eliminate it so we can get faster implementations in and out and still have quality? Can we have maybe something where it puts it out, but a test can run later at night\", 28 Dec",
+   "also": [
+    {
+     "what": "Friends get a new version after the night's checks; before, in the same minute as Marcus",
+     "yes": "Part of the ask: \"it puts it out, but a test can run later at night\", 28 Dec"
+    }
+   ]
   }
  }
 }

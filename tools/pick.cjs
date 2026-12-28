@@ -68,7 +68,7 @@ const pick = (base, after = null) => {
   for (const name of changed) {
     const file = name.replace(/^public\//, '');
     if (/^public\/(files\.json|health\.json|changes\.json|TODO\.md)$/.test(name)) continue;
-    if (name.startsWith('tools/')) { if (name === 'tools/seal.cjs') add('updates', name); const script = path.basename(name).replace('-signed-off.json', '-check.cjs'); for (const [check, own] of scripts) if (own === script) { add(check, `${path.basename(name)} itself changed`); parts[check]?.add('*'); } continue; }
+    if (name.startsWith('tools/')) { if (name === 'tools/seal.cjs' || name === 'tools/lanes.cjs') add('updates', name); const script = path.basename(name).replace('-signed-off.json', '-check.cjs'); for (const [check, own] of scripts) if (own === script) { add(check, `${path.basename(name)} itself changed`); parts[check]?.add('*'); } continue; }
     if (name === 'src/worker.js') { for (const check of ['plan', 'core']) add(check, 'the server'); blind.push('src/worker.js: only the plans and /admin are checked on the server; read the rest of the change yourself'); continue; }
     const old = git('show', `${base}:${name}`), now = texts(name);
     if (name === 'public/sw.js') { const bare = (text) => (text || '').replace(/^const (CACHE|BUILT) = .*$/gm, '').replace(/const SHELL = \[[^\]]*\]/, ''); if (bare(old) !== bare(now)) add('updates', 'sw.js'); continue; }

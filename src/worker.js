@@ -507,7 +507,7 @@ const add = async (request, env, ctx) => {
   }
 };
 
-const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const json = (body, status = 200, more = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...more } });
 // Our own per-person limit (10 a minute) was hit: kept as an error event so the admin dashboard shows it.
 const limited = async (env, request, what, message) => {
   const key = request.headers.get('x-exodia-key') || '';
@@ -1046,14 +1046,15 @@ const sync = async (request, env) => {
   } catch {
     split = null;
   }
+  const mine = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE;
   return json({
     ...(split ? { split } : {}),
-    admin: Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE,
+    admin: mine,
     cursor: profile.seq,
     sessions: rows.map((row) => ({ date: row.date, updated: row.updated, data: row.data ? JSON.parse(row.data) : null })),
     // A device that asks (just opened, or missing the bodyweight) always gets the profile, even if it synced past its last change.
     meta: profile.meta && (profile.meta_seq > since || body?.wantMeta === true) ? { ...JSON.parse(profile.meta), updated: profile.meta_updated } : null
-  });
+  }, 200, mine ? { 'set-cookie': LANE } : {});
 };
 
 // Your notes on all your devices (17d-notesync.js). Only the person's own key reads or writes them, nothing else in this
@@ -1657,6 +1658,16 @@ const readVisits = async (request, env, ctx) => {
   return json({ error: busy ? 'The AI was busy. Try again in a minute.' : 'Could not read the visits in that.' }, 503);
 };
 
+// Two lanes (tools/lanes.cjs): Marcus's devices get every version after the quick checks, everyone else the last one that passed them all.
+// His devices are known by a cookie his own sync gives them. They only get another service worker, which takes its files from /fast.
+const LANE = 'exodia_lane=fast; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Lax';
+const laneWorker = async (request, env, url) => {
+  const fast = /(?:^|;\s*)exodia_lane=fast(?:;|$)/.test(request.headers.get('cookie') || '');
+  const own = fast ? await env.ASSETS.fetch(new Request(new URL('/fast/sw.js', url), request)) : null;
+  const response = own && (own.ok || own.status === 304) ? own : await env.ASSETS.fetch(request);
+  const headers = new Headers(response.headers); headers.set('cache-control', 'private, no-cache'); headers.set('vary', 'cookie');
+  return new Response(response.body, { status: response.status, headers });
+};
 const manifest = async (request, env, url) => {
   const response = await env.ASSETS.fetch(new Request(new URL('/manifest.webmanifest', url), request));
   const data = await response.json();
@@ -2479,6 +2490,7 @@ export default {
       if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
       return sync(request, env);
     }
+    if (url.pathname === '/sw.js') return laneWorker(request, env, url);
     if (url.pathname === '/manifest.webmanifest') return manifest(request, env, url);
     if (url.pathname === '/api/visits') {
       if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
