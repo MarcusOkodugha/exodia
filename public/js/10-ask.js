@@ -333,6 +333,12 @@ const quickExtras = () => {
   const date = view.editContext?.date || view.composerDate || todayIso();
   return extras.length ? `<p class="quickDivider"><span>More exercises · ${extras.length}</span></p><div class="picks quickExtra">${extras.map((name) => pickButton(name, date)).join('')}</div>` : '';
 };
+/* While you type a lift's name, or rename one: under the ones that fit, a line that opens the panel on every other lift, A to Z. You can
+   also just scroll on to them. The panel is still only as tall as the ones that fit: the rest takes no height of its own. */
+const restHtml = (above, button) => {
+  const rest = restLifts(above);
+  return rest.length ? `<button class="allLifts" data-action="all-lifts"><span>All other lifts, A to Z</span><span class="num">${rest.length}</span>${ICONS.chev}</button><div class="restLifts"><div class="picks">${rest.map(button).join('')}</div></div>` : '';
+};
 const fillButton = (name, date) => {
   const last = lastSetsFor(name, date);
   return `<div class="pick pickFill"><button class="pickMain" data-action="fill-name" data-name="${esc(name)}" aria-label="Write ${esc(name)} in the box"><span class="pickName">${esc(name)}</span><span class="pickLast num">${last ? `Last ${last[0].kg} × ${last[0].reps} · ${setCount(last.length)}` : 'New'}</span></button><button class="plusDot pickAdd" data-action="pick" data-name="${esc(name)}" aria-label="Add ${esc(name)} to ${dayLabel(date)}">${ICONS.plus}</button></div>`;

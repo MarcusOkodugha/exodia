@@ -193,7 +193,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
 - **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).
-- **Lift to pick**: `pickButton` (11). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
+- **Lift to pick**: `pickButton` (11). **All other lifts, A to Z, under a list of some**: `restHtml` (10). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
 - **Calendar**: `renderCalendar` (08); go to a day on it with `data-day-go="2026-12-26"` or `dayGo` (24). **Row of days to choose from**: `whenStrip` (13).
 - **Details beside the page on the computer**: `asideOpen`, `asideShut`, drawn by `asideHtml` (09); with nothing open the right side is `renderTrends(true)` (06).
 - **Quiet line when a list is empty**: `<p class="empty">`.
@@ -352,7 +352,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
-- [ ] Lifts easy to find (Marcus, 28 Dec): a clear button to the whole list and all lifts A to Z under the matches while typing; then pictures of ideas for finding one among 67
+- [ ] Lifts easy to find (Marcus, 28 Dec): pictures of ideas for finding one among 67, Marcus picks one before it is built
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
@@ -534,6 +534,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] All other lifts, A to Z, under the ones that fit while you type or rename a lift (Marcus, 28 Dec): `restHtml` (10), `everyLift` (02)
 - [x] The panel over the box can be sized while a lift's name is typed (Marcus, 28 Dec): `.sized` on `.sheet.nameMode`, set by `setSheet`
 
 - v926 (28 Dec): a lift's graph in Trends is read by dragging or with the mouse; dots on the e1RM line. Held by `tools/graph-check.cjs`. Only a real iPhone shows how it feels.

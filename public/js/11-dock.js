@@ -55,11 +55,11 @@ const quickShown = () => !view.renaming && !nameQuery() && !notesHere() && (view
 
 const sheetBody = () => (view.route === 'feedback' ? `<div class="chat">${feedbackChat()}</div>`
   : view.renaming
-  ? `<div class="picks">${renamePicks()}</div>`
+  ? renamePicks()
   : notesHere()
   ? notePanel()
   : nameQuery()
-  ? `<div class="picks">${renderPicks()}</div>`
+  ? `<div class="picks">${renderPicks()}</div>${restHtml(pickList(), (name) => fillButton(name, view.editContext?.date || view.composerDate || todayIso()))}`
   : quickShown()
   // Your log runs above Quick add in the same scroll: the panel opens on Quick add with the latest messages just above
   // it, and you scroll up for older ones (tap one for what you can do with it). A small line says the log is up there.

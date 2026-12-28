@@ -775,6 +775,19 @@
    "also": []
   },
   "929": {
+   "asked": "there should be a clear button or something to show all the lists … you should still be able to scroll down and see the rest of the lifts, and they need to just be in alphabetical order, 28 Dec",
+   "also": [
+    {
+     "what": "More exercises in Quick add is A to Z too; before, the ones you had logged came first",
+     "yes": "Part of the ask: \"they need to just be in alphabetical order. It's easier\", 28 Dec"
+    },
+    {
+     "what": "Renaming a lift has the same line and list under the ones that fit",
+     "yes": "Part of the ask: \"you should still be able to scroll down and see the rest of the lifts\", 28 Dec"
+    }
+   ]
+  },
+  "930": {
    "asked": "\"I scroll a little bit and oof, something reloads and it snaps up again. I think we have that in multiple places of the app, so that needs to be fixed\", 28 Dec",
    "also": []
   }
