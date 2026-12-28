@@ -1158,7 +1158,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 /* Who you trained with that day, everyone in one line with room between; more than fit scroll sideways (Marcus, 28 Dec). On the phone
    they end the closed day's last line, right under the e1RM; its words give way, so nothing moves. A day with no such line has them
    in the room under it. On the computer they stand after the kind of day. */
-.dayWith { display: flex; flex: none; gap: 6px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.dayWith { display: flex; flex: none; gap: 6px; box-sizing: content-box; padding-block: 8px; margin-block: -8px; cursor: pointer; /* taller to the finger than to the eye */ max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .dayWith::-webkit-scrollbar { display: none; }
 .dayWith .fav { width: 20px; height: 20px; font-size: 10px; }
 .dayLast { display: flex; align-items: center; height: 20px; }
@@ -1168,7 +1168,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .daySummary > .dayWith { position: absolute; right: 28px; top: calc(100% + 1px); }
 .head .dayKind:has(+ .dayWith) { flex: 0 1 auto; }
 .head .dayKindInput:has(+ .dayWith) { flex: 0 1 auto; width: auto; field-sizing: content; }
-.head > .dayWith { flex: 1 1 0; min-width: 46px; margin: 0 12px; }
+.head > .dayWith { flex: 1 1 0; min-width: 46px; margin-inline: 12px; }
 
 /* A session's note: one quiet line in small letters, the whole note when tapped. */
 .dayNote { display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px; cursor: text; }
@@ -1209,7 +1209,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 /* faces first, the words beside them, or under them when there are many */
 .dayVisit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 4px; font-size: 13px; line-height: 18px; color: var(--text2); }
 
-.dayVisitWords { flex: 1 1 150px; min-width: 0; }
+.dayVisitWords { flex: 1 1 150px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; }
 .dayVisit .dayWith { gap: 8px; }
 .dayVisit .fav { width: 24px; height: 24px; font-size: 11px; }
 

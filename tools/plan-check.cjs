@@ -62,6 +62,18 @@ const server = async () => {
   ok('server: a plan never sent is not shown to the friend in it', !(await past('bo')).includes('-3'), await past('bo'));
   db.prepare('UPDATE sharing SET workouts = 0 WHERE profile = ?').run(people.ann);
   ok('server: a friend who does not share workouts is not given away by their log', !(await past()).includes('ann'), await past());
+  /* someone who was there, added afterwards (Marcus, 28 Dec) */
+  const was = (back, name, on = true, who = 'me') => call(who, 'together', { action: 'was', date: plus(today, -back), handle: handles[name], on, kind: 'Legs', today });
+  await settle(); const before = heard('bo').length;
+  await was(1, 'bo'); await settle();
+  ok('server: added to a day that has been, there for both, told once', (await past()).includes('-1:romi+bo') && (await past('bo')).includes('-1:me') && heard('bo').length === before + 1 && /added you/.test(heard('bo').at(-1)), `${await past()} | ${await past('bo')} | ${heard('bo')}`);
+  await was(1, 'bo'); await settle();
+  ok('server: twice says nothing more', heard('bo').length === before + 1);
+  await was(6, 'romi'); await was(6, 'romi', false); await settle();
+  ok('server: Undo leaves nothing and tells nobody', !(await past()).includes('-6') && !heard('romi').some((title) => /added you/.test(title)), `${await past()} | ${heard('romi')}`);
+  await was(5, 'bo'); await settle();
+  ok('server: also a day without a plan', (await past()).includes('-5:bo'), await past());
+  ok('server: only friends, only days that have been', (await was(1, 'ann', true, 'bo')).status === 403 && (await was(0, 'bo')).status === 400);
   globalThis.setTimeout = real;
 };
 
@@ -85,6 +97,7 @@ const phone = async () => {
         if (body.date === plan.date && body.action === 'add') plan.members.push({ handle: body.handle, name: names[Number(body.handle[0]) - 1], going: '' });
         if (body.date === plan.date && body.action === 'remove') plan.members = plan.members.filter((one) => one.handle !== body.handle);
         answer = { plan, plans: [plan] };
+        if (body.action === 'was') answer.past = [{ date: body.date, names: ['Romi', 'Ann', ...(body.on ? ['Bo'] : [])], handles: [handle(0), handle(1), ...(body.on ? [handle(3)] : [])] }];
       }
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) });
     });
@@ -122,7 +135,7 @@ const phone = async () => {
     const bare = await heights();
     await page.evaluate(([data, days]) => { keepSocial({ ...data, past: days }); render(); }, [social, [{ date: plus(today, -1), names: ['Romi'] }, { date: plus(today, -3), names: ['Romi', 'Ann'] }, { date: plus(today, -4), names: ['Romi', 'Ann', 'Bo'] }, { date: plus(today, -5), names: ['Romi'] }]]); await page.waitForTimeout(500);
     ok(`${width}: names that arrive move nothing`, bare === await heights(), `${bare} ${await heights()}`);
-    const faces = await page.evaluate(() => [...document.querySelectorAll('.homePage .dayWith')].map((one) => one.title).join('|'));
+    const faces = await page.evaluate(() => [...document.querySelectorAll('.homePage .session:not(.open) .dayWith')].map((one) => one.title).join('|'));
     ok(`${width}: the face of who you trained with on closed past days`, faces === 'Trained with Romi|Trained with Romi and Ann', faces);
     /* everyone, in one line from left to right with room between, the letter in the middle of its circle (Marcus, 28 Dec) */
     const inLine = (where) => page.evaluate((sel) => { const row = document.querySelector(sel), boxes = [...row.querySelectorAll('.fav')].map((one) => one.getBoundingClientRect()); return { many: boxes.length, line: boxes.every((box, at) => !at || (Math.abs(box.top - boxes[0].top) < 0.5 && box.left - boxes[at - 1].right >= 5)), inside: boxes.at(-1).right <= innerWidth && boxes[0].left >= 0, round: boxes.every((box) => Math.abs(box.width - box.height) < 0.5), middle: [...row.querySelectorAll('.favName text')].every((text) => { const size = parseFloat(getComputedStyle(text).fontSize), spot = text.getStartPositionOfChar(0); return Math.abs(spot.y - 0.364 * size - text.ownerSVGElement.getBoundingClientRect().height / 2) < 0.1; }) }; }, where);
@@ -136,6 +149,20 @@ const phone = async () => {
     ok(`${width}: opened, everyone's face in one line`, three.many === 3 && three.line && three.inside && three.round && three.middle, JSON.stringify(three));
     const calm = await heights(); await page.evaluate((date) => { view.editDay = date; render(); }, plus(today, -4)); await page.waitForTimeout(300);
     ok(`${width}: also while you edit`, await line() === 'With Romi, Ann and Bo', `${await line()} ${calm}`);
+    /* its faces open that day in Train together; a tap there adds who was forgotten */
+    const day = plus(today, -3);
+    Object.assign(social, { was: true, past: [{ date: day, names: ['Romi', 'Ann'], handles: [handle(0), handle(1)] }] }); page.setDefaultTimeout(5000);
+    await page.evaluate((data) => { view.editDay = null; view.open.clear(); keepSocial(data); render(); }, social); await page.waitForTimeout(300);
+    await tap(`#session-${day} .dayWith`); await page.waitForTimeout(1000);
+    const there = () => page.evaluate(() => ({ route: view.route, open: view.visitOpen, on: [...document.querySelectorAll('.tgP.on:not(.me) .tgName')].map((one) => one.textContent).join(), head: document.querySelector('.tgDay')?.innerText, what: document.querySelectorAll('.tgWhat').length, strip: Math.round(document.querySelector('.wnDay.picked').getBoundingClientRect().left) }));
+    const opened = await there();
+    ok(`${width}: the faces open that day in Train together`, opened.route === 'together' && opened.open === day && opened.on === 'Romi,Ann' && !opened.what && opened.strip > 0 && opened.strip < width, JSON.stringify(opened));
+    if (shots) await page.screenshot({ path: `${shots}/was-${width}.png` });
+    await tap(`.tgP[data-handle="${handle(3)}"]`); await page.waitForTimeout(500);
+    const more = await there();
+    ok(`${width}: a tap adds who was forgotten, with Undo`, more.on.split(',').sort().join() === 'Ann,Bo,Romi' && sent.at(-1).action === 'was' && sent.at(-1).date === day && sent.at(-1).on === true && more.strip === opened.strip && await page.locator('.tgUndo').count() === 1, `${JSON.stringify(more)} ${JSON.stringify(sent.at(-1))}`);
+    await tap('[data-action="together-undo"]'); await page.waitForTimeout(500);
+    ok(`${width}: Undo takes them off that day`, (await there()).on === 'Romi,Ann' && sent.at(-1).on === false, JSON.stringify(await there()));
     await page.close();
   }
   await browser.close();

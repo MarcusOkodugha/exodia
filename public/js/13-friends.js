@@ -194,8 +194,8 @@ const readiness = (load, kind) => {
   return 1 - muscles.reduce((sum, key) => sum + (load.fresh[key] || 0), 0) / muscles.length;
 };
 // The people on the page (you first), each with how fresh they are on the day and what they last trained.
-const togetherPeople = (date) => {
-  const handles = [...(view.together?.people || [])];
+const togetherPeople = (date, there = view.together?.people) => {
+  const handles = [...(there || [])];
   const people = [{ name: myName(), me: true, person: state }];
   for (const handle of handles) {
     const friend = friendByHandle(handle);
@@ -285,7 +285,25 @@ const withWords = (iso) => { const names = trainedWith(iso); return names.length
 const everyoneWith = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(''));
 // Everyone's face in one line from left to right, never over each other (Marcus, 28 Dec: "show all that I trained with").
 const facesOf = (names) => names.map((name) => avatar(name)).join('');
-const withFaces = (iso) => { const names = trainedWith(iso), says = esc(`Trained with ${everyoneWith(names)}`); return names.length ? `<span class="dayWith" role="img" aria-label="${says}" title="${says}">${facesOf(names)}</span>` : ''; };
+// A past day opened in Train together: who was there stands in the row on top, a tap adds someone who was forgotten, or takes them off
+// (Marcus, 28 Dec: "you can add him later so he can also get the lifts"). `was` says the server knows how.
+const visitedDay = () => (view.route === 'together' && view.visitOpen && view.visitOpen < todayIso() ? view.visitOpen : null);
+const wasThere = (iso) => { const day = (view.social?.past || []).find((one) => one.date === iso); return new Set((day?.names || []).map((name, index) => day.handles?.[index] || friendsList().find((friend) => friend.name === name)?.handle).filter(Boolean)); };
+const wasSet = (iso, handle, on) => {
+  const together = view.together, past = view.social.past || [], day = past.find((one) => one.date === iso) || { date: iso, names: [] };
+  const handles = [...wasThere(iso)].filter((one) => one !== handle).concat(on ? handle : []), kind = PLAN_KINDS.find((one) => dayKind(sessionFor(iso) || { exercises: [] }).startsWith(one));
+  view.social = { ...view.social, past: [...past.filter((one) => one !== day), ...(handles.length ? [{ date: iso, names: handles.map((one) => friendByHandle(one)?.name || '').filter(Boolean), handles }] : [])] };
+  openWith.delete(iso); /* your own change shows on the open day at once */
+  together.added = on ? { handle, name: friendByHandle(handle)?.name || '', date: iso, at: Date.now(), past: true } : null;
+  if (on) setTimeout(render, ADD_UNDO + 50);
+  together.shine = on ? handle : null; together.shineAt = Date.now(); together.note = ''; together.pending += 1;
+  render();
+  togetherQueue = togetherQueue.then(() => socialPost('/api/together', { action: 'was', date: iso, handle, on, kind }))
+    .then(({ ok, data }) => { if (!ok || !data?.past) throw new Error('no'); if (together.pending < 2) keepSocial({ ...view.social, past: data.past, plans: data.plans || view.social.plans }); })
+    .catch(() => { together.note = 'That didn’t save. Try again.'; together.added = null; loadSocial(); })
+    .finally(() => { together.pending -= 1; render(); });
+};
+const withFaces = (iso) => { const names = trainedWith(iso), says = esc(`Trained with ${everyoneWith(names)}`); return names.length ? `<span class="dayWith" role="img" aria-label="${says}" title="${says}" data-action="day-together" data-date="${iso}">${facesOf(names)}</span>` : ''; };
 // The next workout you have planned (today or later): Train together opens on it.
 const nextPlan = () => (view.social?.plans || []).filter((plan) => plan.date >= todayIso()).sort((one, two) => one.date.localeCompare(two.date))[0] || null;
 // "today", "tomorrow", "on Sunday" within the week, else "on Sun 30 Nov".
@@ -341,7 +359,7 @@ const ADD_UNDO = 8000;
 const justAdded = (handle) => { view.together.added = { handle, name: friendByHandle(handle)?.name || '', date: view.together.date, at: Date.now() }; setTimeout(render, ADD_UNDO + 50); };
 const addedStatus = () => {
   const added = view.together?.added;
-  if (!added || added.date !== view.together.date) return '';
+  if (!added || added.date !== (visitedDay() || view.together.date)) return '';
   const undo = !added.folded && Date.now() - added.at < ADD_UNDO;
   return `<span class="tgStatus tgAdded" role="status"><span class="tgAddedName">${added.joined ? `Joined ${esc(added.name)}` : `${esc(added.name)} added`}</span>${undo ? '<button class="tgUndo" data-action="together-undo">Undo</button>' : ''}</span>`;
 };
@@ -1607,8 +1625,8 @@ const renderTogether = () => {
     together.kind = null;
     syncTogether();
   }
-  const plan = togetherPlan();
-  let people = togetherPeople(together.date);
+  const visited = visitedDay(), there = visited && wasThere(visited), plan = visited ? null : togetherPlan();
+  let people = togetherPeople(together.date, there || together.people);
   // Aura: everyone gets a random spot for the whole run (who lands first in the middle is random too), kept across redraws.
   if (aura) {
     if (aura.seats?.length !== people.length) aura.seats = people.map((_, index) => index).sort(() => Math.random() - 0.5);
@@ -1619,13 +1637,14 @@ const renderTogether = () => {
   view.squadHandles = people.map((entry) => (entry.me ? 'me' : entry.handle));
   const fit = bestFit(people, together.date);
   together.fit = fit.best;
-  const picked = together.kind || fit.best;
+  const didKinds = visited ? dayKind(sessionFor(visited) || { exercises: [] }) : '';
+  const picked = (visited && PLAN_KINDS.find((kind) => didKinds.startsWith(kind))) || together.kind || fit.best;
   const friends = friendsList();
   const short = (iso) => parseIso(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const coming = (handle) => together.people.has(handle);
-  const row = `<div class="tgWho" role="group" aria-label="Who's coming">
+  const coming = (handle) => (there || together.people).has(handle);
+  const row = `<div class="tgWho" role="group" aria-label="${visited ? 'Who was there' : "Who's coming"}">
     <span class="tgP on me${plan && !isDraft(plan) && !isMine(plan) && plan.members.find((member) => member.me)?.going !== 'yes' ? ' waiting' : ''}">${avatar(myName(), view.blue)}<span class="tgName">${esc(myName())}</span></span>
-    ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" data-action="together-person" data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend)).replace('class="fav" style="', view.together?.shine === friend.handle ? `class="fav shine" style="--shineSince:-${Math.min(5000, Date.now() - view.together.shineAt)}ms;` : 'class="fav" style="')}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
+    ${friends.map((friend) => `<button class="tgP${coming(friend.handle) ? ' on' : ''}${plan && !isDraft(plan) && plan.members.some((member) => member.handle === friend.handle && member.going !== 'yes') ? ' waiting' : ''}" ${visited && !view.social?.was ? 'disabled' : `data-action="${visited ? 'together-was' : 'together-person'}"`} data-handle="${friend.handle}" aria-pressed="${coming(friend.handle)}">${avatar(friend.name, friendHasExodia(friend)).replace('class="fav" style="', view.together?.shine === friend.handle ? `class="fav shine" style="--shineSince:-${Math.min(5000, Date.now() - view.together.shineAt)}ms;` : 'class="fav" style="')}<span class="tgName">${esc(friend.name)}</span></button>`).join('')}
     <a class="tgP add" href="#/friends"><span class="fav add" aria-hidden="true">${ICONS.plus}</span><span class="tgName">Add</span></a></div>`;
   // The figures turn to fit what you train: Pull shows the back, Push, Legs and Move the front, Full body both.
   const sides = picked === 'Pull' ? ['back'] : picked === 'Full body' ? ['front', 'back'] : ['front'];
@@ -1634,7 +1653,7 @@ const renderTogether = () => {
   // turned to the side the day trains (the back for Pull).
   const picking = Boolean(together.picking && plan);
   // What the day trains: the muscles picked for the plan, else what Push / Pull / Legs / Full body work.
-  const dayMuscles = plan?.muscles?.length ? plan.muscles : KIND_MUSCLES[picked] || [];
+  const dayMuscles = plan?.muscles?.length ? plan.muscles : visited ? [...new Set(PLAN_KINDS.filter((kind) => didKinds.includes(kind)).flatMap((kind) => KIND_MUSCLES[kind] || []))] : KIND_MUSCLES[picked] || [];
   const picksOf = (entry) => { const member = plan?.members.find((one) => (entry.me ? one.me : one.handle === entry.handle)); return (picking ? (plan?.muscles?.length ? plan.muscles : KIND_MUSCLES[plan?.kind] || []) : dayMuscles).filter((key) => !(member?.skip || []).includes(key)); };
   // What the figures show, picked in the row under them: Recovery (who's fresh, the default), Workout (the day's
   // muscles, the rest see-through, the same view as picking but nothing changes when you tap), Strength (everyone's
@@ -1677,8 +1696,8 @@ const renderTogether = () => {
   const infoPanel = pickKey ? `<aside class="tgInfo" style="--since:-${Math.min(2000, Date.now() - (view.pickAt || 0))}ms" aria-label="${esc(MUSCLES.find(([key]) => key === pickKey)[1])}"><p class="tgInfoTitle">${esc(MUSCLES.find(([key]) => key === pickKey)[1])}</p>${people.map((entry) => `<div class="tgInfoWho"><p class="tgInfoName">${esc(entry.me ? 'You' : entry.name)}</p>${why(entry) || '<p class="b3iNext">Strength not shared.</p>'}</div>`).join('')}</aside>` : '';
   const bodies = squad3d ? `<div class="tgSquad">${glow}${squad3d}${picking ? fullBtn : ''}${tools}${infoPanel}</div><div class="tgNames${together.swapAt && Date.now() - together.swapAt < 700 ? ' swap' : ''}" style="grid-template-columns:${picking ? people.map((entry) => (entry.me && people.length > 1 ? '1.6fr' : '1fr')).join(' ') : `repeat(${people.length},1fr)`}">${people.map((entry, index) => `<span class="tgNameCell">${entry.me || !entry.handle ? `<span>${esc(entry.name)}</span>` : `<a href="#/friend/${entry.handle}">${esc(entry.name)}</a>`}<button data-action="body3d-expand" data-index="${index}" aria-label="${esc(entry.name)} full screen">${ICONS.expand}</button></span>`).join('')}</div>${showRow}${heightAsk}` : `<div class="tgBodies${people.length > 3 ? ' many' : ''}">${people.map((entry) => `<figure><figcaption>${esc(entry.name)}</figcaption></figure>`).join('')}</div>`; // never the old flat figure (Marcus, 15 Nov): names only until the 3D body is there
   // The top line says what this is: "Pull day on Sunday" for a plan, else the day; and the way back to the next workout.
-  const headline = plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
-  const back = next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
+  const headline = visited ? `${esc(didKinds || 'Training')} ${onDay(visited)}` : plan ? `${esc(plan.kind)} day ${planWhen(together.date)}` : together.date === today ? 'Today' : parseIso(together.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  const back = visited && (!next || next.date === together.date) ? `<button class="textBtn clay tgNext" data-action="together-next">${next ? `Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}` : 'Today'}${ICONS.chevRight}</button>` : next && next.date !== together.date ? `<button class="textBtn clay tgNext" data-action="together-next">Next: ${esc(next.kind)} ${next.date === today ? 'today' : planWhen(next.date).replace(/^on /, '')}${ICONS.chevRight}</button>` : !next && together.date !== today ? `<button class="textBtn clay tgNext" data-action="together-next">Today${ICONS.chevRight}</button>` : '';
   // Top right: the way to the next workout when there is one; otherwise "not planned yet" for a day without a plan.
   const status = addedStatus() || back || (plan ? '' : `<span class="tgStatus">${esc(picked)} · not planned yet</span>`);
   const head = `<div class="tgHead"><p class="tgDay${plan ? ' plan' : ''}">${headline}${aura ? `<span class="auraName${aura.nameOn ? ' on' : ''}" aria-live="polite">${esc(aura.name || '')}</span>` : ''}</p>${status}</div>`; // Aura: the muscle being painted, beside the headline
@@ -1694,12 +1713,12 @@ const renderTogether = () => {
     ${row}
     ${friends.length ? '' : '<p class="tgWhy">Add a friend to train together. Their recovery shows next to yours.</p>'}
     <div class="tgStage${view.squadFull && squad3d ? ' full' : ''}" data-stage style="--since:-${Math.min(2000, Date.now() - (view.squadFullAt || 0))}ms">${head}${whenStrip()}${view.visitOpen && view.visitOpen < today ? visitCard() : ''}${bodies}</div>
-    ${what}
-    ${planLine}
+    ${visited ? '' : what}
+    ${visited ? '' : planLine}
     ${plan ? planExtras(plan) : ''}
-    ${together.date <= today ? loggedTogether(together.date, plan) : ''}
+    ${visited ? loggedTogether(visited, null, there) : together.date <= today ? loggedTogether(together.date, plan) : ''}
     ${together.note ? `<p class="tgNote" role="status">${esc(together.note)}</p>` : ''}
-    ${together.date > today ? leadUp(together.date, picked) : ''}
+    ${!visited && together.date > today ? leadUp(together.date, picked) : ''}
   </main>`;
 };
 // A friend's recent days (Marcus, 12 Dec): each day with every lift and its sets, like your own days on Home but read
@@ -1746,8 +1765,8 @@ const laterSets = (day, date) => (day?.exercises || []).map((exercise) => {
 // Logged today (Marcus, 30 Nov: "this whole section looks janky"): the friend and their picture on top with Copy all,
 // then one row per lift or cardio, every name the same size, its sets under it, lines between rows like a day's sets,
 // and a round + to copy that one; what you already have shows a tick instead.
-const loggedTogether = (date, plan) => {
-  const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(view.together?.people || [])])];
+const loggedTogether = (date, plan, there = view.together?.people) => {
+  const handles = [...new Set([...(plan?.members || []).filter((member) => !member.me && member.handle).map((member) => member.handle), ...(there || [])])];
   const sets = (exercise) => condenseSets(exercise.sets.map((set) => ({ kg: String(set.kg), reps: String(set.reps), ...(Number(set.sec) > 0 ? { sec: String(set.sec) } : {}), ...(set.warmup ? { warmup: true } : {}) })), exercise.name);
   const undoFor = (handle, name) => view.copyUndo && view.copyUndo.handle === handle && view.copyUndo.names.includes(name) && Date.now() - view.copyUndo.at < 60000;
   const row = (name, detail, add, undo) => `<div class="tgLiftRow"><span class="tgLiftText"><span class="tgLiftName">${esc(name)}</span><span class="tgLiftSets num">${esc(detail)}</span></span>${add || (undo ? '<button class="tgUndo" data-action="undo-change">Undo</button>' : `<span class="tgHave" aria-label="You have it">${ICONS.check}</span>`)}</div>`;
@@ -1779,9 +1798,9 @@ const whenStrip = () => {
     const day = days.get(iso);
     const shade = day ? (day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1) : 0;
     const mark = day ? `<i class="calDay ${exodiaDays.has(iso) ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}"></i>` : '';
-    const classes = `wnDay${iso === today ? ' today' : ''}${iso === view.together.date ? ' picked' : ''}${planned.has(iso) ? ' planned' : ''}${iso < today ? ' past' : ''}${weekend ? ' we' : ''}`;
+    const classes = `wnDay${iso === today ? ' today' : ''}${iso === (visitedDay() || view.together.date) ? ' picked' : ''}${planned.has(iso) ? ' planned' : ''}${iso < today ? ' past' : ''}${weekend ? ' we' : ''}`;
     const inside = `<small${date.getDate() === 1 ? ' class="wnFirst"' : ''} aria-hidden="true">${date.getDate() === 1 ? date.toLocaleDateString('en-GB', { month: 'short' }) : 'SMTWTFS'[date.getDay()]}</small><span>${date.getDate()}</span>${mark}`;
-    cells.push(iso >= today ? `<button class="${classes}" data-action="together-date" data-date="${iso}" aria-label="${dayLabel(iso)}" aria-pressed="${iso === view.together.date}">${inside}</button>`
+    cells.push(iso >= today ? `<button class="${classes}" data-action="together-date" data-date="${iso}" aria-label="${dayLabel(iso)}" aria-pressed="${iso === (visitedDay() || view.together.date)}">${inside}</button>`
       : day ? `<button class="${classes}" data-action="visit-day" data-date="${iso}" aria-label="${dayLabel(iso)}, open">${inside}</button>` : `<span class="${classes}">${inside}</span>`);
   }
   /* a planned day glows once as the page opens, not again at every redraw */
@@ -1795,6 +1814,7 @@ const placeWhen = () => {
   if (!box || !box.firstElementChild?.offsetWidth) return;
   const wide = box.firstElementChild.getBoundingClientRect().width;
   const today = Number(box.dataset.today), picked = Number(box.dataset.picked);
+  if (view.whenTo) { view.whenScroll = Math.max(0, today + daysBetween(todayIso(), view.whenTo) - 3); view.whenTo = null; } /* opened on a day that has been: it stands in the middle */
   box.scrollLeft = Math.round((view.whenScroll ?? (picked - today > 6 ? picked - 3 : today)) * wide);
   const placed = box.scrollLeft;
   drawSides(sidesOf(box));
