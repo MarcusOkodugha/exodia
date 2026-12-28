@@ -193,7 +193,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
 - **Row that opens something**: `.fxRow` in `.fxList`, `ICONS.chevRight` at the end (friends pages, 13).
-- **Lift to pick**: `pickButton` (11). **All other lifts, A to Z, under a list of some**: `restHtml` (10). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
+- **Lift to pick**: `pickButton` (11). **All other lifts, A to Z, under a list of some**: `restHtml` (10). **Which group a lift is in** (push, pull, legs, arms): `liftGroup` (11). **A day's sets**: `renderSession` (03). **Face of a person**: `avatar` (13).
 - **Calendar**: `renderCalendar` (08); go to a day on it with `data-day-go="2026-12-26"` or `dayGo` (24). **Row of days to choose from**: `whenStrip` (13).
 - **Details beside the page on the computer**: `asideOpen`, `asideShut`, drawn by `asideHtml` (09); with nothing open the right side is `renderTrends(true)` (06).
 - **Quiet line when a list is empty**: `<p class="empty">`.
@@ -352,7 +352,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
-- [ ] Lifts easy to find (Marcus, 28 Dec): pictures of ideas for finding one among 67, Marcus picks one before it is built
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
@@ -535,6 +534,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] The muscle's own level by its name in every view that opens a muscle (Marcus, 28 Dec): `muscleOwn` (06), held by `next-check`
+- [x] Quick add in groups, Yours, Push, Pull, Legs, Arms (Marcus picked it from three pictures, 28 Dec): `LIFT_GROUPS`, `liftGroup`, `liftGroupGo` (11)
 - [x] All other lifts, A to Z, under the ones that fit while you type or rename a lift (Marcus, 28 Dec): `restHtml` (10), `everyLift` (02)
 - [x] The panel over the box can be sized while a lift's name is typed (Marcus, 28 Dec): `.sized` on `.sheet.nameMode`, set by `setSheet`
 
@@ -542,7 +542,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - v926 (28 Dec): a lift's graph in Trends is read by dragging or with the mouse; dots on the e1RM line. Held by `tools/graph-check.cjs`. Only a real iPhone shows how it feels.
 - [x] v922: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
 
-- [x] v925 (28 Dec): what you read stays put when the page is drawn again by itself, on every page; held by `tools/stay-check.cjs` (Chrome's engine; a real iPhone still to be seen).
+- [x] v930 (28 Dec): what you read stays put when the page is drawn again by itself, on every page; held by `tools/stay-check.cjs` (Chrome's engine; a real iPhone still to be seen).
+- [x] v931 (28 Dec): Elite's metal keeps its gold in the dark (`uGilt` in body3d.js); the light page is the same to the pixel. Open, also before this version: `metal` fails on a build and a sweep (28%), for the night's checks.
+- [x] v933 (28 Dec): the key after a finished word is bigger (`.shortKey` in styles/box.css), a tap on it takes the word. One key shown at a time: space only for a shortcut, tab or tap for a name, where a space is a space ("leg " can still become leg curl).
 - v921 (28 Dec): a muscle's lifts as bars with their share and the kg to the next level; every lift's own next level under its chart in Trends, opened by a tap on the lift in the muscle. Lifts without a Strength Level table (pause squat, T-bar row and other variants and machines) say so.
 - [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
