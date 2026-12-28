@@ -59,7 +59,7 @@ const run = async (desk, admin = true) => {
   await ev(() => { window.dustSaid = []; setInterval(() => { const text = document.querySelector('.briefHello')?.textContent; if (text && dustSaid.at(-1) !== text) dustSaid.push(text); }, 200); });
   await ev(() => { window.wordsWrong = []; window.wordsLeast = 999; setInterval(() => { const line = document.querySelector('.briefSaid.on .briefLine'); if (!line || veilBusy || document.querySelector('.exodiaShow')) return; const range = document.createRange(); range.selectNodeContents(line); const box = range.getBoundingClientRect(), under = document.querySelector('.timeIn')?.getBoundingClientRect(); wordsLeast = Math.min(wordsLeast, parseFloat(getComputedStyle(line).fontSize)); if (box.right > innerWidth || line.scrollHeight > line.clientHeight + 4 || (desktopQuery.matches && under?.height && box.bottom > under.top)) wordsWrong.push([line.innerText, box.right, box.bottom, under?.top]); }, 300); });
   const seen = new Set(); let pictures = 0;
-  for (const from = Date.now(); Date.now() - from < 200000;) {
+  for (const from = Date.now(); Date.now() - from < 330000;) {
     const now = await ev(() => (!brief ? 'end' : veilBusy ? '' : document.documentElement.classList.contains('yearTurns') ? 'turning' : document.querySelector('.exodiaShow') ? 'hand' : document.querySelector('.briefSand') ? 'sand' : time && placeNow() === 'log' ? 'body' : earth ? 'earth' : inside ? 'inside' : view.route === 'together' && !view.brain ? 'friends' : 'mind'));
     if (now === 'end') break; if (now) seen.add(now); if (SHOTS) await shot(`${String(pictures += 1).padStart(2, '0')}-${now || 'dark'}`); await page.waitForTimeout(SHOTS ? 1500 : 400);
   }
@@ -89,6 +89,9 @@ const run = async (desk, admin = true) => {
   if (desk) await page.keyboard.press('Escape'); else await page.touchscreen.tap(190, 260);
   await until('!brief'); await page.waitForTimeout(900); await until('!veilBusy'); await page.waitForTimeout(900);
   say(await ev(() => !document.querySelector('.briefOver') && !document.documentElement.classList.contains('briefing') && Boolean(time)), 'a tap stops it and you stand in the timeline');
+  /* somebody who has just started, without a note (Marcus, 28 Dec), as the Developer list plays it */
+  const few = await ev(async () => { const was = JSON.stringify(briefSeen()); window.saidAll = []; briefPlay(wrapTrial(true)); await new Promise((done) => { const look = setInterval(() => { if (!brief) { clearInterval(look); done(); } }, 200); }); return { said: saidAll.join('\n').replace(/\n+/g, '\n'), same: was === JSON.stringify(briefSeen()) }; });
+  say(few.same && /It started here/.test(few.said) && /The first thing you lifted here/.test(few.said) && /Every time you trained, something lit up in here/.test(few.said) && /This was only the beginning/.test(few.said) && !/ days?, |plates|hours|SECRET/.test(few.said), 'somebody who just started gets their first training and their brain lit by it, no small numbers', few); await until('!veilBusy');
   const kept = await ev(() => ({ notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) })), apart = (one, two) => { let at = 0; while (at < one.length && one[at] === two[at]) at += 1; return one === two ? '' : [one.slice(Math.max(0, at - 160), at + 120), two.slice(Math.max(0, at - 160), at + 120)]; };
   say(kept.notes === truth.notes && kept.sessions === truth.sessions, 'your notes and training are as they were', [apart(truth.notes, kept.notes), apart(truth.sessions, kept.sessions)]); say(!errors.length, 'no errors', errors);
   await browser.close();
