@@ -57,7 +57,7 @@ const openNotes = () => {
   if (openedFor !== NOTES_KEY()) {
     openedFor = NOTES_KEY(); view.unlocked = false; view.meeting = null; view.afterNote = null;
     try { notes = JSON.parse(localStorage.getItem(openedFor) || '[]'); if (!Array.isArray(notes)) notes = []; } catch { notes = []; }
-    notes.forEach((note) => onceOnly(wholeNote(note))); view.brainNotes = notes; notesStamp += 1; notesToZones();
+    notes.forEach((note) => onceOnly(wholeNote(note))); view.brainNotes = notes; notesStamp += 1; notesToZones(); notesToTraining();
   } else if (view.brainNotes && view.brainNotes !== notes) { notes = view.brainNotes; notes.forEach(wholeNote); notesStamp += 1; }
   else if (notes.some((note) => !note.tags || !note.at)) { notes.forEach(wholeNote); notesStamp += 1; }
   if (!wordsAsked) { wordsAsked = true; setTimeout(() => { const script = document.createElement('script'); script.src = '/js/notes-words.js'; script.onload = () => (window.requestIdleCallback || setTimeout)(() => { wordRank(); respell(); }, { timeout: 3000 }); script.onerror = () => { wordsAsked = false; }; document.head.append(script); }, 1200); }
@@ -664,6 +664,24 @@ const addNote = (raw, { locked = false, forced = '', id = '', onDay = true, pick
 };
 /* sleep and food are notes about the body, not about the session */
 const aboutTraining = (text) => musclesIn(text).length > 0 || wordsIn(text).some((word) => SEED.get(word) === 'training') || /\b(strong|heavy|weak|light|stark|tung|tungt|svag)\b/i.test(text);
+// Notes about your training are a group of their own inside Movement, by themselves (Marcus, 28 Dec: "under some kind of category inside
+// Movement, a subcategory of training note"): read out of the note, never stored, so every device and every old note says the same.
+const TRAINED_SAID = /(?<![\p{L}])(?:workouts?|sessions?|gym|gymmet|pass(?:et)?|lifts?|lifting|press|benching|squatting|deadlifting|pr|pb|1rm)(?![\p{L}])/iu;
+const trainingWord = (text) => wordsIn(text).some((word) => SEED.get(word) === 'training') || TRAINED_SAID.test(text);
+const trainingNote = (note) => note.place === 'training' && !/(?<!\p{L})(?:sick|ill|fever|feber|sjuk|förkyld)(?!\p{L})/iu.test(note.text) && Boolean(note.onDay || trainingWord(note.text) || (!BODY_SAID.test(note.text) && musclesIn(note.text).length));
+const trainingFirst = (list) => [...list.filter(trainingNote), ...list.filter((note) => !trainingNote(note))]; /* newest first in each */
+/* before: the note above it. The words over a group, only where one starts */
+const groupHead = (note, before) => { const kind = trainingNote(note); return note.place !== 'training' || (before ? trainingNote(before) === kind : !kind) ? '' : `<p class="b3iHead noteGroup">${kind ? 'Training notes' : 'Sleep, food and how it feels'}</p>`; };
+const inGroups = (list, draw, before = null) => list.map((note, at) => groupHead(note, list[at - 1] || before) + draw(note)).join('');
+// Once on every device: an older note about training that landed in Thoughts or People goes there too. Never one you placed yourself.
+const notesToTraining = () => {
+  const key = `exodia.notes.training.${syncState?.profile || 'new'}`;
+  try { if (localStorage.getItem(key)) return; } catch { return; }
+  const mine = notes.filter((note) => ['thoughts', 'people'].includes(note.place) && !note.moved && !note.project && !note.locked && !note.meeting && !note.trip && !note.until && !note.under && !note.id.startsWith('letter-') && !taughtPlace(note.text) && wordsIn(note.text).some((word) => SEED.get(word) === 'training') && sortNote(note.text).place === 'training');
+  for (const note of mine) { note.place = 'training'; note.topic = ''; }
+  try { localStorage.setItem(key, '1'); if (mine.length) localStorage.setItem(NOTES_KEY(), JSON.stringify(notes)); } catch { return; }
+  if (mine.length) setTimeout(noteSaved, 0);
+};
 // Said out loud: true when it was a note (or a question about one) and it's done.
 const sendSpoken = (said) => {
   const kind = spokenKind(said);
@@ -769,7 +787,7 @@ const noteDay = (at) => { const iso = isoOf(at), today = todayIso(); return iso 
 const stampOf = (at) => { const day = noteDay(at); return day || clock(at); };
 const dueText = (note) => { if (note.until) return planText(note); if (note.under && note.due) { const source = notes.find((one) => one.id === note.under); return `Before ${shortDay(note.due)}${source && (view.unlocked || !source.locked) ? `, ${shortOf(source)}` : ''}`; } const iso = isoOf(note.due); const day = iso === todayIso() ? 'Today' : iso === addDays(todayIso(), 1) ? 'Tomorrow' : new Date(note.due).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); return `${day}${note.timed ? ` ${clock(note.due)}` : ''}`; };
 const dot = (id) => `<i class="noteDot" style="background:${id === 'log' ? 'currentColor' : `var(${placeOf(id).colour})`}"></i>`; /* the training log is no part of the brain: plain, so it isn't Movement's green (Marcus, 28 Dec) */
-const whereOf = (note) => note.until && note.place === 'todo' ? 'Coming up' : note.topic && TOPICS[note.topic] ? `${TOPICS[note.topic][0]}` : placeOf(note.place).name;
+const whereOf = (note) => note.until && note.place === 'todo' ? 'Coming up' : note.topic && TOPICS[note.topic] ? `${TOPICS[note.topic][0]}` : trainingNote(note) ? 'Training notes' : placeOf(note.place).name;
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'Link'; } };
 const lit = (text, words) => words.length ? esc(text).replace(new RegExp(`(^|[^\\p{L}&])(${words.map((word) => word.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).join('|')})(?=[^\\p{L}]|$)`, 'giu'), '$1<mark>$2</mark>') : esc(text);
 const noteWords = (text, words = []) => text.split(/(https?:\/\/[^\s]+)/).map((part, at) => (at % 2 ? `<a class="noteLink" contenteditable="false" href="${esc(part)}" target="_blank" rel="noopener">${esc(hostOf(part))}</a>` : lit(part, words))).join('');

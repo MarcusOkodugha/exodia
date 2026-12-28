@@ -49,7 +49,7 @@ let mindShown = MIND_FIRST;
 const mindNewest = () => byTouch(brainNotes().filter(listed));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
 const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
-const mindPart = (part) => [...notesIn(part).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)];
+const mindPart = (part) => { const list = [...notesIn(part).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)]; return notesOn() && BRAIN_PARTS[part].id === 'training' ? trainingFirst(list) : list; };
 const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.brain.sel));
 const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);

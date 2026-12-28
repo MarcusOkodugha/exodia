@@ -54,6 +54,15 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     await page.keyboard.press('Enter'); await page.waitForSelector('.noteFly', { state: 'attached', timeout: 4000 }).catch(() => {}); const flew = await see(() => Boolean(document.querySelector('.noteFly')));
     hold('a new note is saved at once and flies to its place', flew && await see((was) => notes.length === was + 1, many)); await wait(3500);
     hold('and nothing of the way is left', await see(() => !document.querySelector('.noteFly') && !document.documentElement.classList.contains('noteFlying')));
+    /* training notes are a group in Movement (Marcus, 28 Dec), also older ones that had landed elsewhere, never one placed by hand */
+    const groups = await see(() => {
+      const kept = [...notes], one = (id, place, text, more = {}) => wholeNote({ id, place, text, at: Date.now() - Number(id.slice(1)) * 6e4, ...more });
+      notes.splice(0, notes.length, one('g1', 'training', 'Slept 5 hours', { moved: true }), one('g2', 'thoughts', 'Bench calibration with Erik'), one('g3', 'thoughts', 'Deadlift grip slips at the top', { moved: true }), one('g4', 'training', 'Squat belt one hole tighter', { moved: true }), one('g5', 'people', 'Erik likes tulips'));
+      saveNotes(); localStorage.removeItem(`exodia.notes.training.${syncState?.profile || 'new'}`); notesToTraining(); saveNotes(); brainGo({ sel: partOf('training'), note: null });
+      const said = [...document.querySelectorAll('.brainList :is(.noteGroup, .bnNote)')].map((row) => row.dataset.line || row.textContent).join('|'), where = ['g3', 'g5'].map((id) => notes.find((note) => note.id === id).place).join(), sorted = sortNote('Bench calibration with Erik').place;
+      notes.splice(0, notes.length, ...kept); saveNotes(); beadsNow(); brainGo({ sel: null, note: null }); return { said, where, sorted };
+    });
+    hold(`${who}: training notes stand together in Movement, by themselves`, groups.said === 'Training notes|g2|g4|Sleep, food and how it feels|g1' && groups.where === 'thoughts,people' && groups.sorted === 'training', groups);
     const weeks = async (where) => {
       if (!(await see(() => Boolean(time)))) await page.click('.dock [data-time="open"]'); await wait(1000);
       hold(`${who}, ${where}: it says that there is more`, await see(() => { const hint = document.querySelector('.timeHint').getBoundingClientRect(), box = document.querySelector('.dock .prompt').getBoundingClientRect(); return hint.height > 20 && hint.top > 0 && hint.top + 20 < box.top; }), await at('.timeHint'));

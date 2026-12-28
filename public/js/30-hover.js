@@ -16,7 +16,7 @@ const peekKey = (row) => (row?.matches('.mindRow') ? 'mind' : Number(row?.datase
 const peekRows = () => Math.max(5, Math.min(20, Math.floor((innerHeight - 620) / 30)));
 const peekBlock = (index, on) => {
   const notes = peekNotes(index), rows = peekRows(), long = notes.length > rows, { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
-  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? `<div class="peekList${long ? ' long more' : ''}${top > 1 ? ' up' : ''}"${long ? ` style="--rows:${rows}"` : ''}>${notes.slice(0, shown).map(noteTap).join('')}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
+  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? `<div class="peekList${long ? ' long more' : ''}${top > 1 ? ' up' : ''}"${long ? ` style="--rows:${rows}"` : ''}>${index === 'mind' ? notes.slice(0, shown).map(noteTap).join('') : inGroups(notes.slice(0, shown), noteTap)}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
 };
 const peekAt = new Map(); /* part: { top, shown }: how far down its notes you are, also after the list is drawn again */
 const peekKept = (side) => { for (const [index, { top }] of peekAt) { const list = side.querySelector(`.peekWhy[data-block="${index}"] .peekList`); if (list) { list.scrollTop = top; peekEdge(list); } } };
@@ -24,7 +24,7 @@ const peekEdge = (list) => { list.classList.toggle('up', list.scrollTop > 1); li
 document.addEventListener('scroll', ({ target: list }) => {
   if (!list.classList?.contains('peekList')) return;
   const index = peekKey(list.closest('.peekWhy').previousElementSibling), was = peekAt.get(index)?.shown || PEEK_MORE, near = list.scrollTop + list.clientHeight > list.scrollHeight - 300, notes = near ? peekNotes(index) : [], shown = notes.length > was ? was + PEEK_MORE : was;
-  if (shown > was) list.insertAdjacentHTML('beforeend', notes.slice(was, shown).map(noteTap).join(''));
+  if (shown > was) list.insertAdjacentHTML('beforeend', index === 'mind' ? notes.slice(was, shown).map(noteTap).join('') : inGroups(notes.slice(was, shown), noteTap, notes[was - 1]));
   peekAt.set(index, { top: list.scrollTop, shown }); peekEdge(list);
 }, { capture: true, passive: true });
 // The wheel over the part's own row turns its notes too.

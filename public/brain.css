@@ -478,6 +478,12 @@ html.briefing .brainList { transition: opacity 0.35s ease; }
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
 
+/* The words over a group inside a part: Training notes in Movement (17b-notes.js). */
+.brainList .noteGroup { margin: 4px 0 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--softOnDark); }
+.brainList .bnNote + .noteGroup, .brainList .peekList > * + .noteGroup { margin-top: 18px; }
+.bnPage > .noteGroup { scroll-snap-align: start; }
+@media (min-width: 1024px) { .brainList .noteGroup { margin-left: 8px; } }
+
 /* ----- Read in the center (42-read.js) ----- */
 .brainList.brainRead { position: fixed; z-index: 85; overflow: hidden auto; scrollbar-width: none; animation: none; overscroll-behavior: contain; }
 .brainRead::-webkit-scrollbar { display: none; }

@@ -688,6 +688,15 @@
      "yes": "Part of the ask: \"it should be able to auto-pivot to a more generic version\", 28 Dec"
     }
    ]
+  },
+  "921": {
+   "asked": "\"should be under some kind of category inside Movement, a subcategory of training\", 28 Dec",
+   "also": [
+    {
+     "what": "The other notes in Movement stand under \"Sleep, food and how it feels\", after the training ones",
+     "yes": "Part of the ask: \"some kind of category inside Movement, a subcategory\", 28 Dec"
+    }
+   ]
   }
  }
 }
