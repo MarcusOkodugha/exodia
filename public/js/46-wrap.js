@@ -13,15 +13,16 @@ const wrapYear = () => {
   const from = `${year}-01-01`, last = `${year}-12-31`;
   return { name: String(year), from, to: last < today ? last : today };
 };
-const wrapName = ({ name }) => `Your ${name}`;
+const wrapName = ({ name }) => `Exodia Wrapped ${name}`;
 const wrapKey = ({ name }) => `wrap|${name}`;
 const wrapIn = ({ from, to }, iso) => iso >= from && iso <= to;
 const wrapDays = (year) => growDays().filter((iso) => wrapIn(year, iso)); /* lifting, cardio and visits, each day once, as in the calendar */
 const wrapInvite = () => {
   const year = wrapOn() && wrapYear();
   if (!year || !wrapDays(year).length) return '';
-  /* only the year: "Your 2026" doesn't fit beside the brief on a small phone */
-  return `<button class="textBtn briefInvite${briefSeen()[wrapKey(year)] ? '' : ' clay'}" data-brief="wrap" aria-label="See your year ${year.name}">${year.name}${ICONS.chevRight}</button>`;
+  /* said in full on a line of its own, first (Marcus, 28 Dec: "have it more clear like spotify dose it you exodia wrapped 2026 is redy"); only "2026" beside the brief was easy to miss */
+  const seen = briefSeen()[wrapKey(year)];
+  return `<button class="textBtn briefInvite${seen ? '' : ' clay'}" data-brief="wrap">${seen ? `See your ${wrapName(year)} again` : `Your ${wrapName(year)} is ready`}${ICONS.chevRight}</button>`;
 };
 
 /* ---------- counting the year ---------- */
@@ -80,7 +81,7 @@ const wrapHello = async (mine) => {
   const { hello, year } = mine;
   briefList(mine, false); await briefMind(mine);
   body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018); hello.classList.add('year');
-  try { briefDust(mine, year.name, 4300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrap'); await briefWait(mine, 3900); } finally { hello.classList.remove('year'); hello.innerHTML = ''; }
+  try { briefDust(mine, year.name, 4300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await briefWait(mine, 3900); } finally { hello.classList.remove('year'); hello.innerHTML = ''; }
 };
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const WRAP_LONG = 9000;
