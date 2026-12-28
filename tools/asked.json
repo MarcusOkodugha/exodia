@@ -715,6 +715,19 @@
    ]
   },
   "922": {
+   "asked": "\"When you tap on a muscle to see how you get it to the next level, you should just show some kind of diagram ... Also, every lift, you should be able to just see the next level\", \"Make it clean, integrated, reuse style\", 28 Dec",
+   "also": [
+    {
+     "what": "In a muscle's lifts the level is written short (Int. 3.9), as in the list, so the name and its share fit on one line",
+     "yes": "Part of the ask: \"minimal, easy to understand\", 28 Dec"
+    },
+    {
+     "what": "With several lifts, the kg a muscle needs counts what the other lifts already give, also in the level-up you tap Done on; before, it named only the main lift, at the full level",
+     "yes": "Part of the ask: \"if I improve my incline this much, then it will go to the next level\", 28 Dec"
+    }
+   ]
+  },
+  "923": {
    "asked": "\"should be under some kind of category inside Movement, a subcategory of training\", 28 Dec",
    "also": [
     {

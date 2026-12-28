@@ -125,6 +125,32 @@
 :is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iSet { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--text2); }
 :is(.body3dInfo, .b3dWhy, .tgInfo, .asideWhy, .momentSays) .b3iNext { font-size: 14px; line-height: 19px; }
 
+/* A lift that sets a muscle's level: a row that opens its trend, with the bar of what it has and what is missing. */
+.b3iLift { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+button.b3iLift { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.b3iLift > .b3iSet { display: flex; justify-content: space-between; gap: 10px; }
+.b3iPlus { flex: none; }
+.b3iTop small { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--text2); }
+button.b3iLift .b3iName { flex: 1; }
+.b3iTop > svg { flex: none; align-self: center; width: 14px; height: 14px; margin-left: -4px; color: var(--text2); }
+:is(.b3iPlus, .liftNext .b3iSet) b { font-weight: 600; color: var(--text); }
+.lvBar { position: relative; display: block; margin: 5px 0 4px; }
+.lvBar i { position: absolute; top: 0; left: 0; }
+.nowBar .tierBeg { background: var(--levelBeginner); }
+.nowBar .tierNov { background: var(--levelNovice); }
+.nowBar .tierInt { background: var(--levelIntermediate); }
+.nowBar .tierAdv { background: var(--levelAdvanced); }
+.nowBar .tierElite { background: var(--eliteWords); }
+.lvBar .lvNeed { opacity: 0.4; }
+.lvBar .lvNeed.tierElite { background: var(--levelElite); }
+
+/* The same bar for the lift itself, under its chart in Trends. */
+.liftNext { margin: 4px 0 0; }
+.liftNext p { margin: 0; }
+.liftNext .b3iTop { height: 21px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.liftNext .b3iLevel { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.liftNext .b3iSet { min-height: 18px; font-size: 13px; line-height: 18px; color: var(--text2); }
+
 @media (max-width: 1023px) { .body3dInfo { top: auto; bottom: max(36px, calc(env(safe-area-inset-bottom) + 28px)); transform: translate(-50%, 4px); } }
 @media (min-width: 1024px) {
   .body3dInfo { top: calc(env(safe-area-inset-top) + 14px); left: 34px; width: 340px; transform: translateY(-4px); }

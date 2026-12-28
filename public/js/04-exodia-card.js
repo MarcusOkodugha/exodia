@@ -482,7 +482,7 @@ const countChart = (points) => {
   <div class="axis num"><span>${dayLabel(rows[0].date)}</span><span>${dayLabel(rows.at(-1).date)}</span></div>
   ${picked ? `<button class="pickInfo num" data-action="jump-session" data-date="${picked.date}" aria-label="Open ${dayLabel(picked.date)} on Home"><b>${dayLabel(picked.date)}</b> · <span class="nw">${said(picked.top)}</span> <span class="pickOpen">Open day${ICONS.chevRight}</span></button>` : ''}`;
 };
-const chartFor = (allPoints) => {
+const chartFor = (allPoints, goal = null) => {
   /* No added weight on any day (sit-ups, dips at bodyweight, planks): the chart shows reps (seconds for holds), since a
      line along 0 kg shows nothing. */
   const unweighted = allPoints.every((point) => point.sets.every((set) => !(Number(set.kg) > 0)));
@@ -503,6 +503,11 @@ const chartFor = (allPoints) => {
   const picked = rows.find((row) => row.date === view.chartPick);
   const values = rows.flatMap((row) => [...(lines.lift ? [row.lifted] : []), ...(lines.est ? [row.estimate] : [])]);
   const all = values.length ? values : rows.map((row) => row.lifted);
+  /* The lift's next level as a dashed line, when it's near enough that your own lines keep their shape (28 Dec). Only for a one-rep max
+     in kg, which is what the e1RM line is; an RPE can put that line past it already, and then it says nothing. */
+  const target = goal && goal.next <= 5 && !goal.lift.reps && lines.est ? liftTarget(goal, goal.next) : null, peak = Math.max(...all), reach = peak - Math.min(...all) || 10;
+  const goalKg = target && target.value > peak && target.value - peak <= reach * 0.6 ? target.value : 0;
+  if (goalKg) all.push(goalKg);
   const step = niceStep(Math.max(...all) - Math.min(...all) || 10);
   const low = Math.floor(Math.min(...all) / step) * step;
   const high = Math.max(low + step, Math.ceil(Math.max(...all) / step) * step);
@@ -517,6 +522,7 @@ const chartFor = (allPoints) => {
   return `<div class="chips lineChips">${[['lift', 'Weight lifted'], ['est', 'e1RM']].map(([key, label]) => `<button class="lineChip ${key}" data-action="toggle-line" data-line="${key}" aria-pressed="${lines[key]}"><i></i>${label}</button>`).join('')}${infoButton()}</div>
   <div class="trend" role="img" aria-label="Weight lifted and estimated 1RM over time">
     ${ticks.map((tick) => `<span class="tick" style="top:${(y(tick) / 10).toFixed(2)}%"><b class="num">${tick}</b></span>`).join('')}
+    ${goalKg ? `<span class="goalLine" style="top:${(y(goalKg) / 10).toFixed(2)}%"><b class="num">${LEVELS[goal.next - 1]} ${goalKg}</b></span>` : ''}
     <div class="plot">
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
         ${lines.est ? `<path d="${path('estimate')}" class="lineEst" vector-effect="non-scaling-stroke"/>` : ''}
