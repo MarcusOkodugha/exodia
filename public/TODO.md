@@ -351,7 +351,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
-- [ ] Lifts easy to find (Marcus, 28 Dec): pictures of ideas for finding one among 67, Marcus picks one before it is built
+- [ ] Lifts easy to find (Marcus, 28 Dec): three ideas shown as pictures (groups at the top, bookshelf, families); build the one Marcus picks, nothing before
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
