@@ -61,6 +61,13 @@ const SLOWING = [[3, 12], [2, 12], [2, 14], [1, 14], [1, 16], [1, 16], [1, 16]];
     await show(); await drag(...TURN); await see('a flick at the end', true);
     await drag([0, 60]); await run(() => pickMuscle(null)); await see('a tap beside', false); await run(() => render()); await see('a tap beside, then a redraw', false);
     await rest(); await run(() => { location.hash = '#/'; }); await wait(700); await run(() => { location.hash = '#/trends'; }); await wait(1200); await show(); await see('another page and back', true);
+    /* Full screen it always sets off by itself, and a tap beside while it stands still for a picked muscle stops nothing more (Marcus, 28 Dec: "I open the view in full screen, and I have to start spinning it") */
+    const open = async () => { await run(() => { body3d.expand(0); view.body3dOpen = true; drawOver(); }); await wait(700); }, shut = async () => { await page.locator('.body3dClose').click(); await wait(900); await show(); };
+    await drag([0, 60]); await run(() => { location.hash = '#/'; }); await wait(700); await run(() => { location.hash = '#/trends'; }); await wait(1200); await show(); await see('a tap beside, then another page and back', true);
+    await run(() => pickMuscle('chest')); await wait(900); await see('a muscle picked', false); await drag([0, 60]); await see('a tap beside a picked muscle', false); await run(() => pickMuscle(null)); await see('then the muscle let go', true);
+    await run(() => pickMuscle('chest')); await drag(...TURN); await see('a flick with a muscle picked', true); await drag([0, 60]); await see('then a tap beside', false); await run(() => pickMuscle(null)); await see('and the muscle let go', false); await drag(...TURN); await drag([0, 60]); await see('one more tap beside', false);
+    await open(); await see('stopped by a tap, then full screen', true); await shut(); await rest(); await open(); await see('put down by hand, then full screen', true); await shut();
+    await run(() => pickMuscle('chest')); await open(); await see('full screen with a muscle picked', true); await run(() => pickMuscle('quads')); await wait(900); await see('a muscle picked in full screen', false); await run(() => pickMuscle(null)); await shut();
     /* Two fingers on a trackpad (Marcus, 27 Dec: "spin the dude with two fingers normally", "don't break anything, scrolling"): sideways turns it wherever it stands and
        it stands still there, the page doesn't move; up and down scrolls the page as before, also in a slant, also right after a turn, and never stops one that turns. */
     if (by === 'mouse') {
