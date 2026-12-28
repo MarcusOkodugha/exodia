@@ -19,6 +19,7 @@ const TOGETHER = [
   ['rules', 'the %, PRs, Exodia, recovery, levels and typed lines count as Marcus decided', page('rules-check')],
   ['taps', 'every button on every page answers one finger tap and does what it did', page('taps-check'), { SPEED: '0' }],
   ['clumsy', 'clumsy taps: a note landing mid-number, the app closing mid-note, double taps', plain('clumsy-check')],
+  ['even', 'Bold Text on an iPhone never thickens a word; without it nothing is added', page('even-check')],
   ['safari', 'the most used taps in Safari\'s engine', page('safari-check')],
   ['core', 'logging, Quick add, Import, /admin', plain('core-flows')],
   ['plus', '+ on a set: every fast tap counts, nothing leaves the finger', page('plus-check')],
