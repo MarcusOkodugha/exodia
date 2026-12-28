@@ -321,7 +321,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
   - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
   - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
-  - [ ] A build-up: the high points grow towards the end, never a chest at Advanced and then purple again (Marcus, 28 Dec).
+  - [x] A build-up (Marcus, 28 Dec: "it's not a build-up"): your year first, then who, what and where, then the day you locked in, then the PRs up to the biggest, the levels up to the highest, and Exodia; nothing goes back in time after a high point, v995 (`wrapHigh()`).
   - [ ] The Earth spinning at the beginning and in a few places where it means something, not overdone (Marcus, 28 Dec).
   - [ ] 20 kg plates stack up while your training days are counted, one each, beside yourself, then a house, true to scale, clean, no lag (Marcus, 28 Dec).
   - [ ] "One more thing", you have a twin, then a line on the Earth from where they train to where you are, only from what a friend shared (Marcus, 28 Dec).

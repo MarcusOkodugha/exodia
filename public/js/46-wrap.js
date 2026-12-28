@@ -120,12 +120,13 @@ const wrapHello = async (mine) => {
   try { briefDust(mine, year.name, 4300); await briefWait(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await briefWait(mine, 3900); } finally { hello.classList.remove('year'); hello.innerHTML = ''; }
 };
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
+const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
 const WRAP_LONG = 9000, WRAP_BEFORE = 19; /* seconds from the tap until it has grown */
 const wrapBody = async (mine) => {
   const { year } = mine, days = wrapDays(year), end = days.at(-1), kg = days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 };
   briefList(mine, false);
   await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(days[0]); });
-  const figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), total = () => `${wrapTimes(count.days, 'day')}, ${tonnes(count.kg).replace(' ', '\u00a0')}`;
+  const figure = wrapFigure, month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), total = () => `${wrapTimes(count.days, 'day')}, ${tonnes(count.kg).replace(' ', '\u00a0')}`;
   briefSay(mine, 'Every day you trained', TIME_ICON, month(days[0])); body3d.throwSpin?.(0.02);
   await briefWait(mine, 900);
   const { said } = mine; let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
@@ -142,24 +143,30 @@ const wrapBody = async (mine) => {
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200);
   const months = new Map(); for (const iso of days) months.set(iso.slice(0, 7), (months.get(iso.slice(0, 7)) || 0) + 1);
   const [most, times] = [...months].sort((one, two) => two[1] - one[1])[0];
-  if (months.size > 1) { briefDays(mine, days.filter((iso) => iso.startsWith(most)).at(-1), 1400).catch(() => {}); await briefWait(mine, 60); briefSay(mine, `${month(`${most}-15`)} was your biggest month, ${wrapTimes(times, 'day')}`, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200); }
+  if (months.size > 1) { briefSay(mine, `${month(`${most}-15`)} was your biggest month, ${wrapTimes(times, 'day')}`, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200); }
   /* most days have no time of their own, and only those that had made "At least 2 hours": your average time all your training days (Marcus, 28 Dec) */
   const { average, length } = visitAverage(), hours = Math.round(average * days.length / 60);
   if (hours) { briefSay(mine, `About ${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(days.length, 'day')} × ${length} on average`); await briefWait(mine, 4200); }
-  await briefDays(mine, end, 900);
+};
+// The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
+// a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
+const wrapHigh = async (mine) => {
+  const { year } = mine, end = wrapDays(year).at(-1), figure = wrapFigure;
+  briefList(mine, false);
+  if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(end); });
+  briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
+  const prs = await mine.prs;
+  if (prs?.count) for (const [at, { name, date, set, before, max, more }] of [...prs.list].reverse().entries()) {
+    const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
+    briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(before)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, 4400);
+  }
+  if (view.musclePick) pickMuscle(null);
   const ups = wrapLevels(year);
-  for (const [at, { key, title, was, tier, level }] of ups.slice(0, 3).entries()) {
+  for (const [at, { key, title, was, tier, level }] of ups.slice(0, 3).reverse().entries()) {
     briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
     buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE;
     await briefWait(mine, 1500);
   }
-  const prs = await mine.prs;
-  if (prs?.count) for (const [at, { name, date, set, before, max, more }] of prs.list.entries()) {
-    const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle); briefDays(mine, date, 1200).catch(() => {});
-    await briefWait(mine, 60);
-    briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(before)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, 4400);
-  }
-  if (view.musclePick) pickMuscle(null);
   const hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
   if (hits) { figure().shineAll(2.6, 1800); buzz(8); briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia'); await briefWait(mine, 4000); }
 };
@@ -201,7 +208,7 @@ const launchOn = (sound) => {
 // The day it changed: you stand on it in the timeline, then it launches. The PRs come as their days go by, closer and closer.
 const CLIMB_LONG = 11000;
 const wrapLocked = async (mine, turn) => {
-  const prs = ((await mine.prs)?.all || []).filter(({ date }) => date >= turn.iso && date <= turn.to), figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
+  const prs = ((await mine.prs)?.all || []).filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
   const launch = launchOn(mine.sound), { said } = mine; /* silent when the sound is off: that is one volume for everything */
   if (brief !== mine) throw GONE;
   briefList(mine, false); soundRest(mine.sound);
@@ -258,5 +265,5 @@ const wrapLast = async (mine) => {
 const wrapScenes = (mine) => {
   const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
   mine.prs = wrapPrs(mine); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), together && (() => briefFriends(mine, together)), () => { const twin = wrapTwin(year); return twin && briefFriends(mine, twin); }, () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => wrapLast(mine)].filter(Boolean);
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), trips.length && (() => wrapEarth(mine, trips)), written.length > 1 && (() => wrapMind(mine, written)), () => { const twin = wrapTwin(year); return twin && briefFriends(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
 };
