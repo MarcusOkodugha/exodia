@@ -732,6 +732,7 @@ route();
 const putBack = () => { scrollPage(resume.scroll || 0); ['.drawer', '.side', '#drawerList', '.fxScroll', '.right'].forEach((sel, index) => { const box = document.querySelector(sel); if (box && resume.menuTops?.[index]) box.scrollTop = resume.menuTops[index]; }); };
 if (resume?.menu && !desktopQuery.matches) { Object.assign(view, { menu: true, menuShown: true }); render(); } /* route() closes the menu: open it again, already in place, no slide */
 if (resume?.aside && asideFits()) { Object.assign(view, { aside: resume.aside, asideFrom: resume.asideFrom || 0, musclePick: resume.aside.kind === 'muscle' ? resume.aside.key : null }); render(); } /* the computer: the same details on the right */
+if (resume?.rolled?.length) { rolledLate = { hash: location.hash, at: Date.now(), boxes: resume.rolled }; lateBack(document.getElementById('app')); }
 if (resume) { putBack(); requestAnimationFrame(putBack); }
 if (resume?.earth) earthBack(resume.earth);
 if (resume?.time) timeOpen(earth ? null : resume.time);

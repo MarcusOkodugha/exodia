@@ -220,6 +220,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
 - **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **A linked note as a row to tap**: `linkLine` (21), hung from its note by a tree's `.treeBend` (notes.css), under a name inside the brain `insideGoes` (29).
 - **A part of the head lit from the page**: `brainPeek` (body3d.js) while the mouse rests, `brainLand` for a moment; its name on the card: `partNamed` (27).
+- **Nothing jumps at a redraw** (a list's own scroll, what is unfolded, the field you write in, the line you read): by itself for every page and list, `placesNow` and `placesBack` (14); never a scroll kept by hand.
 - **Scroll the page**: `scrollPage` and `scroller` (11), also right when the phone lies sideways. **Keep what you tapped under the finger**: `KEEP_STILL` (17).
 - **Where the finger is**: `uiPoint` (11), the same.
 - **Close**: `ICONS.close` in an `.iconBtn`. The panel closes with `closeTray` (20).
@@ -532,6 +533,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## Done (recent)
 - [x] v922: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
 
+- [x] v925 (28 Dec): what you read stays put when the page is drawn again by itself, on every page; held by `tools/stay-check.cjs` (Chrome's engine; a real iPhone still to be seen).
 - v921 (28 Dec): a muscle's lifts as bars with their share and the kg to the next level; every lift's own next level under its chart in Trends, opened by a tap on the lift in the muscle. Lifts without a Strength Level table (pause squat, T-bar row and other variants and machines) say so.
 - [x] v920: notes, brain and map (Marcus, 28 Dec): read in the middle, a new note flies, Exodia links by itself, Connect, one line of buttons, the box and all places on the map, weeks and calendar under the timeline, hover shows what a click shows, CNS twice opens the Mind, the place of a note from the pill. Held by `tools/read-check.cjs`
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.

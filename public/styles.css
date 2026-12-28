@@ -2330,7 +2330,7 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .whatsNewGlow { border-radius: 16px; } /* the glow lies round the list, whose own edge fades */
 .whatsNewHead, .whatsNewGlow { scroll-margin-top: calc(var(--top) + 72px); }
 
-.card.whatsNew { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.card.whatsNew { height: 300px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
 .card.whatsNew::-webkit-scrollbar { display: none; }
 
 /* Settings: Danger zone. */
