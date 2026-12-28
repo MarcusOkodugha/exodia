@@ -467,7 +467,7 @@ const briefPlay = async (year = null) => {
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
   mine.sound = briefSound();
-  document.documentElement.classList.add('briefing', ...(year ? ['wrapping'] : [])); view.briefDark = true; nightNow();
+  document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
   const scenes = year ? wrapScenes(mine) : briefScenes(mine);
@@ -487,7 +487,7 @@ const briefStop = () => {
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };
-  root.classList.remove('briefing', 'briefList', 'wrapping');
+  root.classList.remove('briefing', 'briefList');
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
     if (view.route === 'together' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); }); return; }
     if (placeNow() === 'log' && !view.night) { throughDark('out', () => { light(); render(); }); return; }

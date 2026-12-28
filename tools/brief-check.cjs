@@ -94,7 +94,10 @@ const run = async (desk, hour) => {
     await until("!brief || (!veilBusy && document.querySelector('.briefSaid.on'))", 12000); await page.waitForTimeout(350);
     if (await ev(() => /remember this song/.test(document.querySelector('.briefSaid')?.textContent || ''))) await until("document.querySelector('.briefSand') && /Test/.test(document.querySelector('.briefSaid').textContent)", 12000);
     const now = await places(); if (now === 'end') break;
-    if (!seen.has(now)) { seen.set(now, 1); if (now === 'body') { await until("/Level up/.test(document.querySelector('.briefSaid')?.textContent || '')", 15000); await page.waitForTimeout(2500); await shot('level-up'); await until("/New PR/.test(document.querySelector('.briefSaid.on')?.textContent || '')", 15000); await strip(); } await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
+    if (!seen.has(now)) { seen.set(now, 1); if (now === 'body') { await until("/Level up/.test(document.querySelector('.briefSaid')?.textContent || '')", 15000); await page.waitForTimeout(2500); await shot('level-up'); await until("/New PR/.test(document.querySelector('.briefSaid.on')?.textContent || '')", 15000); await strip(); } if (now === 'friends') { await until("[...document.querySelectorAll('.tgStage .tgNames > *')].length && [...document.querySelectorAll('.tgStage .tgNames > *')].every((one) => Number(getComputedStyle(one).opacity) > 0.5)", 20000);
+      const [names, words] = await ev(() => ['.tgStage .tgNames > *', '.briefSaid > *'].map((what) => [...document.querySelectorAll(what)].map((one) => { const range = document.createRange(); range.selectNodeContents(one); const { left, right, top, bottom } = range.getBoundingClientRect(); return [left, right, top, bottom]; })));
+      say(names.length && words.length && !names.some(([l, r, t, b]) => words.some(([left, right, top, bottom]) => l < right && r > left && t < bottom && b > top)), 'the names under the figures stand clear of the words', { names, words }); }
+      await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
     await next(); await page.waitForTimeout(350);
   }
   for (const place of ['mind', 'inside', 'sand', 'body', 'friends', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen.keys()]);
