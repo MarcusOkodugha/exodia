@@ -1167,7 +1167,8 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // The loop only runs while there is something to draw: on screen, page visible, and something moving.
   let paused = false;
   const live = () => !dead && !paused && !covered?.() && !document.hidden && (onScreen || inOver);
-  // A picked muscle holds the figure still to look at it, until you spin it yourself: then it keeps turning your way.
+  // A picked muscle, by a click or the mouse on its row, never stops the figure on a page or in full screen (28 Dec, after Marcus: "By default, stuff
+  // should be spinning"). In the mind it holds still to look at it, until you spin it yourself: then it keeps turning your way.
   let spunSincePick = false;
   // Turned by hand and let go without a throw (Marcus, 30 Nov and 25 Dec): everyone rests where you left them until you flick
   // them, in its direction. A redraw, Strength / Recovery, a pick or a tap never starts them again; only another page does.
@@ -1175,7 +1176,7 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   // step: one step of 1 or 2 px while lifting counted as a throw, so a careful let go often span on.
   let rest = false, restOn = null; const FLICK = 0.2;
   const fling = (d) => { const at = Math.min(d.path.findIndex(([t]) => d.lt - t <= 60), d.path.length - 2), from = d.path[Math.max(0, at)]; return Math.abs(d.last - from[1]) / Math.max(16, d.lt - from[0]); }; /* steps from before the 60 ms never count: on a phone that dropped a frame they made a flick look slow */
-  const idleSpeed = () => (reduced.matches || calm.on || hold || rest || eye.to > 0 || ((selGroup || brain.glowTo) && !spunSincePick) || (brain.sel !== null && brain.on > 0.01 && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
+  const idleSpeed = () => (reduced.matches || calm.on || hold || rest || eye.to > 0 || (brain.onTo && (selGroup || brain.glowTo) && !spunSincePick) || (brain.sel !== null && brain.on > 0.01 && !spunSincePick) ? 0 : 0.006 * Math.sign(speed || 1));
   const settle = () => { // back in the row after closing
     inOver = false; fit(); pr = full = DPR; W = H = 0; over.classList.remove('on', 'in'); document.removeEventListener('keydown', onKey);
     if (hostEl) hostEl.appendChild(canvas);
@@ -1399,11 +1400,11 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
     const i = personAt(x, y); if (i < 0) { if (onMiss) onMiss(); return; } /* a tap beside every muscle: the app puts the view back */
     const twice = lastTap && lastTap.i === i && e.timeStamp - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = twice ? null : { i, t: e.timeStamp, x, y };
-    const g = twice ? 0 : pick(i, x, y), lit = brain.glowTo, looked = selGroup && !spunSincePick; /* the nervous system was on: a tap beside only turns it off, and it turns as before. looked: it stood still for the picked muscle already, so the tap stops nothing, and it turns again once the muscle is let go (28 Dec: it stood for good) */
+    const g = twice ? 0 : pick(i, x, y), lit = brain.glowTo; /* the nervous system was on: a tap beside only turns it off, and it turns as before */
     if (typeof g === 'string') { if ((!mineAt(i) || !onBrain || onBrain('open') === false)) openUp(i); return; } /* the head opens your notes; where the brain is not yours to open, the figure */
     if (g) { if (onPick) onPick(GROUPS[g - 1], i); } else if (g === 0) openUp(i);
     else if (g === null && onMiss) onMiss();
-    if (g === null && !lit && !looked && !(pickTo > 0 && !pickSpin)) { hold = rest = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
+    if (g === null && !lit && !(pickTo > 0 && !pickSpin)) { hold = rest = true; speed = 0; kick(); } // beside the body: stop turning; a drag turns it again
   };
   // Drag sideways to spin (with a little throw); a touch that moved less than 6 px is a tap. Up and down is left
   // to the page (touch-action: pan-y), which then cancels the pointer.

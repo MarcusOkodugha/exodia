@@ -1,4 +1,7 @@
 {
+  "939": [
+    "The 3D body keeps turning while a muscle is picked, or while the mouse rests on its row. A tap beside it or letting go carefully still stops it"
+  ],
   "938": [
     "The 3D body turns by itself when you open it full screen, also with a muscle picked or after you stopped it on the page",
     "A tap beside the body stops it on that page only: on the next page it turns again"
