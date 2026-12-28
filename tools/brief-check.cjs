@@ -63,12 +63,36 @@ const run = async (desk, hour) => {
   const stop = async () => { if (desk) await page.keyboard.press('Escape'); else await page.touchscreen.tap(190, 260); await until('!brief'); await page.waitForTimeout(600); await until('!veilBusy'); await page.waitForTimeout(900); };
   const hush = () => ev(() => { const { classList } = document.documentElement; return classList.contains('briefing') && Number(getComputedStyle(document.querySelector('.briefBar')).opacity) >= 0; });
   await start(); say(await hush(), 'a tap starts it');
+  /* the line over the list is dragged while it plays, by a real finger, and a tap on it is no stop (Marcus, 28 Dec) */
+  if (!desk) {
+    const line = () => ev(() => { const list = document.querySelector('html.briefList .brainOne'), box = list?.querySelector('.grabber').getBoundingClientRect(); return box?.width ? { x: box.left + box.width / 2, y: box.top + 18, high: list.offsetHeight } : null; });
+    const finger = await context.newCDPSession(page), touch = (type, x, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const pull = async (from, far) => { await touch('touchStart', from.x, from.y); for (let at = 1; at <= 10; at += 1) { await touch('touchMove', from.x, from.y + (far * at) / 10); await page.waitForTimeout(30); } await page.waitForTimeout(150); };
+    for (let step = 0; step < 6 && !(await line()); step += 1) { await until("!veilBusy && document.querySelector('.briefSaid.on')", 12000); await page.waitForTimeout(400); if (!(await line())) { await next(); await page.waitForTimeout(400); } }
+    await until("!veilBusy && document.querySelector('.briefSaid.on')"); await page.waitForTimeout(500);
+    const was = await line(), words = await ev(() => document.querySelector('.briefSaid').innerText); await shot('list'); await pull(was, -160);
+    const held = await line(); say(Math.abs(held.high - was.high - 160) <= 3, 'the line follows the finger while the brief plays', { was, held });
+    await page.waitForTimeout(9000); say(await ev((then) => Boolean(brief) && document.querySelector('.briefSaid').innerText === then, words), 'it waits while you hold the line'); await touch('touchEnd'); await page.waitForTimeout(500);
+    const left = await line(); say(await ev(() => Boolean(brief)) && left?.high === held.high && await ev(() => Number(localStorage.getItem('exodia.mindTop')) > 0), 'let go, it stays there and the brief plays on', { held, left }); await shot('list-pulled');
+    await page.touchscreen.tap(left.x, left.y); await page.waitForTimeout(500); const back = await line(); say(await ev(() => Boolean(brief)) && back?.high === was.high, 'a tap on the line gives the usual size, the brief plays on', { was, back });
+    if (back) { await pull(back, 90); await touch('touchEnd'); await page.waitForTimeout(500); const less = await line(); say(await ev(() => Boolean(brief)) && less?.high < was.high, 'it goes down too', { was, less }); }
+    await ev(() => { grabKeep('mindTop', null); mindBack(); grabSave(); briefStop(); }); await until('!brief && !veilBusy && view.brain'); await page.waitForTimeout(900); asked.length = 0; await start();
+  }
+  /* the timeline's line in the brief: the same */
+  const strip = async () => {
+    const size = () => ev(() => { const box = time?.box.querySelector('.timeIn > .grabber').getBoundingClientRect(); return box?.width ? { x: box.left + box.width / 2, y: box.top + 14, high: time.says.more.offsetHeight } : null; }), was = await size(), to = was.y - 60;
+    if (desk) { await page.mouse.move(was.x, was.y); await page.mouse.down(); await page.mouse.move(was.x, was.y - 20, { steps: 3 }); await page.mouse.move(was.x, to, { steps: 5 }); await page.waitForTimeout(200); }
+    else { const finger = await context.newCDPSession(page), touch = (type, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: was.x, y }] }); await touch('touchStart', was.y); for (let at = 1; at <= 6; at += 1) { await touch('touchMove', was.y - at * 10); await page.waitForTimeout(30); } await page.waitForTimeout(200); strip.up = () => touch('touchEnd'); }
+    const held = await size(); if (desk) await page.mouse.up(); else await strip.up(); await page.waitForTimeout(300);
+    say(held?.high > was.high && await ev(() => Boolean(brief && time)), 'the line over the timeline is dragged too, and the brief plays on', { was, held }); await shot('timeline-pulled');
+    await ev(() => { if (!time) return; timeGrab().set(timeGrab().usual, false); grabSave(); });
+  };
   const seen = new Map(), places = () => ev(() => (!brief ? 'end' : veilBusy ? '' : document.querySelector('.briefSand') ? 'sand' : time && placeNow() === 'log' ? 'body' : earth ? 'earth' : view.route === 'together' && !view.brain ? 'friends' : inside ? 'inside' : 'mind'));
   for (let step = 0, from = Date.now(); step < 14 && Date.now() - from < 110000; step += 1) {
     await until("!brief || (!veilBusy && document.querySelector('.briefSaid.on'))", 12000); await page.waitForTimeout(350);
     if (await ev(() => /remember this song/.test(document.querySelector('.briefSaid')?.textContent || ''))) await until("document.querySelector('.briefSand') && /Test/.test(document.querySelector('.briefSaid').textContent)", 12000);
     const now = await places(); if (now === 'end') break;
-    if (!seen.has(now)) { seen.set(now, 1); if (now === 'body') { await until("/Level up/.test(document.querySelector('.briefSaid')?.textContent || '')", 15000); await page.waitForTimeout(2500); await shot('level-up'); await until("/New PR/.test(document.querySelector('.briefSaid.on')?.textContent || '')", 15000); } await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
+    if (!seen.has(now)) { seen.set(now, 1); if (now === 'body') { await until("/Level up/.test(document.querySelector('.briefSaid')?.textContent || '')", 15000); await page.waitForTimeout(2500); await shot('level-up'); await until("/New PR/.test(document.querySelector('.briefSaid.on')?.textContent || '')", 15000); await strip(); } await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
     await next(); await page.waitForTimeout(350);
   }
   for (const place of ['mind', 'inside', 'sand', 'body', 'friends', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen.keys()]);
