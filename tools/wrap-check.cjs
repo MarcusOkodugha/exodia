@@ -61,7 +61,7 @@ const run = async (desk, admin = true) => {
   await until('!brief', 30000); await until('!veilBusy'); await page.waitForTimeout(1200);
   const said = await ev(() => window.saidAll.join('\n').replace(/\n+/g, '\n')); if (SHOTS) console.log(said);
   say(said.includes(`All of 2026\n${truth.days} days, ${truth.kg}`), 'the days and tonnes are the calendar\'s', truth);
-  say(/At least 3 hours of training/.test(said), 'only this year\'s hours', said); say(/went up a level\s+[A-Z][a-z ]+: from \w+ to \w+/.test(said), 'the levels', said); say(/\d+ PRs, this one .+\s+(Bench Press|Squat|Deadlift) .+e1RM from \d+ to \d+.kg/.test(said), 'the PRs', said);
+  say(said.includes(`${truth.days} days × 4h 10m on average\nAbout ${Math.round(truth.days * 250 / 60)} hours of training`), 'the hours: your average time all training days this year (Marcus, 28 Dec)', said); say(/went up a level\s+[A-Z][a-z ]+: from \w+ to \w+/.test(said), 'the levels', said); say(/\d+ PRs, this one .+\s+(Bench Press|Squat|Deadlift) .+e1RM from \d+ to \d+.kg/.test(said), 'the PRs', said);
   say(said.includes(`You hit Exodia ${truth.hits} time`) === truth.hits > 0, 'Exodia as often as the calendar says', truth.hits);
   say(/You trained with Anna 2 times and Bo 1/.test(said) && !/with.*Cleo/.test(said), 'who you trained with this year', said); say(/3 friends connected with you/.test(said), 'the friends', said);
   say(asked.length === 1 && asked[0] === JSON.stringify({ id: '77' }) && /Your most played, 7 times\s+Most, Tester/.test(said), 'the song you played most', { asked, said });

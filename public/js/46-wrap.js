@@ -106,8 +106,9 @@ const wrapBody = async (mine) => {
   const months = new Map(); for (const iso of days) months.set(iso.slice(0, 7), (months.get(iso.slice(0, 7)) || 0) + 1);
   const [most, times] = [...months].sort((one, two) => two[1] - one[1])[0];
   if (months.size > 1) { briefDays(mine, days.filter((iso) => iso.startsWith(most)).at(-1), 1400).catch(() => {}); await briefWait(mine, 60); briefSay(mine, `${month(`${most}-15`)} was your biggest month, ${wrapTimes(times, 'day')}`, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 4200); }
-  const minutes = days.map((iso) => visitOf(iso)?.minutes || 0), hours = Math.round(minutes.reduce((sum, one) => sum + one, 0) / 60);
-  if (hours) { briefSay(mine, `${minutes.every(Boolean) ? '' : 'At least '}${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 3600); }
+  /* most days have no time of their own, and only those that had made "At least 2 hours": your average time all your training days (Marcus, 28 Dec) */
+  const { average, length } = visitAverage(), hours = Math.round(average * days.length / 60);
+  if (hours) { briefSay(mine, `About ${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(days.length, 'day')} × ${length} on average`); await briefWait(mine, 4200); }
   await briefDays(mine, end, 900);
   const ups = wrapLevels(year);
   for (const [at, { key, title, was, tier, level }] of ups.slice(0, 3).entries()) {
