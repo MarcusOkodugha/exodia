@@ -392,6 +392,64 @@ document.addEventListener('scroll', pressOff, { capture: true, passive: true });
   document.getElementById('app')?.addEventListener('scroll', onScroll, { passive: true });
 })();
 
+// Reading a graph in Trends by its nearest day (trendReader, 04). Only the graph's own marks and the two lines under it change, by hand and in
+// place: nothing is drawn again, nothing moves. The finger reads from its first few pixels sideways, never at landing, so a tap stays a tap;
+// up and down still scrolls the page.
+let trendDrag = null;
+const trendTo = (chart, date) => {
+  const day = trendRead?.days.find((one) => one.date === date), info = chart.parentElement.querySelector('.pickInfo'), line = chart.querySelector('.readLine');
+  if (!trendRead || !info || !line) return;
+  line.hidden = !day;
+  if (day) line.style.left = `${day.left}%`;
+  for (const dot of chart.querySelectorAll('.dot')) dot.classList.toggle('on', dot.dataset.date === date);
+  info.dataset.date = date || trendRead.last;
+  info.innerHTML = trendRead.says(date);
+};
+const trendAt = (chart, clientX) => {
+  const box = chart.getBoundingClientRect(), at = (clientX - box.left) / box.width * 100;
+  return trendRead?.days.reduce((best, day) => (!best || Math.abs(day.left - at) < Math.abs(best.left - at) ? day : best), null)?.date || null;
+};
+const trendRest = (event) => { const chart = event.target.closest?.('.trend.reads'); if (chart && event.pointerType === 'mouse' && !chart.contains(event.relatedTarget) && !trendDrag) { trendTo(chart, view.chartPick); chart.dataset.at = ''; } };
+document.addEventListener('pointerout', trendRest);
+document.addEventListener('pointerdown', (event) => {
+  const chart = event.isPrimary && event.button === 0 && event.target.closest?.('.trend.reads');
+  trendDrag = chart ? { chart, id: event.pointerId, x: event.clientX, y: event.clientY, on: false } : null;
+});
+document.addEventListener('pointermove', (event) => {
+  const chart = trendDrag?.chart || (event.pointerType === 'mouse' && event.target.closest?.('.trend.reads'));
+  if (!chart?.isConnected || (trendDrag && event.pointerId !== trendDrag.id)) return;
+  if (trendDrag && !trendDrag.on) {
+    const dx = Math.abs(event.clientX - trendDrag.x), dy = Math.abs(event.clientY - trendDrag.y);
+    if (dy > 10 && dy > dx) { trendDrag = null; return; }
+    if (dx < 6) return;
+    trendDrag.on = true;
+    getSelection()?.removeAllRanges();
+  }
+  const date = trendAt(chart, event.clientX);
+  if (!date || chart.dataset.at === date) return;
+  chart.dataset.at = date;
+  if (trendDrag?.on) { view.chartPick = date; buzz(4); }
+  trendTo(chart, date);
+});
+const trendDone = () => {
+  const drag = trendDrag;
+  trendDrag = null;
+  if (!drag?.on) return;
+  drag.chart.dataset.at = '';
+  /* the drag's own click is no tap on the dot it ends on */
+  const eat = (event) => { event.preventDefault(); event.stopPropagation(); };
+  document.addEventListener('click', eat, { capture: true, once: true });
+  setTimeout(() => document.removeEventListener('click', eat, true), 0);
+};
+document.addEventListener('pointerup', trendDone);
+document.addEventListener('pointercancel', trendDone);
+document.addEventListener('click', (event) => {
+  const chart = !event.target.closest?.('[data-action]') && event.target.closest?.('.trend.reads');
+  if (!chart) return;
+  view.chartPick = trendAt(chart, event.clientX);
+  trendTo(chart, view.chartPick);
+});
+
 // Phone: swipe between the three screens like an app. On Home, swipe left for Trends and right for the sidebar; on
 // Trends, swipe right back to Home. The page follows the finger and glides out; a short or slow swipe springs back.
 // Held on a note's words before it moved: that finger moves the cursor or picks words, it never swipes.
@@ -399,7 +457,7 @@ const heldWords = (event, since) => Boolean(event.target.closest?.('[contentedit
 let pageSwipe = null;
 let pageSwipedAt = 0;
 // The anatomy (3D body and flat figures) is never a page swipe: a sideways drag there spins the body.
-const PAGE_SWIPE_SKIP = '.decidePicks, .earth, .timeline, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .wnScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
+const PAGE_SWIPE_SKIP = '.trend.reads, .decidePicks, .earth, .timeline, .body3dSlot, .body3dOver, .muscles, .dock, .sheet, .swipeFace, .calScroll, .wnScroll, .growScroll, .growStrip, .days, .dayActions, input, textarea, select, .grabber, .drawer, .scrim, .segment, .toast, .buildBanner, .confirm';
 document.addEventListener('pointerdown', (event) => {
   pageSwipe = null;
   if (event.pointerType !== 'touch' || desktopQuery.matches || turn || view.menu || view.composer || event.target.closest('[contenteditable]:focus') || !['home', 'trends', 'ideas'].includes(view.route)) return;
