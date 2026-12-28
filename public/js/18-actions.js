@@ -1573,11 +1573,16 @@ document.addEventListener('click', (event) => {
   else if (action === 'pick-week') view.weekPick = { ...view.weekPick, [target.dataset.chart]: Number(target.dataset.index) };
   else if (action === 'open-trend') {
     view.trendOpen = target.dataset.name;
+    /* from a muscle opened full screen: it closes first, as when you leave the page */
+    if (view.brain) leaveBrain();
+    if (view.body3dOpen) { view.body3dOpen = false; body3d?.collapse(); }
+    if (view.squadFull) view.squadFull = false;
     if (view.route !== 'trends' && asideFits()) { /* the computer: Trends stands beside it already */
       if (view.aside) { view.aside = null; view.musclePick = null; asideDraw(0); } else { render(); document.querySelector('.right')?.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' }); }
       return;
     }
     view.trendScroll = target.dataset.name;
+    if (target.dataset.chart) view.trendScrollChart = true; /* from a muscle: its chart and next level come on screen */
     view.menu = false;
     if (view.route !== 'trends') {
       location.hash = '#/trends';

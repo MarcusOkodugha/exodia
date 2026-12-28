@@ -34,6 +34,9 @@
 .lineEst { stroke: #B4B2A9; stroke-width: 2; }
 
 .trend { position: relative; height: 160px; margin: 12px 0 6px 40px; }
+/* the lift's next level on its chart */
+.goalLine { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--text2); }
+.goalLine b { position: absolute; left: 0; top: 2px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text2); }
 
 /* Trends: "What you said" next to the lift name opens the Log with the messages about that lift. */
 .trendHead { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }

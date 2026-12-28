@@ -63,7 +63,7 @@ const momentPanel = () => {
       <p class="b3iHead">${up ? (one.pr ? 'New PR and level up' : 'Level up') : 'New PR'}</p>
       <p class="momentLift">${esc(momentName(one))}</p><p class="b3iNext num">${says} · ${plainWhen(one.date)}</p>
       ${tier ? `<div class="momentGot"><p class="momentLevel">${levelBox(level)}${own ? '' : `<span>${esc(muscleTitle(one.muscles[0].key))}</span>`}</p>${rows}</div>` : ''}
-      ${tier && main ? `<div class="momentNext">${nextSays(main, level)}</div>` : ''}
+      ${tier && main ? `<div class="momentNext">${nextSays(main, level, own ? 0 : muscleParts(one.muscles[0].key).parts.find((part) => part.lift.key === main.lift.key)?.need || 0)}</div>` : ''}
     </div><button class="fxBtn clay pickDone" data-action="moment-done">${more ? 'Next' : 'Done'}</button></div>`;
 };
 const momentStep = (step) => { if (!view.moment) return; view.moment.step = step; const panel = document.querySelector('.momentPanel'); if (panel) panel.dataset.step = step; };

@@ -293,7 +293,7 @@ const strengthLabel = (key, title, level) => (level ? `${title} · ${tierOf(leve
 // The words about a lift and its level, the same under a muscle and when you level up: its name, its best set, its level, what the next takes.
 const liftNamed = (part) => part.result.best?.name || libraryEntry(part.lift.label)?.name || part.lift.label;
 const liftWhen = (date) => parseIso(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: 'numeric' }) });
-const levelBox = (score) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${levelWord(score)} ${levelNumber(score)}</span>`;
+const levelBox = (score, short = false) => `<span class="b3iLevel${score >= 5 ? ' eliteWords' : ''}"><i class="muscleSwatch ${tierOf(score)?.[2] || 'tierNone'}"></i>${(short ? levelShort : levelWord)(score)} ${levelNumber(score)}</span>`;
 const liftSetSays = (part) => {
   const { best } = part.result;
   const [kg, reps] = [Number(best.set.kg) || 0, Number(best.set.reps)];
@@ -301,12 +301,13 @@ const liftSetSays = (part) => {
   if (part.lift.reps) return best.weighted ? `+${kg} kg × ${reps}` : `${reps} reps in one set`;
   return `${kg} × ${reps}${reps > 1 ? ` → est. ${Math.round(estimate(kg, reps))} kg` : ''}`;
 };
-const nextSays = (main, level) => {
+const bodySays = () => `At ${round(Number(state.body.kg))} kg bodyweight, ${state.body.sex}${Number(state.body.age) ? `, ${Math.round(Number(state.body.age))}` : ''}.`;
+const nextSays = (main, level, need = 0) => { /* need: less than the level itself, when the muscle's other lifts carry the rest (muscleParts) */
   const body = state.body;
   const next = level < 1 ? 1 : Math.floor(level) + 1;
   const marks = main.result.marks || standardAt(STANDARDS[main.lift.key]?.[body.sex], body.kg);
   const age = ageFactor(body.age);
-  const mark = marks?.[Math.min(5, next) - 1];
+  const mark = need && marks ? kgAtScore(marks, need) : marks?.[Math.min(5, next) - 1];
   const lower = liftNamed(main).toLowerCase();
   const atBody = (target) => { const kg = Number(body.kg) || 0; for (let reps = 1; reps <= 60; reps += 1) if (estimate(kg, reps) >= target) return reps; return 0; };
   const needs = !mark ? '' : main.lift.key === 'sit-ups' && main.result.weighted
@@ -314,10 +315,57 @@ const nextSays = (main, level) => {
     : main.lift.reps
     ? (main.result.weighted ? `${lower} with +${Math.ceil(mark)} kg` : `${Math.ceil(mark)} ${lower.endsWith('s') ? lower : `${lower}s`} in one set`)
     : `${lower} ${Math.round(mark / age)} kg 1RM, about ${Math.ceil(weightFor(mark / age, 5) / 2.5) * 2.5} × 5`;
-  const who = `At ${round(Number(body.kg))} kg bodyweight, ${body.sex}${Number(body.age) ? `, ${Math.round(Number(body.age))}` : ''}.`;
+  const who = bodySays();
   return !needs ? '' : next > 5
     ? `<p class="b3iHead">Past Elite</p><p class="b3iNext">Elite is ${esc(needs)}.</p><p class="b3iSet">${who}</p>`
     : `<p class="b3iHead">Next: ${LEVELS[next - 1]} ${next}.0</p><p class="b3iNext">${esc(needs.charAt(0).toUpperCase() + needs.slice(1))}.</p><p class="b3iSet">${who}</p>`;
+};
+// What a lift takes to a next level, seen as a bar (Marcus, 28 Dec: "some kind of diagram ... if I improve my incline this much, then it
+// will go to the next level, like visually"). One bar everywhere: under a muscle for each lift that sets it, and in Trends for the lift
+// itself. It is the bar of "% of your best" (.nowBar; Marcus, 28 Dec: "We already have bars that are that kind of size", "minimal"): its
+// length is the level, the light end what is missing.
+const levelBar = (score, need = 0, top = Math.max(5, score, need)) => {
+  const part = (value, kind) => `<i class="${kind}${tierOf(value)?.[2] || 'tierBeg'}" style="width:${(Math.min(1, value / top) * 100).toFixed(2)}%"></i>`;
+  return `<span class="nowBar lvBar" aria-hidden="true">${need > score ? part(need, 'lvNeed ') : ''}${part(score, '')}</span>`;
+};
+// How far that is, in what you lift: a one-rep max in kg (the tables' age factor taken out again), kg on the belt, or reps in one set.
+const liftTarget = (part, need) => {
+  const { result, lift } = part, marks = result.marks;
+  if (!marks || !(need > 0)) return null;
+  const mark = kgAtScore(marks, need), now = Number(result.best?.value) || 0;
+  if (lift.reps && !result.weighted) return { value: Math.ceil(mark - 1e-6), plus: Math.max(1, Math.ceil(mark - 1e-6) - Math.floor(now)), unit: 'reps' };
+  if (lift.reps) return { value: Math.ceil(mark - 1e-6), plus: Math.max(1, Math.ceil(mark - now - 1e-6)), unit: lift.key === 'sit-ups' ? 'e1RM' : 'belt' };
+  const age = ageFactor(state.body.age), value = Math.ceil(mark / age - 1e-6);
+  return { value, plus: Math.max(1, value - Math.round(now / age)), unit: 'max', five: Math.ceil(weightFor(mark / age, 5) / 2.5) * 2.5 };
+};
+const targetSays = (target) => (target.unit === 'reps' ? `<b>+${target.plus} ${target.plus === 1 ? 'rep' : 'reps'}</b>, ${target.value} in one set` : target.unit === 'belt' ? `<b>+${target.plus} kg</b>, to +${target.value} kg` : target.unit === 'e1RM' ? `<b>+${target.plus} kg</b>, to ${target.value} kg e1RM` : `<b>+${target.plus} kg</b>, to ${target.value} kg 1RM, about ${target.five} × 5`);
+const targetShort = (target) => (target.unit === 'reps' ? `<b>+${target.plus} ${target.plus === 1 ? 'rep' : 'reps'}</b>` : `<b>+${target.plus} kg</b>`);
+// The lifts you've done for a muscle, the biggest share first, each with the level it alone would need to take the muscle to its next one
+// while the others stay as they are: the same sum as muscleLevelsFresh.
+const LIFT_REACH = 5.99; /* more than that from one lift is no goal: it takes the others too */
+const muscleParts = (key) => {
+  const level = muscleLevels()?.[key] || 0, next = level < 1 ? 1 : Math.floor(level) + 1, all = Object.entries(MUSCLE_LIFTS[key] || {}).sort((one, two) => two[1] - one[1]);
+  const parts = all.map(([liftKey, share]) => { const part = liftByKey(liftKey); return part && { ...part, share }; }).filter((part) => part?.result.everScore > 0);
+  const whole = parts.reduce((total, part) => total + part.share, 0), sum = parts.reduce((total, part) => total + part.result.everScore * part.share, 0), top = all[0]?.[1] || 0;
+  for (const part of parts) {
+    part.of = part.share / whole;
+    const mixed = (next * whole - (sum - part.result.everScore * part.share)) / part.share;
+    part.need = next > 5 ? 0 : part.share === top ? Math.min(next, mixed) : mixed;
+  }
+  return { level, next, parts };
+};
+// The lift's own next level, under its chart in Trends (Marcus, 28 Dec: "every lift, you should be able to just see the next level").
+// Always the same height, also for a lift without levels, so the list under it stays where it is when you pick another.
+const liftNextOf = (name) => {
+  if (!state.body?.kg || !state.body?.sex) return null;
+  const lift = liftOfName(name), part = lift && { lift, result: liftStrength(lift, state.body) };
+  return part?.result.marks && part.result.everScore > 0 ? { ...part, next: Math.floor(part.result.everScore) + 1 } : null;
+};
+const liftNext = (name) => {
+  const part = liftNextOf(name), score = part?.result.everScore || 0;
+  if (!part) return `<div class="liftNext none"><p class="b3iTop"><span class="b3iName">Next level</span></p>${levelBar(0)}<p class="b3iSet">${state.body?.kg && state.body?.sex ? 'There are no strength levels for this lift.' : 'Add your bodyweight under Strength to see it.'}</p></div>`;
+  const target = part.next > 5 ? null : liftTarget(part, part.next);
+  return `<div class="liftNext"><p class="b3iTop"><span class="b3iName">${target ? `Next level: ${LEVELS[part.next - 1]}` : 'Past Elite'}</span>${levelBox(score)}</p>${levelBar(score, target ? part.next : 0)}<p class="b3iSet num">${target ? targetSays(target) : `Best: ${liftSetSays(part)}`}</p></div>`;
 };
 // The (i) next to a picked muscle in the opened Strength figure: which lifts set its level (each one's best set and
 // level, the main lift first) and what the main lift needs for the next level at your bodyweight, sex and age.
@@ -338,11 +386,19 @@ const muscleWhy = (key) => {
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0];
     return `<p class="b3iHead">Not rated yet</p><p class="b3iNext">${asFriend ? `Rated from ${esc(list)}.` : `Log a set of ${esc(list)} to get your rating.`}</p>`;
   }
-  const rows = done.map((part) => `<div class="b3iLift"><p class="b3iTop"><span class="b3iName">${esc(liftNamed(part))}</span>${levelBox(part.result.everScore)}</p><p class="b3iSet num">${liftSetSays(part)} · ${liftWhen(part.result.best.date)}</p></div>`).join('');
+  const { next, parts: shares } = muscleParts(key), top = Math.max(5, ...shares.flatMap((part) => [part.result.everScore, part.need <= LIFT_REACH ? part.need : 0]));
+  /* a tap on a lift of your own opens its trend, with its own next level under the chart (Marcus, 28 Dec) */
+  const row = (part) => {
+    const target = shares.length > 1 && part.need > part.result.everScore && part.need <= LIFT_REACH ? liftTarget(part, part.need) : null, name = liftNamed(part);
+    const inside = `<span class="b3iTop"><span class="b3iName">${esc(name)}${shares.length > 1 ? ` <small class="num">${Math.round(part.of * 100)}%</small>` : ''}</span>${levelBox(part.result.everScore, true)}${asFriend ? '' : ICONS.chevRight}</span>${levelBar(part.result.everScore, part.need <= LIFT_REACH ? part.need : 0, top)}<span class="b3iSet num"><span>${liftSetSays(part)} · ${liftWhen(part.result.best.date)}</span>${target ? `<span class="b3iPlus">${targetShort(target)}</span>` : ''}</span>`;
+    return asFriend ? `<div class="b3iLift">${inside}</div>` : `<button class="b3iLift" data-action="open-trend" data-chart="1" data-name="${esc(name)}">${inside}</button>`;
+  };
+  const rows = shares.map(row).join('');
   // The main lift (the biggest share) alone is enough for the next level: a muscle never sits below its main lift.
   // Not done yet while one other lift is: that one carries the level on its own, so it's the one to name.
   const main = parts[0].result.everScore > 0 || done.length !== 1 ? parts[0] : done[0];
-  return `<p class="b3iHead">${done.length > 1 ? 'Set by these lifts' : 'Set by'}</p>${rows || `<p class="b3iNext">No ${esc(liftNamed(main).toLowerCase())} logged yet.</p>`}${nextSays(main, level)}`;
+  const foot = shares.length > 1 && next <= 5 ? `<p class="b3iHead">Next: ${LEVELS[next - 1]} ${next}.0${shares.filter((part) => part.need <= LIFT_REACH).length > 1 ? ', with any one of these' : ''}</p><p class="b3iSet">${bodySays().replace('At', 'On your 1RM, at')}</p>` : nextSays(main, level);
+  return `<p class="b3iHead">${done.length > 1 ? 'Set by these lifts' : 'Set by'}</p>${rows}${foot}`;
 };
 // Your own figure on Trends and Home, or a friend's on their page, read from their log, bodyweight, sex and age.
 const body3dInfo = (key, index) => {
@@ -1117,7 +1173,8 @@ const renderTrends = (side = false) => {
           <p class="chartTitle">Trend <span class="chartPrs">${prCount(name, view.range ? since : '') || 'No'} ${prCount(name, view.range ? since : '') === 1 ? 'PR' : 'PRs'}</span></p>
           ${[[90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']].map(([days, label]) => `<button class="chip" data-action="range" data-days="${days}" aria-pressed="${view.range === days}"><span class="chipFace">${label}</span></button>`).join('')}
         </div>
-        ${points.length ? chartFor(points) : emptyChart(name, all)}
+        ${points.length ? chartFor(points, liftNextOf(name)) : emptyChart(name, all)}
+        ${liftNext(name)}
 ` : `<p class="summary num">${all.length} ${all.length === 1 ? 'session' : 'sessions'} · last ${dayLabel(last.date)}</p>`}
     </section>`;
   };
