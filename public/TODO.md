@@ -209,7 +209,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
 - **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33); whether they join a workout's note, for the pill and the saving alike: `dayTakes` (17b).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
-- **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy.
+- **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy. Both What's new cards stand in `overBox()`: straight over the box and exactly as wide, wherever the box is.
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
 - **Way back, or one thing to do next, above the box**: the clay pill `.backHome` (`backDock` in 13, `pillNow` in 14).
 - **Between log, brain and map**: `doorsHtml` and `doorGo` (26). **To a place on the Earth**: `earthSpot`, for a note `placeSpot` (25). **A way back on the Earth**: `earthStep` before every jump, `earthReturn` (23).
@@ -548,6 +548,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **What's new opens from every page, as wide as the box (28 Dec), v991.** It was hidden while the panel over the box or the timeline over your body was open, and in Mind on the phone the tools lay over it. `overBox` in `14-render.js`, held by `tools/news-check.cjs`. 🟡 Not seen on Marcus's own devices yet.
 - [x] v989: the clay line right of the sets stuck out 3 px under the last set when the next one stood under it in grey (Marcus, 28 Dec). Held by `last`.
 
 - **v987** /note on a day you trained goes to that workout, the box says so first, Today's workout is a choice for any note (Marcus, 28 Dec: "It should be clear that it's going to be added to that"). `lateToDay` in 17b can go once his note of that evening has landed.

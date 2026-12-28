@@ -1467,7 +1467,7 @@ body:has(.sheet.peek) .chatScrim { opacity: 0 !important; pointer-events: none; 
 .toastTitle { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; text-wrap: balance; }
 .toastText { margin: 0; font-size: 15px; line-height: 20px; color: var(--text2); }
 .desk .dock { left: 272px; right: 380px; padding-bottom: 30px; }
-.desk .prompt, .desk .sheet, .desk .dockStatus { max-width: 608px; }
+.desk .prompt, .desk .sheet, .desk .overBox, .desk .dockStatus { max-width: 608px; }
 .desk .prompt { min-height: 112px; grid-template-rows: 1fr auto; padding: 8px 8px 8px 16px; }
 .desk .prompt::before { box-shadow: 0 -4px 30px rgb(var(--clayRgb) / 0.24); }
 
@@ -1921,6 +1921,10 @@ body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hid
 
 /* What's new, opened out of its pill: the same clay, the big things in white, the way to Settings at the bottom. */
 .dock .newsCard { white-space: normal; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 18px 4px; border-radius: 22px; background: var(--clay); color: #fff; box-shadow: 0 8px 24px rgb(var(--clayRgb) / 0.35); animation: pillIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--since, 0ms) both; }
+/* What's new: exactly the box's width, straight over it, also when the panel is open (Marcus, 28 Dec). The holder itself takes no room. */
+.overBox { position: relative; z-index: 5; max-width: 528px; height: 0; margin: 0 auto; }
+.dock .overBox .newsCard { width: 100%; bottom: 24px; }
+:is(html.inBrain, html.timeDock) .dock:has(.newsLog) { z-index: 92; } /* over the notes and the tools beside the brain; on the Earth the box is over all of it already */
 /* The versions since you last looked: they scroll inside, and the card glows once as it comes. */
 .newsLog::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: newsFlash 1.8s ease calc(var(--since, 0ms) + 0.3s) both; }
 .newsList { max-height: min(34vh, 280px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 12px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
@@ -3469,7 +3473,7 @@ html.timeBody .body3dOver { bottom: var(--timeH); }
 /* Dragged lower than usual there is room between the figure and the strip: the page behind never shows through it. */
 html.timeBody .timeline:not(.onEarth)::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--timeH) - var(--timeUp, 0px)); background: var(--ground); }
 html.timeDock .dock { z-index: 86; } /* also while the body still flies back */
-html.timeDock .dock::before, html.timeDock .dock .anatomyGo, html.timeDock .dock .newsCard { display: none; }
+html.timeDock .dock::before, html.timeDock .dock .anatomyGo:not(.newsLog), html.timeDock .dock .newsCard:not(.newsLog) { display: none; }
 html.timeBody .b3dList, html.timeDock [data-action="grow-open"] { display: none; } /* without the box the clock closes it */
 html.timeBody .b3dTools.openTools { z-index: 86; bottom: auto; }
 /* In Mind it takes the place of the list; on the Earth it has its own place. */

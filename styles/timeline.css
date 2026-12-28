@@ -146,7 +146,7 @@ html.timeBody .body3dOver { bottom: var(--timeH); }
 /* Dragged lower than usual there is room between the figure and the strip: the page behind never shows through it. */
 html.timeBody .timeline:not(.onEarth)::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--timeH) - var(--timeUp, 0px)); background: var(--ground); }
 html.timeDock .dock { z-index: 86; } /* also while the body still flies back */
-html.timeDock .dock::before, html.timeDock .dock .anatomyGo, html.timeDock .dock .newsCard { display: none; }
+html.timeDock .dock::before, html.timeDock .dock .anatomyGo:not(.newsLog), html.timeDock .dock .newsCard:not(.newsLog) { display: none; }
 html.timeBody .b3dList, html.timeDock [data-action="grow-open"] { display: none; } /* without the box the clock closes it */
 html.timeBody .b3dTools.openTools { z-index: 86; bottom: auto; }
 /* In Mind it takes the place of the list; on the Earth it has its own place. */
