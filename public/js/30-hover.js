@@ -11,13 +11,13 @@ let peek = null; /* { part, note }: what the brain shows while the mouse rests o
 const peeked = new Set(); /* the rows the mouse unfolded */
 let peekTimer = 0, peekGone = 0, peekIn = false;
 /* Newest is a row as the others (Marcus, 27 Dec: "I want it to open like the other ones", "you don't have to open all of it on hover"): 'mind' */
-const peekKey = (row) => (row?.matches('.mindRow') ? 'mind' : Number(row?.dataset.brainPart ?? NaN)), peekNotes = (index) => (index === 'mind' ? mindNewest() : notesIn(index));
+const peekKey = (row) => (row?.matches('.mindRow') ? 'mind' : Number(row?.dataset.brainPart ?? NaN)), peekNotes = (index) => (index === 'mind' ? mindNewest() : notesOn() && BRAIN_PARTS[index].id === 'work' ? projNotes() : notesIn(index));
 /* as many notes as the screen has room for, so the rows below stay in sight (Marcus, 27 Dec: "the default for how much it expands is too small on the computer") */
 const peekRows = () => Math.max(5, Math.min(20, Math.floor((innerHeight - 620) / 30)));
 const peekTap = (note) => noteTap(note, true); /* a project with its steps under it, as after the click */
 const peekBlock = (index, on) => {
-  const notes = peekNotes(index), rows = peekRows(), long = notes.length > rows, { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
-  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${notes.length ? `<div class="peekList${long ? ' long more' : ''}${top > 1 ? ' up' : ''}"${long ? ` style="--rows:${rows}"` : ''}>${index === 'mind' ? notes.slice(0, shown).map(peekTap).join('') : inGroups(notes.slice(0, shown), peekTap)}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
+  const notes = peekNotes(index), rows = peekRows(), place = BRAIN_PARTS[index]?.id, tall = place === 'work' && notesOn() ? projRows().length : notes.length, long = tall > rows, { shown = PEEK_MORE, top = 0 } = peekAt.get(index) || {};
+  return `<div class="b3dWhy peekWhy${on ? ' on' : ''}" data-block="${index}"><div class="b3dWhyIn">${tall ? `<div class="peekList${long ? ' long more' : ''}${top > 1 ? ' up' : ''}"${long ? ` style="--rows:${rows}"` : ''}>${index === 'mind' ? notes.slice(0, shown).map(peekTap).join('') : inGroups(notes.slice(0, shown), peekTap, null, place)}</div>` : `<p class="b3iHead">${BRAIN_PARTS[index].why}</p>`}</div></div>`;
 };
 const peekAt = new Map(); /* part: { top, shown }: how far down its notes you are, also after the list is drawn again */
 const peekKept = (side) => { for (const [index, { top }] of peekAt) { const list = side.querySelector(`.peekWhy[data-block="${index}"] .peekList`); if (list) { list.scrollTop = top; peekEdge(list); } } };
@@ -25,7 +25,7 @@ const peekEdge = (list) => { list.classList.toggle('up', list.scrollTop > 1); li
 document.addEventListener('scroll', ({ target: list }) => {
   if (!list.classList?.contains('peekList')) return;
   const index = peekKey(list.closest('.peekWhy').previousElementSibling), was = peekAt.get(index)?.shown || PEEK_MORE, near = list.scrollTop + list.clientHeight > list.scrollHeight - 300, notes = near ? peekNotes(index) : [], shown = notes.length > was ? was + PEEK_MORE : was;
-  if (shown > was) list.insertAdjacentHTML('beforeend', index === 'mind' ? notes.slice(was, shown).map(peekTap).join('') : inGroups(notes.slice(was, shown), peekTap, notes[was - 1]));
+  if (shown > was) list.insertAdjacentHTML('beforeend', index === 'mind' ? notes.slice(was, shown).map(peekTap).join('') : inGroups(notes.slice(was, shown), peekTap, notes[was - 1], BRAIN_PARTS[index].id));
   peekAt.set(index, { top: list.scrollTop, shown }); peekEdge(list);
 }, { capture: true, passive: true });
 // The wheel over the part's own row turns its notes too.

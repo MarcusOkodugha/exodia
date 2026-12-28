@@ -272,7 +272,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 
 - **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
-- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b).
+- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b). **Groups in Projects** (Exodia, Songs): `projTree` says where a note hangs, `projRows` the list, `projDraw` draws it, `songOf` reads the song (46).
 - **Boxes of weeks and a month under the timeline**: `timeWeeks`, `timeMonths` (35), in every place it stands.
 
 ### What a change can break
@@ -541,6 +541,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v964: in Projects a shared name (Exodia) is the main one by itself, its notes under it, Songs with all songs under that; opened, closed, moved and renamed by hand (Marcus, 28 Dec). `46-projects.js`, held by `tools/projects-check.cjs`
 - [x] Timeline on the computer: edge to edge, at 75%, no gray zone, the chosen day stands out by itself (Marcus, 28 Dec): `styles/timeline.css`, held by `read`
 
 - [x] **Find anything from the box (Marcus, 28 Dec), beta `notes`.** While a note is written, what fits stands over the box; "/" anywhere makes it a search; what you pick opens where it lives (`45-find.js`, `tools/find-check.cjs`). Open: Cloudflare's AI for what the device can't find (`/api/note-find`, waits for a night).

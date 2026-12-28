@@ -49,7 +49,7 @@ let mindShown = MIND_FIRST;
 const mindNewest = () => inProjects(byTouch(brainNotes().filter(listed)));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
 const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
-const mindPart = (part) => { const list = [...notesIn(part).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)]; return notesOn() && BRAIN_PARTS[part].id === 'training' ? trainingFirst(list) : list; };
+const mindPart = (part) => { const list = [...(notesOn() && BRAIN_PARTS[part].id === 'work' ? projNotes() : notesIn(part)).filter((note) => !note.done || doneHere.has(note.id)), ...doneIn(part)]; return notesOn() && BRAIN_PARTS[part].id === 'training' ? trainingFirst(list) : list; };
 const mindHere = () => (view.brain.sel === null ? mindList() : mindPart(view.brain.sel));
 const mindSeen = () => { const list = mindHere(); mindShown = Math.max(mindShown, list.findIndex((note) => note.id === view.brain.note) + 1); return list.slice(0, mindShown); };
 const mindKey = () => (view.brain?.find ? `find ${view.brain.find.query}` : view.brain?.all ? 'all' : view.brain?.sel ?? null);
@@ -69,7 +69,7 @@ const mindMore = () => {
   const from = mindShown; mindShown += MIND_MORE;
   const shown = new Set([...lines].map((line) => line.dataset.line));
   const one = last.closest('.brainOne'), back = one && !view.brain.find && memoryCard() && view.memory?.note.id; /* it stands on top as a memory, not a second time further down */
-  const added = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back).map((note) => noteLine(note)).join('');
+  const rows = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back), added = view.brain.sel !== null && BRAIN_PARTS[view.brain.sel].id === 'work' ? inGroups(rows, (note) => noteLine(note), brainNotes().find((note) => note.id === last.dataset.line), 'work') : rows.map((note) => noteLine(note)).join('');
   last.insertAdjacentHTML('afterend', added);
   if (one?.page) one.page = `${one.page.slice(0, -'</div>'.length)}${added}</div>`; /* as brainPage() would write it */
   if (frontAt) frontAt.push(...frontLines(box, [...box.querySelectorAll('.bnNote')].slice(lines.length)));

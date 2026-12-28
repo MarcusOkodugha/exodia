@@ -195,7 +195,7 @@ document.addEventListener('click', (event) => {
   devKeep('cardOff', value === 'hidden');
   nightNow(); render();
 }, true);
-const noteTap = (note, inTree = false) => { const step = inTree === true && projectOf(note), tick = notesOn() ? noteTick(note) : ''; return `${tick && `<div class="inNoteRow${note.done ? ' done' : ''}${step ? ' step' : ''}">${step ? stepBend : ''}`}${tick}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${placeOf(note.place).colour})">${tick ? '' : '<i></i>'}<span>${esc(note.text)}</span></button>${tick && '</div>'}`; };
+const noteTap = (note, inTree = false) => { const step = inTree === true && projectOf(note), hang = inTree === true ? hangHere(note) : null, tick = notesOn() ? noteTick(note) : ''; return `${tick || hang?.deep ? `<div class="inNoteRow${hang?.deep ? ' hang' : ''}${note.done ? ' done' : ''}${step ? ' step' : ''}"${hang?.deep ? ` style="--deep:${hang.deep}"` : ''}>${step ? stepBend : ''}${hang ? hangLines(hang) : ''}` : ''}${tick}<button class="inNote" data-brain-note="${note.id}" style="--place:var(${placeOf(note.place).colour})">${tick ? '' : '<i></i>'}<span>${esc((hang && songHere(note)) || note.text)}</span></button>${tick || hang?.deep ? '</div>' : ''}`; };
 // A twin of the Exodia card for the brain: your newest notes, and your own head. Tap the head to go in.
 const brainCard = () => {
   if (!brainOn() || view.cardOff) return '';

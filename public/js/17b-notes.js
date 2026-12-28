@@ -424,7 +424,7 @@ const fixWord = (word, named = false) => {
 const wroteNow = new Set(); /* notes you wrote in since Exodia opened */
 const offerIn = (note, part = note) => {
   if (!notesOn() || note.trip || note.done || !part || !wordRank().size || (Math.max(note.at, part.at || 0) < Date.now() - DAY && !wroteNow.has(note.id))) return null;
-  for (const [word, to] of Object.entries(note.offers || {})) if (part === note && !OWN_WORD.test(word.toLowerCase()) && !mine().has(word.toLowerCase()) && wordAt(word).test(part.text)) return { word, to, near: '' };
+  for (const [word, to] of Object.entries(note.offers || {})) if (part === note && !OWN_WORD.test(word.toLowerCase()) && !(knownWord(word.toLowerCase()) && stem(word.toLowerCase()) === stem(to.toLowerCase())) /* "songs" is a word, never a slip of "song" (Marcus, 28 Dec) */ && !mine().has(word.toLowerCase()) && wordAt(word).test(part.text)) return { word, to, near: '' };
   const named = namesNear(part.text), fixed = new Set(fixedWords(part).map((one) => one.now));
   for (const word of part.text.replace(/https?:\/\/\S+|\S+@\S+/g, ' ').match(/[\p{L}'’]+/gu) || []) {
     if (word.length < 4 || word !== word.toLowerCase() || fixed.has(word) || note.filled?.[word] || knownWord(word)) continue;
@@ -726,7 +726,7 @@ const trainingNote = (note) => note.place === 'training' && !/(?<!\p{L})(?:sick|
 const trainingFirst = (list) => [...list.filter(trainingNote), ...list.filter((note) => !trainingNote(note))]; /* newest first in each */
 /* before: the note above it. The words over a group, only where one starts */
 const groupHead = (note, before) => { const kind = trainingNote(note); return note.place !== 'training' || (before ? trainingNote(before) === kind : !kind) ? '' : `<p class="b3iHead noteGroup">${kind ? 'Training notes' : 'Sleep, food and how it feels'}</p>`; };
-const inGroups = (list, draw, before = null) => list.map((note, at) => groupHead(note, list[at - 1] || before) + draw(note)).join('');
+const inGroups = (list, draw, before = null, place = '') => (place === 'work' && notesOn() ? projDraw(list, draw, before) /* 46-projects.js */ : list.map((note, at) => groupHead(note, list[at - 1] || before) + draw(note)).join(''));
 // Once on every device: an older note about training that landed in Thoughts or People goes there too. Never one you placed yourself.
 const notesToTraining = () => {
   const key = `exodia.notes.training.${syncState?.profile || 'new'}`;
