@@ -196,8 +196,14 @@ const GONE = Symbol('stopped'), NEXT = Symbol('next');
 const briefWait = (mine, ms) => new Promise((done, not) => {
   if (brief !== mine) { not(GONE); return; }
   mine.skip = (why) => { clearTimeout(mine.timer); not(why); };
-  mine.timer = setTimeout(done, ms);
+  /* while you hold the line it waits, and what you made bigger gets its whole time again */
+  const end = () => { const held = sheetDrag?.over; if (!held && !mine.pulled) { done(); return; } mine.pulled = Boolean(held); mine.timer = setTimeout(end, held ? 200 : ms); };
+  mine.timer = setTimeout(end, ms);
 });
+// The line to drag works while the brief plays, as everywhere (Marcus, 28 Dec: "if I should be able to, then I should be able to"): which
+// line, or row of dots, lies under the finger. The dragging itself is the one in 20-gestures.
+const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.closest('.briefBar button') ? null
+  : [...document.querySelectorAll('.timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
 // To another place, in one dark. What is open now goes as it does by hand; `change` opens the next.
 const briefThere = async (mine, way, change, until = null) => {
   briefSay(mine, null);
@@ -499,12 +505,14 @@ document.addEventListener('click', (event) => {
   if (hit === 'play') { briefPlay(); return; }
   if (hit === 'wrap') { briefPlay(wrapYear()); return; }
   if (!brief || performance.now() - briefSwiped < 120) return;
+  if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
+  const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
   /* the cross stays in sight in Mind and is the way out of it, also while the brief plays (Marcus, 27 Dec) */
   const cross = view.brain && !hit && !brief.sand ? document.querySelector('.body3dOver .body3dClose')?.getBoundingClientRect() : null, out = cross && event.clientX >= cross.left && event.clientX <= cross.right && event.clientY >= cross.top && event.clientY <= cross.bottom;
   briefStop(); if (out) brainClose();
 }, true);
-document.addEventListener('pointerup', (event) => { if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
+document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
 
 /* ---------- the sand ---------- */
 // The one plate of sand, in the brief and with your music (41-music.js). host: what it lies in, hears: gives what is heard right now or
