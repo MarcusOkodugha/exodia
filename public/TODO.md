@@ -567,6 +567,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **Elite forearms smooth on the 3D body (28 Dec), v1007.** The insides of the strands take their own colour and the polish there is softer. Smaller white bits of the same kind on the neck, abs, low back and hips are left as they are.
 - [x] **What's new opens from every page, as wide as the box (28 Dec), v991.** It was hidden while the panel over the box or the timeline over your body was open, and in Mind on the phone the tools lay over it. `overBox` in `14-render.js`, held by `tools/news-check.cjs`. 🟡 Not seen on Marcus's own devices yet.
 - [x] v989: the clay line right of the sets stuck out 3 px under the last set when the next one stood under it in grey (Marcus, 28 Dec). Held by `last`.
 

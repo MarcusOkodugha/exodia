@@ -24,7 +24,6 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
-  "1008": {"asked": "Marcus, 28 Dec: \"mentioned how many exotic versions has came out\": the days beside that number stood still after 28 December", "also": []},
   "1007": {"asked": "Marcus, 28 Dec: \"I want all our heaviest, coolest animations to be a part of Wrapped, as long as they make sense. What are we missing that is super cool?\"", "also": []},
   "1006": {"asked": "Marcus, 28 Dec: \"Sometimes don't overdo it … he's not milking it, he's really everything is exceptional here\"", "also": []},
   "1005": {"asked": "Marcus, 28 Dec: \"for those who don't have anything in their brain, can you what do you suggest we do for them so they still get those cool animation, but they haven't really started yet or something?\"", "also": []},
@@ -1154,6 +1153,14 @@
   },
   "1004": {
    "asked": "Marcus, 28 Dec: \"on computer, the text could be bigger … big text more up, or next to you on the right\": for a moment those words lay over the open calendar",
+   "also": []
+  },
+  "1008": {
+   "asked": "28 Dec: \"in the shiny mode, just by the middle of the forearm, it looks a bit broken ... Can we fix it, make it look better? Show me before and after, before you put it out.\" Shown before and after, 29 Dec 00:16: \"Yes, put it out\"",
+   "also": []
+  },
+  "1009": {
+   "asked": "Marcus, 28 Dec: \"mentioned how many exotic versions has came out\": the days beside that number stood still after 28 December",
    "also": []
   }
  }
