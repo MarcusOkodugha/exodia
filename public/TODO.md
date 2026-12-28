@@ -359,6 +359,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] **Mind a little less sharp when a phone drops frames (28 Dec): waits for Marcus's yes**, it changes how the brain looks. Built and tested: more than 1 picture in 30 late for eight seconds takes the sharpness from 2 to 1.5 to 1.25.
 - [ ] **Half of Home blinked black on the iPhone (28 Dec, on v917).** Not reproduced: 1,800 pictures of Home, Mind, inside and back in Chrome show none. Since v973 the phone counts how often its graphics were taken away: `lost` in /api/pace. Look there first.
 
 
@@ -542,7 +543,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 
-- [x] **Lag in Mind on the iPhone (28 Dec), v973, beta `brain`.** The iPhone said 5 pictures in 100 late in Mind (1 in 100 on 22 Dec): since v907 the brain spins all the time, twice the pictures, and the page was laid out several times for each. `place()` in body3d.js no longer asks for that when the figure is fully open; `stutter` lowers `calmPr` (2, 1.5, 1.25) when more than 1 in 30 is late for eight seconds. /api/pace: `m` on a brain row is that sharpness.- [x] v970: inside Mind the view moves quicker when you turn or tilt the phone (Marcus, 28 Dec): it follows the hand closely instead of trailing it (`insideTrail`), and sideways it goes 1.4 times as far, as up and down did (`insideWay`, 29-inside.js); a whole turn is still one. Held by `look` and `zones`. Beta `brain`. Only a real iPhone shows how it feels.
+- [x] **Lag in Mind on the iPhone (28 Dec), v973, beta `brain`.** The iPhone said 5 pictures in 100 late in Mind (1 in 100 on 22 Dec): since v907 the brain spins all the time, twice the pictures, and the page was laid out several times for each. `place()` in body3d.js no longer asks for that when the figure is fully open; /api/pace: `m` on a brain row is the brain's own sharpness.
 - [x] v970: someone new on an iPhone hears after their first set how to keep Exodia on the Home Screen (Marcus picked it from three pictures, 28 Dec). `homePill`, `homeSteps` in 14-render.js: Safari and Chrome, never in the app itself, never for people who were here before. Held by `clumsy`.
 - [x] v969: Invite someone new on Friends (your wish of 14 Nov): `Send link` shares `/join?by=<handle>`, whoever comes in with it asks to be your friend by itself (`inviteBy`, `askInviter` in 13-friends.js). Works for someone with Public profile on. Held by `clumsy`.
 - [x] v968: a link to Exodia sent in a chat shows a picture (`public/share.png`) with the hand and the welcome page's own words (Marcus, 28 Dec: easier for new people). Everyone who gets a link sees it after the night's checks.

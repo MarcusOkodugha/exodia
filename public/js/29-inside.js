@@ -147,7 +147,7 @@ const insideTick = (now) => {
   if (!view.brain || earth || inside.art.lost()) { insideGone(); return; } /* lost: the phone took its graphics away, the brain from outside is still there */
   inside.frame = requestAnimationFrame(insideTick);
   const { art, sense, view: at, glide, eye, push } = inside, gap = inside.was ? now - inside.was : 16, ms = Math.min(50, gap), soft = (to) => 1 - Math.exp(-ms / to); inside.was = now;
-  if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) { insidePace.slow++; inside.late++; } else inside.late = Math.max(0, inside.late - 0.02); /* one late picture in fifty counts too (Marcus, 28 Dec: lag in Mind) */ }
+  if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) { insidePace.slow++; inside.late++; } else inside.late = Math.max(0, inside.late - 0.2); }
   if (inside.late > 10 && inside.sharp > 1.25) { inside.late = 0; inside.sharp = Math.max(1.25, inside.sharp - 0.5); insideSize(); } /* a slow phone gets fewer pixels, never a slow turn */
   if (inside.go) insideGoing(ms); inside.lit = insideLit();
   if (inside.made.BU.uLive.value < 0) inside.made.landed(inside.made.beadIds().indexOf((peek || view.brain).note), Boolean(inside.go?.way) || matchMedia('(prefers-reduced-motion: reduce)').matches);

@@ -895,8 +895,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   /* how far to turn to see a part: its own side, or the nearer one when it is on both */
   const TOUR_MOST = 2.1;
   const partFace = (part) => brain.made?.faceOf(part, angle) ?? 1.2;
-  let calmPr = 2; try { const had = Number(localStorage.getItem('exodia.brainPr')); calmPr = had === 1.5 || had === 1.25 ? had : 2; } catch {}
-  const calmer = () => { calmPr = calmPr > 1.5 ? 1.5 : 1.25; try { localStorage.setItem('exodia.brainPr', String(calmPr)); } catch {} setPr(brainPr()); }, stutter = { n: 0, slow: 0, bad: 0 };
+  let calmPr = 2; try { calmPr = localStorage.getItem('exodia.brainPr') === '1.5' ? 1.5 : 2; } catch {}
   /* How sharp the opened figure is drawn. At rest always the screen's full sharpness. While it opens, closes or turns under
      the finger, at most 2 (nobody can see the difference while it moves, and it is less than half the work); a phone that
      still drops frames then steps down once more, and remembers. The slow turn by itself steps down only if the phone
@@ -1288,9 +1287,6 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const one = paces[what] ||= { n: 0, slow: 0, worst: 0, sum: 0, run: 0 }; one.n++; one.sum += gap; if (gap > 4 && gap < 21) quickPhone = true; /* a phone saving power runs at half speed all the time: that is not lag */ if (gap > one.worst) one.worst = gap; if (gap > 25) { one.slow++; one.run++; } else one.run = Math.max(0, one.run - 0.2);
     if ((what === 'page' || (what === 'rest' && spinMost <= 2)) && quickPhone && one.run >= 12) idleSlow = true;
     if (!inOver || !quickPhone) return;
-    /* A picture late now and then, one in thirty for eight seconds, is lag you feel too, and the rule below never saw it (Marcus, 28 Dec: lag in Mind on his
-       iPhone; it had measured 5 late in 100 and still drew at full sharpness, twice as many pictures a second since the brain spins). Then a little less sharp, and remembered. */
-    if (brain.onTo && calmPr > 1.25) { stutter.n++; if (gap > 25) stutter.slow++; if (stutter.n >= 240) { stutter.bad = stutter.slow >= 8 ? stutter.bad + 1 : 0; stutter.n = stutter.slow = 0; if (stutter.bad >= 2) { stutter.bad = 0; calmer(); return; } } }
     if (brain.onTo) { if (one.run >= 8 && what === 'brainrest' && !brainSlow) { one.run = 0; brainSlow = true; /* fewer pictures of the slow turn first, sharpness after that */ return; } if (one.run >= 8 && calmPr > 1.5) { one.run = 0; calmPr = 1.5; try { localStorage.setItem('exodia.brainPr', '1.5'); } catch {} setPr(brainPr()); } return; } /* the brain is points of light: a little less sharp is never seen, a slow turn is */
     if ((what === 'turn' || what === 'open') && one.run >= 5 && moveMost > 1.25) { one.run = 0; moveMost = Math.max(1.25, moveMost - 0.25); keep('exodia.movePr', moveMost); }
     if (what === 'rest' && one.run >= 12 && spinMost > 2) { one.run = 0; spinMost = Math.max(2, spinMost - 0.5); keep('exodia.spinPr', spinMost); } };
