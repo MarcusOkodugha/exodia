@@ -72,7 +72,7 @@ const renamePicks = () => {
   };
   const custom = own ? `<button class="pick" data-action="rename-to" data-name="${esc(exerciseNameFor(query))}"><span style="flex:1;min-width:0"><span class="pickName">Rename to “${esc(exerciseNameFor(query))}”</span></span></button>` : '';
   // Lifts that fit come first; your own words as a new name sit under them (or alone when nothing fits).
-  return `${list.map(button).join('')}${custom}`;
+  return `<div class="picks">${list.map(button).join('')}${custom}</div>${query ? restHtml([...list, from], button) : ''}`;
 };
 const closeComposer = () => {
   placeForget();

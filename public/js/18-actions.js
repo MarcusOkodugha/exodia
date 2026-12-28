@@ -1552,6 +1552,12 @@ document.addEventListener('click', (event) => {
     if (!sheetAtTop()) view.sheetBefore = document.querySelector('.dock .sheet')?.getBoundingClientRect().height || SHEET_SMALL;
     setSheet(sheetAtTop() ? Math.round(view.sheetBefore || SHEET_SMALL) : window.innerHeight, true);
     return;
+  } else if (action === 'all-lifts') {
+    const body = target.closest('.sheetBody'), sheet = body.closest('.sheet');
+    delete body.dataset.rest; /* it doesn't settle back to the top */
+    setSheet(Math.max(sheet.offsetHeight, Math.round(preferredSheet())), true);
+    body.scrollTo({ top: body.querySelector('.restLifts').offsetTop - target.offsetHeight - body.offsetTop - 12, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    return;
   } else if (action === 'sheet-size') {
     setSheet(sheetFull() ? SHEET_SMALL : Math.round(preferredSheet()), true);
     return;
