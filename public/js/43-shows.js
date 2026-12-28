@@ -6,19 +6,25 @@
 // Never for a tap that changes, saves, sends or takes you to another page, and never where the row under the mouse would move away.
 // Every kind of tap stands in tools/clicks.json with which of these it is; tools/shows-check.cjs fails for one that is missing, for one that
 // should show and doesn't, and when the mouse shows something else than the click.
-const REST = 130, REST_AWAY = 240; /* ms: resting on it, gone from it. A mouse passing over a list never gets there, so it costs nothing */
+// How quick (Marcus, 28 Dec: "the figure should react instantly. No latency. Super quick feeling"): a figure or brain shows what the mouse is on in the
+// next picture (first: 0). Words and cards come after REST, so nothing flashes when you only cross the page; once one is shown the next ones come at
+// once too, unless drawing one takes longer than a picture (took). Always the one under the mouse now, never one it has left.
+const REST = 60, REST_AWAY = 240, REST_LONG = 12; /* ms: resting on it, gone from it, a picture. A mouse passing over a list never gets there, so it costs nothing */
 
 /* ---------- resting on something ---------- */
 // on: what the mouse rests on. key: which one it is, null for none here. show(key, element): shows it, null when the mouse is gone.
 // stays: where the mouse may go meanwhile (what came up). can: false while it has to wait. lost: a redraw took it away, it comes again.
 const rests = [];
-const restOn = (one) => { const made = { away: REST_AWAY, stays: null, can: () => true, at: null, timer: 0, ...one }; rests.push(made); return made; };
+const restOn = (one) => { const made = { away: REST_AWAY, first: REST, took: 0, stays: null, can: () => true, at: null, timer: 0, ...one }; rests.push(made); return made; };
 const restAway = (one) => (asidePeek && one.stays?.includes('.asidePeek') ? PEEK_CROSS : one.away); /* the way over to the right side */
-const restSet = (one, key, element) => { one.at = key; one.show(key, element); };
+const restSet = (one, key, element) => { const from = performance.now(); one.at = key; one.show(key, element); if (key !== null) one.took = performance.now() - from; };
+const restWait = (one, key) => (key === null ? restAway(one) : !mouseMoved ? REST_STILL : one.at === null ? one.first : one.first === 0 || one.took < REST_LONG ? 0 : REST);
 const restTo = (one, key, element) => { /* the mouse is on this one now */
   if (key === null && one.at === null && !one.timer) return;
   clearTimeout(one.timer); one.timer = 0;
-  if (key !== one.at || (element && one.lost?.())) one.timer = setTimeout(() => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, key === null ? restAway(one) : REST);
+  if (key === one.at && !(element && one.lost?.())) return;
+  const show = () => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, wait = restWait(one, key);
+  if (wait) one.timer = setTimeout(show, wait); else show();
 };
 const restLook = (target) => {
   for (const one of rests) {
@@ -136,13 +142,16 @@ document.addEventListener('pointermove', (event) => {
 // What a click puts at the right side of the computer stands there meanwhile (asideRest in 09-strength.js): a muscle of the list in the middle, a
 // note on Home's Mind card. You can go over to it; a click in it makes it stay.
 const muscleRest = restOn({
-  on: '.muscleRow[data-action="pick-muscle"]', stays: '.muscles, .asidePeek' /* on the text of an open one it stays */, key: (row) => row.dataset.muscle,
-  can: () => !veilBusy && !view.moment && !(view.route === 'together' && view.together?.picking),
-  show: (key, row) => { muscleShow(key); if (!row || row.closest('.center')) asideRest('muscle', key === 'brain' ? null : key); }
+  on: '.muscleRow:is([data-action="pick-muscle"], .fleshEntry)', stays: '.muscles, .asidePeek' /* on the text of an open one it stays */, key: muscleOf, first: 0,
+  can: () => !veilBusy && !view.moment && !(view.route === 'together' && view.together?.picking), show: (key) => muscleShow(key)
+});
+const muscleSide = restOn({ /* its text at the right */
+  on: muscleRest.on, stays: muscleRest.stays, key: muscleOf, can: muscleRest.can,
+  show: (key, row) => { if (!row || row.closest('.center')) asideRest('muscle', ['brain', 'flesh'].includes(key) ? null : key); }
 });
 /* the same on the body itself: a muscle under the mouse (body3d.js) */
 let muscleSpot = null; /* where the mouse lay: the body turns on under it, and a click there still takes the muscle you see lit */
-const muscleRests = (key, canvas, spot = null) => { if (!desktopQuery.matches || !canvas.isConnected) return; muscleSpot = spot; restTo(muscleRest, key, canvas); };
+const muscleRests = (key, canvas, spot = null) => { if (!desktopQuery.matches || !canvas.isConnected) return; muscleSpot = spot; restTo(muscleRest, key, canvas); restTo(muscleSide, key, canvas); };
 const muscleSame = (event) => (event?.pointerType === 'mouse' && muscleSpot && musclePeek && Math.hypot(event.clientX - muscleSpot[0], event.clientY - muscleSpot[1]) < 2 ? musclePeek : null);
 restOn({
   on: '.brainCard :is(.inNoteRow, .inNote[data-brain-note])', stays: '.asidePeek', key: (row) => row.dataset.brainNote || row.querySelector('[data-brain-note]')?.dataset.brainNote,

@@ -76,6 +76,7 @@
 .recov1 { --recov: var(--recoveryRecovered); }
 .recovStone { --recov: var(--recoveryStone); } /* PRANK, delete after 12 Dec 2026 */
 .muscleRow[data-action] { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease; }
+.muscleRow.rests { transition: none; } /* the mouse is on it: at once, as the figure */
 
 /* ===== 3D body (public/body3d.js) =====
    The module puts one canvas inside the element given to attach() (which needs a size of its own) and, for the

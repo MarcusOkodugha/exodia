@@ -202,7 +202,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 ### Buttons and choices
 - **Every tap**: `data-action="…"`, handled in 18. **Icons**: `ICONS` (01), never a new drawing of one that is there.
 - **What an icon does** (mouse resting, finger holding): comes by itself from the button's `aria-label` (39); a line more for one that needs it: `SAYS`. Never a `title`.
-- **The mouse shows what a click shows**: a line in `SHOWS` for a tap that changes a card, else `restOn` (43); every kind of tap in `tools/clicks.json`.
+- **The mouse shows what a click shows**: a line in `SHOWS` for a tap that changes a card, else `restOn` (43), `first: 0` for a figure or the brain, which show it in the next picture (`setSelected(key, true)`), words and cards after `REST`; every kind of tap in `tools/clicks.json`.
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Light or dark**: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
@@ -568,6 +568,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 - **v987** /note on a day you trained goes to that workout, the box says so first, Today's workout is a choice for any note (Marcus, 28 Dec: "It should be clear that it's going to be added to that"). `lateToDay` in 17b can go once his note of that evening has landed.
 - [x] v983: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
+- [x] v999: on the computer the figure and the brain show what the mouse is on at once, however quickly it moves; Anatomy has hover too (Marcus, 28 Dec: "No latency"). Held by `hover`. Still open, older than this: the check `read` fails on "resting on the pill shows every place".
 - [x] v982: a ride, run or walk alone in the line ("Bike 10") goes from Mind to the training log, as sets did (Marcus, 28 Dec). `movedOnly` in 21-brain.js. Held by `leave`.
 - [x] v981: the next set follows your plates on the way up (Marcus, 28 Dec): the first jump from the bar gives the step (40 or 50, a press 20 after it), up to the heaviest ever, in grey and with +; the same weight twice and + repeats it; a tapped grey set has the cursor after its weight. `nextUp` in 03-days.js, held by `last` (tools/last-check.cjs). The number pad after a tap: only a real iPhone shows it.
 - [x] v974: the welcome page says who invited you when you come in by a friend's own link (Marcus picked it from three pictures, 28 Dec). `invitedLine` in 13-friends.js, the first name goes along in the link. Held by `clumsy`.

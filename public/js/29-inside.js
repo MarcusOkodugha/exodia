@@ -172,9 +172,9 @@ const insideTick = (now) => {
   const far = Math.hypot(...eye.map((v, i) => (v - ROOM_AT[i]) / ROOM[i])); if (far > 1) for (let i = 0; i < 3; i++) eye[i] = ROOM_AT[i] + (eye[i] - ROOM_AT[i]) / far;
   if (inside.fly) { let left = 0; for (let i = 0; i < 3; i++) { const to = inside.fly[i] - eye[i]; eye[i] += to * soft(320); left += Math.abs(to); } if (left < 0.0004) inside.fly = null; }
   insideFrame(ms);
-  const note = (peek || view.brain).note || inside.overNote, sel = insideLit(), over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * soft(200); };
+  const note = (peek || view.brain).note || inside.overNote, sel = insideLit(), over = inside.push ? -1 : inside.over ?? -1, U = art.U, light = (list, i, to) => { list[i] += (to - list[i]) * (inside.litNow ? 1 : soft(200)); };
   for (let i = 0; i < 9; i++) light(U.uSel.value, i, sel === i || (i === 8 && sel === 6) ? 1 : over === i || (i === 8 && over === 6) ? 0.55 : 0);
-  inside.made.fullStep(now); U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * soft(200); U.uPick.value = inside.go?.way && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
+  inside.made.fullStep(now); U.uAny.value += ((sel !== null ? 1 : over >= 0 ? 0.3 : 0) - U.uAny.value) * (inside.litNow ? 1 : soft(200)); inside.litNow = false; U.uPick.value = inside.go?.way && inside.go.u < 0.75 ? inside.go.way.a : note ? inside.made.beadIds().indexOf(note) : -1; U.uLive.value = inside.made.BU.uLive.value;
   if (inside.paris) { const u = (now - inside.paris.from) / PARIS_MS; U.uParis.value[inside.paris.part] = u >= 1 ? 0 : Math.min(1, u * 9) * (1 - within(Math.max(0, (u - 0.72) / 0.28), 1)); if (u >= 1) inside.paris = null; }
   art.aim(at.turn, at.up, at.roll, eye); art.clear(now, inside.rooms, reducedMotion.matches); art.draw((now - inside.from) / 1000 % 3600 + 20);
   if (inside.ids !== inside.made.beadIds() || inside.stamp !== view.brainNotes.length) { inside.stamp = view.brainNotes.length; insideNames(); }
@@ -333,12 +333,14 @@ const insideGlide = (one) => {
 };
 const insideFly = (part, note = null, glide = false) => {
   const to = (note && inside.list.find((one) => one.note === note)) || inside.list.find((one) => !one.note && one.part === part);
+  inside.litNow = glide; /* the mouse is on its row: it burns in the next picture, you glide there meanwhile */
   if (to && glide) { if (!inside.go) insideGlide(to); } else if (to) insideFlyTo(to);
 };
 // The mouse over the room, no button down: the part it is on lifts, and its row in the list unfolds (30-hover.js).
-let insideOverAt = 0;
+let insideOverAt = 0, insideOverLate = 0;
 const insideOver = (event, [x, y]) => {
-  const now = performance.now(); if (event.pointerType !== 'mouse' || !desktopQuery.matches || now - insideOverAt < 100) return; insideOverAt = now;
+  clearTimeout(insideOverLate); if (!inside || event.pointerType !== 'mouse' || !desktopQuery.matches) return;
+  const now = performance.now(); if (now - insideOverAt < 100) { insideOverLate = setTimeout(() => { if (overHead) insideOver(event, [x, y]); }, 100); return; } insideOverAt = now; /* the last look is always where the mouse is now */
   const hit = insideHit(x, y), part = (hit || { part: insideSection(x, y) }).part ?? -1; inside.overNote = hit?.note || null; dotRests(); insideGoOver(hit?.go);
   if (part !== inside.over) { inside.over = part; brainOver(part); }
 };
