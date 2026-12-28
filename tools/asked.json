@@ -634,6 +634,31 @@
      "yes": "Part of the ask: \"It was not maybe AI enough to understand\", 28 Dec"
     }
    ]
+  },
+  "917": {
+   "asked": "\"it could show me like it's time for the morning brief ... in text in a minimal way with maybe the orange\", \"Show decisions that were made in with the decision tree in the brief also. So show those steps\", \"you should show me that animation that I leveled up the chest to advanced, and it should show me like yesterday you hit push and pull with these people\", \"it's confusing the way we handle PRs after 10 reps to 11. Just make it consistent. So just show the best set that would give the highest estimated 1 rep max ... Have those count as a rep PR also\", 28 Dec",
+   "also": [
+    {
+     "what": "Older days get PR badges for sets over 10 reps that were the best of their time; no PR goes away",
+     "yes": "Part of the ask: \"Have those count as a rep PR also\", 28 Dec"
+    },
+    {
+     "what": "A day shows the set with the highest e1RM instead of the heaviest one; a new heaviest single still comes first. The same for Latest top set in Trends",
+     "yes": "Part of the ask: \"just show the best set that would give the highest estimated 1 rep max\", 28 Dec"
+    },
+    {
+     "what": "e1RM in Trends, its line and the timeline count sets over 10 reps, so some lifts show a higher e1RM",
+     "yes": "Part of the ask: \"Just make it consistent\", 28 Dec"
+    },
+    {
+     "what": "After a day with a PR or a level-up the brief tells about that day instead of a best of the last weeks",
+     "yes": "Part of the ask: \"yesterday you hit push and pull with these people ... You hit the PR of this\", 28 Dec"
+    },
+    {
+     "what": "Home has one more line, 28 px, under the greeting, only with the brain and notes betas",
+     "yes": "Part of the ask: \"add so it feels like it's ready, waiting for me\", 28 Dec"
+    }
+   ]
   }
  }
 }

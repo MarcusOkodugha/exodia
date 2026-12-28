@@ -444,8 +444,20 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefSaid.on { opacity: 1; transform: none; transition-duration: 0.5s; }
 .briefSaid p { margin: 0; }
 .briefWhat { display: flex; align-items: center; gap: 6px; height: 22px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--softOnDark); }
+.briefWhat span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .briefWhat svg { width: 18px; height: 18px; color: var(--clay); }
 .briefLine { margin-top: 4px !important; font-size: 20px; line-height: 26px; font-weight: 600; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* Home: the brief waits under the greeting, orange until you have had it. The finger gets 44 px, the line takes 28. */
+.briefInvite { position: relative; display: flex; align-items: center; gap: 4px; width: fit-content; min-height: 0; margin: 4px 0 -4px; padding: 0; font-size: 17px; line-height: 24px; font-weight: 600; text-decoration: none; }
+.briefInvite:not(.clay) { color: var(--text2); font-weight: 400; }
+.briefInvite::after { content: ''; position: absolute; inset: -8px -16px -12px -8px; }
+.briefInvite .exChev { margin-top: 1px; color: currentColor; }
+/* the steps of a decision come one after another */
+.briefSteps [data-step], .briefSteps .decideNew { transition: opacity 0.45s ease; opacity: 0.35; }
+.briefSteps .ownRow { opacity: 0; }
+.briefSteps [data-step]:is(.stepNow, .decideEnd) { opacity: 1; }
+.briefSteps [data-step].stepWas { opacity: 0.7; }
+.briefSteps :is(.decidePicks, .decisionActs) { display: none; }
 .briefHello { position: absolute; left: 0; right: 0; top: 52%; margin: 0; padding: 0 16px; text-align: center; color: var(--onRoom); }
 @media (min-width: 1024px) { .briefHello { left: 60%; right: 24px; top: 44%; } }
 .briefHello span { display: inline-block; opacity: 0; transition: opacity 0.5s ease; }

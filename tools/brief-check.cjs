@@ -13,9 +13,11 @@ const run = async (desk, hour) => {
   const who = `${desk ? 'computer' : 'phone'} ${hour}:30`, say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${who}, ${what}`, ok ? '' : JSON.stringify(more)?.slice(0, 400)); };
   const T0 = Date.parse(`2026-12-27T${String(hour).padStart(2, '0')}:30:00+01:00`), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), sessions = [], asked = [], sent = [], errors = [];
   for (let back = 2; back <= 340; back += 3) { const grown = 1.5 - back / 700; sessions.push({ date: iso(back), exercises: LIFTS.concat(back > 60 ? [['Overhead Press', 40]] : []).map(([name, kg]) => ({ name, sets: [8, 5].map((reps) => ({ kg: String(Math.round(kg * grown / 2.5) * 2.5), reps: String(reps) })) })) }); }
+  /* yesterday: 11 reps with what had only been done for fewer, a PR and a muscle one level up (Marcus, 28 Dec) */
+  sessions.unshift({ date: iso(1), exercises: [{ name: 'Bench Press', sets: [{ kg: '140', reps: '11' }] }, { name: 'Barbell Row', sets: [{ kg: '60', reps: '8' }] }] });
   const log = JSON.stringify({ version: 1, deviceId: 'brief-check', name: 'Brief test', started: true, bests: {}, log: [], sessions, body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } });
   const friend = (name, letter) => ({ handle: letter.repeat(16), name, shares: { recovery: true, strength: true, workouts: true }, body: { kg: 72, sex: 'male', cm: 175, exact: true }, sessions: sessions.slice(0, 6), tops: [] });
-  const social = { me: { name: 'Brief test', handle: 'a'.repeat(16), shares: {} }, friends: [friend('Friend one', 'b'), friend('Friend two', 'c')], requests: [], asked: [], plans: [], past: [{ date: iso(5), names: ['Friend one', 'Friend two'] }], notices: [] };
+  const social = { me: { name: 'Brief test', handle: 'a'.repeat(16), shares: {} }, friends: [friend('Friend one', 'b'), friend('Friend two', 'c')], requests: [], asked: [], plans: [], past: [{ date: iso(1), names: ['Friend one', 'Friend two'] }], notices: [] };
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const context = await browser.newContext({ viewport: desk ? { width: 1100, height: 760 } : { width: 393, height: 852 }, hasTouch: !desk, isMobile: !desk, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm' }), page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.message)); page.on('console', (line) => { if (/^brief/.test(line.text())) errors.push(line.text()); });
@@ -36,15 +38,22 @@ const run = async (desk, hour) => {
   await ev((soc) => {
     const one = (id, place, text, back, more = {}) => wholeNote({ id, place, text, at: Date.now() - back * DAY, moved: true, ...more });
     keepSocial(soc); openNotes();
-    notes = [one('a', 'todo', 'Call the dentist', 1), one('b', 'todo', 'Send the logo to Sara', 2), one('c', 'people', 'Sara wants the logo in warm colours', 3), one('d', 'finds', 'Song: Midnight City by M83', 5), one('e', 'finds', 'Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 90), one('f', 'thoughts', 'The light was nice this morning', 6), one('g', 'work', 'Website for the bakery', 7), one('h', 'people', 'SECRET words', 1, { locked: true }), one('i', 'todo', 'SECRET to-do', 1, { locked: true }), one('j', 'finds', 'Song: SECRET song', 1, { locked: true })];
+    notes = [one('a', 'todo', 'Call the dentist', 1), one('b', 'todo', 'Send the logo to Sara', 2), one('c', 'people', 'Sara wants the logo in warm colours', 3), one('d', 'finds', 'Song: Midnight City by M83', 5), one('e', 'finds', 'Flight Stockholm to Rome 6 Sep 2026, back 10 Sep', 90), one('f', 'thoughts', 'The light was nice this morning', 6), one('g', 'work', 'Website for the bakery', 7), one('h', 'people', 'SECRET words', 1, { locked: true }), one('i', 'todo', 'SECRET to-do', 1, { locked: true }), one('j', 'finds', 'Song: SECRET song', 1, { locked: true }),
+      one('k', 'finds', 'Which way to go', 9, { decide: 1, lines: [{ at: Date.now() - 9 * DAY, deep: 0, text: 'What do I want more of?' }, { at: Date.now() - DAY, text: 'Should I sell the old bike?', own: 'do', step: 0, trail: [[1, 'Less stress'], [2, 'Yes'], [3, 'Ask one friend'], [4, 'Yes']] }] }),
+      one('l', 'finds', 'SECRET tree', 9, { locked: true, lines: [{ at: Date.now() - 8 * DAY, deep: 0, text: 'What?' }, { at: Date.now() - DAY, text: 'SECRET decision?', own: 'do', step: 0, trail: [[1, 'SECRET'], [4, 'Yes']] }] })];
     for (const note of notes) if (note.place === 'finds') dateNote(note);
     view.unlocked = true; saveNotes(); beadsNow(); render();
     window.saidAll = []; new MutationObserver(() => { const text = document.querySelector('.briefSaid')?.innerText.trim(); if (text && window.saidAll.at(-1) !== text) window.saidAll.push(text); }).observe(document.body, { childList: true, subtree: true });
-    mindGo();
+    window.invited = document.querySelector('.homePage .briefInvite')?.className.includes('clay') && document.querySelector('.briefInvite').innerText.trim();
   }, social);
+  await page.waitForTimeout(500);
+  const part = hour < 12 ? 'morning' : 'evening', invite = () => ev(() => { const one = document.querySelector('.homePage .briefInvite'), card = document.querySelector('.exodiaCard'); return { words: one?.innerText.trim(), orange: Boolean(one?.classList.contains('clay')), card: Math.round(card?.getBoundingClientRect().top + scroller().scrollTop) }; });
+  const waits = await invite(); say(waits.words === `Your ${part} brief is ready` && waits.orange && await ev(() => window.invited) === waits.words, 'it waits under the greeting on Home, in orange', waits); await shot('home');
+  await (desk ? page.locator('.briefInvite').click() : page.locator('.briefInvite').tap()); say(await until('brief && view.brain && !veilBusy', 20000), 'a tap on it starts the brief'); await until("document.querySelector('.briefSaid.on')");
+  await ev(() => briefStop()); await until('!veilBusy'); await page.waitForTimeout(700); say(await ev(() => briefWaits()), 'stopped at once, it still waits'); asked.length = 0;
   await until('view.brain && !veilBusy'); await page.waitForTimeout(800);
   const morning = hour < 12, name = morning ? 'Morning brief' : 'Evening brief';
-  const icon = await ev(() => { const all = [...document.querySelectorAll('[data-brief="play"]')].filter((one) => one.offsetHeight && getComputedStyle(one).visibility !== 'hidden'), tools = all[0]?.closest('.openTools'); return { many: all.length, name: all[0]?.getAttribute('aria-label'), first: tools?.querySelector('button') === all[0], play: Boolean(document.querySelector('[data-mind="grow"]')) }; });
+  const icon = await ev(() => { const all = [...document.querySelectorAll('[data-brief="play"]:not(.briefInvite)')].filter((one) => one.offsetHeight && getComputedStyle(one).visibility !== 'hidden'), tools = all[0]?.closest('.openTools'); return { many: all.length, name: all[0]?.getAttribute('aria-label'), first: tools?.querySelector('button') === all[0], play: Boolean(document.querySelector('[data-mind="grow"]')) }; });
   say(icon.many === 1 && icon.name === name && icon.first && !icon.play, 'one icon among the others, named by the time of day, and no play beside it', icon);
   const before = await ev(() => ({ notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions), night: document.documentElement.classList.contains('night') }));
   const start = async () => { await until('!veilBusy && !brief'); await (desk ? page.locator('.briefTool').click() : page.locator('.briefTool').tap()); await until('brief'); };
@@ -55,11 +64,11 @@ const run = async (desk, hour) => {
   const hush = () => ev(() => { const { classList } = document.documentElement; return classList.contains('briefing') && Number(getComputedStyle(document.querySelector('.briefBar')).opacity) >= 0; });
   await start(); say(await hush(), 'a tap starts it');
   const seen = new Map(), places = () => ev(() => (!brief ? 'end' : veilBusy ? '' : document.querySelector('.briefSand') ? 'sand' : time && placeNow() === 'log' ? 'body' : earth ? 'earth' : view.route === 'together' && !view.brain ? 'friends' : inside ? 'inside' : 'mind'));
-  for (let step = 0, from = Date.now(); step < 14 && Date.now() - from < 80000; step += 1) {
+  for (let step = 0, from = Date.now(); step < 14 && Date.now() - from < 110000; step += 1) {
     await until("!brief || (!veilBusy && document.querySelector('.briefSaid.on'))", 12000); await page.waitForTimeout(350);
     if (await ev(() => /remember this song/.test(document.querySelector('.briefSaid')?.textContent || ''))) await until("document.querySelector('.briefSand') && /Test/.test(document.querySelector('.briefSaid').textContent)", 12000);
     const now = await places(); if (now === 'end') break;
-    if (!seen.has(now)) { seen.set(now, 1); await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
+    if (!seen.has(now)) { seen.set(now, 1); if (now === 'body') { await until("/Level up/.test(document.querySelector('.briefSaid')?.textContent || '')", 15000); await page.waitForTimeout(2500); await shot('level-up'); await until("/New PR/.test(document.querySelector('.briefSaid.on')?.textContent || '')", 15000); } await page.waitForTimeout(now === 'sand' ? 1500 : 300); await shot(now); }
     await next(); await page.waitForTimeout(350);
   }
   for (const place of ['mind', 'inside', 'sand', 'body', 'friends', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen.keys()]);
@@ -68,6 +77,9 @@ const run = async (desk, hour) => {
   const said = await ev(() => window.saidAll.join('\n'));
   say(!/SECRET/.test(said) && !asked.join().includes('SECRET'), 'a locked note is never in it, also when yours are open', said);
   say(asked.length === 1 && asked[0] === JSON.stringify({ song: 'Midnight City by M83' }), 'only the words of the song leave, once', asked); say(/Testång, Tester/.test(said), 'the song that came back is named', said);
+  say(/Yesterday you hit push and pull with Friend one and Friend two/.test(said), 'who you trained with, and what', said); say(/Level up, yesterday\s+[A-Z][a-z ]+: [A-Z][a-z]+, with Bench Press/.test(said), 'the muscle that went up a level', said); say(/New PR, yesterday\s+Bench Press 140.×.11, your highest e1RM: 191.kg/.test(said), '11 reps are a PR as 10 are', said);
+  say(/You decided\s+Should I sell the old bike/.test(said), 'a decision comes with its steps', said);
+  await ev(() => brainClose()); await until('!view.brain && !veilBusy'); await page.waitForTimeout(900); const had = await invite(); say(had.words === `See your ${part} brief again` && !had.orange && had.card === waits.card, 'had, the line is grey and nothing under it moved', { had, waits }); await ev(() => mindGo()); await until('view.brain && !veilBusy'); await page.waitForTimeout(700);
   if (!morning) say(!/dentist|logo to Sara|bakery/.test(said), 'nothing to do and no work in the evening', said); else say(/To do/.test(said), 'the morning starts with what to do', said);
   /* stopped where it stands: you keep the place, only the borrowed squad gives way to Home */
   for (const place of morning ? ['body', 'friends'] : ['earth', 'inside']) {
