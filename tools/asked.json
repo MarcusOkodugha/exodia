@@ -828,6 +828,19 @@
      "yes": "Part of the ask: \"Maybe it could be a bit more clear somehow\", 28 Dec, on one line"
     }
    ]
+  },
+  "938": {
+   "asked": "\"Find strength level for hammer curls or curls and stuff like that, and add that to bicep also\" and \"Pull-up, and I don't know, rows maybe could be after curls\", 28 Dec",
+   "also": [
+    {
+     "what": "The kg beside a lift names the muscle too, \"+1 kg to Adv. biceps\": a hammer curl can be Advanced itself while the biceps are not yet",
+     "yes": "Part of the ask: \"it's not so clear what the +2 kg means\", 28 Dec"
+    },
+    {
+     "what": "A curl that reaches a new level or a PR lights up the biceps like other lifts; the new shares alone never show a level-up",
+     "yes": "Follows from the ask: \"add that to bicep also\", 28 Dec"
+    }
+   ]
   }
  }
 }

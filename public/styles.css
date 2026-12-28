@@ -3052,6 +3052,7 @@ button.b3iLift { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .b3iPlus { flex: none; }
 /* the set, then its date: too narrow for both beside the kg, the date steps aside whole, never cut */
 .b3iDid { display: flex; flex: 1; flex-wrap: wrap; min-width: 0; height: 18px; overflow: hidden; white-space: nowrap; }
+.b3iDid > :first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .b3iTop small { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--text2); }
 button.b3iLift .b3iName { flex: 1; }
 .b3iTop > svg { flex: none; align-self: center; width: 14px; height: 14px; margin-left: -4px; color: var(--text2); }

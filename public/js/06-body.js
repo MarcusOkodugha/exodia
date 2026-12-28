@@ -15,7 +15,8 @@ const MUSCLE_LIFTS = {
   upperBack: { 'bent-over-row': 0.5, 'pull-ups': 0.5 },
   rearDelts: { 'bent-over-row': 0.6, 'face-pull': 0.25, 'pull-ups': 0.15 },
   traps: { deadlift: 0.75, 'bent-over-row': 0.25 },
-  biceps: { 'pull-ups': 0.6, 'bent-over-row': 0.4 },
+  /* pull-up first, your best curl second, the row third (Marcus, 28 Dec: "rows maybe could be after curls") */
+  biceps: { 'pull-ups': 0.5, curls: 0.3, 'bent-over-row': 0.2 },
   lowerBack: { deadlift: 0.7, squat: 0.2, 'bent-over-row': 0.1 },
   // Squat leads; front squat, hack squat and barbell split squat count too, each on its own Strength Level table.
   quads: { squat: 0.6, 'hack-squat': 0.15, 'bulgarian-split-squat': 0.15, 'front-squat': 0.1 },
@@ -26,6 +27,10 @@ const MUSCLE_LIFTS = {
   calves: { 'machine-calf-raise': 1 },
   abs: { 'sit-ups': 1 }
 };
+// Lifts that share one place in the mix: only the best of them counts, so doing several curls neither helps nor hurts. A dumbbell's kg is
+// for one dumbbell, in the log as in Strength Level's tables.
+const SAME_PLACE = { curls: ['barbell-curl', 'ez-curl', 'dumbbell-curl', 'hammer-curl'] };
+const groupOf = (key) => Object.keys(SAME_PLACE).find((group) => SAME_PLACE[group].includes(key)) || key;
 // The five level colours from theme.css (SVG gradients and the 3D body need the values themselves).
 const TIER_VARS = { tierBeg: '--levelBeginner', tierNov: '--levelNovice', tierInt: '--levelIntermediate', tierAdv: '--levelAdvanced', tierElite: '--levelElite' };
 const TIER_COLOURS = {};
@@ -50,7 +55,7 @@ const STRENGTH_TIERS = [[5, 'Elite', 'tierElite', 'Elite'], [4, 'Advanced', 'tie
 const muscleLevels = () => remember(`muscleLevels|${state.body?.kg}|${state.body?.sex}|${state.body?.age}`, () => muscleLevelsFresh(liftScores()));
 // Every lift that rates a muscle. A table can come from two lists (Calf Raise is in both, with different names): the better score
 // counts, so "Machine Calf Raise" isn't wiped out by a list that only knows "Calf Raise" (30 Nov).
-const ratedLifts = () => [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS.filter((lift) => Object.values(MUSCLE_LIFTS).some((lifts) => lift.key in lifts))];
+const ratedLifts = () => [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS.filter((lift) => Object.values(MUSCLE_LIFTS).some((lifts) => groupOf(lift.key) in lifts))];
 const liftScoresFresh = () => {
   const body = state.body, scores = {};
   if (body?.kg && body?.sex) for (const lift of ratedLifts()) scores[lift.key] = Math.max(scores[lift.key] || 0, liftStrength(lift, body).everScore || 0);
@@ -60,16 +65,17 @@ const liftScores = () => remember(`liftScores|${state.body?.kg}|${state.body?.se
 const muscleLevelsFresh = (scores = liftScoresFresh()) => {
   const body = state.body;
   if (!body?.kg || !body?.sex) return null;
+  const scoreOf = (key) => Math.max(0, ...(SAME_PLACE[key] || [key]).map((one) => scores[one] || 0));
   // A muscle's main lift (the biggest share: deadlift for the lower back) proves its level, and a weaker lift that
   // also trains it never pulls it below that (Marcus, 15 Nov: rows must not take a 300 kg deadlift's lower back
   // from Elite). Other lifts can still lift it higher through the weighted mix.
   return Object.fromEntries(MUSCLES.map(([key]) => {
     const all = Object.entries(MUSCLE_LIFTS[key] || {});
-    const parts = all.filter(([lift]) => scores[lift] > 0);
+    const parts = all.filter(([lift]) => scoreOf(lift) > 0);
     const weight = parts.reduce((sum, [, share]) => sum + share, 0);
-    const mix = weight ? parts.reduce((sum, [lift, share]) => sum + scores[lift] * share, 0) / weight : 0;
+    const mix = weight ? parts.reduce((sum, [lift, share]) => sum + scoreOf(lift) * share, 0) / weight : 0;
     const top = Math.max(0, ...all.map(([, share]) => share));
-    const main = Math.max(0, ...all.filter(([, share]) => share === top).map(([lift]) => scores[lift] || 0));
+    const main = Math.max(0, ...all.filter(([, share]) => share === top).map(([lift]) => scoreOf(lift)));
     return [key, Math.max(mix, main)];
   }));
 };
@@ -255,6 +261,11 @@ const levelUps = () => {
     state.levelsSeen = { ...seen, ...Object.fromEntries(fresh.map((key) => [upKey(key), Math.min(now[key], before[key] || 5, before[key] && Number(old?.[key]) || 5)])) };
     queueMicrotask(save);
   }
+  /* curls came into the biceps level on 28 Dec 2026: what that alone changed is no level-up of yours */
+  if (known.includes('biceps') && !(state.levelsSeen['rule:curls'] > 0)) {
+    state.levelsSeen = { ...state.levelsSeen, [upKey('biceps')]: Math.max(state.levelsSeen[upKey('biceps')] || 0, now.biceps), 'rule:curls': 1 };
+    queueMicrotask(save);
+  }
   return known.filter((key) => now[key] > state.levelsSeen[upKey(key)]).map((key) => ({ key, from: state.levelsSeen[upKey(key)], muscle: key in MUSCLE_LIFTS }));
 };
 // A level-up also comes as a notification on the phone (Marcus, 30 Nov), once per muscle and level; tapping it opens
@@ -277,7 +288,7 @@ const prMuscles = (name) => {
   const plain = liftName(name);
   const lift = [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS].find((one) => (one.names || []).map(liftName).includes(plain) || one.match?.test(plain));
   if (!lift) return [];
-  return Object.entries(MUSCLE_LIFTS).map(([key, lifts]) => [key, lifts[lift.key] || 0]).filter(([, share]) => share >= 0.3).sort((one, two) => two[1] - one[1]).map(([key]) => key);
+  return Object.entries(MUSCLE_LIFTS).map(([key, lifts]) => [key, lifts[groupOf(lift.key)] || 0]).filter(([, share]) => share >= 0.3).sort((one, two) => two[1] - one[1]).map(([key]) => key);
 };
 const prBusy = () => Boolean(view.editDay || view.listening || view.menu || (document.activeElement?.matches?.('input, textarea') && !(document.activeElement.id === 'draft' && !view.draft.trim())));
 const TIER_BY_RANK = Object.fromEntries(Object.entries(TIER_RANK).map(([name, rank]) => [rank, name]));
@@ -380,7 +391,7 @@ const muscleWhy = (key) => {
   if (level === null || !MUSCLE_LIFTS[key]) return '';
   const all = [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS];
   const parts = Object.entries(MUSCLE_LIFTS[key]).sort((one, two) => two[1] - one[1]).map(([liftKey, share]) => {
-    const lift = all.find((one) => one.key === liftKey);
+    const lift = SAME_PLACE[liftKey] ? liftByKey(liftKey)?.lift : all.find((one) => one.key === liftKey);
     return lift && { lift, share, result: liftStrength(lift, body) };
   }).filter(Boolean);
   if (!parts.length) return '';
@@ -392,10 +403,11 @@ const muscleWhy = (key) => {
     return `<p class="b3iHead">Not rated yet</p><p class="b3iNext">${asFriend ? `Rated from ${esc(list)}.` : `Log a set of ${esc(list)} to get your rating.`}</p>`;
   }
   const { next, parts: shares } = muscleParts(key), top = Math.max(5, ...shares.flatMap((part) => [part.result.everScore, part.need <= LIFT_REACH ? part.need : 0]));
+  const plainName = MUSCLES.find(([one]) => one === key)[1].toLowerCase(); /* the muscle by name: a hammer curl that is Advanced itself still says what the biceps need */
   /* a tap on a lift of your own opens its trend, with its own next level under the chart (Marcus, 28 Dec) */
   const row = (part) => {
     const target = shares.length > 1 && part.need > part.result.everScore && part.need <= LIFT_REACH ? liftTarget(part, part.need) : null, name = liftNamed(part);
-    const inside = `<span class="b3iTop"><span class="b3iName">${esc(name)}${shares.length > 1 ? ` <small class="num">${Math.round(part.of * 100)}%</small>` : ''}</span>${levelBox(part.result.everScore, true)}${asFriend ? '' : ICONS.chevRight}</span>${levelBar(part.result.everScore, part.need <= LIFT_REACH ? part.need : 0, top)}<span class="b3iSet num"><span class="b3iDid"><span>${liftSetSays(part)}</span><span>&nbsp;· ${liftWhen(part.result.best.date)}</span></span>${target ? `<span class="b3iPlus">${targetShort(target)} to ${levelShort(next)}</span>` : ''}</span>`;
+    const inside = `<span class="b3iTop"><span class="b3iName">${esc(name)}${shares.length > 1 ? ` <small class="num">${Math.round(part.of * 100)}%</small>` : ''}</span>${levelBox(part.result.everScore, true)}${asFriend ? '' : ICONS.chevRight}</span>${levelBar(part.result.everScore, part.need <= LIFT_REACH ? part.need : 0, top)}<span class="b3iSet num"><span class="b3iDid"><span>${liftSetSays(part)}</span><span>&nbsp;· ${liftWhen(part.result.best.date)}</span></span>${target ? `<span class="b3iPlus">${targetShort(target)} to ${levelShort(next)} ${plainName}</span>` : ''}</span>`;
     return asFriend ? `<div class="b3iLift">${inside}</div>` : `<button class="b3iLift" data-action="open-trend" data-chart="1" data-name="${esc(name)}">${inside}</button>`;
   };
   const rows = shares.map(row).join('');
@@ -404,7 +416,7 @@ const muscleWhy = (key) => {
   const main = parts[0].result.everScore > 0 || done.length !== 1 ? parts[0] : done[0];
   /* the kg beside a lift is what it takes to bring the whole muscle there, not the lift itself (Marcus, 28 Dec: "it's not so clear what the +2 kg means") */
   const goal = `${LEVELS[next - 1]} ${next}.0`, ways = shares.filter((part) => part.need > part.result.everScore && part.need <= LIFT_REACH).length;
-  const foot = shares.length > 1 && next <= 5 ? `<p class="b3iHead">${ways > 1 ? `Any one takes the ${MUSCLES.find(([one]) => one === key)[1].toLowerCase()} to ${goal}` : `Next: ${goal}`}</p><p class="b3iSet">${bodySays().replace('At', 'On your 1RM, at')}</p>` : nextSays(main, level);
+  const foot = shares.length > 1 && next <= 5 ? `<p class="b3iHead">${ways > 1 ? `Any one takes the ${plainName} to ${goal}` : `Next: ${goal}`}</p><p class="b3iSet">${bodySays().replace('At', 'On your 1RM, at')}</p>` : nextSays(main, level);
   return `<p class="b3iHead">${done.length > 1 ? 'Set by these lifts' : 'Set by'}</p>${rows}${foot}`;
 };
 // Your own figure on Trends and Home, or a friend's on their page, read from their log, bodyweight, sex and age.

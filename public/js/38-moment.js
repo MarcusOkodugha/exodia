@@ -10,7 +10,7 @@ const prWaiting = () => { try { return JSON.parse(kept(PR_WAIT) || '[]'); } catc
 /* a PR is known when it's logged, and kept on this phone until you've seen it; a better one of the same lift takes its place */
 const prWaits = (name, date, set) => { keep(PR_WAIT, JSON.stringify([...prWaiting().filter((one) => one.name !== name), { name, date, kg: set.kg, reps: set.reps, kind: set.kind }].slice(-10))); momentSoon(); };
 const prStands = (pr) => (sessionFor(pr.date)?.exercises || []).some((exercise) => exercise.name === pr.name && validSets(exercise).some((set) => Number(set.kg) === pr.kg && Number(set.reps) === pr.reps));
-const liftByKey = (key) => remember(`momentLift|${key}|${state.body.kg}|${state.body.sex}|${state.body.age}`, () => ratedLifts().filter((lift) => lift.key === key).map((lift) => ({ lift, result: liftStrength(lift, state.body) })).sort((one, two) => two.result.everScore - one.result.everScore)[0]);
+const liftByKey = (key) => remember(`momentLift|${key}|${state.body.kg}|${state.body.sex}|${state.body.age}`, () => ratedLifts().filter((lift) => lift.key === key || SAME_PLACE[key]?.includes(lift.key)).map((lift) => ({ lift, result: liftStrength(lift, state.body) })).sort((one, two) => two.result.everScore - one.result.everScore)[0]);
 const liftOfName = (name) => {
   const plain = liftName(name);
   return [...WEB_LIFTS, ...MUSCLE_ONLY_LIFTS(), ...OTHER_LIFTS].find((one) => (one.names || []).map(liftName).includes(plain) || one.match?.test(plain));
@@ -25,7 +25,7 @@ const moments = () => {
   for (const up of ups.filter((one) => !one.muscle)) { const one = at(up.key); one.ups.push(up); one.from = up.from; }
   for (const up of ups.filter((one) => one.muscle)) {
     const [did] = Object.entries(MUSCLE_LIFTS[up.key]).map(([key, share]) => ({ key, share, date: liftByKey(key)?.result.best?.date || '' })).filter((one) => one.date).sort((one, two) => two.date.localeCompare(one.date) || two.share - one.share);
-    if (did) { const one = at(did.key); one.ups.push(up); one.muscles.push(up); }
+    if (did) { const one = at(liftByKey(did.key).lift.key); one.ups.push(up); one.muscles.push(up); }
   }
   for (const pr of prs) {
     if (!prStands(pr)) continue;

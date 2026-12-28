@@ -14,6 +14,13 @@
    ],
    "words": "just show the best set that would give the highest estimated 1 rep max. That way we just know, then it's not confusing. ... Have those count as a rep PR also., 28 Dec",
    "answers": 6
+  },
+  {
+   "rules": [
+    "levels"
+   ],
+   "words": "Pull-up, and I don't know, rows maybe could be after curls (Marcus, 28 Dec: curls count for biceps)",
+   "answers": 1
   }
  ],
  "answers": {
@@ -200,7 +207,7 @@
    "rearDelts": "2.80",
    "chest": "4.43",
    "upperBack": "2.80",
-   "biceps": "2.80",
+   "biceps": "2.86",
    "triceps": "4.43",
    "forearms": "4.78",
    "abs": "1.72",
