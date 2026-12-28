@@ -547,6 +547,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v981: a ride, run or walk alone in the line ("Bike 10") goes from Mind to the training log, as sets did (Marcus, 28 Dec). `movedOnly` in 21-brain.js. Held by `leave`.
 - [x] v974: the welcome page says who invited you when you come in by a friend's own link (Marcus picked it from three pictures, 28 Dec). `invitedLine` in 13-friends.js, the first name goes along in the link. Held by `clumsy`.
 
 - [x] **Lag in Mind on the iPhone (28 Dec), v973, beta `brain`.** The iPhone said 5 pictures in 100 late in Mind (1 in 100 on 22 Dec): since v907 the brain spins all the time, twice the pictures, and the page was laid out several times for each. `place()` in body3d.js no longer asks for that when the figure is fully open; /api/pace: `m` on a brain row is the brain's own sharpness.

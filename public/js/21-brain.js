@@ -678,7 +678,20 @@ const takeList = (text) => {
 };
 // In the brain, what you write or say in the box is a note. Everywhere else the box works as always. Sets the phone
 // reads by itself and commands are never kept as notes: they leave the brain and go the box's normal way.
-const forTheLog = (text) => /^\s*\//.test(text) || !(notesOn() && saysTodo(text)) && Boolean(parseLocally(text)?.exercises.length);
+const forTheLog = (text) => /^\s*\//.test(text) || !(notesOn() && saysTodo(text)) && (Boolean(parseLocally(text)?.exercises.length) || movedOnly(text));
+// "Bike 10", "I ran 5 km today", "Padel 1 hour": a movement and how much, nothing else, is training too (Marcus, 28 Dec: "This was
+// supposed to go on my tranig today"; the pill said Training and Mind kept a note). Anything more in it ("Walk 2 dogs", "Run 5 km
+// with Sam", "Bike 10 km tomorrow") stays a note, and so does what you placed or locked by hand.
+const MOVED_SPORT = /^(?:football|soccer|fotboll|futsal|padel|tennis|squash|badminton|pickleball|pingis|spin|spinning|skiing|skidor|snowboard|snowboarding|boxing|climbing|bouldering|klättring|basketball|basket|handball|handboll|floorball|innebandy|hockey|yoga|pilates|plyometrics)$/;
+const MOVED_FILLER = /^(?:i|we|jag|vi|just|did|do|went|played|spelade|körde|for|i|in|on|of|the|a|an|en|ett|my|some|about|ungefär|today|idag|yesterday|igår|now|nu|intense|intensive|intensivt|hard|hårt|tough|tufft|easy|light|lätt|lugnt|ride|session|to|work|home|till|jobbet|hem)$/;
+const movedOnly = (text) => {
+  if (!notesOn() || /\n/.test(text) || view.noteForce === 'note' || view.notePick || view.noteAdd || view.noteLock || view.noteFiles?.length || deciding()) return false;
+  const amount = /(\d+(?:[.,]\d+)?)\s*(min|mins|minutes?|minuter|h|hours?|hrs?|timmar?|timme|tim|km|k|kilometers?|kilometres?|mil|mi|miles?|m|meters?|metres?)?(?!\p{L}|\d)/gu;
+  let units = 0, numbers = 0;
+  const words = spokenAsTyped(text).replace(amount, (all, number, unit) => { numbers += 1; units += unit ? 1 : 0; return ' '; }).split(/\s+/).filter((word) => word && !MOVED_FILLER.test(word));
+  if (words.length !== 1 || !numbers || numbers > 2) return false;
+  return (CARDIO_NAMES.includes(words[0]) || (units > 0 && MOVED_SPORT.test(words[0]))) && (readsAsTraining(text) || readsAsTraining(spokenAsTyped(text)) || isLog(text));
+};
 const leaveBrain = () => { if (earth) { doorGo('log'); return; } underBack(); brainGo(null); body3d?.brainShut?.(); view.body3dOpen = false; };
 const takeNote = () => {
   const draft = document.getElementById('draft');
