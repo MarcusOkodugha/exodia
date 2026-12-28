@@ -492,6 +492,7 @@ html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClos
 html.briefing .timeline { pointer-events: none; }
 /* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
 html.briefing .tgStage.full { padding-bottom: 140px; }
+html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
 html.yearTurns .earthSun * { visibility: hidden !important; }
 /* the Wrap on a computer is read from the sofa: its words are big and stand at the right of the figure, clear of the timeline */

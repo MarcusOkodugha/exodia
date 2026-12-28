@@ -165,6 +165,20 @@ const wrapBody = async (mine) => {
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
+// The real hit (Marcus, 28 Dec: "why don't you use the Exodia animation … show that calendar and the boom, the Exodia emoji becoming blue and the
+// whole bars filled when it mentions that"): your calendar comes up under the timeline, the hand opens as it does on Home, then the count.
+const wrapExodia = async (mine, hits) => {
+  const says = () => briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia'), wide = !timeWide(), told = {};
+  try {
+    briefSay(mine, null); if (wide) timeWider(); await briefWait(mine, 1500);
+    if (!reducedMotion.matches) {
+      let over = null; const done = new Promise((end) => { over = end; });
+      Object.assign(told, { gone: () => brief !== mine, done: over, blue: () => { if (brief !== mine) return; says(); if (wide && time) timeWider(); /* behind the hand: when it goes you stand there again */ wrapFigure().shineAll(2.6, 2600); buzz(12); } });
+      playFist(told); await Promise.race([done, briefWait(mine, FIST_TIMES.done + 1500)]);
+    } else says();
+    await briefWait(mine, 3200);
+  } finally { told.stop?.(); if (wide && time && timeWide()) timeWider(); }
+};
 const wrapHigh = async (mine) => {
   const { year } = mine, end = wrapDays(year).at(-1), figure = wrapFigure;
   briefList(mine, false);
@@ -183,7 +197,7 @@ const wrapHigh = async (mine) => {
     await briefWait(mine, 1500);
   }
   const hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
-  if (hits) { figure().shineAll(2.6, 1800); buzz(8); briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia'); await briefWait(mine, 4000); }
+  if (hits) await wrapExodia(mine, hits);
 };
 // A rocket being launched, in the way Hans Zimmer builds one (Marcus, 28 Dec: "that launch hanzimmer is a good sound for that"): a low tone and
 // a clock, then an organ that climbs over a growing rumble, and the hit. Made here out of tones and noise, nobody's recording.
