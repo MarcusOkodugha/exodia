@@ -521,7 +521,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Check on Marcus's phone (16 Nov):** level-up now plays by itself on Trends once (v502); Aura switch (v501) with the song once uploaded; window resizing on the Mac app (v499).
 - [ ] **Settings redo (14 Nov, Marcus).** Clear sections with space and a soft fade between them, no divider lines (CLAUDE.md).
 - [x] **Toggles as an orange underline (14 Nov; Marcus saw the picture 26 Dec: stay as they are):** send Marcus a picture example only (switches with just a clay line under the picked option); don't change the app until he says.
-- [ ] **Invite by SMS (14 Nov).** In Add friends, after a search: share a link (the phone's share sheet / SMS) that opens Exodia and sends a friend request to the one who shared it.
 - [ ] **Home logging, easier at the gym (14 Nov, proposal sent, build when Marcus says go).** Today + on Bench copies every set of last time (140, 130… even when he stopped at 130).
 - [ ] **Train together, picking and title (14 Nov, Marcus).** Picking itself is done (v493: your figure opens, muscles as a list, Done).
 - [ ] **3D body follow-ups (14 Nov).** Live in v465: the approved look (G + strength on shoulders, arms, chest, quads, back, by level), picking on the Book drawing, a woman's figure for female profiles, colour to each muscle's edge, desktop layout fixed, no…
@@ -541,6 +540,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v969: Invite someone new on Friends (your wish of 14 Nov): `Send link` shares `/join?by=<handle>`, whoever comes in with it asks to be your friend by itself (`inviteBy`, `askInviter` in 13-friends.js). Works for someone with Public profile on. Held by `clumsy`.
 - [x] v968: a link to Exodia sent in a chat shows a picture (`public/share.png`) with the hand and the welcome page's own words (Marcus, 28 Dec: easier for new people). Everyone who gets a link sees it after the night's checks.
 - [x] v966: someone who just joined no longer gets the orange "New: steer with your hands" over the box after their first lift (Marcus, 28 Dec: easier for new people). Held by `clumsy`.
 - [x] v966: shaking the iPhone brings up no "Undo Typing" once you are done writing or came from another app (`forgetTyping` in 19-inputs.js; Marcus, 28 Dec). Held by `safari`. Only a real iPhone shows whether that was the question that got stuck.
