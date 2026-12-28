@@ -30,7 +30,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'steps-check', name: 'Steps t
     say(await ev(() => !document.querySelector('.b3dList .bnNote .bnLink[data-note-link="paint"], .b3dList .bnNote .bnLink[data-note-link="kitchen"]')), `${at}: no step a second time as a link`);
     await open(null); await is('the same in Newest', 'kitchen >paint >tiles milk chalk'); await open();
     if (!phone) { await ev(() => brainGo({ sel: null, note: null })); await wait(500); await page.hover('.brainList [data-brain-part="1"], .brainList .muscleRow'); await page.locator('.brainList .muscleRow', { hasText: 'To do' }).hover(); await wait(900);
-      say(await ev(() => [...document.querySelectorAll('.peekWhy[data-block="' + partOf('todo') + '"] .inNoteRow')].map((one) => `${one.classList.contains('step') ? '>' : ''}${one.querySelector('.inNote').dataset.brainNote}`).join(' ')) === 'kitchen >paint >tiles milk chalk', 'computer: the mouse on To do shows the same');
+      say(await ev(() => [...document.querySelectorAll('.peekWhy[data-block="' + partOf('todo') + '"] .bnNote')].map((one) => `${one.classList.contains('step') ? '>' : ''}${one.dataset.line}`).join(' ')) === 'kitchen >paint >tiles milk chalk', 'computer: the mouse on To do shows the same');
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'steps-hover.png') }); await page.mouse.move(400, 5); await wait(700); await open(); }
     const spots = () => ev(() => [...document.querySelectorAll('.b3dList .bnNote')].map((one) => Math.round(one.getBoundingClientRect().top)).join());
     const press = async (id) => { const tick = page.locator(`.b3dList .bnNote[data-line="${id}"] > .noteTick`); await (phone ? tick.tap() : tick.click()); await wait(400); };

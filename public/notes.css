@@ -53,7 +53,6 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 /* The steps of a project (17b-notes.js, projectOf): each a whole note, hung from its project as far in as its words, with the bend a tree has. */
 .brainList .bnNote.step { margin-left: 8px; --rail: color-mix(in srgb, var(--onRoom) 34%, transparent); }
 .brainOne .bnNote.step { margin-left: 31px; }
-.peekList .inNoteRow.step { position: relative; margin-left: 31px; --rail: color-mix(in srgb, var(--onRoom) 34%, transparent); }
 .step > :is(.treeRail, .treeBend) { left: -20px; } .step > .treeBend { width: 14px; height: 20px; } .step > .treeRail { display: none; top: 9px; bottom: 3px; }
 .step:has(+ .step) > .treeRail { display: block; }
 html.brainInside .brainOne:not(.whole) .bnNote.step.on > :is(.treeRail, .treeBend) { display: none; } /* there it stands alone */

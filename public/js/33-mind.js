@@ -45,7 +45,7 @@ const mindFound = () => {
 // Newest, or one part with what is done at its end: a page at a time as you scroll, so the first ones are there at once. Nothing
 // to unfold (Marcus, 26 Dec: minimum clicks).
 const MIND_FIRST = 12, MIND_MORE = 12, MIND_AHEAD = 1800; /* px: a few at a time and well ahead, so the hardest flick never meets the end or a slow moment */
-let mindShown = MIND_FIRST;
+let mindShown = MIND_FIRST, mindWas = MIND_FIRST; /* and in the part you were in before */
 const mindNewest = () => inProjects(byTouch(brainNotes().filter(listed)));
 const mindList = () => (view.brain.find ? mindFound() : mindNewest());
 const doneIn = (part) => brainNotes().filter((note) => note.place === BRAIN_PARTS[part].id && note.done && !doneHere.has(note.id));
@@ -58,13 +58,13 @@ const mindTool = () => (view.brain.find ? `<button class="mindTool" data-mind="c
 // The computer has room for the parts under each other; this row stands above them.
 const mindRow = () => {
   const { find, all } = view.brain, open = Boolean(find || all), list = open ? mindSeen() : [];
-  return `<div class="muscleRow mindRow${open ? ' picked open' : peeked.has('mind') ? ' peek' : ''}" style="--rowc:var(--onRoom)" data-mind="${find ? 'clear' : 'all'}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch bnSwatch"></i><span class="mindName">${find ? esc(find.query) : 'Newest'}</span><span class="mindEnd">${open ? mindTool() : ''}<span class="num mindCount">${growing ? esc(growing.said) : mindList().length}</span>${ICONS.chevRight}</span></div>${open ? `<div class="b3dWhy on" data-block="mind"><div class="b3dWhyIn mindAll">${find ? '' : cutLine()}${list.map((note) => noteLine(note)).join('') || '<p class="bnQuiet">Nothing about that yet</p>'}</div></div>` : peeked.has('mind') ? peekBlock('mind', true) : ''}`;
+  return `<div class="muscleRow mindRow${open ? ' picked open' : peeked.has('mind') ? ' peek' : ''}" style="--rowc:var(--onRoom)" data-mind="${find ? 'clear' : 'all'}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch bnSwatch"></i><span class="mindName">${find ? esc(find.query) : 'Newest'}</span><span class="mindEnd">${open ? mindTool() : ''}<span class="num mindCount">${growing ? esc(growing.said) : mindList().length}</span>${ICONS.chevRight}</span></div>${open ? `<div class="b3dWhy on" data-block="mind"><div class="b3dWhyIn mindAll">${find ? '' : cutLine()}${partNotes('mind', list) || '<p class="bnQuiet">Nothing about that yet</p>'}</div></div>` : peeked.has('mind') ? peekBlock('mind', true) : ''}`;
 };
 const mindMore = () => {
   if (!view.brain || view.brain.body || brainLive || (desktopQuery.matches && mindKey() === null)) return;
   const list = mindHere();
   if (mindShown >= list.length) return;
-  const lines = document.querySelectorAll('.brainList .bnNote'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
+  const lines = document.querySelectorAll('.brainList .bnNote:not(.peekList *)'), last = lines[lines.length - 1], box = last?.closest('.bnPage, .brainList');
   if (!last || last.getBoundingClientRect().top > box.getBoundingClientRect().bottom + MIND_AHEAD) return;
   const from = mindShown; mindShown += MIND_MORE;
   const shown = new Set([...lines].map((line) => line.dataset.line));
@@ -72,7 +72,7 @@ const mindMore = () => {
   const added = list.slice(from, mindShown).filter((note) => !shown.has(note.id) && note.id !== back).map((note) => noteLine(note)).join('');
   last.insertAdjacentHTML('afterend', added);
   if (one?.page) one.page = `${one.page.slice(0, -'</div>'.length)}${added}</div>`; /* as brainPage() would write it */
-  if (frontAt) frontAt.push(...frontLines(box, [...box.querySelectorAll('.bnNote')].slice(lines.length)));
+  if (frontAt) frontAt.push(...frontLines(box, [...box.querySelectorAll('.bnNote:not(.peekList *)')].slice(lines.length)));
 };
 let moreAsked = false;
 const mindMoreSoon = () => { if (moreAsked) return; moreAsked = true; requestAnimationFrame(() => { moreAsked = false; mindMore(); }); };

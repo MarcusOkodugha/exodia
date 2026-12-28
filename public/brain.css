@@ -24,7 +24,7 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 /* The others step back, but not what can be clicked under them (.bnLinks): dimmed it looked grey and dead (Marcus, 26 Dec). Each piece by
    name, never `> *`: a rule that any element could match made every tap in the app 30 to 40 ms slower. */
 .brainList .bnNote > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { transition: opacity 0.2s ease; }
-.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
+.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *, .peekList *) > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
 .brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
 /* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
    letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
@@ -67,22 +67,17 @@ html.brainDark .openTools .b3dTool.on { color: var(--clay); } /* orange says it 
 /* No colour behind anything (Marcus, 22 Dec): what is open is bright, the rest steps back. */
 .brainList .muscleRow:is(.picked, .open), .brainList .b3dWhy { background: none !important; box-shadow: none !important; }
 .brainList .muscleRow.open > span:first-of-type { font-weight: 600; }
-.brainList .muscleRow.open .muscleLatin { visibility: hidden; } /* it keeps its room, so the name stands still as the row opens */
-.brainList:has(.muscleRow.open) .muscleRow:not(.open) { opacity: 0.55; }
+.brainList .muscleRow:is(.open, .peek) .muscleLatin { visibility: hidden; } /* it keeps its room, so the name stands still as the row opens */
+.brainList:has(.muscleRow:is(.open, .peek)) .muscleRow:not(.open) { opacity: 0.55; }
 html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opacity: 1; }
-/* What the mouse unfolds (30-hover.js): the notes at the row's own left edge, each on one line. */
+/* What the mouse unfolds (30-hover.js) is what a click opens; only its end is this list's own. */
 .brainList .muscleRow:is(.peek, .over) > span:first-of-type { font-weight: 600; }
-.peekList.long { max-height: calc(var(--rows, 5) * 30px - 8px); }
-.peekList { overflow-y: auto; scrollbar-width: none; --up: 0px; --more: 0px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); } /* the last row half in sight says there is more */
+.peekList:not(.whole) { max-height: max(240px, 100vh - 430px); }
+.peekList { overflow: hidden auto; scrollbar-width: none; --up: 0px; --more: 0px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); mask-image: linear-gradient(180deg, transparent, #000 var(--up), #000 calc(100% - var(--more)), transparent); } /* the last row half in sight says there is more */
 .peekList.up { --up: 16px; } .peekList.more { --more: 18px; } .peekList::-webkit-scrollbar { display: none; }
 .brainList .muscleRow :is(.num, .mindEnd) > svg { flex: none; width: 14px; height: 14px; margin: 0 -3px 0 6px; vertical-align: -2px; opacity: 0.45; transition: transform 0.26s ease, opacity 0.2s ease; } /* there is more in it (Marcus, 27 Dec: "it should be more clear that when you're hovering on projects, you can expand to see more") */
 .brainList .muscleRow:is(:hover, .peek, .over, .open) :is(.num, .mindEnd) > svg { opacity: 1; }
 .brainList .muscleRow:is(.peek, .open) :is(.num, .mindEnd) > svg { transform: rotate(90deg); }
-.brainList .inNote { min-height: 30px; padding: 3px 0; }
-.brainList .inNote i { display: none; }
-.brainList .inNote:hover { color: var(--onRoom); }
-.brainList:has(.inNote:hover) .inNote:not(:hover) { opacity: 0.6; }
-.brainList .inNote { transition: opacity 0.2s ease; }
 html.brainDark :is(.bnWhen, .bnAsk em, .bnMore .bnTopic, .bnMore .no) { color: var(--softOnDark) !important; }
 html.brainDark :is(.bnSaid, .bnMore) button:where(:not(.noteTick)) { color: var(--avatar2); }
 html.brainDark .bnTools :is(button, a) { color: var(--inkOnDark); }
@@ -495,7 +490,7 @@ html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 
 /* The words over a group inside a part: Training notes in Movement (17b-notes.js). */
 .brainList .noteGroup { margin: 4px 0 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--softOnDark); }
-.brainList .bnNote + .noteGroup, .brainList .peekList > * + .noteGroup { margin-top: 18px; }
+.brainList .bnNote + .noteGroup { margin-top: 18px; }
 .bnPage > .noteGroup { scroll-snap-align: start; }
 @media (min-width: 1024px) { .brainList .noteGroup { margin-left: 8px; } }
 
