@@ -609,7 +609,7 @@ const fileNote = (text) => {
   if (notesOn()) { // the box's own way of sorting, dating and spelling a note
     if (deciding() && decideTake(stripped(text).text || text)) { Object.assign(view, { noteForce: null, noteLock: false, heardSoFar: '' }); placeForget(); return; } /* into the decision tree (40-decide.js) */
     openNotes();
-    const { text: words, locked } = stripped(text), { sel } = (!earth && view.brain) || {}, note = addNote(words || text, { locked, id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '', pick: view.notePick });
+    const { text: words, locked } = stripped(text), { sel } = (!earth && view.brain) || {}, note = addNote(words || text, { locked, asked: noteAsked(text), id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '', pick: view.notePick });
     Object.assign(view, { noteForce: null, noteLock: false, brainGone: null, heardSoFar: '' }); placeForget();
     showFiled(note);
     return;

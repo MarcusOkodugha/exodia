@@ -755,7 +755,7 @@ const SHORTER = [[/\bExtensions?\b/, 'Ext.'], [/\b(Single|One)[ -]Arm\b/i, '1-Ar
    is set only on a line that really is too long. Names of exercises are shortened first. */
 const CUTS = '.dayLift, .exName, .liftName, .liftItemText, .tgName, .tgAddedName, .dayNoteText';
 /* A row that scrolls sideways fades the same way on the side where there is more, as much as is hidden there (28 px at most). */
-const SIDE_ROWS = '.tgWho, .dayActions, .placePicks, .days, .calScroll, .wnScroll';
+const SIDE_ROWS = '.tgWho, .dayActions, .placePicks, .placeMore, .days, .calScroll, .wnScroll';
 const sidesOf = (row) => {
   const room = row.scrollWidth - row.clientWidth, at = Math.abs(row.scrollLeft), far = Math.max(0, room - at);
   const [left, right] = (row.classList.contains('calScroll') ? [far, at] : [at, far]).map((hidden) => (room > 1 ? Math.min(28, Math.round(hidden)) : 0));

@@ -1107,6 +1107,15 @@
   "985": {
    "asked": "\"On wraped find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that\", 28 Dec",
    "also": []
+  },
+  "987": {
+   "asked": "\"I added to this note. That's what I wanted to do. I was just doing /note. I just had a workout today. It should be clear that it's going to be added to that ... So put this in and make it also work without too many confusing steps\", 28 Dec",
+   "also": [
+    {
+     "what": "Every note about training that already went to the workout says Today's workout on the pill, instead of Movement",
+     "yes": "Part of the ask: \"It should be clear that it's going to be added to that\", 28 Dec"
+    }
+   ]
   }
  }
 }

@@ -207,7 +207,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
 - **Light or dark**: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
-- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33).
+- **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33); whether they join a workout's note, for the pill and the saving alike: `dayTakes` (17b).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
 - **Orange card over the box with things to read**: `.newsCard` (14): the change log after an update, What's new, a friend's lifts to copy.
 - **A box that goes away unused flies into Notifications and waits there**: `missedLeave` with its kind in `MISSED` (43).
@@ -547,6 +547,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- **v987** /note on a day you trained goes to that workout, the box says so first, Today's workout is a choice for any note (Marcus, 28 Dec: "It should be clear that it's going to be added to that"). `lateToDay` in 17b can go once his note of that evening has landed.
 - [x] v983: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
 - [x] v982: a ride, run or walk alone in the line ("Bike 10") goes from Mind to the training log, as sets did (Marcus, 28 Dec). `movedOnly` in 21-brain.js. Held by `leave`.
 - [x] v981: the next set follows your plates on the way up (Marcus, 28 Dec): the first jump from the bar gives the step (40 or 50, a press 20 after it), up to the heaviest ever, in grey and with +; the same weight twice and + repeats it; a tapped grey set has the cursor after its weight. `nextUp` in 03-days.js, held by `last` (tools/last-check.cjs). The number pad after a tap: only a real iPhone shows it.

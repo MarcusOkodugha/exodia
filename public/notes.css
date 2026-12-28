@@ -26,7 +26,10 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteDue { color: var(--clayText); font-weight: 600; }
 .noteKeep { min-height: 44px; padding: 0 12px; color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
 .placePicks { display: flex; gap: 2px; padding: 2px 6px; overflow-x: auto; scrollbar-width: none; }
-.placePicks::-webkit-scrollbar { display: none; }
+/* on a day you trained its workout stands still in front, the places scroll beside it */
+.placePicks.withDay { overflow: visible; }
+.placeMore { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+:is(.placePicks, .placeMore)::-webkit-scrollbar { display: none; }
 .placePicks .chip, .notePlaces .chip { flex: none; }
 .placePicks .chipFace, .notePlaces .chipFace { white-space: nowrap; }
 .noteDay { margin: 26px 0 2px; font-size: 20px; line-height: 26px; font-weight: 600; }
@@ -279,6 +282,8 @@ html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0
 .destTag .chev { width: 12px; height: 12px; margin: 0 -3px 0 0; opacity: 0.7; }
 .destTag + .lockBtn { margin-left: 8px; }
 @media (max-width: 374px) { .destTag + .lockBtn { margin-left: 0; } }
+@media (max-width: 409px) { .destTag.dayTag { gap: 4px; padding: 0 10px 0 9px; font-size: 14px; letter-spacing: -0.01em; } .dayTag + .lockBtn { margin-left: 4px; } }
+@media (max-width: 392px) { .destTag.dayTag { padding: 0 8px; } .dayTag :is(.noteDot, .chev) { display: none; } .dayTag + .lockBtn { margin-left: 0; } }
 .destTag[aria-expanded="true"] .chev { transform: rotate(180deg); }
 @media (min-width: 900px) { .placePicks { justify-content: safe center; } }
 
