@@ -627,6 +627,31 @@ const AURA_DIRS = ['feet', 'feet', 'feet']; // everyone from the feet up (Marcus
 // Words that form from dust and blow away again: the muscles in Aura, the greeting of the brief (37-brief.js). find: the element with
 // the words, read again every frame, so a redraw of the page never cuts them; until: when they go (ms); home: where the canvas lies.
 const DUST_IN = 1300, DUST_OUT = 800;
+// The words as grains of one pixel, and the grains at one moment: t ms since they began to form, out 0 to 1 as they blow away, crisp how much
+// of the words themselves shows by then. Also in the video of the Wrap (47-share.js).
+const dustGrains = (words, font, w, high, pad, middle = high / 2) => {
+  const off = document.createElement('canvas'), dots = [];
+  off.width = w; off.height = high;
+  const o = off.getContext('2d', { willReadFrequently: true }); /* read back on the CPU: no GPU round trip (a 200 ms stall) */
+  o.font = font; o.textBaseline = 'middle'; o.fillText(words, pad, middle);
+  const data = o.getImageData(0, 0, w, off.height).data;
+  for (let y = 0; y < off.height; y += 1) for (let x = 0; x < w; x += 1) if (data[(y * w + x) * 4 + 3] > 128) {
+    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
+    dots.push({ x, y: y + pad, sx: x + Math.cos(a) * r, sy: y + pad + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
+  }
+  return dots;
+};
+const dustDraw = (g, dots, { t, out, crisp }) => {
+  const ease = (u) => 1 - (1 - u) ** 3, LEVELS = 6, paths = Array.from({ length: LEVELS }, () => new Path2D()); // batched like the storm: one fill per level
+  for (const p of dots) {
+    const u = Math.min(1, Math.max(0, (t / DUST_IN - p.d) / (1 - p.d))), k = ease(u), v = ease(Math.min(1, out * (1 + p.e)));
+    const a = Math.min(1, u * 1.6) * (1 - v);
+    if (a <= 0.01) continue;
+    const x = p.sx + (p.x - p.sx) * k + (p.x - p.sx) * -0.9 * v, y = p.sy + (p.y - p.sy) * k - 14 * v * p.e;
+    paths[Math.min(LEVELS - 1, Math.floor(a * LEVELS))].rect(x, y, 1, 1);
+  }
+  paths.forEach((path, level) => { g.globalAlpha = ((level + 0.5) / LEVELS) * (1 - crisp); g.fill(path); });
+};
 const dustWords = ({ find, until, alive, home = () => document.body, show = () => {} }) => {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), pad = 70;
   canvas.className = 'auraDust';
@@ -634,24 +659,15 @@ const dustWords = ({ find, until, alive, home = () => document.body, show = () =
   /* Where the letters are: the word drawn once off screen in the name's own font, read back as grains of one pixel.
      Again when the name gets another length or size (full screen, a turned phone), so the dust always fits the words. */
   const shape = (here, box) => {
-    const style = getComputedStyle(here), off = document.createElement('canvas');
+    const style = getComputedStyle(here);
     wide = box.width; colour = style.color; w = Math.ceil(box.width + pad * 2); h = Math.ceil(box.height + pad * 2);
     canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
     g.scale(dpr, dpr);
-    off.width = w; off.height = Math.ceil(box.height);
-    const o = off.getContext('2d', { willReadFrequently: true }); /* read back on the CPU: no GPU round trip (a 200 ms stall) */
-    o.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; o.textBaseline = 'middle'; o.fillText(here.textContent, pad, box.height / 2);
-    const data = o.getImageData(0, 0, w, off.height).data;
-    dots = [];
-    for (let y = 0; y < off.height; y += 1) for (let x = 0; x < w; x += 1) if (data[(y * w + x) * 4 + 3] > 128) {
-      const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
-      dots.push({ x, y: y + pad, sx: x + Math.cos(a) * r, sy: y + pad + Math.sin(a) * r * 0.6, d: Math.random() * 0.35, e: Math.random() });
-    }
+    dots = dustGrains(here.textContent, `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`, w, Math.ceil(box.height), pad, box.height / 2);
   };
   const first = find(); shape(first, first.getBoundingClientRect());
   home().appendChild(canvas);
   const t0 = performance.now(), inMs = DUST_IN, outMs = DUST_OUT;
-  const ease = (u) => 1 - (1 - u) ** 3;
   const frame = (now) => {
     const t = now - t0, here = find(), outAt = until() - t0;
     if (!here || !alive() || t > outAt + outMs) { canvas.remove(); return; }
@@ -666,15 +682,7 @@ const dustWords = ({ find, until, alive, home = () => document.body, show = () =
     here.classList.toggle('on', on);
     const crisp = out ? Math.max(0, 1 - out * 3) : Math.min(1, Math.max(0, (t - inMs * 0.7) / 500));
     if (crisp === 1) { requestAnimationFrame(frame); return; } /* only the words show: nothing to draw */
-    const LEVELS = 6, paths = Array.from({ length: LEVELS }, () => new Path2D()); // batched like the storm: one fill per level
-    for (const p of dots) {
-      const u = Math.min(1, Math.max(0, (t / inMs - p.d) / (1 - p.d))), k = ease(u), v = ease(Math.min(1, out * (1 + p.e)));
-      const a = Math.min(1, u * 1.6) * (1 - v);
-      if (a <= 0.01) continue;
-      const x = p.sx + (p.x - p.sx) * k + (p.x - p.sx) * -0.9 * v, y = p.sy + (p.y - p.sy) * k - 14 * v * p.e;
-      paths[Math.min(LEVELS - 1, Math.floor(a * LEVELS))].rect(x, y, 1, 1);
-    }
-    paths.forEach((path, level) => { g.globalAlpha = ((level + 0.5) / LEVELS) * (1 - crisp); g.fill(path); });
+    dustDraw(g, dots, { t, out, crisp });
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

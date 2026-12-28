@@ -31,7 +31,7 @@ const wrapTimes = (count, one, many = `${one}s`) => `${count} ${count === 1 ? on
 const wrapPrs = async (mine) => {
   const { from } = mine.year, best = new Map(), all = []; let count = 0, since = performance.now();
   for (const session of [...state.sessions].filter(({ date }) => wrapIn(mine.year, date))) for (const { name, sets } of session.exercises) {
-    if (performance.now() - since > 8) { await new Promise((done) => { setTimeout(done); }); since = performance.now(); if (brief !== mine) return null; }
+    if (performance.now() - since > 8) { await new Promise((done) => { setTimeout(done); }); since = performance.now(); if (brief !== mine && !mine.alone) return null; /* alone: for the video to share, 47-share.js */ }
     const pr = bestPr(name, session.date, validSets({ sets })); if (!pr) continue;
     count += 1;
     const max = liftedMax(name, pr.set), had = best.get(name);

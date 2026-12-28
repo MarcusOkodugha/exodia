@@ -320,6 +320,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Names clear of the words when people stand side by side, in the brief as in the Wrap (28 Dec), v988.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
   - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
+  - [x] Share it as a video (Marcus, 28 Dec: "share your Exodia wrap to social media", "Get your own Exodia"): 27 seconds, tall, with the launch's sound, made on the phone, `47-share.js`; opened from Home once you have seen the Wrap, v993. Only a real iPhone shows the share sheet and its own encoder.
+  - [ ] The share button in the last scene of the Wrap too, once its scenes are done (28 Dec).
+  - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
   - [ ] Big text on the computer after the 2026: higher up or at the right of the figure, readable from the sofa on New Year's Eve (Marcus, 28 Dec).
   - [ ] A build-up: the high points grow towards the end, never a chest at Advanced and then purple again (Marcus, 28 Dec).
   - [ ] The Earth spinning at the beginning and in a few places where it means something, not overdone (Marcus, 28 Dec).

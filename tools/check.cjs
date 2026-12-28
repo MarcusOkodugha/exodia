@@ -76,6 +76,7 @@ const ALONE = [
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['smear', 'body and brain are never drawn less sharp, also on a phone that lags, and nothing is cut off or smeared', page('smear-check')],
   ['wrap', 'the Wrap: your year, counted as the calendar counts it, never a locked note, Marcus only', page('wrap-check')],
+  ['share', 'the Wrap as a video to post: whole, with sound, no friend, note, place or name in it, nothing sent', page('share-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
   ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, your own songs stay on the device', page('music-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],

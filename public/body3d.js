@@ -1519,6 +1519,9 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainRoom(name, area) { const was = brain.rooms.get(name); if (area) brain.rooms.set(name, area); else if (!brain.rooms.delete(name)) return; if (!was || !area) { dirty = true; kick(); } }, // words stand here (left, top, right, bottom): the dust makes room
     brainPart(part, put) { brain.said = part === null ? null : { part, put }; if (part === null) put(null); dirty = true; kick(); }, // where the middle of this part is, with every picture: its name stands there (30-hover.js)
     film(each) { filming = each; kick(); }, // each picture as it is drawn, or null: no more
+    // One picture on a clock of its own, for a video (js/47-share.js): everything that moves goes on to `now`, and `then` gets the picture before it is gone. Paused in between.
+    shoot(now, then) { if (dead || gl.isContextLost()) throw new Error('body3d: no picture'); cancelAnimationFrame(raf); raf = 0; paused = false; onScreen = dirty = true; filming = then; try { tick(now); } finally { filming = null; paused = true; cancelAnimationFrame(raf); raf = 0; } },
+    ready: (list) => Promise.all((list || []).map((p) => want(strong ? shapeOf(p, avgOf(p, GROUPS)) : null, p.sex === 'female'))), // these people's bodies are built
     pose(at, then, going = 0) { if (dead || inOver) return; angle = at; speed = going; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
     brainSet({ on, sel: s, lit, bead, view: look3 = 'brain', fx = 0.5, fy = 0.5, wide = 0.6, tall = 0.5, whole = false, turn = true, flesh } = {}) { if (!brain.made || dead) return; goEnd(); if (flesh !== undefined) brain.fleshTo = flesh ? 1 : 0;

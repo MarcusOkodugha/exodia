@@ -564,3 +564,21 @@ html.onMap .toast { z-index: 113; }
 @media (min-width: 1024px) { .music > :not(.briefSand) { max-width: 520px; } .musicTop { padding-top: calc(env(titlebar-area-height, 0px) + 14px); } .music > .musicFound { top: calc(env(titlebar-area-height, 0px) + 66px); } }
 @media (max-height: 560px) { .musicSaid { height: 20px; } .musicKeys { height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .music { transition: none; } }
+
+/* the Wrap as a video to share (js/47-share.js): the video as tall as there is room, what to do under it; nothing moves when it is done */
+.shareOver { position: fixed; inset: 0; z-index: 410; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px); overflow: hidden; background: var(--room); color: var(--onRoom); opacity: 0; transition: opacity 0.3s ease; }
+.shareOver.on { opacity: 1; }
+.shareStage { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+.shareTop { align-self: stretch; display: flex; justify-content: flex-end; height: 44px; }
+.shareTop .iconBtn { flex: none; width: 44px; height: 44px; color: var(--softOnDark); }
+.shareTop [data-share="mute"] .off, .shareTop [data-share="mute"][aria-pressed="true"] .on { display: none; }
+.shareTop [data-share="mute"][aria-pressed="true"] .off { display: inline; }
+.shareFrame { position: relative; flex: 1; min-height: 0; aspect-ratio: 9 / 16; max-width: 100%; }
+.shareFrame canvas, .shareFrame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
+.shareFrame video { opacity: 0; }
+.shareOver.ready .shareFrame video { opacity: 1; }
+.shareSays { flex: none; display: flex; align-items: center; justify-content: center; height: 40px; max-width: 340px; margin: 8px 0 0; font-size: 14px; line-height: 20px; text-align: center; color: var(--softOnDark); }
+.shareDo { flex: none; display: flex; gap: 28px; }
+.shareDo .textBtn { color: var(--onRoom); font-size: 17px; }
+.shareDo .textBtn.clay { color: var(--clay); }
+.shareDo [aria-disabled="true"] { opacity: 0.4; }
