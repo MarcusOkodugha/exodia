@@ -24,6 +24,21 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "1007": {"asked": "Marcus, 28 Dec: \"I want all our heaviest, coolest animations to be a part of Wrapped, as long as they make sense. What are we missing that is super cool?\"", "also": []},
+  "1006": {"asked": "Marcus, 28 Dec: \"Sometimes don't overdo it … he's not milking it, he's really everything is exceptional here\"", "also": []},
+  "1005": {"asked": "Marcus, 28 Dec: \"for those who don't have anything in their brain, can you what do you suggest we do for them so they still get those cool animation, but they haven't really started yet or something?\"", "also": []},
+  "1002": {"asked": "Marcus, 28 Dec: \"we hit 1,000 exotic versions on December whatever, and then on the screen show like the features or something cool … This has to be cool for New Year's Eve without feeling like promotion. So really feel like it's personal somehow\"", "also": []},
+  "1001": {"asked": "Marcus, 28 Dec: \"have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing\"", "also": []},
+  "1000": {"asked": "Marcus, 28 Dec: \"something between. It really needs to like get ready or something, and then you see your twin … Like one more thing, you have a twin, something like that\"", "also": []},
+  "999": {"asked": "Marcus, 28 Dec: \"when it's jumping, like how many times you train, have it like an animation that is clean, stacking 20 kg plates, and if it starts a bit, stack pile next to the house or a car or something, or a human being, yeah, or yourself\"", "also": []},
+  "998": {"asked": "Marcus, 28 Dec: \"when you hit Exodia, why don't you use the Exodia animation and make it clear? Like, show that calendar and the boom, the Exodia emoji becoming blue and the whole bars filled when it mentions that\"", "also": []},
+  "997": {"asked": "Marcus, 28 Dec: \"I would like to, when it begins, maybe, or something, show the earth spinning thing or the earth thing more some places. Sometimes don't overdo it\"", "also": []},
+  "995": {"asked": "Marcus, 28 Dec: \"the way you showed the chest going to advance, and then you went back and showing it being purple and doing some flies or something, … it's not a build-up, so that could be better\"", "also": []},
+  "994": {"asked": "Marcus, 28 Dec: \"your to tap like play wrapped again, and that it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again\"", "also": []},
+  "993": {"asked": "Marcus, 28 Dec: \"depending on the screen size, whatever is the space to put big text more up, or next to you on the right, so you can see it easier, especially on a big screen\"", "also": []},
+  "990": {"asked": "Marcus, 28 Dec: \"There's something wrong with the song. You're skipping a part. It starts and then it skips or something\"", "also": []},
+  "988": {"asked": "\"Please, for God's sake, do not do different things or different places for no reason\", 28 Dec: the names stood behind the words in the brief, fixed as in the Wrap", "also": []},
+  "986": {"asked": "\"also show tour twin in exodia raped\", 28 Dec", "also": []},
   "980": {"asked": "\"Dont draw less sharp\" and \"Howwwwww did i never tell ypu tontouch this and still it broke\", 28 Dec, with a screenshot of the smeared body", "also": []},
   "894": {
    "asked": "\"I think maybe we don't have the play, and we have one thing called brief. You can, depending on if it's morning or noon or whatever, evening brief\" and \"when you click brief, it really goes and checks some stuff that you need to do and looks at what it's connected to and brings up a song and plays it and shows the sand and then zooms out and sees your latest improvement\" and \"Don't break anything, but really make it wow and use what we already have\", 26 Dec",
@@ -1104,6 +1119,43 @@
    "also": []
   },
   "985": {
+   "asked": "\"On wraped find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that\", 28 Dec",
+   "also": []
+  },
+  "987": {
+   "asked": "\"I added to this note. That's what I wanted to do. I was just doing /note. I just had a workout today. It should be clear that it's going to be added to that ... So put this in and make it also work without too many confusing steps\", 28 Dec",
+   "also": [
+    {
+     "what": "Every note about training that already went to the workout says Today's workout on the pill, instead of Movement",
+     "yes": "Part of the ask: \"It should be clear that it's going to be added to that\", 28 Dec"
+    }
+   ]
+  },
+  "989": {
+   "asked": "\"Den här orangea kammen som är till höger om alla sätt ... Det känns som det är några pixlar som sticker ut under den som ser konstigt. Den där orangea. Fixa.\", 28 Dec",
+   "also": []
+  },
+  "991": {
+   "asked": "\"I added to this note. That's what I wanted to do ... So put this in and make it also work\", 28 Dec (his note still stood by itself on the computer in his picture the same evening)",
+   "also": []
+  },
+  "992": {
+   "asked": "\"It only works on home screen. It doesn't work on some other page. And on the computer, I mean, that orange thing could be the same width as the prompt box\", 28 Dec",
+   "also": []
+  },
+  "996": {
+   "asked": "\"Make it so that also you can share your Exodia wrap to social media ... the video of the animations, compressed and wrapped with the coolest stuff only, in a video with sound and everything\", 28 Dec",
+   "also": []
+  },
+  "1003": {
+   "asked": "\"hovering on stuff sometimes is too slow. Like, I hover quickly on my mouse, anatomy, traps, shoulder, and the figure should react instantly. No latency. Super quick feeling\", 28 Dec",
+   "also": []
+  },
+  "1004": {
+   "asked": "Marcus, 28 Dec: \"on computer, the text could be bigger … big text more up, or next to you on the right\": for a moment those words lay over the open calendar",
+   "also": []
+  },
+  "1008": {
    "asked": "Not asked by him in words: the list showing through the box in Mind, found while making v984 and told to him 28 Dec with a picture, then tapped \"Put it on my devices\" on \"Put the fix for notes showing through Mind's box on your devices?\", 29 Dec",
    "also": []
   }

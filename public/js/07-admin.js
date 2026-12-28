@@ -222,6 +222,7 @@ const devPanel = () => `<button class="leftScrim" data-action="toggle-left" data
       <div class="leftDev">
         ${brainDev()}
         ${devFold('hit', 'Play an Exodia hit', `<button data-action="dev-exodia" data-style="fist">Fist opens</button><button data-action="dev-exodia" data-style="bars">Bars fly in</button><button data-action="dev-hit" data-hit="fist3d">3D fist opens</button><button data-action="dev-hit" data-hit="relief">3D hand</button><button data-action="dev-hit" data-hit="arcs">Five arcs</button>`)}
+        ${wrapOn() ? devFold('wrap', 'Play Wrapped as someone else', '<button data-brief="wrapBare">Nothing in the brain</button><button data-brief="wrapFew">Just started</button>') : ''}
         ${view.devHit ? '<button data-action="dev-normal">Back to normal colours</button>' : ''}
         ${devFold('push', 'Send a test notification', [{ handle: '', name: 'You' }, ...(view.social?.friends || [])].map((person) => `<button data-action="dev-push" data-handle="${esc(person.handle || '')}">${esc(person.name)}</button>`).join(''))}
         <button data-action="dev-colours">Change the body's colours${ICONS.chevRight}</button>

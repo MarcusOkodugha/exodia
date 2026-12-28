@@ -50,7 +50,8 @@ const FIST_SIDES = ['M22.3 70.7 C21.6 67.38 22.01 56.64 22.8 49 C23.05 46.7 24.3
 // Wait until every piece is decoded (at most 600 ms) so nothing pops in or stutters on the first frames.
 const decoded = (images) => Promise.race([Promise.all(images.map((image) => image.decode().catch(() => {}))), new Promise((done) => setTimeout(done, 600))]);
 
-const playFist = async () => {
+/* told: the Wrap tells of it (46-wrap.js). The same hand, bars and blue, and nothing on Home changes; it says when the blue comes and when it is over */
+const playFist = async (told = null) => {
   const show = document.createElement('div');
   show.className = 'exodiaShow';
   show.setAttribute('aria-hidden', 'true');
@@ -65,6 +66,7 @@ const playFist = async () => {
   </div>
   <div class="exBars">${FIST_LABELS.map((label) => `<div><span>${label}<em>${label}</em></span><i><b></b></i></div>`).join('')}</div></div>`;
   await decoded([...show.querySelectorAll('img')]);
+  if (told?.gone()) { told.done(); return; }
   document.body.append(show);
   const hand = show.querySelector('.exHand');
   hand.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out', fill: 'backwards' });
@@ -95,6 +97,7 @@ const playFist = async () => {
   const finish = () => {
     timers.forEach(clearTimeout);
     show.remove();
+    if (told) { told.done(); return; }
     view.celebrating = false;
     view.reveal = true;
     render();
@@ -104,12 +107,14 @@ const playFist = async () => {
       render();
     }, 8000);
   };
-  show.addEventListener('click', finish);
+  if (told) told.stop = finish; else show.addEventListener('click', finish);
   timers.push(setTimeout(() => {
-    view.celebrating = 'blue';
-    view.blue = true;
-    document.querySelector('.exodiaCard')?.classList.add('hit');
-    document.querySelectorAll('.logo').forEach((logo) => logo.classList.add('blue'));
+    if (told) told.blue(); else {
+      view.celebrating = 'blue';
+      view.blue = true;
+      document.querySelector('.exodiaCard')?.classList.add('hit');
+      document.querySelectorAll('.logo').forEach((logo) => logo.classList.add('blue'));
+    }
     show.classList.add('impact');
     show.querySelector('.exFlash').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'ease-out' });
     show.querySelectorAll('.exRing').forEach((ring, index) => ring.animate([{ transform: 'scale(0.4)', opacity: 0.9 }, { transform: `scale(${3.2 + index})`, opacity: 0 }], { duration: 720, delay: index * 110, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' }));
@@ -118,7 +123,7 @@ const playFist = async () => {
     const logo = document.querySelector('.brand .logo, .sideBrand .logo');
     const fly = show.querySelector('.exFly');
     show.classList.add('leaving');
-    if (!logo || turn) return;
+    if (!logo || turn || told) return;
     const start = fly.getBoundingClientRect();
     const end = logo.getBoundingClientRect();
     fly.animate([{ transform: 'none' }, { transform: `translate(${end.left + end.width / 2 - (start.left + start.width / 2)}px, ${end.top + end.height / 2 - (start.top + start.height / 2)}px) scale(${end.width / start.width})` }], { duration: FIST_TIMES.done - FIST_TIMES.fly, easing: 'cubic-bezier(0.55, 0, 0.25, 1)', fill: 'forwards' });

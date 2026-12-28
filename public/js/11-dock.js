@@ -497,8 +497,8 @@ const pillFit = () => {
 };
 const pillLabel = () => (view.updateSays ? `Exodia 2.0, ${(view.pillFit?.says || view.updateSays).replace(" · What's new", '')}${view.pillFit?.arrow ? ', see what\'s new' : ''}` : 'Exodia 2.0, update now');
 const modelButton = () => { const fit = view.updateSays && view.pillFit, says = fit?.says || pillWord(); return `<button class="modelTag${pillWord() ? ' ready' : ''}" data-action="model-info"${pillWord() ? ` data-word="${pillWord()}" data-says="${says}" aria-label="${pillLabel()}"` : ''}${fit?.arrow ? ' data-opens' : ''}${fit?.wide ? ` data-wide="${fit.wide}"` : ''}${fit?.wide || fit?.arrow ? ` style="${fit.wide ? `width:${fit.wide}px;margin-right:${view.pillOwn - fit.wide}px;` : ''}${fit.arrow ? `--arrow:${fit.arrow}px` : ''}"` : ''}>Exodia <span class="modelVersion">2.0</span></button>${modelVer()}`; };
-const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writingIn() ? ' noteWriting' : ''}">${anatomyPill()}
-  ${showSheet() ? renderSheet() : ''}
+const renderDock = () => `<div class="dock${showSheet() ? ' open' : ''}${writingIn() ? ' noteWriting' : ''}">${showSheet() ? renderSheet() : ''}
+  ${anatomyPill()}
   ${view.outlierAsk?.length && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Check a set"><p>${esc(outlierText())}</p><div class="confirmRow"><button class="textBtn" data-action="outlier-no">Leave out</button><button class="confirmYes" data-action="outlier-yes">Add it</button></div></div>` : ''}
   ${view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Confirm import"><p>${esc(importConfirmText())}</p>${view.importConfirm.unclear ? `<p class="confirmNote">${esc(view.importConfirm.unclear)}</p>` : ''}<div class="confirmRow"><button class="textBtn" data-action="import-no">Cancel</button><button class="confirmYes" data-action="import-yes">Add it</button></div></div>` : ''}
   ${view.variantAsk?.length && !view.confirm && !view.importConfirm ? `<div class="confirm" role="alertdialog" aria-label="Variant"><p>You said <b>${esc(view.variantAsk[0].variant)}</b>. Add it as its own variant, or log it as ${esc(view.variantAsk[0].name)}?</p><div class="confirmRow pair"><button class="confirmNo" data-action="variant-no">Log as ${esc(view.variantAsk[0].name)}</button><button class="confirmYes" data-action="variant-yes">Add variant</button></div></div>` : ''}
@@ -755,7 +755,7 @@ const SHORTER = [[/\bExtensions?\b/, 'Ext.'], [/\b(Single|One)[ -]Arm\b/i, '1-Ar
    is set only on a line that really is too long. Names of exercises are shortened first. */
 const CUTS = '.dayLift, .exName, .liftName, .liftItemText, .tgName, .tgAddedName, .dayNoteText';
 /* A row that scrolls sideways fades the same way on the side where there is more, as much as is hidden there (28 px at most). */
-const SIDE_ROWS = '.tgWho, .dayActions, .placePicks, .days, .calScroll, .wnScroll';
+const SIDE_ROWS = '.tgWho, .dayActions, .placePicks, .placeMore, .days, .calScroll, .wnScroll';
 const sidesOf = (row) => {
   const room = row.scrollWidth - row.clientWidth, at = Math.abs(row.scrollLeft), far = Math.max(0, room - at);
   const [left, right] = (row.classList.contains('calScroll') ? [far, at] : [at, far]).map((hidden) => (room > 1 ? Math.min(28, Math.round(hidden)) : 0));

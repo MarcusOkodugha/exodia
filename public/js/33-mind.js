@@ -124,20 +124,24 @@ document.addEventListener('click', (event) => {
 /* ---------- where a note goes: suggested while you write or speak, yours to choose ---------- */
 // One pill in the box, everywhere: it says where the note will land and follows your words. A tap shows every place; what you pick
 // stays until the note is sent (Marcus, 26 Dec). view.notePick: the place you picked. view.placeOpen: the places are out.
-const placeGoes = (text) => {
-  if (view.notePick) return view.notePick;
+const placeGoes = (text) => (boxDay(text) ? 'training' : placeFound(text));
+/* the workout the words in the box will be added to, or null; its name stands on the pill instead of the place */
+const boxDay = (text) => { const speaking = view.listening || Boolean(view.voiceBlob), said = speaking ? view.heardSoFar || '' : view.draft; return view.noteAdd || view.meeting ? null : dayTakes(text, placeFound(text), { asked: noteAsked(said), locked: stripped(said).locked, pick: view.notePick || '', forced: typeof view.brain?.sel === 'number' ? 'part' : '' }); };
+const placeName = (text) => { const day = boxDay(text); return day ? (day.date === todayIso() ? workoutName(day.date) : dayLabel(day.date)) /* the whole name would push the buttons out */ : placeOf(placeFound(text)).name; };
+const placeFound = (text) => {
+  if (view.notePick) return view.notePick === 'day' ? 'training' : view.notePick;
   if (saysTodo(text)) return 'todo';
   if (typeof view.brain?.sel === 'number') return BRAIN_PARTS[view.brain.sel].id;
   if (earthOn() && flightLine(text)) return 'finds';
   const { place } = sortNote(text);
   return PROJECT_SAID.test(text) ? projectPlace(place) : view.noteFiles?.some(isPic) && place === 'thoughts' ? 'memories' : place;
 };
-const placePill = (id, name, says) => `<button class="modelTag destTag" data-action="note-pick-open" aria-expanded="${Boolean(view.placeOpen)}" aria-label="${says}. Tap to choose where it goes">${id ? dot(id) : ''}<span>${name}</span>${ICONS.chev}</button>`;
+const placePill = (id, name, says) => `<button class="modelTag destTag${id === 'training' && name !== placeOf(id).name ? ' dayTag' : ''}" data-action="note-pick-open" aria-expanded="${Boolean(view.placeOpen)}" aria-label="${says}. Tap to choose where it goes">${id ? dot(id) : ''}<span>${name}</span>${ICONS.chev}</button>`;
 const placePicks = () => {
   if (!view.placeOpen) return '';
   const speaking = view.listening || Boolean(view.voiceBlob), where = speaking ? (view.noteForce === 'training' ? null : 'note') : destination(), text = speaking ? view.heardSoFar || '' : stripped(view.draft).text;
-  const now = where !== 'note' ? 'training log' : view.notePick || (text.length > 2 ? placeGoes(text) : '');
-  return `<div class="placePicks" role="group" aria-label="Where it goes">${PLACES.map((place) => `<button class="chip" data-action="note-pick" data-place="${place.id}" aria-pressed="${now === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}<button class="chip" data-action="note-pick" data-place="log" aria-pressed="${now === 'training log'}"><span class="chipFace">${dot('log')}Training log</span></button></div>`;
+  const day = noteSession(), now = where !== 'note' ? 'training log' : boxDay(text) ? 'day' : text.length > 2 || view.notePick ? placeGoes(text) : '';
+  return `<div class="placePicks${day ? ' withDay' : ''}" role="group" aria-label="Where it goes">${day ? `<button class="chip" data-action="note-pick" data-place="day" aria-pressed="${now === 'day'}"><span class="chipFace">${dot('training')}${workoutName(day.date)}</span></button><div class="placeMore">` : ''}${PLACES.map((place) => `<button class="chip" data-action="note-pick" data-place="${place.id}" aria-pressed="${now === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}<button class="chip" data-action="note-pick" data-place="log" aria-pressed="${now === 'training log'}"><span class="chipFace">${dot('log')}Training log</span></button>${day ? '</div>' : ''}</div>`;
 };
 const placeForget = () => { view.notePick = null; view.placeOpen = false; };
 document.addEventListener('input', (event) => { if (event.target.id === 'draft' && !event.target.value.trim() && (view.notePick || view.placeOpen)) placeForget(); }, true);

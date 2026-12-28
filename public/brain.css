@@ -465,6 +465,13 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefInvite:not(.clay) { color: var(--text2); font-weight: 400; }
 .briefInvite::after { content: ''; position: absolute; inset: -8px -16px -12px -8px; }
 .briefInvite .exChev { margin-top: 1px; color: currentColor; }
+/* the way into the Wrap: warm light behind it that breathes, and a sheen that runs over the words now and then */
+.briefInvite[data-brief="wrap"] { isolation: isolate; }
+.briefInvite[data-brief="wrap"]::before { content: ''; position: absolute; z-index: -1; inset: -12px -26px; background: radial-gradient(closest-side, rgb(var(--clayRgb) / 0.3), rgb(var(--clayRgb) / 0.12) 55%, transparent); animation: wrapWarm 3.6s ease-in-out infinite; pointer-events: none; }
+.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--clay) 40%, color-mix(in srgb, var(--clay) 30%, var(--levelElite)) 50%, var(--clay) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
+@keyframes wrapWarm { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes wrapSheen { 0%, 35% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .briefInvite[data-brief="wrap"]::before, .wrapGlow { animation: none; } }
 /* the steps of a decision come one after another */
 .briefSteps [data-step], .briefSteps .decideNew { transition: opacity 0.45s ease; opacity: 0.35; }
 .briefSteps .ownRow { opacity: 0; }
@@ -475,6 +482,7 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 @media (min-width: 1024px) { .briefHello { left: 60%; right: 24px; top: 44%; } }
 .briefHello span { display: inline-block; opacity: 0; transition: opacity 0.5s ease; }
 .briefHello .on { opacity: 1; }
+.briefHello.mid { font-size: clamp(42px, 5.4vw, 130px); line-height: 1.1; top: 42%; white-space: nowrap; }
 .briefHello.year { font-size: 112px; line-height: 120px; letter-spacing: -2px; }
 .briefLine.num { font-variant-numeric: tabular-nums; }
 .briefSand { position: absolute; inset: 0; background: var(--room); opacity: 0; transition: opacity 0.7s ease; }
@@ -483,6 +491,32 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefSand canvas.on { opacity: 1; }
 html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthAll, .earthBack, .earthFoot > .tripHead, .tripList, .earthPlaces) { transition: opacity 0.35s ease; opacity: 0 !important; }
 html.briefing .timeline { pointer-events: none; }
+/* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
+html.briefing .tgStage.full { padding-bottom: 140px; }
+html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
+html.yearTurns .earthSun { visibility: hidden; }
+html.yearTurns .earthSun * { visibility: hidden !important; }
+html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say it */
+/* the Wrap on a computer is read from the sofa: its words are big and stand at the right of the figure, clear of the timeline */
+@media (min-width: 1024px) {
+  .briefOver.wrapped .briefSaid { position: fixed; left: 60vw; right: 4vw; top: 0; height: 88vh; padding: 0; display: flex; flex-direction: column; justify-content: center; }
+  .briefOver.wrapped[data-at="time"] .briefSaid { height: 56vh; }
+  .briefOver.wrapped[data-at="mind"] .briefSaid { left: 70vw; right: 2vw; }
+  .briefOver.wrapped[data-at="dust"] .briefSaid { left: 70vw; right: 2vw; top: 62vh; height: auto; }
+  .briefOver.wrapped .briefHello { left: 70vw; right: 0; padding: 0; text-align: left; white-space: nowrap; }
+  .briefOver.wrapped[data-at="map"] .briefSaid { left: 66vw; top: 46vh; height: 50vh; }
+  .briefOver.wrapped[data-at="map"] .briefHello { left: 66vw; top: 12vh; }
+  html.briefing.wrapped :is(.earthSun, .earthSun *, .earthSays, .earthSays *) { visibility: hidden !important; }
+  .briefOver.wrapped .briefBar { justify-content: flex-end; }
+  .briefOver.wrapped .briefWhat { height: auto; gap: 0.5em; font-size: clamp(17px, 1.4vw, 34px); line-height: 1.3; }
+  .briefOver.wrapped .briefWhat span:last-child { white-space: normal; }
+  .briefOver.wrapped .briefWhat svg { flex: none; width: 1.25em; height: 1.25em; }
+  .briefOver.wrapped .briefLine { margin-top: 0.2em !important; font-family: var(--serif); font-size: clamp(38px, min(3.9vw, 7.4vh), 100px); line-height: 1.12; font-weight: 400; letter-spacing: -0.01em; -webkit-line-clamp: 5; }
+  .briefOver.wrapped .briefHello:not(.year) { top: 45%; font-size: clamp(40px, 3.9vw, 100px); line-height: 1.1; }
+  .briefOver.wrapped .briefHello.mid { left: 0; right: 0; top: 42%; text-align: center; font-size: clamp(56px, 6vw, 140px); }
+  .briefOver.wrapped .briefHello.year { font-size: clamp(112px, 9vw, 230px); line-height: 1.08; }
+  html.briefing.wrapped .tgStage.full { padding-right: 40vw; padding-bottom: 40px; }
+}
 /* on the Earth the box is one row: what stands over it makes room for the words */
 @media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }
 html.briefing .brainList { transition: opacity 0.35s ease; }
@@ -562,3 +596,24 @@ html.onMap .toast { z-index: 113; }
 @media (min-width: 1024px) { .music > :not(.briefSand) { max-width: 520px; } .musicTop { padding-top: calc(env(titlebar-area-height, 0px) + 14px); } .music > .musicFound { top: calc(env(titlebar-area-height, 0px) + 66px); } }
 @media (max-height: 560px) { .musicSaid { height: 20px; } .musicKeys { height: 60px; } }
 @media (prefers-reduced-motion: reduce) { .music { transition: none; } }
+
+/* the Wrap as a video to share (js/47-share.js): the video as tall as there is room, what to do under it; nothing moves when it is done */
+.shareOver { position: fixed; inset: 0; z-index: 410; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px); overflow: hidden; background: var(--room); color: var(--onRoom); opacity: 0; transition: opacity 0.3s ease; }
+.shareOver.on { opacity: 1; }
+.shareStage { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+.shareTop { align-self: stretch; display: flex; justify-content: flex-end; height: 44px; }
+.shareTop .iconBtn { flex: none; width: 44px; height: 44px; color: var(--softOnDark); }
+.shareTop [data-share="mute"] .off, .shareTop [data-share="mute"][aria-pressed="true"] .on { display: none; }
+.shareTop [data-share="mute"][aria-pressed="true"] .off { display: inline; }
+.shareFrame { position: relative; flex: 1; min-height: 0; aspect-ratio: 9 / 16; max-width: 100%; }
+.shareFrame canvas, .shareFrame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
+.shareFrame video { opacity: 0; }
+.shareOver.ready .shareFrame video { opacity: 1; }
+.shareSays { flex: none; display: flex; align-items: center; justify-content: center; height: 40px; max-width: 340px; margin: 8px 0 0; font-size: 14px; line-height: 20px; text-align: center; color: var(--softOnDark); }
+.shareDo { flex: none; display: flex; gap: 28px; }
+.shareDo .textBtn { color: var(--onRoom); font-size: 17px; }
+.shareDo .textBtn.clay { color: var(--clay); }
+.shareDo [aria-disabled="true"] { opacity: 0.4; }
+.shareLine { display: flex; align-items: center; height: 24px; }
+.shareLine .iconBtn { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; margin: -10px -14px -10px -10px; color: var(--clay); }
+@media (max-width: 370px) { .shareLine .exChev { display: none; } }

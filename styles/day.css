@@ -96,6 +96,8 @@
 .setSwipe::after, .exHead.lined::after { content: ""; position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 76px; border-right: var(--hair) solid rgb(var(--clayRgb) / 0.36); background: linear-gradient(rgb(var(--clayRgb) / 0.36), rgb(var(--clayRgb) / 0.36)) 0 calc(100% - 3px) / 100% 1px no-repeat; pointer-events: none; }
 .exHead.lined::after { top: auto; height: 4px; }
 .setSwipe:last-of-type::after { bottom: 3px; background: none; }
+/* the next set in grey stands under it: the last one of yours keeps its line, and the side line ends exactly there (Marcus, 28 Dec) */
+.setSwipe:has(+ .lastSwipe)::after { bottom: 3px; background-position: 0 100%; }
 .fromRow + .setSwipe::after { border-top: var(--hair) solid rgb(var(--clayRgb) / 0.36); }
 .setSwipe.open::after { display: none; }
 

@@ -138,7 +138,7 @@ const brainShow = () => {
   root.classList.toggle('brainBody', whole);
   if (!whole && growOn()) view.growOpen = null; /* the clock belongs to the whole body */
   const look = whole ? 'body' : lit.length ? (lit.some((key) => LEG_MUSCLES.has(key)) ? 'body' : 'cord') : at.sel === 6 || at.part === 6 ? 'cord' : 'brain';
-  body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay, flesh: Boolean(view.flesh) });
+  body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay, flesh: Boolean(view.flesh), now: Boolean(peek) });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
 const brainGo = (brain) => { guideLeft(); if (view.decide && (!brain || brain.body || brain.sel !== view.brain?.sel || (brain.note && brain.note !== view.decide.note))) decideOff(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; peekRead = null; if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindWas = mindShown; mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); timeSync(); /* the strip goes along between the brain and the whole body, on the same day */ syncBrainList(); if (brain && !brain.body && again) namesIn(); else if (brain) namesOf(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
@@ -478,7 +478,7 @@ const nervesTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTo
 // On a page the anatomy is on until you turn it off (view.bare, that page only), and it steps back for CNS or a picked muscle until you turn it on.
 const bareNow = () => !view.brain && !view.moment /* a level-up is shown on the muscles */ && view.bare === view.route && !growOn() && !view.time;
 const fleshOn = () => (view.brain || view.musclePick === 'brain' ? Boolean(view.flesh) : !view.musclePick && !bareNow());
-const fleshShown = () => { body3d?.anatomy?.(Boolean(view.flesh), bareNow()); const on = String(fleshOn()); for (const one of document.querySelectorAll('[data-flesh]')) if (one.getAttribute('aria-pressed') !== on) one.setAttribute('aria-pressed', on); };
+const fleshShown = (now = false) => { body3d?.anatomy?.(Boolean(view.flesh), bareNow(), now); const on = String(fleshOn()); for (const one of document.querySelectorAll('[data-flesh]')) if (one.getAttribute('aria-pressed') !== on) one.setAttribute('aria-pressed', on); };
 const FLESH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5v2.2L5.3 6.3C3.6 7 2.8 8.5 2.8 10.3v3.2M14.5 2.5v2.2l4.2 1.6c1.7.7 2.5 2.2 2.5 4v3.2M6.8 11l1.4 6-.7 4.5M17.2 11l-1.4 6 .7 4.5"/><path d="M12 8.2v9.6M7 11.2c1.2 1.7 3.7 1.9 5 .5 1.3 1.4 3.8 1.2 5-.5"/></svg>'; /* a chest with its muscles (Marcus, 28 Dec: the ones before were "not good enough") */
 const fleshRow = () => `<div class="muscleRow fleshEntry" data-flesh role="button" tabindex="0" aria-pressed="${fleshOn()}"><i class="muscleSwatch fleshSwatch"></i><span>Anatomy</span><span class="num"><span class="nsOff">Off</span><span class="nsOn">On</span></span></div>`;
 const fleshTool = () => (brainOn() && ownHead() ? `<button class="iconBtn b3dTool fleshTool" data-flesh aria-pressed="${fleshOn()}" aria-label="Anatomy: every muscle, on or off">${FLESH_ICON}</button>` : '');
@@ -488,6 +488,15 @@ const fleshSet = (on = !fleshOn()) => {
   if (view.brain || view.musclePick === 'brain') { view.flesh = on; if (on) view.bare = null; }
   else { view.bare = on ? null : view.route; if (!on) view.flesh = false; if (view.musclePick) pickMuscle(null); }
   fleshShown(); if (view.brain) brainShow();
+};
+// The mouse on its row: the body stands as a click would leave it (Marcus, 28 Dec: "I hover quickly on my mouse, anatomy, traps, shoulder"). Nothing is
+// switched by it: `view` is as it was right after. The same choice as fleshSet makes.
+const fleshRests = () => {
+  const { flesh, bare, musclePick } = view, on = !fleshOn();
+  if (view.brain || musclePick === 'brain') { view.flesh = on; if (on) view.bare = null; }
+  else { view.bare = on ? null : view.route; if (!on) view.flesh = false; view.musclePick = null; }
+  const at = view.musclePick; fleshShown(true); Object.assign(view, { flesh, bare, musclePick });
+  return at;
 };
 let brainListWas = null;
 const syncBrainList = () => {
@@ -609,7 +618,7 @@ const fileNote = (text) => {
   if (notesOn()) { // the box's own way of sorting, dating and spelling a note
     if (deciding() && decideTake(stripped(text).text || text)) { Object.assign(view, { noteForce: null, noteLock: false, heardSoFar: '' }); placeForget(); return; } /* into the decision tree (40-decide.js) */
     openNotes();
-    const { text: words, locked } = stripped(text), { sel } = (!earth && view.brain) || {}, note = addNote(words || text, { locked, id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '', pick: view.notePick });
+    const { text: words, locked } = stripped(text), { sel } = (!earth && view.brain) || {}, note = addNote(words || text, { locked, asked: noteAsked(text), id: brainLive?.id, forced: typeof sel === 'number' ? BRAIN_PARTS[sel].id : '', pick: view.notePick });
     Object.assign(view, { noteForce: null, noteLock: false, brainGone: null, heardSoFar: '' }); placeForget();
     showFiled(note);
     return;

@@ -226,7 +226,7 @@ const cutPage = () => {
 // From the box (takeNote in 21-brain.js), on Home and in Mind. True when the text is taken: it waits on the page. False: the box does what it always did.
 const takeLong = (raw) => {
   const text = raw.replace(/\r\n?/g, '\n'), listed = LIST_SAID.test(text);
-  if (!notesOn() || (text.trim().length < CUT_LONG && !listed) || /\t/.test(text) || view.noteForce === 'training' || view.noteAdd || view.meeting || view.noteFiles?.length || view.files?.length) return false;
+  if (!notesOn() || (text.trim().length < CUT_LONG && !listed) || /\t/.test(text) || view.noteForce === 'training' || view.notePick === 'day' /* all of it to the workout */ || view.noteAdd || view.meeting || view.noteFiles?.length || view.files?.length) return false;
   if (view.confirm || view.renaming || view.fixing || view.replyTo || view.editContext || askedOpen() || ['admin', 'feedback', 'friend', 'together'].includes(view.route) || (/^\s*\//.test(text) && !/^\s*\/(?:note|lock)\b/i.test(text)) || (earthOn() && flightList(text))) return false;
   const locked = Boolean(view.noteLock) || /^\s*\/lock\b/i.test(text), clean = text.replace(/^\s*\/(?:note|lock)\s*/i, '');
   const had = cuts().find((batch) => batch.text === clean);
