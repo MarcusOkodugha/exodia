@@ -73,7 +73,7 @@ const ALONE = [
   ['guide', 'the guide in the mind says what the app has, empty zones are dim with nothing made up in them', page('guide-check')],
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
-  ['smear', 'the opened body is drawn whole while it turns, also on a phone that drew it less sharp to keep up', page('smear-check')],
+  ['smear', 'body and brain are never drawn less sharp, also on a phone that lags, and nothing is cut off or smeared', page('smear-check')],
   ['wrap', 'the Wrap: your year, counted as the calendar counts it, never a locked note, Marcus only', page('wrap-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
   ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, your own songs stay on the device', page('music-check')],

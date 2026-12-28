@@ -147,8 +147,7 @@ const insideTick = (now) => {
   if (!view.brain || earth || inside.art.lost()) { insideGone(); return; } /* lost: the phone took its graphics away, the brain from outside is still there */
   inside.frame = requestAnimationFrame(insideTick);
   const { art, sense, view: at, glide, eye, push } = inside, gap = inside.was ? now - inside.was : 16, ms = Math.min(50, gap), soft = (to) => 1 - Math.exp(-ms / to); inside.was = now;
-  if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) { insidePace.slow++; inside.late++; } else inside.late = Math.max(0, inside.late - 0.2); }
-  if (inside.late > 10 && inside.sharp > 1.25) { inside.late = 0; inside.sharp = Math.max(1.25, inside.sharp - 0.5); insideSize(); } /* a slow phone gets fewer pixels, never a slow turn */
+  if (gap > 1 && gap < 1000) { insidePace.n++; insidePace.sum += gap; insidePace.worst = Math.max(insidePace.worst, gap); if (gap > 25) insidePace.slow++; }
   if (inside.go) insideGoing(ms); inside.lit = insideLit();
   if (inside.made.BU.uLive.value < 0) inside.made.landed(inside.made.beadIds().indexOf((peek || view.brain).note), Boolean(inside.go?.way) || matchMedia('(prefers-reduced-motion: reduce)').matches);
   inside.made.tripLight(ms, Boolean(inside.go?.way));
@@ -440,7 +439,7 @@ const insideOpen = async (still = false) => {
   if (inside || veilBusy || !view.brain || !made3) return;
   document.activeElement?.blur?.();
   const box = document.createElement('div'); box.className = 'insideBox'; box.innerHTML = '<div class="insideNames" aria-hidden="true"></div><p class="insideHint"></p>';
-  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: HOME_UP, roll: 0 }, eye: [...EYE_AT], rest: [...EYE_AT], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), rooms: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), late: 0, zoom: 1, lift: 0, fit: null, laid: 0, low: innerHeight, from: performance.now(), moves });
+  const mine = (inside = { box, made: made3.made, sense: senseMade(), walk: {}, view: { turn: 0, up: HOME_UP, roll: 0 }, eye: [...EYE_AT], rest: [...EYE_AT], glide: [0, 0, 0], pace: [0, 0], spin: [0, 0], swiped: [0, 0], fingers: new Map(), rooms: new Map(), push: null, list: [], sharp: Math.min(devicePixelRatio || 1, 2), zoom: 1, lift: 0, fit: null, laid: 0, low: innerHeight, from: performance.now(), moves });
   if (moves) insideListen(true, true); /* it knows the way you hold the phone before the dark opens */
   const facing = async () => { for (let i = 0; moves && i < 14 && !mine.sense.raw; i++) await new Promise((done) => setTimeout(done, 50)); };
   throughDark('in', () => insideEnter(mine), Promise.all([insideBuild(made3).then((one) => { mine.art = one.art; mine.canvas = one.canvas; }).catch(() => {}), facing()]));
