@@ -44,6 +44,7 @@ const TOGETHER = [
   ['beside', 'the computer: Trends beside Home, details on the right, × brings Trends back where it stood', page('beside-check')],
   ['shows', 'the mouse shows what a click shows, and every kind of tap says what it is', page('shows-check')],
   ['stay', 'what you read, unfold or write stays where it is when the page is drawn again by itself', page('stay-check')],
+  ['line', 'on the computer the box stands right under the head, the day and the globe, also while the head turns', page('line-check')],
   ['center', 'every letter, number and icon stands in the middle of its circle, square or button, measured as drawn', page('center-check')],
   ['icons', 'every icon on every page says what it does: resting the mouse, holding a finger', page('icons-check')],
   ['css', 'the stylesheets: every bracket closed, every setting in one place', plain('css-check')],

@@ -231,7 +231,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Picture or file opened large, with zoom and pull down to close**: `fileOpen` (17g).
 
 ### Writing and notes
-- **The box**: one, on every page: `openChat`, `syncDock`, `contextChip` for the line that says what you write in (11).
+- **The box**: one, on every page, on the computer right under the middle of what you look at (`--boxMid` in brain.css, the head's `mindMid` in 21, held by `tools/line-check.cjs`): `openChat`, `syncDock`, `contextChip` for the line that says what you write in (11).
 - **Words you can write in**: `editable` (17b) on `.noteText`, `.bnText` or `.dayWords`; keys, bold, saving and Done come from 17h.
 - **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
 - **The day a note belongs to**: `noteOn` (17a), never `note.at`; newest first by it: `byDay`; the words beside it: `noteStamp`.
@@ -564,6 +564,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] **v1003** on the computer the box stands right under the head, the day in the timeline and the globe, also while the head turns (Marcus, 28 Dec: "I told you to center the head, and you didn't center the prompt box"). On Home it stands under the page, between the menu and Trends. `mindMid`, `--boxMid`, held by `line` (also in the quick checks).
 - [x] **What's new opens from every page, as wide as the box (28 Dec), v991.** It was hidden while the panel over the box or the timeline over your body was open, and in Mind on the phone the tools lay over it. `overBox` in `14-render.js`, held by `tools/news-check.cjs`. 🟡 Not seen on Marcus's own devices yet.
 - [x] v989: the clay line right of the sets stuck out 3 px under the last set when the next one stood under it in grey (Marcus, 28 Dec). Held by `last`.
 
