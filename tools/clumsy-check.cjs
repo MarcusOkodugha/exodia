@@ -294,7 +294,8 @@ const checks = [
     await page.route('**/api/features', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"launched":["friends"]}' }));
     await page.route('**/api/friends', (route) => { const body = JSON.parse(route.request().postData() || '{}'); if (body.action === 'ask') asks.push(body.handle); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ friends: [], requests: [], notices: [], plans: [], people: [], asked: asks.map((handle) => ({ handle, name: 'Kim' })), me: { handle: 'b'.repeat(16), name: named } }) }); });
     await page.addInitScript(() => { if (sessionStorage.getItem('new')) return; sessionStorage.setItem('new', '1'); localStorage.removeItem('exodia.v1'); localStorage.removeItem('exodia.sync'); });
-    await page.goto('about:blank'); await page.goto(`${base}/join?by=${by}`); await page.waitForSelector('#onboardName', { timeout: 8000 });
+    await page.goto('about:blank'); await page.goto(`${base}/join?by=${by}&from=Kim`); await page.waitForSelector('#onboardName', { timeout: 8000 });
+    const greeted = () => page.locator('.onboardFrom').allInnerTexts(); if (!/Kim invited you/.test((await greeted()).join().replace(/\s+/g, ' '))) throw new Fail(`the welcome page says: ${(await greeted()).join() || 'nobody'}`);
     const load = async () => { await page.evaluate(() => loadSocial()); await page.waitForTimeout(400); };
     await load(); if (asks.length) throw new Fail('asked before they were in');
     await page.reload(); await page.waitForSelector('#onboardName', { timeout: 8000 });

@@ -314,8 +314,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Epics (plan with Marcus before building)
 - [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything"), first version v961, feature `wrap`, Marcus only.** `46-wrap.js`, played by the brief (`briefPlay(year)`), held by `tools/wrap-check.cjs`. "Leaves" is read as levels. Open: what he says when he has seen it; friends only when he says so (someone without the brain, notes and map has no player yet: it stands on them). Songs are counted from v961 on, so for 2026 it is mostly a song he wrote down. For a later year than 2026 the day you became friends has to come from the server (`friends.at`).
-  - [x] The body cut off and smeared at the right on the iPhone (Marcus, 28 Dec, screenshot), v972: the smaller picture was made for the finger's sharpness and used for the slow turn's too (`lowPr` in `body3d.js`, `tools/smear-check.cjs`). Any opened body, not only the Wrap. Not yet seen on his own iPhone.
-  - [ ] Hours (Marcus, 28 Dec: "Atlest 2hours of trainig ?????", "take my avg tile and calulate that for all teanigs days rhis year"): his average time × this year's training days, said as "About".
+  - [x] The body cut off and smeared at the right on the iPhone (Marcus, 28 Dec, screenshot), v974: the smaller picture was made for the finger's sharpness and used for the slow turn's too (`lowPr` in `body3d.js`, `tools/smear-check.cjs`). Any opened body, not only the Wrap. Not yet seen on his own iPhone.
+  - [x] Hours (Marcus, 28 Dec: "Atlest 2hours of trainig ?????", "take my avg tile and calulate that for all teanigs days rhis year"): his average time × this year's training days, said as "About", with the two numbers over it; the average is the calendar's own (`visitAverage`), v976.
   - [ ] "show your twin" in the Wrap (Marcus, 28 Dec): a twin Exodia already has, otherwise the friend who trains most like him.
   - [ ] As clear as Spotify: "Your Exodia Wrapped 2026 is ready" (Marcus, 28 Dec).
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
@@ -546,6 +546,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v974: the welcome page says who invited you when you come in by a friend's own link (Marcus picked it from three pictures, 28 Dec). `invitedLine` in 13-friends.js, the first name goes along in the link. Held by `clumsy`.
 
 - [x] **Lag in Mind on the iPhone (28 Dec), v973, beta `brain`.** The iPhone said 5 pictures in 100 late in Mind (1 in 100 on 22 Dec): since v907 the brain spins all the time, twice the pictures, and the page was laid out several times for each. `place()` in body3d.js no longer asks for that when the figure is fully open; /api/pace: `m` on a brain row is the brain's own sharpness.
 - [x] v971: the Exodia card says what an Exodia is until your first one, then never again (Marcus picked it from three pictures, 28 Dec). `.exoWhat` in 04-exodia-card.js. Held by `clumsy`.

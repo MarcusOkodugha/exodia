@@ -204,6 +204,11 @@ const yearStrength = (year) => {
 };
 // Days with a gym visit; a visit taken out stays as { removed: true } so syncing never brings it back.
 const visitDates = () => Object.keys(state.visits || {}).filter((date) => !state.visits[date]?.removed);
+/* How long you train on average, over every visit with a time: the one number, in the calendar and in the Wrap. */
+const visitAverage = () => {
+  const timed = Object.values(state.visits || {}).map((visit) => Number(visit?.minutes) || 0).filter((minutes) => minutes > 0), average = timed.length ? Math.round(timed.reduce((sum, minutes) => sum + minutes, 0) / timed.length) : 0;
+  return { average, length: `${Math.floor(average / 60) ? `${Math.floor(average / 60)}h ` : ''}${average % 60}m` };
+};
 const CAL_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const renderCalendar = (side = false) => {
   const shared = sharedOn(), notes = shared ? dayNotes() : null; /* notes and to-dos on the same squares (24-calendar.js) */
@@ -288,9 +293,7 @@ const renderCalendar = (side = false) => {
   return `<p class="section calHead">${shared ? `<span class="calName">Every day${earthSpot('Open the Earth')}</span>` : 'Every session'} <span class="calCount num">${count} · ${tonnes(liftedBetween(`${todayIso().slice(0, 4)}-01-01`, todayIso()))} in ${todayIso().slice(0, 4)}</span></p>
     <section class="card calCard">
       ${(() => {
-        const timed = Object.values(state.visits || {}).map((visit) => Number(visit?.minutes) || 0).filter((minutes) => minutes > 0);
-        const average = timed.length ? Math.round(timed.reduce((sum, minutes) => sum + minutes, 0) / timed.length) : 0;
-        const length = `${Math.floor(average / 60) ? `${Math.floor(average / 60)}h ` : ''}${average % 60}m`;
+        const { average, length } = visitAverage();
         return `<div class="calStats"><p><b class="num">${ever}</b> <span>sessions since ${(gymDays.length ? gymDays.reduce((one, two) => (one < two ? one : two)) : first).slice(0, 4)}</span></p>${average ? `<p><b class="num">${length}</b> <span>avg at the gym</span></p>` : ''}</div>`;
       })()}
       ${body}

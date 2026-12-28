@@ -37,19 +37,21 @@ const loadEveryone = () => {
 // Your own invite (Marcus, 14 Nov: "a link that opens Exodia and sends a friend request to the one who shared it"): /join?by=<your
 // handle, the one your friends page already has>. Whoever opens it asks to be your friend by itself, once they are in and the server
 // knows their name; you still say yes. Kept on the phone until then, so the welcome page and closing the app in between don't lose it.
-const INVITED_KEY = 'exodia.invitedBy';
+const INVITED_KEY = 'exodia.invitedBy', INVITED_NAME = 'exodia.invitedName';
 try {
-  const by = new URLSearchParams(location.search).get('by');
-  if (/^[a-f0-9]{16}$/.test(by || '')) localStorage.setItem(INVITED_KEY, by);
+  const asked = new URLSearchParams(location.search), by = asked.get('by'), from = (asked.get('from') || '').trim();
+  if (/^[a-f0-9]{16}$/.test(by || '')) { localStorage.setItem(INVITED_KEY, by); if (/^\p{L}[\p{L}\-' ]{0,29}$/u.test(from)) localStorage.setItem(INVITED_NAME, from); else localStorage.removeItem(INVITED_NAME); }
   if (by !== null) history.replaceState(history.state, '', `${location.pathname}${location.hash}`);
 } catch { /* private mode: they can still add each other by name */ }
-const inviteBy = () => `${location.origin}/join${view.social?.me?.handle ? `?by=${view.social.me.handle}` : ''}`;
+/* your first name goes along, so the welcome page says who invited them (Marcus, 28 Dec) */
+const inviteBy = () => { const me = view.social?.me, first = String(state.name || '').trim().split(/\s+/)[0]; return `${location.origin}/join${me?.handle ? `?by=${me.handle}${first ? `&from=${encodeURIComponent(first)}` : ''}` : ''}`; };
+const invitedLine = () => { let name = ''; try { name = localStorage.getItem(INVITED_KEY) && localStorage.getItem(INVITED_NAME) || ''; } catch { /* private mode */ } return name ? `<p class="onboardFrom">${avatar(name)}<span><b>${esc(name)}</b> invited you</span></p>` : ''; };
 const askInviter = (data) => {
   let by = '';
   try { by = localStorage.getItem(INVITED_KEY) || ''; } catch { return; }
   if (!by || view.sandbox || state.demo || !state.started || !data?.me?.name) return;
   const known = by === data.me.handle || [...(data.friends || []), ...(data.asked || [])].some((one) => one.handle === by);
-  const done = () => { try { localStorage.removeItem(INVITED_KEY); } catch { /* asked again, the server ignores it */ } };
+  const done = () => { try { localStorage.removeItem(INVITED_KEY); localStorage.removeItem(INVITED_NAME); } catch { /* asked again, the server ignores it */ } };
   if (known) return done();
   socialPost('/api/friends', { action: 'ask', handle: by }).then(({ ok, status, data: next }) => { if (ok || status === 404) done(); if (ok) { keepSocial(next); render(); } }).catch(() => {}); /* offline: at the next load */
 };
