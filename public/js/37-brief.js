@@ -235,7 +235,7 @@ const briefSay = (mine, words, icon = '', name = '') => {
   const { said } = mine, now = words ? `<p class="briefWhat">${icon}<span>${esc(name)}</span></p><p class="briefLine">${esc(words)}</p>` : '';
   clearTimeout(mine.saying); if (mine.words === now) return; mine.words = now;
   said.classList.remove('on');
-  mine.saying = setTimeout(() => { if (brief !== mine) return; said.innerHTML = now; if (now) requestAnimationFrame(() => said.classList.add('on')); }, said.innerHTML ? 260 : 0);
+  mine.saying = setTimeout(() => { if (brief !== mine) return; said.innerHTML = now; mine.over.dataset.at = earth ? 'map' : time ? 'time' : mine.hello.firstChild ? 'dust' : view.brain ? 'mind' : ''; if (now) requestAnimationFrame(() => said.classList.add('on')); }, said.innerHTML ? 260 : 0);
 };
 /* the note's list is shown only where the scene is about what stands in it */
 const briefList = (mine, on) => document.documentElement.classList.toggle('briefList', on);
@@ -316,7 +316,7 @@ const briefSand = async (mine) => {
   const { sound } = mine, song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 1200); })]);
   if (song?.note) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefSay(mine, mine.year ? `A song you wrote down in ${mine.year.name}` : 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
   else if (!view.brain) await briefMind(mine);
-  const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth, high: mine.said.getBoundingClientRect().top }) }); if (!sand) return;
+  const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth * (mine.year && desktopQuery.matches ? 0.58 : 1), high: mine.year && desktopQuery.matches ? innerHeight : mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
     await briefWait(mine, 500);
     if (song) {
@@ -465,7 +465,7 @@ const briefPlay = async (year = null) => {
   if (!brainReady()) loadBody3d(); /* tapped on Home before the body was built: the dark on the way in waits for it, as with a tap on the brain */
   document.activeElement?.blur?.(); guideClose(); handsStop(); tiltStop(); lookStop();
   const over = document.createElement('div'), bar = document.querySelector('.dock .prompt')?.getBoundingClientRect();
-  over.className = 'briefOver'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', year ? wrapName(year) : briefName());
+  over.className = `briefOver${year ? ' wrapped' : ''}`; document.documentElement.classList.toggle('wrapped', Boolean(year)); /* on a computer the Wrap's words are big, at the right of the figure (Marcus, 28 Dec) */ over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', year ? wrapName(year) : briefName());
   if (bar?.width) { over.style.setProperty('--briefLeft', `${Math.round(bar.left)}px`); over.style.setProperty('--briefWide', `${Math.round(bar.width)}px`); over.style.setProperty('--briefLow', `${Math.round(innerHeight - bar.bottom)}px`); over.style.setProperty('--briefTall', `${Math.round(bar.height)}px`); }
   const mute = kept(BRIEF_MUTE) === '1';
   over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.stop}</button></div>`;
@@ -493,7 +493,7 @@ const briefStop = () => {
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };
-  root.classList.remove('briefing', 'briefList');
+  root.classList.remove('briefing', 'briefList', 'wrapped');
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
     if (view.route === 'together' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); }); return; }
     if (placeNow() === 'log' && !view.night) { throughDark('out', () => { light(); render(); }); return; }

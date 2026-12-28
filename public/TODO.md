@@ -320,7 +320,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Names clear of the words when people stand side by side, in the brief as in the Wrap (28 Dec), v988.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
   - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
-  - [ ] Big text on the computer after the 2026: higher up or at the right of the figure, readable from the sofa on New Year's Eve (Marcus, 28 Dec).
+  - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
   - [ ] A build-up: the high points grow towards the end, never a chest at Advanced and then purple again (Marcus, 28 Dec).
   - [ ] The Earth spinning at the beginning and in a few places where it means something, not overdone (Marcus, 28 Dec).
   - [ ] 20 kg plates stack up while your training days are counted, one each, beside yourself, then a house, true to scale, clean, no lag (Marcus, 28 Dec).
@@ -328,6 +328,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [ ] "Play your Wrapped again" keeps glowing, warm and shimmering (Marcus, 28 Dec).
   - [ ] Into the brain, looking for something, finding a connection, and off along it to the next scene (Marcus, 28 Dec).
   - [ ] Exodia's 1,000th version as the year of the one who built it, only for Marcus, the real number and day, never promotion (Marcus, 28 Dec, not sure about it).
+  - [ ] The real Exodia hit where the Wrap tells it (calendar, bars, the blue), and one big moment each for sand, Paris light, level-up metal and smoke (Marcus, 28 Dec: "all our heaviest, coolest animations").
   - [ ] What someone without notes sees, so they get the animations too (Marcus, 28 Dec); on Marcus's devices first. "See you in 2027" stays the end, nothing about what is coming.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.

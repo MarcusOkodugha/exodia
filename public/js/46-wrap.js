@@ -124,7 +124,7 @@ const wrapBody = async (mine) => {
   const { year } = mine, days = wrapDays(year), end = days.at(-1), kg = days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 };
   briefList(mine, false);
   await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(days[0]); });
-  const figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), total = () => `${wrapTimes(count.days, 'day')}, ${tonnes(count.kg)}`;
+  const figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), total = () => `${wrapTimes(count.days, 'day')}, ${tonnes(count.kg).replace(' ', '\u00a0')}`;
   briefSay(mine, 'Every day you trained', TIME_ICON, month(days[0])); body3d.throwSpin?.(0.02);
   await briefWait(mine, 900);
   const { said } = mine; let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */

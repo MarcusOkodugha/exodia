@@ -50,12 +50,13 @@ const run = async (desk, admin = true) => {
   const line = () => ev(() => { const both = [...document.querySelectorAll('.homePage .briefInvite')].map((one) => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { words: one.innerText.trim(), orange: one.classList.contains('clay'), left, right, top, bottom }; }), card = document.querySelector('.exodiaCard').getBoundingClientRect(); return { both, card: [card.left, card.right, card.top] }; });
   const home = await line(), [wrap, first] = home.both;
   say(wrap?.words === 'Your Exodia Wrapped 2026 is ready' && wrap.orange && wrap.left === first.left && wrap.bottom <= first.top && wrap.right <= home.card[1] + 1, 'it says it is ready, first, over the brief', home); await shot('home');
-  const truth = await ev(() => { const from = '2026-01-01', to = todayIso(), days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((iso) => iso >= from && iso <= to); return { days: days.length, kg: tonnes(liftedBetween(from, to)), hits: exodiaHistory().days.filter((iso) => iso >= from).length, notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) }; });
+  const truth = await ev(() => { const from = '2026-01-01', to = todayIso(), days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((iso) => iso >= from && iso <= to); return { days: days.length, kg: tonnes(liftedBetween(from, to)).replace(' ', '\u00a0'), hits: exodiaHistory().days.filter((iso) => iso >= from).length, notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) }; });
   const start = async () => { await until('!veilBusy && !brief'); await (desk ? page.locator('[data-brief="wrap"]').click() : page.locator('[data-brief="wrap"]').tap()); return until('brief && view.brain && !veilBusy', 25000); };
   say(await start(), 'a tap starts it');
   /* the song: where it stands against the clock, whenever it is heard */
   await ev(() => { window.songWay = []; let was = null; const { sound } = brief; const look = () => { if (!brief) return; const { audio } = sound, now = performance.now(), one = { now, at: audio.currentTime, loud: sound.main.gain.value, paused: audio.paused }; if (was && Math.abs(one.at - was.at) > (now - was.now) / 1000 + 0.6 || was && one.at < was.at - 0.05) songWay.push([was, one]); window.songAt = one; window.songFrom ??= one.at; was = one; }; setInterval(look, 50); });
   /* let it play by itself, as it is seen */
+  await ev(() => { window.wordsWrong = []; window.wordsLeast = 999; setInterval(() => { const line = document.querySelector('.briefSaid.on .briefLine'); if (!line || veilBusy) return; const range = document.createRange(); range.selectNodeContents(line); const box = range.getBoundingClientRect(), under = document.querySelector('.timeIn')?.getBoundingClientRect(); wordsLeast = Math.min(wordsLeast, parseFloat(getComputedStyle(line).fontSize)); if (box.right > innerWidth || line.scrollHeight > line.clientHeight + 4 || (desktopQuery.matches && under?.height && box.bottom > under.top)) wordsWrong.push([line.innerText, box.right, box.bottom, under?.top]); }, 300); });
   const seen = new Set(); let pictures = 0;
   for (const from = Date.now(); Date.now() - from < 200000;) {
     const now = await ev(() => (!brief ? 'end' : veilBusy ? '' : document.querySelector('.briefSand') ? 'sand' : time && placeNow() === 'log' ? 'body' : earth ? 'earth' : view.route === 'together' && !view.brain ? 'friends' : 'mind'));
@@ -63,6 +64,7 @@ const run = async (desk, admin = true) => {
   }
   for (const place of ['mind', 'body', 'friends', 'sand', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen]);
   const song = await ev(() => ({ jumps: songWay, from: songFrom, end: songAt, drop: AURA.drop, synth: 0 })); console.log(who, JSON.stringify(song)); say(song.from > 15 && song.end.at > song.from + 20 && !song.jumps.length, 'the song is never jumped ahead or back (Marcus, 28 Dec)', song);
+  const words = await ev(() => [wordsLeast, wordsWrong.slice(0, 3)]); say(!words[1].length && (desk ? words[0] >= 38 : words[0] === 20), 'the words: big on a computer, whole, clear of the timeline; on the phone as they were (Marcus, 28 Dec)', words);
   await until('!brief', 30000); await until('!veilBusy'); await page.waitForTimeout(1200);
   const said = await ev(() => window.saidAll.join('\n').replace(/\n+/g, '\n')); if (SHOTS) console.log(said);
   say(said.includes(`All of 2026\n${truth.days} days, ${truth.kg}`), 'the days and tonnes are the calendar\'s', truth);
