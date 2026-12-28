@@ -57,6 +57,16 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'hover-check', name: 'Inside 
       await page.waitForFunction("!document.querySelector('.brainList .peekWhy')", null, { timeout: 5000 }); /* folded for good, also on a slow computer: only then is a row's place its own */
       await rest(row(1), 400); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(400); is = await now(); say(is.sel === 1, `${where}: a click picks it`, JSON.stringify(is));
       await page.mouse.move(400, 860); await page.waitForTimeout(600);
+      /* a dot or a name in the brain itself: its note is read in the middle, as a click opens it (Marcus, 28 Dec) */
+      await page.evaluate(() => { for (const id of ['n5hover', 'n6hover', 'n0hover']) for (let i = 0; i < 3; i++) { usedLast = ''; noteUsed(id); } brainGo({ sel: null, note: null }); namesOf(); }); await page.waitForTimeout(1200);
+      const dot = await page.evaluate(() => { if (!inside) return (names?.list || []).filter((one) => Number(one.shown) > 0.5).map((one) => ({ id: one.id, x: one.x + one.wide / 2, y: one.y + NAME_TALL / 2 }))[0]; for (let y = 90; y < 700; y += 8) for (let x = 60; x < 940; x += 8) { const hit = insideHit(x, y); if (hit?.note && document.elementFromPoint(x, y)?.closest('.insideBox')) return { id: hit.note, x, y }; } return null; });
+      say(dot, `${where}: a note to rest on`); if (dot) {
+        const read = () => page.evaluate(() => ({ note: document.querySelector('.brainRead .bnNote')?.dataset.line || null, picked: view.brain.note, seen: inside ? true : Number(names?.list.find((one) => one.id === overName)?.shown || 0) > 0.5 }));
+        for (const off of [2, 1, 0]) { await page.mouse.move(dot.x - off, dot.y); await page.waitForTimeout(110); } await page.waitForTimeout(500); let is = await read();
+        say(is.note === dot.id && !is.picked && is.seen, `${where}: resting on a note in the brain reads it in the middle, nothing is picked and its name stays`, JSON.stringify([dot, is]));
+        await page.mouse.move(400, 860); await page.waitForTimeout(1100); is = await read(); say(!is.note && !is.picked, `${where}: away from it, it is gone`, JSON.stringify(is));
+      }
+      await page.evaluate('peekShut(); brainGo({ sel: 1, note: null })'); await page.waitForTimeout(600); /* a part you rested on stays unfolded until the next */
     }
     /* still flying there, on a slow computer: what lies under the mouse is then somewhere else a moment later */
     await page.waitForFunction(() => { const at = [inside.view.turn, inside.view.up, ...inside.eye], was = window.stoodAt; window.stoodAt = at; return was && at.every((v, i) => Math.abs(v - was[i]) < 1e-4); }, null, { polling: 200, timeout: 8000 });

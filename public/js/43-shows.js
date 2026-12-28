@@ -12,15 +12,18 @@ const REST = 130, REST_AWAY = 240; /* ms: resting on it, gone from it. A mouse p
 // on: what the mouse rests on. key: which one it is, null for none here. show(key, element): shows it, null when the mouse is gone.
 // stays: where the mouse may go meanwhile (what came up). can: false while it has to wait. lost: a redraw took it away, it comes again.
 const rests = [];
-const restOn = (one) => { rests.push({ away: REST_AWAY, stays: null, can: () => true, at: null, timer: 0, ...one }); };
+const restOn = (one) => { const made = { away: REST_AWAY, stays: null, can: () => true, at: null, timer: 0, ...one }; rests.push(made); return made; };
 const restAway = (one) => (asidePeek && one.stays?.includes('.asidePeek') ? PEEK_CROSS : one.away); /* the way over to the right side */
 const restSet = (one, key, element) => { one.at = key; one.show(key, element); };
+const restTo = (one, key, element) => { /* the mouse is on this one now */
+  if (key === null && one.at === null && !one.timer) return;
+  clearTimeout(one.timer); one.timer = 0;
+  if (key !== one.at || (element && one.lost?.())) one.timer = setTimeout(() => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, key === null ? restAway(one) : REST);
+};
 const restLook = (target) => {
   for (const one of rests) {
-    const element = desktopQuery.matches ? target?.closest?.(one.on) : null, key = element ? one.key(element) ?? null : one.at !== null && one.stays && target?.closest?.(one.stays) ? one.at : null;
-    if (key === null && one.at === null && !one.timer) continue;
-    clearTimeout(one.timer); one.timer = 0;
-    if (key !== one.at || (element && one.lost?.())) one.timer = setTimeout(() => { one.timer = 0; if (key === null || (one.can() && element.isConnected)) restSet(one, key, element); }, key === null ? restAway(one) : REST);
+    const element = desktopQuery.matches ? target?.closest?.(one.on) : null;
+    restTo(one, element ? one.key(element) ?? null : one.at !== null && one.stays && target?.closest?.(one.stays) ? one.at : null, element);
   }
 };
 let restClick = null; /* where the mouse clicked: what a redraw puts under it shows nothing until the mouse itself moves */
@@ -109,6 +112,15 @@ document.addEventListener('pointerdown', (event) => {
   else { const card = shownCard(shown), draw = shownBack(false); addEventListener('pointerup', () => setTimeout(() => { if (!shown && card?.isConnected) draw(); }, 0), { once: true, capture: true }); }
 }, { capture: true, passive: true });
 for (const type of ['hashchange', 'pagehide']) addEventListener(type, () => shownBack(false), true);
+// A dot or a name in the brain, outside and inside: 30-hover.js says which one is under the mouse (dotUnder).
+const dotRest = restOn({
+  on: '.body3dOver canvas, .insideBox', stays: '.brainRead', away: PEEK_CROSS, key: () => dotUnder(), can: () => Boolean(view.brain) && !veilBusy && !peekWriting(),
+  show: (id) => {
+    const low = (document.querySelector('.dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140) - 134;
+    dotRead = id && dotMouse[1] + 26 < low ? id : null; if (dotRead) readUnder = dotMouse[1] > innerHeight * 0.5 - 24 ? [...dotMouse] : null;
+    readPeek(dotRead || peekOwn);
+  }
+});
 // What a click puts at the right side of the computer stands there meanwhile (asideRest in 09-strength.js): a muscle of the list in the middle, a
 // note on Home's Mind card. You can go over to it; a click in it makes it stay.
 restOn({

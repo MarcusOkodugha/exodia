@@ -11,6 +11,7 @@ const reading = () => { const { brain } = view; return desktopQuery.matches && b
 let peekRead = null; /* that note */
 const readNow = () => (peekRead && desktopQuery.matches && view.brain && !view.brain.body && !writing && !brainLive && !flying && time?.host !== 'brain' ? peekRead : reading());
 const readPeek = (id) => { if (id !== peekRead) { peekRead = id; readSync(); } };
+let readUnder = null; /* the mouse is on a dot where it would stand: it stands under the mouse, nothing covers what you rest on */
 let readArea = null; /* where it lies: names step aside (27-rooms.js) and the dust goes quiet, outside (body3d.js) and inside (29-inside.js) */
 const readRoom = () => {
   const box = document.querySelector('.brainRead'), at = box?.firstElementChild.getBoundingClientRect();
@@ -18,7 +19,7 @@ const readRoom = () => {
   body3d?.brainRoom?.('read', inside ? null : readArea); if (inside) { if (readArea) inside.rooms.set('read', readArea); else inside.rooms.delete('read'); }
 };
 const readPut = (box) => {
-  const x = headX(innerHeight * 0.3 + 40) * innerWidth, wide = Math.min(560, 2 * (innerWidth - mindWide() - 20 - x), 2 * (x - 20)), top = Math.round(innerHeight * 0.5) + (inside ? 60 : 0), low = document.querySelector('.dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140;
+  const x = headX(innerHeight * 0.3 + 40) * innerWidth, wide = Math.min(560, 2 * (innerWidth - mindWide() - 20 - x), 2 * (x - 20)), half = Math.round(innerHeight * 0.5) + (inside ? 60 : 0), top = peekRead && readUnder && Math.abs(readUnder[0] - x) < wide / 2 + 10 ? Math.max(half, readUnder[1] + 26) : half, low = document.querySelector('.dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140;
   Object.assign(box.style, { left: `${Math.round(x - wide / 2)}px`, width: `${Math.round(wide)}px`, top: `${top}px`, maxHeight: `${Math.max(120, Math.round(low - 14 - top))}px` });
 };
 const readSync = () => {

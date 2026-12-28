@@ -1416,12 +1416,12 @@ export async function createBodyView({ onPick, onBrain, onExpand, onCollapse, on
   const HELD = 6;
   // A mouse over the brain: the part under it lifts a little, so its dots are easier to hit. Computer only; a finger has no hover.
   let hoverAt = 0;
-  const hoverSet = (part) => { if (brain.hov === part) return; brain.hov = part; dirty = true; kick(); if (onBrain) onBrain({ over: part }); };
+  const hoverSet = (part, dot = -1) => { if (brain.hov === part && brain.hovDot === dot) return; brain.hovDot = dot; if (brain.hov !== part) { brain.hov = part; dirty = true; kick(); } if (onBrain) onBrain({ over: part, note: dot < 0 ? null : brain.made.beadIds()[dot] }); };
   const hoverOver = (e) => {
     if (e.pointerType !== 'mouse' || drag || open < 0 || !brain.onTo || brain.whole || !brain.made) { if (brain.hov !== -1) hoverSet(-1); return; }
     const now = performance.now(); if (now - hoverAt < 80) return; hoverAt = now;
     const b = canvas.getBoundingClientRect(), k = canvas.offsetHeight / b.height || 1, g = pick(open, (e.clientX - b.left) * k, (e.clientY - b.top) * k);
-    hoverSet(typeof g !== 'string' ? -1 : g[0] === 'b' ? Number(g.slice(1)) : Math.round(brain.made.beads.geometry.getAttribute('aS').getX(Number(g.slice(1)))));
+    if (typeof g !== 'string' || g[0] === 'b') hoverSet(typeof g === 'string' ? Number(g.slice(1)) : -1); else { const dot = Number(g.slice(1)); hoverSet(Math.round(brain.made.beads.geometry.getAttribute('aS').getX(dot)), dot); }
   };
   canvas.addEventListener('pointermove', hoverOver); canvas.addEventListener('pointerleave', () => { if (brain.hov !== -1) hoverSet(-1); });
   /* A finger that goes up or down beside the figure is scrolling, not turning (Marcus, 26 Dec): the figure takes no touch as a scroll (v458), so it

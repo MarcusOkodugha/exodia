@@ -335,7 +335,7 @@ const insideFly = (part, note = null, glide = false) => {
 let insideOverAt = 0;
 const insideOver = (event, [x, y]) => {
   const now = performance.now(); if (event.pointerType !== 'mouse' || !desktopQuery.matches || now - insideOverAt < 100) return; insideOverAt = now;
-  const hit = insideHit(x, y), part = (hit || { part: insideSection(x, y) }).part ?? -1; inside.overNote = hit?.note || null; insideGoOver(hit?.go);
+  const hit = insideHit(x, y), part = (hit || { part: insideSection(x, y) }).part ?? -1; inside.overNote = hit?.note || null; dotRests(); insideGoOver(hit?.go);
   if (part !== inside.over) { inside.over = part; brainOver(part); }
 };
 const insideGoOver = (go) => { if (inside.overGo === go) return; inside.overGo?.row.classList.remove('under'); go?.row.classList.add('under'); inside.overGo = go; };

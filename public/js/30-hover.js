@@ -50,10 +50,11 @@ const peekShut = (keep = null) => {
     if (block?.matches('.peekWhy')) { block.classList.remove('on'); block.folded = setTimeout(() => block.remove(), PEEK_FOLD); }
   }
 };
-const peekEnd = () => { clearTimeout(peekTimer); clearTimeout(peekGone); peek = null; peekRead = null; peekIn = false; peeked.clear(); overPart = -1; partSays(); };
+const peekEnd = () => { clearTimeout(peekTimer); clearTimeout(peekGone); peek = null; peekRead = null; peekOwn = null; dotRead = null; peekIn = false; peeked.clear(); overPart = -1; partSays(); };
+let peekOwn = null, dotRead = null; /* the note in the middle for the list; for a dot or a name in the brain */
 // Shows it in the brain. Gone from the list: the light goes back to what is picked, and the head stays the way it turned.
 const peekShow = (next, read = next?.note || null) => { /* read: the note in the middle, another one while the mouse is on something it goes with */
-  readPeek(read);
+  peekOwn = read; readPeek(read || (next ? null : dotRead));
   if (next?.part === peek?.part && next?.note === peek?.note) return;
   const was = peek; peek = next;
   brainShow(); namesOf(); partSays();
@@ -73,7 +74,7 @@ document.addEventListener('pointerover', (event) => {
   const line = target.closest('[data-brain-note]')?.dataset.brainNote || target.closest('.bnNote')?.dataset.line, part = peekKey(row);
   const memory = target.closest('[data-memory], .bnMemoryPic'), remembered = memory && view.brainNotes.find((one) => one.id === (memory.dataset.memory || memory.dataset.note));
   if (remembered) { peekTimer = setTimeout(() => { if (view.brain && !view.brain.body && !veilBusy && !peekWriting()) peekShow({ part: partOf(remembered.place), note: remembered.id }); }, PEEK_REST); return; } /* a memory: you fly to it, no row unfolds above it */
-  if (target.closest('.mindAll .bnNote')) { const y = event.clientY; peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; if (peek) peekShow(null); mouseAt = y; noteFront(true); readPeek(line); }, PEEK_REST); return; } /* Newest: the note you rest on is the one you are at (21-brain.js) */
+  if (target.closest('.mindAll .bnNote')) { const y = event.clientY; peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; if (peek) peekShow(null); mouseAt = y; noteFront(true); peekOwn = line; readPeek(line); }, PEEK_REST); return; } /* Newest: the note you rest on is the one you are at (21-brain.js) */
   if (Number.isNaN(part)) return;
   if (part === 'mind') { const note = line && view.brainNotes.find((one) => one.id === line); if (!peekPicked(part)) peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; peekOpen(part); peekShow(note ? { part: partOf(note.place), note: note.id } : null); }, PEEK_REST); return; }
   peekTimer = setTimeout(() => { if (!view.brain || view.brain.body || veilBusy || peekWriting()) return; peekOpen(part); peekShow({ part, note: line || null }); }, PEEK_REST);
@@ -103,7 +104,7 @@ const partTag = (part) => {
 };
 const partSays = () => {
   pointSays();
-  const at = !view.brain || view.brain.body || !desktopQuery.matches ? null : peek ? (peek.note ? null : peek.part) : overPart >= 0 ? overPart : null;
+  const at = !view.brain || view.brain.body || !desktopQuery.matches ? null : peek ? (peek.note ? null : peek.part) : overPart >= 0 && !dotUnder() /* its name would push the note's own away from under the mouse */ ? overPart : null;
   if (inside) for (const one of inside.list || []) if (one.tag && !one.note) one.tag.classList.toggle('said', one.part === at);
   const part = inside ? null : at;
   if (!view.brain && partTags) { partTags.box.remove(); partTags = null; partSaying = null; body3d?.brainPart?.(null, partPut); return; } /* out of the mind nothing of it stays (tools/leave-check.cjs) */
@@ -122,11 +123,17 @@ const partPut = (spot) => {
   tag.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; partArea = [x, y, x + wide, y + tall]; body3d.brainRoom('part', partArea);
 };
 // The hand says it can be clicked: over a part, a dot or a note's name on the head. The name under it lights up.
-let overHead = false, overName = null; /* the mouse is on the picture; on this note's name */
+let dotMouse = [0, 0]; /* where it is */
+let overHead = false, overName = null, overDot = null; /* the mouse is on the picture; on this note's name; on its dot (body3d.js) */
+// The note of the dot or name under the mouse is read in the middle, as a click opens it (Marcus, 28 Dec). The brain stays as it is: turning would
+// take the dot away from under the mouse. A click goes there.
+const dotUnder = () => (overHead && view.brain && !view.brain.body && !veilBusy ? overName || (inside ? inside.overNote : overDot) || null : null);
+let dotWas = null;
+const dotRests = () => { const now = dotUnder(); if (now === dotWas) return; dotWas = now; partSays(); if (overHead) restTo(dotRest, now, document.documentElement); };
 const pointSays = () => document.documentElement.classList.toggle('brainPoint', Boolean(view.brain && overHead && (overName || overPart >= 0)));
 document.addEventListener('pointermove', (event) => {
   if (event.pointerType !== 'mouse' || !view.brain) return;
-  overHead = !event.buttons && !view.brain.body && Boolean(event.target.closest?.('.body3dOver canvas, .insideBox')); overName = overHead && !inside ? nameUnder(event) : null; pointSays();
+  overHead = !event.buttons && !view.brain.body && Boolean(event.target.closest?.('.body3dOver canvas, .insideBox')); overName = overHead && !inside ? nameUnder(event) : null; dotMouse = [event.clientX, event.clientY]; pointSays(); dotRests();
   for (const one of names?.list || []) one.tag.classList.toggle('under', one.id === overName);
 }, { capture: true, passive: true });
 // A row that was unfolded and is now opened, or the other way round, grows from the height it had.

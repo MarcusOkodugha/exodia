@@ -30,7 +30,7 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
       const row = '.muscleRow[data-muscle="chest"]'; await page.locator(row).first().scrollIntoViewIfNeeded(); await wait(300);
       const stood = await at(row); await page.hover(row); await wait(700);
       hold('resting on a muscle lights it, opens nothing and moves no row', same(stood, await at(row)) && await see((one) => document.querySelector(one).classList.contains('rests') && !view.musclePick && !document.querySelector('.b3dWhy.on') && !view.aside, row));
-      await page.mouse.move(5, 5); await wait(700); hold('away from it, all is as it was', await see(() => !document.querySelector('.muscleRow.rests, .muscles.picking')));
+      await page.mouse.move(5, 5); await wait(1000) /* it waits 0.6 s: you may be on your way over to its details at the right */; hold('away from it, all is as it was', await see(() => !document.querySelector('.muscleRow.rests, .muscles.picking')));
       await page.click('.muscleRow[data-muscle="brain"]'); await wait(700); hold('CNS once: on, you are still on the page', await see(() => view.musclePick === 'brain' && !view.brain));
       await page.click('.muscleRow[data-muscle="brain"]'); await page.waitForFunction('view.brain && !veilBusy', null, { timeout: 20000 }).catch(() => {}); hold('CNS again: into the Mind', await see(() => Boolean(view.brain)));
     } else { await see(() => mindGo({ sel: null, note: null })); await page.waitForFunction('view.brain && !veilBusy'); }

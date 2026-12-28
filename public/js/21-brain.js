@@ -366,7 +366,7 @@ let closeSoon = 0;
 const ownHead = () => ['trends', 'home'].includes(view.route) || (view.route === 'together' && (view.squadMe ?? 0) >= 0);
 const ownFigure = () => (view.route === 'together' ? Math.max(0, view.squadMe ?? 0) : 0);
 const brainTap = (hit) => {
-  if (hit?.over !== undefined) { brainOver(hit.over); return; }
+  if (hit?.over !== undefined) { overDot = hit.note || null; if (hit.over !== overPart || hit.over < 0) brainOver(hit.over); dotRests(); return; }
   if (veilBusy || (view.brain && justOpened())) return;
   if (hit === 'open') { if (!ownHead()) return false; nervesTap(); return true; }
   if (typeof hit === 'number' && !view.brain) { brainOpen(); return; }
@@ -741,7 +741,7 @@ document.addEventListener('focusin', (event) => {
   document.querySelector('.bnTools')?.remove();
   const locked = view.brainNotes.find((one) => one.id === id)?.locked;
   line.insertAdjacentHTML('beforeend', `<div class="bnTools">${notesOn() ? noteActs(view.brainNotes.find((one) => one.id === id), true) : `<button data-note-lock="${id}">${locked ? 'Unlock' : 'Lock'}</button><button data-note-delete="${id}">Delete</button>`}</div>`);
-  if (view.brain) { peek = null; peekRead = null; view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync(); }
+  if (view.brain) { peek = null; peekRead = null; peekOwn = null; view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync(); }
 });
 // A line under a note opens the same as its first words: what you can do with the note stands under it (Marcus, 26 Dec).
 document.addEventListener('focusin', (event) => {
@@ -754,7 +754,7 @@ document.addEventListener('focusin', (event) => {
     line.insertAdjacentHTML('beforeend', `<div class="bnTools">${noteActs(view.brainNotes.find((one) => one.id === id), true)}</div>`);
   }
   if (list) delete list.page;
-  peek = null; peekRead = null; view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync();
+  peek = null; peekRead = null; peekOwn = null; view.brain = { ...view.brain, note: id, inList: !line.closest('.brainRead') }; brainShow(); readSync();
 });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnLines .noteText') && !event.target.closest('.brainRead')) document.querySelector('.bnTools')?.remove(); });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnText') && writing) { leaveNote(); setTimeout(() => { if (!writing) syncBrainList(); }, 0); } });
