@@ -1184,10 +1184,28 @@ const noteRead = async (request, env) => {
 // A song someone wrote down, for the brief (public/js/37-brief.js): half a minute of it from Apple's open song search, free and without a
 // key. Only the words of the song go there, from here, never whose they are. Nothing is kept.
 const SONG_FROM = /^https:\/\/audio-ssl\.itunes\.apple\.com\//;
+// The same for the Music page (public/js/41-music.js): { find } gives songs to choose from, { id } half a minute of the one you chose.
+const songPick = async ({ find, id }) => {
+  const apple = async (path) => { const found = await fetch(`https://itunes.apple.com/${path}`, { signal: AbortSignal.timeout(4000) }); if (!found.ok) throw new Error('Apple'); return ((await found.json()).results ?? []).filter((track) => SONG_FROM.test(track.previewUrl ?? '')); };
+  try {
+    if (id !== undefined) {
+      if (!/^\d{3,14}$/.test(String(id))) return json({ error: 'No such song.' }, 400);
+      const [one] = await apple(`lookup?id=${id}`); if (!one) return json({ error: 'No such song.' }, 404);
+      const sound = await fetch(one.previewUrl, { signal: AbortSignal.timeout(5000) });
+      if (!sound.ok || Number(sound.headers.get('content-length')) > 4e6) return json({ error: 'No song came back.' }, 502);
+      return new Response(sound.body, { headers: { 'content-type': 'audio/mp4', 'cache-control': 'no-store' } });
+    }
+    const words = typeof find === 'string' ? find.replace(/\s+/g, ' ').trim() : '';
+    if (words.length < 2 || words.length > 90) return json({ error: 'No song in it.' }, 400);
+    const list = await apple(`search?${new URLSearchParams({ term: words, entity: 'song', limit: '8' })}`);
+    return json({ songs: list.map((track) => ({ id: String(track.trackId), name: track.trackName, by: track.artistName ?? '', cover: String(track.artworkUrl100 ?? ''), link: String(track.trackViewUrl ?? '') })) });
+  } catch { return json({ error: 'No song came back.' }, 502); }
+};
 const songFind = async (request, env) => {
   const shut = await noteShut(request, env, 'song');
   if (shut) return shut;
   const body = await request.json().catch(() => null), song = typeof body?.song === 'string' ? body.song.replace(/\s+/g, ' ').trim() : '';
+  if (body?.find !== undefined || body?.id !== undefined) return songPick(body);
   if (song.length < 2 || song.length > 90) return json({ error: 'No song in it.' }, 400);
   try {
     const found = await fetch(`https://itunes.apple.com/search?${new URLSearchParams({ term: song.replace(/(?<!\p{L})(?:by|av)(?!\p{L})/giu, ' '), entity: 'song', limit: '5' })}`, { signal: AbortSignal.timeout(4000) });
@@ -1701,7 +1719,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;

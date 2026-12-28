@@ -246,7 +246,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Banner**: `note` (15). **A change you can undo**: `changeWithUndo` (15). **A one-time tip in the box**: `tipOnce` (14).
 - **Tick under the finger**: `buzz` (01). **Something new grows in**: `growIn` (18), with the one curve `GLIDE` (17). **Less movement asked for**: `reducedMotion` (01).
 - **Into the dark or out of it**: `throughDark` (21).
-- **Words forming out of dust**: `dustWords` (13), as in Aura and the brief. **Sand that moves to a sound**: `sandOn`, `sandOff` (37).
+- **Words forming out of dust**: `dustWords` (13), as in Aura and the brief. **Sand that moves to a sound**: `sandOn(host, { hears, room, follows })`, `sandOff` (37), what it hears: `earHeard`. **Playing a song, Spotify**: `musicOpen` (41).
 
 ### Numbers, days, saving
 - **Colours**: names in `public/theme.css`, in JS `themeColour` (01). **Elite's square**: the class `tierElite`, metal by itself (strength.css), never a flat colour.
@@ -338,6 +338,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Zoom into a memory and its picture in the brain (25 Dec), v805.** Tap its words: you fly to its place. Tap the picture: it opens large, two fingers zoom.
 - [ ] **Pictures: how many fit (25 Dec).** Workers KV free: 1 GB in all, 1,000 saves a day, shared by everyone. A smaller size would fit about three times as many.
 - [x] **A morning brief, first version (25 Dec, yes on 26 Dec), v810, beta `morning`.** "Morning brief" beside the date on Home: what to do today, one memory a day (a picture, a note about an old day, an old note, or a day you trained), moving sand behind it. No AI, never a locked note, no songs yet (`32-brief.js`, held by `tools/brief-check.cjs`).
+- [ ] **Music with Spotify and new sand (28 Dec), v916, beta `music`, Marcus only.** `41-music.js`, `sand.js` on the graphics chip. Open: he makes the app in Spotify's dashboard and pastes its Client ID; the way back from Spotify into the Home Screen app, the sand's speed and the file picker are only proven on his iPhone. On an iPhone the microphone stops Spotify on the same phone, so there the sand moves to Exodia's own songs, or to Spotify on a computer or speaker.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
