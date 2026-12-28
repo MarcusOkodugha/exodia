@@ -1102,7 +1102,7 @@ const notesRoute = async (request, env) => {
 // Marcus's own notes in the project Exodia, or in Projects and about Exodia, and what stands under them. Every other note stays in
 // the database, and a locked one has no words there. Here stands only the key's SHA-256 (a long random key, so the hash tells
 // nothing); empty: closed for everyone.
-const WISH_KEY = '';
+const WISH_KEY = '6d96885882b87e87fca218950c36c1549fd8b8b18a7b7e0357703b10dae8660c';
 const wishes = async (request, env) => {
   if (request.method !== 'GET') return json({ error: 'Not allowed' }, 405);
   if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `wishes:${request.headers.get('cf-connecting-ip') || 'x'}` })).success) return json({ error: 'Slow down a little.' }, 429);
