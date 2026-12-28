@@ -50,6 +50,7 @@ document.addEventListener('pointerdown', (event) => {
 });
 document.addEventListener('pointermove', (event) => {
   if (!sheetDrag) return;
+  if (event.pointerType === 'mouse' && !event.buttons) { sheetDrag = null; grabSave(); return; } /* let go where the app didn't hear it: a mouse that only passes by never changes a size */
   const pulled = sheetDrag.y - event.clientY, { it } = sheetDrag;
   if (sheetDrag.row && !sheetDrag.moved) { /* sideways it is a swipe to the next part */
     const aside = Math.abs(event.clientX - sheetDrag.x);

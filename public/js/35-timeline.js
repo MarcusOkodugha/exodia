@@ -242,10 +242,11 @@ const TIME_MORE = () => (innerHeight < 740 || desktopQuery.matches ? 60 : 88), t
 const timeStage = (height = time.says.more.offsetHeight, animate = false) => {
   if (time.host === 'earth') return;
   cornerRoom(time.box.getBoundingClientRect().top + 48 + time.says.more.offsetHeight - height);
-  const canvas = document.querySelector('.body3dOver.on .body3dCanvas'); if (!canvas || !['log', 'brain', 'body'].includes(time.host)) return;
-  const { more } = time.says, floor = time.box.getBoundingClientRect().top + 48 + more.offsetHeight - height, whole = floor + height - TIME_MORE(), part = Math.min(1, floor / whole);
-  canvas.style.transition = animate && !reducedMotion.matches ? 'scale 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s' : 'none';
-  canvas.style.transformOrigin = '50% 0'; canvas.style.scale = part > 0.995 ? '' : part.toFixed(4); canvas.style.opacity = part > 0.995 ? '' : Math.max(0, Math.min(1, (floor - 90) / 40)).toFixed(2);
+  /* kept on the overlay, never on the picture itself: the same picture goes back to Home and Trends, and is its own size there at once (Marcus, 28 Dec) */
+  const over = document.querySelector('.body3dOver.on'); if (!over || !['log', 'brain', 'body'].includes(time.host)) return;
+  const { more } = time.says, floor = time.box.getBoundingClientRect().top + 48 + more.offsetHeight - height, whole = floor + height - TIME_MORE(), part = Math.max(0, Math.min(1, floor / whole)), small = part < 0.995;
+  over.style.setProperty('--figMove', animate && !reducedMotion.matches ? 'scale 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s' : 'none');
+  over.style.setProperty('--figScale', small ? part.toFixed(4) : 'none'); over.style.setProperty('--figSeen', small ? Math.max(0, Math.min(1, (floor - 90) / 40)).toFixed(2) : '1');
 };
 const timeGrab = () => {
   const { more } = time.says, top = time.box.querySelector('.timeIn').getBoundingClientRect().top, usual = TIME_MORE();
@@ -373,10 +374,12 @@ const timeFits = () => ['trends', 'home', 'friend'].includes(view.route) && body
 const timeRoom = () => {
   const { box, host } = time, bar = ['log', 'brain'].includes(host) ? document.querySelector('.dock .prompt')?.getBoundingClientRect() : null;
   time.half = time.scroll.clientWidth / 2;
+  if (host !== 'earth') { const { more } = time.says, over = GRAB_TOP - box.querySelector('.timeIn').getBoundingClientRect().top; if (over > 0 && more.offsetHeight > TIME_MORE()) { const height = Math.max(TIME_MORE(), Math.round(more.offsetHeight - over)); more.style.transition = 'none'; grabKeep('timeDay', height === TIME_MORE() ? null : height); } } /* a lower window: never higher than there is room for */
   if (host === 'earth') return; /* it has its own place there, under the words of the sun */
   box.classList.toggle('noBox', !bar?.height); /* a friend's page and the body in the dark have no box: it stands at the bottom */
   if (bar?.height && !document.documentElement.classList.contains('keyboard')) box.style.bottom = `${Math.round(innerHeight - bar.top + 12)}px`;
   document.documentElement.classList.toggle('timeTall', time.says.more.offsetHeight > TIME_MORE() + 24);
+  document.documentElement.style.setProperty('--timeUp', `${Math.round(innerHeight - box.getBoundingClientRect().bottom)}px`);
   document.documentElement.style.setProperty('--timeH', `${Math.round(innerHeight - box.getBoundingClientRect().top - 56 - (time.says.more.offsetHeight - TIME_MORE()))}px`); /* as at its usual height, however far you dragged it */
   timeStage();
 };
@@ -421,7 +424,7 @@ const timeDraw = (iso) => {
   scroll.addEventListener('keydown', (event) => { const days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (days) { event.preventDefault(); event.stopPropagation(); timePeeked(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } });
   if (host === 'earth') for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) box.addEventListener(type, (event) => event.stopPropagation()); /* the globe under it doesn't turn with it */
 };
-const timeGone = () => { if (!time) return; cornerGone(); const canvas = document.querySelector('.body3dCanvas'); if (canvas) canvas.style.scale = canvas.style.opacity = canvas.style.transition = ''; document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
+const timeGone = () => { if (!time) return; cornerGone(); for (const over of document.querySelectorAll('.body3dOver')) for (const name of ['--figMove', '--figScale', '--figSeen']) over.style.removeProperty(name); document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
 // full: the body already had the whole screen, and keeps it when the strip closes.
 const timeOpen = (iso = null) => {
   if (!doorsOn()) return;
@@ -465,7 +468,7 @@ const timeSyncHere = () => {
   if (time && time.sig !== timeSig()) { time.peek = null; timeBuild(); timeTo(view.time); timeTiles(); timeMark(); timeShow(view.time); }
   if (time?.host === 'log' && !time.body && timeFits()) {
     view.growOpen = null;
-    if (view.body3dOpen || body3d.expand(0)) { view.body3dOpen = true; time.body = time.figure = true; timeFigure(timePerson(), 0); drawOver(); }
+    if (view.body3dOpen || body3d.expand(0)) { view.body3dOpen = true; time.body = time.figure = true; timeFigure(timePerson(), 0); drawOver(); timeStage(); }
   }
   if (time?.host === 'body' && figure && !time.figure) { time.figure = true; growBuildSoon(); timeFigure(); }
   for (const door of document.querySelectorAll('[data-time="open"]')) door.setAttribute('aria-pressed', String(Boolean(time)));
