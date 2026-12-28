@@ -15,7 +15,7 @@ const one = async (browser, wide, part) => {
   await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d'] } : { admin: true, cursor: 1, sessions: [], meta: null }) }));
   if (THREE) await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
   await page.goto(`${process.env.BASE}/#/${part === 'mind' ? '' : 'trends'}`);
-  await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 40000 });
+  await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 90000 });
   if (part === 'mind') {
   if (phone) {
     /* every point of a nerve below the knee, against the body's own surface at that height: outside when the surface leaves more than half the way round open */
@@ -75,7 +75,8 @@ const one = async (browser, wide, part) => {
 };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  await Promise.all((process.env.WIDE ? [Number(process.env.WIDE)] : [393, 1440]).flatMap((wide) => (process.env.PART ? [process.env.PART] : ['mind', 'pages', 'together']).map((part) => one(browser, wide, part).catch((error) => say(false, `${wide}: ${error.message.split('\n')[0]}`)))));
+  const jobs = (process.env.WIDE ? [Number(process.env.WIDE)] : [393, 1440]).flatMap((wide) => (process.env.PART ? [process.env.PART] : ['mind', 'pages', 'together']).map((part) => [wide, part])); let next = 0;
+  await Promise.all([0, 1, 2].map(async () => { while (next < jobs.length) { const [wide, part] = jobs[next++]; await one(browser, wide, part).catch((error) => say(false, `${wide} ${part}: ${error.message.split('\n')[0]}`)); } })); /* six bodies at once starved each other without a graphics card */
   await browser.close();
   console.log(fails ? `${fails} wrong` : 'Anatomy and CNS: fine'); process.exit(fails ? 1 : 0);
 })();
