@@ -544,7 +544,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
-- [x] v970: inside Mind the view moves quicker when you turn or tilt the phone (Marcus, 28 Dec): it follows the hand closely instead of trailing it (`insideTrail`), and sideways it goes 1.4 times as far, as up and down did (`insideWay`, 29-inside.js); a whole turn is still one. Held by `look` and `zones`. Beta `brain`. Only a real iPhone shows how it feels.
+- [x] v972: inside Mind the view moves quicker when you turn or tilt the phone (Marcus, 28 Dec): it follows the hand closely instead of trailing it (`insideTrail`), and sideways it goes 1.4 times as far, as up and down did (`insideWay`, 29-inside.js); a whole turn is still one. Held by `look` and `zones`. Beta `brain`. Only a real iPhone shows how it feels.
 - [x] v970: someone new on an iPhone hears after their first set how to keep Exodia on the Home Screen (Marcus picked it from three pictures, 28 Dec). `homePill`, `homeSteps` in 14-render.js: Safari and Chrome, never in the app itself, never for people who were here before. Held by `clumsy`.
 - [x] v969: Invite someone new on Friends (your wish of 14 Nov): `Send link` shares `/join?by=<handle>`, whoever comes in with it asks to be your friend by itself (`inviteBy`, `askInviter` in 13-friends.js). Works for someone with Public profile on. Held by `clumsy`.
 - [x] v968: a link to Exodia sent in a chat shows a picture (`public/share.png`) with the hand and the welcome page's own words (Marcus, 28 Dec: easier for new people). Everyone who gets a link sees it after the night's checks.
