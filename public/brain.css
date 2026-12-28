@@ -360,8 +360,8 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 
 /* What a note is tied to: a short name each, orange as everything here you can click (Marcus, 26 Dec: grey "looks like you can't click it"), its dot in its part's colour; a tap goes there. */
 .bnLinks { grid-column: 1 / -1; }
-.bnLinkRow { position: relative; padding-left: 22px; --rail: color-mix(in srgb, var(--onRoom) 34%, transparent); }
-.bnLinkRow + .bnLinkRow > .treeBend { top: -14px; height: 30px; }
+.bnLinkRow { position: relative; padding-left: 22px; }
+.bnLinkRow:not(.hang) + .bnLinkRow:not(.hang) > .treeBend { top: calc(-100% + 6px); height: calc(100% + 10px); } /* starts where the one above bends away: no gap (Marcus, 28 Dec) */
 .bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 2px 0; border: 0; background: none; color: var(--goOnDark); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
 .bnLink .exChev { margin-left: -2px; color: inherit; opacity: 0.85; transition: transform 0.2s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }

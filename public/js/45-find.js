@@ -222,7 +222,7 @@ document.addEventListener('click', (event) => {
 /* the box keeps its cursor and the keyboard stays up */
 document.addEventListener('mousedown', (event) => { if (event.target.closest?.('.findList button')) event.preventDefault(); }, true);
 document.addEventListener('input', (event) => { if (event.target.id !== 'draft' || !notesOn()) return; view.findAt = 0; if (!event.target.value.trim()) view.findOn = false; }, true);
-document.addEventListener('input', (event) => { if (event.target.id === 'draft' && notesOn()) findAiSoon(); });
+document.addEventListener('input', (event) => { if (event.target.id === 'draft' && notesOn()) setTimeout(findAiSoon, 0); }); /* after the box itself has read the key */
 document.addEventListener('keydown', (event) => {
   if (event.target.id !== 'draft' || event.isComposing || findAsked() === null) return;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') findStep(event.key === 'ArrowDown' ? 1 : -1);

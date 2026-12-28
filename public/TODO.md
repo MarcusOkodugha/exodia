@@ -221,7 +221,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Hold**: `hold` (20). **Swipe a pill away**: `pillSwipe` (20). **Drag the panel over the box**: `setSheet` (11).
 - **Line to drag for more or less text**: `grabLine` (11) with its sizes in `grabOf` (20): the panel, the notes in Mind, a long text in the box.
 - **The notes in Mind on the phone**: `brainPage` (21), the same list outside and inside the brain, never styled apart; its title is the open dot (`dotsTake`, `dotsSlide`).
-- **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **A linked note as a row to tap**: `linkLine` (21), hung from its note by a tree's `.treeBend` (notes.css), under a name inside the brain `insideGoes` (29).
+- **What a part of the brain is called, on the head**: `partSays` (30) while the mouse rests on it. **A list that scrolls inside a row**: `.peekList` (30, brain.css). **What stands under a part in Mind**, clicked or under the mouse: `partNotes` (30). **A linked note as a row to tap**: `linkLine` (21), hung from its note by a tree's `.treeBend` (notes.css), under a name inside the brain `insideGoes` (29).
 - **A note in the middle of Mind on the computer**: `noteLine(note, true)`, opened by a click (`reading`) or only shown while the mouse rests (`readPeek`, 42). **Notes to tie it to**: `tieFits`, `tieRow` (17b).
 - **A part of the head lit from the page**: `brainPeek` (body3d.js) while the mouse rests, `brainLand` for a moment; its name on the card: `partNamed` (27).
 - **Nothing jumps at a redraw** (a list's own scroll, what is unfolded, the field you write in, the line you read): by itself for every page and list, `placesNow` and `placesBack` (14); never a scroll kept by hand.
@@ -272,7 +272,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 
 - **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
-- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b).
+- **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b). **Groups in Projects** (Exodia, Songs): `projTree` says where a note hangs, `projRows` the list, `projDraw` draws it, `songOf` reads the song (46).
 - **Boxes of weeks and a month under the timeline**: `timeWeeks`, `timeMonths` (35), in every place it stands.
 
 ### What a change can break
@@ -359,7 +359,6 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] Timeline on the computer: full width, at 70 to 80% of its size, no gray zone, the chosen day stands out by itself, "Today" once, nothing cut off under the strip (Marcus, 28 Dec)
 
 
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
@@ -542,6 +541,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v965: the mouse on Projects, or any part in Mind, shows exactly what a click shows, drawn by the same code (Marcus, 28 Dec, the fifth time he asked). `partNotes`, `tools/same-hover.cjs`.
+- [x] v964: in Projects a shared name (Exodia) is the main one by itself, its notes under it, Songs with all songs under that; opened, closed, moved and renamed by hand (Marcus, 28 Dec). `46-projects.js`, held by `tools/projects-check.cjs`
+- [x] Timeline on the computer: edge to edge, at 75%, no gray zone, the chosen day stands out by itself (Marcus, 28 Dec): `styles/timeline.css`, held by `read`
 
 - [x] **Find anything from the box (Marcus, 28 Dec), beta `notes`.** While a note is written, what fits stands over the box; "/" anywhere makes it a search; what you pick opens where it lives (`45-find.js`, `tools/find-check.cjs`). Open: Cloudflare's AI for what the device can't find (`/api/note-find`, waits for a night).
 - [x] v958: a bigger to-do is a project with its steps under it, once, in To do and Newest (Marcus, 28 Dec). `projectOf` (17b), held by `tools/steps-check.cjs`; swapped with Put on top, taken out in Connect

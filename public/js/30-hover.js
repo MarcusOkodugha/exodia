@@ -14,7 +14,7 @@ let peekTimer = 0, peekGone = 0, peekIn = false;
 const peekKey = (row) => (row?.matches('.mindRow') ? 'mind' : Number(row?.dataset.brainPart ?? NaN)), peekNotes = (index) => (index === 'mind' ? mindNewest() : mindPart(index));
 /* What stands under a row, the same for the click and the mouse (Marcus, 28 Dec, the fifth time he asked: "why do I still have to click on
    projects to see it this way, when I hover it looks so bad"): whole words, places, times, what each note is tied to. Never a list of its own for the mouse. */
-const partNotes = (index, notes, resting = false, before = null) => { const draw = (note) => noteLine(note, false, resting); return index === 'mind' ? notes.map(draw).join('') : inGroups(notes, draw, before); };
+const partNotes = (index, notes, resting = false, before = null) => { const draw = (note) => noteLine(note, false, resting); return index === 'mind' ? notes.map(draw).join('') : inGroups(notes, draw, before, BRAIN_PARTS[index].id); };
 /* The mouse only gives it an end while you rest: as far as the rows below stay in sight, and it scrolls there (Marcus, 27 Dec: "the default for
    how much it expands is too small on the computer", "you don't have to open all of it on hover"). whole: opened by a click before, folds when the mouse leaves. */
 const peekBlock = (index, on) => {
@@ -75,10 +75,12 @@ const peekShut = (keep = null) => {
   }
 };
 const peekEnd = () => { clearTimeout(peekTimer); clearTimeout(peekGone); peek = null; peekRead = null; peekOwn = null; dotRead = null; peekIn = false; peeked.clear(); overPart = -1; partSays(); };
+let peekFrom = null; /* { id, from }: the note whose link the mouse is on, first among the links of the other as after a click (cameFrom) */
 let peekOwn = null, dotRead = null; /* the note in the middle for the list; for a dot or a name in the brain */
 // Shows it in the brain. Gone from the list: the light goes back to what is picked, and the head stays the way it turned.
 const peekShow = (next, read = next?.note || null) => { /* read: the note in the middle, another one while the mouse is on something it goes with */
   peekOwn = read; readPeek(read || (next ? null : dotRead));
+  if (!next) peekFrom = null;
   if (next?.part === peek?.part && next?.note === peek?.note) return;
   const was = peek; peek = next;
   brainShow(); namesOf(); partSays();
@@ -94,7 +96,7 @@ document.addEventListener('pointerover', (event) => {
   clearTimeout(peekGone); clearTimeout(peekTimer); peekIn = true;
   const { target } = event, block = target.closest('.b3dWhy'), row = target.closest('[data-brain-part], .mindRow') || block?.previousElementSibling;
   const tied = target.closest('[data-note-link], [data-tie]'), other = tied && view.brainNotes.find((one) => one.id === (tied.dataset.noteLink || tied.dataset.tie));
-  if (other) { const read = tied.closest('.brainRead') && readNow(); peekTimer = setTimeout(() => { if (view.brain && !view.brain.body && !veilBusy && !peekWriting()) peekShow({ part: partOf(other.place), note: other.id }, read || other.id); }, PEEK_REST); return; } /* what it goes with: you see where it is; the note you came from stays in the middle */
+  if (other) { const read = tied.closest('.brainRead') && readNow(); const from = tied.closest('.bnNote')?.dataset.line; peekTimer = setTimeout(() => { if (view.brain && !view.brain.body && !veilBusy && !peekWriting()) { peekFrom = from && !read ? { id: other.id, from } : null; peekShow({ part: partOf(other.place), note: other.id }, read || other.id); } }, PEEK_REST); return; } /* what it goes with: you see where it is; the note you came from stays in the middle */
   const line = target.closest('[data-brain-note]')?.dataset.brainNote || target.closest('.bnNote')?.dataset.line, part = peekKey(row);
   const memory = target.closest('[data-memory], .bnMemoryPic'), remembered = memory && view.brainNotes.find((one) => one.id === (memory.dataset.memory || memory.dataset.note));
   if (remembered) { peekTimer = setTimeout(() => { if (view.brain && !view.brain.body && !veilBusy && !peekWriting()) peekShow({ part: partOf(remembered.place), note: remembered.id }); }, PEEK_REST); return; } /* a memory: you fly to it, no row unfolds above it */

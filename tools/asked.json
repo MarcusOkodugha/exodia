@@ -991,6 +991,44 @@
      "yes": "\"like a brief but everything: music played\", 28 Dec"
     }
    ]
+  },
+  "962": {
+   "asked": "\"we obv need serch and ai serch thu brompt box\", 28 Dec",
+   "also": []
+  },
+  "963": {
+   "asked": "\"this highlighted zone looks weird, maybe don't need it, and scale all of this down on computer by about 70 80%, make it look good but fit more of each timeline and have what we have selected now pop up more instead\" and \"use full width on the computer on this view also\", 28 Dec",
+   "also": [
+    {
+     "what": "On the phone the gray box is gone too, and the day is larger there as well",
+     "yes": "\"this highlighted zone looks weird, maybe don't need it\", 28 Dec"
+    },
+    {
+     "what": "The timeline on the map on the computer is as small, so the globe over it is larger",
+     "yes": "\"scale all of this down on computer\", 28 Dec"
+    }
+   ]
+  },
+  "964": {
+   "asked": "\"exodia shoud automicly and you can edit manuly obv be the main and all sub notes with exodia link to it and one sub for songs and then all songs\", 28 Dec",
+   "also": []
+  },
+  "965": {
+   "asked": "\"do i still have to clik on projcts to se it this way when i hover it looks so bad\", 28 Dec",
+   "also": [
+    {
+     "what": "A click on a note in a list the mouse unfolded writes in it right there, as in a list you clicked; before it opened the note in the middle",
+     "yes": "\"Hover and click should be the same\", 28 Dec"
+    },
+    {
+     "what": "The part's brain name (Prefrontal cortex) steps away in the row while the mouse rests on it and the other rows dim, as after a click; the head still says it",
+     "yes": "\"Hover and click should be the same\", 28 Dec"
+    },
+    {
+     "what": "A part you clicked stays unfolded when you click another one, until the mouse leaves the list",
+     "yes": "\"fix the promlbe wher the whole thing relodes or makes sutt jump aroud randomly\", 28 Dec"
+    }
+   ]
   }
  }
 }

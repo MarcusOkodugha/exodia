@@ -51,11 +51,31 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .treeRail { top: 0; bottom: 0; border-left: 1.5px solid var(--rail); }
 .treeBend { top: -3px; width: 11px; height: 19px; border: solid var(--rail); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 8px; }
 /* The steps of a project (17b-notes.js, projectOf): each a whole note, hung from its project as far in as its words, with the bend a tree has. */
-.brainList .bnNote.step { margin-left: 8px; --rail: color-mix(in srgb, var(--onRoom) 34%, transparent); }
+.brainList .bnNote.step { margin-left: 8px; }
 .brainOne .bnNote.step { margin-left: 31px; }
 .step > :is(.treeRail, .treeBend) { left: -20px; } .step > .treeBend { width: 14px; height: 20px; } .step > .treeRail { display: none; top: 9px; bottom: 3px; }
 .step:has(+ .step) > .treeRail { display: block; }
 html.brainInside .brainOne:not(.whole) .bnNote.step.on > :is(.treeRail, .treeBend) { display: none; } /* there it stands alone */
+/* A project with its groups (46-projects.js): --deep is how far in a row hangs. The lines are one solid colour, so they meet without a seam. */
+.brainList { --rail: color-mix(in srgb, var(--onRoom) 34%, var(--room)); --hangIn: 22px; }
+.hang { position: relative; }
+.brainList .bnNote.hang { padding-left: calc(31px + var(--deep, 0) * var(--hangIn)); --railFrom: 31px; }
+.brainOne .bnNote.hang { padding-left: calc(var(--deep, 0) * var(--hangIn)); --railFrom: 0px; }
+.projHead, .bnLinkRow.hang { --railFrom: 8px; padding-left: calc(8px + var(--deep, 0) * var(--hangIn)); margin-right: -4px; }
+.brainOne :is(.projHead, .bnLinkRow.hang) { --railFrom: 0px; padding-left: calc(var(--deep, 0) * var(--hangIn)); margin-right: 0; scroll-snap-align: start; }
+.hang > :is(.treeRail, .treeBend) { left: calc(var(--railFrom) + (var(--at) - 1) * var(--hangIn) + 6px); }
+.hang > .treeBend { top: 0; width: 11px; height: 17px; border-radius: 0 0 0 7px; }
+.projHead { display: flex; align-items: center; gap: 12px; min-height: 34px; }
+.projHead > .treeBend, .bnLinkRow.hang > .treeBend { height: 50%; box-sizing: border-box; }
+.projOpen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer; }
+.projOpen b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; } .projOpen .num { font-size: 13px; }
+.projOpen .exChev { flex: none; margin-left: -3px; transition: transform 0.24s ease; } .projOpen[aria-expanded="true"] .exChev { transform: rotate(90deg); }
+.projName { flex: none; min-height: 34px; padding: 0; border: 0; background: none; color: var(--softOnDark); font: inherit; font-size: 13px; cursor: pointer; }
+.projField { flex: 1; min-width: 0; height: 34px; padding: 0; border: 0; border-radius: 0; outline: none; background: none; box-shadow: inset 0 -1px var(--rail); color: inherit; font: inherit; font-size: 16px; font-weight: 600; caret-color: var(--clay); }
+.bnShort { overflow-wrap: anywhere; } .bnNote.on .bnShort, .bnNote.says:not(.on) .bnText { display: none; }
+.hangPlaces + .notePlaces { margin-top: 8px; }
+@media (hover: none) { .hang > .treeBend { height: 20px; } .projHead, .projOpen, .projName, .projField { min-height: 40px; } .projOpen, .projName { font-size: 16px; } .projName { font-size: 14px; } }
+@media (hover: hover) { .projOpen:hover, .projName:hover { color: var(--onRoom); } }
 .treeSaid { font-weight: 600; color: var(--rowc, var(--clayText)); }
 /* A decision in a tree (40-decide.js): under the step it stands at, in the tree's own colour. You drag it by its name, so the page doesn't scroll from there. */
 .decideNew { padding: 2px 0 6px; }

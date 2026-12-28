@@ -23,7 +23,7 @@
 html:not(.timeOn) .earth:not(.picked) .earthSays { transform: translateY(calc(var(--timeTall) + 6px)); }
 html:not(.timeOn) .earth.picked .earthDays { height: 0; margin: 0; }
 @media (max-height: 739px) { .earth { --timeTall: 248px; } }
-@media (min-width: 1024px) { .earth { --timeTall: 384px; } }
+@media (min-width: 1024px) { .earth { --timeTall: 232px; } }
 .earthLong { font-size: min(24px, 6.2vw); line-height: 32px; font-weight: 600; letter-spacing: -0.015em; color: var(--onRoom); }
 .earth.soft > .earthNames span { font-weight: 400; color: color-mix(in srgb, var(--onRoom) 78%, transparent); }
 /* What the day holds, beside its date; back to now, on the row of the cross. */
@@ -139,7 +139,7 @@ html:not(.timeOn) .earth:not(.picked)::after { height: calc(var(--trip, 320px) -
 .earthSide { display: none; }
 @media (min-width: 1024px) {
   /* --mid: the middle of the box (.desk .dock) */
-  .earth { --side: clamp(300px, 24vw, 400px); --mid: calc(50% - 54px); --foot: min(1080px, 2 * (50vw + 54px - var(--side) - 12px)); padding-bottom: calc(var(--timeTall) + 6px + var(--doors, 0px) + 28px); --timeTall: 366px; }
+  .earth { --side: clamp(300px, 24vw, 400px); --mid: calc(50% - 54px); --foot: min(1080px, 2 * (50vw + 54px - var(--side) - 12px)); padding-bottom: calc(var(--timeTall) + 6px + var(--doors, 0px) + 28px); --timeTall: 232px; }
   .earth > .earthStage { margin-right: 88px; }
   .earth > .earthAll { display: none; }
   .earth > .earthSide { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: var(--side); display: flex; flex-direction: column; padding: calc(var(--top) + 62px) 28px 0 32px; }

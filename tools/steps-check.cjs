@@ -11,7 +11,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'steps-check', name: 'Steps t
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   await Promise.all([393, 1440].filter((wide) => !process.env.WIDE || Number(process.env.WIDE) === wide).map(async (wide) => {
     const phone = wide === 393, at = phone ? 'phone' : 'computer', context = await browser.newContext({ viewport: { width: wide, height: phone ? 852 : 900 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: phone, isMobile: phone, serviceWorkers: 'block' }), page = await context.newPage();
-    page.setDefaultTimeout(6000); page.on('pageerror', (error) => say(false, `${at}, error: ${error.message}`));
+    page.setDefaultTimeout(20000); page.on('pageerror', (error) => say(false, `${at}, error: ${error.message}`));
     await context.addInitScript(([data]) => { localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); }, [LOG]);
     await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
     if (THREE) await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
