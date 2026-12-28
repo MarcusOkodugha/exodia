@@ -257,7 +257,18 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 /* The list keeps clear of the tools column, and the brain's row fits in with the muscles. */
 @media (min-width: 1024px) {
   .b3dList.brainList { right: 58px; }
-  html { --mindWide: max(min(460px, 26vw + 16px), min(600px, 50vw - 320px)); } /* mindWide() in 21-brain.js: as wide as there is room beside the box */
+  html {
+    --mindWide: max(min(460px, 26vw + 16px), min(600px, 50vw - 376px));
+    --mindMid: round(max(36vw, 50vw - max(0px, var(--mindWide) + 58px + max(30vh + 40px, min(304px, 50vw - 342px) + 8px) - 50vw)), 1px); /* mindMid() in 21-brain.js */
+  }
+  /* The box stands under the middle of what you look at: the head, the day in the timeline, the globe (Marcus, 28 Dec). On a page it is the page's own middle. */
+  .desk .dock, :is(html.inBrain, html.onMap) .desk .dock { transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease, visibility 0s; }
+  html.brainBody .desk .dock { transition: opacity 0.25s ease, visibility 0s 0.25s; }
+  @media (prefers-reduced-motion: reduce) { html .desk .dock.dock { transition: none; } }
+  html:is(.inBrain, .onMap, .timeDock) .desk .dock { translate: calc(var(--boxMid) - 50vw + 54px) 0; }
+  html:is(.inBrain, .onMap) { --boxMid: var(--mindMid); }
+  html.timeDock, html.timeOn.inBrain:not(.onMap) { --boxMid: round(50vw, 1px); }
+  /* mindWide() in 21-brain.js: as wide as there is room beside the box */
   :is(.b3dList.brainList, html.inBrain .b3dList) { width: var(--mindWide); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }

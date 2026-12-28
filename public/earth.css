@@ -138,9 +138,9 @@ html:not(.timeOn) .earth:not(.picked)::after { height: calc(var(--trip, 320px) -
    The sun and your places are beside it, the second place to look (Marcus, 28 Dec: "I think it should be in the center. Under should be stuff"). */
 .earthSide { display: none; }
 @media (min-width: 1024px) {
-  /* --mid: the middle of the box (.desk .dock) */
-  .earth { --side: clamp(300px, 24vw, 400px); --mid: calc(50% - 54px); --foot: min(1080px, 2 * (50vw + 54px - var(--side) - 12px)); padding-bottom: calc(var(--timeTall) + 6px + var(--doors, 0px) + 28px); --timeTall: 232px; }
-  .earth > .earthStage { margin-right: 88px; }
+  /* --mid: the middle of the globe, the timeline and the box, the same place as in Mind (--mindMid in brain.css): the icons in the box stay where they are between the two */
+  .earth { --side: clamp(300px, 24vw, 400px); --mid: var(--mindMid); --foot: min(1080px, 2 * (100vw - var(--mid) - var(--side) - 12px)); padding-bottom: calc(var(--timeTall) + 6px + var(--doors, 0px) + 28px); --timeTall: 232px; }
+  .earth > .earthStage { margin-right: calc(100vw - 2 * var(--mid) - 20px); }
   .earth > .earthAll { display: none; }
   .earth > .earthSide { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: var(--side); display: flex; flex-direction: column; padding: calc(var(--top) + 62px) 28px 0 32px; }
   .earth.close > .earthSide { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--room) 86%, transparent) 32px); }

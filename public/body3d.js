@@ -989,7 +989,9 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     let t = 0; people.forEach((p, i) => { if (p.cm > people[t].cm) t = i; }); const rt = place(t); if (!rt) return frameY(r, handZoom);
     return r.cy + (frameY(rt, handZoom) - rt.cy) * rt.ppu / r.ppu; };
   /* the brain itself stands in the middle, whichever way the head is turned */
-  const midX = () => handZoom * Math.sin(angle) * (-0.014 - center.z) * Math.max(0, 1 - brain.line * 5);
+  const midOut = () => (W >= 1024 ? people[Math.max(0, open)]?.wx || 1 : 1) * handZoom * (-0.014 - center.z) * Math.max(0, 1 - brain.line * 5), midX = () => midOut() * Math.sin(angle);
+  /* beside the window's middle a thing nearer to you is drawn further out: without this the head swayed 3 px over the box as it turned (28 Dec) */
+  const midNear = (d) => 1 - midOut() * Math.cos(angle) * Math.cos(tiltX) / d;
   /* Tilted (the phone or the hands), the head would swing out of the picture: the camera follows it, up or down and in depth. */
   const tipped = () => { if (!(brain.on > 0) || !tiltX) return { y: 0, z: 0 }; const up = (brain.cy - center.y) * handZoom, deep = Math.cos(angle) * (-0.014 - center.z) * handZoom * Math.max(0, 1 - brain.line * 5); return { y: up * (Math.cos(tiltX) - 1) - deep * Math.sin(tiltX), z: up * Math.sin(tiltX) }; };
   let tipZ = 0;
@@ -999,7 +1001,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const diveAt = () => { const wide = (people[Math.max(0, open)]?.wx || 1) * handZoom, x = (brain.at3.x - center.x) * wide, y = (brain.at3.y - center.y) * handZoom, z = (brain.at3.z - center.z) * wide, sa = Math.sin(angle), ca = Math.cos(angle), deep = ca * z - sa * x, st = Math.sin(tiltX), ct = Math.cos(tiltX); return diveV.set(ca * x + sa * z, ct * y - st * deep, st * y + ct * deep); };
   const diveAim = (tipY) => { if (brain.dive < 0.001 || !brain.at3 || !(brain.on > 0)) return; const at = diveAt(), k = 0.9 * brain.dive; cam.position.x += (at.x - midX()) * k; cam.position.y += (at.y - (brain.cy - center.y) * handZoom - tipY) * k; };
   const aim = (r) => { const d = r.h / 2 / (r.ppu * TAN), tip = r.e > 0 ? tipped() : { y: 0, z: 0 }; tipZ = tip.z;
-    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d + tipZ - height * handZoom); cam.far = d + tipZ + height * handZoom; cam.position.set(brain.on > 0 && r.e > 0 ? (0.5 - brain.cfx) * r.w / r.ppu + midX() : 0, camY(r) + panY + tip.y, d + tipZ); diveAim(tip.y); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+    cam.aspect = r.w / r.h; cam.near = Math.max(0.01, d + tipZ - height * handZoom); cam.far = d + tipZ + height * handZoom; cam.position.set(brain.on > 0 && r.e > 0 ? (0.5 - brain.cfx) * r.w / r.ppu * midNear(d) + midX() : 0, camY(r) + panY + tip.y, d + tipZ); diveAim(tip.y); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   /* The 3D view's eye: after aim() and any view offset, the picture is redrawn for an eye moved with your head, through
      the same window (the drawn area on the z = 0 plane), so the frame stays put and what's behind it shifts like a real
      window. With the head centred this is exactly the normal camera. Px edges of the drawn area, from the frame's corner. */
@@ -1577,6 +1579,8 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     brainFile(s) { if (!brain.made) return; brain.hits[s] = 0.7; brain.wave = 1; brain.landing = [s]; dirty = true; kick(); },
     brainSkin: () => [muscle.geometry, ctx.geometry], // what the nerves must stay inside of (tools/flesh-check.cjs)
     brainState: () => ({ shown: GROUPS[selGroup - 1] || null, shownK: sel.y, glow: brain.glow, lit: brain.sel === null ? 0 : brain.w[brain.sel], flesh: brain.flesh, bare: brain.bare, picked: Boolean(brain.glowTo), grow: brain.grow, on: brain.on, onTo: brain.onTo, dark: brain.dark, sel: brain.sel, tour: brain.tour, turnV: brain.turnV, angle, zoom: handZoom, dive: brain.dive, going: Boolean(brain.go), ready: Boolean(brain.made) }),
+    /* where the line your figure turns around is drawn, across the screen: what stands under it stands right under it (tools/line-check.cjs) */
+    lineAt() { const r = place(Math.max(0, open)); if (!r || !inOver) return null; if (cam.view) cam.clearViewOffset(); aim(r); const x = brain.on > 0 && brain.fig ? placeOn(new THREE.Vector3(0, brain.y, -0.014), r).x : (new THREE.Vector3(0, cam.position.y, 0).project(cam).x + 1) / 2 * r.w + r.x, at = canvas.getBoundingClientRect(); dirty = true; return at.left + x * at.width / W; },
     attach(host, page) { // page: the route it stands on; the same one again keeps a figure at rest
       if (dead || !host) return;
       measured = false;

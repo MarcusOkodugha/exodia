@@ -19,7 +19,7 @@ const readRoom = () => {
   body3d?.brainRoom?.('read', inside ? null : readArea); if (inside) { if (readArea) inside.rooms.set('read', readArea); else inside.rooms.delete('read'); }
 };
 const readPut = (box) => {
-  const x = headX(innerHeight * 0.3 + 40) * innerWidth, wide = Math.min(560, 2 * (innerWidth - mindWide() - 20 - x), 2 * (x - 20)), half = Math.round(innerHeight * 0.5) + (inside ? 60 : 0), top = peekRead && readUnder && Math.abs(readUnder[0] - x) < wide / 2 + 10 ? Math.max(half, readUnder[1] + 26) : half, low = document.querySelector('.findOver, .dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140;
+  const x = mindMid(), wide = Math.min(560, 2 * (innerWidth - (document.documentElement.classList.contains('timeOn') ? 58 : mindWide()) - 20 - x), 2 * (x - 20)), half = Math.round(innerHeight * 0.5) + (inside ? 60 : 0), top = peekRead && readUnder && Math.abs(readUnder[0] - x) < wide / 2 + 10 ? Math.max(half, readUnder[1] + 26) : half, low = document.querySelector('.findOver, .dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140;
   Object.assign(box.style, { left: `${Math.round(x - wide / 2)}px`, width: `${Math.round(wide)}px`, top: `${top}px`, maxHeight: `${Math.max(120, Math.round(low - 14 - top))}px` });
 };
 const readSync = () => {
@@ -77,7 +77,7 @@ const noteFly = async (note) => {
   document.querySelector('.noteFly')?.remove();
   const id = note.id, from = document.querySelector('.dock .promptBar')?.getBoundingClientRect(), all = note.text.trim().split(/\s+/), words = all.slice(0, 44), title = shortName(note.text);
   if (!from || !title || note.locked) { flyEnd(); return; }
-  const box = document.createElement('div'), room = earth ? from.left + from.width / 2 : desktopQuery.matches ? headX(innerHeight * 0.3 + 40) * innerWidth : innerWidth / 2, wide = Math.min(520, innerWidth - 48), on = () => flying === id && box.isConnected, rest = (ms) => new Promise((done) => setTimeout(done, ms));
+  const box = document.createElement('div'), room = earth ? from.left + from.width / 2 : desktopQuery.matches ? mindMid() : innerWidth / 2, wide = Math.min(520, innerWidth - 48), on = () => flying === id && box.isConnected, rest = (ms) => new Promise((done) => setTimeout(done, ms));
   box.className = 'noteFly'; box.setAttribute('aria-hidden', 'true'); box.style.width = `${wide}px`;
   box.innerHTML = words.map((word) => `<span>${esc(word)}</span>`).join(' ') + (all.length > words.length ? ' <span>…</span>' : '');
   document.body.append(box); document.documentElement.classList.add('noteFlying');
