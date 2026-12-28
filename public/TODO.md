@@ -260,6 +260,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Words over the brain, outside and inside**: never a shadow or a shade behind them; `makeClear` (`brain3d.js`) makes the dust quiet where they stand, told with `body3d.brainRoom(name, area)` outside, `inside.rooms` inside. **More of a note the closer you come**: `insideTold`, `insideTells` (29).
 - **Going somewhere inside the brain** (a link, a dot, a zone): `insideTrip`, where it ends `insideSeat` (29). **The light on the line between notes, outside and inside**: `TRIP` (`brain3d.js`). **The line round the picked part**: `makeRim`, the same file.
 - **A level-up or PR on screen until Done**: `moments`, `momentOpen` (38); the words about a lift's set, level and next level: `liftSetSays`, `levelBox`, `nextSays` (06).
+- **Reading a graph by finger or mouse**: `.trend.reads` with `trendReader` for its days and words (04), `trendTo` (20).
 - **How far a lift is from a level**: the bar `levelBar`, in kg or reps `liftTarget`; what each lift gives a muscle and what it alone needs `muscleParts`; a lift's own next level under its chart `liftNext` (06).
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
@@ -531,6 +532,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- v926 (28 Dec): a lift's graph in Trends is read by dragging or with the mouse; dots on the e1RM line. Held by `tools/graph-check.cjs`. Only a real iPhone shows how it feels.
 - [x] v922: training notes are a group of their own inside Movement, `trainingNote` and `inGroups` (17b), held by `tools/read-check.cjs`
 
 - v921 (28 Dec): a muscle's lifts as bars with their share and the kg to the next level; every lift's own next level under its chart in Trends, opened by a tap on the lift in the muscle. Lifts without a Strength Level table (pause squat, T-bar row and other variants and machines) say so.

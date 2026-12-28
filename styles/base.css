@@ -138,6 +138,7 @@ html body .chip[aria-pressed="true"] .chipFace::after { transform: none; }
 .pick:first-child { border-top: 0; }
 
 .dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--clay); }
+.dot.est { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--estLine); }
 .dot.pr { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 2px var(--card); }
 .dot.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--clay); }
 
