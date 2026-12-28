@@ -381,7 +381,9 @@ let myWords = null;
 const mine = () => { if (!myWords) { try { myWords = new Set(JSON.parse(localStorage.getItem(MY_WORDS) || '[]')); } catch { myWords = new Set(); } } return myWords; };
 const keepWord = (word) => { const low = word.toLowerCase(); if (mine().has(low)) return; myWords.add(low); try { localStorage.setItem(MY_WORDS, JSON.stringify([...myWords].slice(-600))); } catch { /* this visit only */ } };
 const TITLE_SAID = /(?<!\p{L})(?:watch(?:ing|ed)?|films?|filmen|movies?|series|serien?|episode|trailer|marvel|netflix|hbo|disney|youtube|spotify|podcast|podd(?:en)?|read(?:ing)?|book|bok(?:en)?|listen(?:ing)?|songs?|album|artist|band|game|play|called|named|name|meet|met|call|titta|kolla|läsa?|lyssna|låten?|spela|heter|kallas|namn|ring|träffa)(?!\p{L})/iu;
+const OWN_WORD = /^exodias?$/; /* its own name is never a slip of another word (Marcus, 28 Dec: "don't ask to autocorrect Exodia to something else inside Exodia") */
 const knownWord = (low) => {
+  if (OWN_WORD.test(low)) return true;
   const ranks = wordRank();
   if (!ranks.size || ranks.has(low) || mine().has(low) || CASED.has(low) || (ownWords().get(low) || 0) > 1 || !/^[a-zåäöé]+$/.test(low) || realWord(low)) return true;
   if (/s$/.test(low) && ranks.has(low.slice(0, -1))) return true;
@@ -420,7 +422,7 @@ const fixWord = (word, named = false) => {
 const wroteNow = new Set(); /* notes you wrote in since Exodia opened */
 const offerIn = (note, part = note) => {
   if (!notesOn() || note.trip || note.done || !part || !wordRank().size || (Math.max(note.at, part.at || 0) < Date.now() - DAY && !wroteNow.has(note.id))) return null;
-  for (const [word, to] of Object.entries(note.offers || {})) if (part === note && !mine().has(word.toLowerCase()) && wordAt(word).test(part.text)) return { word, to, near: '' };
+  for (const [word, to] of Object.entries(note.offers || {})) if (part === note && !OWN_WORD.test(word.toLowerCase()) && !mine().has(word.toLowerCase()) && wordAt(word).test(part.text)) return { word, to, near: '' };
   const named = namesNear(part.text), fixed = new Set(fixedWords(part).map((one) => one.now));
   for (const word of part.text.replace(/https?:\/\/\S+|\S+@\S+/g, ' ').match(/[\p{L}'’]+/gu) || []) {
     if (word.length < 4 || word !== word.toLowerCase() || fixed.has(word) || note.filled?.[word] || knownWord(word)) continue;
@@ -572,6 +574,12 @@ const linkWeight = (word) => {
   const ranks = wordRank(), rank = Math.min(ranks.get(word) || 1e5, ranks.get(base) || 1e5);
   return !ranks.size || SEED.has(word) ? 0.75 : rank <= 300 ? 0 : rank <= 1000 ? 0.75 : LINK_ENOUGH;
 };
+// Exodia is the one word every note with it shares on purpose (Marcus, 28 Dec: "Why don't these with Exodia get connected by themselves?
+// They share such a special word"): it links to the ones nearest in time, after what they really have in common.
+const saysExodia = (note) => note.project === 'Exodia' || /(?<!\p{L})exodias?(?!\p{L})/iu.test(fullText(note));
+// The ones you connected by hand (Marcus, 28 Dec: "there should be a button for me to connect it"): kept on one of the two, read from both.
+const tiedBy = (one, two) => Boolean(one.ties?.includes(two.id) || two.ties?.includes(one.id));
+const tieSet = (one, two) => { const on = !tiedBy(one, two); for (const [from, to] of [[one, two], [two, one]]) { from.ties = (from.ties || []).filter((id) => id !== to.id); if (!from.ties.length) delete from.ties; } if (on) one.ties = [...(one.ties || []), two.id]; saveNotes(); return on; };
 /* what a note is about: each word that says something with how much it says, kept until its words change */
 const aboutWere = new WeakMap();
 const aboutOf = (note) => {
@@ -585,14 +593,15 @@ const relatedTo = (note, count = 3) => {
   const own = new Set(note.tags.map((tag) => tag.id)), about = aboutOf(note), among = seenNotes(), many = new Map();
   for (const other of among) for (const word of aboutOf(other).words.keys()) if (about.words.has(word)) many.set(word, (many.get(word) || 0) + 1);
   const most = Math.max(8, among.length * 0.1); /* a word on that many of your notes is a category too */
-  const body = needsOf(note).map((one) => NEEDS[one.id][1]);
+  const body = needsOf(note).map((one) => NEEDS[one.id][1]), exodia = saysExodia(note);
   return among.filter((other) => other.id !== note.id).map((other) => {
     if (other.under === note.id || note.under === other.id) return { other, points: 99 };
+    if (tiedBy(note, other)) return { other, points: 98 };
     const theirs = aboutOf(other);
     let points = other.tags.filter((tag) => own.has(tag.id)).length * 1.25;
     for (const word of theirs.words.keys()) if (about.words.has(word)) points += many.get(word) > most ? 0.75 : about.words.get(word);
     if (body.length && !other.due) { const low = fold(fullText(other)); for (const said of body) if (said.test(low)) points += 1; }
-    return { other, points: points >= (Math.min(about.size, theirs.size) > 40 ? LINK_LONG : LINK_ENOUGH) ? points : 0 };
+    return { other, points: points >= (Math.min(about.size, theirs.size) > 40 ? LINK_LONG : LINK_ENOUGH) ? points : exodia && saysExodia(other) ? 1 / (1 + Math.abs(note.at - other.at) / DAY) : 0 };
   }).filter(({ points }) => points).sort((one, two) => two.points - one.points || two.other.at - one.other.at).slice(0, count).map(({ other }) => other);
 };
 
@@ -881,8 +890,40 @@ const movedTo = (note, place) => { learn(note, place); note.place = place; note.
 // delete?"). So whatever opens a note puts the cursor in it.
 const noteActs = (note, mind = false) => {
   const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;
-  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${act('addto', 'Add to it')}${own('file', 'Picture or file')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('lock', note.locked ? 'Unlock' : 'Lock') + own('move', 'Move', ' aria-expanded="false"') : act('lock-it', note.locked ? 'Unlock' : 'Lock') + act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`)}`;
+  return `${mind ? '' : hereSpot(note)}<button class="textBtn" data-day-go="${noteOn(note).iso}" data-note="${id}">See the day</button>${mind ? own('fix', 'Fix spelling') : act('fix', 'Fix spelling')}${own('tie', 'Connect')}${act('addto', 'Add to it')}${own('file', 'Picture', ' aria-label="Picture or file"')}${treePic(note) ? own('tree', 'Draw as branches') : ''}${map ? `<a class="textBtn" href="${esc(map)}" target="_blank" rel="noopener">Map</a>` : ''}${shop ? `<a class="textBtn" href="${esc(shop)}" target="_blank" rel="noopener">Look it up</a>` : ''}${aiOn() && (map || shop) ? act('find-link', 'Find the link') : ''}${mind ? own('move', 'Move', ' aria-expanded="false"') : act('places', 'Move', ` aria-expanded="${view.placesFor === id}"`)}${(mind ? own : act)(mind ? 'lock' : 'lock-it', note.locked ? UNLOCK : LOCK, ` aria-label="${note.locked ? 'Unlock' : 'Lock'}"`)}`;
 };
+// Connect: you write a word of the other note, or take one of those that fit, and the line between them is there (Marcus, 28 Dec).
+// The ones you connected stand first with a tick: a tap there takes the line away. view.tieFor: { id, query } while it is open.
+const tieRows = (note, query) => {
+  const others = seenNotes().filter((one) => one.id !== note.id), tied = others.filter((one) => tiedBy(note, one)), asked = query.trim();
+  const list = asked ? matchNotes(asked, others) : [...tied, ...relatedTo(note, 6), ...others.filter((one) => !one.done)];
+  return [...new Set(list)].slice(0, 6).map((one) => `<button class="tieRow" data-tie="${one.id}" aria-pressed="${tiedBy(note, one)}">${dot(one.place)}<span>${esc(one.text)}</span>${tiedBy(note, one) ? ICONS.check : ''}</button>`).join('') || '<p class="noteSaid">No note with that word</p>';
+};
+const tiePanel = (note) => (view.tieFor?.id === note.id ? `<div class="tiePanel" role="group" aria-label="Connect to another note"><label class="tieFind"><input type="text" value="${esc(view.tieFor.query)}" placeholder="Connect to…" aria-label="Find the note to connect" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="iconBtn" data-tie-close aria-label="Close">${ICONS.close}</button></label><div class="tieList">${tieRows(note, view.tieFor.query)}</div></div>` : '');
+const tieDraw = () => { if (view.brain) { beadsNow(); syncBrainList(); } if (!view.brain || view.aside) redraw(); };
+const tieShut = () => { view.tieFor = null; document.activeElement?.closest?.('.tiePanel') && document.activeElement.blur(); tieDraw(); };
+const tieOpen = (note) => {
+  view.tieFor = { id: note.id, query: '' }; if (view.brain) view.brain = { ...view.brain, note: note.id }; else view.noteOpen2 = note.id;
+  tieDraw(); const panel = document.querySelector('.tiePanel'); growIn(panel); panel?.querySelector('input').focus({ preventScroll: true }); panel?.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+};
+document.addEventListener('input', (event) => { const box = event.target.closest?.('.tieFind input'), note = box && notes.find((one) => one.id === view.tieFor?.id); if (note) { view.tieFor.query = box.value; box.closest('.tiePanel').querySelector('.tieList').innerHTML = tieRows(note, box.value); } });
+document.addEventListener('keydown', (event) => {
+  if (!event.target.closest?.('.tieFind input') || !['Enter', 'Escape'].includes(event.key)) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  const first = event.key === 'Enter' && view.tieFor.query.trim() && document.querySelector('.tieList [data-tie]'); if (first) first.click(); else tieShut();
+}, true);
+document.addEventListener('click', (event) => {
+  const open = event.target.closest?.('[data-note-tie]'), panel = event.target.closest?.('.tiePanel');
+  if (!open && !panel) return;
+  if (panel && event.target.closest('input')) { event.stopImmediatePropagation(); return; }
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (open) { const note = notes.find((one) => one.id === open.dataset.noteTie); if (editing()) { keepEdit(); document.activeElement.blur(); } if (writing) { const { element } = writing; leaveNote(); element.blur(); } if (note) tieOpen(note); return; }
+  const note = notes.find((one) => one.id === view.tieFor?.id), other = notes.find((one) => one.id === event.target.closest('[data-tie]')?.dataset.tie);
+  if (event.target.closest('[data-tie-close]')) { tieShut(); return; }
+  if (!note || !other) return;
+  const on = tieSet(note, other); tieShut();
+  if (on && view.brain) body3d?.brainNotes?.(beadList(), notePairs(), note.id, true); /* the line grows between them */
+}, true);
 // What there is to know about a note, over what you can do with it: your own words, how long, what it leads to, what it takes.
 const noteTold = (note) => {
   const needs = view.brain ? needsOf(note) : [];
@@ -893,7 +934,7 @@ const noteOpened = (note) => {
   return `<div class="noteOpened">
       ${noteTold(note)}
       ${topicFolds(note)}
-      <div class="noteActs">${noteActs(note)}</div>
+      ${tiePanel(note)}<div class="noteActs">${noteActs(note)}</div>
       ${view.linkFor?.id === note.id ? `<div class="noteFound">${view.linkFor.busy ? '<p class="noteSaid">Looking…</p>' : view.linkFor.found.map((one, at) => `<div class="noteFoundRow"><a class="noteLink" href="${esc(one.url)}" target="_blank" rel="noopener">${esc(one.title || hostOf(one.url))}</a><button class="textBtn" data-action="note-pin-link" data-id="${note.id}" data-at="${at}">Add</button></div>`).join('') || '<p class="noteSaid">Nothing certain found.</p>'}</div>` : ''}
       ${view.placesFor === note.id ? placeChips(note, `data-action="note-move" data-id="${note.id}"`) : ''}
     </div>`;

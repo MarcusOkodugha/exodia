@@ -59,6 +59,8 @@ const notePairs = () => {
   const list = brainNotes(), key = `${list.length}|${list[0]?.id}|${notesOn() ? notesStamp : 0}|${view.unlocked}|${typeof WORDS_EN}`;
   if (pairsWere.key === key) return pairsWere.pairs;
   const pairs = new Map(), add = (one, two) => pairs.set([one, two].sort().join('|'), [one, two]);
+  const there = new Set(list.map((note) => note.id));
+  for (const note of list) for (const id of note.ties || []) if (there.has(id)) add(note.id, id); /* by hand: always, however old */
   for (const note of list.slice(0, 80)) { if (note.under) add(note.id, note.under); if (notesOn() && note.tags) for (const other of relatedTo(note, 2)) add(note.id, other.id); }
   pairsWere = { key, pairs: [...pairs.values()] };
   return pairsWere.pairs;
@@ -92,10 +94,10 @@ document.addEventListener('input', (event) => { if (event.target.id === 'draft' 
 const LEG_MUSCLES = new Set(['quads', 'glutes', 'hamstrings', 'adductors', 'calves', 'lowerBack', 'abs']);
 // On a wide screen the list is a little wider and the head stands in the middle of the screen; on a narrower one it only steps aside as
 // far as the list needs (Marcus, 27 Dec: "the head should still be centered. Dynamic, but try to keep it centered if it's possible").
-const mindWide = () => Math.min(460, innerWidth * 0.26 + 16) + 58; /* the list and the icons at its right: --mindWide in brain.css is the same */
+const mindWide = () => Math.min(520, innerWidth * 0.3 + 16) + 58; /* the list and the icons at its right: --mindWide in brain.css is the same */
 const headX = (half) => Math.max(0.36, 0.5 - Math.max(0, mindWide() + half - innerWidth / 2) / innerWidth);
 const brainFrame = (look = 'brain') => (desktopQuery.matches
-  ? { view: look, fx: headX(look === 'whole' ? innerHeight * 0.2 : innerHeight * 0.3 + 110 /* the names beside the head */), fy: look === 'whole' ? 0.5 : look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'whole' ? 0.92 : look === 'brain' ? 0.56 : 0.74 }
+  ? { view: look, fx: headX(look === 'whole' ? innerHeight * 0.2 : innerHeight * 0.3 + 40 /* the names keep clear of the list by themselves (namesLaid) */), fy: look === 'whole' ? 0.5 : look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'whole' ? 0.92 : look === 'brain' ? 0.56 : 0.74 }
   : look === 'whole' ? { fx: 0.5, fy: 0.5, wide: 0.94, tall: 0.84 } : { view: look, fx: 0.5, fy: look === 'brain' ? Math.max(0.2, 0.145 + 46 / innerHeight) : 0.26, /* the top of the head just under the cross (Marcus, 23 Dec) */ wide: look === 'brain' ? 0.60 : 0.9, tall: look === 'brain' ? 0.30 : 0.5 });
 // The bar on top of an iPhone, one colour with the page under it. An installed app copies it from a solid strip that stands still
 // at the top (.barStrip, never seen itself), and looks at it only when such a strip comes or goes (WebKit's willCommitMainFrameData
@@ -414,7 +416,7 @@ const linkLine = (note) => {
   const near = (one) => one.place === note.place, all = noteLinks(note), found = [...all.filter((one) => !near(one)), ...all.filter(near)], about = notesOn() ? aboutLinks(note) : ''; /* the first three, the rest when it is open */
   return found.length || about ? `<div class="bnLinks${found.slice(0, 12).some(hasTick) ? ' ticks' : ''}">${found.slice(0, 12).map((one, at) => `<div class="bnLinkRow${at > 2 || near(one) ? ' more' : ''}${one.done ? ' done' : ''}"><i class="treeBend" style="--at:1"></i>${noteTick(one, 'data-note-done')}<button class="bnLink" data-note-link="${one.id}" style="--place:var(${placeOf(one.place).colour})">${placeDot(note, one)}<span>${esc(shortName(one.text) || BRAIN_PARTS[partOf(one.place)].name)}</span>${near(one) ? '' : `<em>${BRAIN_PARTS[partOf(one.place)].name}</em>`}${ICONS.chevRight}</button></div>`).join('')}${about}</div>` : '';
 };
-const noteLine = (note) => `<div class="bnNote${hasTick(note) ? ' ticks' : ''}${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${placeOf(note.place).colour})"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}${note.project ? `</span><em class="bnProject">${esc(note.project)}</em>` : '</span>'}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${noteTick(note, 'data-note-done')}${notesOn() && note.lines?.length ? `<div class="bnLines">${linesHtml(note)}</div>` : ''}${linkLine(note)}${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}${notesOn() ? hereSpot(note) : ''}</div></div>`;
+const noteLine = (note) => `<div class="bnNote${hasTick(note) ? ' ticks' : ''}${view.brain?.note === note.id ? ' on' : ''}${note.done ? ' done' : ''}" data-line="${note.id}" style="--rowc:var(${placeOf(note.place).colour})"><span class="bnWords"><span class="bnText" ${editable} role="textbox" aria-label="Note" data-text="${note.id}">${madeWords(note)}</span>${notesOn() ? hereSpot(note) : ''}</span>${note.project ? `<em class="bnProject">${esc(note.project)}</em>` : ''}${note.locked ? `<i class="bnLock" aria-label="Locked">${LOCK_ICON}</i>` : ''}${notesOn() ? placeSpot(note) : ''}<time>${noteWhen(note)}</time>${noteTick(note, 'data-note-done')}${notesOn() && note.lines?.length ? `<div class="bnLines">${linesHtml(note)}</div>` : ''}${linkLine(note)}${notesOn() ? noteFiles(note) : ''}${madePanel(note)}<div class="bnMore">${noteMore(note)}</div>${notesOn() ? tiePanel(note) : ''}</div>`;
 // Open, a part says its name and then come its notes, nothing between (Marcus, 27 Dec: "what is the title, what is the what"): what it is called in
 // the brain stands in the closed rows and on the head, what it is for in the guide. A new note is written in the box, as on the phone.
 const brainRow = (part, index, open) => `<div class="muscleRow${open ? ' picked open' : peeked.has(index) ? ' peek' : ''}" style="--rowc:var(${part.color})" data-brain-part="${index}" role="button" tabindex="0" aria-expanded="${open}"><i class="muscleSwatch" style="background:var(${part.color})"></i><span>${part.name} <span class="muscleLatin"${open ? ' aria-hidden="true"' : ''}>${part.latin}</span></span><span class="num">${notesIn(index).filter(listed).length}${ICONS.chevRight}</span></div>${open ? `<div class="b3dWhy${view.brainFresh === index ? '' : ' on'}" data-block="${index}" style="--rowc:var(${part.color})"><div class="b3dWhyIn">${view.brainGone?.note.place === part.id ? '<p class="bnSaid">Deleted. <button data-note-undo>Undo</button></p>' : ''}${mindSeen().map(noteLine).join('') || `<p class="b3iHead">${part.why}</p>`}</div></div>` : peeked.has(index) ? peekBlock(index, true) : ''}`;
@@ -489,7 +491,7 @@ const syncBrainList = () => {
   }
   const lock = document.querySelector('[data-brain-lock]');
   if (lock) lock.outerHTML = lockTool();
-  if (old?.classList.contains('brainList') && old.contains(document.activeElement) && (document.activeElement.isContentEditable || document.activeElement.matches('.madePanel input'))) return true; // someone is writing: nothing moves under the cursor
+  if (old?.classList.contains('brainList') && old.contains(document.activeElement) && (document.activeElement.isContentEditable || document.activeElement.matches('.madePanel input, .tiePanel input'))) return true; // someone is writing: nothing moves under the cursor
   const top = old?.classList.contains('brainList') ? old.scrollTop : 0;
   if (!desktopQuery.matches) {
     const made = old?.classList.contains('brainOne') ? old : document.createElement('div'), html = brainPage(), was = brainListWas, now = brainLive ? partOf(brainLive.place) : mindKey();

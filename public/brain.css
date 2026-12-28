@@ -23,9 +23,9 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 .brainList .bnNote time { grid-column: 3; font-size: 13px; color: var(--text2); white-space: nowrap; }
 /* The others step back, but not what can be clicked under them (.bnLinks): dimmed it looked grey and dead (Marcus, 26 Dec). Each piece by
    name, never `> *`: a rule that any element could match made every tap in the app 30 to 40 ms slower. */
-.brainList .bnNote > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { transition: opacity 0.2s ease; }
-.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
-.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :is(.bnText, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
+.brainList .bnNote > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { transition: opacity 0.2s ease; }
+.brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *) > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
+.brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
 /* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
    letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
 .brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
@@ -34,8 +34,20 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 .brainList.going .bnNote.here::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 -20px; background: radial-gradient(ellipse 92% 58% at 0 50%, color-mix(in srgb, var(--rowc) 44%, transparent), color-mix(in srgb, var(--rowc) 18%, transparent) 45%, transparent); animation: hereIn 0.25s ease; pointer-events: none; }
 @keyframes hereIn { from { opacity: 0; } }
 .brainList.going .bnNote.here .bnText { -webkit-text-stroke: 0.35px currentColor; }
+.bnWords { min-width: 0; }
+.bnWords > .bnText { display: block; }
+.bnWords > .earthSpot { display: none; }
+/* Open: the address goes on where the words end, so it takes no line of its own (Marcus, 28 Dec: "I hate wasting space"), and the note is one
+   thing, further from the next. */
+.bnNote.on > .bnWords > .bnText { display: inline; }
+.bnNote.on > .bnWords > .earthSpot { display: inline-flex; margin-left: 10px; vertical-align: baseline; }
+.bnNote.on > .earthSpot:not(:has(span)) { visibility: hidden; }
+.brainList .bnNote.on { padding-bottom: 20px; }
 .bnTools, .bnSaid { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0 0 !important; font-size: 13px; line-height: 18px; color: var(--text2); }
 .bnSaid { display: block; }
+/* What you can do is white and strong; only what takes you somewhere is orange (Marcus, 28 Dec). On the computer all of it is one line. */
+@media (min-width: 1024px) { .bnTools { gap: 10px clamp(9px, 0.8vw, 15px); font-size: 12.5px; white-space: nowrap; } }
+.bnTools svg { display: block; width: 16px; height: 16px; }
 .bnTools .notePlaces { flex: 1 0 100%; margin: -6px 0 -4px -5px; }
 .bnTools :is(button, a), .bnSaid button { min-height: 0; text-decoration: none; padding: 0; border: 0; background: none; color: var(--clayText); font: inherit; font-weight: 600; cursor: pointer; }
 .bnTools :is(button, a) { position: relative; } .bnTools > :is(button, a)::after { content: ""; position: absolute; inset: -10px -8px; }
@@ -72,7 +84,9 @@ html.brainDark .brainList .muscleRow:not(.open):is(:hover, .peek, .over) { opaci
 .brainList:has(.inNote:hover) .inNote:not(:hover) { opacity: 0.6; }
 .brainList .inNote { transition: opacity 0.2s ease; }
 html.brainDark :is(.bnWhen, .bnAsk em, .bnMore .bnTopic, .bnMore .no) { color: var(--softOnDark) !important; }
-html.brainDark .bnTools a.textBtn, html.brainDark :is(.bnTools, .bnSaid, .bnMore) button:where(:not(.noteTick)) { color: var(--avatar2); }
+html.brainDark :is(.bnSaid, .bnMore) button:where(:not(.noteTick)) { color: var(--avatar2); }
+html.brainDark .bnTools :is(button, a) { color: var(--inkOnDark); }
+@media (hover: hover) { html.brainDark .bnTools :is(button, a):hover { color: var(--avatar2); } }
 /* The box turns into dark glass with the room. */
 html.brainDark .dock .prompt { background: color-mix(in srgb, var(--onRoom) 9%, transparent); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); color: var(--inkOnDark); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 /* On a phone the box is see-through without the blur: blurring a moving picture is slow there. */
@@ -246,7 +260,7 @@ html.brainDark .bnProject { color: var(--softOnDark); }
 /* The list keeps clear of the tools column, and the brain's row fits in with the muscles. */
 @media (min-width: 1024px) {
   .b3dList.brainList { right: 58px; }
-  html { --mindWide: min(460px, calc(26vw + 16px)); } /* mindWide() in 21-brain.js */
+  html { --mindWide: min(520px, calc(30vw + 16px)); } /* mindWide() in 21-brain.js */
   :is(.b3dList.brainList, html.inBrain .b3dList) { width: var(--mindWide); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
