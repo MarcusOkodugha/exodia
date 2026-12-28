@@ -38,8 +38,8 @@ const askNotes = (query, tag = '') => {
 const hasTag = (note, tag) => (tag.startsWith('t-') ? note.topic === tag.slice(2) : note.tags?.some((one) => one.id === tag));
 let foundWere = { key: '', list: [] };
 const mindFound = () => {
-  const { query, tag } = view.brain.find, key = `${query}|${tag}|${notesStamp}|${view.unlocked}|${brainNotes().length}`;
-  if (foundWere.key !== key) foundWere = { key, list: tag ? byDay(brainNotes().filter((note) => hasTag(note, tag))) : matchNotes(query, brainNotes()) };
+  const { query, tag, live } = view.brain.find, key = `${query}|${tag}|${Boolean(live)}|${notesStamp}|${view.unlocked}|${brainNotes().length}`;
+  if (foundWere.key !== key) foundWere = { key, list: tag ? byDay(brainNotes().filter((note) => hasTag(note, tag))) : view.brain.find.live ? findNotes(query, brainNotes()) : ((list) => (list.length ? list : findNotes(query, brainNotes())))(matchNotes(query, brainNotes())) };
   return foundWere.list;
 };
 // Newest, or one part with what is done at its end: a page at a time as you scroll, so the first ones are there at once. Nothing

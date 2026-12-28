@@ -90,6 +90,7 @@ const ALONE = [
   ['moment', 'a level-up or PR opens your anatomy and stays until you tap Done, on the phone and the computer', page('moment-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
+  ['find', 'find anything from the box: "/" anywhere, misspelled, opens where it lives, never a note by it', page('find-check')],
   ['read', 'read in the middle, a new note flies, hover shows what a click shows, boxes and calendar under the timeline, the box on the map', page('read-check')],
   ['map', 'the map: words beside the globe on the computer, a trip with its sun, everything with a place on it, always a way back', page('map-check')],
   ['hand', 'turning by hand glides', page('hand-check')]

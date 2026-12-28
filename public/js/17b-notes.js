@@ -238,6 +238,7 @@ const spokenKind = (said) => {
 let destFor = { key: '', value: null };
 const destination = () => {
   if (!notesOn()) return null;
+  if (!view.confirm && !view.renaming && !view.fixing && findAsked() !== null) return 'find'; /* "/" in it: a search, whatever else it says (45-find.js) */
   if (view.confirm || view.renaming || view.fixing || view.replyTo || view.editContext || view.listening || askedOpen() || view.files?.length || ['admin', 'feedback', 'friend', 'together'].includes(view.route)) return null;
   if (view.noteFiles?.length) return 'note';
   const text = view.draft, force = view.noteForce;
@@ -262,6 +263,7 @@ const destination = () => {
   return value;
 };
 const stripped = (text) => {
+  const looks = findAsked(text); if (looks !== null) return { text: looks, locked: Boolean(view.noteLock) };
   let clean = text.trim(), locked = Boolean(view.noteLock);
   if (/^\/lock\b/i.test(clean)) { locked = true; clean = clean.replace(/^\/lock\s*/i, ''); }
   clean = clean.replace(NOTE_SAID, '');
@@ -706,6 +708,7 @@ const keepSpoken = (said) => {
 };
 // From the box. True when the notes part took it.
 const sendNotes = () => {
+  if (findSend()) return true;
   if (takeFlights(view.draft)) { view.draft = ''; view.noteForce = null; closeComposer(); render(); setTimeout(() => earthOpen(), 60); return true; }
   let where = destination();
   /* sent as it is: a word too short to judge while typing ("ok") is a note too, unless it's a lift */
@@ -809,10 +812,10 @@ const noteTick = (note, how = 'data-action="note-done" data-id') => (hasTick(not
 const tickShow = (note) => { for (const tick of document.querySelectorAll(`.noteTick[data-tick="${CSS.escape(note.id)}"]`)) { tick.setAttribute('aria-pressed', Boolean(note.done)); tick.innerHTML = note.done ? ICONS.check : ''; tick.closest(TICK_ROWS)?.classList.toggle('done', Boolean(note.done)); } };
 
 // One line in the panel over the box and under "Goes with".
-const noteMini = (note, words = []) => {
+const noteMini = (note, words = [], part = '') => { /* part: the line of it that was found */
   const fresh = view.afterNote === note.id;
   const line = note.lines?.length && note.meeting ? note.lines.at(-1) : null;
-  const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : note.until ? shortOf(note) : note.text;
+  const text = fresh && note.locked && !view.unlocked ? 'Locked note' : line && fresh ? line.text : part || (note.until ? shortOf(note) : note.text);
   const hidden = note.locked && !view.unlocked;
   return `<div class="searchRow noteMini${fresh ? ' justIn' : ''}${note.done ? ' done' : ''}">${hidden ? '' : noteTick(note)}<button class="noteMiniMain" data-action="${hidden ? 'note-nothing' : 'note-go'}" data-id="${note.id}"><span class="searchTop"><span class="noteMiniText">${hidden ? `${LOCK}Locked note` : lit(text, words)}</span><span class="searchKind num">${line ? stampOf(line.at) : noteStamp(note)}</span></span><span class="searchLine">${hidden ? 'Hidden until you unlock' : `${dot(note.place)}${esc(whereOf(note))}${note.meeting && line ? ` · ${esc(note.text.length > 34 ? `${note.text.slice(0, 34)}…` : note.text)}` : ''}${note.onDay && fresh ? ` · also on ${dayLabel(note.onDay)}’s session` : ''}${note.due && !line ? ` · <b class="noteDue">${esc(dueText(note))}</b>` : ''}${note.said && fresh && !line ? (note.said.length > note.text.length + 4 ? ' · tidied' : ' · spelling fixed') : ''}${filesSay(note)}`}</span></button>${hidden ? '' : `<span class="noteEnds">${noteSpot(note) || (earthOn() && flightLine(note.text) ? '<span class="earthSpot"></span>' : '')}</span>`}${fresh && !hidden ? maybeButton(note, line || note) : ''}${fresh ? `<button class="toastAct noteUndo" data-action="note-undo" data-id="${note.id}">Undo</button>` : ''}</div>${fresh && !hidden ? nextRow(note) : ''}`;
 };
@@ -820,12 +823,12 @@ const noteMini = (note, words = []) => {
 const notePanel = () => {
   const where = destination(), text = stripped(view.draft).text;
   const words = wordsIn(text).filter((word) => !ASK_WORDS.has(word) && word.length > 2);
-  let found = where === 'find' ? matchNotes(text) : words.length ? matchNotes(words.slice(-4).join(' ')).slice(0, 4) : [];
-  if (where === 'note' && (words.length < 2 || (view.meeting && !view.noteAdd))) found = [];
-  const title = where === 'find' ? (found.length ? 'Most likely' : 'Nothing found yet') : found.length ? 'You already have' : 'Latest';
+  if (findAsked() !== null) return findPanel();
+  const few = where === 'note' && (words.length < 2 || (view.meeting && !view.noteAdd)), found = few ? '' : foundRows(where === 'find' ? 8 : 5); /* 45-find.js: notes and everything else that fits */
+  const title = where === 'find' ? (found ? 'Most likely' : 'Nothing found yet') : found ? 'You already have' : 'Latest';
   const latest = notes.filter((note) => view.unlocked || !note.locked || note.id === view.afterNote).filter((note) => !note.under || note.under !== view.afterNote).sort((one, two) => lastAt(two) - lastAt(one)).slice(0, 8);
-  const rows = found.length || where === 'find' ? found.slice(0, 8) : latest;
-  return `<div class="notePanel"><p class="section">${title}</p>${rows.map((note) => noteMini(note, found.length ? words : [])).join('') || (where === 'find' ? '' : '<p class="noteSaid">Your first note. It shows on your other devices too. A locked one stays here.</p>')}${where === 'find' && text ? `<button class="noteKeep" data-action="note-keep">Save “${esc(text.slice(0, 40))}” as a note</button>` : ''}</div>`;
+  const rows = found || (where === 'find' ? '' : latest.map((note) => noteMini(note)).join('') || '<p class="noteSaid">Your first note. It shows on your other devices too. A locked one stays here.</p>');
+  return `<div class="notePanel findList"><p class="section">${title}</p>${found ? rows + findOffer() : findOffer() + rows}${where === 'find' && text ? `<button class="noteKeep" data-action="note-keep">Save “${esc(text.slice(0, 40))}” as a note</button>` : ''}</div>`;
 };
 // The panel shows notes while the line is one, and right after you sent one.
 const notesHere = () => { const where = destination(); return where === 'note' || where === 'find' || (!view.draft.trim() && !view.showQuick && Boolean(view.afterNote || view.noteForce === 'note')) ? where || 'after' : ''; };
@@ -844,7 +847,7 @@ const destTag = () => {
   return placePill('log', 'Training', 'This is training');
 };
 const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
-const destShows = () => notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
+const destShows = () => (notesOn() && findAsked() !== null) || notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
 const noteChip = () => {
   if (deciding()) return decideChip(); /* 40-decide.js */
   if (view.noteAdd) { const note = notes.find((one) => one.id === view.noteAdd); if (note) return ['Editing', note.text.split('\n')[0].slice(0, 120), 'note-stop', 'Stop editing']; }
@@ -854,6 +857,7 @@ const noteChip = () => {
 const noteHint = () => (view.noteFiles?.length && !view.draft.trim() ? 'Add words, or tap ↑' : view.noteLock ? 'Locked note' : deciding() ? esc(decideHint()) : view.noteAdd ? 'Add to it, or tap + for a picture' : view.meeting ? 'Next line' : view.noteForce === 'note' ? 'Write a note' : '');
 // A day still to come, in clay, and your own words finished for you.
 const noteMirror = () => {
+  if (findMirror()) return findMirror();
   if (destination() !== 'note') return '';
   const due = view.noteLock ? null : dueIn(view.draft), ghost = noteGhost(), cmd = view.draft.match(/^\/(note|lock)\b/i)?.[0] || '';
   if (!due && !ghost && !cmd) return '';
@@ -1086,6 +1090,7 @@ const noteAction = (action, target) => {
     return;
   }
   if (action === 'note-flip') {
+    if (findAsked() !== null) { findOff('note'); return; }
     const where = destination();
     if (where) { view.meeting = where === 'note' ? null : view.meeting; view.noteAdd = null; view.noteForce = where === 'find' ? 'note' : 'training'; view.noteLock = false; } else view.noteForce = 'note';
     redraw();

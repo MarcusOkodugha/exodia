@@ -22,7 +22,7 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteMini.justIn { background: rgb(var(--clayRgb) / 0.07); animation: noteLand 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .noteUndo { height: 44px; padding: 0 14px 0 4px; background: none; color: var(--clayText); }
 @keyframes noteLand { from { opacity: 0; transform: translateY(26px) scale(0.97); } to { opacity: 1; transform: none; } }
-.noteMini mark, .noteText mark, .noteLineRow mark { background: none; color: var(--clayText); font-weight: 600; }
+.noteMini mark, .findRow mark, .noteText mark, .noteLineRow mark { background: none; color: var(--clayText); font-weight: 600; }
 .noteDue { color: var(--clayText); font-weight: 600; }
 .noteKeep { min-height: 44px; padding: 0 12px; color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
 .placePicks { display: flex; gap: 2px; padding: 2px 6px; overflow-x: auto; scrollbar-width: none; }
@@ -264,3 +264,23 @@ html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0
 body .dock .anatomyGo[data-pill="cut-save"]:not(.newsLog) { display: inline-flex; } /* also while the box has the cursor, as it always does on a computer */
 .cutEnd { margin-top: 14px; padding-bottom: 72px; } /* the pill that saves lies over the end of the page */
 .brainList .cutSaid { margin: 0 0 14px !important; font-size: 15px; line-height: 20px; scroll-snap-align: start; }
+
+/* Find anything (45-find.js): the rows of the panel, also over the box in Mind and on the map */
+.findRow { border-radius: 12px; }
+.findRow.on { background: rgb(var(--clayRgb) / 0.1); }
+.findRow > .searchRow:not(.noteMini) { padding-left: 43px; }
+.findRow > .searchRow:not(.noteMini) .searchTop { font-weight: 400; }
+.findRow > .searchRow:not(.noteMini) .searchLine { display: flex; align-items: center; margin-left: -27px; }
+.findIcon { flex: none; display: inline-flex; width: 16px; height: 16px; margin-right: 11px; align-items: center; justify-content: center; color: var(--clayText); }
+.findIcon svg { width: 16px; height: 16px; margin: 0; }
+.findOffer { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 44px; padding: 0 12px 0 16px; color: var(--clayText); font-size: 15px; font-weight: 600; text-align: left; }
+.findOffer svg { flex: none; width: 16px; height: 16px; }
+.findOffer span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.findOffer kbd { flex: none; min-width: 22px; border-radius: 6px; font: inherit; font-size: 13px; line-height: 22px; text-align: center; background: var(--claySoft); }
+.slashList:has(> .findOver:only-child) { position: absolute; z-index: 1; bottom: 100%; left: 16px; right: 16px; margin: 0; } /* over the page: the box and the tools beside the brain stand still */
+@media (max-width: 1023px) { .slashList:has(> .findOver:only-child) { left: 8px; right: 8px; } html.inBrain .slashList:has(> .findOver:only-child) { right: 60px; } } /* the tools stay free */
+.findOver { width: 100%; max-width: 608px; margin: 0 auto; padding: 4px; border-radius: 20px; animation: fadeIn 0.18s ease-out both; }
+.findOver .noteKeep { width: 100%; padding: 0 12px 0 43px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.findOver .section { margin: 0 12px; padding: 10px 0; }
+:is(html.inBrain, html.onMap) .findOver { --text: var(--inkOnDark); --text2: var(--softOnDark); --clayText: var(--clay); --claySoft: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); background: color-mix(in srgb, var(--room) 92%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html.inBrain .dock:has(.findOver) { z-index: 91; } /* over the list of notes, or it would take the tap */
