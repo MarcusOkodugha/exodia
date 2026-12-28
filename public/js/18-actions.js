@@ -864,7 +864,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'news-close') {
-    if (!view.sandbox) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
+    keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(','));
     view.newsOpen = false;
     render();
     return;
