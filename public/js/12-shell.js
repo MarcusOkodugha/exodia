@@ -442,7 +442,7 @@ const renderOnboardTwo = () => {
   const field = (id, key, placeholder, extra = '') => `<input id="${id}" class="onboardField${String(o[key] || '').trim() ? '' : ' needs'}" ${extra} placeholder="${placeholder}" value="${esc(o[key] || '')}" data-onboard="${key}" ${busy ? 'disabled' : ''}>`;
   const box = (key, label, placeholder, unit, mode, needs) => `<label class="fxSearch bodyField${needs && !String(o[key] || '').trim() ? ' needs' : ''}"><input class="num" inputmode="${mode}" placeholder="${placeholder}" aria-label="${label}" value="${esc(o[key] || '')}" data-onboard="${key}" ${busy ? 'disabled' : ''}>${unit ? `<span>${unit}</span>` : ''}</label>`;
   return `<main class="page onboard onboardTwo">
-    <span class="logo onboardLogo" aria-hidden="true"></span>
+    <span class="logo onboardLogo" aria-hidden="true"></span>${invitedLine()}
     <h1 class="title">Welcome to Exodia</h1>
     <p class="onboardLead">Your training log. Say or type a workout, Exodia does the rest.</p>
     <div class="onboardNames"><label class="sr" for="onboardName">First name</label>${field('onboardName', 'first', 'First name', 'autocomplete="given-name"')}<label class="sr" for="onboardLast">Last name</label>${field('onboardLast', 'last', 'Last name', 'autocomplete="family-name"')}</div>
