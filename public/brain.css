@@ -477,9 +477,14 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefInvite::after { content: ''; position: absolute; inset: -8px -16px -12px -8px; }
 .briefInvite .exChev { margin-top: 1px; color: currentColor; }
 /* the way into the Wrap: warm light behind it that breathes, and a sheen that runs over the words now and then */
-.briefInvite[data-brief="wrap"] { isolation: isolate; }
+.briefInvite[data-brief="wrap"] { isolation: isolate; height: 38px; margin: 2px 0; padding: 0 16px 0 11px; gap: 5px; border-radius: 19px; background: var(--clay); color: var(--onRoom); }
+.briefInvite[data-brief="wrap"] svg { flex: none; width: 18px; height: 18px; }
+.briefInvite[data-brief="wrap"]::after { inset: -4px 0 -2px; }
+.briefInvite[data-brief="wrap"] + .briefInvite::after { inset: -4px -16px -16px -8px; } /* never over the button above */
+@media (max-width: 370px) { .briefInvite[data-brief="wrap"] { font-size: 15px; } }
+@media (max-width: 340px) { .briefInvite[data-brief="wrap"] { font-size: 14px; padding: 0 12px 0 8px; } }
 .briefInvite[data-brief="wrap"]::before { content: ''; position: absolute; z-index: -1; inset: -12px -26px; background: radial-gradient(closest-side, rgb(var(--clayRgb) / 0.3), rgb(var(--clayRgb) / 0.12) 55%, transparent); animation: wrapWarm 3.6s ease-in-out infinite; pointer-events: none; }
-.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--clay) 40%, color-mix(in srgb, var(--clay) 30%, var(--levelElite)) 50%, var(--clay) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
+.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--onRoom) 40%, var(--levelElite) 50%, var(--onRoom) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
 @keyframes wrapWarm { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @keyframes wrapSheen { 0%, 35% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .briefInvite[data-brief="wrap"]::before, .wrapGlow { animation: none; } }
@@ -519,9 +524,10 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
   .briefOver.wrapped[data-at="map"] .briefHello { left: 66vw; top: 12vh; }
   html.briefing.wrapped :is(.earthSun, .earthSun *, .earthSays, .earthSays *) { visibility: hidden !important; }
   .briefOver.wrapped .briefBar { justify-content: flex-end; }
-  /* inside the brain its words stand in the same light as everything there, which falls off evenly towards the right: no edge anywhere, nothing cut out (Marcus, 29 Dec: "blurred black boxes … super ugly") */
-  html.briefing.wrapped .insideBox::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--room) 10%, transparent) 48%, color-mix(in srgb, var(--room) 34%, transparent) 59%, color-mix(in srgb, var(--room) 56%, transparent) 70%, color-mix(in srgb, var(--room) 66%, transparent) 84%); pointer-events: none; }
-  html.brainInside .briefOver.wrapped .briefBar::before { display: none; }
+  /* the picture fills the whole window: no dark side and no dark foot (Marcus, 29 Dec: "it's like black on bottom and to the right, which is weird"). Inside the brain everything is a little dimmer, all over alike, so its words can be read */
+  .briefOver.wrapped .briefBar::before { display: none; }
+  html.briefing.wrapped .insideBox canvas { opacity: 0.72; }
+  html.brainInside .briefOver.wrapped .briefWhat { color: var(--onRoom); }
   .briefOver.wrapped .briefWhat { height: auto; gap: 0.5em; font-size: clamp(17px, 1.4vw, 34px); line-height: 1.3; }
   .briefOver.wrapped .briefWhat span:last-child { white-space: normal; }
   .briefOver.wrapped .briefWhat svg { flex: none; width: 1.25em; height: 1.25em; }
@@ -542,14 +548,6 @@ html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 .brainList .bnNote + .noteGroup { margin-top: 18px; }
 .bnPage > .noteGroup { scroll-snap-align: start; }
 @media (min-width: 1024px) { .brainList .noteGroup { margin-left: 8px; } }
-
-/* ----- Read in the center (42-read.js) ----- */
-.brainList.brainRead { position: fixed; z-index: 85; overflow: hidden auto; scrollbar-width: none; animation: none; overscroll-behavior: contain; }
-.brainRead::-webkit-scrollbar { display: none; }
-.brainList.brainRead .bnNote { margin: 0; padding: 0 34px 4px 0; font-size: 17px; line-height: 24px; }
-.brainRead .bnNote > .bnTools { margin-top: 12px !important; }
-.readShut { position: absolute; top: -3px; right: -6px; width: 30px; height: 30px; min-height: 0; color: var(--softOnDark); }
-.brainReadGone { position: fixed; z-index: 85; pointer-events: none; }
 
 /* ----- A new note on its way (42-read.js) ----- */
 html.onMap .noteFly { z-index: 115; }
@@ -628,8 +626,5 @@ html.onMap .toast { z-index: 113; }
 .shareDo .textBtn { color: var(--onRoom); font-size: 17px; }
 .shareDo .textBtn.clay { color: var(--clay); }
 .shareDo [aria-disabled="true"] { opacity: 0.4; }
-.shareLine { display: flex; align-items: center; height: 24px; }
 .shareLast { flex: none; height: 44px; margin: 0 6px -6px 12px; padding: 0 6px; animation: shareLast 0.6s ease both; }
 @keyframes shareLast { from { opacity: 0; } }
-.shareLine .iconBtn { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; margin: -10px -14px -10px -10px; color: var(--clay); }
-@media (max-width: 370px) { .shareLine .exChev { display: none; } }

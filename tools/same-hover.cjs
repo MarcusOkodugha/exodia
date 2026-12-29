@@ -48,11 +48,11 @@ const sameHover = async (page, say, where) => {
   await page.evaluate("finishNote(); brainGo({ sel: null, note: null })"); await page.mouse.move(400, 860); await page.waitForTimeout(900);
   await sameRead(page, say, where);
 };
-/* what a note is tied to: resting on it and clicking it read the same note in the middle, drawn the same */
+/* what a note is tied to: resting on it shows it in the brain, a click opens it in the list; nothing of it stands in the middle (Marcus, 29 Dec) */
 const sameRead = async (page, say, where) => {
-  await page.evaluate("brainGo({ sel: 0, note: null })"); await page.waitForTimeout(600); const at = await page.evaluate(() => { const one = [...document.querySelectorAll('.brainList .bnLink[data-note-link]')].find((it) => it.offsetParent), { left, top, height } = one.getBoundingClientRect(); return [left + 20, top + height / 2]; }), read = () => page.evaluate(() => document.querySelector('.brainRead')?.innerHTML.replace(/ on"/g, '"') || '');
-  await page.mouse.move(...at); await page.waitForTimeout(900); const over = await read(); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(1200); const click = await read(); let i = 0; while (i < over.length && over[i] === click[i]) i += 1;
-  say(over && over === click, `${where}: a linked note is read in the middle as after a click`, `${over.slice(i - 60, i + 100)}\n  click ${click.slice(i - 60, i + 100)}`);
+  await page.evaluate("brainGo({ sel: 0, note: null })"); await page.waitForTimeout(600); const at = await page.evaluate(() => { const one = [...document.querySelectorAll('.brainList .bnLink[data-note-link]')].find((it) => it.offsetParent), { left, top, height } = one.getBoundingClientRect(); return [left + 20, top + height / 2, one.dataset.noteLink]; });
+  await page.mouse.move(at[0], at[1]); await page.waitForTimeout(900); const over = await page.evaluate(() => peek?.note); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(1200); const click = await page.evaluate(() => [view.brain.note, document.querySelector('.brainList .bnNote.on:has(.bnTools)')?.dataset.line, document.querySelectorAll('.brainList').length]);
+  say(over === at[2] && click[0] === at[2] && click[1] === at[2] && click[2] === 1, `${where}: a linked note shows in the brain at rest, a click opens it in the list`, JSON.stringify([at, over, click]));
   await page.evaluate("brainGo({ sel: null, note: null })"); await page.mouse.move(400, 860); await page.waitForTimeout(900);
 };
 module.exports = { sameHover };

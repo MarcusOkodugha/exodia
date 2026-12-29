@@ -100,9 +100,9 @@ const insideUnder = (one) => {
 };
 const insideLaid = () => {
   if (brief?.year) return;
-  const { list, wide } = inside, sel = insideLit(), taken = [inside.tools, inside.rooms.get('read')].filter(Boolean), most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - mindWide() - 8 : wide; /* the list stands on the right */
+  const { list, wide } = inside, sel = insideLit(), taken = [inside.tools].filter(Boolean), most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - mindWide() - 8 : wide; /* the list stands on the right */
   let count = 0, fresh = 3, fresher = 3; inside.note = (peek || view.brain).note;
-  const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel) && ((desktopQuery.matches && !reading()) || !one.note || one.note !== inside.note) /* on the phone it has its ring, and its words stand right under it */).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === inside.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
+  const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel) && (desktopQuery.matches || !one.note || one.note !== inside.note) /* on the phone it has its ring, and its words stand right under it */).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === inside.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
   const now = new Set();
   for (const { one } of seen) {
     if (count >= most) break;
