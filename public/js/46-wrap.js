@@ -327,7 +327,7 @@ const wrapBody = async (mine) => {
 // The real hit (Marcus, 28 Dec: "why don't you use the Exodia animation … show that calendar and the boom, the Exodia emoji becoming blue and the
 // whole bars filled when it mentions that"): your calendar comes up under the timeline, the hand opens as it does on Home, then the count.
 const wrapExodia = async (mine, hits) => {
-  const days = [...new Set((exodiaHistory().days || []).filter((iso) => wrapIn(mine.year, iso)))].sort(), told = {};
+  const days = [...new Set((exodiaHistory().days || []).filter((iso) => wrapIn(mine.year, iso)))].sort(), told = {}, wide = !timeWide(); let up = false;
   try {
     /* the hand opens beside the words, and the timeline goes from hit to hit meanwhile, your body lit at each (Marcus, 29 Dec: "you don't have to have that animation front and center … So more stuff can happen concurrently") */
     briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia');
@@ -338,8 +338,10 @@ const wrapExodia = async (mine, hits) => {
       for (const iso of few) { await briefDays(mine, iso, each * 0.6); const name = mine.said.querySelector('.briefWhat span:last-child'); if (name) name.textContent = `${days.indexOf(iso) + 1} of ${hits}, ${dayMonth(iso)}`; wrapFigure().shineAll(1.7, each); buzz(6); await briefWait(mine, each * 0.4); }
       await Promise.race([done, briefWait(mine, 3000)]);
     }
-    await songBeat(mine, 1300);
-  } finally { told.stop?.(); document.documentElement.classList.remove('wrapFist'); }
+    /* then the calendar comes up with all of them (Marcus, 28 Dec: "show that calendar and the boom"); on the computer the words stand under it */
+    if (wide) { if (desktopQuery.matches) { briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, mine.said.querySelector('.briefWhat span:last-child')?.textContent || 'Exodia', 'calendar'); await briefWait(mine, 200); } timeWider(); up = true; }
+    await songBeat(mine, 2300);
+  } finally { told.stop?.(); document.documentElement.classList.remove('wrapFist'); if (up && time && timeWide()) timeWider(); }
 };
 const LEVEL_LIGHT = 2360; /* ms from levelUp until its light */
 const wrapHigh = async (mine) => {
@@ -498,15 +500,17 @@ const wrapFirst = async (mine) => {
 };
 const wrapLast = async (mine) => {
   const { hello, year } = mine, few = wrapDays(year).length < WRAP_FEW, prs = await mine.prs, words = few ? 'This was only the beginning' : [mine.total || wrapTimes(wrapDays(year).length, 'day'), prs?.count && wrapTimes(prs.count, 'PR')].filter(Boolean).join(', ');
-  briefList(mine, false); briefSay(mine, words, TIME_ICON, wrapName(year), 'mind'); await briefMind(mine);
+  briefList(mine, false); briefSay(mine, words, TIME_ICON, wrapName(year), 'mind'); let hurry = false;
+  for (;;) try { await briefMind(mine); break; } catch (why) { if (why !== NEXT) throw why; hurry = true; } /* a swipe on the way in goes on to See you in too */
   try {
     /* the whole year once more, one thing on each beat, before the last words: what you want to see again. A swipe goes on to See you in and its Share, never past them to the end */
-    if (!few) try {
+    if (!hurry) try {
+      if (few) { await songBeat(mine, 2800); throw NEXT; }
       const { hours } = wrapHours(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size, ups = wrapLevels(year).length, met = wrapTogether(year)?.names.length || 0, flash = [wrapTimes(wrapDays(year).length, 'day'), tonnes(liftedBetween(year.from, year.to)).replace(' ', '\u00a0'), hours && wrapTimes(hours, 'hour'), prs?.count && wrapTimes(prs.count, 'PR'), ups && `${wrapTimes(ups, 'level')} up`, met && wrapTimes(met, 'friend'), hits && `Exodia ${hits}\u00a0×`].filter(Boolean);
-      briefSay(mine, desktopQuery.matches ? null : words, TIME_ICON, wrapName(year)); hello.classList.add('flash'); body3d.throwSpin?.(0.05); await briefWait(mine, desktopQuery.matches ? 380 : 0); await songLand(mine, 0);
+      if (desktopQuery.matches) briefSay(mine, null); hello.classList.add('flash'); body3d.throwSpin?.(0.05); await briefWait(mine, desktopQuery.matches ? 380 : 0); await songLand(mine, 0);
       for (const one of flash) { hello.innerHTML = `<span class="on">${esc(one)}</span>`; hello.firstChild.animate?.([{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' }); if (!reducedMotion.matches) parisNow(-1); buzz(4); await briefWait(mine, SONG.bar * 250); }
     } catch (why) { if (why !== NEXT) throw why; } finally { hello.classList.remove('flash'); }
-    briefSay(mine, desktopQuery.matches ? null : words, TIME_ICON, wrapName(year)); /* on the computer See you in stands where the totals were */
+    if (desktopQuery.matches) briefSay(mine, null); /* on the computer See you in stands where the totals were */
     hello.classList.add('last'); briefDust(mine, `See you in ${Number(year.name) + 1}`, 4600); shareLast(mine); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 5900);
   } finally { hello.innerHTML = ''; hello.classList.remove('last'); }
 };

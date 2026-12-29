@@ -181,7 +181,7 @@ const insideTick = (now) => {
   for (const one of inside.list) one.spot = art.spot(...one.at);
   if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; insideRooms(panel); inside.tools = insideArea('.openTools .briefTool', '.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
   for (const one of inside.list) if (one.tag && (one.on || now - one.gone < 240) && one.spot) one.tag.style.transform = `translate3d(${(one.spot.x + one.dx).toFixed(1)}px,${(one.spot.y + one.dy).toFixed(1)}px,0)`;
-  for (const one of inside.list) if (one.on && one.spot) { const x = one.spot.x + one.dx, y = one.spot.y + one.dy, [l, t, r, b] = one.room; inside.rooms.set(one, [x + l, y + t, x + r, y + b]); }
+  if (!brief?.year) for (const one of inside.list) if (one.on && one.spot) { const x = one.spot.x + one.dx, y = one.spot.y + one.dy, [l, t, r, b] = one.room; inside.rooms.set(one, [x + l, y + t, x + r, y + b]); }
 };
 /* words that stand still in here: the list or the guide under the brain on a phone, and the hint. The dust goes out under them (makeClear in brain3d.js) */
 const insideRooms = (panel) => {

@@ -420,7 +420,7 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
   const people = handles.length + 1, apart = quick ? Math.min(620, 1900 / people) : Math.min(1100, 3300 / people);
   /* with the song leading they stand on its bars, and the light falls on its drop: 52-song.js */
   const paced = songPeople(people), spot = songSpot(mine, apart * (people - 1) + (quick ? 1900 : 2600), quick ? 1900 : 6000, drop ? paced.long + 16000 : 0), roomy = spot.drop && spot.ms > paced.long * 0.6, step = roomy ? Math.max(1, Math.min(paced.apart, Math.floor((spot.ms / 1000 / SONG.bar - 5) / (people - 1)))) * SONG.bar * 1000 : apart, first = roomy ? songSpot(mine, 2100, 0, 0).ms - 1800 : 0;
-  body3d.appearIn(step, 1800, briefMiddle(people), Math.max(0, first), 0, null, true); if (roomy || quick) body3d.throwSpin?.(0.012);
+  body3d.appearIn(step, 1800, quick ? briefMiddle(people) : 0, Math.max(0, first), 0, null, true); if (roomy || quick) body3d.throwSpin?.(0.012);
   await briefWait(mine, Math.max(0, first) + step * (people - 1) + (quick ? 1500 : spot.at === null ? 2300 : 2000));
   const rest = [then].flat().filter(Boolean); if (roomy && rest.length && (spot.at - songNow(mine)) > 6) { briefSay(mine, rest.shift(), SQUAD_ICON, title || 'Friends'); } /* told while everybody stands there and the song builds up */
   /* a slower phone builds them slower: the light waits until the last one stands, and their name with them */
