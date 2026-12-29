@@ -207,16 +207,17 @@ const brainCard = () => {
   // The figure is built when Exodia has been open for a moment (the end of 19-inputs.js), never while Home starts, so the
   // box answers at once. Until then a still picture stands there (headStill).
   // Whatever is missing, the card stays and says what it needs (22 Dec: it must never just be gone).
-  const measured = state.body?.kg && state.body?.sex;
+  // Mind needs no weight or sex: somebody new sees a plain figure and gets in at once (29 Dec; before, without them, the brain icon and the
+  // brief led nowhere). Their own shape comes when they add them; the pill over the box asks for that.
   const growing = view.body3dOpen && growOn(); /* the clock's strip under the whole body, as on Trends */
-  const slot = body3d && measured ? body3dSlot('one', [timePerson() || (growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body.cm, strengthColour, strengthLabel))], '') : '';
+  const slot = body3d ? body3dSlot('one', [timePerson() || (growing ? growPerson(growDate()) : body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel))], '') : '';
   coldAt('card');
-  const needs = !measured ? '<a class="inNote brainEmpty" href="#/you">Add your weight and sex in Settings to see your own head here</a>' : body3dState === 'failed' ? '<button class="inNote brainEmpty" data-brain-open>Your head did not load. Tap to try again</button>' : '';
+  const needs = body3dState === 'failed' ? '<button class="inNote brainEmpty" data-brain-open>Your head did not load. Tap to try again</button>' : '';
   const own = brainNotes().filter((note) => !note.under), notes = notesOn() ? byDay(own) : own;
-  if (measured && !headLive && !headFilm) setTimeout(filmStart, 0);
+  if (!headLive && !headFilm) setTimeout(filmStart, 0);
   return `<section class="card brainCard${view.cardNight || view.night ? ' night' : ''}">
     <div class="brainCardIn"><button class="oneHead" data-brain-open><span class="headName">Mind</span>${notes.length ? `<span class="brainCount num">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>` : ''}</button>${needs || (notes.length ? notes.filter((note) => !note.done || doneHere.has(note.id)).slice(0, 3).map(noteTap).join('') : '<button class="inNote brainEmpty" data-brain-open>Tap your head and write what is on your mind</button>')}</div>
-    <div class="ideaFig bust" style="height:178px"><div class="ideaFigIn" style="--tall:800px">${slot}</div>${measured ? headStill() : ''}${measured ? '<button class="ideaTap" data-brain-open aria-label="Open mind"></button>' : ''}</div>
+    <div class="ideaFig bust" style="height:178px"><div class="ideaFigIn" style="--tall:800px">${slot}</div>${headStill()}<button class="ideaTap" data-brain-open aria-label="Open mind"></button></div>
   </section>${growing ? growPanel() : ''}`;
 };
 nightNow();

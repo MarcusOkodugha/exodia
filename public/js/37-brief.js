@@ -24,7 +24,7 @@ const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
   const waits = briefWaits();
-  return `<div class="briefInvites">${shareInvite(wrapInvite())}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; its video: 47-share.js */
+  return `<div class="briefInvites">${wrapInvite()}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js */
 };
 
 /* ---------- what you get ---------- */
@@ -93,7 +93,7 @@ const briefTree = (note, line) => (typeof stepsOf === 'function' ? stepsOf(note,
 /* what was asked and what was answered, in order; an answer changed later counts once, as it stands */
 const briefSteps = (note, line) => {
   const steps = briefTree(note, line), said = line.own ? ownSaid(line) : (line.trail || []).filter(([at]) => at > 100);
-  return said.filter(([at], index) => said.findLastIndex(([one]) => one === at) === index).map(([at, words]) => ({ at, words, asks: steps.find((step) => step.at === at)?.text.replace(NUMBERED, '').replace(line.own ? /^(?:Yes|No): / : '', '') })).filter(({ asks }) => asks);
+  return said.filter(([at], index) => said.findLastIndex(([one]) => one === at) === index).map(([at, words]) => ({ at, words, asks: steps.find((step) => step.at === at)?.text })).filter(({ asks, words }) => asks && /[\p{L}\p{N}]/u.test(words)); /* a bare "?" was no answer */
 };
 const briefMore = ({ name, date, set }) => { /* how much more than you had ever lifted for that many reps */
   const before = priorSets(name, date).filter((other) => other.reps >= Number(set.reps)).map((other) => other.kg), more = before.length ? Number(set.kg) - Math.max(...before) : 0;
@@ -272,28 +272,33 @@ const briefToday = async (mine, { todo }) => {
   if (next.length) { brainGo({ sel: partOf(next[0].place), note: next[0].id }); briefSay(mine, late.includes(next[0]) ? 'Still waiting for you' : now.includes(next[0]) ? 'Then this' : 'When you have time', partIcon(next[0]), partName(next[0])); await briefWait(mine, 3400); }
 };
 // What it is tied to: into the brain, and along the line of light from one to the other.
-// The decision opens in its tree, and its steps come one after another as you took them.
+// A decision: one thing at a time (Marcus, 28 Dec: "Show the decision being moved around from states in a more clear way. There's too much text on
+// the screen. I don't know where to read"). Its name, the way it took as a row of stops with the decision moving from one to the next, and
+// under it only that question with your answer. The same words stood three times on the computer until v1019: the list steps back
+// while it plays, and so do the names in the brain (mine.way, 27-rooms.js). Every line has its own place from the start, so nothing moves but the decision.
+const briefAsks = (words) => { const bare = words.replace(NUMBERED, '').replace(/^(?:Yes|No): /, ''), short = bare.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return (short || bare).split(/(?<=[.!?])\s+/).at(-1); }; /* the question itself, without what stands in brackets */
 const briefDecide = async (mine, { note, line }) => {
-  const steps = briefSteps(note, line), shown = steps.slice(-6), box = () => decisionBox(line.at);
-  briefList(mine, true); await briefMind(mine, { sel: partOf(note.place), note: note.id });
-  briefSay(mine, line.text, partIcon(note), line.step ? 'You are deciding' : 'You decided'); await briefWait(mine, 700);
-  view.decide = { note: note.id, line: line.at }; decideShow();
-  const row = (at) => (line.own ? document.querySelector(`.brainList .ownRow[data-own="${line.at}"][data-step="${at}"]`) : document.querySelector(`.brainList .noteLineRow[data-step="${at}"]`));
-  const light = (upTo) => { document.querySelector('.brainList')?.classList.add('briefSteps'); steps.forEach(({ at }, index) => { const one = row(at); one?.classList.toggle('stepNow', at === shown[upTo]?.at); one?.classList.toggle('stepWas', index < steps.length - shown.length + upTo); }); };
+  const steps = briefSteps(note, line), first = Math.max(0, steps.length - 8), open = line.step ? briefTree(note, line).find((step) => step.at === line.step) : null, name = line.text.replace(/[?.!\s]+$/, '');
+  const way = mine.way = document.createElement('section'), stops = steps.length + 1; /* the last stop: decided, or the question that is still open */
+  way.className = 'briefWay'; way.style.setProperty('--rowc', `var(${placeOf(note.place).colour})`); way.style.setProperty('--stops', stops - 1);
+  way.innerHTML = `<header><span class="wayName">${esc(line.text)}</span><span class="wayAt"></span></header><div class="wayLine" aria-hidden="true">${'<i></i>'.repeat(stops)}<b></b></div><div class="waySaid" aria-live="polite"></div>`;
+  const said = way.querySelector('.waySaid'), count = way.querySelector('.wayAt'), dots = [...way.querySelectorAll('.wayLine i')];
+  const move = (to) => { way.style.setProperty('--way', to / (stops - 1)); dots.forEach((one, at) => one.classList.toggle('been', at <= to)); };
+  const tell = async (to, asks, words) => { /* the old words go, the decision moves, the new ones stand there */
+    if (said.innerHTML) { said.classList.remove('on'); await briefWait(mine, 260); }
+    move(to); count.textContent = to < steps.length ? `${to + 1} of ${steps.length}` : ''; said.innerHTML = `<p class="wayAsks">${esc(asks)}</p>${words ? `<p class="wayWords">${esc(words)}</p>` : ''}`;
+    await briefWait(mine, 340); said.classList.add('on');
+  };
   try {
-    light(-1); if (box()) decideSeen(box());
-    await briefWait(mine, 2300);
-    for (let at = 0; at < shown.length; at += 1) {
-      light(at); const one = row(shown[at].at); if (one) { decideSeen(one); if (line.own && !reducedMotion.matches) growIn(one); }
-      briefSay(mine, shown[at].words, partIcon(note), shown[at].asks.split(/(?<=[.!?])\s+/).at(-1)); /* the question itself; all of it stands lit in the tree */ await briefWait(mine, 2700);
-    }
-    light(shown.length);
-    const last = shown.at(-1).words, now = line.step ? briefTree(note, line).find((step) => step.at === line.step) : null;
-    if (now) briefSay(mine, now.text.replace(NUMBERED, '').replace(/^(?:Yes|No): /, ''), partIcon(note), 'Still open'); else briefSay(mine, `${line.text.replace(/[?.!\s]+$/, '')}: ${last}`, partIcon(note), 'Decided');
+    briefSay(mine, null); briefList(mine, false); await briefMind(mine, { sel: partOf(note.place), note: note.id });
+    move(first); mine.over.append(way); await briefWait(mine, 60); way.classList.add('on'); await briefWait(mine, 1700);
+    for (let at = first; at < steps.length; at += 1) { await tell(at, briefAsks(steps[at].asks), steps[at].words); await briefWait(mine, 2200); }
+    way.classList.toggle('done', !open);
+    if (open) await tell(steps.length, 'Still open', briefAsks(open.text)); else await tell(steps.length, 'Decided', line.own ? `${name}: ${steps.at(-1).words}` : name);
     await briefWait(mine, 3200);
   } finally {
-    document.querySelector('.brainList')?.classList.remove('briefSteps');
-    if (brief === mine) { decideOff(); decideShow(); } else if (view.decide && line.step) decidePick(note, line.at); /* stopped here: it stays open, ready for your answer */
+    way.classList.remove('on'); setTimeout(() => way.remove(), 420); mine.way = null;
+    if (brief !== mine && view.brain?.note === note.id) { if (line.step) decidePick(note, line.at); else view.decide = { note: note.id, line: line.at }; decideShow(); const box = decisionBox(line.at); if (box) decideSeen(box); } /* stopped here: it stands open in its tree, ready for your answer */
   }
 };
 const briefInside = async (mine, note) => {

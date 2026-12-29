@@ -1244,6 +1244,34 @@
     }
    ]
   },
-  "1026": {"asked": "Marcus, 29 Dec, about a cable fly in the Wrapped: \"is boring, showing remove it from the graph. Nobody cares.\"", "also": []}
+  "1026": {
+   "asked": "Marcus, 29 Dec: \"Does it look clickable? ... What can we make it better? Maybe having those 2 arrows is a bit annoying. And the share icon, it looks like we click that and it's going to share\", then, having the pictures of A (a play button, no share icon, one arrow): \"Go with the recommended now\"",
+   "also": []
+  },
+  "1027": {
+   "asked": "Marcus, 28 Dec 23:32: \"soon we're gonna do a big release, the mind and the wrapped and everything for everyone\"",
+   "also": []
+  },
+  "1028": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests ... Clumsy human test, everything\". Trends said \"0 kg × 1\" for a plank",
+   "also": []
+  },
+  "1029": {
+   "asked": "Marcus, 28 Dec 23:32: \"soon we're gonna do a big release, the mind and the wrapped and everything for everyone\"",
+   "also": []
+  },
+  "1030": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Rule 1: the box in Mind and on the map was 7 px taller before you wrote, so it and the icons moved",
+   "also": []
+  },
+  "1031": {
+   "asked": "Marcus, 28 Dec: \"Show the decision being moved around from states in a more clear way. There's too much text on the screen. I don't know where to read, and you see that, with the text on text, you can't even read that.\"",
+   "also": []
+  },
+  "1032": {
+   "asked": "Marcus, 29 Dec, about a cable fly in the Wrapped: \"is boring, showing remove it from the graph. Nobody cares.\"",
+   "also": []
+  },
+  "1033": {"asked": "Marcus, 29 Dec: \"the icons, music and pause, they don't feel centered. They feel out of place. We should be somewhere else.\"", "also": [{"what": "The square to stop the brief and the Wrapped is now the cross at the top right; in Mind it closes Mind too, as the cross there always did. A tap beside it still stops and stays where you are", "yes": "\"We should be somewhere else\", 29 Dec"}, {"what": "Share at the end of the Wrapped stands in the middle on a computer", "yes": "\"they don't feel centered\", 29 Dec"}]}
  }
 }
