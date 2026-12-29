@@ -23,7 +23,7 @@ const timeLifts = () => remember(`timeLifts|${savedCount()}`, () => {
   const big = ['Bench Press', 'Squat', 'Deadlift'].filter((name) => times.get(name) > 1);
   return big.length ? big : [...times].sort((one, two) => two[1] - one[1]).slice(0, 3).map(([name]) => name);
 });
-const timeLift = () => (timeLifts().includes(view.timeLift) ? view.timeLift : timeLifts()[0]);
+const timeLift = () => (!brief?.year && timeLifts().includes(view.timeLift) ? view.timeLift : timeLifts()[0]); /* in the Wrap one of the big ones */
 const timePoints = (lift) => remember(`timePoints|${savedCount()}|${lift}`, () => {
   const best = new Map();
   for (const session of state.sessions) for (const exercise of session.exercises) if (exercise.name === lift) { const kg = topEstimate(exercise); if (kg > (best.get(session.date) || 0)) best.set(session.date, kg); }
@@ -173,7 +173,7 @@ const timeWay = (iso, way) => (iso ? `<button class="timeRow timeWay${way < 0 ? 
 // beside: what you wrote and where you were, for the corner at the top left on the computer (44-corner.js); else the day under the strip, there without them.
 const timeMoreHtml = (iso, beside = false) => {
   const session = sessionFor(iso), notes = asFriend ? [] : [...(dayNotes().get(iso) || [])].sort((one, two) => noteOn(one).at - noteOn(two).at), door = asFriend ? 'disabled' : 'data-time="day"';
-  const lifts = session ? timeLifted(session).map(({ name, set, pr }) => `<button class="timeLift" ${door}>${dayRow(name, pr, setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, '')}</button>`) : [];
+  const lifts = session ? (brief?.year ? wrapBig(timeLifted(session).filter(({ name }) => musclesFor(name)?.[1]?.length)) : timeLifted(session)).map(({ name, set, pr }) => `<button class="timeLift" ${door}>${dayRow(name, pr, setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, '')}</button>`) : [];
   if (session) for (const part of cardioParts(session)) lifts.push(`<button class="timeRow" ${door}><span class="cut">${esc(part.name)}</span><span class="num">${cardioAmount(part)}</span></button>`);
   const said = notes.map((note) => { const { at, timed } = noteOn(note), wrote = isoOf(note.at) === iso; return `<div class="timeRow${note.id === time.want ? ' on' : ''}">${noteTick(note)}<button class="timeNote" data-time="note" data-id="${note.id}">${hasTick(note) ? '' : dot(note.place)}<span class="cut">${esc(note.text)}</span><span class="num">${wrote ? clock(note.at) : timed ? clock(at) : ''}</span></button>${timeSpot(note, iso)}</div>${beside ? noteFiles(note) : ''}`; });
   /* where your phone was that day without a note there */
