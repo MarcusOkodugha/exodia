@@ -336,6 +336,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] "One more thing", "You have a twin", then the two of you out of dust (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … one more thing, you have a twin"), v1000.
   - [x] Your twin's first and last name, large, at the reveal itself and under the two of you (Marcus, 29 Dec: "say his first name and last name at the reveal"), `twinName()`, v1020.
   - [ ] The line on the Earth from where your twin trains to where you are (Marcus, 28 Dec): friends don't share a place and Exodia doesn't send one, so this needs a switch "Share my city" first; waits for Marcus.
+  - [x] The way into the Wrap on Home is a button with a play sign, "See your Wrapped 2026"; one arrow left (the brief's), sharing only at the end of the Wrap (Marcus, 29 Dec: "Does it look clickable?"), v1022.
   - [x] Once you have had them, the lines on Home say only "Your Wrapped 2026" and "Evening brief", without "again" (Marcus, 29 Dec), v1018.
   - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
   - [x] Into the brain, looking for something, past a few notes and along a link to the note of your trip, and the Earth opens there (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing"), once in the whole Wrap, v1001.
