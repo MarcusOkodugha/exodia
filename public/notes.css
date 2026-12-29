@@ -108,7 +108,7 @@ html.brainDark .brainList { --decideUnder: var(--room); }
 .noteTick { position: relative; width: 22px; height: 22px; margin: 0; padding: 0; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tickInk, var(--text)) 45%, transparent); color: var(--tickOn, var(--card)); }
 .noteTick::before { content: ''; position: absolute; inset: -9px; }
 .noteTick[aria-pressed="true"] { background: var(--avatar4); box-shadow: none; }
-:is(.earth, html.brainDark .brainList) { --tickInk: var(--onRoom); --tickOn: var(--room); }
+:is(.earth, html.brainDark .brainList, .timeline.inMind) { --tickInk: var(--onRoom); --tickOn: var(--room); }
 .brainCard.night { --tickOn: var(--nightCard); }
 /* Where it stands: left of the words, in the column of the little square or dot of the part it is in, with the middle of both on one
    line (Marcus, 26 Dec: "they should be on the left side", "visually balanced where the text is and that square dotted thing is"). A
