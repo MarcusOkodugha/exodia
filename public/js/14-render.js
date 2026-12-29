@@ -141,7 +141,7 @@ const pillNow = () => {
   }
   // A level-up or PR you haven't seen (Marcus, 30 Nov: a friend never went to Trends and missed it). It opens by itself as soon as you're
   // not in the middle of something (38-moment.js); until then the pill says which, and a tap opens it.
-  const up = view.route !== 'trends' && !view.moment ? moments()[0] : null;
+  const up = view.route !== 'trends' && !view.moment && !kgAskNow() /* "is that right?" stands there: nothing to celebrate yet */ ? moments()[0] : null;
   if (up) return { key: `up-${up.id}`, label: momentPill(up), action: 'levelup-go', dir: 'right' };
   // The big things (Settings → What's new): once per new highlight, on Home, for 10 seconds, with an × (Marcus, 30 Nov:
   // it never went away); shown, closed or opened, it's done for good.

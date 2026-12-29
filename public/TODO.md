@@ -292,6 +292,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 - [x] **A hold in Trends shows its time (clumsy test, 29 Dec), v1025.** A plank said 0 kg × 1 in the list and at the top; `longestHold` (02).
 - [x] **The box in Mind and on the map is as tall before you write as after, `dockBox` (12) (clumsy test, 29 Dec), v1029.**
+- [x] **The level-up pill waits while "is that right?" stands there (clumsy test, 29 Dec), v1031.**
 - [x] **New decision fits any decision (28 Dec), beta `notes`.** Simple questions with answers to tap, one at a time (`ownSteps`, `ownAsk` in 40-decide.js, `/api/note-decide`), held by `tools/decide-check.cjs`. The AI's own answers can only be tried live: `/api/note-check?decide=0` to 7. Marcus to try it on his phone.
 - [x] **A day you trained together, opened in Train together (28 Dec).** `day-together` on the faces, `visitedDay`, `wasThere`, `wasSet` (13). Adding someone who was forgotten: `was` in the worker; held by `tools/plan-check.cjs`.
 - [x] **Everyone you trained with, in one line, and the letter in the middle (28 Dec), v918.** `facesOf`, `avatarLetters` (13), held by `tools/plan-check.cjs`. Elite's square is the same size as the other levels.
@@ -339,7 +340,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] A blue 20 kg plate for each day you trained stacks up beside your own figure (Marcus, 28 Dec: "stacking 20 kg plates … next to the house or a car or something, or a human being, yeah, or yourself"), 45 cm across and 55 mm thick as a real one; past you the view goes back to a house 7,2 m high. `public/js/48-plates.js`, v999.
   - [x] "One more thing", "You have a twin", then the two of you out of dust (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … one more thing, you have a twin"), v1000.
   - [x] Your twin's first and last name, large, at the reveal itself and under the two of you (Marcus, 29 Dec: "say his first name and last name at the reveal"), `twinName()`, v1020.
-  - [x] The way on the Earth from the area your twin trains in to yours (Marcus, 28 Dec: "show a line from his location to mine", 29 Dec: "share the zone they're in"), `wrapBetween()` in `46-wrap.js`, v1033. It shows once your twin has said yes to showing it; without that it is left out.
+  - [x] The way on the Earth from the area your twin trains in to yours (Marcus, 28 Dec: "show a line from his location to mine", 29 Dec: "share the zone they're in"), `wrapBetween()` in `46-wrap.js`, v1034. It shows once your twin has said yes to showing it; without that it is left out.
   - [ ] Asking friends "Show your friends where you train?" (`51-area.js`, feature `area`): built, closed. Needs its part of the server live, then Marcus's look and his Launch in Admin, before New Year's Eve. The map calls Liljeholmskajen Liljeholmen.
   - [x] The way into the Wrap on Home is a button with a play sign, "See your Wrapped 2026"; one arrow left (the brief's), sharing only at the end of the Wrap (Marcus, 29 Dec: "Does it look clickable?"), v1022.
   - [x] Once you have had them, the lines on Home say only "Your Wrapped 2026" and "Evening brief", without "again" (Marcus, 29 Dec), v1018.
