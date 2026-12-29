@@ -11,7 +11,7 @@
 const SONG = { bar: 2.4255, one: 160.15, drops: [40.4, 160.15, 276.55], end: 354.1 };
 /* which song is heard right now: every beat and drop below is that one's */
 const songTune = (mine) => mine.sound?.tune || SONG;
-const songNow = (mine) => { const { audio, synth, main } = mine.sound || {}; return main && audio && !synth && !audio.error && !audio.paused && audio.duration > songTune(mine).end ? audio.currentTime : null; };
+const songNow = (mine) => { const { audio, synth, main } = mine.sound || {}; return main && audio && !synth && !audio.error && !audio.paused && audio.duration > songTune(mine).end ? audio.currentTime - (mine.sound.swap?.shift || 0) : null; };
 /* until the song is there, asked again on the way, so that a hiccup in it moves the picture too */
 const songReach = async (mine, spot, lead = 0) => {
   for (;;) { const now = songNow(mine), left = now === null ? 0 : (spot - now) * 1000 - lead; if (left < 12 || left > 60000) return; await briefWait(mine, Math.min(left, 3000)); }
@@ -61,8 +61,10 @@ const songPeople = (many) => { const apart = many <= 3 ? 4 : many === 4 ? 3 : 2;
 // his own songs on the Music page (41-music.js), kept on his device and never in this repo. It takes over from the first PR: a PR on each bar, its
 // first drop is the light over the first level that went up, the next level comes on half a bar, and Exodia on the hit after its break. Then the
 // Wrap's song is back on its own second drop. Not on this device: the Wrap's song goes on as without it.
-// It is read into memory and played by the same sound that already plays the Wrap's song, never by a second player: v1077 waited for one to say it
-// could play, which an iPhone doesn't before it is told to, so it stayed out of his demo (Marcus, 29 Dec: "stuff needs to work").
+// On a computer it is read into memory and comes in while the other is still heard. That stayed out on his iPhone (v1085; Marcus, 29 Dec: "it said ready
+// but did not work"), so there it is played as the Music page plays it, which he heard on that same phone: by the one player that already sounds,
+// given the other song, down softly and up again (strongSwap). It has to be heard, else the Wrap's song goes on at once, and what happened is told:
+// under the song on the Music page, and as a line of numbers with the paces (/api/pace: "v1087 song ...").
 // Known by its size or its name, and only by its own sound: the silent bass and then the drop have to be there. The Music page says so.
 // Measured in the file: 104 beats a minute, silent bass from 22.0 to the drop at 24.01, a break from 31.7 to the hit at 33.24.
 const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', bar: 2.3078, one: 24.01, drops: [24.01, 33.24, 153.24, 240.06], end: 80, share: 95 / 266.3 };
@@ -87,12 +89,16 @@ const strongRead = async (ac, only = null) => {
   return null;
 };
 /* whether a song of his is it, asked once for each while Exodia is open: the Music page shows it before he plays his Wrapped */
+const STRONG_HEARD = 'exodia.strongHeard', STRONG_LAST = 'exodia.strongLast';
 const strongKnown = new Map();
 const strongFits = (key) => { if (!strongKnown.has(key)) strongKnown.set(key, strongRead(new OfflineAudioContext(1, 1, 44100), key).then(Boolean, () => false)); return strongKnown.get(key); };
+/* ready only once it has really sounded here, on this device; and when it stayed out of the last Wrapped, that is said */
+const strongBy = (song) => { song.by = !song.fits ? 'Your own song, not in your Wrapped' : kept(STRONG_HEARD) !== song.key ? 'Play it here once for your Wrapped' : kept(STRONG_LAST) ? `Didn't start in your Wrapped at ${kept(STRONG_LAST)}` : 'Ready for your Wrapped'; };
+const strongHeard = (song, audio) => { if (!song?.fits || kept(STRONG_HEARD) === song.key || !(audio?.currentTime > 1) || !(musicHears()?.loud > 0.02)) return; keep(STRONG_HEARD, song.key); strongBy(song); musicDraw(); };
 const strongSay = (song) => {
   if (!song?.key || song.fits !== undefined || !view.isAdmin || !wrapOn() || !strongIs(song.key)) return;
   song.fits = null; song.by = 'Looking if it fits your Wrapped'; (song.stored || songsDo('readonly', (store) => store.getKey(song.key))).then(() => strongFits(song.key)).catch(() => false).then((fits) => {
-    song.fits = fits; song.by = fits ? 'Ready for your Wrapped' : 'Your own song, not in your Wrapped'; if (!music) return; musicDraw();
+    song.fits = fits; strongBy(song); if (!music) return; musicDraw();
     const at = music.found?.indexOf(song) ?? -1, line = at >= 0 && music.over.querySelector(`.musicFound [data-at="${at}"] .musicName span`); if (line) line.textContent = song.by;
   });
 };
@@ -110,6 +116,7 @@ const strongPlayer = (ac, { sound, shift }, out) => {
 const strongReady = (sound) => {
   if (!view.isAdmin || !sound?.main) return sound;
   const { ac, main } = sound;
+  if (APPLE_TOUCH) { strongBlob().then((own) => { if (brief?.sound === sound) sound.own = own; else if (own) URL.revokeObjectURL(own.src); }).catch(() => {}); return sound; }
   strongRead(ac).then((found) => { if (!found || brief?.sound !== sound) return; sound.loud = ac.createGain(); sound.loud.connect(main); sound.other = strongPlayer(ac, found, sound.loud); }).catch((why) => console.warn('own song', why));
   return sound;
 };
@@ -117,16 +124,54 @@ const strongReady = (sound) => {
    takes, ms, until the new one carries it. `lead` ms before its first drop; true when it is heard */
 const SONG_OVER = 2600;
 const strongOn = async (mine, lead) => {
-  const { sound } = mine; if (!sound?.other || sound.tune || sound.ac.state !== 'running') return false;
+  const { sound } = mine; if (!sound?.main || sound.tune || !view.isAdmin) return false;
+  if (APPLE_TOUCH) return strongSwap(mine, lead);
+  if (!sound.other || sound.ac.state !== 'running') { if (sound.other || (await strongKeys().catch(() => [])).length) strongTold(sound, 0, sound.other ? 2 : 1); return false; }
   const { audio, other, loud, bed, synth, ac } = sound, now = ac.currentTime;
   clearTimeout(sound.resting); other.currentTime = STRONG.drops[0] - lead / 1000; other.play();
   loud.gain.cancelScheduledValues(now); loud.gain.setValueAtTime(0.0001, now); loud.gain.setTargetAtTime(1, now, 0.9);
   bed.gain.setTargetAtTime(0.0001, now + 0.3, 0.7); setTimeout(() => { if (!sound.tune) return; audio?.pause(); synth?.stop(); }, 4500);
   Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: synth, synth: null }); soundMain(sound, 1, 0.3); return true;
 };
+/* what happened at the switch, without a word of his: how 1 heard, 0 not; why 1 it wasn't read, 2 the sound stood still, 3 it wouldn't play, 4 it played
+   without a sound; c the context (0 stopped, 1 running, 2 interrupted), t how long it took, ms */
+const strongTold = (sound, how, why, took = 0) => {
+  const state = { suspended: 0, running: 1, interrupted: 2 }[sound.ac.state] ?? 3; keep(STRONG_LAST, how ? '' : new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }));
+  noteUse('pace', `v${installedVersion()} song n${how} y${why} c${state} t${Math.round(took)} i${innerWidth}`); sendUse();
+};
+/* the file itself, ready to be given to the player */
+const strongBlob = async () => {
+  const [key] = await strongKeys(); if (!key) return null;
+  const { bytes, type } = await songsDo('readonly', (store) => store.get(key)), found = bytes.byteLength === STRONG.size ? { shift: 0 } : await strongRead(new OfflineAudioContext(1, 1, 44100), key);
+  return found && { src: URL.createObjectURL(new Blob([bytes], { type: type || 'audio/mpeg' })), shift: found.shift };
+};
+const strongSounds = (probe) => { const wave = new Float32Array(probe.fftSize); probe.getFloatTimeDomainData(wave); return wave.some((one) => Math.abs(one) > 0.01); };
+/* the one player goes over to his song: down, the other file, up. True once it is really heard; if not within two seconds the Wrap's song is back */
+const strongSwap = async (mine, lead) => {
+  const { sound } = mine, { audio, bed, ac, own, synth } = sound; if (!own) { if ((await strongKeys().catch(() => [])).length) strongTold(sound, 0, 1); return false; }
+  if (synth || !audio) return false;
+  const late = lead / 1000 - 0.6, spot = Math.max(0, STRONG.drops[0] + own.shift - late), began = performance.now(); let why = 3;
+  bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); await briefWait(mine, 500); clearTimeout(sound.resting);
+  sound.swap = own; audio.pause(); audio.src = `${own.src}#t=${spot}`; if (ac.state !== 'running') ac.resume?.().catch(() => {});
+  let plays = false; audio.play().then(() => { plays = true; }, () => {});
+  const till = performance.now() + 2000; let heard = false, put = false;
+  try {
+    while (!heard && performance.now() < till) { await briefWait(mine, 40); if (!plays) continue; if (!put) { put = true; if (Math.abs(audio.currentTime - spot) > 0.5) audio.currentTime = spot; } why = ac.state !== 'running' ? 2 : 4; heard = audio.currentTime > spot + 0.02 && strongSounds(sound.probe); }
+  } catch (left) { if (brief === mine) { strongBack(sound, songNext(mine) - 4); soundOn(sound, 0.8); } throw left; }
+  strongTold(sound, heard ? 1 : 0, heard ? 0 : why, performance.now() - began);
+  if (!heard) { strongBack(sound, songNext(mine) - lead / 1000); return false; }
+  sound.tune = STRONG; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(1, ac.currentTime, 0.18); soundMain(sound, 1, 0.3); return true;
+};
+/* the player has the Wrap's song again, from there, and it comes up as soon as it is heard */
+const strongBack = (sound, spot) => {
+  const { audio, bed, ac } = sound; Object.assign(sound, { tune: null, swap: null }); bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setValueAtTime(0.0001, ac.currentTime);
+  let up = false; const rise = () => { if (up || sound.tune || sound.swap || ac.state === 'closed') return; up = true; const now = ac.currentTime; bed.gain.cancelScheduledValues(now); bed.gain.setTargetAtTime(1, now, 0.35); };
+  audio.addEventListener('playing', rise, { once: true }); setTimeout(rise, 2500); audio.pause(); audio.src = `/api/aura-song#t=${spot.toFixed(2)}`; audio.play().catch(() => {});
+};
 /* back to the Wrap's song in the same way, in the quiet before the drop that is next in it: that one falls SONG_OVER from now, on the totals */
 const strongOff = (mine) => {
   const { sound } = mine; if (!sound?.tune) return;
+  if (sound.swap) { const { bed, ac } = sound; sound.tune = null; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); setTimeout(() => { if (brief === mine && sound.swap) strongBack(sound, songNext(mine) - SONG_OVER / 1000 + 0.5); }, 450); return; }
   const { first, other, loud, bed, ac, beat } = sound; Object.assign(sound, { audio: first, tune: null });
   if (beat) sound.synth = auraSynth(ac, bed); else if (!first.error && first.duration > SONG.end) first.currentTime = songNext(mine) - SONG_OVER / 1000;
   let over = false; const cross = () => { if (over || sound.tune || ac.state === 'closed') return; over = true; const now = ac.currentTime; bed.gain.cancelScheduledValues(now); bed.gain.setTargetAtTime(1, now, 0.8); loud.gain.setTargetAtTime(0.0001, now + 0.2, 0.7); setTimeout(() => { if (!sound.tune) other.pause(); }, 4500); };
