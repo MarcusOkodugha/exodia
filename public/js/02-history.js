@@ -91,16 +91,26 @@ const sessionVolume = (session) => session.exercises.reduce((sum, exercise) => s
 // What you lifted but never logged (Marcus, 29 Dec: "these are normal accessories when you put like 30 minutes accessories … add these to the
 // tonnage of me", "I didn't have a log app then, but I did obviously lift a lot … Spread that over the other months so that my wrapped looks
 // is proportionate for what I actually did"). Two parts, both only kg: the minutes of accessories on a day, and training days in the calendar
-// from before the log. The numbers are nobody's but his, so they are not here: they come in a letter to his own user (25-travels.js) and
-// without one nothing of this counts. Only tonnes and the calendar's shades read it. It is never a set, so no PR, e1RM, level, recovery or
-// Exodia knows of it, nothing in the log is changed, friends don't get it, and with the letter gone it is gone.
+// from before the log. The numbers are nobody's but his, so they are not here: they come in a letter to his own user (25-travels.js); until then
+// TONS_OWN takes them from his own sets. On any other user nothing of this counts. Only tonnes and the calendar's shades read it. It is never a set, so no PR, e1RM, level, recovery or
+// Exodia knows of it, nothing in the log is changed, friends don't get it, and without TONS_OWN and the letter it is gone.
 //   { from, before, like: [from, to], parts: { triceps, biceps, side, back } (kg in 30 minutes), share: [least, average, most] }
 const TONS_KEY = () => `exodia.tons.${syncState?.profile || 'new'}`;
 let tonsRead = null, tonsTurn = 0, tonsDays = null;
+// Until the letter is there (Marcus, 29 Dec: "I didn't get my extra tons"), on his user: what he lifts himself says how heavy an accessory is.
+const TONS_OWN = { from: '2026-01-01', before: '2026-10-01', like: ['2026-11-01', '2026-12-31'], share: [0.5, 0.7, 0.8] };
+/* three sets of ten with the weight he usually works up to, from his own sets since October; one he never logged counts nothing */
+const ownParts = () => Object.fromEntries(Object.keys(ACCESSORY).map((part) => {
+  const tops = state.sessions.filter(({ date }) => date >= TONS_OWN.before).flatMap(({ exercises }) => exercises.filter(({ name }) => ACCESSORY[part](name) && !shownBodyweight(name) && !(part === 'side' && /machine/i.test(name))).map((exercise) => Math.max(0, ...validSets(exercise).map((set) => Number(set.kg))))).filter(Boolean).sort((one, two) => one - two);
+  return [part, (tops[Math.floor(tops.length / 2)] || 0) * 30];
+}));
 const tonsRule = () => {
   if (asFriend || view.sandbox || view.preview || state.demo) return null;
-  const key = TONS_KEY();
-  if (tonsRead?.key !== key) { let rule = null; try { rule = JSON.parse(localStorage.getItem(key) || 'null'); } catch { rule = null; } tonsRead = { key, rule }; tonsTurn += 1; }
+  const key = `${TONS_KEY()}|${Boolean(view.isAdmin)}`;
+  if (tonsRead?.key === key && (!tonsRead.own || (tonsRead.saved === lastSaved && tonsRead.count === state.sessions.length))) return tonsRead.rule;
+  let rule = null; try { rule = JSON.parse(localStorage.getItem(TONS_KEY()) || 'null'); } catch { rule = null; }
+  const own = !rule && Boolean(view.isAdmin);
+  tonsRead = { key, own, saved: lastSaved, count: state.sessions.length, rule: own ? { ...TONS_OWN, parts: ownParts() } : rule }; tonsTurn += 1;
   return tonsRead.rule;
 };
 const tonsKeep = (rule) => {
@@ -126,6 +136,9 @@ const accessoryKg = (session) => {
 // light one, as the calendar shades it; a day that says nothing about it stands in the middle. All of them together come to the average share.
 const NOT_LIFTED = /\b(run|ran|running|jog\w*|bik\w*|cycl\w*|ride|rode|spinning|walk\w*|hik\w*|swim\w*|cardio|football|soccer|padel|tennis|badminton|hockey|ski\w*|skat\w*|yoga|climb\w*|bouldering|golf|danc\w*|löp\w*|cykl\w*|cykel\w*|promenad\w*|fotboll\w*|sim\w*|vandr\w*)\b/i;
 const LIFTED_TOO = /\b(bench|squats?|deadlifts?|press|lift\w*|strength|weights?|gym|chest|legs?|back|arms?|shoulders?|push|pull|upper|lower|full body|styrka|ben|bröst|rygg|armar|axlar)\b/i;
+// A day that says what it was ("deadlift", 11 Feb) counts as that kind of day does now (Marcus, 29 Dec: "Then you can really extrapolate to
+// what I did"); a kind with fewer than two days to go by, or a day that doesn't say, as the average day.
+const DAY_KINDS = [/deadlift/i, /squat|\blegs?\b|leg press|\bben\b/i, /bench|chest|bröst/i, /overhead|shoulder|military|axlar/i, /\brows?\b|pull-?\s?(up|down)|\bback\b|rygg/i, /\barms?\b|curls?|tricep|bicep|armar/i];
 const unloggedDays = () => {
   const rule = tonsRule();
   if (!rule?.like || !rule.share) return new Map();
@@ -134,10 +147,12 @@ const unloggedDays = () => {
   const model = state.sessions.filter((session) => session.date >= rule.like[0] && session.date <= rule.like[1] && gymDay(session)), average = model.length ? model.reduce((sum, session) => sum + plain(session) + accessoryKg(session), 0) / model.length : 0;
   const logged = new Set(state.sessions.filter((session) => session.exercises.length || session.cardio).map(({ date }) => date)), [least, middle, most] = rule.share;
   const list = visitDates().filter((date) => date >= rule.from && date < rule.before && !logged.has(date)).map((date) => ({ date, visit: visitOf(date) })).filter(({ visit }) => visit && (!NOT_LIFTED.test(visit.title || '') || LIFTED_TOO.test(visit.title))).sort((one, two) => (one.date < two.date ? -1 : 1));
+  const whole = (session) => plain(session) + accessoryKg(session), likes = DAY_KINDS.map((kind) => { const same = model.filter(({ exercises }) => exercises.some(({ name }) => kind.test(name))); return same.length > 1 ? same.reduce((sum, session) => sum + whole(session), 0) / same.length : 0; });
+  const usual = ({ visit }) => likes[DAY_KINDS.findIndex((kind) => kind.test(visit.title || ''))] || average;
   const wish = ({ visit }) => (visit.level || visit.minutes ? least + (most - least) * (visitShade(visit) - 1) / 3 : (least + most) / 2), held = (one, more) => Math.min(most, Math.max(least, wish(one) + more));
   let low = least - most, high = most - least;
   for (let round = 0; round < 40 && list.length; round += 1) { const more = (low + high) / 2; if (list.reduce((sum, one) => sum + held(one, more), 0) / list.length < middle) low = more; else high = more; }
-  if (average) for (const one of list) days.set(one.date, Math.round(average * held(one, high)));
+  if (average) for (const one of list) days.set(one.date, Math.round(usual(one) * held(one, high)));
   tonsTurn += 1; tonsDays = { rule, visits: state.visits, saved: lastSaved, count: state.sessions.length, days };
   return days;
 };
