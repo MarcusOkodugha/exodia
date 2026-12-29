@@ -576,6 +576,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] v1024: every connecting line in Mind one width, 1 px thicker, one solid colour, and ends at the middle of its row
+- [x] v1024: Mission, the last row in the menu, opens the hand and "Remember, your best version isn't in here. It's out there." over the whole screen; a tap closes it (Marcus, 29 Dec). `51-mission.js`. Nothing opens it by itself.
 - [x] v1022: the dark patches behind names in Mind and inside the brain are gone, the points go quiet only right under the letters
 - [x] v1020: a note you open in Mind on the computer opens under its row in the list, never a second time over the head (Marcus, 29 Dec). `42-read.js`: `noteTools`, `dotShow`. Held by `read` and `hover`.
 - [x] One round check for Done and one trash can for Delete, for a day and a note; a tap beside finishes both (Marcus, 29 Dec), v1017.
