@@ -190,6 +190,7 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
+- The area of a point (a part of a city, a town), never an address: `areaAt()` in `51-area.js`.
 - `inMiddle(words)` (`01-core.js`): a letter or number in the middle of its circle or square, everywhere (levels, avatars, counts, the i). Words on a button: `text-box` in `styles/base.css`. Measured by `tools/center-check.cjs` (v941)
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
@@ -339,7 +340,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] A blue 20 kg plate for each day you trained stacks up beside your own figure (Marcus, 28 Dec: "stacking 20 kg plates … next to the house or a car or something, or a human being, yeah, or yourself"), 45 cm across and 55 mm thick as a real one; past you the view goes back to a house 7,2 m high. `public/js/48-plates.js`, v999.
   - [x] "One more thing", "You have a twin", then the two of you out of dust (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … one more thing, you have a twin"), v1000.
   - [x] Your twin's first and last name, large, at the reveal itself and under the two of you (Marcus, 29 Dec: "say his first name and last name at the reveal"), `twinName()`, v1020.
-  - [ ] The line on the Earth from where your twin trains to where you are (Marcus, 28 Dec): friends don't share a place and Exodia doesn't send one, so this needs a switch "Share my city" first; waits for Marcus.
+  - [x] The way on the Earth from the area your twin trains in to yours (Marcus, 28 Dec: "show a line from his location to mine", 29 Dec: "share the zone they're in"), `wrapBetween()` in `46-wrap.js`, v1035. It shows once your twin has said yes to showing it; without that it is left out.
+  - [ ] Asking friends "Show your friends where you train?" (`51-area.js`, feature `area`): built, closed. Needs its part of the server live, then Marcus's look and his Launch in Admin, before New Year's Eve. The map calls Liljeholmskajen Liljeholmen.
   - [x] The way into the Wrap on Home is a button with a play sign, "See your Wrapped 2026"; one arrow left (the brief's), sharing only at the end of the Wrap (Marcus, 29 Dec: "Does it look clickable?"), v1022.
   - [x] Once you have had them, the lines on Home say only "Your Wrapped 2026" and "Evening brief", without "again" (Marcus, 29 Dec), v1018.
   - [x] The year's hours in the Wrap as one number, without "About" (Marcus, 29 Dec: "don't say about. It diminishes the feeling"): each day's own time, your average where there is none (`wrapHours()`), v1020.
@@ -354,6 +356,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap tighter, so nothing is milked (Marcus, 28 Dec: "Sometimes don't overdo it … he's not milking it"): without the biggest month and "PRs in that time", two level ups instead of three, shorter pauses; about 25 s less in the check, v1006.
   - [x] What someone without notes sees (Marcus, 28 Dec: "for those who don't have anything in their brain"): every day you trained lights up in the brain, a line between the days with the same friend, Paris light at the biggest PR; with fewer than 8 days, the first lift and "This was only the beginning". Play both in the Developer list. v1005.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
+  - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1034.
+  - [ ] Plates and what they weigh in a friend's Wrapped, side by side with yours: needs the two sums from the server (branch claude/project-thread-ufkdc8, his yes 29 Dec) and `wrapHeap` taking a friend.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).

@@ -378,6 +378,7 @@ const timeRoom = () => {
   if (host !== 'earth' && typeof grabKeep === 'function' /* a reload with it open draws it before 20-gestures.js is there, which calls this again */) { const { more } = time.says, over = GRAB_TOP - box.querySelector('.timeIn').getBoundingClientRect().top; if (over > 0 && more.offsetHeight > TIME_MORE()) { const height = Math.max(TIME_MORE(), Math.round(more.offsetHeight - over)); more.style.transition = 'none'; grabKeep('timeDay', height === TIME_MORE() ? null : height); } } /* a lower window: never higher than there is room for */
   if (host === 'earth') return; /* it has its own place there, under the words of the sun */
   box.classList.toggle('noBox', !bar?.height); /* a friend's page and the body in the dark have no box: it stands at the bottom */
+  const words = bar?.height || host !== 'log' ? null : document.querySelector('.briefBar')?.getBoundingClientRect(); if (words) box.style.bottom = `${Math.round(innerHeight - words.top + 12)}px`; /* a friend's Wrapped (52): clear of its words, and it stays there after */
   if (bar?.height && !document.documentElement.classList.contains('keyboard')) box.style.bottom = `${Math.round(innerHeight - bar.top + 12)}px`;
   document.documentElement.classList.toggle('timeTall', time.says.more.offsetHeight > TIME_MORE() + 24);
   document.documentElement.style.setProperty('--timeUp', `${Math.round(innerHeight - box.getBoundingClientRect().bottom)}px`);
