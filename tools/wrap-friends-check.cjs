@@ -38,12 +38,14 @@ const run = async (desk) => {
   const piled = await ev(() => otherPiled()); say(faces.names.join() === `Anna,${piled ? 'Bo,' : ''}Emil,Frida,Gustav,Hanna,Isak`, 'those who share something of this year, in the order of the list of friends, nobody ranked', faces.names);
   say(faces.boxes.every(([left, right, top, bottom]) => left >= 0 && top >= 44 && bottom - top >= 44 && right - left >= 44 && (desk ? right <= faces.low.left : right <= faces.wide && bottom <= faces.low.top)), 'every face whole, a finger wide, clear of the words', faces);
   say(await ev(() => [...document.querySelectorAll('.wrapFaces .tgP')].every((one) => { const { opacity, filter } = getComputedStyle(one); return opacity === '1' && filter === 'none'; })), 'in their own colours');
-  await ev(() => { saidAll.length = 0; }); await touch('Anna'); say(await until("view.route === 'friend' && time && !veilBusy"), 'a tap opens their page with their own timeline', await ev(() => [view.route, Boolean(time)]));
+  /* every picture from the first to the last day: somebody stands there */
+  await ev(() => { saidAll.length = 0; window.emptyAt = []; const look = () => { if (!brief) return; if (time && !veilBusy && view.route === 'friend' && wrapFigure().debug.state().calls === 0) emptyAt.push(view.time); requestAnimationFrame(look); }; look(); }); await touch('Anna'); say(await until("view.route === 'friend' && time && !veilBusy"), 'a tap opens their page with their own timeline', await ev(() => [view.route, Boolean(time)]));
   await page.waitForTimeout(1500);
   const clear = await ev(() => { const more = document.querySelector('.timeMore').getBoundingClientRect(), words = document.querySelector('.briefBar').getBoundingClientRect(); return [more.bottom, words.top]; }); say(clear[0] <= clear[1] + 1, 'their timeline stands clear of the words', clear);
   await page.waitForTimeout(1100); await shot('grows'); await until("saidAll.some((one) => /from \\w+ to/.test(one))"); await page.waitForTimeout(900); await shot('level');
   await until("/×/.test(saidAll.at(-1))"); await page.waitForTimeout(900); await shot('best');
   say(await until("document.querySelector('.wrapFaces.on') && brief?.pick", 60000), 'then the faces come back'); await page.waitForTimeout(1500); await shot('again');
+  const empty = await ev(() => emptyAt); say(!empty.length, 'the body is there in every picture while it grows', empty);
   const anna = await said(); say(/This was Anna’s year/.test(anna) && /[A-Z][a-z ]+: from \w+ to \w+/.test(anna) && /Squat [\d.]+ × 5, |Deadlift [\d.]+ × 5/.test(anna) && !/note|you |better|more than|Cleo/i.test(anna.replace('Your friends’ Wrapped', '')), 'their year, a level that went up, their best lifts; nothing private, nobody compared', anna);
   say(await ev(() => document.querySelector('.wrapFaces .had')?.dataset.handle === 'b'.repeat(16) && location.hash === '#/' && !time), 'theirs is quieter now, and under it is your own Home');
   /* clumsy: twice on a face, and a tap on a second one while the first opens */
