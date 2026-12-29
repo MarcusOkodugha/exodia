@@ -347,6 +347,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap's video shows three PRs again, not five, and a swipe on the totals goes on to See you in and Share (found by the night's checks, 29 Dec), v1060. The check of the Wrap has 15 minutes: it plays the whole song.
   - [x] Stopping the brief or the Wrap on the light page leaves the timeline's line and months in sight (found by a clumsy test, 29 Dec), v1056.
   - [x] The brief plays the song from its first second, its waits end on bars and its first big moment (the people, else your body grown) falls on the first drop (Marcus, 29 Dec), v1054.
+  - [x] The Wrap's plates don't lag, are heard and fall one by one as in v1009; tanks, all of them, instead of the house (Marcus, 29 Dec), v1063.
   - [x] The Wrap's plates and what you lifted look, land and sound real, in one scene: 3D models instead of drawings, steel that clangs, nothing points at you (Marcus, 29 Dec: "they look like toys"), v1039.
   - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
@@ -374,7 +375,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] What someone without notes sees (Marcus, 28 Dec: "for those who don't have anything in their brain"): every day you trained lights up in the brain, a line between the days with the same friend, Paris light at the biggest PR; with fewer than 8 days, the first lift and "This was only the beginning". Play both in the Developer list. v1005.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
   - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1034.
-  - [x] Friends' faces even, in the ring of their year; a friend's Wrapped from their page; friends' and Share from Mind (Marcus, 29 Dec), v1065. The days in friends' rings come with the server part (branch claude/project-thread-ufkdc8).
+  - [x] Friends' faces even, in the ring of their year; a friend's Wrapped from their page; friends' and Share from Mind (Marcus, 29 Dec), v1066. The days in friends' rings come with the server part (branch claude/project-thread-ufkdc8).
   - [x] Plates and what they weigh in a friend's Wrapped, their own figure beside them, v1050. Shown once the server sends the two sums (branch claude/project-thread-ufkdc8, night queue).
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
