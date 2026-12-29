@@ -1,7 +1,7 @@
 import subprocess,numpy as np
 R=44100
 def rd(f): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','/tmp/snd/'+f+'.mp3','-ac','1','-ar',str(R),'-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float)
-S={k:np.r_[np.zeros(0 if k!='iron' else 2205),rd(f)] for k,f in dict(gym='766862_15681094-hq',lay='418551',drop='197899',imp='397596',thud='640204_12131847-hq',met='726486',iron='371353').items()}
+S={k:np.r_[np.zeros(0 if k!='iron' else 2205),rd(f)] for k,f in dict(gym='766862_15681094-hq',lay='418551',drop='197899',imp='397596',thud='640204_12131847-hq',met='726486',wei='593108',iron='371353').items()}
 def filt(x,lo=None,hi=None,o=2):
     X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/R)
     if lo: X*=1/np.sqrt(1+(lo/np.maximum(f,1))**(2*o))
@@ -19,13 +19,13 @@ def mix(d,*L):
     return o
 def soft(x,p): x=x/np.abs(x).max()*1.7; x=np.tanh(x); return x/np.abs(x).max()*p
 P=[]
-# steel on steel (Marcus, 29 Dec: "Can't even hear the sound"; the first ones were a dull thump at 850 Hz, gone in a seventh of a second): the crack of
+# bare machined steel, so it rings longer than a coated plate (since v1074). Steel on steel (Marcus, 29 Dec: "Can't even hear the sound"; the first ones were a dull thump at 850 Hz, gone in a seventh of a second): the crack of
 # iron hits, the ring of real plates laid down, a body under it. Nothing above is cut off any more.
 hit=[.06,.64,1.27,1.87,2.43,2.94]; sp=[1.0,.95,1.05,.91,1.08,.98]; clack=[.062,.071,.055,.078,.066,.05]
 for i in range(6):
     d=.95
-    k=cut('iron',hit[i],.55,sp[i]*.86,300,None,.14); r=cut('lay',.95,d,sp[i],150,None,.42); g=cut('gym',[.73,1.98,3.86][i%3],.42,.96+.03*(i%3),160,7000,.13); b=cut('imp',[.3,3.06,7.81,9.63,6.36,.3][i],.5,.9,50,300,.09); c=cut('iron',hit[(i+2)%6],.4,sp[i]*.93,500,None,.07)
-    P.append(soft(mix(d,(.75,k,0),(.7,r,0),(.35,g,0),(.55,b,0),(.28,c,clack[i])),.92))   # the other edge comes down a moment later
+    k=cut('iron',hit[i],.55,sp[i]*.86,300,None,.24); r=cut('lay',.95,d,sp[i],150,None,.62); g=cut('gym',[.73,1.98,3.86][i%3],.42,.96+.03*(i%3),160,7000,.13); b=cut('imp',[.3,3.06,7.81,9.63,6.36,.3][i],.5,.9,50,300,.08); w=cut('wei',[3.59,22.33][i%2],.9,sp[i],250,None,.4); m=cut('met',[.13,.88][i%2],.9,sp[i]*1.5,700,None,.26); c=cut('iron',hit[(i+2)%6],.4,sp[i]*.93,500,None,.07)
+    P.append(soft(mix(d,(.8,k,0),(.6,r,0),(.55,w,0),(.3,m,.003),(.3,g,0),(.42,b,0),(.28,c,clack[i])),.92))   # the other edge comes down a moment later
 H=[]
 for i,(t1,t2) in enumerate([(9.63,.3),(.3,3.06)]):
     d=2.3
