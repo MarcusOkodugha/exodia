@@ -1276,6 +1276,19 @@
    "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". A mistyped 100102.5 kg was celebrated as Elite while the question stood under it",
    "also": []
   },
-  "1034": {"asked": "Marcus, 29 Dec: \"by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts. You definitely want to see how many plays they lifted total and whatever\"", "also": [{"what": "Under What friends see, Workouts says your year in total is shared too", "yes": "\"Yes, if they share Workouts\", his answer on the card, 29 Dec"}]}
+  "1034": {"asked": "Marcus, 29 Dec: \"by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts. You definitely want to see how many plays they lifted total and whatever\"", "also": [{"what": "Under What friends see, Workouts says your year in total is shared too", "yes": "\"Yes, if they share Workouts\", his answer on the card, 29 Dec"}]},
+  "1035": {
+   "asked": "Marcus, 28 Dec: \"show a line from his location to mine, where he loads the most of his lifts to where I'm at\", 29 Dec: \"Share the address … share the zone they're in\"",
+   "also": []
+  },
+  "1036": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". 1:00 was cut off at the right edge",
+   "also": []
+  },
+  "1037": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"Clumsy human test, everything\". The box said Write a note and the brain flew to another place, while the words went into the open note", "also": []},
+  "1038": {
+   "asked": "Marcus, 28 Dec: \"There's too much text on the screen. I don't know where to read\", and 29 Dec: \"find bugs, run tests, things that you think really matters\"",
+   "also": []
+  }
  }
 }

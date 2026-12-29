@@ -190,6 +190,7 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
+- The area of a point (a part of a city, a town), never an address: `areaAt()` in `51-area.js`.
 - `inMiddle(words)` (`01-core.js`): a letter or number in the middle of its circle or square, everywhere (levels, avatars, counts, the i). Words on a button: `text-box` in `styles/base.css`. Measured by `tools/center-check.cjs` (v941)
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
@@ -292,6 +293,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **A hold in Trends shows its time (clumsy test, 29 Dec), v1025.** A plank said 0 kg × 1 in the list and at the top; `longestHold` (02).
 - [x] **The box in Mind and on the map is as tall before you write as after, `dockBox` (12) (clumsy test, 29 Dec), v1029.**
 - [x] **The level-up pill waits while "is that right?" stands there (clumsy test, 29 Dec), v1031.**
+- [x] **The time of a hold fits in the day under the timeline (clumsy test, 29 Dec), v1034.**
+- [x] **Writing in the box with a note open says so (`brainHint`), the brain stays (`brainDraft`) (clumsy test, 29 Dec), v1037.**
 - [x] **New decision fits any decision (28 Dec), beta `notes`.** Simple questions with answers to tap, one at a time (`ownSteps`, `ownAsk` in 40-decide.js, `/api/note-decide`), held by `tools/decide-check.cjs`. The AI's own answers can only be tried live: `/api/note-check?decide=0` to 7. Marcus to try it on his phone.
 - [x] **A day you trained together, opened in Train together (28 Dec).** `day-together` on the faces, `visitedDay`, `wasThere`, `wasSet` (13). Adding someone who was forgotten: `was` in the worker; held by `tools/plan-check.cjs`.
 - [x] **Everyone you trained with, in one line, and the letter in the middle (28 Dec), v918.** `facesOf`, `avatarLetters` (13), held by `tools/plan-check.cjs`. Elite's square is the same size as the other levels.
@@ -339,7 +342,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] A blue 20 kg plate for each day you trained stacks up beside your own figure (Marcus, 28 Dec: "stacking 20 kg plates … next to the house or a car or something, or a human being, yeah, or yourself"), 45 cm across and 55 mm thick as a real one; past you the view goes back to a house 7,2 m high. `public/js/48-plates.js`, v999.
   - [x] "One more thing", "You have a twin", then the two of you out of dust (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … one more thing, you have a twin"), v1000.
   - [x] Your twin's first and last name, large, at the reveal itself and under the two of you (Marcus, 29 Dec: "say his first name and last name at the reveal"), `twinName()`, v1020.
-  - [ ] The line on the Earth from where your twin trains to where you are (Marcus, 28 Dec): friends don't share a place and Exodia doesn't send one, so this needs a switch "Share my city" first; waits for Marcus.
+  - [x] The way on the Earth from the area your twin trains in to yours (Marcus, 28 Dec: "show a line from his location to mine", 29 Dec: "share the zone they're in"), `wrapBetween()` in `46-wrap.js`, v1035. It shows once your twin has said yes to showing it; without that it is left out.
+  - [ ] Asking friends "Show your friends where you train?" (`51-area.js`, feature `area`): built, closed. Needs its part of the server live, then Marcus's look and his Launch in Admin, before New Year's Eve. The map calls Liljeholmskajen Liljeholmen.
   - [x] The way into the Wrap on Home is a button with a play sign, "See your Wrapped 2026"; one arrow left (the brief's), sharing only at the end of the Wrap (Marcus, 29 Dec: "Does it look clickable?"), v1022.
   - [x] Once you have had them, the lines on Home say only "Your Wrapped 2026" and "Evening brief", without "again" (Marcus, 29 Dec), v1018.
   - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
@@ -653,6 +657,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] v954: the mouse on a muscle of the body itself lights it and shows its details (Marcus, 28 Dec). `restMove` in body3d.js, `muscleRests` (43), held by `tools/hover-check.cjs`
 - [x] v955: the mouse on a day in the timeline (strip, weeks, calendar) shows that day and the strip stands still (Marcus, 28 Dec). `timePeek` (35), held by `tools/shows-check.cjs`; every kind of tap that shows something now shows it on hover
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
+- [x] **A note the brief tells about is in sight on the computer (bug found 29 Dec), v1032, beta `brain`.** Under a long decision tree it stood below the edge of the list: `briefRow` in 37-brief.js; the buttons under it wait until you stop. Held by `tools/brief-check.cjs`.
 - [x] **A decision in the brief, one question at a time (Marcus, 28 Dec: "too much text on the screen. I don't know where to read"), v1025, beta `brain`.** Its name, its way as a row of stops the decision moves along, one question with your answer; list and names step back, a step answered with only "?" is passed over. `briefDecide` in 37-brief.js, held by `tools/brief-check.cjs`.
 - [x] **No locked note anywhere in the brief (bug found 28 Dec), beta `brain`.** With the notes unlocked the list in Mind and the days of the timeline still showed them: the lock is closed while it plays (`briefLock` in 37-brief.js) and stands as you had it after. Held by `tools/brief-check.cjs`.
 - [x] **The line to drag works while the brief plays (Marcus, 28 Dec), v976, beta `brain`.** Over the list in Mind and over the timeline: `briefUnder` in 37-brief.js finds it under the brief, the dragging is the one in 20-gestures. The brief waits while you hold it. Held by `tools/brief-check.cjs`.

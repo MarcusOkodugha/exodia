@@ -76,7 +76,7 @@ const brainDraft = () => {
   if (!view.brain || !body3d?.brainNotes) return;
   if (findAsked() !== null || view.brain.find?.live) { if (brainLive) beadsNow(); findLive(); if (findAsked() !== null) return; } /* a search: what it finds is lit (45-find.js) */
   const text = (document.getElementById('draft')?.value || (view.listening && view.heardSoFar) || '').trim();
-  if (text.length < 3 || forTheLog(text) || /\n/.test(text)) { if (brainLive) { beadsNow(); syncBrainList(); } return; }
+  if (text.length < 3 || view.noteAdd /* it goes to the note you have open: the brain stays there */ || forTheLog(text) || /\n/.test(text)) { if (brainLive) { beadsNow(); syncBrainList(); } return; }
   const { sel } = view.brain, sorted = notesOn() ? sortNote(text) : { place: PLACE_RULES.find(([, rule]) => rule.test(text))?.[0] || 'thoughts', tags: [], topic: '' };
   const project = PROJECT_SAID.test(text) ? 'Exodia' : '', place = notesOn() ? placeGoes(text) : sel !== null ? BRAIN_PARTS[sel].id : sorted.place;
   const note = { id: brainLive?.id || `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), text, place, tags: sorted.tags, topic: sorted.topic, project };
@@ -127,7 +127,7 @@ const barTint = () => {
 };
 /* On the hint itself: set on the whole page, the phone works out every element's look again. */
 const onMap = () => typeof earth !== 'undefined' && Boolean(earth); /* asked before 23-earth.js is there, too */
-const brainHint = () => { if (view.brain || onMap()) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', JSON.stringify(deciding() ? decideHint() : onMap() || view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`))); };
+const brainHint = () => { if (view.brain || onMap()) document.querySelectorAll('.dock .hint').forEach((hint) => hint.style.setProperty('--bnHint', JSON.stringify(deciding() ? decideHint() : view.noteAdd ? noteHint() : onMap() || view.brain.sel === null ? 'Write a note' : `Write in ${BRAIN_PARTS[view.brain.sel].name}`))); };
 const brainShow = () => {
   const { brain } = view, root = document.documentElement;
   if (brain && !body3d?.brainSet) return;

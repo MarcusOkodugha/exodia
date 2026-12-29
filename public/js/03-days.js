@@ -431,7 +431,7 @@ const dayPrKindFresh = (session, name) => {
 };
 const hasPr = (session, name) => Boolean(dayPrKind(session, name));
 
-const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? (/[s:]/.test(String(reps)) ? '·' : '×') : ''}</span><span class="dayReps">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
+const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? (/[s:]/.test(String(reps)) ? '·' : '×') : ''}</span><span class="dayReps${/:/.test(String(reps)) ? ' dayTime' : ''}">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
 
 // Who you trained with: on the computer after the kind of day ("Push + Pull"), open or closed, in the same spot; on the phone that
 // line is full, so there they end the day's last line, under the e1RM (Marcus, 28 Dec: "end where it says 120", "after push + pull").
