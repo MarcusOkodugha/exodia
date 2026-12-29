@@ -298,8 +298,11 @@ const lettersRead = async () => {
   if (!view.isAdmin || !earthOn() || !notesOn() || view.sandbox || !syncState?.profile) return;
   const key = LETTERS_KEY();
   try {
-    const got = (await (await fetch('/api/letter', { headers: { 'x-exodia-key': syncState.profile } })).json()).letters || [], had = JSON.parse(localStorage.getItem(key) || '[]');
+    const all = (await (await fetch('/api/letter', { headers: { 'x-exodia-key': syncState.profile } })).json()).letters, got = all || [], had = JSON.parse(localStorage.getItem(key) || '[]');
     letters = Object.assign(got.filter((one) => one.text && !had.includes(one.id)), { key });
+    /* what counts as lifted without being logged (02-history): never a note. With its letter gone it stops counting */
+    const tons = got.find((one) => one.tons);
+    if (Array.isArray(all) && tonsKeep(tons?.tons || null)) { renderSoon(); if (tons) fetch(`/api/letter?got=${tons.id}`, { headers: { 'x-exodia-key': syncState.profile } }).catch(() => {}); }
   } catch { return; /* offline: next time Exodia opens */ }
   if (!letters.length) return;
   lettersPut();
