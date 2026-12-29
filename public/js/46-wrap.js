@@ -232,14 +232,15 @@ const wrapHigh = async (mine) => {
   if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(end); });
   briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
   const prs = await mine.prs, ups = wrapLevels(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
-  /* three PRs and two levels, and more of both when the song has room for them */
-  const spare = (mine.spare || 0) / 1000, best = (prs?.list || []).slice(0, spare > 12 ? 5 : spare > 5 ? 4 : 3), shown = ups.slice(0, spare > 24 ? 4 : spare > 16 ? 3 : 2);
+  /* three PRs and two levels, and more of both when the song has room for them: 5 seconds each, a level 7, the hand 14, the end 9 */
+  const left = () => { const now = songNow(mine); return now === null ? 0 : SONG.end - now - (hits ? 14 : 0) - 9; }, best = (prs?.list || []).slice(0, Math.max(3, Math.floor((left() - 14) / 5)));
   await songBeat(mine, 0);
   if (prs?.count) for (const [at, { name, date, set, before, max, more }] of [...best].reverse().entries()) {
     const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
     briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(before)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await songBeat(mine, 3400);
   }
   if (view.musclePick) pickMuscle(null);
+  const shown = ups.slice(0, Math.max(2, Math.min(7, Math.floor(left() / 7.2))));
   for (const [at, { key, title, was, tier, level }] of [...shown].reverse().entries()) {
     await songLand(mine, LEVEL_LIGHT, at || mine.turn ? 0 : 9000); /* the light that runs over it falls on a bar, or on the drop when nothing before it did */
     briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
