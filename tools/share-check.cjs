@@ -64,7 +64,7 @@ const has = (tool) => spawnSync(tool, ['-version'], { stdio: 'ignore' }).status 
   say(await page.evaluate(() => !share && !document.querySelector('.shareOver') && !view.briefDark), 'closing gives the page back');
   await page.evaluate(() => { shareOpen(); }); say(await page.waitForFunction(() => share?.file, null, { timeout: 4000 }).then(() => true, () => false), 'opened again it is there at once'); await page.evaluate(() => { shareClose(); });
   /* at the end of the Wrap: Share in the row of its sound and stop, which stay where they are; the Wrap stops and the page opens over the mind */
-  await page.waitForTimeout(600); const row = () => page.evaluate(() => ['mute', 'stop'].map((one) => Math.round(document.querySelector(`.briefBar [data-brief="${one}"]`).getBoundingClientRect().left)).join(' '));
+  await page.waitForTimeout(600); const row = () => page.evaluate(() => ['mute', 'stop'].map((one) => Math.round(document.querySelector(`.briefTop [data-brief="${one}"]`).getBoundingClientRect().left)).join(' '));
   await page.evaluate(() => { briefPlay(wrapYear()); }); await page.waitForFunction(() => brief?.over); const stood = await row();
   const ended = await page.waitForFunction(() => { if (document.querySelector('.shareLast')) return true; const now = brief?.words; if (now && now !== window.passed && document.querySelector('.briefSaid.on')) { window.passed = now; brief.skip?.(NEXT); } return false; }, null, { timeout: 150000, polling: 300 }).then(() => true, () => false); say(ended, 'the end of the Wrap has its Share');
   if (ended) {
