@@ -6,7 +6,7 @@
 // Only what a friend shares with you anyway is in it: their body growing on their own page, under their own timeline (Strength levels), their
 // best lifts, and the plates and what they weigh (Workouts). Never a note, a place, their brain, a gym visit or who they trained with. The
 // faces stand as in every list of friends: nobody is ranked and nobody wins. Nothing is drawn here: the pile is 48-plates, the things 50-weighs.
-const OTHERS_MOST = 12, OTHERS_WAIT = 9000;
+const OTHERS_MOST = 12, OTHERS_WAIT = 9000, OTHERS_LONG = OTHERS_WAIT + 2000;
 const otherFirst = (friend) => friend.name.trim().split(/\s+/)[0];
 /* the days and kg of their whole year come from the server, as two sums; without them no plates, never a guess from their last three weeks */
 const otherYear = (friend, year) => (friend.shares?.workouts && friend.year?.name === year.name && friend.year.days > 0 ? friend.year : null);

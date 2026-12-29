@@ -142,10 +142,13 @@ const heapSound = async (mine) => {
   const tape = await ac.decodeAudioData(raw.slice(0)).catch(() => null); if (!tape) return () => {};
   /* a phone may put a little silence before it: where each one really begins is looked up */
   const wave = tape.getChannelData(0), { sampleRate } = tape, starts = HEAP_SLOT.map((from) => { let at = Math.round(from * sampleRate); const end = Math.min(wave.length, at + sampleRate * 0.2); while (at < end && Math.abs(wave[at]) < 0.03) at += 1; return Math.max(0, at / sampleRate - 0.002); });
-  let last = -1, turn = 0;
-  return (heavy, loud, fast = 1) => {
+  let last = -1, turn = 0, back = 0; soundMain(sound, 0.8, 0.4);
+  const play = (heavy, loud, fast = 1) => {
     if (brief !== mine || sound.muted) return;
+    /* the song makes room for something heavy, half a second: together they were too loud and crackled */
+    if (heavy) { soundMain(sound, 0.4, 0.008); clearTimeout(back); back = setTimeout(() => { if (brief === mine) soundMain(sound, 0.8, 0.35); }, 350); }
     let which = heavy ? 6 + (turn++ % 2) : Math.floor(Math.random() * 6); if (!heavy && which === last) which = (which + 1) % 6; last = which;
-    const one = ac.createBufferSource(), gain = ac.createGain(); one.buffer = tape; one.playbackRate.value = fast * (0.97 + Math.random() * 0.06); gain.gain.value = loud; one.connect(gain); gain.connect(all); one.start(0, starts[which], heavy ? 2.3 : 0.93); one.onended = () => gain.disconnect();
+    const one = ac.createBufferSource(), gain = ac.createGain(); one.buffer = tape; one.playbackRate.value = fast * (0.97 + Math.random() * 0.06); gain.gain.value = loud * (heavy ? 0.7 : 0.8); one.connect(gain); gain.connect(all); one.start(0, starts[which], heavy ? 2.3 : 0.93); one.onended = () => gain.disconnect();
   };
+  play.off = () => { clearTimeout(back); if (brief === mine) soundMain(sound, 1, 0.5); }; return play;
 };

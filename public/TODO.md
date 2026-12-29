@@ -190,6 +190,7 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
+- **On the song's beat:** `songBeat`, `songSpot`, `songLand`, `songBeats` (52-song.js): a wait that ends on a bar, a moment on a drop, the beats that come.
 - The area of a point (a part of a city, a town), never an address: `areaAt()` in `51-area.js`.
 - `inMiddle(words)` (`01-core.js`): a letter or number in the middle of its circle or square, everywhere (levels, avatars, counts, the i). Words on a button: `text-box` in `styles/base.css`. Measured by `tools/center-check.cjs` (v941)
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
@@ -339,6 +340,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
   - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
   - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] The whole song in the Wrap, first second to last, the scenes on its bars and three drops as people in Train Together (Marcus, 29 Dec), `52-song.js`, v1053.
+  - [x] On the computer the Wrap's map fills the window, nothing dark at the right or bottom (Marcus, 29 Dec), and See you in 2027 stands alone, v1055.
+  - [x] The brief plays the song from its first second, its waits end on bars and its first big moment (the people, else your body grown) falls on the first drop (Marcus, 29 Dec), v1054.
   - [x] The Wrap's plates and what you lifted look, land and sound real, in one scene: 3D models instead of drawings, steel that clangs, nothing points at you (Marcus, 29 Dec: "they look like toys"), v1039.
   - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.

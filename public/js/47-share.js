@@ -83,7 +83,7 @@ const shareSound = async (marks, long) => {
   for (const side of sides) for (let at = 0; at < side.length; at += 1) side[at] *= 0.92 / peak;
   return sides;
 };
-// The song your Wrapped plays, cut so that its first drop (WRAP_DROPS, measured in it) falls `drop` seconds into the video: only that piece is read
+// The song your Wrapped plays, cut so that its first drop (SONG.drops, measured in it) falls `drop` seconds into the video: only that piece is read
 // out of the file, the whole song would take 130 MB on a phone. It comes softly and goes softly.
 const mp3From = (bytes, secs) => { /* where the piece of sound at so many seconds stands in the file, and when it begins */
   const RATES = [44100, 48000, 32000], KBS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], KBS2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
@@ -98,7 +98,7 @@ const mp3From = (bytes, secs) => { /* where the piece of sound at so many second
 };
 const shareSong = async (drop, long) => {
   const answer = await fetch('/api/aura-song'); if (!answer.ok) throw new Error('no song');
-  const bytes = new Uint8Array(await answer.arrayBuffer()), Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, from = WRAP_DROPS[0] - drop;
+  const bytes = new Uint8Array(await answer.arrayBuffer()), Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, from = SONG.drops[0] - drop;
   const piece = /mpeg|mp3/.test(answer.headers.get('content-type') || '') ? mp3From(bytes, from - 0.4) : null, end = piece && mp3From(bytes, from + long + 0.6);
   const heard = await new Offline(2, 1, SHARE_EAR).decodeAudioData(piece ? bytes.slice(piece.at, end?.at ?? bytes.length).buffer : bytes.buffer);
   const off = new Offline(2, Math.ceil(long * SHARE_EAR), SHARE_EAR), song = off.createBufferSource(), loud = off.createGain(); song.buffer = heard; song.connect(loud); loud.connect(off.destination);
@@ -231,10 +231,14 @@ const shareFigure = async (mine) => {
   await made.ready([growPerson(wrapDays(mine.year)[0]), ...wrapDays(mine.year).map(growPerson)]);
   made.setPeople([sharePerson(wrapDays(mine.year)[0])]); made.setMode({ pick: true, spin: true }); made.attach(mine.stage, 'share'); made.setSelected('brain', true);
 };
+/* Exodia's own letters (not on an iPhone, which has Apple's): the page gives up on them when they come late, a video never should */
+const shareLetters = async (look) => { if (!document.documentElement.classList.contains('ownFont')) return look;
+  for (const name of ['serif', 'sans']) { const own = `Film ${name}`; try { if (![...document.fonts].some((face) => face.family.replace(/["']/g, '') === own)) document.fonts.add(await new FontFace(own, `url(/fonts/${name}.woff2)`, { weight: '100 900' }).load()); look[name] = `'${own}', ${look[name]}`; } catch { /* the page's own letters, then */ } }
+  return look; };
 const shareMake = async (mine, told) => {
   const codecs = await shareCodecs(); if (!codecs.video) throw new Error('no encoder');
   await shareFigure(mine); if (share !== mine) throw GONE;
-  const { canvas, view: figure } = mine, g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; const look = shareLook(), scenes = await shareScenes(mine, look), long = scenes.reduce((sum, scene) => sum + scene.long, 0);
+  const { canvas, view: figure } = mine, g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; const look = await shareLetters(shareLook()), scenes = await shareScenes(mine, look), long = scenes.reduce((sum, scene) => sum + scene.long, 0);
   let from = 0; const marks = []; for (const scene of scenes) { scene.from = from; for (const mark of scene.sound || []) marks.push({ ...mark, at: from + (mark.at || 0) }); from += scene.long; }
   let audio = null; if (codecs.audio) try { audio = await shareHeard(codecs.audio, await shareSong(scenes.find(({ drop }) => drop).from, long).catch(() => shareSound(marks, long))); } catch (why) { console.warn('share sound', why); }
   mine.silent = !audio;

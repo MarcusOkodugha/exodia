@@ -552,6 +552,7 @@ html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
 html.yearTurns .earthSun * { visibility: hidden !important; }
+@media (max-width: 1023px) { html.briefing.wrapped .earth.picked > .earthFoot { background: none; } html.briefing.wrapped .earth:not(.between)::after { height: 230px; } }
 html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say it */
 /* the Wrap on a computer is read from the sofa: its words are big and stand at the right of the figure, clear of the timeline */
 @media (min-width: 1024px) {
@@ -562,6 +563,8 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
   .briefOver.wrapped .briefHello { left: 70vw; right: 0; padding: 0; text-align: left; white-space: nowrap; }
   .briefOver.wrapped[data-at="map"] .briefSaid { left: 66vw; top: 46vh; height: 50vh; }
   .briefOver.wrapped[data-at="map"] .briefHello { left: 66vw; top: 12vh; }
+  html.briefing.wrapped .earth:not(.between) > .earthSide { background: none; } /* the map fills the window: no list stands there, so nothing dark for it (Marcus, 29 Dec: "it's like black on bottom and to the right, which is weird") */
+  html.briefing.wrapped .earth:not(.between)::after { top: 0; height: auto; background: linear-gradient(90deg, transparent 34%, color-mix(in srgb, var(--room) 62%, transparent)); }
   html.briefing.wrapped :is(.earthSun, .earthSun *, .earthSays, .earthSays *) { visibility: hidden !important; }
   .briefOver.wrapped .briefBar { justify-content: center; }
   /* the picture fills the whole window: no dark side and no dark foot (Marcus, 29 Dec: "it's like black on bottom and to the right, which is weird"). Inside the brain everything is a little dimmer, all over alike, so its words can be read */
@@ -575,7 +578,7 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
   .briefOver.wrapped .briefHello:not(.year) { top: 45%; font-size: clamp(40px, 3.9vw, 100px); line-height: 1.1; }
   .briefOver.wrapped .briefHello.mid { left: 0; right: 0; top: 42%; text-align: center; font-size: clamp(56px, 6vw, 140px); }
   .briefOver.wrapped .briefHello.year { font-size: clamp(112px, 9vw, 230px); line-height: 1.08; }
-  html.briefing.wrapped .tgStage.full { padding-right: 40vw; padding-bottom: 40px; }
+  html.briefing.wrapped .tgStage.full { padding-right: 43vw; padding-bottom: 40px; }
 }
 /* on the Earth the box is one row: what stands over it makes room for the words */
 @media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }

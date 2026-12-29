@@ -1351,42 +1351,50 @@
   },
   "1050": {"asked": "Marcus, 29 Dec: \"You definitely want to see how many plays they lifted total and whatever. Compare, see the houses or something\"", "also": []},
   "1051": {
+   "asked": "Marcus, 29 Dec: \"they also make a good sound according to you feel the weight and that, but not disturb the music that much\"",
+   "also": []
+  },
+  "1052": {"asked": "Marcus, 29 Dec: \"find bugs, run tests ... show me that might make it look ugly\". The video of the Wrapped could get plain letters when the page started slowly, not on an iPhone.", "also": []},
+  "1053": {"asked": "Marcus, 29 Dec: \"Are you working on the timing on the song on the brief and what's it called? The wrapped. Make it awesome. Just have the song, the whole thing for now that we don't have other songs. But make it timing well ... You know in Train Together, when there's 3 people, the timing ahead, people appear ... the first person appears, the second, the third, the time with the song awesomely, and you already know where the drop is.\"", "also": [{"what": "In the Wrapped your most played song is named but no longer heard, and the launch sound under You locked in is gone: only the one song plays", "yes": "\"Just have the song, the whole thing\", 29 Dec"}, {"what": "The people you trained with come after your notes and trips, on the second drop, and the Wrapped is as long as the song, about 6 minutes", "yes": "\"Just have the song, the whole thing ... make it timing well\", 29 Dec"}, {"what": "The sand dances to the song also when you have no song of your own, and up to five PRs and seven levels are shown when the song has room", "yes": "\"Make it awesome ... the whole thing\", 29 Dec"}]},
+  "1054": {"asked": "Marcus, 29 Dec: \"Are you working on the timing on the song on the brief ... Just have the song, the whole thing for now ... But make it timing well. You know the good timing zones. You know in Train Together, when there's 3 people, the timing ahead, people appear, and that's a great timing to use.\"", "also": [{"what": "In the brief the people you trained with come one after another on the music, so that scene stands about 20 seconds longer when it is the first big one", "yes": "\"the first person appears, the second, the third, the time with the song awesomely\", 29 Dec"}]},
+  "1055": {"asked": "Marcus, 29 Dec: \"And in the Uppsala showing a dance, showing you, it's like black on bottom and to the right, which is weird.\" And: \"find bugs, run tests, things that you think really matters. Show me that might make it look ugly, break something ... Prioritize on making easy to use, and every click looks good.\"", "also": [{"what": "See you in 2027 no longer lies over your totals on the computer, a fault from v1053", "yes": "\"find bugs ... that might make it look ugly\", 29 Dec"}, {"what": "In the Wrapped and the brief your friends turn to face you just before the drop, and on the computer they stand a little further from the words", "yes": "\"make it timing well ... people appear\" and \"find bugs\", 29 Dec"}]},
+  "1056": {
    "asked": "you can add him later so he can also get the lifts and all that, 28 Dec",
    "also": []
   },
-  "1052": {
+  "1057": {
    "asked": "Marcus, 28 Dec: \"when I put something in a project in Exodia, you should also add what I said there to this to-do list\"; he said yes to its read-only key the same day",
    "also": []
   },
-  "1053": {
+  "1058": {
    "asked": "\"we obv need serch and ai serch thu brompt box\", 28 Dec",
    "also": []
   },
-  "1054": {
+  "1059": {
    "asked": "Marcus, 29 Dec: \"you can see like your friends rapped, but maybe not the sensitive parts ... how many plays they lifted total\"; his yes on the card the same night",
    "also": []
   },
-  "1055": {
+  "1060": {
    "asked": "Marcus, 29 Dec: \"put it in a database, just a ton for those workouts\"",
    "also": []
   },
-  "1056": {
+  "1061": {
    "asked": "Marcus, 29 Dec: \"share the zone they're in\"",
    "also": []
   },
-  "1057": {
+  "1062": {
    "asked": "Marcus, 28 Dec 23:32: \"soon we're gonna do a big release, the mind and the wrapped and everything for everyone\"",
    "also": []
   },
-  "1058": {
+  "1063": {
    "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". A list of friends asked for before your tap could put the old muscles back",
    "also": []
   },
-  "1059": {
+  "1064": {
    "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". With a quick answer from Spotify the Music page never opened",
    "also": []
   },
-  "1060": {
+  "1065": {
    "asked": "Marcus, 27 Dec, about the cross in Mind: \"You can't exit it. It's so bad that one can disappear ... It cannot happen\". Since v1047 it was dimmed while the brief plays",
    "also": []
   }
