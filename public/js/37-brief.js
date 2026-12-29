@@ -498,7 +498,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
   mine.sound = year ? wrapSound(year) : briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
-  if (!part) mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
+  if (!part) mine.song = year ? null : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
   const scenes = mine.scenes = part ? wrapPartScenes(mine, part) : year ? wrapScenes(mine) : briefScenes(mine);
   mine.at = 0; if (year) partsOn(mine);
   for (let at = 0; at < scenes.length; at += 1) {
