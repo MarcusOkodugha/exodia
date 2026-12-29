@@ -411,14 +411,11 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-<<<<<<< HEAD
 - [ ] **Mind a little less sharp when a phone drops frames (28 Dec): waits for Marcus's yes**, it changes how the brain looks. Built and tested: more than 1 picture in 30 late for eight seconds takes the sharpness from 2 to 1.5 to 1.25.
 - [ ] **Half of Home blinked black on the iPhone (28 Dec, on v917).** Not reproduced: 1,800 pictures of Home, Mind, inside and back in Chrome show none. Since v973 the phone counts how often its graphics were taken away: `lost` in /api/pace. Look there first.
 
 
-=======
 - [ ] **What Marcus writes for Exodia in his own notes lands on this list by itself (28 Dec).** Built: `/api/wishes` and `tools/wishes.cjs`, for the round at night. He said yes to its read-only key (28 Dec). Goes live with the round at night. Only the wish itself is written here, never a name, a place or anything private.
->>>>>>> origin/claude/project-thread-s1hneg
 - **Taps a little slower than in v780** (measured by itself, stops a version from 50 ms): Quick add 23 ms, Edit a day 42 ms, Home to Trends 29 ms, A day in Trends 38 ms.
 - [x] **Lifts gone after adding to a workout (27 Dec), v907.** The best lifts typed at the start had no line in the log; the AI could replace, remove or move them for a note that only added something; Undo was gone after a reload. All three put right, held by `clumsy`. What happened to the one it was reported for is not proven: the `commands` table can say.
 - [ ] **That friend's three lifts back (27 Dec).** Needs the live database, which a cloud session can't reach: read `commands` and `sessions` first, then ask Marcus before writing.

@@ -976,7 +976,7 @@ const mergeMeta = (currentJson, incomingJson, incomingNewer) => {
     for (const [date, visit] of Object.entries(incoming.visits || {})) visits[date] = visits[date] ? richer(visit, visits[date]) : visit;
     const levelsSeen = { ...(current.levelsSeen || {}) };
     for (const [key, rank] of Object.entries(incoming.levelsSeen || {})) levelsSeen[key] = Math.max(Number(levelsSeen[key]) || 0, Number(rank) || 0);
-    return JSON.stringify({ name: String(name ?? '').slice(0, 40), bests, log, ...(bodyNow ? { body: bodyNow } : {}), ...(Object.keys(visits).length ? { visits } : {}), ...(Object.keys(levelsSeen).length ? { levelsSeen } : {}) });
+    return JSON.stringify({ name: String(name ?? '').slice(0, 40), bests, log, ...(bodyNow ? { body: bodyNow } : {}), ...(Object.keys(visits).length ? { visits } : {}), ...(Object.keys(levelsSeen).length ? { levelsSeen } : {}), ...(current.place ? { place: current.place } : {}) }); /* the area friends see is set by its own answer (friendsAction), never by a sync */
   } catch {
     return incomingJson;
   }
@@ -1763,7 +1763,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'area', title: 'Friends see the area you train in' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;
@@ -1867,6 +1867,13 @@ const metaName = (meta) => {
     return '';
   }
 };
+// Where someone trains, as friends see it (Marcus, 29 Dec: "share the zone they're in"): the name of the area and the middle of it as the map
+// has it, to a kilometre. Only after their own yes; never an address or the point they stood at. Kept in their profile, gone with a no.
+const areaOf = (place) => {
+  const { name, lat, lon } = place && typeof place === 'object' ? place : {}, said = typeof name === 'string' ? name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) : '';
+  return said && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { name: said, lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 } : null;
+};
+const metaArea = (meta) => { try { return areaOf(JSON.parse(meta || '{}').place); } catch { return null; } };
 const tester = (name) => /^test\s/i.test(name);
 const hexId = (bytes) => [...crypto.getRandomValues(new Uint8Array(bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 // Names Marcus asked to start private (not findable until they choose), kept in the database, not in this public code.
@@ -1913,6 +1920,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
     meta = {};
   }
   const out = { handle: share.handle, name: metaName(row?.meta), shares: Object.fromEntries(SHARE_KEYS.filter((key) => key !== 'findable').map((key) => [key, Boolean(share[key])])) };
+  const area = areaOf(meta.place); if (area) out.place = area;
   const since = dayPlus(today, -21);
   const kept = friendHistory.get(profile);
   const results = kept && kept.seq === row?.seq ? kept.rows : (await env.DB.prepare('SELECT date, data FROM sessions WHERE profile = ? AND data IS NOT NULL').bind(profile).all()).results;
@@ -2196,6 +2204,8 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
     const settings = body.settings && typeof body.settings === 'object' ? body.settings : {};
     const keys = SHARE_KEYS.filter((name) => typeof settings[name] === 'boolean');
     if (keys.length) await env.DB.prepare(`UPDATE sharing SET ${keys.map((name) => `${name} = ?`).join(', ')}, updated = ? WHERE profile = ?`).bind(...keys.map((name) => (settings[name] ? 1 : 0)), now, key).run();
+    if (body.place === null) await env.DB.prepare("UPDATE profiles SET meta = json_remove(meta, '$.place') WHERE id = ? AND meta IS NOT NULL").bind(key).run();
+    else if (areaOf(body.place)) await env.DB.prepare("UPDATE profiles SET meta = json_set(coalesce(meta, '{}'), '$.place', json(?2)) WHERE id = ?1").bind(key, JSON.stringify(areaOf(body.place))).run();
   } else if (action === 'fail-seen' && isAdmin && Number.isFinite(body.at)) {
     // Marcus only: a message of theirs that didn't go through is handled (built, or just seen): it leaves the list and
     // stops counting as an error, on every device (Marcus, 30 Nov: Romi's 45° sit-up stayed after it was fixed).
@@ -2265,7 +2275,7 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
   // the most but showed last, ordered by when you became friends). The time itself never leaves the server.
   friends.sort((one, two) => (active.get(two) || 0) - (active.get(one) || 0));
   const fresh = await env.DB.prepare('SELECT * FROM sharing WHERE profile = ?').bind(key).first();
-  return json({ me: { handle: fresh.handle, name: myName, shares: Object.fromEntries(SHARE_KEYS.map((name) => [name, Boolean(fresh[name])])) }, friends, requests, asked, plans: await plansFor(env, key, today), past: await pastWith(env, key, today), was: true, notices: await noticesFor(env, key) });
+  return json({ me: { handle: fresh.handle, name: myName, shares: Object.fromEntries(SHARE_KEYS.map((name) => [name, Boolean(fresh[name])])), place: metaArea((await env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(key).first())?.meta) }, friends, requests, asked, plans: await plansFor(env, key, today), past: await pastWith(env, key, today), was: true, notices: await noticesFor(env, key) });
 };
 // The Notifications page's Recent list: what friends did that concerns you, last two weeks, newest first.
 const noticesFor = async (env, key) => {
