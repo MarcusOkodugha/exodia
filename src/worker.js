@@ -1897,7 +1897,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
     // Their year for the end of a friend's Wrap (Marcus, 29 Dec: "you can see like your friends rapped, but maybe not the sensitive
     // parts … how many plays they lifted total"): two sums, days trained and kg, counted as the app's liftedBetween does. A gym visit
     // without training is not in it: visits are never shared.
-    const wrapped = String(Number(today.slice(0, 4)) - (today.slice(5, 7) === '01' ? 1 : 0)), year = { name: wrapped, days: 0, kg: 0 };
+    const wrapped = String(Number(today.slice(0, 4)) - (today.slice(5, 7) === '01' ? 1 : 0)), year = { name: wrapped, days: 0, kg: 0, on: '' };
     for (const { date, data } of [...results].sort((one, two) => String(one.date).localeCompare(String(two.date)))) {
       let day;
       try {
@@ -1907,7 +1907,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
       }
       if (date >= since && date <= dayPlus(today, 1)) recent.push(shareSession(date, day));
       if (String(date).startsWith(wrapped) && date <= dayPlus(today, 1)) {
-        if (day.exercises?.length || Number(day.cardio) > 0) year.days += 1;
+        if (day.exercises?.length || Number(day.cardio) > 0) { year.days += 1; year.on = `${year.on.padEnd(Math.round((Date.parse(date) - Date.parse(`${wrapped}-01-01`)) / 86400000), '0')}1`; } /* on: which days, a 1 for each from 1 January, for the ring round their face (Marcus's yes, 29 Dec) */
         for (const { sets } of day.exercises || []) for (const set of sets || []) if (!set.warmup && set.kg !== '' && Number(set.kg) >= 0 && Number(set.reps) > 0) year.kg += Number(set.kg) * Number(set.reps);
       }
       for (const exercise of day.exercises || []) {
