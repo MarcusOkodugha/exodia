@@ -209,10 +209,16 @@ const shareScenes = async (mine, look) => {
     hand(g, clayHand, 430, 800, shareLand(t / 0.35) * (1 - blue)); hand(g, blueHand, 430 * beaten, 800, blue);
     draw(g, [words(1170, hits.size > 1 ? `I hit Exodia ${hits.size} times` : 'I hit Exodia', { size: 78, serif: true, from: 0.7 })], t, left);
   }, sound: [{ what: 'hit', at: 0.6, loud: 0.8 }] });
+  /* the question, over a body nobody has trained yet and a year with nothing in it: it could be anyone's, said without saying it (Marcus, 29 Dec: "insinuate that somehow. And yeah, what will your 2027 look like? I like it") */
+  const next = { year: { name: String(Number(year.name) + 1) }, days: new Set(), hits: new Set() }, nobody = { ...after, muscles: {} };
+  scenes.push({ long: 7 * beat, stand: whole, dim: 0, begin: () => { figure.setSelected('brain'); figure.setPeople([nobody], { fade: 900 }); }, turn: [0.5, -0.45], draw: (g, t, left) => {
+    draw(g, [words(330, 'What will your', { size: 112, serif: true, from: 0.3, out: 0.5 }), words(462, `${next.year.name} look like?`, { size: 112, serif: true, from: 0.5, out: 0.5 })], t, left);
+    shareDays(g, look, next, '', Math.min((t - 0.8) / 0.8, left / 0.5));
+  }, sound: [{ what: 'tense', at: 0.2, for: 3 }] });
   /* and it ends quietly: the hand, the name, and small where it is. Nothing is sold and nothing looks like a button, nobody can tap in a video (Marcus, 29 Dec: "less promotional … it's gonna be more like, oh, what is this?") */
-  scenes.push({ long: 8 * beat, stand: { ...whole, y: 1120, k: 0.74 }, dim: 1, begin: () => { figure.setSelected('brain'); }, draw: (g, t, left) => {
+  scenes.push({ long: 7 * beat, stand: whole, dim: 1, begin: () => { figure.setSelected('brain'); }, draw: (g, t, left) => {
     const gone = 1 - shareSoft(1 - left / 0.5); g.save(); g.globalAlpha = gone;
-    const turned = hits.size ? shareSoft((t - 0.1) / 0.8) : shareLand(t / 0.6); if (hits.size) hand(g, blueHand, 430, 800, 1 - turned); hand(g, clayHand, 430, 800, turned);
+    hand(g, clayHand, 430, 800, shareLand(t / 0.6));
     draw(g, [words(1190, 'Exodia', { size: 124, serif: true, from: 0.5 }), words(1275, SHARE.host || location.host, { size: 38, colour: look.quiet, from: 1.3 })], t, 9); g.restore();
   }, sound: [{ what: 'hit', at: 0.05, loud: 0.5 }] });
   return scenes;
