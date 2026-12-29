@@ -370,12 +370,14 @@ const renderLinkOffer = () => {
   return `<main class="page onboard">
     <span class="logo onboardLogo" aria-hidden="true"></span>
     <h1 class="title">This is ${whose} Exodia</h1>
-    <p class="onboardLead">This private link opens ${whose} own log${days ? `, ${days} ${days === 1 ? 'day' : 'days'} of training` : ''}. Open it only if it’s yours.</p>
+    <p class="onboardLead">${view.linkOffer.byName ? 'There is already a log with this name' : `This private link opens ${whose} own log`}${days ? `, ${days} ${days === 1 ? 'day' : 'days'} of training` : ''}. Open it only if it’s yours.</p>
     <div class="onboardChoices">
       <button class="onboardChoice" data-action="link-own"><b>${own ? 'Keep my own Exodia' : 'Start my own Exodia'}</b><span>${own ? `Stay with ${state.name ? esc(state.name) : 'your'}${state.name ? '’s' : ''} log on this device` : 'A fresh, empty log for you'}</span></button>
-      <button class="onboardChoice" data-action="link-open"><b>It’s mine, open it</b><span>${name ? `${esc(name)}’s lifts` : 'These lifts'} on this device${own ? ', together with what is here now' : ''}</span></button>
+      ${view.linkOffer.ask ? `${askChoice()}
+    </div><p class="note askElse">No other device? Your own link opens it too: ask whoever invited you.</p>
+  </main>` : `<button class="onboardChoice" data-action="link-open"><b>It’s mine, open it</b><span>${name ? `${esc(name)}’s lifts` : 'These lifts'} on this device${own ? ', together with what is here now' : ''}</span></button>
     </div>
-  </main>`;
+  </main>`}`;
 };
 
 // Start fresh: a new, empty Exodia on this device. The old log stays on the server; its key is remembered here
@@ -435,6 +437,7 @@ const onboardMissing = () => {
   return [...(String(o.first || '').trim() ? [] : ['first name']), ...(String(o.last || '').trim() ? [] : ['last name']), ...(!String(o.kg || '').trim() || (kg >= 30 && kg <= 250) ? [] : ['bodyweight'])];
 };
 const renderOnboardTwo = () => {
+  if (loginFirst()) return renderLogin(); /* 53-login.js */
   const o = view.onboard;
   const { busy, status, recording: listening, hearing, file, bring } = o;
   const locked = busy || listening || hearing;
@@ -452,7 +455,7 @@ const renderOnboardTwo = () => {
       <p class="onboardBestHead">Your best lifts in kg <span>· optional</span></p>
       <div class="bodyFields onboardBest">${ONBOARD_BEST.map(([key, name]) => box(key, `Best ${name} in kg`, key === 'bench' ? 'Bench' : name, '', 'decimal', false)).join('')}</div>
     </div>
-    ${busy ? `<p class="onboardStatus" role="status">${writingLine(status)}</p>` : status ? `<p class="onboardStatus" role="status">${esc(status)}</p>` : ''}
+    ${busy ? `<p class="onboardStatus" role="status">${writingLine(status)}</p>` : status ? `<p class="onboardStatus" role="status">${esc(status)}</p>${o.other ? '<button class="textBtn" data-action="login-back">It’s mine, log in with that one</button>' : ''}` : ''}
     <div class="onboardChoices">
       <button class="onboardChoice${bring ? ' on' : ''}" data-action="onboard-bring" aria-expanded="${Boolean(bring)}" ${locked ? 'disabled' : ''}><b>Add your data</b><span>From another app, a spreadsheet or notes</span></button>
     </div>
@@ -689,16 +692,18 @@ const loadFeatures = () => fetch('/api/features', { headers: syncState?.profile 
   .then((response) => (response.ok ? response.json() : null))
   .then((data) => {
     if (!data) return;
-    const before = JSON.stringify([view.launched, view.beta]);
+    const before = JSON.stringify([view.launched, view.beta, view.loginReady]);
     view.launched = data.launched || [];
     view.calendarAuto = Boolean(data.calendar);
+    view.loginReady = data.login || null;
     if (data.beta) view.beta = data.beta;
     try {
       localStorage.setItem('exodia.launched', JSON.stringify(view.launched));
+      localStorage.setItem(LOGIN_READY, JSON.stringify(view.loginReady));
     } catch {
       // private mode: asked again next time
     }
-    if (JSON.stringify([view.launched, view.beta]) !== before) {
+    if (JSON.stringify([view.launched, view.beta, view.loginReady]) !== before) {
       if (featureOn('friends')) loadSocial();
       render();
     }

@@ -538,6 +538,7 @@ const phoneKind = /iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : /iPad/.te
    counted about twice, 14 Dec). */
 noteUse(resume ? 'reload' : 'open', `${window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'app' : 'browser'}${phoneKind ? ` · ${phoneKind}` : ''}`);
 loadFeatures();
+loginLook(); /* back from Google's page (53-login.js) */
 if (featureOn('friends')) loadSocial();
 // Friends' changes (a new request, a plan someone changed) show up while Exodia is open, without a reload.
 setInterval(() => {

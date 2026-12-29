@@ -99,6 +99,7 @@ const ALONE = [
   ['moment', 'a level-up or PR opens your anatomy and stays until you tap Done, on the phone and the computer', page('moment-check')],
   ['steps', 'a bigger to-do stands on top with its steps under it, once, on the phone and the computer', page('steps-check')],
   ['projects', 'a name your notes share is a project with them under it, Songs with every song, closed, moved and renamed by hand', page('projects-check')],
+  ['login', 'logging in with Google or an email and a code: a name opens nobody\'s log, who is in stays in, nothing moves', page('login-check')],
   ['tick', 'every to-do has the one checkbox: same look, same tap, nothing moves', page('tick-check')],
   ['timeline', 'the one timeline: closed until you tap it, the same day in the log, Mind and on the Earth, and it scrolls evenly', page('timeline-check')],
   ['find', 'find anything from the box: "/" anywhere, misspelled, opens where it lives, never a note by it', page('find-check')],

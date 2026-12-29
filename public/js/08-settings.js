@@ -44,6 +44,7 @@ const renderYou = () => {
       <a class="row setLink" href="#/feedback"><span>Help &amp; feedback</span><span class="muted">How it works, ideas, bugs</span>${ICONS.chevRight}</a>
       <a class="row setLink" href="#/import"><span>Add your data</span><span class="muted">Files from other apps</span>${ICONS.chevRight}</a>
     </section>
+    ${loginRows()}
     ${darkRow()}
     ${settingsToggles()}
     ${wakeRow()}

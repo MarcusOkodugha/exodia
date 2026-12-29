@@ -450,10 +450,54 @@ const nameLookup = async (request, env) => {
     if (!success) return json({ error: 'Slow down a little. Try again in a minute.' }, 429);
   }
   // Two profiles with one name (from before names were accounts): the one written to last wins.
-  const row = await env.DB.prepare("SELECT id FROM profiles p WHERE lower(trim(json_extract(meta, '$.name'))) = ?1 ORDER BY coalesce((SELECT max(updated) FROM sessions s WHERE s.profile = p.id), 0) DESC, meta_updated DESC LIMIT 1").bind(name).first();
-  if (!row) return json({ free: true });
+  const { results } = await env.DB.prepare("SELECT id FROM profiles p WHERE lower(trim(json_extract(meta, '$.name'))) = ?1 ORDER BY coalesce((SELECT max(updated) FROM sessions s WHERE s.profile = p.id), 0) DESC, meta_updated DESC LIMIT 20").bind(name).all();
+  if (!results.length) return json({ free: true });
+  let row = results[0], named = results;
+  if (await loginOn(env)) {
+    /* A log with a login opens by that alone. One from before, without a login, still opens by its name (Marcus, 29 Dec: people who
+       have an account "are not affected"), also when someone new with the same name trained later. */
+    await loginDb(env);
+    const own = new Set((await env.DB.prepare(`SELECT DISTINCT profile FROM logins WHERE profile IN (${results.map(() => '?').join(', ')})`).bind(...results.map((one) => one.id)).all()).results.map((one) => one.profile));
+    const shut = (await launchedFeatures(env)).has('logindoor');
+    named = shut ? [] : results.filter((one) => !own.has(one.id));
+    row = named[0];
+    if (!row) return json(results.some((one) => one.id === request.headers.get('x-exodia-key')) ? { free: true } : { taken: true, login: true, ...(own.size ? {} : { bare: true }) });
+  }
   if (row.id === env.ADMIN_PROFILE) return json({ taken: true });
+  /* `nameask`: the name alone opens nothing; whoever is in that log already is asked on their own device (askName). */
+  if (row.id !== request.headers.get('x-exodia-key') && (await launchedFeatures(env)).has('nameask')) return body.ask === true ? askName(request, env, named.map((one) => one.id).filter((id) => id !== env.ADMIN_PROFILE).slice(0, 5)) : json({ taken: true, ask: true });
   return json({ key: row.id });
+};
+// "Is this you?" (Marcus, 29 Dec: "so no one can steal your account", without annoying steps). A name typed on a new device asks the
+// devices that are in that log; only Yes there opens it, and nobody has to do anything beforehand. Both sides show the same number, so
+// a Yes never goes to someone else who asks at the same moment. A question lives an hour, in login_tickets (kind 'ask', subject the
+// log, state the hashed ticket, bind the hashed network, email the kind of device, sure the number, tries 1 No, 2 taken back, proved Yes).
+// Two people with one name are both asked, and a Yes opens only the log of whoever tapped it. Never an admin's log.
+const ASK_LIFE = 3600000, ASKS_A_NETWORK = 5, ASKS_A_LOG = 10, NOS_A_NETWORK = 2; /* a No tapped by mistake can be put right once */
+const deviceSays = (agent) => (/iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) ? 'iPad' : /Android/.test(agent) ? (/Mobile/.test(agent) ? 'Android phone' : 'Android tablet') : /Macintosh/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows computer' : 'device');
+const askName = async (request, env, profiles) => {
+  await loginDb(env);
+  const now = Date.now(), from = await hashed(`ask:${request.headers.get('cf-connecting-ip') || 'x'}`);
+  const had = async (profile) => env.DB.prepare("SELECT count(*) AS log, coalesce(sum(bind = ?2), 0) AS here, coalesce(sum(bind = ?2 AND tries = 1), 0) AS no FROM login_tickets WHERE kind = 'ask' AND subject = ?1 AND at > ?3").bind(profile, from, now - PROOF_LIFE).first();
+  const open = [];
+  for (const profile of profiles) { const was = await had(profile); if (was.no < NOS_A_NETWORK && was.here < ASKS_A_NETWORK && was.log < ASKS_A_LOG) open.push(profile); }
+  if (!open.length) return json({ taken: true, ask: true, shut: true });
+  const ticket = hexId(32), state = await hashed(ticket), device = deviceSays(request.headers.get('user-agent') || ''), number = 10 + crypto.getRandomValues(new Uint32Array(1))[0] % 90;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM login_tickets WHERE at < ?').bind(now - PROOF_LIFE),
+    ...open.flatMap((profile) => [
+      env.DB.prepare("UPDATE login_tickets SET tries = 2 WHERE kind = 'ask' AND subject = ? AND bind = ? AND tries = 0 AND proved IS NULL").bind(profile, from),
+      env.DB.prepare("INSERT INTO login_tickets (id, kind, state, subject, bind, email, sure, at) VALUES (?, 'ask', ?, ?, ?, ?, ?, ?)").bind(hexId(32), state, profile, from, device, number, now),
+    ]),
+  ]);
+  return json({ ticket, number });
+};
+/* The newest open question for a log, sent along with its sync; whatever goes wrong here, the sync goes on. */
+const openAsk = async (env, key) => {
+  try {
+    if (!(await launchedFeatures(env)).has('nameask')) return null;
+    return await env.DB.prepare("SELECT id, email AS device, sure AS number FROM login_tickets WHERE kind = 'ask' AND subject = ? AND tries = 0 AND proved IS NULL AND at > ? ORDER BY at DESC LIMIT 1").bind(key, Date.now() - ASK_LIFE).first();
+  } catch { return null; }
 };
 
 const speechToText = async (request, env) => {
@@ -1036,6 +1080,7 @@ const sync = async (request, env) => {
   }
   statements.push(env.DB.prepare('SELECT date, data, updated FROM sessions WHERE profile = ? AND seq > ?').bind(key, since));
   statements.push(env.DB.prepare('SELECT seq, meta, meta_updated, meta_seq FROM profiles WHERE id = ?').bind(key));
+  const asking = openAsk(env, key);
   const results = await env.DB.batch(statements);
   const rows = results.at(-2).results;
   const profile = results.at(-1).results[0];
@@ -1046,9 +1091,10 @@ const sync = async (request, env) => {
   } catch {
     split = null;
   }
-  const mine = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE;
+  const mine = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE, ask = await asking;
   return json({
     ...(split ? { split } : {}),
+    ...(ask ? { ask } : {}),
     admin: mine,
     cursor: profile.seq,
     sessions: rows.map((row) => ({ date: row.date, updated: row.updated, data: row.data ? JSON.parse(row.data) : null })),
@@ -1765,7 +1811,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'area', title: 'Friends see the area you train in' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'area', title: 'Friends see the area you train in' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }, { name: 'login', title: 'Log in with Google or email: new people first, others in Settings' }, { name: 'logindoor', title: 'After that: a name opens no log at all, also from before' }, { name: 'nameask', title: 'Is this you? A name on a new phone asks your own phone first' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;
@@ -1795,7 +1841,7 @@ const features = async (request, env) => {
   const launched = await launchedFeatures(env, request.method === 'POST').catch(() => null);
   if (!launched) return json({ error: 'Try again soon.' }, 503);
   const calendar = Boolean(await env.AURA.get('google-refresh').catch(() => null));
-  return json({ launched: [...launched], calendar, ...(isAdmin ? { beta: BETA.map((feature) => ({ ...feature, launched: launched.has(feature.name) })) } : {}) });
+  return json({ launched: [...launched], calendar, login: await loginReady(env), ...(isAdmin ? { beta: BETA.map((feature) => ({ ...feature, launched: launched.has(feature.name) })) } : {}) });
 };
 
 // Google Calendar for Train together (Marcus, 6 Dec). One Google account (the one Marcus connects once from
@@ -1819,9 +1865,18 @@ const googleConnect = async (request, env) => {
 const googleCallback = async (request, env) => {
   const url = new URL(request.url);
   const state = url.searchParams.get('state') || '';
+  if (state.startsWith('login-')) return loginBack(request, env, url);
   const code = url.searchParams.get('code') || '';
-  if (!code || !state || !(await env.AURA.get(`google-state-${state}`))) return new Response('That link expired. Open Connect again.', { status: 400 });
+  const what = code && state ? await env.AURA.get(`google-state-${state}`) : null;
+  if (!what) return new Response('That link expired. Open Connect again.', { status: 400 });
   await env.AURA.delete(`google-state-${state}`);
+  if (what === 'mail') { /* the Gmail that sends the login codes */
+    const data = await googleTokens(env, url, code), claims = googleClaims(data.id_token || '');
+    if (!data.refresh_token || !claims?.email || !String(data.scope).includes('gmail.send')) return new Response('Google did not let Exodia send the codes. Try again and tick the box for sending email.', { status: 400 });
+    await env.AURA.put('google-mail', JSON.stringify({ refresh: data.refresh_token, email: claims.email }));
+    mailAccess = { token: '', until: 0 };
+    return Response.redirect(`${url.origin}/#/you`, 302);
+  }
   const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: googleRedirect(url), grant_type: 'authorization_code' }) });
   const data = await response.json().catch(() => ({}));
   if (!data.refresh_token) return new Response('Google did not give Exodia calendar access. Try Connect again.', { status: 400 });
@@ -1859,6 +1914,190 @@ const calendarInvite = async (request, env) => {
   const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(event) });
   if (!response.ok) return json({ ok: false, connected: true, error: 'Google said no.' }, 502);
   return json({ ok: true });
+};
+
+// Logging in (Marcus, 28 Dec: "log in as easy as possible"): one tap with Google, or an email and a 6-digit code. No passwords.
+// A login opens one log. A log can have several. With the feature `login` launched, someone new logs in first, and a log with a
+// login opens by nothing else. Who has an account from before does nothing and notices nothing: their name opens their log as it
+// always did, until they add a login themselves in Settings (Marcus, 29 Dec). `logindoor` closes that for everyone; it needs his own yes.
+// Google and the codes both run on GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET; the codes are sent from the Gmail that was connected
+// once from Settings by the admin (Workers KV, "google-mail"). Tickets and codes are only kept hashed, for a day at most.
+const LOGIN_EMAIL = /^[a-z0-9._%+'-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/;
+const LOGIN_COOKIE = '__Host-exodia_login';
+const CODE_LIFE = 15 * 60000, PROOF_LIFE = 24 * 3600000, CODE_TRIES = 5, CODES_AN_HOUR = 5, CODES_A_DAY = 400; /* Gmail sends 500 a day */
+const loginReady = async (env) => {
+  const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+  return { google, email: google && Boolean(await env.AURA.get('google-mail').catch(() => null)) };
+};
+/* Only when both ways in work, or someone without Google would stand outside. */
+const loginOn = async (env) => {
+  const launched = await launchedFeatures(env).catch(() => null);
+  if (!launched?.has('login')) return false;
+  return (await loginReady(env)).email;
+};
+let loginTables = false;
+const loginDb = async (env) => {
+  if (loginTables) return;
+  await env.DB.batch([
+    'CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, profile TEXT NOT NULL, kind TEXT NOT NULL, email TEXT NOT NULL, at INTEGER NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS logins_profile ON logins (profile)',
+    'CREATE INDEX IF NOT EXISTS logins_email ON logins (email)',
+    'CREATE TABLE IF NOT EXISTS login_tickets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT, bind TEXT, email TEXT, subject TEXT, sure INTEGER NOT NULL DEFAULT 0, first TEXT, last TEXT, code TEXT, tries INTEGER NOT NULL DEFAULT 0, back TEXT, at INTEGER NOT NULL, proved INTEGER)',
+    'CREATE INDEX IF NOT EXISTS login_tickets_state ON login_tickets (state)',
+    'CREATE INDEX IF NOT EXISTS login_tickets_at ON login_tickets (at)',
+    'CREATE INDEX IF NOT EXISTS login_tickets_subject ON login_tickets (subject)',
+  ].map((line) => env.DB.prepare(line)));
+  loginTables = true;
+};
+const hashed = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+const sixDigits = () => { let number; do [number] = crypto.getRandomValues(new Uint32Array(1)); while (number >= 4294000000); return String(number % 1000000).padStart(6, '0'); };
+const googleClaims = (token) => { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0)))); } catch { return null; } };
+const googleTokens = async (env, url, code) => {
+  const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: googleRedirect(url), grant_type: 'authorization_code' }) }).catch(() => null);
+  return response ? response.json().catch(() => ({})) : {};
+};
+const googleAsk = (env, url, more) => `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: googleRedirect(url), response_type: 'code', ...more })}`;
+let mailAccess = { token: '', until: 0 };
+const sendCode = async (env, email, code) => {
+  const box = await env.AURA.get('google-mail', { type: 'json' }).catch(() => null);
+  if (!box?.refresh) return false;
+  if (mailAccess.until < Date.now()) {
+    const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ refresh_token: box.refresh, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, grant_type: 'refresh_token' }) }).catch(() => null);
+    const data = response ? await response.json().catch(() => ({})) : {};
+    if (!data.access_token) return false;
+    mailAccess = { token: data.access_token, until: Date.now() + (Number(data.expires_in) || 3600) * 1000 - 120000 };
+  }
+  const words = [`From: Exodia <${box.email}>`, `To: ${email}`, `Subject: ${code} is your Exodia code`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', '', `Your Exodia code is ${code}`, '', 'It works for 15 minutes. If you didn\'t ask for it, you can ignore this email. Never give the code to anyone.'].join('\r\n');
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { authorization: `Bearer ${mailAccess.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ raw: btoa(words).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) }).catch(() => null);
+  if (response?.status === 401) mailAccess = { token: '', until: 0 };
+  return Boolean(response?.ok);
+};
+const loginsOf = async (env, key) => (await env.DB.prepare('SELECT kind, email FROM logins WHERE profile = ? ORDER BY at').bind(key).all()).results;
+/* Whose log a proved ticket opens. Google itself vouches for a Gmail or Workspace address (sure), so that one is the same as the code. */
+const loginOwner = async (env, ticket) => {
+  if (ticket.kind === 'google') {
+    const own = await env.DB.prepare('SELECT profile FROM logins WHERE id = ?').bind(`google:${ticket.subject}`).first();
+    if (own || !ticket.sure) return own?.profile || null;
+    return (await env.DB.prepare('SELECT profile FROM logins WHERE id = ?').bind(`email:${ticket.email}`).first())?.profile || null;
+  }
+  return (await env.DB.prepare("SELECT profile FROM logins WHERE id = ?1 OR (kind = 'google' AND email = ?2) ORDER BY kind LIMIT 1").bind(`email:${ticket.email}`, ticket.email).first())?.profile || null;
+};
+const login = async (request, env, url) => {
+  if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
+  /* Only from Exodia's own pages: another site must not start or finish a login in someone's browser. */
+  const origin = request.headers.get('origin');
+  if (origin && origin !== url.origin) return json({ error: 'Not found' }, 404);
+  const body = (await request.json().catch(() => null)) || {};
+  const key = request.headers.get('x-exodia-key') ?? '', now = Date.now(), ready = await loginReady(env);
+  await loginDb(env);
+  /* The new device looks whether Yes was tapped, or takes its question back; the ticket is known to it alone. */
+  if (body.action === 'asked' || body.action === 'unask') {
+    const id = await hashed(String(body.ticket || '').slice(0, 80));
+    if (body.action === 'unask') { await env.DB.prepare("UPDATE login_tickets SET tries = 2 WHERE state = ? AND kind = 'ask' AND tries = 0 AND proved IS NULL").bind(id).run(); return json({ ok: true }); }
+    const asks = (await env.DB.prepare("SELECT * FROM login_tickets WHERE state = ? AND kind = 'ask'").bind(id).all()).results, yes = asks.find((ask) => ask.proved && now - ask.proved <= ASK_LIFE);
+    if (yes) return json({ key: yes.subject });
+    if (asks.some((ask) => !ask.tries && !ask.proved && now - ask.at <= ASK_LIFE)) return json({ waiting: true });
+    return json(asks.some((ask) => ask.tries === 1) ? { no: true } : { over: true });
+  }
+  /* Yes or No, only from a device that is in that log; the first answer stands. */
+  if (body.action === 'answer') {
+    if (!PROFILE_KEY.test(key)) return json({ error: 'Bad key' }, 400);
+    await env.DB.prepare(`UPDATE login_tickets SET ${body.yes === true ? 'proved = ?1' : 'tries = 1'} WHERE id = ?2 AND kind = 'ask' AND subject = ?3 AND tries = 0 AND proved IS NULL AND at > ?1 - ${ASK_LIFE}`).bind(now, String(body.id || ''), key).run();
+    return json({ ok: true });
+  }
+  if (body.action === 'mine') return PROFILE_KEY.test(key) ? json({ logins: await loginsOf(env, key) }) : json({ error: 'Bad key' }, 400);
+  if (env.PARSE_LIMITER) {
+    const { success } = await env.PARSE_LIMITER.limit({ key: `login:${body.action === 'finish' ? 'f' : 's'}:${request.headers.get('cf-connecting-ip') || 'x'}` });
+    if (!success) return json({ error: 'Slow down a little. Try again in a minute.' }, 429);
+  }
+  if (body.action === 'mail') {
+    if (!env.ADMIN_PROFILE || key !== env.ADMIN_PROFILE) return json({ error: 'Not found' }, 404);
+    if (!ready.google) return json({ error: 'Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET first.' }, 400);
+    const state = hexId(16);
+    await env.AURA.put(`google-state-${state}`, 'mail', { expirationTtl: 600 });
+    return json({ url: googleAsk(env, url, { scope: 'openid email https://www.googleapis.com/auth/gmail.send', access_type: 'offline', prompt: 'consent', state }) });
+  }
+  const back = body.link === true ? '/#/you' : '/';
+  if (body.action === 'google') {
+    if (!ready.google) return json({ error: 'Google isn\'t ready yet.' }, 503);
+    const ticket = hexId(32), state = `login-${hexId(16)}`, bind = hexId(16);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM login_tickets WHERE at < ?').bind(now - PROOF_LIFE),
+      env.DB.prepare("INSERT INTO login_tickets (id, kind, state, bind, back, at) VALUES (?, 'google', ?, ?, ?, ?)").bind(await hashed(ticket), state, await hashed(bind), back, now),
+    ]);
+    return json({ ticket, url: googleAsk(env, url, { scope: 'openid email profile', prompt: 'select_account', state }) }, 200, { 'set-cookie': `${LOGIN_COOKIE}=${bind}; Path=/; Max-Age=900; Secure; HttpOnly; SameSite=Lax` });
+  }
+  if (body.action === 'email') {
+    if (!ready.email) return json({ error: 'Codes aren\'t ready yet.' }, 503);
+    const email = String(body.email || '').trim().toLowerCase();
+    if (!LOGIN_EMAIL.test(email)) return json({ error: 'That email looks incomplete.' }, 400);
+    const sent = await env.DB.prepare("SELECT count(*) AS day, sum(CASE WHEN email = ?1 AND at > ?2 THEN 1 ELSE 0 END) AS hour FROM login_tickets WHERE kind = 'email' AND at > ?3").bind(email, now - 3600000, now - PROOF_LIFE).first();
+    if (sent.hour >= CODES_AN_HOUR) return json({ error: 'That is a lot of codes. Use the newest one, or try again in an hour.' }, 429);
+    if (sent.day >= CODES_A_DAY) return json({ error: 'No more codes today. Use Google, or try again tomorrow.' }, 429);
+    const ticket = hexId(32), id = await hashed(ticket), code = sixDigits();
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM login_tickets WHERE at < ?').bind(now - PROOF_LIFE),
+      env.DB.prepare("INSERT INTO login_tickets (id, kind, email, subject, sure, code, at) VALUES (?, 'email', ?, ?, 1, ?, ?)").bind(id, email, email, await hashed(`${id}${code}`), now),
+    ]);
+    if (!(await sendCode(env, email, code))) return json({ error: 'The code couldn\'t be sent. Try again, or use Google.' }, 502);
+    return json({ ticket });
+  }
+  if (body.action === 'finish') {
+    const id = await hashed(String(body.ticket || '').slice(0, 80));
+    let ticket = await env.DB.prepare("SELECT * FROM login_tickets WHERE id = ? AND at > ? AND kind IN ('google', 'email')").bind(id, now - PROOF_LIFE).first();
+    if (!ticket) return json({ error: 'That took too long. Start again.', over: true }, 410);
+    if (!ticket.proved && !body.code) return json({ waiting: true });
+    if (!ticket.proved) {
+      if (!ticket.code) return json({ error: 'Finish on Google\'s page first.' }, 400);
+      if (now - ticket.at > CODE_LIFE) return json({ error: 'That code is too old. Get a new one.', over: true }, 410);
+      /* Counted before it is compared, so many guesses at once don't get more than five. */
+      const counted = await env.DB.prepare('UPDATE login_tickets SET tries = tries + 1 WHERE id = ? AND tries < ? RETURNING tries').bind(id, CODE_TRIES).first();
+      if (!counted) return json({ error: 'Too many tries. Get a new code.', over: true }, 410);
+      if (await hashed(`${id}${String(body.code).replace(/\D/g, '')}`) !== ticket.code) return json({ error: 'That isn\'t the code. Look again.' }, 400);
+      await env.DB.prepare('UPDATE login_tickets SET proved = ?, code = NULL WHERE id = ?').bind(now, id).run();
+      ticket = { ...ticket, proved: now };
+    }
+    const owner = await loginOwner(env, ticket);
+    const ids = [`${ticket.kind}:${ticket.subject}`, ...(ticket.kind === 'google' && ticket.sure ? [`email:${ticket.email}`] : [])];
+    const tie = (profile) => env.DB.batch(ids.map((one) => env.DB.prepare('INSERT OR IGNORE INTO logins (id, profile, kind, email, at) VALUES (?, ?, ?, ?, ?)').bind(one, profile, one.split(':')[0], ticket.email, now)));
+    if (body.link === true) {
+      if (!PROFILE_KEY.test(key)) return json({ error: 'Bad key' }, 400);
+      if (owner && owner !== key) return json({ error: `${ticket.email} already opens another log.`, over: true }, 409);
+      await tie(key);
+      /* Two devices tied it in the same moment: only the first one stands. */
+      if ((await loginOwner(env, ticket)) !== key) return json({ error: `${ticket.email} already opens another log.`, over: true }, 409);
+      await env.DB.prepare('DELETE FROM login_tickets WHERE id = ?').bind(id).run();
+      return json({ logins: await loginsOf(env, key) });
+    }
+    if (!owner) return json({ fresh: true, email: ticket.email, first: ticket.first || '', last: ticket.last || '' });
+    await tie(owner);
+    return json({ key: owner }); /* the ticket stays its day, so a lost connection right here can be tried again */
+  }
+  return json({ error: 'Unknown action.' }, 400);
+};
+const loginPage = (title, words, code = '') => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Exodia</title><link rel="stylesheet" href="/theme.css"><style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;background:var(--bg);color:var(--text);font:400 17px/24px -apple-system,system-ui,sans-serif}img{width:56px;height:56px}h1{margin:18px 0 0;font-size:24px;line-height:30px;font-weight:600}p{margin:8px 0 0;max-width:300px;color:var(--text2)}b{display:block;margin:22px 0 14px;font-size:40px;line-height:48px;font-weight:600;letter-spacing:.12em;margin-right:-.12em;font-variant-numeric:tabular-nums}a{color:var(--clayText);font-weight:600;text-decoration:none}</style></head><body><img src="/logo.png" alt=""><h1>${title}</h1>${code ? `<b>${code}</b>` : ''}<p>${words}</p></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+// Google sends people back here. In the same browser it is proved and Exodia opens. An app on the iPhone's Home Screen may open
+// Google in a sheet that shares nothing with it: then the page shows a code to type in Exodia, so a login can't be started by one
+// person and finished for them by another without that person reading a code out.
+const loginBack = async (request, env, url) => {
+  await loginDb(env);
+  const ticket = await env.DB.prepare("SELECT * FROM login_tickets WHERE state = ? AND kind = 'google' AND at > ?").bind(url.searchParams.get('state'), Date.now() - CODE_LIFE).first();
+  if (!ticket) return loginPage('That took too long', '<a href="/">Go back to Exodia</a> and tap Google again.');
+  const home = `${url.origin}${ticket.back || '/'}`;
+  if (ticket.proved) return Response.redirect(home, 302); /* the phone asked for the page twice */
+  if (!url.searchParams.get('code')) return Response.redirect(home, 302); /* cancelled at Google */
+  /* One use: a second request with the same state finds nothing to do. */
+  const mine = await env.DB.prepare('UPDATE login_tickets SET tries = 1 WHERE id = ? AND tries = 0 RETURNING id').bind(ticket.id).first();
+  if (!mine) return Response.redirect(home, 302);
+  const claims = googleClaims((await googleTokens(env, url, url.searchParams.get('code'))).id_token || '');
+  /* The token comes straight from Google over https, so its signature needs no check; whom it is for does. */
+  const good = claims?.sub && claims.aud === env.GOOGLE_CLIENT_ID && /^(https:\/\/)?accounts\.google\.com$/.test(claims.iss) && claims.exp * 1000 > Date.now() && claims.email && claims.email_verified === true;
+  if (!good) return loginPage('Google didn\'t answer', '<a href="/">Go back to Exodia</a> and try again.');
+  const email = String(claims.email).trim().toLowerCase().slice(0, 254), sure = /@(gmail|googlemail)\.com$/.test(email) || Boolean(claims.hd) ? 1 : 0;
+  const bind = new RegExp(`(?:^|;\\s*)${LOGIN_COOKIE}=([a-f0-9]{32})(?:;|$)`).exec(request.headers.get('cookie') || '')?.[1];
+  const same = Boolean(bind) && await hashed(bind) === ticket.bind, code = same ? null : sixDigits();
+  await env.DB.prepare('UPDATE login_tickets SET subject = ?, email = ?, sure = ?, first = ?, last = ?, tries = 0, state = NULL, code = ?, proved = ?, at = ? WHERE id = ?').bind(String(claims.sub), email, sure, String(claims.given_name || '').slice(0, 20), String(claims.family_name || '').slice(0, 19), code ? await hashed(`${ticket.id}${code}`) : null, same ? Date.now() : null, Date.now(), ticket.id).run();
+  return same ? Response.redirect(home, 302) : loginPage('Type this in Exodia', 'Go back to Exodia and type the code there. Never give it to anyone.', code);
 };
 
 // Friends and Train together (beta "friends": see above).
@@ -2620,6 +2859,7 @@ export default {
     if (url.pathname === '/api/calendar') return calendarInvite(request, env);
     if (url.pathname === '/api/google/connect') return googleConnect(request, env);
     if (url.pathname === '/api/google/callback') return googleCallback(request, env);
+    if (url.pathname === '/api/login') return login(request, env, url);
     if (url.pathname === '/api/friends') return social(request, env, 'friends', ctx);
     if (url.pathname === '/api/together') return social(request, env, 'together', ctx);
     if (url.pathname === '/api/push') return pushRoute(request, env);
@@ -2653,6 +2893,8 @@ export default {
     if (personal || invited || /^\/join\/?$/.test(url.pathname)) {
       let html = await (await env.ASSETS.fetch(new Request(new URL('/', url), request))).text();
       if (personal) html = html.replace('</head>', `<link rel="manifest" href="/manifest.webmanifest?k=${personal[1]}">\n</head>`);
+      /* Someone new meets the login in the first frame, not the old page first (53-login.js). */
+      if (await loginOn(env)) html = html.replace('<html', '<html data-login');
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/name') {

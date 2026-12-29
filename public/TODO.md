@@ -436,6 +436,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] Log in with Google or an email and a code (Marcus, 28 and 29 Dec), `53-login`. Built, off for everyone. Next: Marcus makes the Google key, connects the Gmail for codes in Settings, tries it, then Launch `login` in Admin: new people log in first, who has an account notices nothing. Names of logs without a login: "Is this you?" on the devices that are in, only Yes opens it (his yes, 29 Dec; v1064, `nameask` in Admin, off until he launches it; needs no Google key).
+
 - [ ] **Mind a little less sharp when a phone drops frames (28 Dec): waits for Marcus's yes**, it changes how the brain looks. Built and tested: more than 1 picture in 30 late for eight seconds takes the sharpness from 2 to 1.5 to 1.25.
 - [ ] **Half of Home blinked black on the iPhone (28 Dec, on v917).** Not reproduced: 1,800 pictures of Home, Mind, inside and back in Chrome show none. Since v973 the phone counts how often its graphics were taken away: `lost` in /api/pace. Look there first.
 

@@ -466,6 +466,8 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (view.linkOffer?.ask && (action === 'link-own' || action === 'link-open')) return askPick(action === 'link-open');
+  if (view.linkOffer?.byName && (action === 'link-own' || action === 'link-open')) return loginByNamePick(action === 'link-open');
   if (action === 'link-own' && view.linkOffer) {
     view.linkOffer = null;
     history.replaceState(null, '', `/${location.hash}`);
@@ -481,6 +483,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'start-fresh') return startFresh();
+  if (action.startsWith('login-')) return loginAction(action);
   if (action === 'split-pick' && view.splitAsk) return pickSplit(target.dataset.name);
   if (action === 'undo-change' && view.toast?.treeBack) { treeBack(); return; }
   if (action === 'undo-change' && view.toast?.noteBack) { noteIn(); return; }
@@ -613,10 +616,18 @@ document.addEventListener('click', (event) => {
       nameOwner(name).then(async (owner) => {
         view.onboard.busy = false;
         view.onboard.status = '';
+        if (owner.login) { /* that log opens with its own login; two people may share a name, so a second tap on Done goes on */
+          view.onboard.nameChecked = true;
+          view.onboard.other = !owner.bare;
+          view.onboard.status = owner.bare ? `There is already a log for ${name}. Is it yours? Open Exodia where you have it and add your login in Settings, then log in here. Not yours? Tap Done again.` : `There is already a log for ${name}, with a login of its own. Not yours? Tap Done again.`;
+          return render();
+        }
+        if (owner.ask) return askOffer(name);
         if (owner.taken) {
           view.onboard.status = `${name} is taken. Use another name, or open your own link.`;
           return render();
         }
+        if (owner.key && loginDoorOn()) return loginByName(owner.key, name);
         if (owner.key) return welcomeBack(owner.key, name);
         view.onboard.nameChecked = true;
         render();
@@ -647,6 +658,7 @@ document.addEventListener('click', (event) => {
       undoSteps = [];
     } else save();
     dropOnboard();
+    loginTie();
     if (!view.sandbox) keep(HOME_KEY, 'waiting'); /* how to keep Exodia on the Home Screen, after their first set (homePill) */
     if (!view.sandbox) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(',')); /* everything is new to someone who just came in: "New: …" is for what comes after today (Marcus, 28 Dec: easier for new people) */
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.
@@ -1320,6 +1332,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'dismiss-toast') {
+    askLeave();
     view.toast = null;
   } else if (action === 'done-log') {
     if (view.toast?.draft) { view.draft = view.toast.draft; try { localStorage.setItem('exodia.anatomyNudge', 'next'); } catch {} } /* the lift they log next brings the See your anatomy pill */
