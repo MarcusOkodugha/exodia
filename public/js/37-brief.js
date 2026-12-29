@@ -274,8 +274,8 @@ const briefToday = async (mine, { todo }) => {
 // What it is tied to: into the brain, and along the line of light from one to the other.
 // A decision: one thing at a time (Marcus, 28 Dec: "Show the decision being moved around from states in a more clear way. There's too much text on
 // the screen. I don't know where to read"). Its name, the way it took as a row of stops with the decision moving from one to the next, and
-// under it only that question with your answer. The same words stood three times until v1019: the note in the middle and the tree in the list
-// step back while it plays (mine.way, also in 42-read.js). Every line has its own place from the start, so nothing moves but the decision.
+// under it only that question with your answer. The same words stood three times on the computer until v1019: the list steps back
+// while it plays, and so do the names in the brain (mine.way, 27-rooms.js). Every line has its own place from the start, so nothing moves but the decision.
 const briefAsks = (words) => { const bare = words.replace(NUMBERED, '').replace(/^(?:Yes|No): /, ''), short = bare.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return (short || bare).split(/(?<=[.!?])\s+/).at(-1); }; /* the question itself, without what stands in brackets */
 const briefDecide = async (mine, { note, line }) => {
   const steps = briefSteps(note, line), first = Math.max(0, steps.length - 8), open = line.step ? briefTree(note, line).find((step) => step.at === line.step) : null, name = line.text.replace(/[?.!\s]+$/, '');
