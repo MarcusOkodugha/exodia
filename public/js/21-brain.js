@@ -131,7 +131,7 @@ const brainHint = () => { if (view.brain || onMap()) document.querySelectorAll('
 const brainShow = () => {
   const { brain } = view, root = document.documentElement;
   if (brain && !body3d?.brainSet) return;
-  root.classList.toggle('inBrain', Boolean(brain));
+  root.classList.toggle('inBrain', Boolean(brain)); mindWrap();
   barTint();
   insideLook();
   if (!brain) { namesOut(); pageBack(); insideGone(); guideClose(); if (root.classList.contains('brainBody')) view.growOpen = null; root.classList.remove('brainBody'); body3d?.brainSet?.({ on: false }); return; }

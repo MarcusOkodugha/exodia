@@ -353,7 +353,7 @@ const wrapHigh = async (mine) => {
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapLevels(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR */
     const each = 2700, before = prs?.count ? best.length * each : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -(each - 300);
-    await songAgain(mine, Math.max(1500, before + falls + 300));
+    await songAgain(mine, Math.max(1500, before + falls + 1000));
     if (prs?.count) for (const [at, { name, date, set, before: had, max, more }] of [...best].reverse().entries()) {
       const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle); figure().shineAll(2, 1100); buzz(6);
       briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(had)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, each);

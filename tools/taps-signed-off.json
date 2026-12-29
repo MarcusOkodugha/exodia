@@ -212,6 +212,7 @@
  "Marcus trends | [data-action=\"tilt-toggle\"]": "shows it",
  "Marcus trends | [data-action=\"toggle-info\"]": "changes info",
  "Marcus trends | [data-action=\"toggle-line\"]": "changes lines",
+ "Marcus trends | [data-action=\"tons-why\"]": "changes tonsWhy",
  "Marcus trends | [data-action=\"trend-more\"]": "changes trendMore",
  "Marcus trends | [data-action=\"visit-day\"]": "changes open visitOpen",
  "Marcus trends | [data-action=\"web-now\"]": "changes webNow",
