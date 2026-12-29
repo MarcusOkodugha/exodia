@@ -165,11 +165,13 @@ const wrapThread = (mine, from, to, same) => {
   canvas.className = 'twinWay'; canvas.setAttribute('aria-hidden', 'true'); box.querySelector('.earthNames').after(canvas); let began = 0, there = false;
   /* the camera backs away with your twin always in sight, gliding to its side as you come into view; the coarser squares it will need are fetched while it rests */
   const start = { ...earth.cam }, end = same ? start : camFit([from, to], 12.6, 0, earth.tall), camOf = (u) => { const cam = start.s + (end.s - start.s) * u, gone = Math.abs(end.s - start.s) < 0.01 ? u : (2 ** -cam - 2 ** -start.s) / (2 ** -end.s - 2 ** -start.s); return { lat: start.lat + (end.lat - start.lat) * gone, lon: start.lon + half(end.lon - start.lon) * gone, s: cam }; };
-  const flat = (one) => Math.log2(earth.whole * 2 ** one.s * 2 * Math.PI * Math.cos(one.lat * EARTH_RAD) / 512), soon = [];
-  if (!same) for (let level = Math.ceil(flat(end)); level < flat(start) - 1; level += 2) if (level >= SQUARE_FAR) {
-    let u = 0; while (u < 1 && flat(camOf(u)) > level) u += 0.02;
-    const middle = mapSpot(camOf(u)), n = 2 ** level, [w, h] = earth.space; for (let x = Math.floor(middle.x * n - w / 1024); x <= middle.x * n + w / 1024; x += 1) for (let y = Math.floor(middle.y * n - h / 1024); y <= middle.y * n + h / 1024; y += 1) if (x >= 0 && y >= 0 && x < n && y < n) soon.push([level, x, y]);
-  }
+  const flat = (one) => Math.log2(earth.whole * 2 ** one.s * 2 * Math.PI * Math.cos(one.lat * EARTH_RAD) / 512);
+  const squaresOf = (step, wider) => { const all = []; if (!same) for (let level = Math.ceil(flat(end)); level < flat(start) - 1; level += step) if (level >= SQUARE_FAR) {
+    let u = 0; while (u < 1 && flat(camOf(u)) > level - wider) u += 0.02;
+    const middle = mapSpot(camOf(u)), n = 2 ** level, [w, h] = earth.space.map((side) => side * 2 ** wider); for (let x = Math.floor(middle.x * n - w / 1024); x <= middle.x * n + w / 1024; x += 1) for (let y = Math.floor(middle.y * n - h / 1024); y <= middle.y * n + h / 1024; y += 1) if (x >= 0 && y >= 0 && x < n && y < n) all.push([level, x, y]);
+  } return all; };
+  /* every level where they all fit in what the map keeps, so nothing coarse is blown up on the way; else every second */
+  const soon = [[1, 0.5], [1, 0.25], [1, 0]].map(([step, wider]) => squaresOf(step, wider)).find((all) => all.length <= 40) || squaresOf(2, 0);
   mine.thread = { go: () => { began = performance.now(); } };
   const name = (words, at, up) => { g.font = '600 15px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const side = g.measureText(words).width / 2 + 10, x = Math.max(side, Math.min(own.wide[1] - side, at.x)), y = at.y + (up ? -24 : 24); g.lineWidth = 4; g.strokeStyle = room; g.strokeText(words, x, y); g.fillStyle = light; g.fillText(words, x, y); };
   const spot = (at, seen) => { g.globalAlpha = seen; g.fillStyle = room; g.beginPath(); g.arc(at.x, at.y, 10, 0, 7); g.fill(); g.fillStyle = clay; g.beginPath(); g.arc(at.x, at.y, 7, 0, 7); g.fill(); };
