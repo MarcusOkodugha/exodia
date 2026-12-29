@@ -347,6 +347,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap's video shows three PRs again, not five, and a swipe on the totals goes on to See you in and Share (found by the night's checks, 29 Dec), v1060. The check of the Wrap has 15 minutes: it plays the whole song.
   - [x] Stopping the brief or the Wrap on the light page leaves the timeline's line and months in sight (found by a clumsy test, 29 Dec), v1056.
   - [x] The brief plays the song from its first second, its waits end on bars and its first big moment (the people, else your body grown) falls on the first drop (Marcus, 29 Dec), v1054.
+  - [x] A Greek marble temple (from 358 t) and a new tank (52 t) in the Wrap, real enough for a new game (Marcus, 29 Dec), v1069.
   - [x] The Wrap's plates don't lag, are heard and fall one by one as in v1009; tanks, all of them, instead of the house (Marcus, 29 Dec), v1063.
   - [x] The Wrap's plates and what you lifted look, land and sound real, in one scene: 3D models instead of drawings, steel that clangs, nothing points at you (Marcus, 29 Dec: "they look like toys"), v1039.
   - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.

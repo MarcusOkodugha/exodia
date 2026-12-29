@@ -4,20 +4,23 @@
 // pile of plates when you had lifted that much, all true to scale, on the pile's own stage (48-plates.js).
 //
 // Every weight and size is a real one, and it is always one you lifted all of: the heaviest that fits in your year. From several of the same on,
-// as many land as the words say. From 57 tonnes on it is always tanks (Marcus, 29 Dec: he asked for
-// tanks, "or 5 tanks or whatever, and they land, make them all", and got a house, twice: "a house that was not taller than my plates. Again"). kg: Porsche 911 Turbo of the seventies 1,379 (its heaviest); a wooden cutter of 10.3 m 11,500; a
-// coach with everyone in it 19,500 (the highest permitted on two axles in the EU); Airbus A320 empty 42,600; Abrams M1A1 57,000 (makers, Wikipedia, aerocorner).
+// as many land as the words say. From 52 tonnes on it is tanks (Marcus, 29 Dec: "or 5 tanks or whatever, and they land, make them all"), and
+// from 358 a Greek temple in marble (he picked both from their pictures, 29 Dec, after a house that "was not taller than my plates. Again" and
+// looked made up: "Do you understand real?"). kg: Porsche 911 Turbo of the seventies 1,379 (its heaviest); a wooden cutter of 10.3 m 11,500; a coach
+// with everyone in it 19,500 (the highest permitted on two axles in the EU); Airbus A320 empty 42,600; T-10M 52,000 (makers, Wikipedia,
+// aerocorner); the temple 358,000: its blocks measured one by one, 132 cubic metres, in marble (tools/things/temple.py). It is no copy of a real one.
 //
 // The pictures are rendered from 3D models people made and share (public/things/SOURCES.md: who, where, which licence), with names, logos and
 // flags taken off. picture: its file; sprite: how many metres its width is; foot: where the middle of its ground is in it, from the left and the
-// top; wide, deep, high: what it takes on the stage, metres; soft: how much it gives on its springs. A thing that doesn't look real beside your
+// top; wide, deep, high: what it takes on the stage, metres; soft: how much it gives on its springs; tilt: from how high it is seen, when lower than the rest. A thing that doesn't look real beside your
 // figure is left out, never drawn (Marcus, 29 Dec: "They makes Exodia look like a AI bullshit app").
 const THINGS = [
   { kg: 1379, one: 'a car', many: 'cars', picture: 'car', sprite: 4.39, foot: [0.502, 0.8131], wide: 4.06, deep: 3.43, high: 2.13, low: 0.4, soft: 0.03 },
   { kg: 11500, one: 'a sailing boat', many: 'sailing boats', picture: 'boat', sprite: 12.42, foot: [0.5003, 0.9558], wide: 11.5, deep: 8.34, high: 10.5, low: 0.46, soft: 0.004 },
   { kg: 19500, one: 'a full coach', many: 'full coaches', picture: 'bus', sprite: 12.96, foot: [0.5058, 0.8235], wide: 12.0, deep: 9.51, high: 5.68, low: 1.0, soft: 0.022 },
   { kg: 42600, one: 'a passenger plane', many: 'passenger planes', picture: 'a320', sprite: 36.51, foot: [0.4609, 0.8381], wide: 33.8, deep: 28.42, high: 16.51, low: 2.67, soft: 0.02 },
-  { kg: 57000, one: 'a tank', many: 'tanks', picture: 'tank', sprite: 9.64, foot: [0.458, 0.8759], wide: 8.92, deep: 7.26, high: 5.77, low: 0.72, soft: 0.02 }
+  { kg: 52000, one: 'a tank', many: 'tanks', picture: 'tank', sprite: 10.21, foot: [0.4996, 0.8078], wide: 9.29, deep: 8.1, high: 3.73, low: 0.72, soft: 0.02, tilt: 0.1 },
+  { kg: 358000, one: 'a marble temple', many: 'marble temples', picture: 'temple', sprite: 14.85, foot: [0.5555, 0.777], wide: 14.14, deep: 13.0, high: 10.06, low: 2.24, soft: 0, tilt: 0.1 }
 ];
 const thingFor = (kg) => { const thing = THINGS.findLast((one) => one.kg <= kg); return thing ? { thing, count: Math.floor(kg / thing.kg) } : null; };
 const heavySaid = (kg) => (kg < 100000 ? tonnes(kg) : `${Math.round(kg / 1000)} t`).replace('.', ',').replace(' ', '\u00a0');
