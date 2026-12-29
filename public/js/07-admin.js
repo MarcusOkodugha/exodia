@@ -684,7 +684,7 @@ const releaseRow = () => {
   const parts = ['brain', 'notes', 'earth', 'wrap'].map((name) => view.beta.find((feature) => feature.name === name));
   if (parts.some((part) => !part)) return '';
   const open = parts.every((part) => part.launched);
-  return `<div class="betaRow"><span class="betaText"><b>The big release</b><small>${open ? 'Everyone has Mind, notes, the map and Wrapped' : view.beta.find((feature) => feature.name === 'logindoor')?.launched ? 'Mind, notes, the map and Wrapped, all at once' : 'First open Login: until then a name opens anyone\u2019s log, notes too'}</small></span><button class="fxBtn${open ? ' quiet' : ' clay'}" data-action="feature-launch" data-name="release" data-launch="${open ? '0' : '1'}">${open ? 'Pull back' : view.releaseSure ? 'Tap again to open' : 'Launch for everyone'}</button></div>`;
+  return `<div class="betaRow"><span class="betaText"><b>The big release</b><small>${open ? 'Everyone has Mind, notes, the map and Wrapped' : view.beta.find((feature) => feature.name === 'logindoor')?.launched ? 'Mind, notes, the map and Wrapped, all at once' : 'Mind, notes, the map and Wrapped, all at once. Notes stay on the device they were written on'}</small></span><button class="fxBtn${open ? ' quiet' : ' clay'}" data-action="feature-launch" data-name="release" data-launch="${open ? '0' : '1'}">${open ? 'Pull back' : view.releaseSure ? 'Tap again to open' : 'Launch for everyone'}</button></div>`;
 };
 const renderAdmin = () => {
   // Your change requests show straight away; only the server lists below wait for loading.

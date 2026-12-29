@@ -7,6 +7,8 @@
 // different is sent; sent holds its words on the way there until the answer comes. A note that is gone without being deleted here (storage cleared) is fetched again, never deleted.
 const NOTESYNC_KEY = () => `exodia.notesync.${syncState?.profile || 'new'}`;
 const noteSyncOn = () => notesOn() && Boolean(view.isAdmin || (view.launched || []).includes('notes')) && Boolean(syncState?.profile) && !view.sandbox;
+/* everyone else's notes stay on the device they were written on while a typed name still opens a log (notesTravel in src/worker.js) */
+const noteTravels = () => noteSyncOn() && Boolean(view.isAdmin || (view.launched || []).includes('notesync'));
 const noteSyncRead = () => { try { const kept = JSON.parse(localStorage.getItem(NOTESYNC_KEY()) || '{}'); return { cursor: kept.cursor || 0, met: kept.met || 0, had: kept.had || {}, gone: kept.gone || {}, sent: kept.sent || {} }; } catch { return { cursor: 0, met: 0, had: {}, gone: {}, sent: {} }; } };
 const noteSyncWrite = (kept) => { try { localStorage.setItem(NOTESYNC_KEY(), JSON.stringify(kept)); return true; } catch { return false; } };
 // Each device reads flights and places out of the words by itself, so those stay out.
@@ -16,14 +18,14 @@ const noteArrived = ({ zone, ...rest }) => (zone === 'memories' && rest.place ==
 // How a note looks, whatever order its fields came in; days and hours are written from `due` and `at` on every device.
 const notePrint = (note) => { const { date, time, ...rest } = noteToSend(note); if (rest.due) { delete rest.from; delete rest.to; } return fingerprint(JSON.stringify(Object.keys(rest).sort().filter((key) => rest[key] !== undefined).map((key) => [key, rest[key]]))); };
 // A list Claude sends has the same ids on every device: one that was changed, locked or deleted elsewhere never comes twice.
-const noteKnown = (id) => notes.some((note) => note.id === id) || (noteSyncOn() && Boolean(noteSyncRead().had[id]));
+const noteKnown = (id) => notes.some((note) => note.id === id) || (noteTravels() && Boolean(noteSyncRead().had[id]));
 const NOTE_ID = /^[\w-]{1,64}$/;
 
 /* ---------- what changed here ---------- */
 let noteIdsWere = null, noteSyncTimer = 0, noteSyncing = null;
 // After every save: a note that was in the list and no longer is was deleted here.
 const noteSaved = () => {
-  if (!noteSyncOn()) return;
+  if (!noteTravels()) { if (noteSyncOn()) filesSoon(); return; }
   const key = NOTES_KEY(), ids = new Set(notes.map((note) => note.id));
   if (noteIdsWere?.key === key) {
     const lost = [...noteIdsWere.ids].filter((id) => !ids.has(id)), back = [...ids].filter((id) => !noteIdsWere.ids.has(id));
@@ -122,7 +124,7 @@ const takeNoteRows = (rows, cursor) => {
 // finger. Until then it waits here, and is fetched again if Exodia closes first.
 let noteWaiting = null, noteTouched = false;
 const notesArrive = (redraw = true) => {
-  if (!noteWaiting || noteWaiting.key !== NOTES_KEY() || !noteSyncOn()) { noteWaiting = null; return; }
+  if (!noteWaiting || noteWaiting.key !== NOTES_KEY() || !noteTravels()) { noteWaiting = null; return; }
   const { rows, cursor } = noteWaiting;
   noteWaiting = null;
   if (!takeNoteRows(rows, cursor)) return;
@@ -135,7 +137,7 @@ window.addEventListener('hashchange', () => { if (!editing()) notesArrive(false)
 /* ---------- the round trip ---------- */
 const syncNotes = async (leaving = false) => {
   clearTimeout(noteSyncTimer);
-  if (!noteSyncOn() || !navigator.onLine) return;
+  if (!noteTravels() || !navigator.onLine) return;
   if (noteSyncing) { if (!leaving) noteSyncTimer = setTimeout(syncNotes, 1500); return; }
   openNotes();
   const key = NOTES_KEY();
@@ -174,12 +176,12 @@ const syncNotes = async (leaving = false) => {
   return noteSyncing;
 };
 /* what the list holds from the start, so a note deleted in the first second counts as deleted */
-setTimeout(() => { if (!noteSyncOn()) return; openNotes(); noteIdsWere ||= { key: NOTES_KEY(), ids: new Set(notes.map((note) => note.id)) }; }, 0);
+setTimeout(() => { if (!noteTravels()) return; openNotes(); noteIdsWere ||= { key: NOTES_KEY(), ids: new Set(notes.map((note) => note.id)) }; }, 0);
 setTimeout(syncNotes, 1500);
 setInterval(() => { if (!document.hidden) syncNotes(); }, 60000);
 window.addEventListener('online', () => syncNotes());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (noteSyncOn() && noteChanges(noteSyncRead()).length) syncNotes(true); return; }
+  if (document.hidden) { if (noteTravels() && noteChanges(noteSyncRead()).length) syncNotes(true); return; }
   noteTouched = false;
   if (!editing()) notesArrive();
   syncNotes();

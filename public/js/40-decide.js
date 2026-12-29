@@ -337,7 +337,7 @@ const treeReady = () => {
   openNotes();
   const note = notes.find((one) => !one.locked && TREE_OWN.test(one.text));
   if (note) { if (!note.decide && note.lines?.length > 4) treeOwn(note); return Boolean(note.decide); }
-  if (!treeAsked && noteSyncOn() && noteSyncRead().met && !noteWaiting && !noteKnown(TREE_ID) && performance.now() - treeStart > 12000 && navigator.onLine) treeFromLetter(); /* only when your notes have come in and it isn't among them */
+  if (!treeAsked && noteTravels() && noteSyncRead().met && !noteWaiting && !noteKnown(TREE_ID) && performance.now() - treeStart > 12000 && navigator.onLine) treeFromLetter(); /* only when your notes have come in and it isn't among them */
   return false;
 };
 /* never beside a tap, and only in the first minutes: then it waits for the next opening */

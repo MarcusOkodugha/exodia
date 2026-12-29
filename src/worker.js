@@ -1109,11 +1109,14 @@ const sync = async (request, env) => {
 // not saved but answered with the newest, and the app puts the two together.
 const NOTE_ID = /^[\w-]{1,64}$/;
 let notesTable = false;
+// Whose notes and pictures may leave their device. A name typed on any phone opens that person's log, so while that is so nobody's notes are
+// kept here or handed out, except Marcus's: that log never opens by a name. `notesync` opens it for everyone, once names open no logs.
+const notesTravel = async (env, key) => (Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE) || (await launchedFeatures(env).catch(() => new Set())).has('notesync');
 const notesRoute = async (request, env) => {
   if (request.method !== 'POST') return json({ error: 'Use POST' }, 405);
   const key = request.headers.get('x-exodia-key') ?? '';
   if (!PROFILE_KEY.test(key)) return json({ error: 'Bad key' }, 400);
-  if (!(Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE) && !(await launchedFeatures(env).catch(() => new Set())).has('notes')) return json({ error: 'Not found' }, 404);
+  if (!(await notesTravel(env, key))) return json({ error: 'Not found' }, 404);
   if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `notes:${key}` })).success) return json({ error: 'Slow down a little.' }, 429);
   if (!notesTable) {
     await env.DB.batch([
@@ -1587,7 +1590,7 @@ const NOTE_FILE = /^[\w-]{8,64}$/, noteFileKey = (profile, id) => `note-file:${p
 const noteFile = async (request, env) => {
   const key = request.headers.get('x-exodia-key') ?? '', id = new URL(request.url).searchParams.get('id') || '';
   if (!PROFILE_KEY.test(key) || !NOTE_FILE.test(id)) return json({ error: 'Bad request' }, 400);
-  if (!env.AURA || (!(Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE) && !(await launchedFeatures(env).catch(() => new Set())).has('notes'))) return json({ error: 'Not found' }, 404);
+  if (!env.AURA || !(await notesTravel(env, key))) return json({ error: 'Not found' }, 404);
   if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `file:${key}` })).success) return json({ error: 'Slow down a little.' }, 429);
   if (request.method === 'PUT') {
     if (!(Number(request.headers.get('content-length')) <= 25 * 1048576)) return json({ error: 'Too large' }, 413);
@@ -1862,7 +1865,13 @@ const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;
   // A failed read never means "nothing is launched" (30 Nov: the database hit its daily limit and friends lost the
   // Friends menu): the last list stands, and with none the app is told to keep its own.
-  const { results } = await env.DB.prepare('SELECT name FROM features WHERE launched_at IS NOT NULL').all().catch(() => ({ results: null }));
+  const { results: rows } = await env.DB.prepare('SELECT name, launched_at FROM features').all().catch(() => ({ results: null }));
+  let results = rows && rows.filter((row) => row.launched_at !== null);
+  /* Marcus's go for everyone (30 Dec, 00:06): opened once, with a row that says so, so what is closed in Admin afterwards stays closed */
+  if (rows && !rows.some((row) => row.name === OPENED)) {
+    const at = Date.now(), done = await env.DB.batch([...RELEASE.map((name) => env.DB.prepare('INSERT INTO features (name, launched_at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET launched_at = ?2').bind(name, at)), env.DB.prepare('INSERT OR IGNORE INTO features (name, launched_at) VALUES (?, NULL)').bind(OPENED)]).catch(() => null);
+    if (done) results = [...results.filter((row) => !RELEASE.includes(row.name)), ...RELEASE.map((name) => ({ name }))];
+  }
   if (!results) { if (launchedCache.names) return launchedCache.names; throw new Error('Features unavailable'); }
   launchedCache = { at: Date.now(), names: new Set(results.map((row) => row.name)) };
   return launchedCache.names;
@@ -1870,7 +1879,8 @@ const launchedFeatures = async (env, fresh = false) => {
 BETA.push({ name: 'wrap', title: 'Exodia Wrapped' });
 // The big release (Marcus, 28 Dec: "the mind and the wrapped and everything for everyone"): these open in one go, and close in one go. Closing
 // deletes nothing: notes stay where they are and are back when it opens again.
-const RELEASE = ['brain', 'notes', 'earth', 'wrap'];
+const RELEASE = ['brain', 'notes', 'earth', 'wrap'], OPENED = 'opened-30-dec';
+BETA.push({ name: 'notesync', title: 'Notes on all of someone\u2019s devices: only once a name opens no log' });
 const features = async (request, env) => {
   const key = request.headers.get('x-exodia-key') ?? '';
   const isAdmin = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE;

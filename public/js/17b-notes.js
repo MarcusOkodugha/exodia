@@ -912,7 +912,7 @@ const notePanel = () => {
   const few = where === 'note' && (words.length < 2 || (view.meeting && !view.noteAdd)), found = few ? '' : foundRows(where === 'find' ? 8 : 5); /* 45-find.js: notes and everything else that fits */
   const title = where === 'find' ? (found ? 'Most likely' : 'Nothing found yet') : found ? 'You already have' : 'Latest';
   const latest = notes.filter((note) => view.unlocked || !note.locked || note.id === view.afterNote).filter((note) => !note.under || note.under !== view.afterNote).sort((one, two) => lastAt(two) - lastAt(one)).slice(0, 8);
-  const rows = found || (where === 'find' ? '' : latest.map((note) => noteMini(note)).join('') || '<p class="noteSaid">Your first note. It shows on your other devices too. A locked one stays here.</p>');
+  const rows = found || (where === 'find' ? '' : latest.map((note) => noteMini(note)).join('') || `<p class="noteSaid">Your first note. ${noteTravels() ? 'It shows on your other devices too. A locked one stays here.' : 'It stays on this device.'}</p>`);
   return `<div class="notePanel findList"><p class="section">${title}</p>${found ? rows + findOffer() : findOffer() + rows}${where === 'find' && text ? `<button class="noteKeep" data-action="note-keep">Save “${esc(text.slice(0, 40))}” as a note</button>` : ''}</div>`;
 };
 // The panel shows notes while the line is one, and right after you sent one.

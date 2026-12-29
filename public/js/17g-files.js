@@ -170,7 +170,7 @@ const visitsOffer = () => (view.notePics?.length && view.noteFiles?.length ? '<d
 // A small picture fills itself in wherever it is drawn; drawn again, it is there at once.
 const smallUrls = new Map();
 const fileFetched = async (file) => {
-  if (!noteSyncOn() || !navigator.onLine) return null;
+  if (!noteTravels() || !navigator.onLine) return null;
   const response = await timedFetch(`/api/note-file?id=${file.id}`, { headers: { 'x-exodia-key': syncState.profile } }, 60000).catch(() => null);
   if (!response?.ok) return null;
   const bytes = await response.arrayBuffer(), image = isPic(file) ? await pictureOf(new Blob([bytes], { type: file.type })) : null, row = { id: file.id, type: file.type, name: file.name, bytes, small: image ? await smallOf(image) : null };
@@ -309,7 +309,7 @@ const filesRound = async () => {
       await fileForget(id);
       if (same()) filesKeep((one) => { for (const key of ['have', 'up', 'drop', 'lost']) delete one[key][id]; });
     }
-    if (!navigator.onLine) return;
+    if (!navigator.onLine || !noteTravels()) return;
     for (const id of Object.keys(kept.drop)) {
       const one = held().get(id);
       if (one && !one.note.locked) { filesKeep((each) => { delete each.drop[id]; }); continue; }
