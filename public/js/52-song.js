@@ -116,7 +116,7 @@ const strongPlayer = (ac, { sound, shift }, out) => {
 const strongReady = (sound) => {
   if (!view.isAdmin || !sound?.main) return sound;
   const { ac, main } = sound;
-  if (APPLE_TOUCH) { strongBlob().then((own) => { if (brief?.sound === sound) sound.own = own; else if (own) URL.revokeObjectURL(own.src); }).catch(() => {}); return sound; }
+  if (APPLE_TOUCH) { strongFetch(true).catch(() => {}).then(strongBlob).then((own) => { if (brief?.sound === sound) sound.own = own; else if (own) URL.revokeObjectURL(own.src); }).catch(() => {}); return sound; }
   strongRead(ac).then((found) => { if (!found || brief?.sound !== sound) return; sound.loud = ac.createGain(); sound.loud.connect(main); sound.other = strongPlayer(ac, found, sound.loud); }).catch((why) => console.warn('own song', why));
   return sound;
 };
@@ -133,7 +133,7 @@ const strongOn = async (mine, lead) => {
   bed.gain.setTargetAtTime(0.0001, now + 0.3, 0.7); setTimeout(() => { if (!sound.tune) return; audio?.pause(); synth?.stop(); }, 4500);
   Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: synth, synth: null }); soundMain(sound, 1, 0.3); return true;
 };
-/* what happened at the switch, without a word of his: how 1 heard, 0 not; why 1 it wasn't read, 2 the sound stood still, 3 it wouldn't play, 4 it played
+/* what happened at the switch, without a word of his: how 1 heard, 0 not; why 1 it wasn't read, 5 it isn't on this device, 2 the sound stood still, 3 it wouldn't play, 4 it played
    without a sound; c the context (0 stopped, 1 running, 2 interrupted), t how long it took, ms */
 const strongTold = (sound, how, why, took = 0) => {
   const state = { suspended: 0, running: 1, interrupted: 2 }[sound.ac.state] ?? 3; keep(STRONG_LAST, how ? '' : new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }));
@@ -148,7 +148,7 @@ const strongBlob = async () => {
 const strongSounds = (probe) => { const wave = new Float32Array(probe.fftSize); probe.getFloatTimeDomainData(wave); return wave.some((one) => Math.abs(one) > 0.01); };
 /* the one player goes over to his song: down, the other file, up. True once it is really heard; if not within two seconds the Wrap's song is back */
 const strongSwap = async (mine, lead) => {
-  const { sound } = mine, { audio, bed, ac, own, synth } = sound; if (!own) { if ((await strongKeys().catch(() => [])).length) strongTold(sound, 0, 1); return false; }
+  const { sound } = mine, { audio, bed, ac, own, synth } = sound; if (!own) { strongTold(sound, 0, (await strongKeys().catch(() => [])).length ? 1 : 5); return false; }
   if (synth || !audio) return false;
   const late = lead / 1000 - 0.6, spot = Math.max(0, STRONG.drops[0] + own.shift - late), began = performance.now(); let why = 3;
   bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); await briefWait(mine, 500); clearTimeout(sound.resting);
@@ -180,8 +180,8 @@ const strongOff = (mine) => {
 /* the drop that comes after what was already heard: the second, or the third when "You locked in" took that one */
 const songNext = (mine) => SONG.drops[mine.dropped ? 2 : 1];
 /* it can also come by itself: Claude puts it in his own storage at Cloudflare, only his key reads it there, and it then stands among his songs */
-const strongFetch = async () => {
-  if (!view.isAdmin || !musicOn() || !wrapOn() || brief || (await strongKeys()).length) return;
+const strongFetch = async (now = false) => {
+  if (!view.isAdmin || !musicOn() || !wrapOn() || (brief && !now) || (await strongKeys()).length) return;
   const response = await fetch(`/api/note-file?id=${STRONG.file}`, { headers: { 'x-exodia-key': syncState.profile } }); if (!response.ok) return;
   const file = await response.blob(); if (file.size === STRONG.size) await songsKeep({ key: `${STRONG.name}|${STRONG.size}`, name: STRONG.name }, new Blob([file], { type: 'audio/mpeg' }));
 };

@@ -15,6 +15,7 @@ Marcus, 29 Dec 14:49: "weekly usage 90 % have handof redy in the github and that
 
 ### Where it stands
 
+- **v1095** (29 Dec): Wrapped shows all you lifted as a stack of plates beside the Burj Khalifa (`towerOn`), without the music scene or anything told twice. Not yet seen on his iPhone.
 - **On Marcus's devices: v1088** (29 Dec): Wrapped's first drop is the spine, the brain and the muscles closing over them (not yet seen on a real iPhone). v1087: the body in Wrapped has real levels from the start, and the sand is out of Wrapped for now (code kept, `briefSand`). v1086: Wrapped's chapters are on the real timeline. v1085: Wrapped stops at once when you go to another page while it plays (`tools/wrap-leave-check.cjs`). v1082: Wrapped's timing: soft start, songs pass into each other, body as in January until every muscle levels up once, no launch sound. v1083: chapters at the foot of the Wrapped (`53-chapters.js`), not yet tried on his iPhone. **Everyone else: v917**, the last version that passed all its checks (28 Dec).
 - **Mind, notes, the map and Wrapped** are for Marcus only. He wants them opened for everyone at once, with the login first; only he opens them.
 
