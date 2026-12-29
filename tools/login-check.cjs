@@ -1,8 +1,8 @@
 // Logging in with Google or an email and a code (public/js/51-login.js, `login` in src/worker.js), with the real worker on a database in
 // memory, made-up people, and a made-up Google. What must hold: a name opens nobody's log once the door is shut; whoever is in stays in;
 // a login added in Settings opens the same log on a new phone; someone new lands in a log of their own; nothing moves between the steps.
-// Use: sh tools/with-server.sh node tools/login-check.cjs       SHOTS=<folder> keeps pictures
-const { chromium } = require('playwright');
+// Use: sh tools/with-server.sh node tools/login-check.cjs       SHOTS=<folder> keeps pictures, ENGINE=webkit Safari's engine
+const playwright = require('playwright');
 const { DatabaseSync } = require('node:sqlite');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const ok = (name, good, more = '') => { console.log(`${good ? 'ok  ' : 'FAIL'} ${name} ${good ? '' : more}`); if (!good) process.exitCode = 1; };
@@ -91,7 +91,7 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
 
   /* ---- the app ---- */
   db.exec('DELETE FROM logins; DELETE FROM login_tickets');
-  const browser = await chromium.launch(), errors = [];
+  const browser = await playwright[process.env.ENGINE || 'chromium'].launch(), errors = [];
   const open = async (options = {}) => {
     const context = await browser.newContext({ viewport: { width: options.wide ? 1440 : 393, height: options.wide ? 900 : 852 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: !options.wide, isMobile: !options.wide, serviceWorkers: 'block' });
     await context.route('https://accounts.google.com/**', (route) => { const url = new URL(route.request().url()); const go = `${url.searchParams.get('redirect_uri')}?state=${url.searchParams.get('state')}${options.cancel ? '&error=access_denied' : '&code=x'}`; route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(go)})</script>` }); });
@@ -147,7 +147,7 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   tab = await open(); await tab.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); });
   await tab.goto(`${BASE}/join`); await tab.waitForSelector('.loginGoogle');
   const answer = tab.waitForResponse('**/api/login'); await tab.route('https://accounts.google.com/**', (route) => route.abort()); await tab.tap('.loginGoogle');
-  const state = new URL((await (await answer).json()).url).searchParams.get('state'), sheet = await open(); await sheet.goto(`${BASE}/api/google/callback?state=${state}&code=x`); await shot(sheet, 'phone-google-sheet');
+  const state = (await answer, db.prepare('SELECT state FROM login_tickets WHERE state IS NOT NULL ORDER BY at DESC LIMIT 1').get().state), sheet = await open(); await sheet.goto(`${BASE}/api/google/callback?state=${state}&code=x`); await shot(sheet, 'phone-google-sheet');
   await tab.goto(`${BASE}/`); await tab.waitForSelector('#loginCode'); await tab.waitForTimeout(500); await tab.locator('#loginCode').pressSequentially((await sheet.textContent('b')).trim()); await tab.waitForFunction((key) => syncState.profile === key, ANNA);
   ok('iPhone app where Google opens in a sheet: the code on that page opens the log', true); await tab.context().close(); await sheet.context().close();
 
@@ -161,6 +161,15 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   for (let count = 0; count < 60 && !db.prepare("SELECT 1 FROM logins WHERE id = 'google:g-new'").get(); count += 1) await tab.waitForTimeout(100);
   const own = await profile(tab); ok('someone new has a log of their own, and Google opens it', db.prepare("SELECT profile FROM logins WHERE id = 'google:g-new'").get()?.profile === own && own !== BO);
   await tab.reload(); await tab.waitForTimeout(700); ok('and is in after a restart', !(await tab.locator('.onboard').count()) && await profile(tab) === own); await tab.context().close();
+
+  /* clumsy: Send code twice in a row, a pasted code with a space in it, away and back in Settings halfway, started again */
+  tab = await open({ key: CLEO, name: 'Cleo Example' }); await tab.goto(`${BASE}/#/you`); await tab.waitForSelector('#loginEmail'); await tab.fill('#loginEmail', 'cleo@example.com');
+  const had = mails.length; await tab.evaluate(() => { document.querySelector('.loginGo').click(); document.querySelector('.loginGo').click(); }); await tab.waitForSelector('#loginCode'); await tab.waitForTimeout(300);
+  ok('two quick taps send one email', mails.length === had + 1, `${mails.length - had}`);
+  await tab.evaluate(() => { location.hash = '#/trends'; }); await tab.waitForTimeout(300); await tab.evaluate(() => { location.hash = '#/you'; }); await tab.waitForSelector('#loginCode');
+  await tab.tap('[data-action="login-back"]'); await tab.waitForSelector('#loginEmail'); ok('Start again: your email is still there', await tab.inputValue('#loginEmail') === 'cleo@example.com');
+  await tab.tap('.loginGo'); await tab.waitForSelector('#loginCode'); await tab.waitForTimeout(200); await tab.fill('#loginCode', lastCode().replace(/^.../, '$& ')); await tab.waitForSelector('.loginWho');
+  ok('a pasted code with a space works', db.prepare('SELECT profile FROM logins WHERE id = ?').get('email:cleo@example.com')?.profile === CLEO); await tab.context().close();
 
   /* mail doesn't go out, no connection */
   mailDown = true; tab = await open(); await tab.goto(`${BASE}/join`); await tab.fill('#loginEmail', 'cleo@example.com'); await tab.tap('.loginGo'); await tab.waitForSelector('.loginSaid.wrong');
