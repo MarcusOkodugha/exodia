@@ -294,6 +294,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **The box in Mind and on the map is as tall before you write as after, `dockBox` (12) (clumsy test, 29 Dec), v1029.**
 - [x] **The level-up pill waits while "is that right?" stands there (clumsy test, 29 Dec), v1031.**
 - [x] **The time of a hold fits in the day under the timeline (clumsy test, 29 Dec), v1034.**
+- [x] **Writing in the box with a note open says so (`brainHint`), the brain stays (`brainDraft`) (clumsy test, 29 Dec), v1037.**
 - [x] **New decision fits any decision (28 Dec), beta `notes`.** Simple questions with answers to tap, one at a time (`ownSteps`, `ownAsk` in 40-decide.js, `/api/note-decide`), held by `tools/decide-check.cjs`. The AI's own answers can only be tried live: `/api/note-check?decide=0` to 7. Marcus to try it on his phone.
 - [x] **A day you trained together, opened in Train together (28 Dec).** `day-together` on the faces, `visitedDay`, `wasThere`, `wasSet` (13). Adding someone who was forgotten: `was` in the worker; held by `tools/plan-check.cjs`.
 - [x] **Everyone you trained with, in one line, and the letter in the middle (28 Dec), v918.** `facesOf`, `avatarLetters` (13), held by `tools/plan-check.cjs`. Elite's square is the same size as the other levels.
