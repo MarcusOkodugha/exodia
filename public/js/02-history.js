@@ -208,6 +208,11 @@ const heaviestLifted = (name) => {
   const record = Number(state.bests?.[name]) > 0 ? [{ kg: Number(state.bests[name]), reps: 1 }] : [];
   return [...record, ...setsOf(name)].reduce((winner, set) => (!winner || set.kg > winner.kg || (set.kg === winner.kg && set.reps > winner.reps) ? set : winner), null);
 };
+// A lift that is held (plank, L-sit): its longest hold, with the kilos added if any. Null for a lift with any set of kg and reps.
+const longestHold = (name, sessions = state.sessions) => {
+  const sets = sessions.flatMap((session) => session.exercises.filter((exercise) => countsFor(name).includes(exercise.name)).flatMap(validSets));
+  return sets.length && sets.every(isHold) ? sets.reduce((best, set) => (Number(set.sec) > Number(best.sec) ? set : best)) : null;
+};
 const bestEstimate = (name) => setsOf(name)
   .filter((set) => set.reps > 1 || repsInTank(set) > 0)
   .reduce((winner, set) => {

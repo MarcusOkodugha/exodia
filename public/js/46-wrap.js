@@ -26,8 +26,9 @@ const wrapInvite = () => {
   if (!year || !wrapDays(year).length) return '';
   /* said in full on a line of its own, first (Marcus, 28 Dec: "have it more clear like spotify dose it you exodia wrapped 2026 is redy"); only "2026" beside the brief was easy to miss */
   const seen = briefSeen()[wrapKey(year)];
-  /* warm and shimmering before and after you have had it (Marcus, 28 Dec: "it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again"); had, it only says its name (Marcus, 29 Dec: "Don't need to say play your Wrapped … again") */
-  return `<button class="textBtn briefInvite clay" data-brief="wrap"><span class="wrapGlow">${seen ? `Your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span>${ICONS.chevRight}</button>`;
+  /* warm and shimmering before and after you have had it (Marcus, 28 Dec: "it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again"); had, it says no "again" (Marcus, 29 Dec).
+     A button with a play sign, the same before and after, so only the brief under it has an arrow (Marcus, 29 Dec: "Does it look clickable?", "those 2 arrows is a bit annoying"; he saw pictures and said "Go with the recommended") */
+  return `<button class="textBtn briefInvite clay" data-brief="wrap">${MUSIC_PLAY}<span class="wrapGlow">${seen ? `See your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span></button>`;
 };
 
 /* ---------- counting the year ---------- */
@@ -227,7 +228,7 @@ const wrapHello = async (mine) => {
 };
 const wrapMetres = (metres) => `${metres.toFixed(1).replace('.', ',')}\u00a0m`;
 const wrapPlates = async (mine, many) => {
-  const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
+  const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body?.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
   let count = 0; const words = () => `${count} ${count === 1 ? 'plate' : 'plates'}`;
   briefSay(mine, words(), TIME_ICON, '20 kg for each day you trained'); const you = mine.you = await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
   const pile = platesOn(mine, { many, tall, you, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 56, high: bar.top - 56 - 28 }), landed: (now) => { count = now; const line = said.querySelector('.briefLine'); if (line && /plate/.test(line.textContent)) { line.classList.add('num'); line.textContent = words(); } if (now < 8 || now % 8 === 0) buzz(4); } });

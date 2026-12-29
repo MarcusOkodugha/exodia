@@ -712,6 +712,9 @@ document.addEventListener('click', (event) => {
   // Tap a muscle (on the body or in the list): it lights up in both, the rest fades back. Tap it again to clear.
   if (action === 'feature-launch') {
     const launch = target.dataset.launch === '1';
+    if (launch && target.dataset.name === 'release' && !view.releaseSure) { view.releaseSure = Date.now(); setTimeout(() => { view.releaseSure = 0; if (view.route === 'admin') render(); }, 6000); render(); return; }
+    if (launch && target.dataset.name === 'release' && Date.now() - view.releaseSure < 700) return; /* a double tap is one tap */
+    view.releaseSure = 0;
     fetch('/api/features', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ name: target.dataset.name, launch }) })
       .then((response) => response.json())
       .then((data) => {

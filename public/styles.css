@@ -1397,6 +1397,20 @@ html.menuOpen .scrim { touch-action: none; }
 /* The same for Mind, the map and your body full screen: the wheel over them scrolled the page behind (Marcus, 26 and 27 Dec). */
 html.brainDark, html:has(.body3dOver.on) { overflow: hidden; }
 
+/* The mission (51-mission.js): the hand and one sentence over the whole screen. Every line has its place from the first frame and only fades in. */
+.mission { position: fixed; inset: 0; z-index: 1500; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--top) 24px var(--bottom); background: var(--bg); color: var(--text); font-family: var(--serif); font-size: 35px; line-height: 44px; font-weight: 400; letter-spacing: -0.3px; text-align: center; white-space: nowrap; touch-action: none; outline: none; cursor: pointer; animation: fadeIn 0.28s ease both; }
+.mission img { height: 60px; margin-bottom: 44px; }
+.mission :is(img, span) { animation: fadeIn 0.9s ease 0.25s both; }
+.mission span:nth-of-type(1) { animation-delay: 0.7s; }
+.mission span:nth-of-type(2) { animation-delay: 1.3s; }
+.mission span:nth-of-type(3) { animation-delay: 1.9s; }
+.mission span:nth-of-type(4) { animation-delay: 2.8s; color: var(--clay); }
+html.night .mission span:nth-of-type(4) { color: var(--clayText); }
+.mission.dark { background: var(--room); color: var(--onRoom); }
+.mission.off { opacity: 0; transition: opacity 0.2s ease; animation: none; }
+.mission.still, .mission.still :is(img, span) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .mission, .mission :is(img, span) { animation: none; } }
+
 /* The box at the bottom and all that opens from it: writing, Quick add, chat, picking a lift, suggestions, messages above it, help. */
 
 .confirm { max-width: 528px; margin: 0 auto 8px; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: rise 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

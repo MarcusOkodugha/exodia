@@ -629,11 +629,13 @@ const AURA_DIRS = ['feet', 'feet', 'feet']; // everyone from the feet up (Marcus
 const DUST_IN = 1300, DUST_OUT = 800;
 // The words as grains of one pixel, and the grains at one moment: t ms since they began to form, out 0 to 1 as they blow away, crisp how much
 // of the words themselves shows by then. Also in the video of the Wrap (47-share.js).
-const dustGrains = (words, font, w, high, pad, middle = high / 2) => {
+// set: where each letter stands on the page and the line they stand on, so the dust builds straight into the words (Marcus, 29 Dec: "it moves like
+// down and to the left … when the letters are completed": a canvas knows no letter spacing and puts the middle of a line higher than the page).
+const dustGrains = (words, font, w, high, pad, set = null) => {
   const off = document.createElement('canvas'), dots = [];
   off.width = w; off.height = high;
   const o = off.getContext('2d', { willReadFrequently: true }); /* read back on the CPU: no GPU round trip (a 200 ms stall) */
-  o.font = font; o.textBaseline = 'middle'; o.fillText(words, pad, middle);
+  o.font = font; if (set) { for (const { letter, x } of set.letters) o.fillText(letter, pad + x, set.base); } else { o.textBaseline = 'middle'; o.fillText(words, pad, high / 2); }
   const data = o.getImageData(0, 0, w, off.height).data;
   for (let y = 0; y < off.height; y += 1) for (let x = 0; x < w; x += 1) if (data[(y * w + x) * 4 + 3] > 128) {
     const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
@@ -652,6 +654,12 @@ const dustDraw = (g, dots, { t, out, crisp }) => {
   }
   paths.forEach((path, level) => { g.globalAlpha = ((level + 0.5) / LEVELS) * (1 - crisp); g.fill(path); });
 };
+const dustSet = (here, box) => {
+  const words = here.firstChild; if (words?.nodeType !== 3) return null;
+  const range = document.createRange(), letters = [...words.data].reduce((list, letter) => { const from = list.length ? list.at(-1).to : 0; range.setStart(words, from); range.setEnd(words, from + letter.length); return [...list, { letter, to: from + letter.length, x: range.getBoundingClientRect().left - box.left }]; }, []);
+  const mark = document.createElement('i'); mark.style.cssText = 'display:inline-block;width:0;height:0'; here.append(mark); const base = mark.getBoundingClientRect().bottom - box.top; mark.remove();
+  return { letters, base };
+};
 const dustWords = ({ find, until, alive, home = () => document.body, show = () => {} }) => {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), pad = 70;
   canvas.className = 'auraDust';
@@ -663,7 +671,7 @@ const dustWords = ({ find, until, alive, home = () => document.body, show = () =
     wide = box.width; colour = style.color; w = Math.ceil(box.width + pad * 2); h = Math.ceil(box.height + pad * 2);
     canvas.width = w * dpr; canvas.height = h * dpr; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
     g.scale(dpr, dpr);
-    dots = dustGrains(here.textContent, `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`, w, Math.ceil(box.height), pad, box.height / 2);
+    dots = dustGrains(here.textContent, `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`, w, Math.ceil(box.height), pad, dustSet(here, box));
   };
   const first = find(); shape(first, first.getBoundingClientRect());
   home().appendChild(canvas);
