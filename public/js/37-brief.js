@@ -472,7 +472,7 @@ const briefScenes = (mine) => {
 // leaves a locked note out by itself.
 const briefLock = (unlocked) => { view.unlocked = unlocked; beadsNow(); syncBrainList(); if (time) timeSync(); const tool = lockTool(); if (tool) document.querySelectorAll('[data-brain-lock]').forEach((one) => { one.outerHTML = tool; }); };
 /* year: the Wrap (46-wrap.js), the same way through with its own scenes */
-const briefPlay = async (year = null) => {
+const briefPlay = async (year = null, part = null) => { /* part: only a friend's, or the faces (52-wrap-friends.js) */
   if (brief || !briefOn() || veilBusy) return;
   if (body3dState === 'failed') { brainRetry(); return; }
   if (!brainReady()) loadBody3d(); /* tapped on Home before the body was built: the dark on the way in waits for it, as with a tap on the brain */
@@ -483,18 +483,18 @@ const briefPlay = async (year = null) => {
   const mute = kept(BRIEF_MUTE) === '1';
   over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div></div><div class="briefTop"><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.close}</button></div>`;
   document.body.append(over);
-  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
+  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, part, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
-  mine.sound = year ? wrapSound(year) : briefSound();
+  mine.sound = part === 'faces' ? null : part ? wrapPartSound() : year ? wrapSound(year) : briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
-  mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
-  const scenes = mine.scenes = year ? wrapScenes(mine) : briefScenes(mine);
+  if (!part) mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
+  const scenes = mine.scenes = part ? wrapPartScenes(mine, part) : year ? wrapScenes(mine) : briefScenes(mine);
   for (const [at, scene] of scenes.entries()) {
     mine.at = at; songPace(mine);
     try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
-    if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
+    if (part) continue; if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
   }
   briefStop();
 };
@@ -511,6 +511,7 @@ const briefStop = () => {
   root.classList.remove('briefing', 'briefList', 'wrapped');
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
     if (view.route === 'together' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); }); return; }
+    if (view.route === 'friend' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); render(); }); return; } /* a friend's stopped halfway: their page, not half a timeline on a figure still dark */
     if (placeNow() === 'log' && !view.night) { throughDark('out', () => { light(); render(); }); return; }
     light(); };
   after();
@@ -520,7 +521,7 @@ addEventListener('keydown', (event) => {
   if (!brief || event.metaKey || event.ctrlKey) return;
   if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) briefStop();
+  if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { if (brief.back) brief.back(); else briefStop(); }
 }, true);
 let briefFrom = null, briefSwiped = 0; /* where the finger came down; when it last swiped, as a mouse clicks after that too */
 document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('.briefOver')) briefFrom = [event.clientX, event.clientY]; }, true);
@@ -531,13 +532,16 @@ document.addEventListener('click', (event) => {
   if (hit === 'play') { briefPlay(); return; }
   if (hit === 'wrapBare' || hit === 'wrapFew') { view.leftOpen = null; render(); briefPlay(wrapTrial(hit === 'wrapFew')); return; }
   if (hit === 'wrap') { briefPlay(wrapYear()); return; }
-  if (hit === 'friend') { briefSwiped = performance.now() + 900; brief?.pick?.(event.target.closest('[data-handle]').dataset.handle); return; } /* a face at the end of the Wrap: 52-wrap-friends.js; a second quick tap on it stops nothing */
+  if (hit === 'faces') { briefPlay(wrapYear(), 'faces'); return; }
+  if (hit === 'friendWrap') { briefPlay(wrapYear(), friendByHandle(event.target.closest('[data-handle]').dataset.handle)); return; }
+  if (hit === 'friend') { briefSwiped = performance.now() + 900; othersTap(event.target.closest('[data-handle]').dataset.handle); return; } /* a face at the end of the Wrap: 52-wrap-friends.js; a second quick tap on it stops nothing */
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
-  if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
+  if (hit === 'mute') { const sound = brief.sound ||= { muted: kept(BRIEF_MUTE) === '1' }, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); if (sound.ac) sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
   /* the cross is the brief's own way out, where every other cross stands (Marcus, 29 Dec: sound and stop at the bottom "feel out of place"), and in Mind it leads out of Mind too (Marcus, 27 Dec) */
-  const out = hit === 'stop' && view.brain && !brief.sand;
+  if (brief.back) { brief.back(); return; }
+  const out = hit === 'stop' && view.brain && !brief.sand && !brief.part;
   briefStop(); if (out) brainClose();
 }, true);
 document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
