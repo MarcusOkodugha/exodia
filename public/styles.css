@@ -977,20 +977,14 @@ html.turned .swipeFace { touch-action: pan-x; }
 .editHint { display: none; }
 .session:has(.editHint) .pill { animation: editGlow 1.3s ease-in-out 2; }
 
-/* Edit is a quiet pencil; while editing, the day row stays pinned under the top bar so Done (clay) is always in reach. */
-.editBtn.done { margin-left: 8px; padding: 0 2px; color: var(--clayText); font-weight: 600; }
+/* Edit is a quiet pencil; while editing, the same spot is Done, the round check of the box, and the day row stays pinned so it is always in reach. */
+.editBtn.done { padding: 0; }
+.editBtn .roundBtn { width: 30px; height: 30px; }
+.editBtn .roundBtn svg { width: 18px; height: 18px; }
 .session.editing .headRow { position: sticky; z-index: 3; top: calc(var(--top) + 52px); background: var(--bg); }
 .desk .session.editing .headRow { top: 0; }
 
-/* Done, once you've changed something: a warm clay glow that breathes until you tap it. */
-/* Done, once you've changed something: a solid clay pill with white text and one soft halo that breathes slowly.
-   Drawn behind the word, so the button keeps its size and nothing in the row moves. */
-.editBtn.done.changed { isolation: isolate; color: #FFFFFF; background: none; border-radius: 0; box-shadow: none; animation: none; transform: translateX(9px); }
-.editBtn.done.changed::after { content: ""; position: absolute; inset: 2px -8px; z-index: -1; border-radius: 999px; background: var(--clay); box-shadow: 0 0 0 0 rgb(var(--clayRgb) / 0); animation: doneHalo 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-@keyframes doneHalo { 0%, 100% { box-shadow: 0 2px 8px rgb(var(--clayRgb) / 0.22); } 50% { box-shadow: 0 2px 18px rgb(var(--clayRgb) / 0.45); } }
-@media (prefers-reduced-motion: reduce) { .editBtn.done.changed::after { animation: none; box-shadow: 0 2px 10px rgb(var(--clayRgb) / 0.3); } }
-
-.deleteDay { display: block; width: 100%; min-height: 44px; margin: 4px 0; border-top: 1px solid var(--sep); color: var(--clay); font-size: 15px; font-weight: 600; text-align: center; }
+.deleteDay { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -6px -13px -6px auto; color: var(--text2); }
 
 .chevBtn { flex: none; width: 32px; height: 44px; margin-right: -6px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
 
@@ -1251,7 +1245,7 @@ button.cardioTime { border: 0; background: none; padding: 0; font: inherit; colo
 .right .titleRow .b3iLevel { flex: 1; display: flex; align-items: center; gap: 7px; padding-top: 5px; font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Open in Log and Move to another day share one quiet row at the end of an edited day. */
-.dayMore { display: flex; gap: 20px; }
+.dayMore { display: flex; align-items: center; gap: 20px; }
 
 /* The frame round the pages: top bar, logo, the menu, and the computer's side columns. */
 
@@ -1402,6 +1396,20 @@ html.menuOpen, html.menuOpen body { overflow: hidden; }
 html.menuOpen .scrim { touch-action: none; }
 /* The same for Mind, the map and your body full screen: the wheel over them scrolled the page behind (Marcus, 26 and 27 Dec). */
 html.brainDark, html:has(.body3dOver.on) { overflow: hidden; }
+
+/* The mission (51-mission.js): the hand and one sentence over the whole screen. Every line has its place from the first frame and only fades in. */
+.mission { position: fixed; inset: 0; z-index: 1500; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--top) 24px var(--bottom); background: var(--bg); color: var(--text); font-family: var(--serif); font-size: 35px; line-height: 44px; font-weight: 400; letter-spacing: -0.3px; text-align: center; white-space: nowrap; touch-action: none; outline: none; cursor: pointer; animation: fadeIn 0.28s ease both; }
+.mission img { height: 60px; margin-bottom: 44px; }
+.mission :is(img, span) { animation: fadeIn 0.9s ease 0.25s both; }
+.mission span:nth-of-type(1) { animation-delay: 0.7s; }
+.mission span:nth-of-type(2) { animation-delay: 1.3s; }
+.mission span:nth-of-type(3) { animation-delay: 1.9s; }
+.mission span:nth-of-type(4) { animation-delay: 2.8s; color: var(--clay); }
+html.night .mission span:nth-of-type(4) { color: var(--clayText); }
+.mission.dark { background: var(--room); color: var(--onRoom); }
+.mission.off { opacity: 0; transition: opacity 0.2s ease; animation: none; }
+.mission.still, .mission.still :is(img, span) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .mission, .mission :is(img, span) { animation: none; } }
 
 /* The box at the bottom and all that opens from it: writing, Quick add, chat, picking a lift, suggestions, messages above it, help. */
 

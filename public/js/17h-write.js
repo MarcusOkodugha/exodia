@@ -208,9 +208,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) write
 addEventListener('pagehide', writeKeep);
 
 /* ---------- the row of buttons, in the box ---------- */
-const writeTools = () => '<button class="roundBtn soft writeBtn" data-write="big" aria-pressed="false" aria-label="Bigger">Aa</button><button class="roundBtn soft writeBtn" data-write="bold" aria-pressed="false" aria-label="Bold"><b>B</b></button>';
+const writeTools = () => '<button class="roundBtn soft writeBtn" data-write="big" aria-pressed="false" aria-label="Bigger">Aa</button><button class="roundBtn soft writeBtn" data-write="bold" aria-pressed="false" aria-label="Bold"><b>B</b></button>' + (partOfBox(writingIn())[0] ? `<button class="roundBtn soft writeBtn writeOut" data-write="delete" aria-label="Delete the note">${ICONS.trash}</button>` : '');
 /* Delete takes the whole note the box names, however long it is and whichever of its lines you are in (Marcus, 26 Dec: "I want to delete the whole thing. There's no easy way") */
-const writeEnds = () => { const box = writingIn(), [note] = box ? partOfBox(box) : []; return `<div class="promptButtons">${note ? '<button class="textBtn writeOut" data-write="delete">Delete</button>' : ''}<button class="textBtn writeDone" data-write="done">Done</button></div>`; };
+const doneIcon = () => ICONS.check.replace('width="14" height="14" viewBox="0 0 24 24"', 'width="20" height="20" viewBox="0 0.25 24 24"'); /* the one Done, where the box speaks and sends and where a day's pencil stood */
+const writeEnds = () => `<div class="promptButtons"><button class="roundBtn send writeDone" data-write="done" aria-label="Done">${doneIcon()}</button></div>`;
 const writeOut = (box) => {
   const [note] = partOfBox(box);
   if (note?.day) { box.textContent = ''; box.blur(); return; } /* the day takes it from here, with its own Undo */
@@ -223,7 +224,7 @@ const writeNow = () => {
   const box = writingIn(), [note] = box ? partOfBox(box) : [];
   if (!box) return '';
   const [kind, label] = note?.day ? ['Editing', `Note · ${dayLabel(note.day)}`] : note ? ['Editing', note.text.split('\n')[0].slice(0, 120)] : ['New note', ''];
-  return `<div class="contextChip noteNow"><span class="contextKind">${kind}</span><span class="contextLabel">${esc(label)}</span><button class="contextX" data-write="done" aria-label="Stop editing">${ICONS.close}</button></div>`;
+  return `<div class="contextChip noteNow"><span class="contextKind">${kind}</span><span class="contextLabel">${esc(label)}</span></div>`;
 };
 let writeShown = false;
 const writeRow = () => {
@@ -291,6 +292,13 @@ document.addEventListener('click', (event) => {
   const before = document.createRange(); before.selectNodeContents(box); before.setEnd(picked.anchorNode, picked.anchorOffset);
   if (!before.toString()) writeAtEnd(box);
 }, true);
+// A tap beside, on nothing that does something itself, is Done (Marcus, 29 Dec: "we don't have to even click done ... click on the side or something").
+document.addEventListener('click', (event) => {
+  const box = writeWasIn?.closest?.(WRITES), { target } = event;
+  if (!box || box.matches('.bnText') || !event.isTrusted || !getSelection().isCollapsed || target.closest?.('.noteRow, .dayWords, .dock, .asideIn, button, a, input, textarea, select, label, canvas, [role="button"], [data-action], [contenteditable]')) return;
+  if (document.activeElement === box) writeDone(box);
+  if (view.noteOpen2 && box.dataset.id === view.noteOpen2) { view.noteOpen2 = null; render(); }
+});
 const writeAt = (box, x, y) => {
   const room = box.getBoundingClientRect(), at = [Math.max(room.left + 1, Math.min(room.right - 1, x)), Math.max(room.top + 2, Math.min(room.bottom - 2, y))];
   if (y > room.bottom || x < room.left - 1) { writeAtEnd(box); return; } /* beside the words: after the last one, never before the first letter (Marcus, 28 Dec) */

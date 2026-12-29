@@ -273,10 +273,10 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
 /* In the brain the box takes notes, so it says so. */
-:is(html.inBrain, html.onMap) .dock .hint:not(.says) { font-size: 0 !important; }
+:is(html.inBrain, html.onMap) .dock .hint:not(.says) { font-size: 0 !important; line-height: 0; }
 :is(html.inBrain, html.onMap) .dock .hint:not(.says) > * { display: none; }
-:is(html.inBrain, html.onMap) .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
-:is(html.inBrain, html.onMap) .dock .hint.says { min-height: 51px; line-height: 27px; } /* as tall as "Write a note", so the box stands still while Exodia 2.0 says what it is */
+:is(html.inBrain, html.onMap) .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); display: block; font-size: 17px; line-height: 22px; font-weight: 400; color: var(--text2); }
+:is(html.inBrain, html.onMap) .dock .hint.says { min-height: 44px; } /* as tall as "Write a note" and as a typed line, so the box stands still while Exodia 2.0 says what it is and when you start to write */
 html.brainDark .dock .hint.says .slashCmd { color: var(--clay); }
 html.brainDark .dock .hint::before { color: var(--softOnDark); }
 
@@ -459,9 +459,15 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 /* the words stay easy to read over anything bright */
 .briefBar::before { content: ''; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -56px; bottom: -60px; background: linear-gradient(to top, var(--room) 45%, color-mix(in srgb, var(--room) 0%, transparent)); opacity: 0.8; pointer-events: none; }
 .briefOver.on .briefBar { opacity: 1; }
-.briefBar .iconBtn { flex: none; width: 44px; height: 44px; margin: 0 -4px -6px 0; color: var(--softOnDark); }
-.briefBar [data-brief="mute"] .off, .briefBar [data-brief="mute"][aria-pressed="true"] .on { display: none; }
-.briefBar [data-brief="mute"][aria-pressed="true"] .off { display: inline; }
+/* sound and the cross, in the corner where every cross stands: the same in the brief and the Wrap, on the phone and the computer */
+.briefTop { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 6px; display: flex; opacity: 0; transition: opacity 0.4s ease; }
+.briefOver.on .briefTop { opacity: 1; }
+.briefTop .iconBtn { display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; color: var(--softOnDark); }
+.briefTop svg { display: block; width: 20px; height: 20px; }
+html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none; }
+@media (display-mode: window-controls-overlay) { .briefTop { top: calc(env(titlebar-area-height, 32px) - 3px); right: 23px; -webkit-app-region: no-drag; app-region: no-drag; } }
+.briefTop [data-brief="mute"] .off, .briefTop [data-brief="mute"][aria-pressed="true"] .on { display: none; }
+.briefTop [data-brief="mute"][aria-pressed="true"] .off { display: inline; }
 .briefSaid { flex: 1; min-width: 0; align-self: stretch; padding-right: 8px; opacity: 0; transform: translateY(6px); transition: opacity 0.26s ease, transform 0.26s ease; }
 .briefSaid.on { opacity: 1; transform: none; transition-duration: 0.5s; }
 .briefSaid p { margin: 0; }
@@ -477,18 +483,43 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefInvite::after { content: ''; position: absolute; inset: -8px -16px -12px -8px; }
 .briefInvite .exChev { margin-top: 1px; color: currentColor; }
 /* the way into the Wrap: warm light behind it that breathes, and a sheen that runs over the words now and then */
-.briefInvite[data-brief="wrap"] { isolation: isolate; }
+.briefInvite[data-brief="wrap"] { isolation: isolate; height: 38px; margin: 2px 0; padding: 0 16px 0 11px; gap: 5px; border-radius: 19px; background: var(--clay); color: var(--onRoom); }
+.briefInvite[data-brief="wrap"] svg { flex: none; width: 18px; height: 18px; }
+.briefInvite[data-brief="wrap"]::after { inset: -4px 0 -2px; }
+.briefInvite[data-brief="wrap"] + .briefInvite::after { inset: -4px -16px -16px -8px; } /* never over the button above */
+@media (max-width: 370px) { .briefInvite[data-brief="wrap"] { font-size: 15px; } }
+@media (max-width: 340px) { .briefInvite[data-brief="wrap"] { font-size: 14px; padding: 0 12px 0 8px; } }
 .briefInvite[data-brief="wrap"]::before { content: ''; position: absolute; z-index: -1; inset: -12px -26px; background: radial-gradient(closest-side, rgb(var(--clayRgb) / 0.3), rgb(var(--clayRgb) / 0.12) 55%, transparent); animation: wrapWarm 3.6s ease-in-out infinite; pointer-events: none; }
-.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--clay) 40%, color-mix(in srgb, var(--clay) 30%, var(--levelElite)) 50%, var(--clay) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
+.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--onRoom) 40%, var(--levelElite) 50%, var(--onRoom) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
 @keyframes wrapWarm { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @keyframes wrapSheen { 0%, 35% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .briefInvite[data-brief="wrap"]::before, .wrapGlow { animation: none; } }
-/* the steps of a decision come one after another */
-.briefSteps [data-step], .briefSteps .decideNew { transition: opacity 0.45s ease; opacity: 0.35; }
-.briefSteps .ownRow { opacity: 0; }
-.briefSteps [data-step]:is(.stepNow, .decideEnd) { opacity: 1; }
-.briefSteps [data-step].stepWas { opacity: 0.7; }
-.briefSteps :is(.decidePicks, .decisionActs) { display: none; }
+/* a decision, one step at a time: its name, its way, one question with your answer. Each has its place from the start */
+.briefWay { position: absolute; left: var(--briefLeft, 16px); width: var(--briefWide, calc(100% - 32px)); bottom: calc(var(--briefLow, 16px) + 64px); height: 236px; box-sizing: border-box; color: var(--onRoom); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+.briefWay.on { opacity: 1; }
+.briefWay p { margin: 0; }
+.briefWay header { display: flex; align-items: baseline; gap: 12px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.wayName { transition: opacity 0.3s ease; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.briefWay.done .wayName { opacity: 0; } /* it stands large under the way now, not twice */
+.wayAt { flex: none; font-size: 14px; font-weight: 400; color: var(--softOnDark); font-variant-numeric: tabular-nums; }
+.wayLine { position: relative; display: flex; justify-content: space-between; height: 16px; margin: 10px 0 20px; }
+.wayLine::before, .wayLine::after { content: ''; position: absolute; left: 8px; right: 8px; top: 7px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--onRoom) 22%, transparent); }
+.wayLine::after { background: var(--rowc); transform: scaleX(var(--way, 0)); transform-origin: 0 50%; transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+.wayLine i { position: relative; z-index: 1; width: 16px; height: 16px; }
+.wayLine i::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: color-mix(in srgb, var(--onRoom) 34%, var(--room)); transition: background 0.4s ease 0.3s; }
+.wayLine i.been::before { background: var(--rowc); }
+.wayLine b { position: absolute; z-index: 2; left: 0; right: 16px; top: 0; height: 16px; transform: translateX(calc(var(--way, 0) * 100%)); transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+.wayLine b::before { content: ''; position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--onRoom); }
+.waySaid { opacity: 0; transition: opacity 0.26s ease; }
+.waySaid.on { opacity: 1; transition-duration: 0.45s; }
+.wayAsks { font-size: 17px; line-height: 24px; color: color-mix(in srgb, var(--onRoom) 78%, transparent); text-wrap: balance; }
+.wayWords { margin-top: 10px !important; font-size: 26px; line-height: 32px; font-weight: 600; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (min-width: 1024px) {
+  .briefWay { left: auto; right: 26px; width: var(--mindWide); top: 34vh; bottom: auto; height: 320px; padding: 0 24px; }
+  .briefWay header { font-size: 20px; line-height: 28px; }
+  .wayAsks { font-size: 20px; line-height: 28px; }
+  .wayWords { font-size: 34px; line-height: 41px; }
+}
 .briefHello { position: absolute; left: 0; right: 0; top: 52%; margin: 0; padding: 0 16px; text-align: center; color: var(--onRoom); }
 @media (min-width: 1024px) { .briefHello { left: 60%; right: 24px; top: 44%; } }
 .briefHello span { display: inline-block; opacity: 0; transition: opacity 0.5s ease; }
@@ -518,10 +549,11 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
   .briefOver.wrapped[data-at="map"] .briefSaid { left: 66vw; top: 46vh; height: 50vh; }
   .briefOver.wrapped[data-at="map"] .briefHello { left: 66vw; top: 12vh; }
   html.briefing.wrapped :is(.earthSun, .earthSun *, .earthSays, .earthSays *) { visibility: hidden !important; }
-  .briefOver.wrapped .briefBar { justify-content: flex-end; }
-  /* inside the brain its words stand in the same light as everything there, which falls off evenly towards the right: no edge anywhere, nothing cut out (Marcus, 29 Dec: "blurred black boxes … super ugly") */
-  html.briefing.wrapped .insideBox::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--room) 10%, transparent) 48%, color-mix(in srgb, var(--room) 34%, transparent) 59%, color-mix(in srgb, var(--room) 56%, transparent) 70%, color-mix(in srgb, var(--room) 66%, transparent) 84%); pointer-events: none; }
-  html.brainInside .briefOver.wrapped .briefBar::before { display: none; }
+  .briefOver.wrapped .briefBar { justify-content: center; }
+  /* the picture fills the whole window: no dark side and no dark foot (Marcus, 29 Dec: "it's like black on bottom and to the right, which is weird"). Inside the brain everything is a little dimmer, all over alike, so its words can be read */
+  .briefOver.wrapped .briefBar::before { display: none; }
+  html.briefing.wrapped .insideBox canvas { opacity: 0.72; }
+  html.brainInside .briefOver.wrapped .briefWhat { color: var(--onRoom); }
   .briefOver.wrapped .briefWhat { height: auto; gap: 0.5em; font-size: clamp(17px, 1.4vw, 34px); line-height: 1.3; }
   .briefOver.wrapped .briefWhat span:last-child { white-space: normal; }
   .briefOver.wrapped .briefWhat svg { flex: none; width: 1.25em; height: 1.25em; }
@@ -535,21 +567,13 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
 @media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }
 html.briefing .brainList { transition: opacity 0.35s ease; }
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .briefWay, .waySaid, .wayLine :is(b, i::before), .wayLine::after { transition: none; } .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
 
 /* The words over a group inside a part: Training notes in Movement (17b-notes.js). */
 .brainList .noteGroup { margin: 4px 0 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--softOnDark); }
 .brainList .bnNote + .noteGroup { margin-top: 18px; }
 .bnPage > .noteGroup { scroll-snap-align: start; }
 @media (min-width: 1024px) { .brainList .noteGroup { margin-left: 8px; } }
-
-/* ----- Read in the center (42-read.js) ----- */
-.brainList.brainRead { position: fixed; z-index: 85; overflow: hidden auto; scrollbar-width: none; animation: none; overscroll-behavior: contain; }
-.brainRead::-webkit-scrollbar { display: none; }
-.brainList.brainRead .bnNote { margin: 0; padding: 0 34px 4px 0; font-size: 17px; line-height: 24px; }
-.brainRead .bnNote > .bnTools { margin-top: 12px !important; }
-.readShut { position: absolute; top: -3px; right: -6px; width: 30px; height: 30px; min-height: 0; color: var(--softOnDark); }
-.brainReadGone { position: fixed; z-index: 85; pointer-events: none; }
 
 /* ----- A new note on its way (42-read.js) ----- */
 html.onMap .noteFly { z-index: 115; }
@@ -628,8 +652,5 @@ html.onMap .toast { z-index: 113; }
 .shareDo .textBtn { color: var(--onRoom); font-size: 17px; }
 .shareDo .textBtn.clay { color: var(--clay); }
 .shareDo [aria-disabled="true"] { opacity: 0.4; }
-.shareLine { display: flex; align-items: center; height: 24px; }
 .shareLast { flex: none; height: 44px; margin: 0 6px -6px 12px; padding: 0 6px; animation: shareLast 0.6s ease both; }
 @keyframes shareLast { from { opacity: 0; } }
-.shareLine .iconBtn { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; margin: -10px -14px -10px -10px; color: var(--clay); }
-@media (max-width: 370px) { .shareLine .exChev { display: none; } }

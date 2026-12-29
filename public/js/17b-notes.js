@@ -993,7 +993,7 @@ const placeChips = (note, attributes) => `<div class="notePlaces" role="group" a
 const movedTo = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); saveNotes(); };
 // What you can do with a note: the same words in the same order in every list, the brain's too (Marcus, 26 Dec: "I want all those to
 // work the same way"). mind: under a note in the brain, whose list takes these taps itself (21-brain.js). Delete is never one of them: it has one
-// place, in the box beside Done, whenever the cursor is in a note (writeEnds in 17h-write.js; Marcus, 27 Dec: "super inconsistent. Where is to
+// place, the trash can in the box, whenever the cursor is in a note (writeTools in 17h-write.js; Marcus, 27 Dec: "super inconsistent. Where is to
 // delete?"). So whatever opens a note puts the cursor in it.
 const noteActs = (note, mind = false) => {
   const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;
@@ -1007,14 +1007,13 @@ const tieFits = (note, query = '') => {
 };
 const tieRow = (note, one) => `<button class="tieRow" data-tie="${one.id}" aria-pressed="${goesWith(note, one)}">${dot(one.place)}<span>${esc(one.text)}</span>${ICONS.check}</button>`;
 const tieRows = (note, query) => tieFits(note, query).slice(0, 6).map((one) => tieRow(note, one)).join('') || '<p class="noteSaid">No note with that word</p>';
-// Where a note is read (42-read.js) the first of them stand there by themselves (Marcus, 28 Dec: "I could hover and see what I could connect
+// Where a note opens in Mind on the computer (42-read.js) the first of them stand there by themselves (Marcus, 28 Dec: "I could hover and see what I could connect
 // it to. I don't have to click it"). A click ties it, one more takes it away; the row stays where it is under the mouse.
 const tieCould = (note) => {
   if (view.tieFor?.id === note.id) return '';
   const linked = new Set(noteLinks(note)), rows = tieFits(note).filter((one) => !linked.has(one) && !tiedBy(note, one) && one.under !== note.id && note.under !== one.id).slice(0, 3);
   return rows.length ? `<div class="tieCould" data-for="${note.id}" role="group" aria-label="Could go with"><p class="noteSaid">Could go with</p>${rows.map((one) => tieRow(note, one)).join('')}</div>` : '';
 };
-let tieStill = false; /* a tie made there: nothing under the mouse is drawn again */
 const tiePanel = (note) => (view.tieFor?.id === note.id ? `<div class="tiePanel" role="group" aria-label="Connect to another note"><label class="tieFind"><input type="text" value="${esc(view.tieFor.query)}" placeholder="Connect to…" aria-label="Find the note to connect" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="iconBtn" data-tie-close aria-label="Close">${ICONS.close}</button></label><div class="tieList">${tieRows(note, view.tieFor.query)}</div></div>` : '');
 const tieDraw = () => { if (view.brain) { beadsNow(); syncBrainList(); } if (!view.brain || view.aside) redraw(); };
 const tieShut = () => { view.tieFor = null; document.activeElement?.closest?.('.tiePanel') && document.activeElement.blur(); tieDraw(); };
@@ -1038,8 +1037,8 @@ document.addEventListener('click', (event) => {
   const row = event.target.closest('[data-tie]'), could = panel.dataset.for, note = notes.find((one) => one.id === (could || view.tieFor?.id)), other = notes.find((one) => one.id === row?.dataset.tie);
   if (event.target.closest('[data-tie-close]')) { tieShut(); return; }
   if (!note || !other) return;
-  if (could) tieStill = true;
-  const on = tieSet(note, other); tieStill = false;
+  if (could && view.brain) tieHold(panel); /* nothing under the mouse is drawn again */
+  const on = tieSet(note, other);
   if (could) row.setAttribute('aria-pressed', on); else tieShut();
   if (on && view.brain) body3d?.brainNotes?.(beadList(), notePairs(), note.id, true); /* the line grows between them */
 }, true);

@@ -1195,13 +1195,83 @@
    "asked": "Marcus, 29 Dec: \"The song, it starts too hard ... maybe start 5 seconds or something earlier ... make it hit at some levels. And that house is too tall. Make it still a 2-story house ... make the 20 kg plates. Make them look better. And show the vehicle size that you lifted that year.\"",
    "also": []
   },
-  "1017": {
-   "asked": "Marcus, 29 Dec: \"Are you working on the timing on the song on the brief and what's it called? The wrapped. Make it awesome. Just have the song, the whole thing for now that we don't have other songs. But make it timing well ... You know in Train Together, when there's 3 people, the timing ahead, people appear ... the first person appears, the second, the third, the time with the song awesomely, and you already know where the drop is.\"",
+  "1017": {"asked": "Not asked by him in words: found 29 Dec by a test while his Done and Delete were looked at. They stood under the list in Mind while the keyboard is up, tapped but not seen", "also": []},
+  "1018": {
+   "asked": "29 Dec: \"show me how you suggest we clean those up and make it look good and clean and easy to use\", then \"Yeah, go with your choice A\" and \"we don't have to even click done, then it's you click on the side or something ... normal flow, it just done\"",
    "also": [
-    {"what": "In the Wrapped your most played song is named but no longer heard, and the launch sound under You locked in is gone: only the one song plays", "yes": "\"Just have the song, the whole thing\", 29 Dec"},
-    {"what": "The people you trained with come after your notes and trips, on the second drop, and the Wrapped is as long as the song, about 6 minutes", "yes": "\"Just have the song, the whole thing ... make it timing well\", 29 Dec"},
-    {"what": "The sand dances to the song also when you have no song of your own, and up to five PRs and four levels are shown when the song has room", "yes": "\"Make it awesome ... the whole thing\", 29 Dec"}
+    {
+     "what": "Done on a day no longer glows and slides after you change a set",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    },
+    {
+     "what": "The × beside Editing in the box is gone while a day or a note is edited: it did the same as Done",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    },
+    {
+     "what": "\"Move to another day\" under a day says \"Move\"",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    },
+    {
+     "what": "Writing in a note in Mind on the phone, Done and Delete show again: the dark ground of the list lay over them",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    }
    ]
-  }
+  },
+  "1019": {
+   "asked": "Marcus, 29 Dec: \"Don't need to say play your Wrapped 2016 again. No, don't need to say again. Same with evening brief again. Just say, I don't know, evening brief.\"",
+   "also": []
+  },
+  "1020": {"asked": "Marcus, 29 Dec: \"We don't need to see the same thing in the middle as what we see on the right side. It's just confusing\"", "also": [{"what": "On the computer a note you rest on in the list lights up in the brain as before, what it could go with opens at the click; from a dot in the brain it still opens at rest", "yes": "\"We don't need to see the same thing in the middle as what we see on the right side\", 29 Dec: that is where it stood"}]},
+  "1021": {
+   "asked": "Marcus, 29 Dec: \"your twin, say his first name and last name at the reveal. You don't have to go and look at the feed and then see NS in the text.\"",
+   "also": []
+  },
+  "1022": {
+   "asked": "Marcus, 29 Dec: \"in the Uppsala showing a dance, showing you, it's like black on bottom and to the right, which is weird.\"",
+   "also": []
+  },
+  "1023": {
+   "asked": "Then we just have black boxes inside the head… Find these kinds of bugs and fix them (28 Dec 21:49)",
+   "also": []
+  },
+  "1024": {"asked": "Marcus, 29 Dec: \"remember, the best version isn't in here, it's out there\", \"We just want to have a place where they can see the mission statement and that for now\"", "also": []},
+  "1025": {
+   "asked": "Marcus, 29 Dec: \"the thing, and then it moves like down and to the left. It does when the letters are completed, make it just build into the correct place.\"",
+   "also": [
+    {
+     "what": "The day's names beside the headline in Train together form out of the same dust, so they too no longer shift when complete",
+     "yes": "\"make it just build into the correct place\", 29 Dec"
+    }
+   ]
+  },
+  "1026": {
+   "asked": "Marcus, 29 Dec: \"Does it look clickable? ... What can we make it better? Maybe having those 2 arrows is a bit annoying. And the share icon, it looks like we click that and it's going to share\", then, having the pictures of A (a play button, no share icon, one arrow): \"Go with the recommended now\"",
+   "also": []
+  },
+  "1027": {
+   "asked": "Marcus, 28 Dec 23:32: \"soon we're gonna do a big release, the mind and the wrapped and everything for everyone\"",
+   "also": []
+  },
+  "1028": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests ... Clumsy human test, everything\". Trends said \"0 kg × 1\" for a plank",
+   "also": []
+  },
+  "1029": {
+   "asked": "Marcus, 28 Dec 23:32: \"soon we're gonna do a big release, the mind and the wrapped and everything for everyone\"",
+   "also": []
+  },
+  "1030": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Rule 1: the box in Mind and on the map was 7 px taller before you wrote, so it and the icons moved",
+   "also": []
+  },
+  "1031": {
+   "asked": "Marcus, 28 Dec: \"Show the decision being moved around from states in a more clear way. There's too much text on the screen. I don't know where to read, and you see that, with the text on text, you can't even read that.\"",
+   "also": []
+  },
+  "1032": {
+   "asked": "Marcus, 29 Dec, about a cable fly in the Wrapped: \"is boring, showing remove it from the graph. Nobody cares.\"",
+   "also": []
+  },
+  "1033": {"asked": "Marcus, 29 Dec: \"the icons, music and pause, they don't feel centered. They feel out of place. We should be somewhere else.\"", "also": [{"what": "The square to stop the brief and the Wrapped is now the cross at the top right; in Mind it closes Mind too, as the cross there always did. A tap beside it still stops and stays where you are", "yes": "\"We should be somewhere else\", 29 Dec"}, {"what": "Share at the end of the Wrapped stands in the middle on a computer", "yes": "\"they don't feel centered\", 29 Dec"}]}
  }
 }

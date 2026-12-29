@@ -140,7 +140,7 @@ const thingsOn = (mine, { thing, count, tall, you, room }) => {
 };
 const wrapWeighs = async (mine, kg) => {
   const found = thingFor(kg); if (!found) return;
-  const { thing, count } = found, { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), tall = Math.max(1.2, Math.min(2.3, (state.body.cm || 178) / 100)), heavy = (what) => (what < 100000 ? tonnes(what) : `${Math.round(what / 1000)} t`).replace('.', ',').replace(' ', '\u00a0');
+  const { thing, count } = found, { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), tall = Math.max(1.2, Math.min(2.3, (state.body?.cm || 178) / 100)), heavy = (what) => (what < 100000 ? tonnes(what) : `${Math.round(what / 1000)} t`).replace('.', ',').replace(' ', '\u00a0');
   const you = mine.you || await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
   briefSay(mine, `${heavy(kg)} in one year`, TIME_ICON, 'Everything you lifted');
   const stage = thingsOn(mine, { thing, count, tall, you, room: () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.06, high: innerHeight * 0.8 } : { left: 0, wide: innerWidth, top: 60, high: bar.top - 60 - 36 }) });

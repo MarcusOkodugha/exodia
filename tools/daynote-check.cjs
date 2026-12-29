@@ -29,13 +29,13 @@ const run = async (desk, beta) => {
   await page.waitForTimeout(250);
   let is = await page.evaluate((one) => { const box = writingIn(); return { at: box && picked(box, boxRead(box))[0], top: document.querySelector(one).getBoundingClientRect().top, chip: document.querySelector('.dock .noteNow')?.textContent, tools: document.querySelectorAll('.dock [data-write]').length }; }, words(TODAY));
   ok('a tap puts the cursor at that letter, the words stay', is.at === 11 && Math.abs(is.top - spot.top) < 1, [spot, is]);
-  ok('the box says what you are in, with the same buttons', /Editing.*Note · Today/.test(is.chip) && is.tools === 5, is);
+  ok('the box says what you are in, with the same buttons', /Editing.*Note · Today/.test(is.chip) && is.tools === 4, is);
   await page.keyboard.type(' really'); await page.keyboard.press('End'); await page.keyboard.press('Enter'); await page.keyboard.type('- wide grip'); await page.keyboard.press('Enter'); await page.keyboard.type('belt');
   await page.waitForTimeout(1100); ok('saved while you write', (await day(TODAY)).note.endsWith('- belt'), await day(TODAY));
   await page.click('.dock [data-write="bold"]'); await page.keyboard.type(' on'); await leave();
   is = await day(TODAY); ok('new lines, a list and bold are kept', is.note === 'Felt strong really today and slept well\n- wide grip\n- belt on' && is.noteLook?.b?.length === 1, is);
   ok('drawn so', await page.evaluate((one) => document.querySelector(one).querySelector('b')?.textContent === ' on' && !writingIn(), words(TODAY)));
-  await press(words(TODAY)); await page.click('.dock .noteNow .contextX'); await page.waitForTimeout(150); ok('the × in the box leaves it', await page.evaluate(() => !writingIn() && !document.querySelector('.noteNow')));
+  await press(words(TODAY)); await page.click('.dock .writeDone'); await page.waitForTimeout(150); ok('Done in the box leaves it', await page.evaluate(() => !writingIn() && !document.querySelector('.noteNow')));
   /* in dark mode every button of the row can be read (B stood white on white, 26 Dec) */
   await press(words(TODAY)); is = await page.evaluate(() => { const root = document.documentElement, was = root.classList.contains('night'); root.classList.add('night'); const looks = [...document.querySelectorAll('.dock [data-write="big"], .dock [data-write="bold"]')].map((one) => { const { backgroundColor, color } = getComputedStyle(one); return [backgroundColor, color]; }); root.classList.toggle('night', was); return looks; });
   ok('Aa and B look the same in the dark', is.length === 2 && String(is[0]) === String(is[1]) && is[1][0] !== is[1][1], is); await leave();

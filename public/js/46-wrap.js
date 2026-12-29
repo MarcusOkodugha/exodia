@@ -26,12 +26,19 @@ const wrapInvite = () => {
   if (!year || !wrapDays(year).length) return '';
   /* said in full on a line of its own, first (Marcus, 28 Dec: "have it more clear like spotify dose it you exodia wrapped 2026 is redy"); only "2026" beside the brief was easy to miss */
   const seen = briefSeen()[wrapKey(year)];
-  /* warm and shimmering before and after you have had it (Marcus, 28 Dec: "it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again") */
-  return `<button class="textBtn briefInvite clay" data-brief="wrap"><span class="wrapGlow">${seen ? `Play your Wrapped ${year.name} again` : `Your ${wrapName(year)} is ready`}</span>${ICONS.chevRight}</button>`;
+  /* warm and shimmering before and after you have had it (Marcus, 28 Dec: "it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again"); had, it says no "again" (Marcus, 29 Dec).
+     A button with a play sign, the same before and after, so only the brief under it has an arrow (Marcus, 29 Dec: "Does it look clickable?", "those 2 arrows is a bit annoying"; he saw pictures and said "Go with the recommended") */
+  return `<button class="textBtn briefInvite clay" data-brief="wrap">${MUSIC_PLAY}<span class="wrapGlow">${seen ? `See your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span></button>`;
 };
 
 /* ---------- counting the year ---------- */
 const wrapTimes = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+// Only the big lifts are named and shown in the Wrap (Marcus, 29 Dec, about a cable fly: "is boring … remove it from the graph. Nobody cares"):
+// the squats, presses and deadlifts, rows with a bar, pull-ups and dips. Without any of them, the lift with the most weight. Every PR still counts.
+const WRAP_BIG = new Set(['Pull-Up', 'Chin-Up', 'Dips', 'Barbell Row', 'Pendlay Row', 'Romanian Deadlift', 'Stiff-Legged Deadlift', 'Pause Deadlift', 'Deficit Deadlift', 'Trap Bar Deadlift', 'Rack Pull', 'Leg Press']);
+const wrapIsBig = (name) => Boolean(libraryEntry(name)?.heavy) || WRAP_BIG.has(name);
+const wrapBig = (list, weight = ({ name, set }) => liftedMax(name, set)) => { const big = list.filter(({ name }) => wrapIsBig(name)); return big.length || !list.length ? big : [list.reduce((best, one) => (weight(one) > weight(best) ? one : best))]; };
+const WRAP_PARTS = ['chest', 'shoulders', 'upperBack', 'lowerBack', 'quads', 'glutes', 'hamstrings']; /* what those lifts are made of: these levels come first */
 // The PRs, a few milliseconds at a time: a long log takes a while and the opening plays meanwhile.
 const wrapPrs = async (mine) => {
   const { from } = mine.year, best = new Map(), all = []; let count = 0, since = performance.now();
@@ -47,13 +54,14 @@ const wrapPrs = async (mine) => {
   /* what you could before the year; a lift that is new this year has nothing to grow from and comes after the others */
   const list = [...best.values()].map((one) => { const before = Math.max(0, ...priorSets(one.name, from).map((set) => liftedMax(one.name, set))); return { ...one, before, more: before ? one.max - before : 0 }; });
   const big = ({ name, more }) => (SBD.includes(name) && more >= 1 ? 1 : 0);
-  return { count, all: all.sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0)), list: list.sort((one, two) => big(two) - big(one) || two.more - one.more || two.max - one.max).slice(0, 5) };
+  const named = wrapBig(all), names = new Set(named.map(({ name }) => name));
+  return { count, all: all.sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0)), names, list: list.filter(({ name }) => names.has(name)).sort((one, two) => big(two) - big(one) || two.more - one.more || two.max - one.max).slice(0, 5) };
 };
 const wrapLevels = (year) => {
   const all = growDays(), days = wrapDays(year), start = all.filter((iso) => iso < year.from).at(-1) || days[0], from = start === all[0] ? all[1] : start; /* nothing is rated on the very first day */
   if (!from || from >= days.at(-1)) return [];
   const [was, now] = [growLevels(from), growLevels(days.at(-1))], tier = (level) => tierOf(level || 0), rank = (level) => TIER_RANK[tier(level)?.[2]] || 0;
-  return MUSCLES.filter(([key]) => rank(was[key]) && rank(now[key]) > rank(was[key])).map(([key, title]) => ({ key, title, was: tier(was[key])[1], tier: tier(now[key]), level: now[key], more: now[key] - was[key] })).sort((one, two) => TIER_RANK[two.tier[2]] - TIER_RANK[one.tier[2]] || two.more - one.more);
+  return MUSCLES.filter(([key]) => rank(was[key]) && rank(now[key]) > rank(was[key])).map(([key, title]) => ({ key, title, was: tier(was[key])[1], tier: tier(now[key]), level: now[key], more: now[key] - was[key] })).sort((one, two) => WRAP_PARTS.includes(two.key) - WRAP_PARTS.includes(one.key) || TIER_RANK[two.tier[2]] - TIER_RANK[one.tier[2]] || two.more - one.more);
 };
 // The day your training became more regular (Marcus, 28 Dec: "find the day and say on this day something happened and then next text you
 // locked in"): the training day with the biggest step up in days a week between the eight weeks before it and the eight from it on. At
@@ -97,19 +105,28 @@ const wrapTwin = (year) => {
   }).filter(({ both }) => both.length >= TWIN_LEAST).sort((one, two) => two.like - one.like);
   if (!alike.length) return null;
   const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`;
-  const { name, max, other } = [...both].sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
-  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: 'Someone trains just like you', then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
+  const { name, max, other } = wrapBig(both, (one) => one.max).sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
+  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: `${friend.name} trains just like you`, then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
 };
 // It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
-// a twin"): the dark, the song steps back, two lines out of dust, then the song and the two of you. A friend's place is not something Exodia
+// a twin"): the dark, the song steps back, two lines out of dust, then their
+// first and last name, large, as the song comes back (Marcus, 29 Dec: "say his first name and last name at the reveal"), and the two of you. A friend's place is not something Exodia
 // has or friends share, so there is no line on the Earth between you.
+/* the name as they wrote it, whole on one line: a long one is set smaller, never cut */
+const twinName = (mine, name, ms) => {
+  const { hello } = mine; hello.style.fontSize = ''; hello.innerHTML = `<span>${esc(name)}</span>`;
+  const style = getComputedStyle(hello), room = hello.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), { width } = hello.firstChild.getBoundingClientRect();
+  if (width > room) hello.style.fontSize = `${Math.floor(parseFloat(style.fontSize) * room / width)}px`;
+  briefDust(mine, esc(name), ms);
+};
 const wrapReveal = async (mine, twin) => {
   const { over, hello } = mine, dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
   try {
     briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); soundMain(mine.sound, 0.12, 0.5); await songBeat(mine, 1300);
     briefDust(mine, 'One more thing', 2600); await songBeat(mine, 3500);
-    briefDust(mine, 'You have a twin', 2600); buzz(8); await songBeat(mine, 3100);
-  } finally { hello.classList.remove('mid'); hello.innerHTML = ''; if (brief === mine) soundMain(mine.sound, 1, 0.5); setTimeout(() => dark.classList.remove('on'), 500); setTimeout(() => dark.remove(), 1300); }
+    briefDust(mine, 'You have a twin', 2600); await songBeat(mine, 3500);
+    twinName(mine, twin.names[0], 3000); soundMain(mine.sound, 1, 0.5); buzz(8); await songBeat(mine, 3500);
+  } finally { hello.classList.remove('mid'); hello.style.fontSize = ''; hello.innerHTML = ''; if (brief === mine) soundMain(mine.sound, 1, 0.5); setTimeout(() => dark.classList.remove('on'), 500); setTimeout(() => dark.remove(), 1300); }
   await briefFriends(mine, twin);
 };
 const wrapTrips = (year) => (earthOn() && !year.trial ? allTrips().list.filter((trip) => wrapIn(year, trip.from) && !notes.find((note) => note.id === trip.id)?.locked).sort((one, two) => (one.from < two.from ? -1 : 1)) : []);
@@ -149,7 +166,7 @@ const wrapHello = async (mine) => {
 };
 const wrapMetres = (metres) => `${metres.toFixed(1).replace('.', ',')}\u00a0m`;
 const wrapPlates = async (mine, many) => {
-  const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
+  const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body?.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
   let count = 0; const words = () => `${count} ${count === 1 ? 'plate' : 'plates'}`;
   briefSay(mine, words(), TIME_ICON, '20 kg for each day you trained'); const you = mine.you = await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
   const pile = platesOn(mine, { many, tall, you, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 56, high: bar.top - 56 - 28 }), landed: (now) => { count = now; const line = said.querySelector('.briefLine'); if (line && /plate/.test(line.textContent)) { line.classList.add('num'); line.textContent = words(); } if (now < 8 || now % 8 === 0) buzz(4); } });
@@ -162,7 +179,7 @@ const wrapPlates = async (mine, many) => {
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
 // The song from its first second to its last (Marcus, 29 Dec: "Just have the song, the whole thing … make it timing well"): how the scenes fall on
-// it is in 51-song.js. The first drop is you, grown into this year's levels; the second the people you trained with, all standing; the third the
+// it is in 52-song.js. The first drop is you, grown into this year's levels; the second the people you trained with, all standing; the third the
 // end of the climb after you locked in; its last hit "See you in". Somebody with only a few days has a Wrapped too short for all of it: theirs
 // begins just far enough before the first drop.
 const WRAP_LONG = 9000, WRAP_BEFORE = 25;
@@ -269,7 +286,7 @@ const launchOn = (sound) => {
 // The day it changed: you stand on it in the timeline, then it launches. The PRs come as their days go by, closer and closer.
 const CLIMB_LONG = 11000;
 const wrapLocked = async (mine, turn) => {
-  const prs = ((await mine.prs)?.all || []).filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
+  const { all = [], names = new Set() } = (await mine.prs) || {}, prs = all.filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
   const { said } = mine;
   if (brief !== mine) throw GONE;
   briefList(mine, false); /* the song builds up by itself here and its third drop is the hit; the launch's own tones are only in the video to share now (Marcus, 29 Dec: "Just have the song") */
@@ -286,13 +303,13 @@ const wrapLocked = async (mine, turn) => {
       if (!coming || brief !== mine) return;
       while (at < prs.length && prs[at].date <= view.time) at += 1;
       if (at && shown !== at && now - since > 700) {
-        const { name, set } = prs[at - 1], line = said.querySelector('.briefLine'), what = said.querySelector('.briefWhat span:last-child');
-        if (line) { shown = at; since = now; line.textContent = `${name} ${briefSet(name, set)}`; what.textContent = `${wrapTimes(at, 'PR')} since that day`; buzz(4); if (!reducedMotion.matches) line.animate([{ opacity: 0.2, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
+        const { name, set } = prs.slice(0, at).findLast((one) => names.has(one.name)) || {}, line = said.querySelector('.briefLine'), what = said.querySelector('.briefWhat span:last-child');
+        if (line && name) { shown = at; since = now; line.textContent = `${name} ${briefSet(name, set)}`; what.textContent = `${wrapTimes(at, 'PR')} since that day`; buzz(4); if (!reducedMotion.matches) line.animate([{ opacity: 0.2, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
       }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    await briefDays(mine, turn.to, songSpot(mine, CLIMB_LONG, 6000, 30000).ms);
+    await briefDays(mine, turn.to, songSpot(mine, CLIMB_LONG, 6000, 38000).ms);
     coming = false; songPace(mine, true);
     figure().shineAll(2.6, 1800); buzz(12);
     briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await songBeat(mine, 4600);
@@ -352,7 +369,7 @@ const wrapSparks = async (mine) => {
 };
 // Someone who has barely started: the day it began and the first thing lifted, then what it grows into.
 const wrapFirst = async (mine) => {
-  const { year } = mine, days = wrapDays(year), session = state.sessions.find(({ date, exercises }) => wrapIn(year, date) && exercises.length), [lift] = session?.exercises || [], set = lift && validSets(lift)[0];
+  const { year } = mine, days = wrapDays(year), session = state.sessions.find(({ date, exercises }) => wrapIn(year, date) && exercises.length), [lift] = wrapBig((session?.exercises || []).filter(({ sets }) => validSets({ sets }).length), ({ name, sets }) => liftedMax(name, validSets({ sets })[0])), set = lift && validSets(lift)[0];
   briefList(mine, false);
   await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(days[0]); });
   briefSay(mine, 'It started here', TIME_ICON, new Date(`${days[0]}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })); body3d.throwSpin?.(0.02); await songBeat(mine, 3600);
@@ -380,13 +397,13 @@ const wrapScenes = (mine) => {
   const mind = written.length > 1, people = Boolean(together), alone = !people && mind;
   return [first(true, () => wrapHello(mine), 9500),
     first(true, () => { mine.turn = body ? wrapTurn(year) : null; mine.twin = wrapTwin(year); }), /* in between, where nothing moves */
-    first(body, () => wrapBody(mine), 30000, 27000),
+    first(body, () => wrapBody(mine), 27000, 27000),
     first(true, () => wrapMusic(mine), 12000), first(mine.noNotes, () => wrapSparks(mine), 17000),
     first(mind, () => wrapMind(mine, written, alone), alone ? 3000 : 8000, alone ? 16000 : 0),
     first(trips.length && written.length > 2, () => wrapInside(mine, written, trips), 13000), first(trips.length, () => wrapEarth(mine, trips), 16000),
     first(people, () => briefFriends(mine, { ...together, drop: true }), 9000, songPeople((together?.handles.length || 0) + 1).long + 2000),
-    first(view.isAdmin && !year.trial, () => wrapBuilt(mine), 20000),
-    first(true, () => mine.twin && wrapReveal(mine, mine.twin), () => (mine.twin ? 24000 : 0)),
+    first(view.isAdmin && !year.trial, () => wrapBuilt(mine), 21000),
+    first(true, () => mine.twin && wrapReveal(mine, mine.twin), () => (mine.twin ? 26000 : 0)),
     first(body, () => mine.turn && wrapLocked(mine, mine.turn), 5000, () => (mine.turn ? 31000 : 0)),
     first(body, () => wrapHigh(mine), 32000, () => (mine.turn ? 0 : 14000)), first(true, () => wrapLast(mine), 6000, 7000)].filter(Boolean);
 };

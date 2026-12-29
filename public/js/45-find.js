@@ -164,7 +164,7 @@ let findShown = null; /* the note the head is turned to */
 const findTurn = () => {
   const one = findAsked() !== null && foundNow()[view.findAt], note = one && one.note, id = note ? note.id : null;
   if (!view.brain || view.brain.body || inside || id === findShown) return;
-  findShown = id; peekShow(note ? { part: partOf(note.place), note: id } : null, null);
+  findShown = id; peekShow(note ? { part: partOf(note.place), note: id } : null);
 };
 const findLive = () => {
   if (!view.brain || view.brain.body) return;
@@ -235,7 +235,7 @@ restOn({
   on: '.findRow', stays: '.asidePeek', key: (row) => foundNow()[Number(row.dataset.found)] && `${row.dataset.found}|${foundNow()[Number(row.dataset.found)].id}`, can: () => !veilBusy,
   show: (key) => {
     const one = key && foundNow()[Number(key.split('|')[0])], id = one && one.note ? one.id : null;
-    if (view.brain && !view.brain.body) { if (id) peekShow({ part: partOf(one.note.place), note: id }, null); else { peekShow(null); findShown = null; findTurn(); } }
+    if (view.brain && !view.brain.body) { if (id) peekShow({ part: partOf(one.note.place), note: id }); else { peekShow(null); findShown = null; findTurn(); } }
     else if (earth) { const pick = one && one.kind === 'place' && earthFind(one.id); if (pick) { earthRoam(); earth.intro = null; earthFly(pickCam(pick)); } }
     else { asideRest('note', id); cardShow(id ? partOf(one.note.place) : null); }
   }
