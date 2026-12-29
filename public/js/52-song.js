@@ -64,7 +64,7 @@ const songPeople = (many) => { const apart = many <= 3 ? 4 : many === 4 ? 3 : 2;
 // On a computer it is read into memory and comes in while the other is still heard. That stayed out on his iPhone (v1085; Marcus, 29 Dec: "it said ready
 // but did not work"), so there it is played as the Music page plays it, which he heard on that same phone: by the one player that already sounds,
 // given the other song, down softly and up again (strongSwap). It has to be heard, else the Wrap's song goes on at once, and what happened is told:
-// under the song on the Music page, and as a line of numbers with the paces (/api/pace: "v1086 song ...").
+// under the song on the Music page, and as a line of numbers with the paces (/api/pace: "v1087 song ...").
 // Known by its size or its name, and only by its own sound: the silent bass and then the drop have to be there. The Music page says so.
 // Measured in the file: 104 beats a minute, silent bass from 22.0 to the drop at 24.01, a break from 31.7 to the hit at 33.24.
 const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', bar: 2.3078, one: 24.01, drops: [24.01, 33.24, 153.24, 240.06], end: 80, share: 95 / 266.3 };

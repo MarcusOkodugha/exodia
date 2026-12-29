@@ -26,7 +26,7 @@ Marcus, 29 Dec 14:49: "weekly usage 90 % have handof redy in the github and that
 - **Your twin:** a signal runs over the Earth to their town just before the name (v1080).
 - **Friends:** faces in the ring of their year (v1066), and a friend's Wrapped plays by the same scenes as yours (v1076). It ends in Mind with Wrapped 2026 open beside the brain (v1074).
 - **The video:** ends with "What will your 2027 look like?" (v1064), about half a minute (v1067).
-- **His own song, "Stronger",** from the PRs to Exodia (v1077). It failed in his demo on the iPhone; v1081 is the fix.
+- **His own song, "Stronger",** from the PRs to Exodia (v1077). It failed in his demo on the iPhone; v1081 failed too; v1087 plays it through the player that already sounds, not yet seen on his iPhone. If it stays out: look for "song" in /api/pace.
 - **Not Wrapped:** your own icon is one letter again (v1073).
 
 ### Built, waiting for one full run (only on his go)
@@ -52,7 +52,7 @@ Never launch `login`, `logindoor`, `nameask`, `area` or the release: that is his
 
 - **The Google key for the login:** a new Gmail for Exodia, a Google Cloud project with a web client, and its two secrets in Cloudflare. Once the login is live: connect that Gmail in Exodia's Settings, try it, then launch it in Admin.
 - **Make this repo private** (he said yes on 29 Dec): GitHub, Settings, General, Danger Zone, Change visibility. Afterwards check that a push still goes live and that `.github/workflows/core-flows.yml` still runs; `builtNote` in `07-admin.js` reads GitHub without a login and will stop working.
-- **Play Wrapped with "Stronger" on his iPhone** (v1081). The Music page says "Ready for your Wrapped" under the song when it is. Nothing but his iPhone proves it.
+- **Play Wrapped with "Stronger" on his iPhone** (v1087). Play it once in Music first; the page says "Ready for your Wrapped" under the song when it is. Nothing but his iPhone proves it.
 
 ### Not solved
 
