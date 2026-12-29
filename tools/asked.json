@@ -1292,6 +1292,10 @@
   },
   "1039": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\": found while testing a friend's Wrapped", "also": []},
   "1040": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Pieces of the sets showed between the top bar and the pinned day",
+   "also": []
+  },
+  "1041": {
    "asked": "Looking at the lines, like the blue ones… wider and narrower in different places, which is not uniform… make the stroke an extra pixel thicker (28 Dec 21:46)",
    "also": []
   }
