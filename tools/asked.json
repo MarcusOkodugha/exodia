@@ -1286,6 +1286,13 @@
    "also": []
   },
   "1037": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"Clumsy human test, everything\". The box said Write a note and the brain flew to another place, while the words went into the open note", "also": []},
-  "1038": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Pieces of the sets showed between the top bar and the pinned day", "also": []}
+  "1038": {
+   "asked": "Marcus, 28 Dec: \"There's too much text on the screen. I don't know where to read\", and 29 Dec: \"find bugs, run tests, things that you think really matters\"",
+   "also": []
+  },
+  "1039": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Pieces of the sets showed between the top bar and the pinned day",
+   "also": []
+  }
  }
 }
