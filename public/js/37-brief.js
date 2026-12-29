@@ -24,7 +24,7 @@ const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
   const waits = briefWaits();
-  return `<div class="briefInvites">${wrapInvite()}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js */
+  return `<div class="briefInvites">${wrapInvite()}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `<span class="wrapGlow">Your ${briefTime()} brief is ready</span>` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; it shimmers as that one until you have had it, each part of the day (Marcus, 29 Dec: "only first time you haven't seen it") */
 };
 
 /* ---------- what you get ---------- */

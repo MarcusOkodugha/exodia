@@ -100,7 +100,7 @@ const run = async (desk, admin = true) => {
   say(!asked.length && /Your most played, 7 times\s+Most, Tester/.test(said), 'the song you played most', { asked, said });
   say(/1 trip, /.test(said) && /Stockholm to Rome/.test(said) && !/Paris|Oslo/.test(said), 'this year\'s trip only', said); say(/You wrote 4 notes, most in Projects/.test(said), 'the notes of this year', said); say(!/SECRET|OLD/.test(said), 'never a locked note', said);
   await ev(() => brainClose()); await until('!view.brain && !veilBusy'); await page.waitForTimeout(900);
-  const had = await line(); say(had.both[0]?.words === 'See your Wrapped 2026' && had.both[0].orange && had.glow === 2 && had.both[1].orange === first.orange && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, the button says See your Wrapped (Marcus, 29 Dec), as warm as before (Marcus, 28 Dec), the brief still waits and nothing moved', { had, home });
+  const had = await line(); say(had.both[0]?.words === 'Your Wrapped 2026' && had.both[0].orange && had.glow === 4 && had.both[1].orange === first.orange && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, it says Your Wrapped 2026 (Marcus, 29 Dec), as warm as before (Marcus, 28 Dec), the brief still waits and nothing moved', { had, home });
   say(await start(), 'and again'); await until("time && placeNow() === 'log'", 30000); await page.waitForTimeout(1500);
   if (desk) await page.keyboard.press('Escape'); else await page.touchscreen.tap(190, 260);
   await until('!brief'); await page.waitForTimeout(900); await until('!veilBusy'); await page.waitForTimeout(900);
