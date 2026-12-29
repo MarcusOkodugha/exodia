@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); let fails = 0; const say = (ok, what
 const T0 = Date.parse('2026-12-28T14:30:00+01:00'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), set = (name, kg, reps = '5') => ({ name, sets: [{ kg: String(kg), reps }] });
 const logs = {
   late: [...Array.from({ length: 6 }, (_, at) => ({ date: iso(400 - at * 6), exercises: [set('Squat', 60), set('Bench Press', 90)] })), ...Array.from({ length: 28 }, (_, at) => ({ date: iso(57 - at * 2), exercises: [set('Squat', 130 + at), set('Bench Press', 105 + at), ...(at > 3 ? [set('Overhead Press', 60 + at), set('Lateral Raise', 14, '10')] : []), ...(at > 6 ? [set('Deadlift', 170 + at * 2), set('Barbell Curl', 45)] : [])] }))],
-  fresh: Array.from({ length: 30 }, (_, at) => ({ date: iso(120 - at * 4), exercises: [set('Squat', 40 + at * 1.6), set('Bench Press', 32 + at * 1.2), set('Deadlift', 50 + at * 1.8)] }))
+  fresh: Array.from({ length: 30 }, (_, at) => ({ date: iso(120 - at * 4), exercises: [set('Squat', 40 + at * 2.6), set('Bench Press', 32 + at * 2), set('Deadlift', 50 + at * 3.4)] }))
 };
 (async () => {
   const browser = await chromium.launch(); for (const [name, sessions] of Object.entries(logs)) {
