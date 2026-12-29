@@ -17,14 +17,14 @@ const briefName = () => ({ morning: 'Morning brief', afternoon: 'Afternoon brief
 const briefTool = () => (briefOn() ? `<button class="iconBtn b3dTool briefTool" data-brief="play" aria-label="${briefName()}">${BRIEF_ICON}</button>` : '');
 // On Home it waits for you under the greeting (Marcus, 28 Dec: "it feels like it's ready, waiting for me", "in a minimal way with maybe the
 // orange"; the button that stood beside the date until v866 "looks out of place"). Orange until you have had this one, then grey; the line
-// keeps its place either way. The icon in Mind stays.
+// keeps its place either way. The icon in Mind stays. Had, it only says its name (Marcus, 29 Dec: "don't need to say again … just say … evening brief").
 const briefPart = () => `brief|${briefTime()}`;
 const briefPartDay = () => (new Date().getHours() < 5 ? addDays(todayIso(), -1) : todayIso()); /* past midnight it is still last evening's */
 const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
   const waits = briefWaits();
-  return `<div class="briefInvites">${shareInvite(wrapInvite())}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : `See your ${briefTime()} brief again`}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; its video: 47-share.js */
+  return `<div class="briefInvites">${shareInvite(wrapInvite())}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; its video: 47-share.js */
 };
 
 /* ---------- what you get ---------- */
