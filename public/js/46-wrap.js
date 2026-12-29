@@ -394,10 +394,24 @@ const songAgain = async (mine, lead) => {
   if (usable() && audio.paused) audio.currentTime = to - lead / 1000;
   soundOn(sound, 1.1);
 };
+// The first drop (Marcus, 29 Dec: "whole spine and then full body with brain … when body completes in the first drop, spine and brain and then muscles
+// like armor on top"): your grown body steps back to its lines, the light runs up the cord twice and reaches the brain on the drop, and then the
+// muscles close over it from the feet up, each as a level-up builds one, in your own colours. All of it is what the anatomy already does (CNS, the
+// light of a note that lands, the build of Train Together), in the time the body turned in before: the Wrapped is no longer by it.
+const ARMOUR = [['calves'], ['quads', 'hamstrings', 'adductors'], ['glutes', 'lowerBack'], ['abs', 'upperBack'], ['chest', 'traps'], ['shoulders', 'rearDelts'], ['biceps', 'triceps'], ['forearms']], ARMOUR_LEAD = 2900, ARMOUR_LONG = 1700;
+const wrapCore = async (mine, drop) => { /* drop: when it falls, performance.now() */
+  const one = wrapFigure(), until = (at) => briefWait(mine, Math.max(0, at - performance.now())), movement = partOf('training');
+  try {
+    one.anatomy(false, false); one.setSelected('brain'); buzz(6); await until(drop - 1900);
+    one.brainFile(movement); await until(drop - 940); one.brainFile(movement); await until(drop);
+    one.brainParis?.(-1, 1900);
+  } catch (why) { one.setSelected(null); fleshShown(); throw why; }
+  one.setSelected(null); fleshShown(); one.buildSeq([ARMOUR], ARMOUR_LONG, { ghost: true, shine: 2.6 });
+};
 const wrapBody = async (mine) => {
   /* told: a friend's days and kg come from the server when they share Workouts; without them only what is known grows, nothing is counted */
   const { year, part, first } = mine, told = part ? otherYear(part, year) : year, grown = part ? mine.grown : null, days = part ? otherDays(part, year) || grown : wrapDays(year), end = [days.at(-1), grown?.at(-1)].filter(Boolean).sort().at(-1), kg = part ? told?.each?.length === days.length && told.each : days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 }, figure = wrapFigure;
-  let clock = null; const here = () => (time ? view.time : clock || days[0]); /* somebody whose levels aren't shared has no timeline: the days go by all the same */
+  let clock = null, drop = 0; const here = () => (time ? view.time : clock || days[0]); /* somebody whose levels aren't shared has no timeline: the days go by all the same */
   briefList(mine, false); briefSay(mine, part ? (told ? `How many days did ${first} train?` : `This is how ${first} grew`) : 'How many days did you train?', TIME_ICON, year.name, 'time');
   await briefThere(mine, 'out', () => { wrapPage(mine); if (!part || grown) timeOpen(growDays()[0] < year.from ? year.from : days[0]); });
   const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), weight = () => tonnes(count.kg).replace(' ', '\u00a0'), total = () => `${wrapTimes(count.days, 'day')}, ${weight()}`;
@@ -416,9 +430,9 @@ const wrapBody = async (mine) => {
     requestAnimationFrame(tick);
   };
   try {
-    try { tick(); const { ms } = songSpot(mine, WRAP_LONG, 6000, 17000); if (time) await briefDays(mine, end, ms); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); } } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
+    try { tick(); const { ms } = songSpot(mine, WRAP_LONG, 6000, 17000), core = time && !reducedMotion.matches && wrapFigure() === body3d && brainReady() && ms > ARMOUR_LEAD + 3000; if (core) drop = performance.now() + ms; if (time) await briefDays(mine, end, ms - (core ? ARMOUR_LEAD : 0)); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); } } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
     count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to);
-    figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(12); /* you stand facing us for the pile that comes */
+    figure().faceMuscle('chest'); if (drop) { if (told) show(); await wrapCore(mine, drop); } else figure().shineAll(2.6, 1800); buzz(12); /* you stand facing us for the pile that comes */
     if (told) { show(); top.beat(); mine.total = total(); briefSay(mine, `All of ${year.name}`, TIME_ICON, part ? first : 'Your training'); }
     await songBeat(mine, 3200);
   } finally { top.off(); }
