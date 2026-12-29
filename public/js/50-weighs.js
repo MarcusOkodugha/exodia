@@ -52,5 +52,5 @@ const wrapHeap = async (mine, trained, kg, who) => {
     await Promise.race([stage.done, briefWait(mine, stage.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60); said.setAttribute('aria-live', 'polite');
     if (thing) { briefSay(mine, lifted(), TIME_ICON, weighs()); await pause(3600); }
     const times = stage.top / tall, high = wrapMetres(stage.top); briefSay(mine, times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as ${name || 'you'}` : `${high} of plates`, TIME_ICON, `${wrapTimes(many, 'plate')}, ${high}`); await pause(3000);
-  } finally { said.setAttribute('aria-live', 'polite'); stage.off(); }
+  } finally { said.setAttribute('aria-live', 'polite'); stage.off(); hear.off?.(); }
 };

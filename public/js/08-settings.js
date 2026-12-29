@@ -135,7 +135,8 @@ const isoWeek = (iso) => {
 // Every training day, GitHub style: one square per day, a column per week (Monday on top), newest on the right.
 // Darker orange is a heavier day (tonnage, in four steps by your own days), Exodia blue a day with a PR.
 // It scrolls back to your first session; tap a day to open it.
-const calendarDays = () => remember('calendar', () => {
+// all: the days from before the log too, with the tonnes they count for (unloggedDays, 02-history); days: only what you logged.
+const calendarDays = () => { const unlogged = unloggedDays(); return remember(`calendar${tonsTurn}`, () => {
   const days = new Map();
   for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
     // The one PR rule (prKind, the same as the badges): real lifts only, never an estimate or RPE.
@@ -144,10 +145,11 @@ const calendarDays = () => remember('calendar', () => {
     days.set(session.date, { volume: (known?.volume || 0) + sessionVolume(session), pr: Boolean(known?.pr || pr) });
   }
   // Four shades by your own heavy and light days, so it reads the same for a beginner and for you.
-  const volumes = [...days.values()].map((day) => day.volume).filter(Boolean).sort((first, second) => first - second);
+  const all = unlogged.size ? new Map([...days, ...[...unlogged].filter(([date]) => !days.has(date)).map(([date, volume]) => [date, { volume, pr: false }])]) : days, volumes = [...all.values()].map((day) => day.volume).filter(Boolean).sort((first, second) => first - second);
   const cut = (share) => volumes[Math.floor((volumes.length - 1) * share)] || 0;
-  return { days, steps: [cut(0.25), cut(0.5), cut(0.75)] };
-});
+  return { days, all, steps: [cut(0.25), cut(0.5), cut(0.75)] };
+}); };
+const stepOf = (volume, steps) => (volume > steps[2] ? 4 : volume > steps[1] ? 3 : volume > steps[0] ? 2 : 1);
 // The calendar asks every day ever logged for its PRs, a third of the wait the first time Trends opens on a long log. It's
 // worked out on Home in moments when nothing happens, a few milliseconds at a time, and kept until that day or one before
 // it changes (22 Dec).
@@ -213,7 +215,7 @@ const CAL_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const renderCalendar = (side = false) => {
   const shared = sharedOn(), notes = shared ? dayNotes() : null; /* notes and to-dos on the same squares (24-calendar.js) */
   if (!state.sessions.length && !visitDates().length && !notes?.size) return '';
-  const { days, steps } = calendarDays();
+  const { days, all: lifted, steps } = calendarDays();
   const today = todayIso();
   const monday = (iso) => addDays(iso, -((parseIso(iso).getDay() + 6) % 7));
   const until = shared ? calendarEnd(today) : today;
@@ -224,12 +226,13 @@ const renderCalendar = (side = false) => {
     const day = days.get(date);
     const visit = visitOf(date);
     const noted = notes?.get(date)?.size || 0, extra = `${noted ? ' noted' : ''}${shared && date === today ? ' now' : ''}`;
-    if (!day && visit) return `<button class="calDay shade${visitShade(visit)} visit${extra}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)} · ${esc(visitLine(visit))}" aria-label="${dayLabel(date)}, ${esc(visitLine(visit))}, nothing logged"></button>`;
+    const was = !day && visit && lifted.get(date), said = visit ? `${visitLine(visit)}${was ? ` · ~${tonnes(was.volume)}` : ''}` : '';
+    if (!day && visit) return `<button class="calDay shade${was ? stepOf(was.volume, steps) : visitShade(visit)} visit${extra}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)} · ${esc(said)}" aria-label="${dayLabel(date)}, ${esc(said)}, nothing logged"></button>`;
     if (!day && (noted || (shared && view.visitOpen === date))) return `<button class="calDay${extra}${date > today ? ' ahead' : ''}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)}" aria-label="${dayLabel(date)}, ${notesCount(noted)}, open"></button>`;
     if (!day) return `<i class="calDay${extra}${date > today ? ' ahead' : ''}" title="${dayLabel(date)}"></i>`;
     const shade = day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1;
     const hit = exodiaDays.has(date);
-    const text = `${dayLabel(date)} · ${tonnes(day.volume)}${day.pr ? ' · PR' : ''}${hit ? ' · Exodia' : ''}${noted ? ` · ${notesCount(noted)}` : ''}`;
+    const text = `${dayLabel(date)} · ${accessoryKg(sessionFor(date)) ? '~' : ''}${tonnes(day.volume)}${day.pr ? ' · PR' : ''}${hit ? ' · Exodia' : ''}${noted ? ` · ${notesCount(noted)}` : ''}`;
     return `<button class="calDay ${hit ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}${extra}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${text}" aria-label="${text}, open"></button>`;
   };
   const baseKey = '<p class="calKey"><span>Lighter</span><i class="calDay shade1"></i><i class="calDay shade2"></i><i class="calDay shade3"></i><i class="calDay shade4"></i><span>Heavier</span><i class="calDay pr calKeyPr"></i><span>PR</span><i class="calDay exodia calKeyPr"></i><span>Exodia</span></p>'.replace('</p>', notes?.size ? '<i class="calDay noted calKeyPr"></i><span>Note</span></p>' : '</p>');

@@ -43,7 +43,7 @@ const timeX = (iso) => daysBetween(time.from, iso) * time.per + time.per / 2;
 const timeSunY = (iso) => time.tall * 0.24 - (sunDay(iso).minutes - 330) / 820 * (time.tall * 0.24 - 4);
 // Everything worked out once, when it opens, when your log or notes change or when you pick another lift.
 const timeBuild = () => {
-  const { tall } = time, room = Math.max(90, Math.ceil(time.half / time.per) + 7) /* days all the way to both edges */, today = todayIso(), here = view.time || today, list = timeNotes(), days = [...calendarDays().days.keys()], said = list.map((note) => noteOn(note)), clamp = (iso) => (iso < '2000-01-02' ? '2000-01-02' : iso > '2099-12-30' ? '2099-12-30' : iso);
+  const { tall } = time, room = Math.max(90, Math.ceil(time.half / time.per) + 7) /* days all the way to both edges */, today = todayIso(), here = view.time || today, list = timeNotes(), days = [...calendarDays().all.keys()], said = list.map((note) => noteOn(note)), clamp = (iso) => (iso < '2000-01-02' ? '2000-01-02' : iso > '2099-12-30' ? '2099-12-30' : iso);
   time.sig = timeSig(); time.today = today; time.lift = timeLift();
   time.from = clamp([addDays(today, -366), addDays(here, -room), ...days, ...said.map(({ iso }) => iso)].sort()[0]);
   time.until = clamp([addDays(today, 366), addDays(here, room), ...said.map(({ to, iso }) => (to > iso ? to : iso))].sort().at(-1));
@@ -51,7 +51,7 @@ const timeBuild = () => {
   const points = time.lift ? timePoints(time.lift) : [], values = points.map(([, kg]) => kg), low = Math.min(...values), high = Math.max(...values), top = tall * 0.32, foot = tall * 0.68;
   time.lineY = (kg) => (high > low ? foot - (kg - low) / (high - low) * (foot - top) : (top + foot) / 2);
   time.points = points; time.line = points.length > 1 ? new Path2D(smoothPath(points.map(([iso, kg]) => [timeX(iso), time.lineY(kg)]))) : null;
-  time.volumes = calendarDays().days; time.most = Math.max(1, ...[...time.volumes.values()].map(({ volume }) => volume || 0)); time.hits = new Set(asFriend ? [] : exodiaHistory().days || []); /* a friend's old days hold only their bests */
+  time.volumes = calendarDays().all; time.most = Math.max(1, ...[...time.volumes.values()].map(({ volume }) => volume || 0)); time.hits = new Set(asFriend ? [] : exodiaHistory().days || []); /* a friend's old days hold only their bests */
   const times = earth && time.host === 'earth' && placePicked(earth.pick) ? new Set(earth.pick.trips.map(({ from }) => from)) : null; /* a place is open on the map: its times stand out */
   time.dots = list.map((note) => ({ x: timeX(noteOn(note).iso), colour: placeOf(note.place).colour }));
   time.times = times ? [...times].map(timeX) : null;

@@ -24,7 +24,7 @@ const wrapOthers = (year) => (year.trial || !featureOn('friends') || !body3dOn()
 // The Wrap's own scene of plates and what they weigh, with this friend standing by it (48-plates.js). Until that scene can take somebody else
 // it is left out: never an older drawing of it.
 const otherPiled = () => typeof wrapHeap === 'function' && wrapHeap.length > 3;
-const otherPiles = async (mine, friend, { days, kg }, title) => { if (otherPiled()) await wrapHeap(mine, days, kg, { name: otherFirst(friend), cm: friend.body?.cm || 178, title }); };
+const otherPiles = async (mine, friend, { days, kg }) => { if (otherPiled()) await wrapHeap(mine, days, kg, { name: otherFirst(friend), cm: friend.body?.cm || 178, title: otherFirst(friend) }); };
 
 /* the faces over the dark, in the room the pile has too; the one you pick, or nobody after a while */
 const othersPick = async (mine, list, seen) => {
@@ -56,7 +56,7 @@ const otherPlay = async (mine, friend) => {
     const [up] = grown.ups; if (up) { wrapFigure().faceMuscle(up.key); say(`${up.title}: from ${up.was} to ${up.tier[1]}`); await briefWait(mine, 3400); }
     if (grown.best.length) { wrapFigure().faceMuscle('chest'); say(grown.best.map(({ name, set }) => `${name} ${briefSet(name, set)}`).join(', ')); await briefWait(mine, 3600); }
   }
-  if (sums) { wrapFigure()?.faceMuscle?.('chest'); await briefWait(mine, 700); await otherPiles(mine, friend, sums, title); }
+  if (sums) { wrapFigure()?.faceMuscle?.('chest'); await briefWait(mine, 700); await otherPiles(mine, friend, sums); }
 };
 const wrapFriends = async (mine, list) => {
   const seen = new Set();
