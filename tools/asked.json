@@ -1272,6 +1272,74 @@
    "asked": "Marcus, 29 Dec, about a cable fly in the Wrapped: \"is boring, showing remove it from the graph. Nobody cares.\"",
    "also": []
   },
-  "1033": {"asked": "Marcus, 29 Dec: \"the icons, music and pause, they don't feel centered. They feel out of place. We should be somewhere else.\"", "also": [{"what": "The square to stop the brief and the Wrapped is now the cross at the top right; in Mind it closes Mind too, as the cross there always did. A tap beside it still stops and stays where you are", "yes": "\"We should be somewhere else\", 29 Dec"}, {"what": "Share at the end of the Wrapped stands in the middle on a computer", "yes": "\"they don't feel centered\", 29 Dec"}]}
+  "1033": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". A mistyped 100102.5 kg was celebrated as Elite while the question stood under it",
+   "also": []
+  },
+  "1034": {"asked": "Marcus, 29 Dec: \"by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts. You definitely want to see how many plays they lifted total and whatever\"", "also": [{"what": "Under What friends see, Workouts says your year in total is shared too", "yes": "\"Yes, if they share Workouts\", his answer on the card, 29 Dec"}]},
+  "1035": {
+   "asked": "Marcus, 28 Dec: \"show a line from his location to mine, where he loads the most of his lifts to where I'm at\", 29 Dec: \"Share the address … share the zone they're in\"",
+   "also": []
+  },
+  "1036": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". 1:00 was cut off at the right edge",
+   "also": []
+  },
+  "1037": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"Clumsy human test, everything\". The box said Write a note and the brain flew to another place, while the words went into the open note", "also": []},
+  "1038": {
+   "asked": "Marcus, 28 Dec: \"There's too much text on the screen. I don't know where to read\", and 29 Dec: \"find bugs, run tests, things that you think really matters\"",
+   "also": []
+  },
+  "1039": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\": found while testing a friend's Wrapped", "also": []},
+  "1040": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Pieces of the sets showed between the top bar and the pinned day",
+   "also": []
+  },
+  "1041": {"asked": "Marcus, 29 Dec: \"find bugs, run tests\", \"Show me that might make it look ugly\", \"every click looks good\". Letters of a name stuck out beside the pulled up list, and the ring lay over the name", "also": []},
+  "1042": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". They were black on black", "also": []},
+  "1043": {
+   "asked": "Looking at the lines, like the blue ones… wider and narrower in different places, which is not uniform… make the stroke an extra pixel thicker (28 Dec 21:46)",
+   "also": []
+  },
+  "1044": {"asked": "this green looks super janky and cut off, and you don't really know what it means, what it's a part of, and what section (28 Dec 21:46); Go with the recommended now (29 Dec 02:18)", "also": []},
+  "1045": {
+   "asked": "Marcus, 29 Dec: \"In the shareable one, why is the head so ugly? Why is the low res not see-through? ... And have the music that I picked in that wrap. And would that button even work on social media? I bet not, right? So make it easy\", and \"we make it less promotional when people share it ... we don't want to oversell it\"",
+   "also": [
+    {
+     "what": "With the sound off on the share page the video is shared without the song, so one can be added in Instagram or TikTok",
+     "yes": "\"Go with the recommended now\", 29 Dec"
+    }
+   ]
+  },
+  "1046": {
+   "asked": "Marcus, 29 Dec: \"show the stack next to the object ... all be happening at the same time\", \"Don't point the tank on my head\", \"the tank and the boat and all, they look like toys\", \"Find a plate, like a steel sound for when the plates clang and land on each other ... if you lifted more than that and you, or 5 tanks or whatever, and they land, make them all\"",
+   "also": [
+    {
+     "what": "The plates and what you lifted are one scene instead of two, so the words 'Taller than a house' are gone; it says how many times your height the pile is",
+     "yes": "Part of the ask: \"show the stack next to the object, obviously. This can all be happening at the same time while you're showing the tone\", 29 Dec"
+    },
+    {
+     "what": "Other examples with their own weights: a Porsche 1.4 t, a full coach, an A320, an Abrams tank, a Deltic locomotive, a Type 214 submarine; the jumbo jets, the Swedish bus, tank, locomotive and submarine are gone",
+     "yes": "Part of the ask: \"Find a render or something that's real and put those pictures in there for these objects\", 29 Dec"
+    },
+    {
+     "what": "The anatomy's source line names who made the 3D models",
+     "yes": "Part of the ask: \"Find a render or something that's real\", 29 Dec; their licence asks for the names"
+    }
+   ]
+  },
+  "1047": {
+   "asked": "Marcus, 29 Dec: \"the icons, music and pause, they don't feel centered. They feel out of place. We should be somewhere else.\"",
+   "also": [
+    {
+     "what": "The square to stop the brief and the Wrapped is now the cross at the top right; in Mind it closes Mind too, as the cross there always did. A tap beside it still stops and stays where you are",
+     "yes": "\"We should be somewhere else\", 29 Dec"
+    },
+    {
+     "what": "Share at the end of the Wrapped stands in the middle on a computer",
+     "yes": "\"they don't feel centered\", 29 Dec"
+    }
+   ]
+  }
  }
 }

@@ -415,7 +415,7 @@ const friendsSide = () => {
 };
 
 // The Friends page: find people by name, answer requests, and choose what friends see.
-const SHARE_ROWS = [['recovery', 'Recovery', 'Which muscles are fresh, days since trained'], ['strength', 'Strength levels', 'Anatomy levels and the strength web'], ['workouts', 'Workouts', 'Your recent days, lifts and sets'], ['bodyweight', 'Bodyweight', 'Shown next to your strength levels'], ['findable', 'Public profile', 'In the list everyone sees. Off: only people you already know can add you']];
+const SHARE_ROWS = [['recovery', 'Recovery', 'Which muscles are fresh, days since trained'], ['strength', 'Strength levels', 'Anatomy levels and the strength web'], ['workouts', 'Workouts', 'Your recent days, lifts and sets, and your year in total'], ['bodyweight', 'Bodyweight', 'Shown next to your strength levels'], ['findable', 'Public profile', 'In the list everyone sees. Off: only people you already know can add you']];
 const renderFriends = () => {
   if (!featureOn('friends')) return renderHome();
   const social = view.social;
@@ -435,7 +435,7 @@ const renderFriends = () => {
     ${social?.friends?.length ? `<p class="section">Your friends</p><div class="fxList">${social.friends.map((friend) => `<div class="fxLine"><a class="fxLink" href="#/friend/${friend.handle}">${avatar(friend.name, friendHasExodia(friend))}<span class="fxText"><span class="fxName">${esc(friend.name)}</span></span></a><button class="fxBtn quiet" data-action="friend-remove" data-handle="${friend.handle}">${view.removeSure?.handle === friend.handle ? 'Remove?' : 'Remove'}</button></div>`).join('')}</div>` : ''}
     ${social?.asked?.length ? `<p class="section">Waiting for them</p><div class="fxList">${social.asked.map((row) => person(row, `<button class="fxBtn quiet" data-action="friend-cancel" data-handle="${row.handle}">Cancel</button>`)).join('')}</div>` : ''}
     ${!social ? `<p class="fxEmpty">${navigator.onLine ? 'Loading…' : "You're offline. Friends show up when you're back."}</p>` : ''}
-    ${social?.me ? `<p class="section">What friends see</p><div class="fxSettings">${SHARE_ROWS.map(([key, title, note]) => `<button class="fxSet" role="switch" aria-checked="${Boolean(social.me.shares?.[key])}" data-action="friend-share" data-key="${key}"><span class="fxSetText"><b>${title}</b><small>${note}</small></span><i class="fxSwitch" aria-hidden="true"></i></button>`).join('')}<div class="fxSet still"><span class="fxSetText"><b>What you said</b><small>Voice notes, messages and feedback</small></span><span class="fxNever">Never shared</span></div></div>` : ''}
+    ${social?.me ? `<p class="section">What friends see</p><div class="fxSettings">${SHARE_ROWS.map(([key, title, note]) => `<button class="fxSet" role="switch" aria-checked="${Boolean(social.me.shares?.[key])}" data-action="friend-share" data-key="${key}"><span class="fxSetText"><b>${title}</b><small>${note}</small></span><i class="fxSwitch" aria-hidden="true"></i></button>`).join('')}${areaRow()}<div class="fxSet still"><span class="fxSetText"><b>What you said</b><small>Voice notes, messages and feedback</small></span><span class="fxNever">Never shared</span></div></div>` : ''}
     ${view.friendNote ? `<p class="fxNote" role="status">${esc(view.friendNote)}</p>` : ''}
   </main>`;
 };

@@ -229,6 +229,8 @@ const briefLeave = () => {
 };
 const briefPage = (hash) => { if (location.hash === hash || (hash === '#/' && !location.hash)) return; history.replaceState(null, '', hash); route(); nightNow(); };
 const briefMind = async (mine, into = { sel: null, note: null }) => { if (view.brain && !view.brain.body && !inside && !time) { brainGo(into); return; } await briefThere(mine, 'in', () => { if (brainReady()) brainEnter(into); else briefStop(); }, brainReady() ? null : brainComing()); };
+// On the computer the note it tells about stands only in the list: the list goes along to it, however long the notes above it are.
+const briefRow = (mine, id) => { if (desktopQuery.matches) setTimeout(() => { const row = brief === mine && !mine.way && document.querySelector(`html.briefList .brainList .bnNote[data-line="${CSS.escape(id)}"]`); if (row) decideSeen(row); }, 450); };
 // The words, where the box stands: which of Exodia's own icons this is, and one thing about it.
 const briefSay = (mine, words, icon = '', name = '') => {
   if (brief !== mine) return;
@@ -265,11 +267,12 @@ const briefHello = async (mine) => {
 const briefToday = async (mine, { todo }) => {
   const { now, late, all } = todo, first = all[0], rest = all.length - 1;
   briefList(mine, true); await briefMind(mine, { sel: partOf(first.place), note: first.id });
+  briefRow(mine, first.id);
   const when = now.length ? (first.timed && isoOf(first.due) === todayIso() ? `Today at ${localTime(first.due).slice(11, 16)}` : 'Today') : late.length ? 'Still waiting for you' : 'First up';
   briefSay(mine, `${when}${rest ? `, then ${rest} more` : ''}`, partIcon(first), partName(first));
   await briefWait(mine, 4200);
   const next = all.slice(1, 3);
-  if (next.length) { brainGo({ sel: partOf(next[0].place), note: next[0].id }); briefSay(mine, late.includes(next[0]) ? 'Still waiting for you' : now.includes(next[0]) ? 'Then this' : 'When you have time', partIcon(next[0]), partName(next[0])); await briefWait(mine, 3400); }
+  if (next.length) { brainGo({ sel: partOf(next[0].place), note: next[0].id }); briefRow(mine, next[0].id); briefSay(mine, late.includes(next[0]) ? 'Still waiting for you' : now.includes(next[0]) ? 'Then this' : 'When you have time', partIcon(next[0]), partName(next[0])); await briefWait(mine, 3400); }
 };
 // What it is tied to: into the brain, and along the line of light from one to the other.
 // A decision: one thing at a time (Marcus, 28 Dec: "Show the decision being moved around from states in a more clear way. There's too much text on
@@ -315,11 +318,12 @@ const briefInside = async (mine, note) => {
 };
 const briefMemory = async (mine, one) => {
   briefList(mine, true); await briefMind(mine, { sel: partOf(one.note.place), note: one.note.id });
+  briefRow(mine, one.note.id);
   briefSay(mine, `${one.ago}, ${one.said}`, partIcon(one.note), 'A memory'); await briefWait(mine, 5200);
 };
 const briefSand = async (mine) => {
   const { sound } = mine, song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 1200); })]);
-  if (song?.note) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefSay(mine, mine.year ? `A song you wrote down in ${mine.year.name}` : 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
+  if (song?.note) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefRow(mine, song.note.id); briefSay(mine, mine.year ? `A song you wrote down in ${mine.year.name}` : 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
   else if (!view.brain) await briefMind(mine);
   const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth * (mine.year && desktopQuery.matches ? 0.58 : 1), high: mine.year && desktopQuery.matches ? innerHeight : mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
@@ -527,6 +531,7 @@ document.addEventListener('click', (event) => {
   if (hit === 'play') { briefPlay(); return; }
   if (hit === 'wrapBare' || hit === 'wrapFew') { view.leftOpen = null; render(); briefPlay(wrapTrial(hit === 'wrapFew')); return; }
   if (hit === 'wrap') { briefPlay(wrapYear()); return; }
+  if (hit === 'friend') { briefSwiped = performance.now() + 900; brief?.pick?.(event.target.closest('[data-handle]').dataset.handle); return; } /* a face at the end of the Wrap: 52-wrap-friends.js; a second quick tap on it stops nothing */
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }

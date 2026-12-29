@@ -26,12 +26,15 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 .brainList .bnNote > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { transition: opacity 0.2s ease; }
 .brainList:has(.bnNote:is(.on, .front)) .bnNote:not(.on, .front, .all *, .mindAll *, .peekList *) > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
 .brainList:has(.front):not(:has(:focus)) .bnNote.on:not(.front, .all *, .mindAll *) > :is(.bnWords, .bnProject, .bnLock, .earthSpot, time, .noteTick, .bnLines, .noteFiles, .madePanel, .bnMore, .bnTools, .bnSaid, .noteSaid, .needRow, .nextRow) { opacity: 0.5; }
-/* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
-   letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
+/* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by a thin line in its part's colour, the part's
+   name under the time and stronger letters, and the others still read well. (It was a glow, cut off in a box, that said nothing; Marcus,
+   28 Dec: "this green looks super janky and cut off, and you don't really know what it means".) The letters keep their width, so no line ever breaks anew. */
 .brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
-.brainList.going :is(.bnPage.all, .mindAll) .bnNote > * { opacity: 0.76; }
+.brainList.going :is(.bnPage.all, .mindAll) .bnNote > :not(.treeRail, .treeBend) { opacity: 0.76; }
 .brainList.going :is(.bnPage.all, .mindAll) .bnNote:is(.here, .on) > * { opacity: 1; }
-.brainList.going .bnNote.here::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 -20px; background: radial-gradient(ellipse 92% 58% at 0 50%, color-mix(in srgb, var(--rowc) 44%, transparent), color-mix(in srgb, var(--rowc) 18%, transparent) 45%, transparent); animation: hereIn 0.25s ease; pointer-events: none; }
+.brainList.going .bnNote.here::before { content: ""; position: absolute; top: 7px; bottom: 8px; left: 24px; width: 2px; border-radius: 2px; background: var(--rowc); animation: hereIn 0.25s ease; pointer-events: none; }
+.brainList .mindAll .bnNote time, .brainOne .bnPage.all .bnNote time { position: relative; }
+.brainList.going .bnNote.here time::after { content: attr(data-part); position: absolute; top: calc(100% - 3px); right: 0; font-size: 12px; line-height: 14px; font-weight: 600; color: color-mix(in srgb, var(--rowc) 80%, var(--onRoom)); animation: hereIn 0.25s ease; pointer-events: none; }
 @keyframes hereIn { from { opacity: 0; } }
 .brainList.going .bnNote.here .bnText { -webkit-text-stroke: 0.35px currentColor; }
 .bnWords { min-width: 0; }
@@ -313,6 +316,7 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .brainNames { position: fixed; inset: 0; z-index: 85; overflow: hidden; pointer-events: none; animation: namesIn 0.5s ease 0.35s both; }
 .brainNames span { position: absolute; left: 0; top: 0; opacity: 0; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: var(--onRoom); transition: opacity 0.2s ease, color 0.2s ease; will-change: transform; }
 .brainNames .under { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+@media (max-width: 1023px) { .brainNames { filter: opacity(calc(1 - var(--mindBack, 0))); } } /* the list pulled up over the head: no letters of a name stick out beside it */
 html.brainPoint .body3dOver canvas, html.brainPoint .insideBox { cursor: pointer; }
 .partNames { z-index: 86; } .partNames .part { padding: 2px 6px; text-align: center; }
 html :is(.partNames .part, .insideNames .said) { color: var(--onRoom); }
@@ -372,7 +376,8 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 /* What a note is tied to: a short name each, orange as everything here you can click (Marcus, 26 Dec: grey "looks like you can't click it"), its dot in its part's colour; a tap goes there. */
 .bnLinks { grid-column: 1 / -1; }
 .bnLinkRow { position: relative; padding-left: 22px; }
-.bnLinkRow:not(.hang) + .bnLinkRow:not(.hang) > .treeBend { top: calc(-100% + 6px); height: calc(100% + 10px); } /* starts where the one above bends away: no gap (Marcus, 28 Dec) */
+.bnLinkRow:not(.hang) > .treeBend { height: calc(50% + 3px + var(--railWide) / 2); } /* it ends in the middle of its row, at the dot */
+.bnLinkRow:not(.hang) + .bnLinkRow:not(.hang) > .treeBend { top: calc(-100% + 6px); height: calc(150% - 6px + var(--railWide) / 2); } /* starts where the one above bends away: no gap (Marcus, 28 Dec) */
 .bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 2px 0; border: 0; background: none; color: var(--goOnDark); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
 .bnLink .exChev { margin-left: -2px; color: inherit; opacity: 0.85; transition: transform 0.2s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
@@ -533,6 +538,14 @@ html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none
 .briefSand canvas.on { opacity: 1; }
 html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthAll, .earthBack, .earthFoot > .tripHead, .tripList, .earthPlaces) { transition: opacity 0.35s ease; opacity: 0 !important; }
 html.briefing .timeline { pointer-events: none; }
+/* your friends' faces at the end of the Wrap: in the middle of the room over the words, on the computer at the left of them, as the figures */
+.wrapFaces { display: grid; place-items: center; box-sizing: border-box; padding: 60px 16px calc(var(--briefLow, 16px) + var(--briefTall, 100px) + 40px); }
+.wrapFaces > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 12px; max-width: 344px; }
+.briefOver .wrapFaces .tgP.tgP { width: 77px; min-height: 96px; gap: 10px; font-size: 14px; color: var(--onRoom); filter: none; opacity: 1; }
+.wrapFaces .tgP .fav { width: 66px; height: 66px; font-size: 24px; }
+.briefOver .wrapFaces .tgP.tgP.had { opacity: 0.55; }
+.wrapFaces .tgName { max-width: 77px; }
+@media (min-width: 1024px) { .wrapFaces { padding: 6vh 43vw 12vh 4vw; } .wrapFaces > div { gap: 44px 28px; max-width: 620px; } .briefOver .wrapFaces .tgP.tgP { width: 124px; gap: 14px; font-size: 18px; } .wrapFaces .tgP .fav { width: 104px; height: 104px; font-size: 38px; } .wrapFaces .tgName { max-width: 124px; } }
 /* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
@@ -566,6 +579,7 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
 /* on the Earth the box is one row: what stands over it makes room for the words */
 @media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }
 html.briefing .brainList { transition: opacity 0.35s ease; }
+html.briefing .brainList :is(.bnTools, .tieCould) { opacity: 0; } /* a note it tells about is only read: what you can do with it is there, in the same place, once you stop (Marcus, 28 Dec: "too much text on the screen") */
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .briefWay, .waySaid, .wayLine :is(b, i::before), .wayLine::after { transition: none; } .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
 
