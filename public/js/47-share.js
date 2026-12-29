@@ -191,7 +191,7 @@ const shareScenes = async (mine, look) => {
       words(300, ups.length > 1 ? `${ups.length} muscles went up a level` : 'Level up', { size: 46, colour: look.quiet }), words(420, up.title, { size: 128, serif: true, from: 0.1 }), words(505, `${up.was} to ${up.tier[1]}`, { size: 56, weight: 600, colour: TIER_COLOURS[up.tier[2]], from: 0.9 })], t, left), sound: [{ what: 'hit', at: 0.9, loud: 0.45 }] });
   }
   /* the PRs, the biggest one last; closer and closer */
-  const best = [...(prs?.list || [])].reverse();
+  const best = (prs?.list || []).slice(0, 3).reverse(); /* three, also since the Wrap itself shows five: a video to post stays about half a minute */
   const lifts = (name, set) => briefSet(name, set).replace(/^(\d[\d.,]*)(?=\u00a0×|$)/, '$1\u00a0kg').replace(/(kg)\u00a0×\u00a01$/, '$1'); /* for people who don't know Exodia: 100 kg × 5 */
   best.forEach(({ name, set, before: from, max, more }, at) => {
     const [muscle] = musclesFor(name)[1], big = at === best.length - 1;

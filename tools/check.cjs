@@ -9,7 +9,7 @@
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { FILE, fingerprint, passed } = require('./passed.cjs');
-const OUT = '/tmp/exodia-check', LIMIT = 420000;
+const OUT = '/tmp/exodia-check', LIMIT = 420000, LONG = { wrap: 900000 }; /* the Wrap plays its whole song, six minutes, before anything after it can be looked at (Marcus, 29 Dec) */
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so three at a time; DELICATE: these fail when a third runs beside them (measured 28 Dec), so two */
 /* the longest first, so that none is left running alone at the end (measured 28 Dec) */
@@ -142,7 +142,7 @@ const run = (check, last = false) => new Promise((finish) => {
   const at = Date.now(), log = path.join(OUT, `${name}.txt`), out = fs.createWriteStream(log);
   const child = spawn(command, args, { cwd: path.join(__dirname, '..'), env: { ...process.env, ...settings, ...(name === 'taps' && tapsLeft ? { PAGES: tapsLeft.join(';') } : {}) }, detached: true });
   child.stdout.pipe(out, { end: false }); child.stderr.pipe(out, { end: false });
-  const stop = setTimeout(() => { out.write('\nFAIL took too long\n'); try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } }, LIMIT);
+  const stop = setTimeout(() => { out.write('\nFAIL took too long\n'); try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } }, LONG[name] || LIMIT);
   child.on('close', (code) => {
     clearTimeout(stop);
     out.end(() => {
