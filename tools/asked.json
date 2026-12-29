@@ -1410,8 +1410,8 @@
   "1079": {
    "asked": "Marcus, 29 Dec: \"show before you reveal the twin … neurons firing animation … Colliding and boom … Timing needs to be good. I just don't want to make the whole rap longer\"",
    "also": [
-    "The slow way back over the Earth after your twin (v1035) is gone: the signal took its place",
-    "When the signal plays, your match and your lifts stand about a second shorter each"
+    {"what": "The slow way back over the Earth after your twin (v1035) is gone: the signal took its place", "yes": "show before you reveal the twin within one of those screens, 29 Dec"},
+    {"what": "When the signal plays, your match and your lifts stand about a second shorter each", "yes": "Timing needs to be good. I just don't want to make the whole rap longer, 29 Dec"}
    ]
   }
  }
