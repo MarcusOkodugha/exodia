@@ -3,11 +3,11 @@
 // Together, when there's 3 people, the timing ahead, people appear … the first person appears, the second, the third"): it plays from its first
 // second to its last, never moved or stopped, and what you see waits for it. Its three drops get the three biggest moments, words and pictures
 // change on its bars. Every wait is worked out from where the song is right then, so a scene that is skipped or a slow phone never throws the rest
-// off. Without the song (no net) everything takes its usual time.
+// off. The brief is shorter: it plays the song from its first second too, and its first big moment falls on the first drop. Without the song (no net) everything takes its usual time.
 // Measured in the song itself: a bar in seconds and one of its first beats, the drops, and its last hit; after that it rings out. It is quiet from
 // 116.5 to the second drop, as long as before the first, and from 240.2 to the third.
 const SONG = { bar: 2.4255, one: 160.15, drops: [40.4, 160.15, 276.55], end: 354.1 };
-const songNow = (mine) => { const { audio, synth, main } = mine.sound || {}; return mine.year && main && audio && !synth && !audio.error && !audio.paused && audio.duration > SONG.end ? audio.currentTime : null; };
+const songNow = (mine) => { const { audio, synth, main } = mine.sound || {}; return main && audio && !synth && !audio.error && !audio.paused && audio.duration > SONG.end ? audio.currentTime : null; };
 /* until the song is there, asked again on the way, so that a hiccup in it moves the picture too */
 const songReach = async (mine, spot, lead = 0) => {
   for (;;) { const now = songNow(mine), left = now === null ? 0 : (spot - now) * 1000 - lead; if (left < 12 || left > 60000) return; await briefWait(mine, Math.min(left, 3000)); }
@@ -37,7 +37,7 @@ const songPace = (mine, landed = false) => {
   for (; next < scenes.length && (next === at || !of(scenes[next], 'lead')); next += 1) sum += of(scenes[next], 'long');
   if (!sum || next >= scenes.length) return;
   const room = (drop) => (drop - now) * 1000 - of(scenes[next], 'lead'), goals = next === scenes.length - 1 ? [SONG.end] : SONG.drops, goal = goals.find((drop) => room(drop) > sum * 0.7);
-  if (goal) { mine.pace = Math.max(0.8, Math.min(1.4, room(goal) / sum)); mine.spare = Math.max(0, room(goal) - sum * mine.pace); } /* more song than there is to show: the sand dances longer, more of your lifts go by */
+  if (goal && (mine.year || goal === SONG.drops[0])) { mine.pace = Math.max(0.8, Math.min(1.4, room(goal) / sum)); mine.spare = Math.max(0, room(goal) - sum * mine.pace); } /* more song than there is to show: the sand dances longer, more of your lifts go by */
 };
 /* the beats that come from one moment to another (performance.now()), to let things land on: the song's own, even ones without it */
 const songBeats = (mine, from, till) => {
