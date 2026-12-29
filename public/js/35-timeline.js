@@ -72,13 +72,57 @@ const timeBuild = () => {
   time.tiles.clear();
 };
 const timeSig = () => `${savedCount()}|${notesOn() ? notesStamp : 0}|${view.unlocked}|${timeLift()}|${todayIso()}|${document.documentElement.classList.contains('night')}|${asFriend ? view.friendHandle : ''}|${time?.host === 'earth' && earth && placePicked(earth.pick) ? earthPickId(earth.pick) : ''}`;
+/* ---------- the strip itself ---------- */
+// What scrolls under the still clay line, the same for the days and for the Wrapped's chapters (53-chapters.js; Marcus, 29 Dec: "I said reuse the
+// timeline for chapters"): `one` is what is on it, `one.days` of them, each `one.per` wide. `paint` draws a piece, `moves` goes with every picture,
+// `passes` says which one lies under the line when you moved it, `at` which one is under the mouse or the finger, `tapped` a tap on it, `step` an arrow.
+const stripHtml = ({ label, day, foot = '', dots, grab = '' }) => `${grab}
+    <div class="timeTop"><div class="timeHead"><span class="timeKind"></span><button class="timeDay" ${day}></button><span class="timeLevel"></span></div>
+    <div class="timeStrip"><div class="timeScroll" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0"><div class="timeDays"></div></div><i class="timeLine"></i>${dots.map((name) => `<i class="timeDot ${name}"></i>`).join('')}</div>
+    ${foot}</div>`;
+const stripNth = (one) => Math.max(0, Math.min(one.days - 1, Math.floor(one.x / one.per)));
+const stripTo = (one, nth, smooth = false) => {
+  const left = Math.max(0, Math.min(one.days - 1, nth)) * one.per + one.per / 2;
+  if (!smooth) one.put = left;
+  one.scroll.scrollTo({ left, behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant' });
+  one.x = one.scroll.scrollLeft;
+};
 // A piece of the strip, three months wide, drawn when it is about to come in sight and then only moved: scrolling draws nothing.
-const timeTile = (index) => {
-  if (index < 0 || index * TIME_TILE >= time.days || time.tiles.has(index)) return false;
-  const { per, tall, colours } = time, first = index * TIME_TILE, many = Math.min(TIME_TILE, time.days - first), left = first * per, wide = many * per, sharp = Math.min(3, devicePixelRatio || 1);
-  const tile = document.createElement('canvas'), ink = tile.getContext('2d'), under = tall - 18, days = Array.from({ length: many + 2 }, (_, at) => addDays(time.from, first - 1 + at));
+const stripTile = (one, index) => {
+  const piece = one.piece || TIME_TILE; if (index < 0 || index * piece >= one.days || one.tiles.has(index)) return false;
+  const { per, tall } = one, first = index * piece, many = Math.min(piece, one.days - first), left = first * per, wide = many * per, sharp = Math.min(3, devicePixelRatio || 1);
+  const tile = document.createElement('canvas'), ink = tile.getContext('2d');
   tile.width = Math.round(wide * sharp); tile.height = Math.round(tall * sharp); tile.style.cssText = `left:${left}px;width:${wide}px;height:${tall}px`;
-  ink.scale(sharp, sharp); ink.translate(-left, 0); ink.font = time.font;
+  ink.scale(sharp, sharp); ink.translate(-left, 0); ink.font = one.font;
+  one.paint(ink, { first, many, left, wide });
+  one.inner.append(tile); one.tiles.set(index, tile);
+  return true;
+};
+const stripTiles = (one) => {
+  const { per, half } = one, wide = (one.piece || TIME_TILE) * per, first = Math.floor((one.x - half) / wide), last = Math.floor((one.x + half) / wide);
+  for (let index = first; index <= last; index++) stripTile(one, index);
+  if (one.ahead) return;
+  one.ahead = (window.requestIdleCallback || setTimeout)(() => { if (!one.box.isConnected) return; one.ahead = 0; growHere(() => { if (stripTile(one, last + 1) || stripTile(one, first - 1)) stripTiles(one); }); });
+};
+// Scrolling, dragging with the mouse, a trackpad, a tap and the arrows.
+const stripLive = (one) => {
+  const { scroll } = one; let tick = 0, touched = null;
+  scroll.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => growHere(() => {
+    tick = 0; if (!one.box.isConnected) return;
+    one.x = scroll.scrollLeft; /* read once, before anything is written: reading it again would lay the page out again */
+    stripTiles(one); one.moves();
+    if (one.put !== undefined && Math.abs(one.x - one.put) < 1) return; /* put there by the app, not by you */
+    one.put = undefined; one.passes(stripNth(one));
+  })); }, { passive: true });
+  scroll.addEventListener('touchmove', () => { one.x = scroll.scrollLeft; const nth = stripNth(one); if (nth !== touched && one.ticks(nth)) buzz(4); touched = nth; }, { passive: true });
+  sideways(one.box.querySelector('.timeStrip'), scroll);
+  scroll.addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false }; });
+  scroll.addEventListener('click', (event) => one.tapped(event));
+  scroll.addEventListener('keydown', (event) => { const by = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (by) { event.preventDefault(); event.stopPropagation(); one.step(by); } });
+};
+// Three months of days.
+const timePaint = (ink, { first, many, left, wide }) => {
+  const { per, tall, colours } = time, under = tall - 18, days = Array.from({ length: many + 2 }, (_, at) => addDays(time.from, first - 1 + at));
   const near = (x, room = 120) => x > left - room && x < left + wide + room;
   for (const { x, wide: long, word, blue, row } of time.bands) if (x + long > left - 160 && x < left + wide + 10) {
     ink.fillStyle = blue ? colours.blue : colours.text; ink.globalAlpha = 0.2; ink.beginPath(); ink.roundRect(x, 0, long, under, Math.min(5, long / 2)); ink.fill();
@@ -105,25 +149,12 @@ const timeTile = (index) => {
   for (let at = -14; at < many; at++) { const iso = addDays(time.from, first + at); if (iso.endsWith('-01')) ink.fillText(`${CAL_MONTHS[Number(iso.slice(5, 7)) - 1]}${iso.slice(5, 7) === '01' ? ` ${iso.slice(0, 4)}` : ''}`, timeX(iso), tall - 4); }
   const now = timeX(time.today);
   if (near(now, 60)) { ink.globalAlpha = 0.35; ink.fillRect(now - 0.5, 0, 1, under); } /* its word is .timeNow: not there while you are on it, the date says it already */
-  time.inner.append(tile); time.tiles.set(index, tile);
-  return true;
 };
-const timeTiles = () => {
-  const { per, half } = time, wide = TIME_TILE * per, first = Math.floor((time.x - half) / wide), last = Math.floor((time.x + half) / wide);
-  for (let index = first; index <= last; index++) timeTile(index);
-  if (time.ahead) return;
-  const mine = time;
-  time.ahead = (window.requestIdleCallback || setTimeout)(() => { if (time !== mine) return; time.ahead = 0; growHere(() => { if (timeTile(last + 1) || timeTile(first - 1)) timeTiles(); }); });
-};
+const timeTiles = () => stripTiles(time);
 
 /* ---------- the day under the line ---------- */
-const timeAt = () => addDays(time.from, Math.max(0, Math.min(time.days - 1, Math.floor(time.x / time.per))));
-const timeTo = (iso, smooth = false) => {
-  const left = Math.max(0, Math.min(time.days - 1, daysBetween(time.from, iso))) * time.per + time.per / 2;
-  if (!smooth) time.put = left;
-  time.scroll.scrollTo({ left, behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant' });
-  time.x = time.scroll.scrollLeft;
-};
+const timeAt = () => addDays(time.from, stripNth(time));
+const timeTo = (iso, smooth = false) => stripTo(time, daysBetween(time.from, iso), smooth);
 const timeKg = (iso) => time.points.filter(([day]) => day <= iso).at(-1)?.[1] || 0;
 const timeMark = () => { /* the two dots ride on their lines, every frame, by the graphics alone */
   const { x } = time, day = Math.max(0, Math.min(time.days - 1.001, x / time.per - 0.5)), iso = addDays(time.from, Math.floor(day)), next = addDays(iso, 1), part = day - Math.floor(day);
@@ -201,8 +232,9 @@ const timeMore = (iso) => {
 };
 // The mouse on a day of the strip, the boxes or the months shows that day, everything a click brings (Marcus, 28 Dec: "I don't have to click it"),
 // while the strip and the days stay where they are; away from it you are on your own day again. A click goes there (43-shows.js has the resting).
-const timeUnder = (one, at) => (!time ? null : one.dataset.iso || (one.matches('.timeWeeks') ? timeWeekAt(at) : timeStripAt(at)));
+const timeUnder = (one, at) => (brief?.strip?.box.contains(one) ? partsUnder(at) : !time?.box.contains(one) ? null : one.dataset.iso || (one.matches('.timeWeeks') ? timeWeekAt(at) : timeStripAt(at)));
 const timePeek = (iso) => {
+  if (brief?.strip && (partsPeek(iso) || !iso && !time)) return; /* the Wrapped's chapters */
   if (!time || (!iso && !time.peek)) return;
   const back = iso ? null : time.peek, was = time.peek || { iso: view.time, want: time.want, moved: time.moved, at: earth?.at, live: earth?.live, cam: earth && { lat: earth.cam.lat, lon: earth.cam.lon, s: earth.cam.s } };
   time.peek = iso ? was : null; time.want = back ? back.want : null; time.moved = true;
@@ -397,36 +429,24 @@ const timeStripAt = (event) => { /* the day of the strip under a tap or the mous
 const timeDraw = (iso) => {
   const host = timePlace(), box = document.createElement('div'), wide = innerWidth >= 1024;
   box.className = `timeline ${{ earth: 'onEarth', brain: 'inMind', body: 'inMind onBody', log: 'inLog' }[host]}`; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Timeline');
-  box.innerHTML = `<div class="timeIn">${host === 'earth' ? '' : grabLine('time')}
-    <div class="timeTop"><div class="timeHead"><span class="timeKind"></span><button class="timeDay" data-time="day"></button><span class="timeLevel"></span></div>
-    <div class="timeStrip"><div class="timeScroll" role="slider" tabindex="0" aria-label="Day" aria-valuemin="0"><div class="timeDays"></div></div><i class="timeLine"></i><i class="timeDot sun"></i><i class="timeDot kg"></i></div>
-    <div class="timeFoot num"><span class="timeSun"></span><button class="timeKg" data-time="lift" aria-label="Another lift"></button><button class="timeHint" data-time="wide" aria-expanded="false" aria-label="Weeks and calendar"><span>Calendar</span>${ICONS.chev}</button></div></div>
+  box.innerHTML = `<div class="timeIn">${stripHtml({ label: 'Day', day: 'data-time="day"', dots: ['sun', 'kg'], grab: host === 'earth' ? '' : grabLine('time'), foot: `<div class="timeFoot num"><span class="timeSun"></span><button class="timeKg" data-time="lift" aria-label="Another lift"></button><button class="timeHint" data-time="wide" aria-expanded="false" aria-label="Weeks and calendar"><span>Calendar</span>${ICONS.chev}</button></div>` })}
     <div class="timeMore"><div class="timeHere"></div><canvas class="timeWeeks" aria-hidden="true"></canvas><div class="timeMonths"></div></div></div>${host === 'earth' ? '' : cornerHtml()}`;
   (host === 'earth' ? earth.box.querySelector('.earthDays') : document.body).append(box);
   const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box);
   time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
     says: { day: find('Day'), kind: find('Kind'), more: find('More'), here: find('Here'), months: find('Months'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 ${wide ? 11 : 12}px ${look.fontFamily}`,
-    colours: null };
+    colours: null, paint: timePaint, moves: () => { timeMark(); timeWeeks(); },
+    passes: () => { if (time.peek) time.peek = null; /* you scroll: that is where you are */ time.moved = true; const day = timeAt(); if (day !== view.time) timeShow(day); },
+    ticks: (nth) => time.notesOn.has(addDays(time.from, nth)), /* for every day with a note */
+    tapped: (event) => { /* a tap goes to that day, or to the note's you meant */
+      const iso = timeStripAt(event); timePeeked(); if (!iso) { time.says.day.click(); return; } /* the day you are on: open it. The bars and dots at its foot still pick their own day */
+      time.want = null; time.moved = true; timeTo(iso, true);
+    },
+    step: (days) => { timePeeked(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } };
   box.querySelector('.timeStrip').style.height = `${time.tall}px`;
   view.time = iso; timeRoom(); timeBuild(); time.scroll.setAttribute('aria-valuemax', time.days - 1);
   timeTo(iso); timeTiles(); timeMark(); timeShow(iso); if (timeRoll() === time.says.more && timeWide()) timeHinted(true); /* left open the last time */
-  const { scroll } = time; let tick = 0, touched = null;
-  scroll.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => growHere(() => {
-    tick = 0; if (time?.scroll !== scroll) return;
-    time.x = scroll.scrollLeft; /* read once, before anything is written: reading it again would lay the page out again */
-    timeTiles(); timeMark(); timeWeeks();
-    if (time.put !== undefined && Math.abs(time.x - time.put) < 1) return; /* put there by the app, not by you */
-    time.put = undefined; if (time.peek) time.peek = null; /* you scroll: that is where you are */ time.moved = true;
-    const day = timeAt(); if (day !== view.time) timeShow(day);
-  })); }, { passive: true });
-  scroll.addEventListener('touchmove', () => { time.x = scroll.scrollLeft; const day = timeAt(); if (day !== touched && time.notesOn.has(day)) buzz(4); touched = day; }, { passive: true }); /* a tick for every day with a note */
-  sideways(box.querySelector('.timeStrip'), scroll); timeScrolls(time.says.more);
-  scroll.addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && event.button === 0) growDrag = { scroll, x: event.clientX, left: scroll.scrollLeft, moved: false }; });
-  scroll.addEventListener('click', (event) => { /* a tap goes to that day, or to the note's you meant */
-    const iso = timeStripAt(event); timePeeked(); if (!iso) { time.says.day.click(); return; } /* the day you are on: open it. The bars and dots at its foot still pick their own day */
-    time.want = null; time.moved = true; timeTo(iso, true);
-  });
-  scroll.addEventListener('keydown', (event) => { const days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (days) { event.preventDefault(); event.stopPropagation(); timePeeked(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } });
+  stripLive(time); timeScrolls(time.says.more);
   if (host === 'earth') for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) box.addEventListener(type, (event) => event.stopPropagation()); /* the globe under it doesn't turn with it */
 };
 const timeGone = () => { if (!time) return; cornerGone(); for (const over of document.querySelectorAll('.body3dOver')) for (const name of ['--figMove', '--figScale', '--figSeen']) over.style.removeProperty(name); document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.going); time.box.remove(); time = null; };

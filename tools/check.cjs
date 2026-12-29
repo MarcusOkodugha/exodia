@@ -81,7 +81,7 @@ const ALONE = [
   ['wrap', 'the Wrap: your year, counted as the calendar counts it, never a locked note, Marcus only', page('wrap-check')],
   ['share', 'the Wrap as a video to post: whole, with sound, no friend, note, place or name in it, nothing sent', page('share-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
-  ['leave', 'every way out of the Wrapped stops all of it: Back, another page, Escape, the cross, a click beside it', page('leave-check')],
+  ['wrapleave', 'every way out of the Wrapped stops all of it: Back, another page, Escape, the cross, a click beside it', page('wrap-leave-check')],
   ['strong', 'his own song in the Wrap: PRs on its bars, its drop on the first level up, the Wrap\'s song before and after', page('strong-check')],
   ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, your own songs stay on the device', page('music-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],

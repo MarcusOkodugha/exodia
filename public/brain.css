@@ -610,21 +610,17 @@ html.wrapFist .exBars { top: calc(100% - 2px); width: 100%; gap: 4px; padding: 0
 html.wrapFist .exBars span { display: none; }
 html.wrapFist .exBars i { height: 4px; }
 @media (prefers-reduced-motion: reduce) { .wrapPops p { animation: none; } .briefHello.open { transition: none; } }
-/* the Wrapped's chapters (js/53-chapters.js), in the look of the timeline: no box round them, they come up out of the room's own dark */
-.wrapParts { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 40px 0 calc(env(safe-area-inset-bottom) + 14px); color: var(--onRoom); background: linear-gradient(transparent, var(--room) 38px); transform: translateY(100%); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.wrapParts.up { transform: none; }
-.wrapParts.held { transition: none; }
-.wrapParts > .grabber { position: absolute; top: calc(-30px - env(safe-area-inset-bottom) * 0.6); left: 50%; width: 140px; margin: 0 0 0 -70px; --grab: var(--softOnDark); } /* down, it still looks out over the foot, to drag it up by */
-.wrapParts > .grabber::after { opacity: 0.6; }
-.wrapPartsIn { display: flex; gap: 4px; padding: 0 16px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
-.wrapPartsIn button { flex: 1 0 auto; min-width: 84px; height: 48px; padding: 0; border: 0; background: none; color: var(--softOnDark); font: inherit; font-size: 14px; line-height: 20px; text-align: center; white-space: nowrap; cursor: pointer; }
-.wrapPartsIn i { display: block; height: 3px; margin-bottom: 10px; border-radius: 2px; background: color-mix(in srgb, var(--onRoom) 26%, transparent); }
-.wrapPartsIn .been i { background: color-mix(in srgb, var(--clay) 62%, transparent); }
-.wrapPartsIn [aria-current] { color: var(--onRoom); font-weight: 600; }
-.wrapPartsIn [aria-current] i { background: var(--clay); }
-@media (hover: hover) { .wrapParts > .grabber { display: none; } .wrapPartsIn button:hover { color: var(--onRoom); } .wrapPartsIn button:not([aria-current]):hover i { background: color-mix(in srgb, var(--onRoom) 60%, transparent); } }
-@media (min-width: 1024px) { .wrapPartsIn { padding: 0 5vw; } .wrapPartsIn button { min-width: 0; font-size: 15px; } }
-@media (prefers-reduced-motion: reduce) { .wrapParts { transition: none; } }
+/* the Wrapped's chapters (js/53-chapters.js): the timeline itself, over what plays. Here only how it comes up and goes */
+.briefOver .wrapTime { --down: calc(100% + env(safe-area-inset-bottom) + 20px); padding-top: 44px; transform: translateY(var(--down)); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.briefOver .wrapTime.up { transform: none; }
+.briefOver .wrapTime.held { transition: none; }
+.wrapTime::before { display: none; }
+html.timeBody .briefOver .wrapTime { --ground: var(--bg); } /* over your body in the log it comes up out of the page's own dark */
+.wrapTime > .timeIn > .grabber { top: calc(-30px - env(safe-area-inset-bottom) * 0.6); --grab: var(--softOnDark); transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } /* down, it still looks out over the foot, to drag it up by */
+.wrapTime.up > .timeIn > .grabber { top: 12px; }
+.wrapTime > .timeIn > .grabber::after { opacity: 0.6; }
+@media (hover: hover) { .wrapTime > .timeIn > .grabber { display: none; } }
+@media (prefers-reduced-motion: reduce) { .briefOver .wrapTime, .wrapTime > .timeIn > .grabber { transition: none; } }
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }

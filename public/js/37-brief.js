@@ -210,7 +210,7 @@ const briefWait = (mine, ms) => new Promise((done, not) => {
 // The line to drag works while the brief plays, as everywhere (Marcus, 28 Dec: "if I should be able to, then I should be able to"): which
 // line, or row of dots, lies under the finger. The dragging itself is the one in 20-gestures.
 const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.closest('.briefOver button') ? null
-  : [...document.querySelectorAll('.timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
+  : [...document.querySelectorAll('.timeline:not(.wrapTime) > .timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
 // To another place, in one dark. What is open now goes as it does by hand; `change` opens the next.
 const briefThere = async (mine, way, change, until = null) => {
   if (!mine.year) briefSay(mine, null); /* in the Wrap the words go on through the dark, so the screen is never empty (Marcus, 29 Dec: "it's because we're waiting, there's nothing") */
@@ -550,6 +550,7 @@ addEventListener('hashchange', briefOut, true);
 addEventListener('popstate', () => { const mine = brief; if (mine) setTimeout(() => { if (brief === mine) { briefOut(); route(); } }, 80); }); /* a step back that stays on the same page */
 addEventListener('keydown', (event) => {
   if (!brief || event.metaKey || event.ctrlKey) return;
+  if (event.target.closest?.('.wrapTime .timeScroll') && /^(Arrow|Page)/.test(event.key)) return; /* the chapters' own arrows, as in the timeline */
   if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(); }
@@ -557,10 +558,10 @@ addEventListener('keydown', (event) => {
 /* a tap while the dark goes by stops it too, never the second of two quick taps that started it (21-brain.js asks) */
 const briefTapped = (target) => Boolean(brief && target.closest?.('.briefOver') && performance.now() - brief.began > 1200);
 let briefFrom = null, briefSwiped = 0; /* where the finger came down; when it last swiped, as a mouse clicks after that too */
-document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('.briefOver')) briefFrom = [event.clientX, event.clientY]; }, true);
+document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('.briefOver') && !event.target.closest('.wrapTime')) briefFrom = [event.clientX, event.clientY]; }, true);
 document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-brief]')?.dataset.brief, over = event.target.closest?.('.briefOver');
-  if ((!hit && !over) || event.target.closest('[data-share]')) return; /* Share at the end of the Wrap: 47-share */
+  if ((!hit && !over) || event.target.closest('[data-share]') || (!hit && event.target.closest('.wrapTime .timeScroll'))) return; /* Share at the end of the Wrap: 47-share; the strip has its own taps: 53-chapters */
   event.preventDefault(); event.stopImmediatePropagation();
   if (hit === 'play') { briefPlay(); return; }
   if (hit === 'wrapBare' || hit === 'wrapFew') { view.leftOpen = null; render(); briefPlay(wrapTrial(hit === 'wrapFew')); return; }
@@ -570,8 +571,8 @@ document.addEventListener('click', (event) => {
   if (hit === 'friend') { othersTap(event.target.closest('[data-handle]').dataset.handle); return; } /* a face at the end of the Wrap: 52-wrap-friends.js; a second quick tap on it stops nothing */
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (hit === 'part') { partsGo(brief, Number(event.target.closest('[data-at]').dataset.at)); return; }
-  if (!hit && event.target.closest('.wrapParts')) return;
-  if (!hit && brief.parts && !brief.partsUp && matchMedia('(hover: none)').matches && event.clientY > innerHeight - 50 && Math.abs(event.clientX - innerWidth / 2) < 70) { partsShow(brief, true); return; } /* the bar itself, tapped */
+  if (!hit && event.target.closest('.wrapTime')) return;
+  if (!hit && brief.strip && !brief.partsUp && matchMedia('(hover: none)').matches && event.clientY > innerHeight - 50 && Math.abs(event.clientX - innerWidth / 2) < 70) { partsShow(brief, true); return; } /* the bar itself, tapped */
   if (!hit && brief.partsUp && !matchMedia('(hover: hover)').matches) { partsShow(brief, false); return; } /* a finger beside the chapters: they go, it plays on. With a mouse they go by themselves, so there a click stops it, as always */
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
