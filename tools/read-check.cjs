@@ -1,4 +1,4 @@
-// What Marcus asked for on 28 Dec: what you open in the brain is read in the middle ("Mainly, you're in the center"), a new note flies to its
+// What Marcus asked for on 28 Dec: what you open in the brain opens in the list and nowhere else (29 Dec: "We don't need to see the same thing in the middle"), a new note flies to its
 // place and only its title stays, the same box on the map and all your places there, boxes and a calendar under the timeline ("on the same
 // line"), hovering shows what a click shows ("Hover and click should be the same"), CNS twice goes into the Mind, and the place of a note by
 // resting on the pill. Nothing under the mouse or finger moves. Run: THREE_DIR=… sh tools/with-server.sh node tools/read-check.cjs
@@ -39,16 +39,18 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
       const shown = () => see(() => [names?.list.map((one) => one.id).join(), names?.sel, body3d.brainState().sel]);
       await page.hover('.brainList [data-brain-part="0"]'); await wait(1200); const rests = await shown(); await page.click('.brainList [data-brain-part="0"]'); await wait(1200);
       hold('Projects under the mouse shows what a click shows: the same part, names and lines', rests[1] === 0 && same(rests, await shown()), [rests, await shown()]);
-      await see(() => brainGo({ sel: 0, note: 'm2' })); await wait(1200); const read = await at('.brainRead');
-      hold('a note you open is read in the middle, whole', read && read[0] > 150 && read[0] + read[2] < wide - await see(() => mindWide()) + 1 && await see(() => document.querySelector('.brainRead').innerText.includes('show you your day')), read);
-      await page.click('.readShut'); await wait(600); hold('its cross closes it, you stay in the Mind', await see(() => !document.querySelector('.brainRead') && Boolean(view.brain)));
-      /* the mouse on a note shows what a click shows (Marcus, 28 Dec: "I could hover and see what I could connect it to. I don't have to click it") */
-      await see(() => brainGo({ sel: null, note: null })); await page.mouse.move(60, 700); await wait(900); await page.hover('.brainList [data-brain-part="0"]'); await wait(700); const line = '.peekList [data-line="m2"]', lay = await at(line); await page.hover(line); await wait(900);
-      const says = () => see(() => document.querySelector('.brainRead')?.innerText), over = await says(); hold('a note under the mouse is read in the middle, with what it could go with; nothing is picked, its row stands still', over?.includes('show you your day') && over.includes('Could go with') && await see(() => !view.brain.note) && same(lay, await at(line)), over);
-      await page.hover('.brainRead .tieCould [data-tie]'); await wait(400); const could = await at('.tieCould [data-tie]'); await page.click('.tieCould [data-tie]'); await wait(300);
+      const open = () => see(() => { const rows = [...document.querySelectorAll('.bnNote.on')], one = rows[0]; return { rows: rows.length, id: one?.dataset.line, list: Boolean(one?.closest('.b3dList')), whole: Boolean(one?.innerText.includes('show you your day')), could: Boolean(one?.querySelector('.tieCould')), tools: one?.querySelectorAll('.bnTools button').length || 0, words: one?.innerText, picked: view.brain.note, lists: document.querySelectorAll('.brainList').length }; });
+      const right = (one) => one.rows === 1 && one.lists === 1 && one.id === 'm2' && one.list && one.whole && one.could && one.tools > 5;
+      await see(() => brainGo({ sel: 0, note: 'm2' })); await wait(900); const read = await open(); hold('a note you open opens in the list, whole, with what it could go with and what you can do; nothing in the middle', right(read), read);
+      await page.keyboard.press('Escape'); await wait(500); hold('Escape closes it, you stay in the Mind', await see(() => !document.querySelector('.bnNote.on, .bnTools') && !view.brain.note && Boolean(view.brain)));
+      await see(() => { brainGo({ sel: null, note: null }); dotShow('m2'); }); await wait(700); const over = await open(); hold('the mouse on its dot opens the same in the list, nothing is picked', right(over) && !over.picked && over.words === read.words, over);
+      await see(() => dotShow(null)); await wait(300); hold('away from it, it is closed', await see(() => !document.querySelector('.bnNote.on, .bnTools, .tieCould')));
+      const shut = await see(async () => { const was = localStorage.getItem(GROUPS_KEY), out = []; localStorage.setItem(GROUPS_KEY, JSON.stringify(Object.fromEntries([...projTree().groups.keys()].map((key) => [key, false])))); for (const sel of [null, 0]) { brainGo({ sel, note: null }); dotShow('m2'); await new Promise((done) => setTimeout(done, 500)); out.push(document.querySelector('.bnNote.on')?.dataset.line); dotShow(null); await new Promise((done) => setTimeout(done, 200)); out.push(document.querySelectorAll('.bnNote.on').length); } if (was) localStorage.setItem(GROUPS_KEY, was); else localStorage.removeItem(GROUPS_KEY); brainGo({ sel: null, note: null }); return out.join(); });
+      hold('also a note in a closed group', shut === 'm2,0,m2,0', shut);
+      await see(() => brainGo({ sel: 0, note: 'm2' })); await wait(900); await page.hover('.tieCould [data-tie]'); await wait(400); const could = await at('.tieCould [data-tie]'); await page.click('.tieCould [data-tie]'); await wait(300);
       hold('one click ties it, and the row stays under the mouse', same(could, await at('.tieCould [data-tie]')) && await see(() => document.querySelector('.tieCould [data-tie]').getAttribute('aria-pressed') === 'true' && notes.some((one) => one.ties)));
       await page.click('.tieCould [data-tie]'); hold('one more takes it away', await see(() => !notes.some((one) => one.ties)));
-      await page.mouse.move(60, 700); await wait(1100); hold('away from it, it is gone', await see(() => !document.querySelector('.brainRead') && !view.brain.note));
+      await page.mouse.move(60, 700); await wait(600); await see(() => brainGo({ sel: null, note: null })); await wait(300);
     }
     await see(() => brainGo({ sel: null, note: null })); await wait(500);
     const many = await see(() => notes.length); await page.click('#draft'); await page.keyboard.type('Remember the green door at the bakery');
