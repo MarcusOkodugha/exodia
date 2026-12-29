@@ -270,6 +270,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
+- **A drawing true to scale beside your figure** (a dark stage, metres up from the ground, light and shadow): `stageOn`, `inMetres`, `litShape`, `plateYou` (48).
 - **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b). **Groups in Projects** (Exodia, Songs): `projTree` says where a note hangs, `projRows` the list, `projDraw` draws it, `songOf` reads the song (46).
@@ -322,6 +323,10 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
   - [x] Share it as a video (Marcus, 28 Dec: "share your Exodia wrap to social media", "Get your own Exodia"): 27 seconds, tall, with the launch's sound, made on the phone, `47-share.js`; the share button beside the Wrap on Home once you have seen it, v996. Only a real iPhone shows the share sheet and its own encoder.
   - [x] The share button in the last scene of the Wrap too: Share, in the row of its sound and stop (`shareLast()`), v1012.
+  - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
+  - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
+  - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
   - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
   - [x] A build-up (Marcus, 28 Dec: "it's not a build-up"): your year first, then who, what and where, then the day you locked in, then the PRs up to the biggest, the levels up to the highest, and Exodia; nothing goes back in time after a high point, v995 (`wrapHigh()`).
@@ -567,6 +572,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v1014: no black behind the list inside the brain, nor behind the notes while typing on the phone (Marcus, 29 Dec): the dust stays there, at a sixth of its light, with no edge at the top or bottom. `makeClear` in brain3d.js, `insideRooms` in 29-inside.js. The black under the list came with v908, the one on the phone with v1011.
 - [x] v985: the list in Mind ends above the box while you type (found by a test 28 Dec, Marcus's yes 29 Dec). `--under` in notes.css. Held by `leave`.
 - [x] v984: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
 - [x] **v1008** on the computer the box stands right under the head, the day in the timeline and the globe, also while the head turns (Marcus, 28 Dec: "I told you to center the head, and you didn't center the prompt box"). On Home it stands under the page, between the menu and Trends. `mindMid`, `--boxMid`, held by `line` (also in the quick checks).

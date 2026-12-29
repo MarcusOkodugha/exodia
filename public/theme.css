@@ -108,6 +108,12 @@
   --room: #070707;
   --onRoom: #FAF9F5;
   --plate: #2A5FC4; /* a 20 kg plate, and the house beside the pile in the Wrap (48-plates.js) */
+  --thingRed: #A63A2A; /* what you lifted in a year as something that weighs it (50-weighs.js) */
+  --thingOrange: #C4622E;
+  --thingOlive: #6A6E50;
+  --thingSteel: #4A5058;
+  --thingWhite: #DAD6CB;
+  --thingOak: #6E4A2C;
   --plateSteel: #A9ACB0;
   --houseWood: #7A2E22;
   --houseRoof: #17140F;

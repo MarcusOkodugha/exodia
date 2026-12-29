@@ -15,7 +15,7 @@ let readUnder = null; /* the mouse is on a dot where it would stand: it stands u
 let readArea = null; /* where it lies: names step aside (27-rooms.js) and the dust goes quiet, outside (body3d.js) and inside (29-inside.js) */
 const readRoom = () => {
   const box = document.querySelector('.brainRead'), at = box?.firstElementChild.getBoundingClientRect();
-  readArea = at?.height ? [at.left - 10, at.top - 4, at.right + 10, at.bottom + 4] : null;
+  readArea = at?.height && !brief?.year /* never seen in the Wrap */ ? [at.left - 10, at.top - 4, at.right + 10, at.bottom + 4] : null;
   body3d?.brainRoom?.('read', inside ? null : readArea); if (inside) { if (readArea) inside.rooms.set('read', readArea); else inside.rooms.delete('read'); }
 };
 const readPut = (box) => {

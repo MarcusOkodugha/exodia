@@ -108,16 +108,17 @@ export function makeRim(THREE, { pieces, uniforms = {}, see = 'vec4 see(vec3 p){
 }
 // Words in the brain stand in clear air (Marcus, 27 Dec: "there's some kind of black behind the text ... it feels cheap and old"): nothing
 // dark is laid behind them, the dust itself goes quiet where they stand, one grain sooner than the next so no edge shows, and wakes when
-// they move on. A little of its colour stays under a name, or it looked like a black box again; under the list it goes out. One small
+// they move on. A little of its colour stays under a name, or it looked like a black box again; under the list it goes quiet and is still seen, softly,
+// with nothing that ends in a line (Marcus, 29 Dec: "why the hell is it ultra black behind this now?"). One small
 // picture of the screen says where, 8 px to a point: red under a name, green under the list, where the notes' own dots go out too.
 // CLEAR for a shader: airy(where it is on the screen, the grain's own number 0 to 1) is how much of the light is left; airyDot for a note's dot.
-export const CLEAR = `uniform sampler2D uClear; uniform vec4 uClearAt; vec2 clearOf(vec4 p){ return texture2D(uClear, (p.xy / p.w * vec2(0.5, -0.5) + 0.5) * uClearAt.zw + uClearAt.xy).rg; } float airy(vec4 p, float r){ vec2 c = clearOf(p); return (1.0 - 0.84 * smoothstep(0.5 * r, 0.5 * r + 0.5, c.r)) * (1.0 - smoothstep(0.4 * r, 0.4 * r + 0.6, c.g)); } float airyDot(vec4 p){ return 1.0 - clearOf(p).g; }`;
+export const CLEAR = `uniform sampler2D uClear; uniform vec4 uClearAt; vec2 clearOf(vec4 p){ return texture2D(uClear, (p.xy / p.w * vec2(0.5, -0.5) + 0.5) * uClearAt.zw + uClearAt.xy).rg; } float airy(vec4 p, float r){ vec2 c = clearOf(p); return (1.0 - 0.84 * smoothstep(0.5 * r, 0.5 * r + 0.5, c.r)) * (1.0 - 0.84 * smoothstep(0.3 * r, 0.3 * r + 0.7, c.g)); } float airyDot(vec4 p){ return 1.0 - clearOf(p).g; }`;
 const CLEAR_PX = 8, CLEAR_SOFT = 30, CLEAR_MS = 90;
 export function makeClear(THREE) {
   const uniforms = { uClear: { value: null }, uClearAt: { value: new THREE.Vector4(0, 0, 1, 1) } }, held = new Map(); let wide = 0, high = 0, data = null, last = 0, drawn = '';
   const sized = (w, h) => { [wide, high] = [Math.max(1, Math.ceil(w / CLEAR_PX)), Math.max(1, Math.ceil(h / CLEAR_PX))]; data = new Uint8Array(wide * high * 2); uniforms.uClear.value?.dispose(); const one = new THREE.DataTexture(data, wide, high, THREE.RGFormat); one.minFilter = one.magFilter = THREE.LinearFilter; one.unpackAlignment = 1; one.needsUpdate = true; uniforms.uClear.value = one; };
   sized(1, 1);
-  /* areas: name -> [left, top, right, bottom] in px of a screen of w by h, and a fifth, how softly its top begins, for the list. True while it still changes */
+  /* areas: name -> [left, top, right, bottom] in px of a screen of w by h, and a fifth, how softly it ends, for the list. True while it still changes */
   const step = (w, h, now, areas, at = false) => {
     if (!areas.size && !held.size) return false;
     if (wide !== Math.ceil(w / CLEAR_PX) || high !== Math.ceil(h / CLEAR_PX)) { sized(w, h); drawn = ''; }
@@ -127,9 +128,9 @@ export function makeClear(THREE) {
     const is = [...held.values()].map(({ area, much }) => `${area.map(Math.round)} ${much.toFixed(2)}`).join(); if (is === drawn) return moves; drawn = is;
     data.fill(0);
     for (const { area: [l, t, r, b, soft], much } of held.values()) {
-      const by = soft || CLEAR_SOFT, x0 = Math.max(0, Math.floor((l - CLEAR_SOFT) / CLEAR_PX)), x1 = Math.min(wide - 1, Math.ceil((r + CLEAR_SOFT) / CLEAR_PX)), y0 = Math.max(0, Math.floor((t - by) / CLEAR_PX)), y1 = Math.min(high - 1, Math.ceil((b + CLEAR_SOFT) / CLEAR_PX));
-      for (let y = y0; y <= y1; y++) { const py = (y + 0.5) * CLEAR_PX, dy = Math.max((t - py) / by, (py - b) / CLEAR_SOFT, 0); if (dy >= 1) continue;
-        for (let x = x0; x <= x1; x++) { const px = (x + 0.5) * CLEAR_PX, dx = Math.max(l - px, px - r, 0) / CLEAR_SOFT, off = Math.min(1, Math.hypot(dx, dy)), v = 255 * much * (1 - off * off * (3 - 2 * off)), i = (y * wide + x) * 2 + (soft ? 1 : 0); if (v > data[i]) data[i] = v; } }
+      const by = soft || CLEAR_SOFT, x0 = Math.max(0, Math.floor((l - by) / CLEAR_PX)), x1 = Math.min(wide - 1, Math.ceil((r + by) / CLEAR_PX)), y0 = Math.max(0, Math.floor((t - by) / CLEAR_PX)), y1 = Math.min(high - 1, Math.ceil((b + by) / CLEAR_PX));
+      for (let y = y0; y <= y1; y++) { const py = (y + 0.5) * CLEAR_PX, dy = Math.max((t - py) / by, (py - b) / by, 0); if (dy >= 1) continue;
+        for (let x = x0; x <= x1; x++) { const px = (x + 0.5) * CLEAR_PX, dx = Math.max(l - px, px - r, 0) / by, off = Math.min(1, Math.hypot(dx, dy)), v = 255 * much * (1 - off * off * (3 - 2 * off)), i = (y * wide + x) * 2 + (soft ? 1 : 0); if (v > data[i]) data[i] = v; } }
     }
     uniforms.uClear.value.needsUpdate = true; return moves;
   };
