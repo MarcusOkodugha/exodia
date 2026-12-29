@@ -313,6 +313,7 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .brainNames { position: fixed; inset: 0; z-index: 85; overflow: hidden; pointer-events: none; animation: namesIn 0.5s ease 0.35s both; }
 .brainNames span { position: absolute; left: 0; top: 0; opacity: 0; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: var(--onRoom); transition: opacity 0.2s ease, color 0.2s ease; will-change: transform; }
 .brainNames .under { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+@media (max-width: 1023px) { .brainNames { filter: opacity(calc(1 - var(--mindBack, 0))); } } /* the list pulled up over the head: no letters of a name stick out beside it */
 html.brainPoint .body3dOver canvas, html.brainPoint .insideBox { cursor: pointer; }
 .partNames { z-index: 86; } .partNames .part { padding: 2px 6px; text-align: center; }
 html :is(.partNames .part, .insideNames .said) { color: var(--onRoom); }
