@@ -15,7 +15,7 @@ Marcus, 29 Dec 14:49: "weekly usage 90 % have handof redy in the github and that
 
 ### Where it stands
 
-- **On Marcus's devices: v1081** (29 Dec, 14:39). **Everyone else: v917**, the last version that passed all its checks (28 Dec).
+- **On Marcus's devices: v1083** (29 Dec). v1082: Wrapped's timing: soft start, songs pass into each other, body as in January until every muscle levels up once, no launch sound. v1083: chapters at the foot of the Wrapped (`53-chapters.js`), not yet tried on his iPhone. **Everyone else: v917**, the last version that passed all its checks (28 Dec).
 - **Mind, notes, the map and Wrapped** are for Marcus only. He wants them opened for everyone at once, with the login first; only he opens them.
 
 ### New in v1062 to v1081 (29 Dec), almost all in Wrapped
@@ -405,6 +405,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
   - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
   - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] Wrapped's timing again, softly and without cuts, level-ups once from January's body (v1082), and chapters to go back to (v1083) (Marcus, 29 Dec).
+  - [ ] The Wrap's video still shows a muscle grown, then again from its old colour as it levels up: the same fix there, when he says so.
+  - [ ] Somebody without a note can get Mind's guide over the end of their Wrapped: it should wait until it is over.
   - [x] The Wrap cut anew from v1009 (Marcus, 29 Dec: "You had better taste the other day", "nothing's happening", "how would Spotify cut this?"): about three minutes instead of six, "Your Exodia Wrapped 2026" large in the middle first, a day counter with PRs and levels while you grow, names back inside the mind, friends the same to the left and right, the hand beside the words, your twin's full name with the body and a match in % out of what they share, your numbers once more before See you in, v1069.
   - [ ] A part of the Wrap that Marcus hasn't heard on a phone: the song's new start and its quiet while you lock in.
   - [x] The whole song in the Wrap, first second to last, the scenes on its bars and three drops as people in Train Together (Marcus, 29 Dec), `52-song.js`, v1053.

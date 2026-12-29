@@ -369,8 +369,8 @@ const wrapHold = (mine) => {
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
 // The song, cut as the scenes need it, never moved while you hear it. It begins in its quiet, 21 seconds before its first drop (Marcus, 29 Dec: "it
-// starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It rests while you lock in
-// and the launch is heard, and comes back in the quiet before its second drop, which is the light over the first level that went up.
+// starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It builds up
+// while you lock in, to its second drop; the next one that comes is the light over the first level that went up.
 const WRAP_LONG = 11000, WRAP_BEFORE = 21;
 const wrapSound = () => strongReady(briefSound(SONG.drops[0] - WRAP_BEFORE, 2.2));
 /* `lead` ms before its next drop. It is only ever moved while nobody hears it: it goes down softly first */
