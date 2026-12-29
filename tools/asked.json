@@ -1366,6 +1366,10 @@
   "1058": {
    "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". With a quick answer from Spotify the Music page never opened",
    "also": []
+  },
+  "1059": {
+   "asked": "Marcus, 27 Dec, about the cross in Mind: \"You can't exit it. It's so bad that one can disappear ... It cannot happen\". Since v1047 it was dimmed while the brief plays",
+   "also": []
   }
  }
 }

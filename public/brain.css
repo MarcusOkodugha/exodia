@@ -468,6 +468,7 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefTop { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 6px; display: flex; opacity: 0; transition: opacity 0.4s ease; }
 .briefOver.on .briefTop { opacity: 1; }
 .briefTop .iconBtn { display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; color: var(--softOnDark); }
+.briefTop [data-brief="stop"] { color: var(--onRoom); } /* the way out is as bright here as in Mind (Marcus, 27 Dec: "You can't exit it. It's so bad") */
 .briefTop svg { display: block; width: 20px; height: 20px; }
 html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none; }
 @media (display-mode: window-controls-overlay) { .briefTop { top: calc(env(titlebar-area-height, 32px) - 3px); right: 23px; -webkit-app-region: no-drag; app-region: no-drag; } }
