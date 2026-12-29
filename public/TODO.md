@@ -570,7 +570,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] v985: the list in Mind ends above the box while you type (found by a test 28 Dec, Marcus's yes 29 Dec). `--under` in notes.css. Held by `leave`.
 - [x] v984: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
 - [x] **v1008** on the computer the box stands right under the head, the day in the timeline and the globe, also while the head turns (Marcus, 28 Dec: "I told you to center the head, and you didn't center the prompt box"). On Home it stands under the page, between the menu and Trends. `mindMid`, `--boxMid`, held by `line` (also in the quick checks).
-- [x] **Elite forearms smooth on the 3D body (28 Dec), v1007.** The insides of the strands take their own colour and the polish there is softer. Smaller white bits of the same kind on the neck, abs, low back and hips are left as they are.
+- [x] **Elite forearms smooth on the 3D body (28 Dec), v1007.** The insides of the strands take their own colour and the polish there is softer. The white bits on every other Elite muscle went in v1013 (29 Dec); the mirror stays there.
 - [x] **What's new opens from every page, as wide as the box (28 Dec), v991.** It was hidden while the panel over the box or the timeline over your body was open, and in Mind on the phone the tools lay over it. `overBox` in `14-render.js`, held by `tools/news-check.cjs`. 🟡 Not seen on Marcus's own devices yet.
 - [x] v989: the clay line right of the sets stuck out 3 px under the last set when the next one stood under it in grey (Marcus, 28 Dec). Held by `last`.
 
