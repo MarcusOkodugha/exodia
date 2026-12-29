@@ -534,13 +534,11 @@ html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none
 .briefSand canvas.on { opacity: 1; }
 html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthAll, .earthBack, .earthFoot > .tripHead, .tripList, .earthPlaces) { transition: opacity 0.35s ease; opacity: 0 !important; }
 html.briefing .timeline { pointer-events: none; }
-/* your friends' faces at the end of the Wrap: in the middle of the room over the words, on the computer at the left of them, as the figures */
-.wrapFaces { display: grid; place-items: center; box-sizing: border-box; padding: 60px 16px calc(var(--briefLow, 16px) + var(--briefTall, 100px) + 40px); }
-.wrapFaces > div { display: grid; gap: 26px; justify-items: center; }
-.wrapFaces > div > div { display: flex; justify-content: center; gap: calc(34px - var(--most) * 6px); }
-.briefOver .wrapFaces .tgP.tgP { --face: calc(116px - var(--most) * 10px); width: var(--face); gap: 9px; font-size: 14px; line-height: 18px; color: var(--onRoom); filter: none; opacity: 1; }
-.wrapFaces .yearRing, .wrapFaces .tgName { transition: opacity 0.3s ease; }
-.wrapFaces .had :is(.yearRing, .tgName) { opacity: 0.55; }
+/* faces in rows, even to both sides (facesHtml) */
+.wrapFaces { display: grid; gap: 14px; justify-items: center; width: fit-content; }
+.wrapFaces > div { display: flex; justify-content: center; gap: 16px; }
+.wrapFaces .tgP.tgP { width: var(--face); gap: 6px; font-size: 13px; line-height: 17px; color: var(--onRoom); filter: none; opacity: 1; }
+.wrapFaces .had :is(.yearRing, .tgName) { opacity: 0.6; }
 .wrapFaces .tgName { max-width: 100%; }
 /* a face in the ring of its year: the ring touches the edge, the face stands 7 % inside it */
 .yearRing { position: relative; display: block; width: var(--face); height: var(--face); }
@@ -550,15 +548,26 @@ html.briefing .timeline { pointer-events: none; }
 .yearRing .ringYear { stroke: color-mix(in srgb, var(--clay) 34%, transparent); }
 .friendRing { --face: 60px; flex: none; margin: -24px 0 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .friendPage .briefInvites { margin: 2px 0 5px; }
-.mindWrap { position: fixed; z-index: 92; top: calc(env(safe-area-inset-top) + 18px); left: 17px; font-size: 16px; }
-.mindWrap .exChev { color: var(--clay); }
-@media (display-mode: window-controls-overlay) { .mindWrap { top: calc(env(titlebar-area-height, 32px) + 9px); -webkit-app-region: no-drag; app-region: no-drag; } }
-html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { opacity: 0; pointer-events: none; }
+/* Wrapped 2026 in Mind: its name level with the cross; open, everybody's faces, Share and Play again. Nothing lies behind the words */
+.mindWrap > .briefInvite { position: fixed; z-index: 92; top: calc(env(safe-area-inset-top) + 18px); left: 17px; font-size: 16px; }
+.mindWrap .exChev { color: var(--clay); transition: transform 0.25s ease; }
+.mindWrap [aria-expanded="true"] .exChev { transform: rotate(90deg); }
+.mindWrapIn { position: fixed; z-index: 91; top: 43vh; bottom: calc(var(--dock-h, 130px) + 2px); left: 20px; right: 52px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; color: var(--onRoom); animation: shareLast 0.35s ease both; }
+.mindWrapIn > p { margin: 0 0 14px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.mindWrapIn .wrapFaces { --face: clamp(38px, calc((57vh - var(--dock-h, 130px) - 96px) / var(--rows) - 38px), min(68px, calc((100vw - 120px) / 4))); }
+.wrapActs { display: flex; gap: 26px; margin-top: 6px; }
+.wrapActs .textBtn { padding: 0; font-size: 16px; color: var(--onRoom); }
+.wrapActs .textBtn.clay { color: var(--clay); }
+@media (display-mode: window-controls-overlay) { .mindWrap > .briefInvite { top: calc(env(titlebar-area-height, 32px) + 9px); -webkit-app-region: no-drag; app-region: no-drag; } }
+html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hidden; }
+@media (max-width: 1023px) { html.wrapOpen:not(.timeOn, .insideOpen, .brainBody, .briefing) .brainList { opacity: 0; visibility: hidden; } .mindWrapIn .wrapFaces { align-self: center; } }
 @media (min-width: 1024px) {
-  .wrapFaces { padding: 6vh 43vw 12vh 4vw; } .wrapFaces > div { gap: 36px; } .wrapFaces > div > div { gap: 36px; }
-  .briefOver .wrapFaces .tgP.tgP { --face: 112px; gap: 12px; font-size: 17px; line-height: 22px; }
-  .wrapFaces ~ .briefBar .shareLast { position: fixed; left: 70vw; top: calc(44vh + 86px); margin: 0; padding: 0; font-size: 17px; }
-  .mindWrap { left: 24px; }
+  .mindWrap > .briefInvite { left: 24px; font-size: 17px; }
+  .mindWrapIn { top: calc(env(safe-area-inset-top) + 66px); bottom: auto; left: 24px; right: auto; width: 25vw; max-height: calc(100vh - 220px); }
+  .mindWrapIn > p { margin-bottom: 22px; font-size: 20px; line-height: 27px; }
+  .mindWrapIn .wrapFaces { --face: min(104px, calc((25vw - (var(--most) - 1) * 16px) / var(--most)), calc((100vh - 400px) / var(--rows) - 40px)); gap: 20px; }
+  .mindWrapIn .tgP.tgP { font-size: 14px; }
+  .wrapActs { margin-top: 18px; } .wrapActs .textBtn { font-size: 17px; }
 }
 /* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
 /* the opening: its name large in the middle, then it steps aside for the Earth (46-wrap.js) */
@@ -738,5 +747,4 @@ html.onMap .toast { z-index: 113; }
 .shareDo .textBtn { color: var(--onRoom); font-size: 17px; }
 .shareDo .textBtn.clay { color: var(--clay); }
 .shareDo [aria-disabled="true"] { opacity: 0.4; }
-.shareLast { flex: none; height: 44px; margin: 0 6px -6px 12px; padding: 0 6px; animation: shareLast 0.6s ease both; }
 @keyframes shareLast { from { opacity: 0; } }

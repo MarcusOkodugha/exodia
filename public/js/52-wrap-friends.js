@@ -1,12 +1,12 @@
 'use strict';
 // Your friends' Wrapped, at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the
 // sensitive parts. You definitely want to see how many plays they lifted total and whatever. Compare, see the houses or something, but it's
-// not really meant to compare"): their faces, and a tap plays a short one of theirs. It waits a moment for you and then the Wrap goes on.
+// not really meant to compare"): their faces, and a tap plays a short one of theirs.
 //
 // Only what a friend shares with you anyway is in it: their body growing on their own page, under their own timeline (Strength levels), their
 // best lifts, and the plates and what they weigh (Workouts). Never a note, a place, their brain, a gym visit or who they trained with. The
 // faces stand as in every list of friends: nobody is ranked and nobody wins. Nothing is drawn here: the pile is 48-plates, the things 50-weighs.
-const OTHERS_MOST = 12, OTHERS_WAIT = 9000, OTHERS_LONG = OTHERS_WAIT + 2000;
+const OTHERS_MOST = 12;
 const otherFirst = (friend) => friend.name.trim().split(/\s+/)[0];
 /* the days and kg of their whole year come from the server, as two sums; without them no plates, never a guess from their last three weeks */
 const otherYear = (friend, year) => (friend.shares?.workouts && friend.year?.name === year.name && friend.year.days > 0 ? friend.year : null);
@@ -35,30 +35,12 @@ const yearRing = (friend, year) => {
 };
 /* so many in each row that it is even to both sides and from top to bottom, never one left alone under four (Marcus, 29 Dec: "That was just ugly") */
 const FACE_ROWS = [[], [1], [2], [3], [2, 2], [3, 2], [3, 3], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3], [4, 3, 4], [4, 4, 4]];
-const facesHtml = (list, seen, year) => { let at = 0; const rows = FACE_ROWS[list.length]; return `<div style="--most:${Math.max(...rows)}">${rows.map((many) => `<div>${list.slice(at, at += many).map((friend) => `<button class="tgP${seen.has(friend.handle) ? ' had' : ''}" data-brief="friend" data-handle="${esc(friend.handle)}" aria-label="${friend.me ? 'Your' : `${esc(friend.name)},`} Wrapped ${year.name}">${yearRing(friend, year)}<span class="tgName">${friend.me ? 'You' : esc(otherFirst(friend))}</span></button>`).join('')}</div>`).join('')}</div>`; };
+const facesHtml = (list, seen, year) => { let at = 0; const rows = FACE_ROWS[list.length]; return `<div class="wrapFaces" style="--most:${Math.max(...rows)};--rows:${rows.length}">${rows.map((many) => `<div>${list.slice(at, at += many).map((friend) => `<button class="tgP${seen.has(friend.handle) ? ' had' : ''}" data-brief="friend" data-handle="${esc(friend.handle)}" aria-label="${friend.me ? 'Your' : `${esc(friend.name)},`} Wrapped ${year.name}">${yearRing(friend, year)}<span class="tgName">${friend.me ? 'You' : esc(otherFirst(friend))}</span></button>`).join('')}</div>`).join('')}</div>`; };
 
 // The Wrap's own scene of plates and what they weigh, with this friend standing by it (48-plates.js). Until that scene can take somebody else
 // it is left out: never an older drawing of it.
 const otherPiled = () => typeof wrapHeap === 'function' && wrapHeap.length > 3;
 const otherPiles = async (mine, friend, { days, kg }) => { if (otherPiled()) await wrapHeap(mine, days, kg, { name: otherFirst(friend), cm: friend.body?.cm || 178, title: otherFirst(friend) }); };
-
-/* the faces over the dark, in the room the pile has too; the one you pick, or nobody after a while */
-const othersPick = async (mine, list, seen) => {
-  const { over } = mine, box = document.createElement('div'); box.className = 'briefSand wrapFaces';
-  const { part } = mine; box.innerHTML = facesHtml(list, seen, mine.year);
-  over.prepend(box); mine.faces = box; requestAnimationFrame(() => box.classList.add('on'));
-  briefSay(mine, null); await briefWait(mine, 700);
-  /* it is dark now: yours stands there again, or Mind when you came from there */
-  if (part) { if (!view.brain || time) { briefLeave(); briefPage('#/'); brainEnter(); } mine.back = null; soundRest(mine.sound); } else { if (time) timeClose(); if (view.musclePick) pickMuscle(null); briefPage('#/'); }
-  briefSay(mine, seen.size ? 'Anyone else?' : part ? (list.length > 1 ? 'Tap someone to see their year' : 'Tap it to see your year') : 'See how their year went', part ? TIME_ICON : SQUAD_ICON, part ? wrapName(mine.year) : 'Your friends\u2019 Wrapped'); if (part) shareLast(mine);
-  const picked = await new Promise((done, not) => {
-    const wait = () => { clearTimeout(mine.timer); if (!part) mine.timer = setTimeout(() => done(null), OTHERS_WAIT); };
-    mine.skip = (why) => { clearTimeout(mine.timer); not(why); }; mine.pick = (handle) => { clearTimeout(mine.timer); done(handle); };
-    box.addEventListener('pointermove', wait); wait(); /* never gone while you move over them */
-  });
-  mine.pick = null; return list.find(({ handle }) => handle === picked) || null;
-};
-const othersGone = (mine) => { const box = mine.faces; mine.over.querySelector('.shareLast')?.remove(); if (!box) return; mine.faces = null; box.inert = true; box.classList.remove('on'); setTimeout(() => box.remove(), 720); };
 
 /* the few shapes they grow through, built while it is still dark: one that comes too late left the place of the body empty for a moment */
 const otherReady = async (mine, friend, days) => { const step = Math.max(1, days.length / 24); for (let at = 0; at < days.length && brief === mine; at += step) { body3d?.prepare?.([asPerson(friendState(friend), () => growPerson(days[Math.floor(at)]))]); await new Promise((done) => { setTimeout(done, 12); }); } };
@@ -66,7 +48,7 @@ const otherReady = async (mine, friend, days) => { const step = Math.max(1, days
 const otherPlay = async (mine, friend) => {
   const { year } = mine, first = otherFirst(friend), title = `${first}\u2019s Wrapped`, grown = otherGrown(friend, year), sums = otherYear(friend, year), say = (words) => briefSay(mine, words, SQUAD_ICON, title);
   if (grown) otherReady(mine, friend, grown.days).catch(() => {});
-  await briefThere(mine, 'out', () => { othersGone(mine); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; briefPage(`#/friend/${friend.handle}`); if (grown) timeOpen(grown.days[0]); });
+  await briefThere(mine, 'out', () => { if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; briefPage(`#/friend/${friend.handle}`); if (grown) timeOpen(grown.days[0]); });
   say(`This was ${first}\u2019s year`); wrapFigure()?.throwSpin?.(0.02); await briefWait(mine, 1400);
   if (grown) {
     await briefDays(mine, grown.days.at(-1), songSpot(mine, 5200, 3600, 9000).ms); wrapFigure().shineAll(2.6, 1800); buzz(8);
@@ -75,38 +57,29 @@ const otherPlay = async (mine, friend) => {
   }
   if (sums) { wrapFigure()?.faceMuscle?.('chest'); await briefWait(mine, 700); await otherPiles(mine, friend, sums); }
 };
-const wrapFriends = async (mine, list) => {
-  const seen = new Set();
-  try {
-    for (;;) {
-      const friend = await othersPick(mine, list, seen); if (!friend) return;
-      seen.add(friend.handle);
-      try { await otherPlay(mine, friend); } catch (why) { if (why !== NEXT || brief !== mine) throw why; } /* a swipe: back to the faces */
-    }
-  } finally { mine.pick = null; if (brief === mine) setTimeout(() => othersGone(mine), 600); } /* the last scene comes over it in its own dark */
-};
-
-/* ---------- without your whole Wrapped ---------- */
-// One friend's from their page (Marcus, 29 Dec: "if I click on somebody … how do I see it's wrapped? It should be easy to get to it"), and once
-// you have seen yours, everybody's and Share from Mind (the same day: "after you've seen your wrapped … when you're just inside the mind, be able to
-// share your Exodia wrapped, see your friends"). The same scenes in the same player: `part` is a friend, or 'faces'.
-const wrapPartScenes = (mine, part) => {
-  if (part !== 'faces') { heapReady(otherYear(part, mine.year)?.kg || 0); return [songScene(async () => { await otherPlay(mine, part); if (time) timeClose(); }, 24000)]; }
-  const list = [{ me: true, handle: 'me', name: myName() }, ...wrapOthers(mine.year).slice(0, OTHERS_MOST - 1)]; return [songScene(() => wrapFriends(mine, list), 24000)];
-};
-/* each begins so far before the song's first drop that it falls on their body grown; the faces themselves are quiet */
+/* each begins so far before the song's first drop that it falls on their body grown */
 const wrapPartSound = () => briefSound(SONG.drops[0] - 8.6, 0.6);
-const othersTap = (handle) => {
-  const mine = brief; if (handle === 'me') { briefStop(); briefPlay(wrapYear()); return; }
-  if (!mine?.pick) return; if (mine.part) { soundOff(mine.sound); mine.sound = wrapPartSound(); mine.back = () => mine.skip?.(NEXT); } /* the cross on a friend's leads back to the faces */
-  mine.pick(handle);
-};
+const wrapPartScenes = (mine, friend) => { heapReady(otherYear(friend, mine.year)?.kg || 0); return [songScene(async () => { await otherPlay(mine, friend); if (time) timeClose(); }, 24000)]; };
+
+/* ---------- where you find them ---------- */
+// One friend's from their page (Marcus, 29 Dec: "if I click on somebody … how do I see it's wrapped? It should be easy to get to it"), the same scenes
+// in the same player.
 const friendWraps = (friend) => { const year = wrapOn() && wrapYear(); return year && body3dOn() && doorsOn() && otherHas(friend, year) ? year : null; };
 const friendWrapLine = (friend) => { const year = friendWraps(friend); return year ? `<div class="briefInvites"><button class="textBtn briefInvite clay" data-brief="friendWrap" data-handle="${esc(friend.handle)}"><span class="wrapGlow">${esc(otherFirst(friend))}\u2019s Wrapped ${year.name}</span>${ICONS.chevRight}</button></div>` : ''; };
 const friendWrapFace = (friend) => { const year = friendWraps(friend); return year ? `<button class="friendRing" data-brief="friendWrap" data-handle="${esc(friend.handle)}" aria-label="${esc(friend.name)}, Wrapped ${year.name}">${yearRing(friend, year)}</button>` : ''; };
-/* in Mind at the top left, level with the cross, from the first time you had yours; the timeline and the view from inside take its place (brain.css) */
+// Wrapped 2026 in Mind, from the first time you had yours. When the Wrapped ends it stands open beside the brain, everybody's faces, Share and Play
+// again, and the brain is yours to turn and tap (Marcus, 29 Dec: "Where is the share buttons? Where, after it's done, can you see your friends wrapped
+// and everything? You should show that after", "that should be already expanded to the left, and then have the text there, and then have the brain to the
+// right of that, ready to be used"). On the phone it takes the room of the notes under the brain, until you tap a part or write. Its own tap folds it.
 const mindWrap = () => {
-  const year = view.brain && wrapOn() && wrapYear(), on = Boolean(year && briefSeen()[wrapKey(year)]), had = document.querySelector('.mindWrap');
-  if (!on) { had?.remove(); return; } if (had) return;
-  document.body.insertAdjacentHTML('beforeend', `<button class="textBtn briefInvite mindWrap" data-brief="faces"><span class="wrapGlow">Wrapped ${year.name}</span>${ICONS.chevRight}</button>`);
+  const year = view.brain && wrapOn() && wrapYear(), on = Boolean(year && briefSeen()[wrapKey(year)]), had = document.querySelector('.mindWrap'), open = Boolean(on && view.wrapOpen);
+  document.documentElement.classList.toggle('wrapOpen', open);
+  if (!on) { had?.remove(); return; }
+  const box = had || document.createElement('section'), key = `${open}|${open ? `${[...(view.wrapSaw || [])]}|${(view.social?.friends || []).length}|${view.social?.at || ''}` : ''}`; if (box.key === key) return; box.key = key; box.className = 'mindWrap';
+  const list = open ? [{ me: true, handle: 'me', name: myName() }, ...wrapOthers(year).slice(0, OTHERS_MOST - 1)] : [];
+  box.innerHTML = `<button class="textBtn briefInvite" data-brief="faces" aria-expanded="${open}"><span class="wrapGlow">Wrapped ${year.name}</span>${ICONS.chevRight}</button>${open ? `<div class="mindWrapIn"><p>${list.length > 1 ? 'Tap a face to see their year' : 'That was your year'}</p>${facesHtml(list, view.wrapSaw || new Set(), year)}<div class="wrapActs">${shareOn() ? '<button class="textBtn clay" data-share="open">Share your Wrapped</button>' : ''}<button class="textBtn" data-brief="wrap">Play again</button></div></div>` : ''}`;
+  if (!had) document.body.append(box);
 };
+const wrapPanel = (open) => { if (Boolean(view.wrapOpen) === open) return; view.wrapOpen = open; if (open) guideClose(); mindWrap(); };
+document.addEventListener('focusin', ({ target }) => { if (view.wrapOpen && !desktopQuery.matches && target.closest?.('.dock')) wrapPanel(false); }); /* you write: the notes are there again */
+const othersTap = (handle) => { if (handle === 'me') { briefPlay(wrapYear()); return; } if (brief || veilBusy) return; (view.wrapSaw ||= new Set()).add(handle); briefPlay(wrapYear(), friendByHandle(handle)); };

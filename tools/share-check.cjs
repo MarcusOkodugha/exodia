@@ -63,17 +63,15 @@ const has = (tool) => spawnSync(tool, ['-version'], { stdio: 'ignore' }).status 
   await page.evaluate(() => { document.querySelector('[data-share="close"]').click(); }); await page.waitForTimeout(700);
   say(await page.evaluate(() => !share && !document.querySelector('.shareOver') && !view.briefDark), 'closing gives the page back');
   await page.evaluate(() => { shareOpen(); }); say(await page.waitForFunction(() => share?.file, null, { timeout: 4000 }).then(() => true, () => false), 'opened again it is there at once'); await page.evaluate(() => { shareClose(); });
-  /* at the end of the Wrap: Share in the row of its sound and stop, which stay where they are; the Wrap stops and the page opens over the mind */
-  await page.waitForTimeout(600); const row = () => page.evaluate(() => ['mute', 'stop'].map((one) => Math.round(document.querySelector(`.briefTop [data-brief="${one}"]`).getBoundingClientRect().left)).join(' '));
-  await page.evaluate(() => { briefPlay(wrapYear()); }); await page.waitForFunction(() => brief?.over); const stood = await row();
-  const ended = await page.waitForFunction(() => { if (document.querySelector('.shareLast')) return true; const now = brief?.words; if (now && now !== window.passed && document.querySelector('.briefSaid.on')) { window.passed = now; brief.skip?.(NEXT); } return false; }, null, { timeout: 150000, polling: 300 }).then(() => true, () => false); say(ended, 'the end of the Wrap has its Share');
+  /* when the Wrap ends: Share under Wrapped 2026, open in Mind (52-wrap-friends.js); the page opens over the mind and gives it back */
+  await page.waitForTimeout(600); await page.evaluate(() => { briefPlay(wrapYear()); const on = setInterval(() => { if (!brief) clearInterval(on); else if (!veilBusy) brief.skip?.(NEXT); }, 200); });
+  const ended = await page.waitForFunction(() => !brief && !veilBusy && view.brain && document.querySelector('.mindWrapIn [data-share="open"]'), null, { timeout: 150000, polling: 300 }).then(() => true, () => false); say(ended, 'when the Wrap ends its Share stands there');
   if (ended) {
-    await page.waitForFunction(() => document.querySelector('.briefSaid.on'), null, { timeout: 15000 }); await page.waitForTimeout(700); if (SHOTS) await page.screenshot({ path: path.join(dir, 'end.png') });
-    say(await row() === stood, 'sound and stop stay where they are', [stood, await row()]);
-    const clear = await page.evaluate(() => { const button = document.querySelector('.shareLast').getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(document.querySelector('.briefLine')); return button.width > 40 && button.height >= 44 && range.getBoundingClientRect().right <= button.left; }); say(clear, 'clear of the words, big enough for a finger');
-    const spot = await page.evaluate(() => { const { x, y, width, height } = document.querySelector('.shareLast').getBoundingClientRect(); return [x + width / 2, y + height / 2]; }); await page.touchscreen.tap(...spot);
-    say(await page.waitForFunction(() => !brief && share?.file, null, { timeout: 6000 }).then(() => true, () => false), 'a tap on it stops the Wrap and opens the video'); await page.waitForTimeout(800); say(await page.evaluate(() => !document.querySelector('.briefOver') && view.briefDark && Boolean(document.querySelector('.shareOver.on'))), 'the video stands there alone');
-    await page.evaluate(() => { shareClose(); }); await page.waitForTimeout(900); say(await page.evaluate(() => Boolean(view.brain) && !brief && !share && !document.documentElement.classList.contains('briefing')), 'closed, you are in your mind');
+    await page.waitForTimeout(900); if (SHOTS) await page.screenshot({ path: path.join(dir, 'end.png') });
+    const box = await page.evaluate(() => { const { x, y, width, height } = document.querySelector('.mindWrapIn [data-share="open"]').getBoundingClientRect(); return { x, y, width, height }; }); say(box.width > 40 && box.height >= 40, 'big enough for a finger', box);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    say(await page.waitForFunction(() => share?.file, null, { timeout: 6000 }).then(() => true, () => false), 'a tap on it opens the video'); await page.waitForTimeout(800); say(await page.evaluate(() => view.briefDark && Boolean(document.querySelector('.shareOver.on'))), 'the video stands there');
+    await page.evaluate(() => { shareClose(); }); await page.waitForTimeout(900); say(await page.evaluate(() => Boolean(view.brain) && !share && Boolean(document.querySelector('.mindWrapIn'))), 'closed, you are in your mind with it still open');
     await page.evaluate(() => { brainClose(); }); await page.waitForFunction(() => !view.brain && !veilBusy, null, { timeout: 20000 });
   }
   /* closed half way: it stops, and nothing is left behind */

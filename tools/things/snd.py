@@ -19,7 +19,7 @@ def mix(d,*L):
     return o
 def soft(x,p): x=x/np.abs(x).max()*1.7; x=np.tanh(x); return x/np.abs(x).max()*p
 P=[]
-# bare machined steel, so it rings longer than a coated plate (since v1074). Steel on steel (Marcus, 29 Dec: "Can't even hear the sound"; the first ones were a dull thump at 850 Hz, gone in a seventh of a second): the crack of
+# bare machined steel, so it rings longer than a coated plate (since v1075). Steel on steel (Marcus, 29 Dec: "Can't even hear the sound"; the first ones were a dull thump at 850 Hz, gone in a seventh of a second): the crack of
 # iron hits, the ring of real plates laid down, a body under it. Nothing above is cut off any more.
 hit=[.06,.64,1.27,1.87,2.43,2.94]; sp=[1.0,.95,1.05,.91,1.08,.98]; clack=[.062,.071,.055,.078,.066,.05]
 for i in range(6):

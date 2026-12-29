@@ -503,7 +503,7 @@ const wrapLast = async (mine) => {
   briefList(mine, false); briefSay(mine, words, TIME_ICON, wrapName(year), 'mind'); let hurry = false;
   for (;;) try { await briefMind(mine); break; } catch (why) { if (why !== NEXT) throw why; hurry = true; } /* a swipe on the way in goes on to See you in too */
   try {
-    /* the whole year once more, one thing on each beat, before the last words: what you want to see again. A swipe goes on to See you in and its Share, never past them to the end */
+    /* the whole year once more, one thing on each beat, before the last words: what you want to see again. A swipe goes on to See you in; after it Wrapped 2026 stands open in Mind, with Share (52-wrap-friends.js) */
     if (!hurry) try {
       if (few) { await songBeat(mine, 2800); throw NEXT; }
       const { hours } = wrapHours(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size, ups = wrapLevels(year).length, met = wrapTogether(year)?.names.length || 0, flash = [wrapTimes(wrapDays(year).length, 'day'), tonnes(liftedBetween(year.from, year.to)).replace(' ', '\u00a0'), hours && wrapTimes(hours, 'hour'), prs?.count && wrapTimes(prs.count, 'PR'), ups && `${wrapTimes(ups, 'level')} up`, met && wrapTimes(met, 'friend'), hits && `Exodia ${hits}\u00a0×`].filter(Boolean);
@@ -511,7 +511,7 @@ const wrapLast = async (mine) => {
       for (const one of flash) { hello.innerHTML = `<span class="on">${esc(one)}</span>`; hello.firstChild.animate?.([{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' }); if (!reducedMotion.matches) parisNow(-1); buzz(4); await briefWait(mine, SONG.bar * 250); }
     } catch (why) { if (why !== NEXT) throw why; } finally { hello.classList.remove('flash'); }
     if (desktopQuery.matches) briefSay(mine, null); /* on the computer See you in stands where the totals were */
-    hello.classList.add('last'); briefDust(mine, `See you in ${Number(year.name) + 1}`, 4600); shareLast(mine); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 5900);
+    hello.classList.add('last'); briefDust(mine, `See you in ${Number(year.name) + 1}`, 4600); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 5900);
   } finally { hello.innerHTML = ''; hello.classList.remove('last'); }
 };
 const wrapScenes = (mine) => {
@@ -520,5 +520,5 @@ const wrapScenes = (mine) => {
   if (wrapDays(year).length < WRAP_FEW) return [() => wrapHello(mine), body && (() => wrapFirst(mine)), () => wrapSparks(mine), () => wrapLast(mine)].filter(Boolean);
   if (!written.length) mine.noNotes = true;
   /* the order of the night it "gave me goosebumps" (v1009; Marcus, 29 Dec: "You had better taste the other day") */
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), mine.noNotes && (() => wrapSparks(mine)), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && !year.trial && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => { const friends = wrapOthers(year); return friends?.length && wrapFriends(mine, friends); }, () => wrapLast(mine)].filter(Boolean);
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), mine.noNotes && (() => wrapSparks(mine)), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && !year.trial && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
 };
