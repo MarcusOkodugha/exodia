@@ -234,17 +234,6 @@ const wrapHello = async (mine) => {
   } finally { hello.classList.remove('year'); hello.innerHTML = ''; root.classList.remove('yearTurns'); }
 };
 const wrapMetres = (metres) => `${metres.toFixed(1).replace('.', ',')}\u00a0m`;
-const wrapPlates = async (mine, many) => {
-  const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body?.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
-  let count = 0; const words = () => `${count} ${count === 1 ? 'plate' : 'plates'}`;
-  briefSay(mine, words(), TIME_ICON, '20 kg for each day you trained'); const you = mine.you = await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
-  const pile = platesOn(mine, { many, tall, you, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 56, high: bar.top - 56 - 28 }), landed: (now) => { count = now; const line = said.querySelector('.briefLine'); if (line && /plate/.test(line.textContent)) { line.classList.add('num'); line.textContent = words(); } if (now < 8 || now % 8 === 0) buzz(4); } });
-  said.setAttribute('aria-live', 'off');
-  try {
-    await Promise.race([pile.done, briefWait(mine, pile.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60);
-    const times = pile.top / tall; briefSay(mine, pile.top > HOUSE.ridge + 0.3 ? 'Taller than a house' : pile.top > HOUSE.ridge - 0.3 ? 'As tall as a house' : times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as you` : `${words()} high`, TIME_ICON, `${words()}, ${wrapMetres(pile.top)}`); await briefWait(mine, 4200);
-  } finally { said.setAttribute('aria-live', 'polite'); pile.off(); }
-};
 // How long you trained in the year, session by session, one number and never "about" (Marcus, 29 Dec: "Extrapolate and really find out … So
 // don't say about. It diminishes the feeling"): the time your gym or phone has for that day, the minutes of a day with only cardio, and your
 // own average time (the calendar's) for a day that has none. Accessories and cardio on a gym day are inside the time at the gym.
@@ -289,8 +278,7 @@ const wrapBody = async (mine) => {
   count.days = days.length; count.kg = liftedBetween(year.from, year.to);
   figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(8); /* you stand facing us for the pile that comes */
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 3400);
-  await wrapPlates(mine, days.length);
-  await wrapWeighs(mine, count.kg);
+  await wrapHeap(mine, kg, count.kg);
   const { hours, count: sessions, each } = wrapHours(year);
   if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await briefWait(mine, 3600); }
 };
@@ -470,7 +458,7 @@ const wrapLast = async (mine) => {
 };
 const wrapScenes = (mine) => {
   const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
-  mine.prs = wrapPrs(mine); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
+  mine.prs = wrapPrs(mine); heapReady(liftedBetween(year.from, year.to)); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
   if (wrapDays(year).length < WRAP_FEW) return [() => wrapHello(mine), body && (() => wrapFirst(mine)), () => wrapSparks(mine), () => wrapLast(mine)].filter(Boolean);
   if (!written.length) mine.noNotes = true;
   return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), mine.noNotes && (() => wrapSparks(mine)), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && !year.trial && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => { const friends = wrapOthers(year); return friends.length && wrapFriends(mine, friends); }, () => wrapLast(mine)].filter(Boolean);
