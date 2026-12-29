@@ -451,6 +451,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Friends' faces even, in the ring of their year; a friend's Wrapped from their page; friends' and Share from Mind (Marcus, 29 Dec), v1066. The days in friends' rings come with the server part (branch claude/project-thread-ufkdc8).
 - [x] Wrapped's counting screen: training days and tonnes together, both large, never "of N days"; a friend's too (v1078)
   - [x] His own song where the Wrapped shows how much stronger you became: PRs on its bars, its drop on the first level up (Marcus, 29 Dec), v1077. Added with + on the Music page; `STRONG` in `52-song.js`, `tools/strong-check.cjs`.
+  - [x] All vehicles together, tonnes large, you beside the plates, clangs from real gym weights (Marcus, 29 Dec), v1088. Only his ears can judge the sound.
   - [x] It stayed out of the Wrapped on his iPhone, demo failed (Marcus, 29 Dec), v1081: an iPhone never says a silent player is ready; the song is now read into memory. Only his iPhone proves it.
   - [ ] That song on all his devices by itself, once the server lets the file in (his ask, 29 Dec).
   - [x] A friend's Wrapped plays by the same scenes as yours (Marcus, 29 Dec), v1076. Days, tonnes, plates, sessions and who they trained with show once the server part is live (branch claude/project-thread-ufkdc8).
