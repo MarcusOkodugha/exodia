@@ -50,7 +50,7 @@ const wrapHeap = async (mine, trained, kg, who) => {
   /* the words while it goes on: the days first, the tonnes from the first car on */
   const put = (line, what) => { const one = said.querySelector('.briefLine'), two = said.querySelector('.briefWhat span:last-child'); if (!one) return; one.classList.add('num'); if (one.textContent !== line) one.textContent = line; if (what && two) two.textContent = what; };
   const stage = heapOn(mine, {
-    many, load: things, tall, you, plates: pile, turning, beats: eighths, from: now, name: name || 'You', says: thingSaid,
+    many, load: things, tall, you, plates: pile, turning, beats: eighths, from: now, name: name || 'You', says: thingSaid, height: wrapMetres(many * PLATE.thick),
     room: () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 60, high: (innerWidth === wasWide ? bar.top : said.getBoundingClientRect().top) - 60 - 32 }),
     big: (sum, days) => (sum ? heavySaid(sum) : wrapTimes(days, 'day')),
     landed: (down, apart) => { hear(false, down === many ? 1 : Math.max(0.6, Math.min(1, 0.5 + apart / 300)), down === many ? 0.94 : 0.94 + 0.12 * down / many, down === many ? 0.93 : Math.max(0.24, Math.min(0.93, apart / 180))); if (apart > 60) buzz(4); },
@@ -60,6 +60,5 @@ const wrapHeap = async (mine, trained, kg, who) => {
     await Promise.race([stage.done, briefWait(mine, stage.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60); said.setAttribute('aria-live', 'polite');
     if (things.length) await briefWait(mine, 500);
     lifted(true); await pause(2800);
-    const times = stage.top / tall, high = wrapMetres(stage.top); briefSay(mine, times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as ${name || 'you'}` : `${high} of plates`, TIME_ICON, `${wrapTimes(many, 'plate')}, ${high}`); await pause(2400);
   } finally { said.setAttribute('aria-live', 'polite'); stage.off(); hear.off?.(); }
 };
