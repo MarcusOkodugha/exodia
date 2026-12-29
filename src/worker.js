@@ -1944,7 +1944,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
     // Their year for the end of a friend's Wrap (Marcus, 29 Dec: "you can see like your friends rapped, but maybe not the sensitive
     // parts … how many plays they lifted total"): two sums, days trained and kg, counted as the app's liftedBetween does. A gym visit
     // without training is not in it: visits are never shared.
-    const wrapped = String(Number(today.slice(0, 4)) - (today.slice(5, 7) === '01' ? 1 : 0)), year = { name: wrapped, days: 0, kg: 0 };
+    const wrapped = String(Number(today.slice(0, 4)) - (today.slice(5, 7) === '01' ? 1 : 0)), year = { name: wrapped, days: 0, kg: 0, on: '', each: [] };
     for (const { date, data } of [...results].sort((one, two) => String(one.date).localeCompare(String(two.date)))) {
       let day;
       try {
@@ -1954,8 +1954,8 @@ const friendView = async (env, profile, share, isAdmin, today) => {
       }
       if (date >= since && date <= dayPlus(today, 1)) recent.push(shareSession(date, day));
       if (String(date).startsWith(wrapped) && date <= dayPlus(today, 1)) {
-        if (day.exercises?.length || Number(day.cardio) > 0) year.days += 1;
-        for (const { sets } of day.exercises || []) for (const set of sets || []) if (!set.warmup && set.kg !== '' && Number(set.kg) >= 0 && Number(set.reps) > 0) year.kg += Number(set.kg) * Number(set.reps);
+        if (day.exercises?.length || Number(day.cardio) > 0) { year.days += 1; year.on = `${year.on.padEnd(Math.round((Date.parse(date) - Date.parse(`${wrapped}-01-01`)) / 86400000), '0')}1`; year.each.push(0); } /* each: that day's kg, so they count up as yours do (Marcus's yes, 29 Dec 12:48). on: which days, a 1 for each from 1 January, for the ring round their face (Marcus's yes, 29 Dec) */
+        for (const { sets } of day.exercises || []) for (const set of sets || []) if (!set.warmup && set.kg !== '' && Number(set.kg) >= 0 && Number(set.reps) > 0) { year.kg += Number(set.kg) * Number(set.reps); year.each[year.each.length - 1] += Number(set.kg) * Number(set.reps); }
       }
       for (const exercise of day.exercises || []) {
         for (const set of exercise.sets || []) {
@@ -1981,7 +1981,7 @@ const friendView = async (env, profile, share, isAdmin, today) => {
   const { recent, tops, climbs, year } = built;
   // Recovery and Exodia need the last 3 weeks; the day list shows them only when workouts are shared.
   out.sessions = share.recovery || share.workouts ? [...recent].sort((one, two) => two.date.localeCompare(one.date)) : [];
-  if (share.workouts && year.days) out.year = { ...year, kg: Math.round(year.kg) };
+  if (share.workouts && year.days) out.year = { ...year, kg: Math.round(year.kg), each: year.each.map(Math.round) };
   // Strength levels need the heaviest set of each lift, nothing more.
   out.tops = share.strength ? [...tops].map(([name, top]) => ({ name, date: top.date, set: top.set })) : [];
   /* the newest climbs; each lift's best set (tops) goes along too, so an old best is never cut off */
@@ -2259,6 +2259,7 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
   // The list: you, who asked you, who you asked, your friends with what they share, your plans.
   const { results: links } = await env.DB.prepare('SELECT a, b, status, at FROM friends WHERE a = ?1 OR b = ?1 ORDER BY at DESC').bind(key).all();
   const friends = [];
+  const friendKeys = [];
   const requests = [];
   const asked = [];
   const active = new Map();
@@ -2272,11 +2273,13 @@ const friendsAction = async (env, body, { key, isAdmin, myName, mine, privates, 
       const friend = await friendView(env, otherKey, share, isAdmin, today);
       const seen = await env.DB.prepare('SELECT max(at) AS at FROM events WHERE profile = ?').bind(otherKey).first();
       active.set(friend, Math.floor((Number(seen?.at) || Number(link.at) || 0) / 3600000));
-      friends.push(friend);
+      friends.push(friend); friendKeys.push([otherKey, share.handle]);
     }
     else if (link.a === key) asked.push({ handle: share.handle, name });
     else requests.push({ handle: share.handle, name });
   }
+  const known = new Map([[key, 'me'], ...friendKeys]); /* you, and your friends by the handle you know them by */
+  for (const [otherKey] of friendKeys) { const friend = friends.find(({ handle }) => handle === known.get(otherKey)); if (friend?.year) { const list = await yearWith(env, otherKey, friend.year, known); if (list.length) friend.year = { ...friend.year, with: list }; } }
   // Most recently active first, by the hour so the list doesn't reshuffle every refresh (Marcus, 8 Dec: Romi is on
   // the most but showed last, ordered by when you became friends). The time itself never leaves the server.
   friends.sort((one, two) => (active.get(two) || 0) - (active.get(one) || 0));
@@ -2309,6 +2312,29 @@ const pastWith = async (env, key, today) => {
     if (name && ![...there.keys()].includes(name)) there.set(name, row.handle || '');
   }
   return [...days].filter(([, there]) => there.size).map(([date, there]) => ({ date, names: [...there.keys()], handles: [...there.values()] }));
+};
+// Who a friend trained with in their year, how many days each, for their Wrap (Marcus's yes, 29 Dec 12:48: "if they share Workouts"): only
+// you and people who are your friends too, by the rule of pastWith above, on days the friend logged. Read once an hour at most.
+const yearWiths = new Map();
+const yearWith = async (env, other, year, known) => {
+  const from = `${year.name}-01-01`, keptKey = `${other}|${year.name}|${year.days}`; let kept = yearWiths.get(keptKey);
+  if (!kept || Date.now() - kept.at > 3600000) {
+    const { results } = await env.DB.prepare(`SELECT p.date, p.sent, p.rsvp, m.value AS member, s.workouts AS shares, d.date AS logged
+      FROM (SELECT * FROM plans WHERE date >= ?1 AND date <= ?3 AND EXISTS (SELECT 1 FROM json_each(plans.members) WHERE value = ?2) AND (sent = 1 OR owner = ?2)) p, json_each(p.members) m
+      LEFT JOIN sharing s ON s.profile = m.value LEFT JOIN sessions d ON d.profile = m.value AND d.date = p.date AND d.data IS NOT NULL
+      WHERE m.value != ?2`).bind(from, other, `${year.name}-12-31`).all().catch(() => ({ results: [] }));
+    const days = new Map();
+    for (const row of results) {
+      if (year.on[Math.round((Date.parse(row.date) - Date.parse(from)) / 86400000)] !== '1') continue;
+      const rsvp = planRsvp(row), theirs = rsvp[row.member];
+      if (rsvp[other] === 'no' || theirs === 'no' || !((row.logged && row.shares) || (row.sent !== 0 && theirs === 'yes'))) continue;
+      if (!days.has(row.member)) days.set(row.member, new Set());
+      days.get(row.member).add(row.date);
+    }
+    kept = { at: Date.now(), list: [...days].map(([member, dates]) => [member, dates.size]).sort((one, two) => two[1] - one[1]) };
+    yearWiths.set(keptKey, kept); if (yearWiths.size > 200) yearWiths.delete(yearWiths.keys().next().value);
+  }
+  return kept.list.filter(([member]) => known.has(member)).slice(0, 6).map(([member, times]) => ({ handle: known.get(member), times }));
 };
 // Train together. Adding and removing people are small steps the server applies to the plan as it is now, so two
 // people tapping at once never undo each other. Changing what to train needs the plan's version: if someone else
