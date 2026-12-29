@@ -190,6 +190,7 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
+- The area of a point (a part of a city, a town), never an address: `areaAt()` in `51-area.js`.
 - `inMiddle(words)` (`01-core.js`): a letter or number in the middle of its circle or square, everywhere (levels, avatars, counts, the i). Words on a button: `text-box` in `styles/base.css`. Measured by `tools/center-check.cjs` (v941)
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
@@ -335,7 +336,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] A blue 20 kg plate for each day you trained stacks up beside your own figure (Marcus, 28 Dec: "stacking 20 kg plates … next to the house or a car or something, or a human being, yeah, or yourself"), 45 cm across and 55 mm thick as a real one; past you the view goes back to a house 7,2 m high. `public/js/48-plates.js`, v999.
   - [x] "One more thing", "You have a twin", then the two of you out of dust (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … one more thing, you have a twin"), v1000.
   - [x] Your twin's first and last name, large, at the reveal itself and under the two of you (Marcus, 29 Dec: "say his first name and last name at the reveal"), `twinName()`, v1020.
-  - [ ] The line on the Earth from where your twin trains to where you are (Marcus, 28 Dec): friends don't share a place and Exodia doesn't send one, so this needs a switch "Share my city" first; waits for Marcus.
+  - [x] The way on the Earth from the area your twin trains in to yours (Marcus, 28 Dec: "show a line from his location to mine", 29 Dec: "share the zone they're in"), `wrapBetween()` in `46-wrap.js`, v1023. It shows once your twin has said yes to showing it; without that it is left out.
+  - [ ] Asking friends "Show your friends where you train?" (`51-area.js`, feature `area`): built, closed. Needs its part of the server live, then Marcus's look and his Launch in Admin, before New Year's Eve. The map calls Liljeholmskajen Liljeholmen.
   - [x] Once you have had them, the lines on Home say only "Your Wrapped 2026" and "Evening brief", without "again" (Marcus, 29 Dec), v1018.
   - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
   - [x] Into the brain, looking for something, past a few notes and along a link to the note of your trip, and the Earth opens there (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing"), once in the whole Wrap, v1001.

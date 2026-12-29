@@ -140,10 +140,24 @@ const addressAt = async (lat, lon) => {
   return { address: street ? `${street}${number ? ` ${number.split(/[;,–]/)[0]}` : ''}` : '', area };
 };
 
+// The area around a point (51-area.js): the closest part of a city, town or village within 2.5 km, and the middle of it. Looked for in the squares
+// around it too, since one is only about a kilometre wide up here.
+const areaNear = async (lat, lon) => {
+  const [atX, atY] = spotIn(lat, lon, 14), x = Math.floor(atX), y = Math.floor(atY), metres = 40075017 * Math.cos(lat * Math.PI / 180) / 16384; let area = null, least = 2500;
+  const got = await Promise.allSettled([-1, 0, 1].flatMap((right) => [-1, 0, 1].map(async (down) => ({ right, down, bytes: await square(14, x + right, y + down) }))));
+  if (got.every(({ status }) => status === 'rejected')) throw new Error('streets');
+  for (const { value } of got) for (const one of value ? readSquare(value.bytes, ['place']).place || [] : []) {
+    if (!one.tags.name || !['suburb', 'town', 'village'].includes(one.tags.class)) continue;
+    for (const [hx, hy] of one.shape()) { const px = x + value.right + hx, py = y + value.down + hy, far = Math.hypot(px - atX, py - atY) * metres; if (far < least) { least = far; area = { name: one.tags.name, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * py / 16384))) * 180 / Math.PI, lon: px / 16384 * 360 - 180 }; } }
+  }
+  return area;
+};
+
 addEventListener('message', async ({ data }) => {
   if (data.home) { home = new Map(); for (let i = 0; i < data.home.length; i += 2) { const cell = Math.floor(data.home[i]) * 1000 + Math.floor(data.home[i + 1]); home.set(cell, [...(home.get(cell) || []), [data.home[i], data.home[i + 1]]]); } return; }
   if (data.line) { look = data; tidy().catch(() => {}); return; }
   try {
+    if (data.near) { postMessage({ id: data.id, area: await areaNear(data.lat, data.lon) }); return; }
     if (data.lat !== undefined) { postMessage({ id: data.id, ...(await addressAt(data.lat, data.lon)) }); return; }
     const { z, x, y } = data, up = 2 ** Math.max(0, z - DEEPEST), picture = drawSquare(await square(Math.min(z, DEEPEST), Math.floor(x / up), Math.floor(y / up)), z, x, y);
     postMessage({ id: data.id, picture }, [picture]);

@@ -722,6 +722,7 @@ document.addEventListener('click', (event) => {
       .catch(() => {});
     return;
   }
+  if (['area-yes', 'area-no', 'area-switch'].includes(action)) { areaTap(action); return; }
   if (['friend-ask', 'friend-accept', 'friend-decline', 'friend-cancel', 'friend-remove', 'friend-share', 'friend-hide'].includes(action)) {
     // A quick second tap on the same row (the button just changed under the finger) is ignored for a second.
     const tapKey = `${action}|${target.dataset.handle || target.dataset.key || ''}`;
