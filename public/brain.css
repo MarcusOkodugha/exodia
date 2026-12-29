@@ -477,9 +477,14 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefInvite::after { content: ''; position: absolute; inset: -8px -16px -12px -8px; }
 .briefInvite .exChev { margin-top: 1px; color: currentColor; }
 /* the way into the Wrap: warm light behind it that breathes, and a sheen that runs over the words now and then */
-.briefInvite[data-brief="wrap"] { isolation: isolate; }
+.briefInvite[data-brief="wrap"] { isolation: isolate; height: 38px; margin: 2px 0; padding: 0 16px 0 11px; gap: 5px; border-radius: 19px; background: var(--clay); color: var(--onRoom); }
+.briefInvite[data-brief="wrap"] svg { flex: none; width: 18px; height: 18px; }
+.briefInvite[data-brief="wrap"]::after { inset: -4px 0 -2px; }
+.briefInvite[data-brief="wrap"] + .briefInvite::after { inset: -4px -16px -16px -8px; } /* never over the button above */
+@media (max-width: 370px) { .briefInvite[data-brief="wrap"] { font-size: 15px; } }
+@media (max-width: 340px) { .briefInvite[data-brief="wrap"] { font-size: 14px; padding: 0 12px 0 8px; } }
 .briefInvite[data-brief="wrap"]::before { content: ''; position: absolute; z-index: -1; inset: -12px -26px; background: radial-gradient(closest-side, rgb(var(--clayRgb) / 0.3), rgb(var(--clayRgb) / 0.12) 55%, transparent); animation: wrapWarm 3.6s ease-in-out infinite; pointer-events: none; }
-.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--clay) 40%, color-mix(in srgb, var(--clay) 30%, var(--levelElite)) 50%, var(--clay) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
+.wrapGlow { color: transparent; background: linear-gradient(105deg, var(--onRoom) 40%, var(--levelElite) 50%, var(--onRoom) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
 @keyframes wrapWarm { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @keyframes wrapSheen { 0%, 35% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .briefInvite[data-brief="wrap"]::before, .wrapGlow { animation: none; } }
@@ -621,8 +626,5 @@ html.onMap .toast { z-index: 113; }
 .shareDo .textBtn { color: var(--onRoom); font-size: 17px; }
 .shareDo .textBtn.clay { color: var(--clay); }
 .shareDo [aria-disabled="true"] { opacity: 0.4; }
-.shareLine { display: flex; align-items: center; height: 24px; }
 .shareLast { flex: none; height: 44px; margin: 0 6px -6px 12px; padding: 0 6px; animation: shareLast 0.6s ease both; }
 @keyframes shareLast { from { opacity: 0; } }
-.shareLine .iconBtn { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; margin: -10px -14px -10px -10px; color: var(--clay); }
-@media (max-width: 370px) { .shareLine .exChev { display: none; } }

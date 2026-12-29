@@ -26,8 +26,9 @@ const wrapInvite = () => {
   if (!year || !wrapDays(year).length) return '';
   /* said in full on a line of its own, first (Marcus, 28 Dec: "have it more clear like spotify dose it you exodia wrapped 2026 is redy"); only "2026" beside the brief was easy to miss */
   const seen = briefSeen()[wrapKey(year)];
-  /* warm and shimmering before and after you have had it (Marcus, 28 Dec: "it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again"); had, it only says its name (Marcus, 29 Dec: "Don't need to say play your Wrapped … again") */
-  return `<button class="textBtn briefInvite clay" data-brief="wrap"><span class="wrapGlow">${seen ? `Your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span>${ICONS.chevRight}</button>`;
+  /* warm and shimmering before and after you have had it (Marcus, 28 Dec: "it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again"); had, it says no "again" (Marcus, 29 Dec).
+     A button with a play sign, the same before and after, so only the brief under it has an arrow (Marcus, 29 Dec: "Does it look clickable?", "those 2 arrows is a bit annoying"; he saw pictures and said "Go with the recommended") */
+  return `<button class="textBtn briefInvite clay" data-brief="wrap">${MUSIC_PLAY}<span class="wrapGlow">${seen ? `See your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span></button>`;
 };
 
 /* ---------- counting the year ---------- */
