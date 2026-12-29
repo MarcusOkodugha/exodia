@@ -19,5 +19,5 @@ for kg, name, one, many, soft, about in SAID:
     if name not in meta: continue
     m = meta[name]; picture = faded(Image.open(os.path.join(sys.argv[1], name + '.png'))); picture.save(os.path.join(root, 'public/things', name + '.webp'), quality=70 if name == 'ship' else 84, alpha_quality=90, method=6)
     high = m['sprite'] * picture.height / picture.width
-    rows.append(f"  {{ kg: {kg}, one: '{one}', many: '{many}', picture: '{name}', sprite: {m['sprite']}, foot: {m['foot']}, wide: {m['wide']}, deep: {m['deep']}, high: {round(high, 2)}, low: {round(high * (1 - m['foot'][1]), 2)}, soft: {soft}{', about: true' if about else ''}{', tilt: 0.1' if name in ('tank', 'temple') else ''}{', up: 7.2' if name == 'temple' else ''} }}")
+    rows.append(f"  {{ kg: {kg}, one: '{one}', many: '{many}', picture: '{name}', sprite: {m['sprite']}, foot: {m['foot']}, wide: {m['wide']}, deep: {m['deep']}, high: {round(high, 2)}, low: {round(high * (1 - m['foot'][1]), 2)}, soft: {soft}{', about: true' if about else ''}{', tilt: 0.1' if name in ('tank', 'temple') else ''} }}")
 path = os.path.join(root, 'public/js/50-weighs.js'); text = open(path).read(); text = re.sub(r'const THINGS = \[\n.*?\n\];', lambda _: 'const THINGS = [\n' + ',\n'.join(rows) + '\n];', text, flags=re.S); open(path, 'w').write(text); print(len(rows))

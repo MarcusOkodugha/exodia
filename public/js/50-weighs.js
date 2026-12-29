@@ -5,33 +5,32 @@
 //
 // Every weight and size is a real one, and it is always one you lifted all of: the heaviest that fits in your year. From several of the same on,
 // as many land as the words say. From 52 tonnes on it is tanks (Marcus, 29 Dec: "or 5 tanks or whatever, and they land, make them all"), and
-// from 358 a Greek temple in marble (he picked both from their pictures, 29 Dec, after a house that "was not taller than my plates. Again" and
+// from 358 a Greek temple in marble (he picked both from their pictures, 29 Dec, after a house that
 // looked made up: "Do you understand real?"). kg: Porsche 911 Turbo of the seventies 1,379 (its heaviest); a wooden cutter of 10.3 m 11,500; a coach
 // with everyone in it 19,500 (the highest permitted on two axles in the EU); Airbus A320 empty 42,600; T-10M 52,000 (makers, Wikipedia,
 // aerocorner); the temple 358,000: its blocks measured one by one, 132 cubic metres, in marble (tools/things/temple.py). It is no copy of a real one.
 //
 // The pictures are rendered from 3D models people made and share (public/things/SOURCES.md: who, where, which licence), with names, logos and
 // flags taken off. picture: its file; sprite: how many metres its width is; foot: where the middle of its ground is in it, from the left and the
-// top; wide, deep, high: what it takes on the stage, metres; soft: how much it gives on its springs; tilt: from how high it is seen, when lower than the rest; up: how tall
-// a building stands. A thing that doesn't look real beside your figure is left out, never drawn (Marcus, 29 Dec: "They makes Exodia look like a AI bullshit app").
+// top; wide, deep, high: what it takes on the stage, metres; soft: how much it gives on its springs; tilt: from how high it is seen, when lower than the rest.
+// A thing that doesn't look real beside your figure is left out, never drawn (Marcus, 29 Dec: "They makes Exodia look like a AI bullshit app").
 const THINGS = [
   { kg: 1379, one: 'a car', many: 'cars', picture: 'car', sprite: 4.39, foot: [0.502, 0.8131], wide: 4.06, deep: 3.43, high: 2.13, low: 0.4, soft: 0.03 },
   { kg: 11500, one: 'a sailing boat', many: 'sailing boats', picture: 'boat', sprite: 12.42, foot: [0.5003, 0.9558], wide: 11.5, deep: 8.34, high: 10.5, low: 0.46, soft: 0.004 },
   { kg: 19500, one: 'a full coach', many: 'full coaches', picture: 'bus', sprite: 12.96, foot: [0.5058, 0.8235], wide: 12.0, deep: 9.51, high: 5.68, low: 1.0, soft: 0.022 },
   { kg: 42600, one: 'a passenger plane', many: 'passenger planes', picture: 'a320', sprite: 36.51, foot: [0.4609, 0.8381], wide: 33.8, deep: 28.42, high: 16.51, low: 2.67, soft: 0.02 },
   { kg: 52000, one: 'a tank', many: 'tanks', picture: 'tank', sprite: 10.21, foot: [0.4996, 0.8078], wide: 9.29, deep: 8.1, high: 3.73, low: 0.72, soft: 0.02, tilt: 0.1 },
-  { kg: 358000, one: 'a marble temple', many: 'marble temples', picture: 'temple', sprite: 14.85, foot: [0.5555, 0.777], wide: 14.14, deep: 13.0, high: 10.06, low: 2.24, soft: 0, tilt: 0.1, up: 7.2 }
+  { kg: 358000, one: 'a marble temple', many: 'marble temples', picture: 'temple', sprite: 14.85, foot: [0.5555, 0.777], wide: 14.14, deep: 13.0, high: 10.06, low: 2.24, soft: 0, tilt: 0.1 }
 ];
-// days: how many plates stand beside it. A building only comes when it stands taller than they do (Marcus, 29 Dec: "a house that was not taller
-// than my plates. Again"): the temple, 7.2 m, up to 130 days; from then on it is tanks, above its weight too.
-const thingFor = (kg, days = 0) => { const thing = THINGS.findLast((one) => one.kg <= kg && (!one.up || one.up > days * PLATE.thick)); return thing ? { thing, count: Math.floor(kg / thing.kg) } : null; };
+// How tall it stands never decides: the plates may tower over it (Marcus, 29 Dec: "Hopefully the plates are taller than the tanks").
+const thingFor = (kg) => { const thing = THINGS.findLast((one) => one.kg <= kg); return thing ? { thing, count: Math.floor(kg / thing.kg) } : null; };
 const heavySaid = (kg) => (kg < 100000 ? tonnes(kg) : `${Math.round(kg / 1000)} t`).replace('.', ',').replace(' ', '\u00a0');
 /* asked for when the Wrap starts, so nothing is waited for on the stage */
-const heapReady = (kg) => { heapPicture('plates'); for (const found of [thingFor(kg), thingFor(kg, 366)]) if (found) heapPicture(found.thing.picture); };
+const heapReady = (kg) => { const found = thingFor(kg); heapPicture('plates'); if (found) heapPicture(found.thing.picture); };
 // The scene: trained: what was lifted on each day trained (of a friend only how many days they were is known: then the same each day). who: a friend's, { name, cm, title }; then their own figure stands there.
 const wrapHeap = async (mine, trained, kg, who) => {
   const days = Array.isArray(trained) ? trained : Array(trained).fill(kg / trained);
-  const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), tall = Math.max(1.2, Math.min(2.3, ((who ? who.cm : state.body?.cm) || 178) / 100)), many = days.length, found = thingFor(kg, many), plates = heapPicture('plates'), object = found && heapPicture(found.thing.picture);
+  const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), tall = Math.max(1.2, Math.min(2.3, ((who ? who.cm : state.body?.cm) || 178) / 100)), many = days.length, found = thingFor(kg), plates = heapPicture('plates'), object = found && heapPicture(found.thing.picture);
   const wasWide = innerWidth, lifted = () => (found ? `${who?.name || 'You'} lifted ${found.count > 1 ? `${found.count} ${found.thing.many}` : found.thing.one}` : `${who?.name || 'You'} lifted ${heavySaid(kg)}`), weighs = () => (found ? `${heavySaid(kg)}. ${found.count > 1 ? 'Each' : 'It'} weighs ${found.thing.about ? 'about ' : ''}${heavySaid(found.thing.kg)}` : wrapTimes(many, 'day'));
   let down = 0, sum = 0; const words = () => `${wrapTimes(down, 'day')}, ${heavySaid(sum)}`, name = who?.name, title = who?.title ? `${who.title}. ` : '';
   briefSay(mine, words(), TIME_ICON, `${title}A 20 kg plate for each day`);
