@@ -117,6 +117,7 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   await shot(tab, 'phone-settings-code');
   await tab.locator('#loginCode').pressSequentially(lastCode()); await tab.waitForSelector('.loginWho');
   ok('Settings: the sixth digit adds it', (await tab.textContent('.loginWho')) === 'anna@example.com');
+  ok('Settings: added, and nothing under it moved', await spot(tab, '.setToggles') === under, `${under} ${await spot(tab, '.setToggles')}`);
   await tab.waitForTimeout(300); await shot(tab, 'phone-settings-added');
   person = { sub: 'g-anna', email: 'anna.example@gmail.com', given_name: 'Anna', family_name: 'Example' };
   await tab.tap('.loginCard .loginGoogle'); await tab.waitForFunction(() => location.hash === '#/you' && document.querySelectorAll('.loginWho').length === 2);
