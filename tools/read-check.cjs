@@ -56,7 +56,7 @@ let bad = 0; const hold = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' 
     const many = await see(() => notes.length); await page.click('#draft'); await page.keyboard.type('Remember the green door at the bakery');
     if (desk) {
       await page.hover('.destTag'); await wait(500); const box = await at('.dock .prompt');
-      hold('resting on the pill shows every place, the box stands still', await see(() => document.querySelectorAll('.placePicks .chip').length === PLACES.length + 1) && same(box, await at('.dock .prompt')));
+      hold('resting on the pill shows every place, the box stands still', await see(() => document.querySelectorAll('.placePicks .chip:not([data-place="day"])').length === PLACES.length + 1) /* and the workout it can go to (28 Dec) */ && same(box, await at('.dock .prompt')));
       await page.hover('.placePicks .chip[data-place="people"]'); await wait(900); hold('resting on a place lights its part', await see(() => body3d.brainState().sel === partOf('people')));
       await page.click('.placePicks .chip[data-place="people"]'); await wait(400); hold('one click and it goes there, your words and the cursor stay', await see(() => view.notePick === 'people' && document.activeElement.id === 'draft' && document.getElementById('draft').value.startsWith('Remember')));
     }
