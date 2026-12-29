@@ -1261,6 +1261,10 @@
    "also": []
   },
   "1030": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Rule 1: the box in Mind and on the map was 7 px taller before you wrote, so it and the icons moved",
+   "also": []
+  },
+  "1031": {
    "asked": "Marcus, 28 Dec: \"Show the decision being moved around from states in a more clear way. There's too much text on the screen. I don't know where to read, and you see that, with the text on text, you can't even read that.\"",
    "also": []
   }
