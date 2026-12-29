@@ -292,6 +292,13 @@ document.addEventListener('click', (event) => {
   const before = document.createRange(); before.selectNodeContents(box); before.setEnd(picked.anchorNode, picked.anchorOffset);
   if (!before.toString()) writeAtEnd(box);
 }, true);
+// A tap beside, on nothing that does something itself, is Done (Marcus, 29 Dec: "we don't have to even click done ... click on the side or something").
+document.addEventListener('click', (event) => {
+  const box = writeWasIn?.closest?.(WRITES), { target } = event;
+  if (!box || box.matches('.bnText') || !event.isTrusted || !getSelection().isCollapsed || target.closest?.('.noteRow, .dayWords, .dock, .asideIn, button, a, input, textarea, select, label, canvas, [role="button"], [data-action], [contenteditable]')) return;
+  if (document.activeElement === box) writeDone(box);
+  if (view.noteOpen2 && box.dataset.id === view.noteOpen2) { view.noteOpen2 = null; render(); }
+});
 const writeAt = (box, x, y) => {
   const room = box.getBoundingClientRect(), at = [Math.max(room.left + 1, Math.min(room.right - 1, x)), Math.max(room.top + 2, Math.min(room.bottom - 2, y))];
   if (y > room.bottom || x < room.left - 1) { writeAtEnd(box); return; } /* beside the words: after the last one, never before the first letter (Marcus, 28 Dec) */
