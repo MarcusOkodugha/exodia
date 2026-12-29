@@ -1376,6 +1376,19 @@
    "asked": "Two faults of v1053, found by the night's checks: the video of the Wrapped had grown from three to five PRs unasked (Marcus asked for the coolest stuff only), and a swipe on the totals closed the Wrapped before See you in and Share",
    "also": []
   },
-  "1062": {"asked": "Marcus, 29 Dec: \"super ugly button? See your Wrapped. Take it back. And both your morning brief and your Wrapped should shimmer and shine. Wrapped should always shimmer and shine, and morning brief only first time you haven't seen it in the morning, and so on.\"", "also": []}
+  "1062": {"asked": "Marcus, 29 Dec: \"super ugly button? See your Wrapped. Take it back. And both your morning brief and your Wrapped should shimmer and shine. Wrapped should always shimmer and shine, and morning brief only first time you haven't seen it in the morning, and so on.\"", "also": []},
+  "1063": {
+   "asked": "Marcus, 29 Dec: \"The plates falling now lagging. Can't even hear the sound. And they fall less satisfying. And then you got a house that was not taller than my plates. Again.\", \"I didn't hear the plates at all, and the house was way too silent\"",
+   "also": [
+    {
+     "what": "From 57 tonnes on it is tanks, all of them; the house, locomotive, biggest plane, ship and submarine are gone",
+     "yes": "Part of the ask: \"if you lifted more than that and you, or 5 tanks or whatever, and they land, make them all\", 29 Dec"
+    },
+    {
+     "what": "The song is quieter while the plates fall, and the scene is some 6 seconds shorter",
+     "yes": "Part of the ask: \"Can't even hear the sound\", \"it's too slow, nothing's happening\", 29 Dec"
+    }
+   ]
+  }
  }
 }

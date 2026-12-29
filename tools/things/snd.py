@@ -1,7 +1,7 @@
 import subprocess,numpy as np
 R=44100
 def rd(f): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','/tmp/snd/'+f+'.mp3','-ac','1','-ar',str(R),'-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float)
-S={k:rd(f) for k,f in dict(gym='766862_15681094-hq',lay='418551',drop='197899',imp='397596',thud='640204_12131847-hq',met='726486').items()}
+S={k:np.r_[np.zeros(0 if k!='iron' else 2205),rd(f)] for k,f in dict(gym='766862_15681094-hq',lay='418551',drop='197899',imp='397596',thud='640204_12131847-hq',met='726486',iron='371353').items()}
 def filt(x,lo=None,hi=None,o=2):
     X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/R)
     if lo: X*=1/np.sqrt(1+(lo/np.maximum(f,1))**(2*o))
@@ -19,21 +19,23 @@ def mix(d,*L):
     return o
 def soft(x,p): x=x/np.abs(x).max()*1.7; x=np.tanh(x); return x/np.abs(x).max()*p
 P=[]
-gy=[.73,1.98,3.86,.07,1.98,3.86]; im=[.3,3.06,7.81,9.63,6.36,.3]; sp=[1.0,.93,1.07,.88,1.13,.97]; clack=[.062,.071,.055,.078,.066,.05]
+# steel on steel (Marcus, 29 Dec: "Can't even hear the sound"; the first ones were a dull thump at 850 Hz, gone in a seventh of a second): the crack of
+# iron hits, the ring of real plates laid down, a body under it. Nothing above is cut off any more.
+hit=[.06,.64,1.27,1.87,2.43,2.94]; sp=[1.0,.95,1.05,.91,1.08,.98]; clack=[.062,.071,.055,.078,.066,.05]
 for i in range(6):
     d=.95
-    r=cut('lay',.95,d,sp[i],110,6500,.30); g=cut('gym',gy[i],.42,.96+.03*(i%3),180,5200,.11); b=cut('imp',im[i],.5,.9,35,260,.12); c=cut('lay',.95,.5,sp[i]*1.09,300,6500,.12)
-    P.append(soft(mix(d,(.55,r,0),(.5,g,0),(1.0,b,0),(.30,c,clack[i])),.8))   # the other edge comes down a moment later
+    k=cut('iron',hit[i],.55,sp[i]*.86,300,None,.14); r=cut('lay',.95,d,sp[i],150,None,.42); g=cut('gym',[.73,1.98,3.86][i%3],.42,.96+.03*(i%3),160,7000,.13); b=cut('imp',[.3,3.06,7.81,9.63,6.36,.3][i],.5,.9,50,300,.09); c=cut('iron',hit[(i+2)%6],.4,sp[i]*.93,500,None,.07)
+    P.append(soft(mix(d,(.75,k,0),(.7,r,0),(.35,g,0),(.55,b,0),(.28,c,clack[i])),.92))   # the other edge comes down a moment later
 H=[]
 for i,(t1,t2) in enumerate([(9.63,.3),(.3,3.06)]):
     d=2.3
     b=cut('imp',t1,1.2,.55,24,220,.34); t=cut('thud',.18,1.1,.62,24,400,.4); g=cut('gym',1.98 if i else 3.86,.5,.62,90,2200,.18); b2=cut('imp',t2,.9,.6,24,200,.25); r=cut('gym',.73,.45,.75,250,3000,.15)
-    x=mix(d,(1.0,b,0),(.8,t,.004),(.72,g,0),(.45,b2,.19),(.16,r,.19))
-    rng=np.random.default_rng(i); n=int(1.9*R); tl=filt(rng.standard_normal(n),40,240); tl*=np.exp(-np.arange(n)/R/.55)*np.minimum(1,np.arange(n)/R/.05); x=mix(d,(1,x,0),(.18/tl.std()*.35,tl,.02)); x*=np.minimum(1,np.arange(len(x))[::-1]/R/.3); H.append(soft(x,.95))
+    k=cut('iron',1.87 if i else .64,1.1,.42,120,None,.3); x=mix(d,(.4,b,0),(.3,t,.004),(1.0,g,0),(1.1,k,0),(.2,b2,.19),(.45,r,.19))  # a phone's speaker gives nothing under some 200 Hz: most of it lies above
+    rng=np.random.default_rng(i); n=int(1.9*R); tl=filt(rng.standard_normal(n),40,240); tl*=np.exp(-np.arange(n)/R/.55)*np.minimum(1,np.arange(n)/R/.05); x=mix(d,(1,x,0),(.10/tl.std()*.35,tl,.02)); x*=np.minimum(1,np.arange(len(x))[::-1]/R/.3); H.append(soft(x,.95))
 gap=int(.05*R); out=[]; at=[]
 for x in P+H: out+= [np.zeros(gap)]; at.append(sum(map(len,out))/R); out.append(x)
 out.append(np.zeros(gap)); y=np.concatenate(out); print([round(a,3) for a in at],len(y)/R)
 (y*32767).astype(np.int16).tofile('/tmp/snd/o.raw')
-subprocess.run('ffmpeg -v error -y -f s16le -ar 44100 -ac 1 -i /tmp/snd/o.raw -c:a libmp3lame -b:a 80k /home/user/exodia/public/things/landing.mp3; ffmpeg -v error -y -i /home/user/exodia/public/things/landing.mp3 -lavfi showspectrumpic=s=1300x300:legend=0:scale=log:stop=8000 /tmp/snd/o.png',shell=True)
+subprocess.run('ffmpeg -v error -y -f s16le -ar 44100 -ac 1 -i /tmp/snd/o.raw -c:a libmp3lame -b:a 112k /home/user/exodia/public/things/landing.mp3; ffmpeg -v error -y -i /home/user/exodia/public/things/landing.mp3 -lavfi showspectrumpic=s=1300x300:legend=0:scale=log:stop=8000 /tmp/snd/o.png',shell=True)
 for x in P+H:
     F=np.abs(np.fft.rfft(x))**2; f=np.fft.rfftfreq(len(x),1/R); print('low<150 %.2f mid %.2f high>2k %.2f rms %.2f'%tuple([F[f<150].sum()/F.sum(),F[(f>=150)&(f<2000)].sum()/F.sum(),F[f>=2000].sum()/F.sum(),x[:int(.3*R)].std()]))
