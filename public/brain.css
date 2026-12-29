@@ -578,6 +578,7 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .briefOver.wrapped .briefHello.open.aside { transform: translateY(20vh) scale(0.84); }
 .briefOver .briefHello.off { opacity: 0 !important; transition: opacity 0.4s ease; }
 .briefOver.wrapped .briefHello.twin { top: calc(env(safe-area-inset-top) + 46px); font-size: 42px; line-height: 1.1; white-space: nowrap; }
+.briefOver.wrapped .briefHello.city { left: 0; right: 0; text-align: center; font-size: 68px; line-height: 1.1; white-space: nowrap; }
 .briefOver.wrapped .briefHello.flash { left: 0; right: 0; top: 57%; text-align: center; white-space: nowrap; font-size: clamp(60px, 11vw, 190px); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .briefHello.flash span { transition: none; }
 .briefOver.wrapped .briefHello.last { top: 57%; font-size: 48px; line-height: 1.1; white-space: nowrap; }
@@ -587,6 +588,10 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .wrapCount b { display: block; font-family: var(--serif); font-size: 66px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .wrapCount span { display: block; margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--softOnDark); font-variant-numeric: tabular-nums; }
 .wrapCount.level b { font-family: inherit; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0; }
+.wrapCount.lift { width: 118px; } .wrapCount.lift b { font-size: 34px; white-space: nowrap; } /* beside the figure on the phone, never over it */
+.wrapCount.pair { right: 16px; display: flex; justify-content: space-between; transform-origin: 50% 0; }
+.wrapCount.pair div + div { text-align: right; }
+.wrapCount.pair ~ .wrapPops { top: calc(env(safe-area-inset-top) + 170px); }
 .wrapCount.match { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 92px); display: flex; justify-content: center; align-items: baseline; gap: 8px; transform-origin: 50% 50%; }
 .wrapCount.match b { font-size: 34px; color: var(--clay); }
 .wrapCount.match span { margin: 0; font-size: 17px; }
@@ -605,6 +610,21 @@ html.wrapFist .exBars { top: calc(100% - 2px); width: 100%; gap: 4px; padding: 0
 html.wrapFist .exBars span { display: none; }
 html.wrapFist .exBars i { height: 4px; }
 @media (prefers-reduced-motion: reduce) { .wrapPops p { animation: none; } .briefHello.open { transition: none; } }
+/* the Wrapped's chapters (js/53-chapters.js), in the look of the timeline: no box round them, they come up out of the room's own dark */
+.wrapParts { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 40px 0 calc(env(safe-area-inset-bottom) + 14px); color: var(--onRoom); background: linear-gradient(transparent, var(--room) 38px); transform: translateY(100%); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.wrapParts.up { transform: none; }
+.wrapParts.held { transition: none; }
+.wrapParts > .grabber { position: absolute; top: calc(-30px - env(safe-area-inset-bottom) * 0.6); left: 50%; width: 140px; margin: 0 0 0 -70px; --grab: var(--softOnDark); } /* down, it still looks out over the foot, to drag it up by */
+.wrapParts > .grabber::after { opacity: 0.6; }
+.wrapPartsIn { display: flex; gap: 4px; padding: 0 16px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+.wrapPartsIn button { flex: 1 0 auto; min-width: 84px; height: 48px; padding: 0; border: 0; background: none; color: var(--softOnDark); font: inherit; font-size: 14px; line-height: 20px; text-align: center; white-space: nowrap; cursor: pointer; }
+.wrapPartsIn i { display: block; height: 3px; margin-bottom: 10px; border-radius: 2px; background: color-mix(in srgb, var(--onRoom) 26%, transparent); }
+.wrapPartsIn .been i { background: color-mix(in srgb, var(--clay) 62%, transparent); }
+.wrapPartsIn [aria-current] { color: var(--onRoom); font-weight: 600; }
+.wrapPartsIn [aria-current] i { background: var(--clay); }
+@media (hover: hover) { .wrapParts > .grabber { display: none; } .wrapPartsIn button:hover { color: var(--onRoom); } .wrapPartsIn button:not([aria-current]):hover i { background: color-mix(in srgb, var(--onRoom) 60%, transparent); } }
+@media (min-width: 1024px) { .wrapPartsIn { padding: 0 5vw; } .wrapPartsIn button { min-width: 0; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .wrapParts { transition: none; } }
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
@@ -638,6 +658,7 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .briefHello.open div:first-child span:first-child { display: inline-block; }
   .briefOver.wrapped .briefHello.open.aside { transform: translate(27vw, -14vh) scale(0.5); }
   .briefOver.wrapped .briefHello.twin { left: 60vw; right: 0; top: 15vh; text-align: left; font-size: clamp(48px, 4.8vw, 120px); line-height: 1.1; }
+  .briefOver.wrapped .briefHello.city { left: 66vw; right: 0; top: 44vh; padding: 0; text-align: left; font-size: clamp(56px, 6vw, 150px); }
   .briefOver.wrapped .briefHello.flash { left: 68vw; right: 0; top: 40%; text-align: left; font-size: clamp(52px, 5.5vw, 160px); }
   .briefOver.wrapped .briefHello.last { left: 68vw; top: 41%; font-size: clamp(42px, 4.3vw, 120px); }
   .briefOver.wrapped[data-at="inside"] .briefSaid { left: 5vw; right: auto; width: 50vw; height: auto; top: auto; bottom: 7vh; } /* in there the light is everywhere: the words stand at the foot, where it goes out softly over the whole width */
@@ -645,6 +666,11 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .wrapCount { left: 5vw; top: 8vh; }
   .wrapCount b { font-size: clamp(96px, 10vw, 220px); }
   .wrapCount span { font-size: clamp(17px, 1.5vw, 34px); line-height: 1.3; }
+  .wrapCount.lift { width: auto; } .wrapCount.lift b { font-size: clamp(72px, 7vw, 160px); }
+  .wrapCount.pair { right: auto; justify-content: flex-start; gap: 3.4vw; transform-origin: 0 0; }
+  .wrapCount.pair div + div { text-align: left; }
+  .wrapCount.pair b { font-size: clamp(84px, 8.6vw, 200px); }
+  .wrapCount.pair ~ .wrapPops { top: calc(8vh + clamp(84px, 8.6vw, 200px) + 70px); }
   .wrapCount.level b { font-size: clamp(34px, 3.4vw, 80px); line-height: 1.15; }
   .briefOver.wrapped:has(.wrapCount.match) .briefSaid { top: 41vh; height: auto; }
   .wrapCount.match { left: 60vw; right: auto; top: 26vh; justify-content: flex-start; }

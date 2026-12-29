@@ -119,13 +119,13 @@ const wrapTwin = (year) => {
   const levels = growLevels(wrapDays(year).at(-1)) || {}, theirs = asPerson(friendState(friend), () => ({ ...muscleLevels() })), rated = MUSCLES.map(([key]) => key).filter((key) => levels[key] > 0 && theirs[key] > 0), [own, their] = [levels, theirs].map((all) => mean(rated.map((key) => all[key])));
   const body = [[state.body?.cm, friend.body?.cm], [state.body?.kg, friend.body?.kg]].filter(([one, two]) => Number(one) > 0 && Number(two) > 0).map(([one, two]) => close(Number(one), Number(two)));
   const parts = [body.length && ['body', mean(body)], ['strength', mean(both.map(({ near }) => near))], rated.length > 3 && ['balance', mean(rated.map((key) => close(levels[key] / own, theirs[key] / their)))]].filter(Boolean), match = mean(parts.map(([, part]) => part));
-  return { place: friend.place, names: [friend.name], handles: [friend.handle], first, match: Math.round(match * 100), parts: parts.map(([what, part], at) => `${at ? what : `${what[0].toUpperCase()}${what.slice(1)}`} ${percent(part)}`).join(', ').replace(/([a-z]) (?=\d)/g, '$1\u00a0'), lift: `${name}: you ${kg(max)}, ${first} ${kg(other)}` };
+  return { place: twinPlace(friend, first), names: [friend.name], handles: [friend.handle], first, match: Math.round(match * 100), parts: parts.map(([what, part], at) => `${at ? what : `${what[0].toUpperCase()}${what.slice(1)}`} ${percent(part)}`).join(', ').replace(/([a-z]) (?=\d)/g, '$1\u00a0'), lift: `${name}: you ${kg(max)}, ${first} ${kg(other)}` };
 };
 // It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
 // a twin"): the dark, the song steps back, two lines out of dust, then their
-// first and last name, large, as the song comes back (Marcus, 29 Dec: "say his first name and last name at the reveal"), and the two of you. Between the two, the way on
-// the Earth from the area your twin trains in to yours (Marcus, 28 and 29 Dec: "show a line from his location to mine, where he loads the most of his
-// lifts to where I'm at", "share the zone they're in"), only when your twin said yes to showing it (51-area.js); without a place it is left out.
+// first and last name, large, as the song comes back (Marcus, 29 Dec: "say his first name and last name at the reveal"), and the two of you. Just before
+// the name, the Earth: a signal from your town hits your twin's (Marcus, 28 and 29 Dec: "show a line from his location to mine", "show before you
+// reveal the twin … Timing needs to be good. I just don't want to make the whole rap longer"); without a place it is left out.
 /* the name as they wrote it, whole on one line: a long one is set smaller, never cut */
 const twinName = (mine, name, ms) => {
   const { hello } = mine; hello.style.fontSize = ''; hello.innerHTML = `<span>${esc(name)}</span>`;
@@ -134,26 +134,48 @@ const twinName = (mine, name, ms) => {
   briefDust(mine, esc(name), ms);
 };
 const wrapReveal = async (mine, twin) => {
-  const { over, hello } = mine, way = wrapWay(mine, twin), dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
+  const { over, hello } = mine, way = wrapWay(twin), dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
   const lift = () => { setTimeout(() => dark.classList.remove('on'), 0); setTimeout(() => dark.remove(), 900); };
   try {
     try {
-      briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); soundMain(mine.sound, 0.12, 0.4); await briefWait(mine, 700);
-      briefDust(mine, 'One more thing', 1700); await briefWait(mine, 2500);
+      briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); await songToLock(mine, 700, twin.place && earthOn() ? 32500 : 30500);
+      briefDust(mine, 'One more thing', 1700); const said = performance.now();
+      /* the Earth is laid ready behind these words, when we know where your twin is */
+      let ends = await way; if (ends) try { briefList(mine, false); let wrong = null; await briefThere(mine, 'in', () => { try { mine.signal = wrapSignal(mine, ends.from, ends.to); } catch (why) { wrong = why; } /* thrown in the dark it would never get light again */ }); if (wrong) throw wrong; } catch (why) { if (brief !== mine || why === GONE || why === NEXT) throw why; console.warn('brief', why); ends = null; }
+      await briefWait(mine, Math.max(0, (ends ? 2000 : 2500) - (performance.now() - said)));
       briefDust(mine, 'You have a twin', 1700);
+      let from = performance.now();
+      if (ends) {
+        /* the words blow away over the Earth while it fires, and the hit falls on the beat; the city stands there while the two of you get ready */
+        const boom = launchOn(mine.sound); try {
+          await briefWait(mine, 650); dark.classList.remove('on'); await briefWait(mine, 150);
+          const { ms } = songSpot(mine, SIGNAL_LONG, 0, 0), beat = SONG.bar * 500, run = songNow(mine) === null ? SIGNAL_LONG : ms - Math.floor(Math.max(0, ms - SIGNAL_LONG * 0.8) / beat) * beat;
+          mine.signal.fire(run); boom?.charge(run / 1000); await briefWait(mine, run);
+          mine.signal.hit(); boom?.strike(); buzz(20); signalCity(mine, ends.to.name, mine.signal.at());
+          briefSay(mine, `${ends.km < 10 ? ends.km.toFixed(1).replace('.', ',') : Math.round(ends.km).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], 'Your twin', 'map');
+          await briefWait(mine, 850); from = performance.now() - 1760; dark.classList.add('on'); briefSay(mine, null);
+        } finally { setTimeout(() => boom?.off(), 1800); }
+      }
       /* the two of you get ready behind the dark, so the name, the body and the song come at the same moment (Marcus, 29 Dec: "show his full name at the reveal, as at the same time his body is shown") */
-      const from = performance.now(); await briefThere(mine, 'out', () => briefSquad(twin.handles)); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from)));
-      const gone = hello.cloneNode(false); gone.append(...hello.childNodes); over.append(gone); setTimeout(() => gone.remove(), 1000); /* these words still blow away while the name comes */
-      hello.classList.replace('mid', 'twin'); twinName(mine, twin.names[0], 60000);
+      await briefThere(mine, 'out', () => briefSquad(twin.handles)); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from)));
+      const gone = hello.cloneNode(false); gone.append(...hello.childNodes); over.append(gone); if (ends) requestAnimationFrame(() => gone.classList.add('off')); setTimeout(() => gone.remove(), 1000); /* these words still blow away while the name comes */
+      hello.style.top = ''; hello.className = 'title briefHello twin'; twinName(mine, twin.names[0], 60000);
       body3d.appearIn(160, 1500, 1, 0, 0, null, true); body3d.throwSpin?.(0.02); await briefWait(mine, 400); lift(); soundMain(mine.sound, 1, 0.15); buzz(12); await briefWait(mine, 1100); /* the dust is on its way before the dark goes: no empty second */
       const count = wrapCount(mine, 'match'); count.say(0, 'match'); body3d.faceMuscle('chest');
       briefSay(mine, twin.parts, SQUAD_ICON, 'Your twin', '');
       const began = performance.now(), up = (now) => { if (brief !== mine || !count.box.isConnected) return; const t = Math.min(1, (now - began) / 1100); count.say(`${Math.round(twin.match * (1 - (1 - t) ** 3))}\u00a0%`, 'match'); if (t < 1) requestAnimationFrame(up); else { body3d.shineAll(2.6, 1500); buzz(8); } }; requestAnimationFrame(up);
-      try { await songBeat(mine, 3400); briefSay(mine, twin.lift, SQUAD_ICON, `${twin.first} trains just like you`, ''); body3d.shineAll(1.8, 1200); body3d.throwSpin?.(0.03); await songBeat(mine, 2600); } finally { count.off(); }
+      /* what the signal takes is taken from here, so the Wrapped is no longer for it */
+      try { await songBeat(mine, ends ? 3000 : 3400); briefSay(mine, twin.lift, SQUAD_ICON, `${twin.first} trains just like you`, ''); body3d.shineAll(1.8, 1200); body3d.throwSpin?.(0.03); await songBeat(mine, ends ? 2600 : 2600); } finally { count.off(); }
       body3d.scatter(1300);
     } finally { lift(); hello.classList.remove('mid'); if (brief === mine) soundMain(mine.sound, 1, 0.5); }
-    const ends = await way; if (ends) try { wrapHelloOff(mine); await wrapBetween(mine, ends); } catch (why) { if (brief !== mine || why === GONE || why === NEXT) throw why; console.warn('brief', why); }
   } finally { wrapHelloOff(mine); }
+};
+/* "One more thing": the song steps back. In that quiet it is moved, unheard, to where its own build-up carries you to "You locked in" and its second
+   drop falls on the end of it. far: from here to there, ms, measured; that climb takes up what is left */
+const songToLock = async (mine, ms, far) => {
+  const { sound } = mine, now = songNow(mine), next = mine.scenes?.[mine.at + 1]?.part, off = now === null ? 0 : now + far / 1000 - SONG.drops[1];
+  if (now === null || sound.tune || next !== 'locked' || Math.abs(off) < 2.5) { soundMain(sound, 0.12, 0.4); await briefWait(mine, ms); return; }
+  soundMain(sound, 0, 0.16); await briefWait(mine, ms); if (songNow(mine) !== null) sound.audio.currentTime = SONG.drops[1] - (far - ms) / 1000; soundMain(sound, 0.12, 0.6);
 };
 /* the big words go softly, and the place they stood in is free for the next */
 const wrapHelloOff = (mine) => { const { hello } = mine, was = [...hello.children]; if (!was.length || hello.dataset.off) return; hello.dataset.off = '1'; hello.classList.add('off'); setTimeout(() => { delete hello.dataset.off; hello.className = 'title briefHello'; hello.style.fontSize = ''; if (hello.firstElementChild === was[0]) hello.innerHTML = ''; }, 420); };
@@ -163,6 +185,8 @@ const wrapCount = (mine, kind = '') => {
   const box = document.createElement('div'), pops = document.createElement('div'); box.className = `wrapCount ${kind}`; box.innerHTML = '<b></b><span></span>'; pops.className = 'wrapPops'; mine.over.append(box, pops); requestAnimationFrame(() => box.classList.add('on'));
   const [big, small] = box.children; let last = 0;
   return { box, say(number, words) { if (big.textContent !== String(number)) big.textContent = number; if (small.textContent !== words) small.textContent = words; },
+    /* two numbers of the same size, side by side; the second is left out when it isn't known */
+    pair(...cells) { const on = cells.filter(Boolean); if (box.children.length !== on.length || !box.querySelector('div')) box.innerHTML = on.map(() => '<div><b></b><span></span></div>').join(''); on.forEach((cell, at) => { const { children } = box.children[at]; cell.forEach((words, i) => { if (children[i].textContent !== String(words)) children[i].textContent = words; }); }); },
     room: () => performance.now() - last > 520,
     pop(name, words, colour = '') { last = performance.now(); const one = document.createElement('p'); one.innerHTML = `<span>${esc(name)}</span><b>${esc(words)}</b>`; if (colour) one.lastChild.style.color = colour; pops.prepend(one); while (pops.children.length > 3) pops.lastChild.remove(); buzz(4); setTimeout(() => one.classList.add('gone'), 1700); setTimeout(() => one.remove(), 2100); },
     beat() { box.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }); },
@@ -176,62 +200,108 @@ const wrapHome = async () => {
   const spot = lifts || (notesOn() ? most(notes.filter((note) => !note.locked && spotExact(note.spot)).map((note) => ({ spot: note.spot, iso: isoOf(note.at) }))) : null);
   return spot ? areaAt(spot) : null;
 };
-/* found while the words stand there; not there in ten seconds, it is left out */
-const wrapWay = async (mine, { place, names }) => { [mine.twinFirst] = names[0].split(' '); if (!earthOn() || !place) return null; const home = await Promise.race([wrapHome().catch(() => null), new Promise((done) => setTimeout(() => done(null), 10000))]); return home && { from: place, to: home }; };
-// The Earth close over your twin's area, then back until you both are on it, and the way comes to you: dots of the map's own clay, on the ground
-// at every distance, from two parts of one town to two countries.
-const wrapBetween = async (mine, { from, to }) => {
-  const same = from.name === to.name, far = earthApart(from, to), room = () => (desktopQuery.matches ? 0.56 : 1), [high, low] = desktopQuery.matches ? [40, 90] : [70, 190]; /* clear of the words, beside them on a computer and over them on the phone */
-  let wrong = null; briefList(mine, false); briefSay(mine, `${mine.twinFirst} trains in ${from.name}`, DOORS.earth[1], 'Your twin', 'map');
-  await briefThere(mine, 'in', () => {
-    try {
-      earthShow(earthMoment(todayIso(), 720), false, false, '', null, false);
-      Object.assign(earth, { ways: [], places: [], lit: null }); if (ground) Object.assign(ground, { points: [], together: null }); /* only the two of you */
-      earth.between = () => { const [w, h] = earth.space; earth.rest = earth.stage = [w * room() / 2, (high + h - low) / 2]; earth.tall = h - high - low; earth.wide = [0, w * room()]; }; earth.between(); earthLook(camAt(from.lat, from.lon, 12.6)); earth.box.classList.add('between'); /* the sun of the day steps aside */ wrapThread(mine, from, to, same);
-    } catch (why) { wrong = why; } /* thrown in the dark it would never get light again */
-  }, Promise.all([earthLoad(), worldLoad()])); if (wrong || !mine.thread) throw wrong || new Error('no Earth');
-  briefSay(mine, `${mine.twinFirst} trains in ${from.name}`, DOORS.earth[1], 'Your twin'); await briefWait(mine, same ? 2000 : 700);
-  if (same) { briefSay(mine, 'So do you', DOORS.earth[1], from.name); await songBeat(mine, 2600); return; }
-  mine.thread.go(); await briefWait(mine, 2400);
-  briefSay(mine, `${far < 10 ? far.toFixed(1).replace('.', ',') : Math.round(far).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], `${from.name} to ${to.name}`); buzz(8); await songBeat(mine, 3000);
+// Where your twin trains: the area they show you (51-area.js), and no longer once they take it back; without one, what you wrote about them
+// yourself, on your own notes and seen by nobody else ("My twin trains in Rome", or their first name; Marcus, 29 Dec: "Set [the twin's] location to").
+const TWIN_SHOWN = 'exodia.twinShown';
+const twinSaid = (first) => new RegExp(`(?<![\\p{L}])(?:my twin|min tvilling|${first.replace(/[^\p{L}\p{N}]/gu, '.')})(?: [\\p{L}]+)? (?:trains|lives|tränar|bor) (?:in|i) `, 'iu');
+const twinPlace = (friend, first) => {
+  const kept = () => { try { return JSON.parse(localStorage.getItem(TWIN_SHOWN) || '[]'); } catch { return []; } };
+  if (friend.place) { try { localStorage.setItem(TWIN_SHOWN, JSON.stringify([...new Set([...kept(), friend.handle])])); } catch { /* this visit only */ } return friend.place; }
+  if (!notesOn() || kept().includes(friend.handle)) return null;
+  const said = twinSaid(first), note = notes.filter((one) => !one.locked && one.trip?.named && !one.trip.named.whole && said.test(one.text)).sort((one, two) => two.at - one.at)[0];
+  return note ? note.trip.named : null;
 };
-const THREAD_LONG = 2600;
-const wrapThread = (mine, from, to, same) => {
-  const { box } = earth, own = earth, canvas = document.createElement('canvas'), g = canvas.getContext('2d'), look = getComputedStyle(document.documentElement), [clay, light, room] = ['--clay', '--onRoom', '--room'].map((name) => look.getPropertyValue(name).trim()), [a, b] = [from, to].map(earthBall);
-  const wide = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) || 1e-6, on = (t) => { const s = Math.sin(wide), one = Math.sin((1 - t) * wide) / s, two = Math.sin(t * wide) / s; return a.map((each, axis) => each * one + b[axis] * two); };
-  canvas.className = 'twinWay'; canvas.setAttribute('aria-hidden', 'true'); box.querySelector('.earthNames').after(canvas); let began = 0, there = false;
-  /* the camera backs away with your twin always in sight, gliding to its side as you come into view; the coarser squares it will need are fetched while it rests */
-  const start = { ...earth.cam }, end = same ? start : camFit([from, to], 12.6, 0, earth.tall), camOf = (u) => { const cam = start.s + (end.s - start.s) * u, gone = Math.abs(end.s - start.s) < 0.01 ? u : (2 ** -cam - 2 ** -start.s) / (2 ** -end.s - 2 ** -start.s); return { lat: start.lat + (end.lat - start.lat) * gone, lon: start.lon + half(end.lon - start.lon) * gone, s: cam }; };
-  const flat = (one) => Math.log2(earth.whole * 2 ** one.s * 2 * Math.PI * Math.cos(one.lat * EARTH_RAD) / 512);
-  const squaresOf = (step, wider) => { const all = []; if (!same) for (let level = Math.ceil(flat(end)); level < flat(start) - 1; level += step) if (level >= SQUARE_FAR) {
-    let u = 0; while (u < 1 && flat(camOf(u)) > level - wider) u += 0.02;
-    const middle = mapSpot(camOf(u)), n = 2 ** level, [w, h] = earth.space.map((side) => side * 2 ** wider); for (let x = Math.floor(middle.x * n - w / 1024); x <= middle.x * n + w / 1024; x += 1) for (let y = Math.floor(middle.y * n - h / 1024); y <= middle.y * n + h / 1024; y += 1) if (x >= 0 && y >= 0 && x < n && y < n) all.push([level, x, y]);
-  } return all; };
-  /* every level where they all fit in what the map keeps, so nothing coarse is blown up on the way; else every second */
-  const soon = [[1, 0.5], [1, 0.25], [1, 0]].map(([step, wider]) => squaresOf(step, wider)).find((all) => all.length <= 40) || squaresOf(2, 0);
-  mine.thread = { go: () => { began = performance.now(); } };
-  const name = (words, at, up) => { g.font = '600 15px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const side = g.measureText(words).width / 2 + 10, x = Math.max(side, Math.min(own.wide[1] - side, at.x)), y = at.y + (up ? -24 : 24); g.lineWidth = 4; g.strokeStyle = room; g.strokeText(words, x, y); g.fillStyle = light; g.fillText(words, x, y); };
-  const spot = (at, seen) => { g.globalAlpha = seen; g.fillStyle = room; g.beginPath(); g.arc(at.x, at.y, 10, 0, 7); g.fill(); g.fillStyle = clay; g.beginPath(); g.arc(at.x, at.y, 7, 0, 7); g.fill(); };
+/* the two ends, found while the first words stand there; from your own town when your twin is in another one, else from your area */
+const wrapWay = async ({ place }) => {
+  if (!earthOn() || !place) return null;
+  const late = (ms) => new Promise((done) => setTimeout(() => done(null), ms)), [ready, home] = await Promise.all([Promise.race([Promise.all([earthLoad(), worldLoad()]).then(() => earthDraws), late(2600)]), Promise.race([wrapHome().catch(() => null), late(2200)])]);
+  const from = !home || (isHome(home) && !isHome(place)) ? EARTH_PLACE : home;
+  return ready && from.name !== place.name && earthApart(from, place) > 1 ? { from, to: place, km: earthApart(from, place) } : null;
+};
+// The signal (Marcus, 29 Dec: "that link, but neurons firing animation thing from Stockholm to … Colliding and boom"): over the same Earth, both of
+// you on it from the start and the camera still, a bundle of nerves runs from your place to your twin's; what fires along them goes faster and
+// faster and hits, all at once. Made of points of light, as the brain is.
+const SIGNAL_LONG = 1700;
+const wrapSignal = (mine, from, to) => {
+  earthShow(earthMoment(todayIso(), 720), false, false, '', null, false);
+  Object.assign(earth, { ways: [], places: [], lit: null }); if (ground) Object.assign(ground, { points: [], together: null }); /* only the two of you */
+  const beside = desktopQuery.matches, room = beside ? 0.6 : 1, edge = beside ? 0.06 : 0, [high, low] = beside ? [40, 90] : [90, 300]; /* clear of the words, beside them on a computer and over them on the phone */
+  earth.between = () => { const [w, h] = earth.space; earth.rest = earth.stage = [w * (room + edge) / 2, (high + h - low) / 2]; earth.tall = h - high - low; earth.wide = [w * edge, w * room]; }; earth.between();
+  earthLook(camFit([from, to], 12.6, 0, earth.tall)); earth.box.classList.add('between'); /* the sun of the day steps aside */
+  const { box } = earth, own = earth, canvas = document.createElement('canvas'), g = canvas.getContext('2d'), look = getComputedStyle(document.documentElement), [clay, light, dark] = ['--clay', '--onRoom', '--room'].map((name) => look.getPropertyValue(name).trim()), ends = [from, to].map(earthBall);
+  canvas.className = 'twinWay'; canvas.setAttribute('aria-hidden', 'true'); box.querySelector('.earthNames').after(canvas);
+  /* one soft point of light in each colour, drawn once and laid down many times */
+  const glow = (colour) => { const one = document.createElement('canvas'); one.width = one.height = 48; const c = one.getContext('2d'), fade = c.createRadialGradient(24, 24, 0, 24, 24, 24); fade.addColorStop(0, colour); fade.addColorStop(0.18, colour); fade.addColorStop(0.34, `color-mix(in srgb, ${colour} 34%, transparent)`); fade.addColorStop(1, 'transparent'); c.fillStyle = fade; c.fillRect(0, 0, 48, 48); return one; };
+  const warm = glow(clay), white = glow(light), put = (one, x, y, size, seen) => { if (seen <= 0.01) return; g.globalAlpha = Math.min(1, seen); g.drawImage(one, x - size, y - size, size * 2, size * 2); };
+  /* the nerves: each its own way out and back in, none straight, with threads that branch off and end; the same every time */
+  let seed = 7; const any = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, spread = (reach) => (any() - 0.5) * 2 * reach;
+  const nerves = Array.from({ length: 8 }, (_, at) => ({ bow: (at - 3.5) / 3.5 * 0.12 + spread(0.02) + 0.06, waves: [1, 2, 3, 5, 9].map((many) => [many * Math.PI, spread(0.05 / many), any() * 6]), late: any() * 0.12, thick: 0.7 + any() * 0.9 }));
+  /* a thread that wanders, thins and forks, from any spot: [x, y, how far along] in shares of its own length */
+  const threadOf = (turn, long, deep) => { const dots = [[0, 0, 0]]; let [x, y, way] = [0, 0, turn]; for (let i = 1; i <= 7; i += 1) { way += spread(0.38); x += Math.cos(way) * long / 7; y += Math.sin(way) * long / 7; dots.push([x, y, i / 7]); } return { dots, forks: deep ? Array.from({ length: 1 + (any() < 0.7) }, () => { const at = 2 + Math.floor(any() * 4); return { at, thread: threadOf(turn + (any() < 0.5 ? -1 : 1) * (0.45 + any() * 0.6), long * (0.3 + any() * 0.3), deep - 1) }; }) : [] }; };
+  const cells = [0, 1].map(() => Array.from({ length: 11 }, (_, at) => threadOf(at / 11 * Math.PI * 2 + spread(0.25), 0.6 + any() * 0.6, 2)));
+  const twigs = nerves.flatMap((nerve) => Array.from({ length: 3 }, () => ({ nerve, at: 0.12 + any() * 0.7, thread: threadOf((any() < 0.5 ? -1 : 1) * (0.5 + any() * 0.5), 0.5 + any() * 0.6, 1) })));
+  const sparks = Array.from({ length: 46 }, () => ({ turn: any() * Math.PI * 2, far: 0.2 + any() * 0.9, size: 1 + any() * 1.8, life: 0.5 + any() * 0.8 }));
+  let began = 0, long = SIGNAL_LONG, struck = 0, laid = null;
+  const name = (words, at, seen, up) => { g.globalAlpha = seen; g.font = `600 ${beside ? 19 : 15}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const side = g.measureText(words).width / 2 + 10, x = Math.max(side, Math.min(own.wide[1] - side, at.x)), y = at.y + (up ? -24 : 24); g.lineWidth = 4; g.strokeStyle = dark; g.strokeText(words, x, y); g.fillStyle = light; g.fillText(words, x, y); };
+  const spot = (at, seen, size = 7) => { g.globalAlpha = seen; g.fillStyle = dark; g.beginPath(); g.arc(at.x, at.y, size + 3, 0, 7); g.fill(); g.fillStyle = clay; g.beginPath(); g.arc(at.x, at.y, size, 0, 7); g.fill(); };
   const draw = (now) => {
     if (earth !== own || !canvas.isConnected) return;
     if (brief !== mine) { canvas.remove(); box.classList.remove('between'); own.between = null; earthSize(); earthTrips(); groundPoints(); return; } /* stopped here: you stand on your own Earth again, with all of yours */
     requestAnimationFrame(draw);
     const [w, h] = own.space, sharp = Math.min(2, devicePixelRatio || 1); if (canvas.width !== Math.round(w * sharp) || canvas.height !== Math.round(h * sharp)) { canvas.width = Math.round(w * sharp); canvas.height = Math.round(h * sharp); }
-    g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, w, h); g.globalAlpha = 1;
-    const t = !began ? 0 : reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (now - began) / THREAD_LONG)), way = t * t * (3 - 2 * t);
-    if (!began) { if (ground?.space) squaresFetch(soon); } else if (!there && !same) { earthLook(camOf(way)); there = t === 1; }
-    const p = earthPut(a), q = earthPut(b), dx = q.x - p.x, dy = q.y - p.y, long = Math.hypot(dx, dy);
-    /* lifted a little to the side, as the ways of a week are */
-    const at = (u) => { const one = earthPut(on(u)), bend = 0.24 * 2 * u * (1 - u); return { x: one.x + dy * bend * (dx < 0 ? -1 : 1), y: one.y - dx * bend * (dx < 0 ? -1 : 1), front: one.front }; };
-    if (way && !same) {
-      const steps = Math.max(24, Math.min(160, Math.round(long / 6)));
-      g.fillStyle = clay; for (let i = 1; i < steps; i += 1) { const u = i / steps; if (u > way) break; const one = at(u); if (!one.front) continue; const near = t < 1 ? Math.max(0, 1 - (way - u) * 7) : Math.max(0, 1 - Math.abs(u - (now - began - THREAD_LONG) % 2400 / 2400) * 9); g.globalAlpha = 0.6 + 0.4 * near; g.beginPath(); g.arc(one.x, one.y, 1.5 + 1.7 * near, 0, 7); g.fill(); }
+    g.setTransform(sharp, 0, 0, sharp, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+    const [p, q] = ends.map(earthPut), dx = q.x - p.x, dy = q.y - p.y, far = Math.hypot(dx, dy) || 1, still = reducedMotion.matches, t = !began ? 0 : still ? 1 : Math.min(1, (now - began) / long), since = struck ? (now - struck) / 1000 : 0;
+    const head = t ** 2.1 * 1.02, calm = struck ? Math.max(0.3, 1 - since * 1.1) : 1, size = Math.max(1, Math.min(1.7, far / 330));
+    const on = (nerve, u) => { const out = Math.sin(Math.PI * u), off = nerve.bow * out + nerve.waves.reduce((sum, [many, tall, from0]) => sum + tall * Math.sin(many * u + from0) * Math.min(1, out * 1.6), 0); return [p.x + dx * u - dy * off, p.y + dy * u + dx * off]; };
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = 'round'; /* what looks the same is drawn in one stroke: a thousand small ones each picture are too much for a phone */
+    const strokes = new Map(), line = (x, y, x2, y2, wide, colour, seen) => { const step = Math.min(10, Math.round(seen * 10)); if (!step) return; const thick = Math.max(1, Math.round(wide * 2)), key = (colour === light ? 1e4 : 0) + thick * 11 + step; let path = strokes.get(key); if (!path) strokes.set(key, path = { colour, thick: thick / 2, seen: step / 10, way: new Path2D() }); path.way.moveTo(x, y); path.way.lineTo(x2, y2); };
+    /* one piece of nerve, lit so much */
+    const piece = ([x, y, x2, y2, , wide], lit, seen, glow) => { if (glow + lit > 0.12) line(x, y, x2, y2, wide * 5, clay, (glow + 0.32 * lit) * seen); line(x, y, x2, y2, wide, clay, (0.44 + 0.56 * lit) * seen); if (lit > 0.35) line(x, y, x2, y2, wide * 0.8, light, (lit - 0.35) * 1.45 * seen); };
+    /* `grown`: how much of it is there; `fire`: how far the light in it has come */
+    const grow = (pieces, grown, fire, seen) => { for (const one of pieces) if (one[4] <= grown) piece(one, Math.exp(-((fire - one[4]) ** 2) * 14), seen, 0); };
+    const out = still ? 1 : 1 - Math.exp(-(began ? now - began : 0) / 260);
+    /* the camera stands still: where everything lies is worked out once, and again only when the window changes */
+    const key = [p.x, p.y, q.x, q.y].map(Math.round).join();
+    if (laid?.key !== key) {
+      const arms = Math.min(w, h) * 0.17, turned = Math.atan2(dy, dx);
+      const lay = (thread, x, y, turn, reach, wide, from0 = 0, share = 1, all = []) => {
+        const [c, n] = [Math.cos(turn) * reach, Math.sin(turn) * reach], at = ([a, b]) => [x + a * c - b * n, y + a * n + b * c], { dots } = thread;
+        for (let i = 1; i < dots.length; i += 1) all.push([...at(dots[i - 1]), ...at(dots[i]), from0 + share * dots[i][2], wide * (1 - dots[i][2] * 0.7)]);
+        for (const fork of thread.forks) lay(fork.thread, ...at(dots[fork.at]), turn, reach, wide * 0.62, from0 + share * dots[fork.at][2], share * 0.6, all);
+        return all;
+      };
+      laid = { key, mine: cells[0].flatMap((thread) => lay(thread, p.x, p.y, 0, arms * 0.62, 1.6 * size)), theirs: cells[1].flatMap((thread) => lay(thread, q.x, q.y, 0, arms * 1.25, 2.1 * size)),
+        nerves: nerves.map((nerve) => { const all = []; let was = on(nerve, 0); for (let i = 1; i <= 40; i += 1) { const here = on(nerve, i / 40); all.push([...was, ...here, i / 40, nerve.thick * size]); was = here; } return all; }), twigs: twigs.map(({ nerve, at, thread }) => lay(thread, ...on(nerve, at), turned, arms * 0.6, 1.1 * size)) };
     }
-    const come = same ? 1 : t < 1 ? Math.max(0, (way - 0.92) / 0.08) : 1;
-    if (q.front && come && !same) spot(q, come); if (p.front) spot(p, 1);
-    g.globalAlpha = 1; if (p.front) name(from.name, p, p.y <= q.y); if (q.front && come && !same) { g.globalAlpha = come; name(to.name, q, q.y < p.y); }
+    if (began) {
+      grow(laid.mine, out * 1.1, (now - began) / 420, 0.85 * calm);
+      const fades = struck ? Math.max(0, 1 - since * 2.6) : 1, flash = struck ? Math.exp(-since * 6) * 0.6 : 0;
+      nerves.forEach((nerve, index) => {
+        const lead = Math.max(0, (head - nerve.late * (1 - t)) / (1 - nerve.late * (1 - t)));
+        for (const one of laid.nerves[index]) { const u = one[4]; if (u > lead + 0.02) break; piece(one, Math.min(1, Math.max(Math.exp(-(lead - u) * 13), 0.8 * Math.exp(-(((lead * 0.72 - u) * 17) ** 2)), 0.6 * Math.exp(-(((lead * 0.42 - u) * 17) ** 2))) * fades + flash), calm, 0.06); }
+        if (lead > 0 && !struck) { const tip = on(nerve, Math.min(1, lead)); put(warm, ...tip, 8 * size, 0.55); put(white, ...tip, 3 * size, 0.9); }
+      });
+      twigs.forEach(({ at }, index) => { const past = head - at; if (past > 0) grow(laid.twigs[index], past * 6, past * 5, 0.7 * calm); });
+    }
+    const strokesOut = () => { for (const { colour, thick, seen, way } of strokes.values()) { g.globalAlpha = seen; g.strokeStyle = colour; g.lineWidth = thick; g.stroke(way); } strokes.clear(); };
+    if (struck) {
+      const reach = Math.min(w, h) * 0.42, open = 1 - Math.exp(-since * 5);
+      if (!still) { put(white, q.x, q.y, reach * (0.3 + open * 0.6), Math.exp(-since * 10)); put(warm, q.x, q.y, reach * (0.5 + open), Math.exp(-since * 2.6) * 0.7); }
+      grow(laid.theirs, still ? 2 : 1.6 * (1 - Math.exp(-since * 8)), still ? 9 : since * 3.2, Math.max(0.75, 1.2 - since * 0.5));
+      if (!still) for (const spark of sparks) { const age = since / spark.life; if (age >= 1) continue; const gone = reach * spark.far * (1 - Math.exp(-since * 4)); put(spark.size > 2.2 ? white : warm, q.x + Math.cos(spark.turn) * gone, q.y + Math.sin(spark.turn) * gone, spark.size * size * 1.3, (1 - age) ** 1.5); }
+    }
+    strokesOut(); g.globalCompositeOperation = 'source-over'; const kick = began && !struck ? 1 + 0.35 * Math.exp(-(now - began) / 160) : 1;
+    spot(p, 1, 7 * kick); name(from.name, p, 1, p.y <= q.y); if (struck) { spot(q, Math.min(1, since * 3)); put(white, q.x, q.y, 26 * size, Math.exp(-since * 5)); } g.globalAlpha = 1;
   };
   requestAnimationFrame(draw);
+  return { fire(ms) { long = ms; began = performance.now(); }, hit() { struck = performance.now(); began ||= struck - long; }, at: () => earthPut(ends[1]) };
+};
+/* the name of the city, large, by the place it was hit on the phone, over the words on a computer */
+const signalCity = (mine, words, at) => {
+  const { hello } = mine; hello.className = 'title briefHello city'; hello.innerHTML = `<span class="on">${esc(words)}</span>`; const [one] = hello.children;
+  if (!desktopQuery.matches) hello.style.top = `${Math.round(at.y + 22)}px`; const room = hello.clientWidth - 32, { width } = one.getBoundingClientRect(); if (width > room) hello.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(hello).fontSize) * room / width)}px`;
+  if (!reducedMotion.matches) one.animate([{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'scale(0.97)', opacity: 1, offset: 0.45 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 };
 const wrapTrips = (year) => (earthOn() && !year.trial ? allTrips().list.filter((trip) => wrapIn(year, trip.from) && !notes.find((note) => note.id === trip.id)?.locked).sort((one, two) => (one.from < two.from ? -1 : 1)) : []);
 const wrapNotes = (year) => (year.trial ? [] : briefKept().filter((note) => wrapIn(year, isoOf(note.at))));
@@ -283,60 +353,71 @@ const wrapHours = (year) => {
   const minutes = days.reduce((sum, iso) => { const session = sessionFor(iso), cardio = Number(session?.cardio) || 0; return sum + (visitOf(iso)?.minutes || (cardio && !session.exercises.length && !visitOf(iso) ? cardio : Math.max(average, cardio))); }, 0), each = Math.round(minutes / days.length);
   return { hours: Math.round(minutes / 60), minutes, count: days.length, each: `${Math.floor(each / 60) ? `${Math.floor(each / 60)}h ` : ''}${each % 60}m` };
 };
+// Your body as it was when the year began, until the level-ups have their scene (Marcus, 29 Dec: "in the beginning show how I was in the beginning of
+// the year, don't show my chest being red before you do that animation, then don't make it go back to purple and then red again"). It grows with
+// the days, but a muscle that went up keeps its January colour, in every scene before that one, and each then goes up once, for good.
+const wrapHold = (mine) => {
+  const { year, at, scenes } = mine, high = scenes.findIndex(({ part }) => part === 'levels'); if (high < 0 || !at) return; /* not while it opens: that tap stays quick */
+  if (at > high) { mine.held = null; return; }
+  const body = scenes.findIndex(({ part }) => part === 'year');
+  mine.held = wrapAs(mine, () => {
+    const all = growDays(), days = mine.grown || wrapDays(year), before = all.filter((iso) => iso < year.from).at(-1), from = before && before !== all[0] ? before : all[1]; if (!from || !days.length) return null;
+    const ups = wrapLevels(year), up = new Set(ups.map(({ key }) => key)), least = growLevels(at > body ? days.at(-1) : from), most = Object.fromEntries(ups.map(({ key, was }) => [key, STRENGTH_TIERS[STRENGTH_TIERS.findIndex((one) => one[1] === was) - 1][0] - 0.01]));
+    return { ups, up, people: new Map(), sig: () => `${at > body}|${[...up]}`, go(key) { up.delete(key); }, shown: (levels) => { const now = { ...levels }; for (const [key] of MUSCLES) { const level = Math.max(levels?.[key] || 0, least[key] || 0); if (level) now[key] = up.has(key) ? Math.min(level, most[key]) : level; } return now; } };
+  });
+};
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
 // The song, cut as the scenes need it, never moved while you hear it. It begins in its quiet, 21 seconds before its first drop (Marcus, 29 Dec: "it
-// starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It rests while you lock in
-// and the launch is heard, and comes back in the quiet before its second drop, which is the light over the first level that went up.
+// starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It builds up
+// while you lock in, to its second drop; the next one that comes is the light over the first level that went up.
 const WRAP_LONG = 11000, WRAP_BEFORE = 21;
 const wrapSound = () => strongReady(briefSound(SONG.drops[0] - WRAP_BEFORE, 2.2));
-/* `lead` ms before the second drop. It is only ever moved while nobody hears it: it rests first */
+/* `lead` ms before its next drop. It is only ever moved while nobody hears it: it goes down softly first */
 const songAgain = async (mine, lead) => {
   const { sound } = mine, { audio, synth } = sound || {}, usable = () => audio && !synth && !audio.error && audio.duration > SONG.drops[1] + 30; if (!usable()) { if (sound) soundOn(sound); return; }
-  if (!audio.paused) { soundRest(sound, 0.2); await briefWait(mine, 1150); }
-  if (usable() && audio.paused) audio.currentTime = SONG.drops[1] - lead / 1000;
-  soundOn(sound, 1.3);
+  const to = songNext(mine), left = (to - audio.currentTime) * 1000 - lead; if (!audio.paused && left > -100 && left < 4000) return; /* it is nearly there by itself */
+  if (!audio.paused) { soundRest(sound, 0.42); await briefWait(mine, 2250); } /* down to nothing and up again, never a cut */
+  if (usable() && audio.paused) audio.currentTime = to - lead / 1000;
+  soundOn(sound, 1.1);
 };
 const wrapBody = async (mine) => {
   /* told: a friend's days and kg come from the server when they share Workouts; without them only what is known grows, nothing is counted */
   const { year, part, first } = mine, told = part ? otherYear(part, year) : year, grown = part ? mine.grown : null, days = part ? otherDays(part, year) || grown : wrapDays(year), end = [days.at(-1), grown?.at(-1)].filter(Boolean).sort().at(-1), kg = part ? told?.each?.length === days.length && told.each : days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 }, figure = wrapFigure;
   let clock = null; const here = () => (time ? view.time : clock || days[0]); /* somebody whose levels aren't shared has no timeline: the days go by all the same */
   briefList(mine, false); briefSay(mine, part ? (told ? `How many days did ${first} train?` : `This is how ${first} grew`) : 'How many days did you train?', TIME_ICON, year.name, 'time');
-  await briefThere(mine, 'out', () => { wrapPage(mine); if (!part || grown) timeOpen(year.from > days[0] ? year.from : days[0]); });
+  await briefThere(mine, 'out', () => { wrapPage(mine); if (!part || grown) timeOpen(growDays()[0] < year.from ? year.from : days[0]); });
   const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), weight = () => tonnes(count.kg).replace(' ', '\u00a0'), total = () => `${wrapTimes(count.days, 'day')}, ${weight()}`;
   body3d.throwSpin?.(0.02);
-  const { said } = mine, top = wrapCount(mine, told ? '' : 'none'); let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
-  /* what comes by on the way: a muscle in its new colour, else a new best in a big lift; the days without training count too, so it never looks like every day (Marcus, 29 Dec) */
-  let prs = [], pr = 0, was = null, tiers = null; mine.prs.then((all) => { prs = (all?.all || []).filter(({ name }) => all.names.has(name)); });
+  const { said } = mine, top = wrapCount(mine, told ? 'pair' : 'none'), all = told && (part ? told.kg || 0 : liftedBetween(year.from, year.to)), lifted = () => (all < 10000 ? (count.kg / 1000).toFixed(1) : Math.round(count.kg / 1000)), show = () => top.pair([count.days, count.days === 1 ? 'training day' : 'training days'], all >= 50 && (kg || !counting) && [lifted(), Number(lifted()) === 1 ? 'tonne' : 'tonnes']); let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
+  /* the days and the tonnes stand together, as big as each other, and nothing about how many days there were (Marcus, 29 Dec: "the ton is down below. You don't read it … Just say the amount of training days and the tons. Don't say out of how many days").
+     What comes by on the way: a new best in a big lift. A muscle that goes up has its own scene and is not told here (Marcus, 29 Dec: "show how you leveled up once, not so many times") */
+  let prs = [], pr = 0; mine.prs.then((all) => { prs = (all?.all || []).filter(({ name }) => all.names.has(name)); });
   const tick = () => {
     if (!counting || brief !== mine) return;
     while (count.days < days.length && days[count.days] <= here()) { count.kg += kg ? kg[count.days] : 0; count.days += 1; }
-    if (told) top.say(count.days, `of ${wrapTimes(Math.max(1, daysBetween(year.from, here()) + 1), 'day')}`);
+    if (told) show();
     const line = said.querySelector('.briefLine'), name = said.querySelector('.briefWhat span:last-child');
-    if (line && count.days) { if (kg) { line.classList.add('num'); line.textContent = `${weight()} lifted`; } name.textContent = month(here()); }
-    if (count.days && top.room() && (!part || grown)) {
-      const day = days[count.days - 1];
-      if (day !== was) { was = day; const levels = wrapAs(mine, () => growLevels(part ? timeTrained(day) : day)), now = Object.fromEntries(MUSCLES.map(([key]) => [key, tierOf(levels[key] || 0)])), up = tiers && MUSCLES.find(([key]) => tiers[key] && now[key] && TIER_RANK[now[key][2]] > TIER_RANK[tiers[key][2]]); if (up) { tiers[up[0]] = now[up[0]]; was = null; top.pop(up[1], now[up[0]][1], TIER_COLOURS[now[up[0]][2]]); } else if (!tiers) tiers = now; }
-      if (top.room()) { let one = null; while (pr < prs.length && prs[pr].date <= here()) { one = prs[pr]; pr += 1; } if (one) top.pop(one.name, briefSet(one.name, one.set)); }
-    }
+    if (line && count.days) { if (told) { line.textContent = month(here()); name.textContent = year.name; } else name.textContent = month(here()); }
+    if (count.days && top.room() && (!part || grown)) { let one = null; while (pr < prs.length && prs[pr].date <= here()) { one = prs[pr]; pr += 1; } if (one) top.pop(one.name, briefSet(one.name, one.set)); }
     requestAnimationFrame(tick);
   };
   try {
     try { tick(); const { ms } = songSpot(mine, WRAP_LONG, 6000, 17000); if (time) await briefDays(mine, end, ms); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); } } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
-    count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to); const last = todayIso() < year.to ? todayIso() : year.to, all = daysBetween(year.from, last) + 1;
+    count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to);
     figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(12); /* you stand facing us for the pile that comes */
-    if (told) { top.say(count.days, `of ${wrapTimes(all, 'day')}`); top.beat(); mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); }
-    await songBeat(mine, 2300);
+    if (told) { show(); top.beat(); mine.total = total(); briefSay(mine, `All of ${year.name}`, TIME_ICON, part ? first : 'Your training'); }
+    await songBeat(mine, 3200);
   } finally { top.off(); }
   if (part) {
     if (!told) return;
     if (told.kg > 0) await wrapHeap(mine, kg || days.length, told.kg, { name: first, cm: part.body?.cm || 178, title: first });
-    const sessions = kg ? kg.filter(Boolean).length : 0; if (sessions) { briefSay(mine, `${tonnes(told.kg / sessions).replace(' ', '\u00a0')} a session`, TIME_ICON, `${wrapTimes(sessions, 'session')} of lifting`); await songBeat(mine, 2300); }
+    const sessions = kg ? kg.filter(Boolean).length : 0; if (sessions) { briefSay(mine, `${tonnes(told.kg / sessions).replace(' ', '\u00a0')} a session`, TIME_ICON, `${wrapTimes(sessions, 'session')} of lifting`); await songBeat(mine, 3200); }
     return;
   }
   await wrapHeap(mine, kg, count.kg);
   const { hours, count: sessions, each } = wrapHours(year);
-  if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await songBeat(mine, 2300); }
+  if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await songBeat(mine, 3200); }
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
@@ -356,7 +437,7 @@ const wrapExodia = async (mine, hits) => {
     }
     /* then the calendar comes up with all of them (Marcus, 28 Dec: "show that calendar and the boom"); on the computer the words stand under it */
     if (wide) { if (desktopQuery.matches) { briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, mine.said.querySelector('.briefWhat span:last-child')?.textContent || 'Exodia', 'calendar'); await briefWait(mine, 200); } timeWider(); up = true; }
-    await songBeat(mine, 2300);
+    await songBeat(mine, 3200);
   } finally { told.stop?.(); document.documentElement.classList.remove('wrapFist'); if (up && time && timeWide()) timeWider(); }
 };
 const LEVEL_LIGHT = 2360; /* ms from levelUp until its light */
@@ -367,26 +448,34 @@ const wrapHigh = async (mine) => {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { wrapPage(mine); timeOpen(end); });
     briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
-    /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR */
-    const bar = STRONG.bar * 1000, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, own = await strongOn(mine, Math.max(1500, best.length * bar + falls + 350)), each = own ? bar : 2700, before = best.length * each; /* his own song, a PR on each bar (52-song.js) */
-    if (own) await songReach(mine, STRONG.drops[0] - (before + falls) / 1000); else await songAgain(mine, Math.max(1500, before + falls + 1000));
+    /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
+    const falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, own = await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + falls + 350)), { bar } = songTune(mine), each = 1.5 * bar * 1000, before = best.length * each;
+    if (!own) await songAgain(mine, Math.max(1500, before + falls + 350)); const drop = own ? STRONG.drops[0] : songNext(mine);
+    /* every lift goes up: its e1RM counts from what it was when the year began */
     for (const [at, { name, date, set, before: had, max, more }] of [...best].reverse().entries()) {
-      const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle); figure().shineAll(2, 1100); buzz(6);
-      briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(had)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at || part ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); if (own && songNow(mine) !== null) await songReach(mine, STRONG.drops[0] - ((best.length - 1 - at) * bar + falls) / 1000); else await briefWait(mine, each);
+      const [muscle] = musclesFor(name)[1], top = wrapCount(mine, 'lift'), from = more >= 1 ? had : 0, began = performance.now(); pickMuscle(muscle); figure().faceMuscle(muscle); figure().shineAll(2, 1100); buzz(6);
+      const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / 1300)) : 1; top.say(`${Math.round(from + (max - from) * (1 - (1 - t) ** 3))}\u00a0kg`, from ? `e1RM, from ${Math.round(from)}\u00a0kg` : 'e1RM'); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
+      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, at || part ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`);
+      try { if (songNow(mine) !== null) await songReach(mine, drop - ((best.length - 1 - at) * each + falls + (at === best.length - 1 ? 350 : 0)) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each); } finally { top.off(); }
     }
     if (view.musclePick) pickMuscle(null);
-    for (const [at, { key, title, was, tier, level }] of ups.slice(0, 2).reverse().entries()) {
-      if (!at) await songLand(mine, LEVEL_LIGHT, 5000, [own ? STRONG.drops[0] : SONG.drops[1]]); else if (own && songNow(mine) !== null) { const half = STRONG.bar / 2; await songReach(mine, STRONG.one + Math.ceil((songNow(mine) + LEVEL_LIGHT / 1000 - STRONG.one) / half) * half, LEVEL_LIGHT); }
-      /* the words, the muscle and its level go at once: the level climbs at the top while the muscle builds, nothing is waited for (Marcus, 29 Dec: "there's nothing happening, you're waiting for it to do something") */
-      const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), top = wrapCount(mine, 'level'), began = performance.now(); let shown = -1;
-      const climb = () => { if (brief !== mine || !top.box.isConnected) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500) / 1700 * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[one[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; climb();
-      briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
-      buzz(8); try { await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; await briefWait(mine, 350); } finally { top.off(); }
-    }
+    /* every muscle that went up, once: the first on the drop, then one on a bar, many a little quicker, the highest last and in full (Marcus, 29 Dec: "show each muscle leveling up") */
+    const list = [...ups].reverse(), top = list.length ? wrapCount(mine, 'level') : null;
+    try {
+      for (const [at, { key, title, was, tier, level }] of list.entries()) {
+        const pace = at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1, light = LEVEL_LIGHT * pace, step = bar / 4, tune = songTune(mine);
+        if (!at) await songLand(mine, light, 5000, [drop]); else if (songNow(mine) !== null) await songReach(mine, tune.one + Math.ceil((songNow(mine) + light / 1000 - tune.one) / step) * step, light);
+        /* the words, the muscle and its level go at once: the level climbs at the top while the muscle builds, nothing is waited for (Marcus, 29 Dec: "there's nothing happening, you're waiting for it to do something") */
+        const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), began = performance.now(); let shown = -1;
+        const climb = () => { if (brief !== mine || !top.box.isConnected || mine.up !== key) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500 * pace) / (1700 * pace) * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[one[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; mine.up = key; climb();
+        briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? `Level up, ${at + 1} of ${list.length}` : `${wrapTimes(list.length, 'muscle')} went up a level`);
+        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; mine.held?.go(key); if (at === list.length - 1) await briefWait(mine, 700);
+      }
+    } finally { top?.off(); mine.up = null; }
     if (own && hits) await songLand(mine, 0, 2500, [STRONG.drops[1]]);
     if (hits) await wrapExodia(mine, hits);
-    if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); await briefWait(mine, 600); }
-  } finally { if (brief === mine) { strongOff(mine); soundOn(mine.sound); } } /* skipped before it came back, or while it was still going quiet */
+    if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); }
+  } finally { mine.held = null; if (brief === mine) { if (mine.sound?.tune) strongOff(mine); else soundOn(mine.sound); if (time) timeFigure(); } } /* skipped before it came back, or while it was still going quiet */
 };
 // A rocket being launched, in the way Hans Zimmer builds one (Marcus, 28 Dec: "that launch hanzimmer is a good sound for that"): a low tone and
 // a clock, then an organ that climbs over a growing rumble, and the hit. Made here out of tones and noise, nobody's recording.
@@ -420,6 +509,9 @@ const launchOn = (sound) => {
       const at = ac.currentTime + 0.02, low = tone('sine', 82); low.frequency.setValueAtTime(82, at); low.frequency.exponentialRampToValueAtTime(27, at + 0.9);
       voice(low, at, [[0.008, 1.1], [0.5, 0.7], [3.4, 0]]); voice(noise(), at, [[0.006, 1.6], [0.35, 0.7], [3, 0]], [[0.02, 4000], [2.5, 90]]); chord(at, 1.4, [146.8, 220, 293.7, 440], 0.1);
     },
+    /* a charge that runs up, and where it strikes: no notes in it, so it fits any song (the signal to your twin) */
+    charge(long) { const at = ac.currentTime + 0.02; voice(noise(), at, [[long * 0.5, 0.12], [long, 1.1], [long + 0.08, 0]], [[0.01, 240], [long, 5200]], 'bandpass'); for (let beat = 0, step = 0.2; beat < long; beat += step, step = Math.max(0.045, step * 0.9)) tick(at + beat, 0.04 + 0.1 * beat / long); },
+    strike() { const at = ac.currentTime + 0.01, low = tone('sine', 86); low.frequency.setValueAtTime(86, at); low.frequency.exponentialRampToValueAtTime(30, at + 0.6); voice(low, at, [[0.006, 1], [0.3, 0.55], [1.6, 0]]); voice(noise(), at, [[0.004, 1.3], [0.2, 0.45], [1.3, 0]], [[0.02, 4200], [1.2, 110]]); },
     off(slow = 0.4) { out.gain.setTargetAtTime(0.0001, ac.currentTime, slow); setTimeout(() => { for (const one of going) try { one.stop(); } catch { /* it had ended */ } out.disconnect(); press.disconnect(); }, slow * 6000); }
   };
 };
@@ -427,17 +519,17 @@ const launchOn = (sound) => {
 const CLIMB_LONG = 9000;
 const wrapLocked = async (mine, turn) => {
   const { all = [], names = new Set() } = (await mine.prs) || {}, prs = all.filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
-  const launch = launchOn(mine.sound), { said } = mine; /* silent when the sound is off: that is one volume for everything */
+  const { said } = mine; /* under the song, which builds up to its second drop here. A launch made of tones stood in for it until v1081, the song resting (Marcus, 29 Dec: "the part where there is no song, like a test song, we can cut") */
   if (brief !== mine) throw GONE;
-  briefList(mine, false); soundRest(mine.sound);
+  briefList(mine, false);
   const day = new Date(`${turn.iso}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); briefSay(mine, 'On this day, something happened', TIME_ICON, day, 'time'); /* said while the timeline goes there */
   let coming = false;
   try {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { wrapPage(mine); timeOpen(turn.from); });
     if (view.musclePick) pickMuscle(null);
-    launch?.tense(6.4); await briefDays(mine, turn.from, 600); body3d.throwSpin?.(0.012); await briefDays(mine, turn.iso, 1900); await briefWait(mine, 900);
+    await briefDays(mine, turn.from, 600); body3d.throwSpin?.(0.012); await briefDays(mine, turn.iso, 1900); await briefWait(mine, 900);
     briefSay(mine, `${mine.first || 'You'} locked in`, TIME_ICON, dayMonth(turn.iso)); buzz(8); await briefWait(mine, 1900);
-    launch?.climb(CLIMB_LONG / 1000); body3d.throwSpin?.(0.03);
+    body3d.throwSpin?.(0.03);
     let at = 0, shown = -1, since = 0; coming = true; said.setAttribute('aria-live', 'off');
     const tick = (now) => {
       if (!coming || brief !== mine) return;
@@ -449,11 +541,11 @@ const wrapLocked = async (mine, turn) => {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    await briefDays(mine, turn.to, CLIMB_LONG);
+    const { ms, drop } = songSpot(mine, CLIMB_LONG, 6500, 15000); await briefDays(mine, turn.to, ms); if (drop) mine.dropped = true;
     coming = false;
-    launch?.hit(); figure().shineAll(2.6, 1800); buzz(12);
-    briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await briefWait(mine, 2900);
-  } finally { coming = false; said.setAttribute('aria-live', 'polite'); launch?.off(); } /* the song comes back in wrapHigh, before its drop */
+    figure().shineAll(2.6, 1800); buzz(12);
+    briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await songBeat(mine, 3800);
+  } finally { coming = false; said.setAttribute('aria-live', 'polite'); }
 };
 const wrapMusic = async (mine) => { const song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 3000); })]); if (brief !== mine) throw GONE; if (!song && !mine.noNotes) return; if (song) briefSay(mine, song.note ? `A song you wrote down in ${mine.year.name}` : `${song.name}${song.by ? `, ${song.by}` : ''}`, song.note ? partIcon(song.note) : SOUND_ICON, song.note ? partName(song.note) : song.from || 'Sound', 'mind'); await briefSand(mine); }; /* without one of their own the sand moves to the song that plays */
 const wrapEarth = async (mine, trips) => {
@@ -484,7 +576,7 @@ const wrapInside = async (mine, list, trips) => {
   for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
   if (!inside) return;
   insideHintOff(true); await songBeat(mine, 900);
-  for (const note of [...past, tied].filter(Boolean)) { if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); } await songBeat(mine, 1700); }
+  for (const note of [...past, tied].filter(Boolean)) { if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); } await songBeat(mine, 2100); }
   if (inside) { if (tied) brainTo(goal, tied.id); else { brainGo({ sel: partOf(goal.place), note: goal.id }); insideFly(partOf(goal.place), goal.id); } }
   await songBeat(mine, 1500); briefSay(mine, tripName(trips.find(({ id }) => id === goal.id)), partIcon(goal), 'Found it', 'inside'); if (inside) parisNow(partOf(goal.place)); buzz(8); await songBeat(mine, 1900);
 };
@@ -519,25 +611,27 @@ const wrapFirst = async (mine) => {
 const wrapLast = async (mine) => {
   const { hello, year, part } = mine, few = !part && wrapDays(year).length < WRAP_FEW, prs = await mine.prs, words = part ? mine.total || `${mine.first}\u2019s year` : few ? 'This was only the beginning' : [mine.total || wrapTimes(wrapDays(year).length, 'day'), prs?.count && wrapTimes(prs.count, 'PR')].filter(Boolean).join(', ');
   briefList(mine, false); briefSay(mine, words, TIME_ICON, part ? `${mine.first}\u2019s Wrapped ${year.name}` : wrapName(year), 'mind'); let hurry = false;
-  for (;;) try { await briefMind(mine); break; } catch (why) { if (why !== NEXT) throw why; hurry = true; } /* a swipe on the way in goes on to See you in too */
+  for (;;) try { await briefMind(mine); break; } catch (why) { if (why !== NEXT || mine.to !== undefined) throw why; hurry = true; } /* a swipe on the way in goes on to See you in too */
   try {
     /* the whole year once more, one thing on each beat, before the last words: what you want to see again. A swipe goes on to See you in; after it Wrapped 2026 stands open in Mind, with Share (52-wrap-friends.js) */
     if (part) body3d.brainNotes?.([], [], null, true); /* your own notes stay out of a friend's */
     if (!hurry) try {
       if (few) { await songBeat(mine, 2800); throw NEXT; }
       const { hours } = part ? {} : wrapHours(year), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size, told = part ? otherYear(part, year) : null, ups = wrapAs(mine, () => wrapLevels(year)).length, met = part ? 0 : wrapTogether(year)?.names.length || 0, flash = [...(part ? (told ? [wrapTimes(told.days, 'day'), tonnes(told.kg).replace(' ', '\u00a0')] : (prs?.list || []).slice(0, 3).map(({ name, set }) => `${name.replace(/^Barbell /, '')} ${briefSet(name, set)}`)) : [wrapTimes(wrapDays(year).length, 'day'), tonnes(liftedBetween(year.from, year.to)).replace(' ', '\u00a0')]), hours && wrapTimes(hours, 'hour'), prs?.count && wrapTimes(prs.count, 'PR'), ups && `${wrapTimes(ups, 'level')} up`, met && wrapTimes(met, 'friend'), hits && `Exodia ${hits}\u00a0×`].filter(Boolean);
-      if (desktopQuery.matches) briefSay(mine, null); hello.classList.add('flash'); body3d.throwSpin?.(0.05); await briefWait(mine, desktopQuery.matches ? 380 : 0); await songLand(mine, 0);
+      if (desktopQuery.matches) briefSay(mine, null); hello.classList.add('flash'); body3d.throwSpin?.(0.05); await briefWait(mine, desktopQuery.matches ? 380 : 0); await songLand(mine, 0, 3000);
       for (const one of flash) { hello.innerHTML = `<span class="on">${esc(one)}</span>`; hello.firstChild.animate?.([{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' }); if (!reducedMotion.matches) parisNow(-1); buzz(4); await briefWait(mine, SONG.bar * 250); }
-    } catch (why) { if (why !== NEXT) throw why; } finally { hello.classList.remove('flash'); }
+    } catch (why) { if (why !== NEXT || mine.to !== undefined) throw why; } finally { hello.classList.remove('flash'); }
     if (desktopQuery.matches) briefSay(mine, null); /* on the computer See you in stands where the totals were */
     hello.classList.add('last'); briefDust(mine, `See you in ${Number(year.name) + 1}`, 4600); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 5900);
   } finally { hello.innerHTML = ''; hello.classList.remove('last'); if (part) beadsNow(); }
 };
+const wrapPart = (part, title, run) => Object.assign(run, { part, title });
 const wrapScenes = (mine) => {
   const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
   mine.prs = wrapPrs(mine); heapReady(liftedBetween(year.from, year.to)); growBuildSoon(); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
   if (wrapDays(year).length < WRAP_FEW) return [() => wrapHello(mine), body && (() => wrapFirst(mine)), () => wrapSparks(mine), () => wrapLast(mine)].filter(Boolean);
   if (!written.length) mine.noNotes = true;
   /* the order of the night it "gave me goosebumps" (v1009; Marcus, 29 Dec: "You had better taste the other day") */
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), mine.noNotes && (() => wrapSparks(mine)), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && !year.trial && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
+  /* each with what it is called on the timeline of chapters */
+  return [wrapPart('open', 'Start', () => wrapHello(mine)), body && wrapPart('year', 'Your year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', () => briefFriends(mine, together)), wrapPart('song', 'Song', () => wrapMusic(mine)), mine.noNotes && wrapPart('sparks', 'Mind', () => wrapSparks(mine)), written.length > 1 && wrapPart('mind', 'Mind', () => wrapMind(mine, written)), trips.length && written.length > 2 && wrapPart('inside', 'Trips', () => wrapInside(mine, written, trips)), trips.length && wrapPart('trips', 'Trips', () => wrapEarth(mine, trips)), view.isAdmin && !year.trial && wrapPart('built', 'Versions', () => wrapBuilt(mine)), wrapPart('twin', 'Your twin', () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }), body && wrapPart('locked', 'Locked in', () => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && wrapPart('levels', 'Level up', () => wrapHigh(mine)), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
 };

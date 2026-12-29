@@ -32,7 +32,17 @@ def steel(name,rough,aniso,tint=(.60,.605,.62),lines=0):
     bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.10; bp.inputs['Distance'].default_value=.0006; L.new(h,bp.inputs['Height']); L.new(bv.outputs[0],bp.inputs['Normal']); L.new(bp.outputs[0],b.inputs['Normal'])
     # a little darker down in the corners
     ao=n.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value=.03; ao.samples=2; mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[6].default_value=(tint[0]*.42,tint[1]*.42,tint[2]*.44,1); mx.inputs[7].default_value=(*tint,1); L.new(ao.outputs['AO'],mx.inputs[0]); L.new(mx.outputs[2],b.inputs['Base Color']); return m
-TURNED=steel('turned',.24,.6,lines=700); MILLED=steel('milled',.27,0); RAISED=steel('raised',.13,0,(.74,.745,.755))
+TURNED=steel('turned',.24,.6,lines=700); MILLED=steel('milled',.27,0); RAISED=steel('raised',.31,0,(.90,.905,.915))
+# the floor of the dish is left as cast, darker and duller, so what stands on it is read from every side
+if 1:
+    t=TURNED.node_tree; n=t.nodes; L=t.links; b=n['Principled BSDF']; tc=n.new('ShaderNodeTexCoord'); sp=n.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'],sp.inputs[0]); mr=n.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-.0095; mr.inputs[2].default_value=-.0050; L.new(sp.outputs[2],mr.inputs[0])
+    x2=n.new('ShaderNodeMath'); x2.operation='MULTIPLY'; y2=n.new('ShaderNodeMath'); y2.operation='MULTIPLY_ADD'; L.new(sp.outputs[0],x2.inputs[0]); L.new(sp.outputs[0],x2.inputs[1]); L.new(sp.outputs[1],y2.inputs[0]); L.new(sp.outputs[1],y2.inputs[1]); L.new(x2.outputs[0],y2.inputs[2]); out=n.new('ShaderNodeMath'); out.operation='GREATER_THAN'; out.inputs[1].default_value=.2175**2; L.new(y2.outputs[0],out.inputs[0]); keep=n.new('ShaderNodeMath'); keep.operation='MAXIMUM'; L.new(mr.outputs[0],keep.inputs[0]); L.new(out.outputs[0],keep.inputs[1])
+    old=b.inputs['Base Color'].links[0].from_socket; mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; dk=n.new('ShaderNodeMix'); dk.data_type='RGBA'; dk.blend_type='MULTIPLY'; dk.inputs[0].default_value=1; dk.inputs[7].default_value=(.50,.505,.52,1); L.new(old,dk.inputs[6]); L.new(dk.outputs[2],mx.inputs[6]); L.new(old,mx.inputs[7]); L.new(keep.outputs[0],mx.inputs[0]); L.new(mx.outputs[2],b.inputs['Base Color'])
+    ro=b.inputs['Roughness'].links[0].from_socket; rm=n.new('ShaderNodeMath'); rm.operation='ADD'; rk=n.new('ShaderNodeMapRange'); rk.inputs[3].default_value=.045; rk.inputs[4].default_value=0; L.new(keep.outputs[0],rk.inputs[0]); L.new(ro,rm.inputs[0]); L.new(rk.outputs[0],rm.inputs[1]); L.new(rm.outputs[0],b.inputs['Roughness'])
+# the sides of a letter stay as they were cast, darker and duller; only its top is ground
+if 1:
+    t=RAISED.node_tree; n=t.nodes; L=t.links; b=n['Principled BSDF']; g=n.new('ShaderNodeNewGeometry'); tc=n.new('ShaderNodeVectorTransform'); tc.vector_type='NORMAL'; tc.convert_from='WORLD'; tc.convert_to='OBJECT'; L.new(g.outputs['Normal'],tc.inputs[0]); sp=n.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs[0],sp.inputs[0]); mr=n.new('ShaderNodeMapRange'); mr.inputs[1].default_value=.55; mr.inputs[2].default_value=.95; L.new(sp.outputs[2],mr.inputs[0])
+    old=b.inputs['Base Color'].links[0].from_socket; mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[6].default_value=(.20,.205,.215,1); L.new(old,mx.inputs[7]); L.new(mr.outputs[0],mx.inputs[0]); L.new(mx.outputs[2],b.inputs['Base Color'])
 H=.025; R=.225; RIM=.008; WEB=.0104
 def rnd(cx,cz,r,a0,a1,n=6): return [(cx+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cz+r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
 def lathe(name,prof,m,seg=256):
@@ -53,14 +63,19 @@ def cube(a,b,m,rot):
     me=bpy.data.meshes.new('s'); bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1); 
     for v in bm.verts: v.co=Vector((a[0]+(v.co.x+.5)*(b[0]-a[0]),a[1]+(v.co.y+.5)*(b[1]-a[1]),a[2]+(v.co.z+.5)*(b[2]-a[2])))
     bm.to_mesh(me); o=bpy.data.objects.new('s',me); S.collection.objects.link(o); me.materials.append(m); o.rotation_euler=(0,0,rot); bv=o.modifiers.new('b','BEVEL'); bv.width=.0015; bv.segments=3; return o
-def word(s,r,th0,size,step,m=RAISED,deep=.0042):
-    out=[]; w=[step*{'I':.55,' ':.5}.get(ch,1) for ch in s]; at=-sum(w)/2
-    for ch,k in zip(s,w):
-        mid=at+k/2; at+=k
-        if ch==' ': continue
-        cu=bpy.data.curves.new('t','FONT'); cu.body=ch; cu.size=size; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.extrude=deep/2; cu.bevel_depth=.0011; cu.bevel_resolution=3; cu.offset=size*.022; cu.font=FONT; cu.resolution_u=16
-        o=bpy.data.objects.new('t',cu); S.collection.objects.link(o); cu.materials.append(m); th=th0+mid/r; o.location=(r*math.sin(th),r*math.cos(th),FLOOR+deep/2); o.rotation_euler=(0,0,-th); out.append(o)
-    return out
+def word(s,r,th0,cap,wide,space,deep=.0075):
+    # letters as cast with the plate: thick, bent along the rim, their edges and feet rounded, then the tops ground bright. cap: how tall, wide: the whole word along its middle, metres
+    cu=bpy.data.curves.new('t','FONT'); cu.body=s; cu.size=1; cu.font=FONT; cu.space_character=space; cu.align_x='CENTER'; cu.extrude=.05; cu.resolution_u=24
+    o=bpy.data.objects.new('t',cu); S.collection.objects.link(o); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+    xs=[v.co.x for v in me.vertices]; ys=[v.co.y for v in me.vertices]; mx=(min(xs)+max(xs))/2; my=(min(ys)+max(ys))/2; kx=wide/(max(xs)-min(xs)); ky=cap/(max(ys)-min(ys))
+    for v in me.vertices: v.co=Vector(((v.co.x-mx)*kx,(v.co.y-my)*ky,(v.co.z/.05+1)/2*(deep+.003)-.003))
+    o=bpy.data.objects.new('t',me); S.collection.objects.link(o); bpy.context.view_layer.objects.active=o
+    re=o.modifiers.new('r','REMESH'); re.mode='VOXEL'; re.voxel_size=.00045; re.use_smooth_shade=True; sm=o.modifiers.new('s','SMOOTH'); sm.iterations=9; sm.factor=.5
+    me2=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+    for v in me2.vertices:
+        x,y,z=v.co; q=r+y; h=x/r; foot=max(0,1-max(0,z)/.0016)**2*.0011; v.co=Vector((q*math.sin(h+th0),q*math.cos(h+th0),FLOOR+z))
+    for p in me2.polygons: p.use_smooth=True
+    o=bpy.data.objects.new('t',me2); S.collection.objects.link(o); me2.materials.clear(); me2.materials.append(RAISED); return [o]
 FONT=bpy.data.fonts.load(sys.argv[6]) if len(sys.argv)>6 else bpy.data.fonts.load('<builtin>')
 root=bpy.data.objects.new('plate',None); S.collection.objects.link(root)
 parts=[lathe('dish',prof,TURNED),lathe('hub',[(.0255,-H),(.0255,H-.002),(.0275,H),(.0425,H),(.045,H-.0025),(.0455,FLOOR+.006),(.0515,FLOOR),(.0455,-H)],TURNED,128)]
@@ -70,8 +85,8 @@ for o in parts:
     d=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); bm=bmesh.new(); bm.from_mesh(d); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6); vol+=abs(bm.calc_volume()); bm.free()
 vol-=4*.009*(ri-.0455)*.010  # the spokes run through the web
 print('KG',round(vol*7850,2))
-for t in (0,math.pi): parts+=word('EXODIA',.168,t,.044,.040)
-for t in (math.pi/2,-math.pi/2): parts+=word('20',.128,t,.082,.056)
+for t in (0,math.pi): parts+=word('EXODIA',.176,t,.043,.212,1.06)
+for t in (math.pi/2,-math.pi/2): parts+=word('20',.134,t,.062,.104,1.02)
 for p in parts: p.parent=root
 cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; co=bpy.data.objects.new('c',cam); S.collection.objects.link(co); S.camera=co
 E=math.asin(.17)

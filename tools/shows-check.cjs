@@ -28,6 +28,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'shows', name: 'Alex', starte
 /* what to rest on, and the card that shows it */
 const SEEN = [
   ['pick-trend', '[data-action="pick-trend"][aria-pressed="false"]', '.trendsPage > .list'],
+  ['open-trend', '.center .exName[data-on]:not([data-name="Bench Press"])', '.right .trendsPage > .list'], /* a lift in an open day, Home only: on Trends a click goes to it */
   ['range', '.chartHead [data-action="range"][aria-pressed="false"]', '.trendsPage > .list'],
   ['web-now', '[data-action="web-now"][aria-pressed="false"]', '.webCard'],
   ['pick-week', '[data-action="pick-week"][aria-pressed="false"]', '.weekChart'],
@@ -48,11 +49,12 @@ for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => 
       const away = async () => { await page.mouse.move(650, 2); await page.waitForTimeout(420); };
       const apart = (one, two) => { let at = 0; while (at < one.length && one[at] === two[at]) at += 1; return [one.slice(Math.max(0, at - 50), at + 80), two.slice(Math.max(0, at - 50), at + 80)]; };
       for (const [kind, what, card] of SEEN) {
+        if (kind === 'open-trend') { if (hash !== '#/') continue; await page.evaluate(() => { view.open.add(state.sessions.map((one) => one.date).sort().at(-1)); render(); }); await page.waitForTimeout(700); }
         await away();
-        const spot = await page.evaluate(([what, kind]) => { const all = [...document.querySelectorAll(what)], one = kind === 'visit-day' ? all.at(-1) : all[0]; if (!one) return null; one.scrollIntoView({ block: 'center', behavior: 'instant' }); window.restsOn = `[data-action="${kind}"]${['name', 'days', 'now', 'index', 'date'].filter((key) => one.dataset[key] !== undefined).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('')}`; const { left, top, width, height } = one.getBoundingClientRect(); return [left + width / 2, top + height / 2]; }, [what, kind]);
+        const spot = await page.evaluate(([what, kind]) => { const all = [...document.querySelectorAll(what)], one = kind === 'visit-day' ? all.at(-1) : all[0]; if (!one) return null; one.scrollIntoView({ block: 'center', behavior: 'instant' }); window.restsOn = `[data-action="${kind}"]${['name', 'on', 'days', 'now', 'index', 'date'].filter((key) => one.dataset[key] !== undefined).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('')}`; const { left, top, width, height } = one.getBoundingClientRect(); return [left + width / 2, top + height / 2]; }, [what, kind]);
         if (!spot) { hold(`${where}: ${kind} is on the page`, false); continue; }
         await page.waitForTimeout(150);
-        const now = () => page.evaluate((card) => { const { top, height } = document.querySelector(window.restsOn).getBoundingClientRect(); return { top: top + height / 2, html: document.querySelector(card).outerHTML.replace(/ (style|class)=""/g, '').replace(/(class="liftHead") style="margin-top[^"]*"/, '$1') }; }, card);
+        const now = () => page.evaluate((card) => { const { top, height } = document.querySelector(window.restsOn).getBoundingClientRect(); return { top: top + height / 2, html: document.querySelector(card).outerHTML.replace(/ (style|class)=""/g, '').replace(/(class="liftItemText"[^>]*?) title="[^"]*"/g, "$1").replace(/(class="liftHead") style="margin-top[^"]*"/, '$1') }; }, card);
         const before = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); const over = await now();
         await away(); const after = await now(); await page.mouse.move(...spot); await page.waitForTimeout(330); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(330); const click = await now();
         hold(`${where}, ${kind}: the mouse shows it`, before.html !== over.html);

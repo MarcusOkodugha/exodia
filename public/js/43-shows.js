@@ -44,6 +44,7 @@ document.addEventListener('pointerup', (event) => { if (event.pointerType === 'm
 // What each of these taps sets in `view`: the tap itself uses this line too, so the two can't differ.
 const SHOWS = {
   'pick-trend': ({ name }) => ({ trendOpen: name }),
+  'open-trend': ({ name, on }) => ({ trendOpen: name, ...(on && { chartPick: on }) }), /* a lift in a day, beside Trends on the computer (Marcus, 29 Dec) */
   range: ({ days }) => ({ range: Number(days) }),
   'web-now': ({ now }) => ({ webNow: now === '1' }),
   'pick-week': ({ chart, index }) => ({ weekPick: { ...view.weekPick, [chart]: Number(index) } }),
@@ -52,6 +53,7 @@ const SHOWS = {
 // The card it changes and what draws it: only that card, in place.
 const SHOWN = {
   'pick-trend': ['.trendsPage > .list', () => trendList()],
+  'open-trend': ['.trendsPage > .list', () => trendList()],
   range: ['.trendsPage > .list', () => trendList()],
   'web-now': ['.webCard', () => renderStrength()],
   'pick-week': ['.weekChart', () => renderVolume()],
@@ -95,20 +97,26 @@ const shownBack = (draw = true) => {
   if (!shown) return null;
   const now = shown, was = shownHtml(now); shown = null; Object.assign(view, now.was);
   if (now.day && !now.open) view.open.delete(now.day); /* the card of a day unfolds that day */
-  if (draw) shownDraw(now, was);
-  return () => shownDraw(now, was);
+  const back = () => { shownDraw(now, was); if (now.top) document.querySelector('.right')?.scrollTo({ top: now.top, behavior: 'instant' }); };
+  if (draw) back();
+  return back;
 };
 restOn({
-  on: '.trendsPage [data-action], .rightTrends [data-action]', stays: SHOWS_OPENED,
-  key: (one) => (SHOWS[one.dataset.action] && !one.closest('.emptyChart') /* its button would go from under the mouse */ ? JSON.stringify([one.dataset.action, Boolean(one.closest('.right')), { ...one.dataset }]) : null),
+  on: '.trendsPage [data-action], .rightTrends [data-action], .exHead .exName[data-on]', stays: SHOWS_OPENED,
+  key: (one) => (one.dataset.action === 'open-trend' && (view.route === 'trends' || !asideFits()) ? null /* there a click goes to it */ : SHOWS[one.dataset.action] && !one.closest('.emptyChart') /* its button would go from under the mouse */ ? JSON.stringify([one.dataset.action, Boolean(one.closest('.right')), { ...one.dataset }]) : null),
   can: () => !view.reading && !document.documentElement.classList.contains('b3dDrag'),
   show: (key, element) => {
-    const card = element?.closest(SHOWN[element.dataset.action][0]), same = shown && key && shown.action === element.dataset.action && shownCard(shown) === card, was = same ? shownHtml(shown) : null;
+    const lift = element?.dataset.action === 'open-trend', right = document.querySelector('.right');
+    if (asidePeek?.kind === 'trend') asideRest(null, null);
+    if (lift && view.aside) { shownBack(); asideRest('trend', `${element.dataset.on}|${element.dataset.name}`); return; } /* a muscle or a note stands there: Trends over it meanwhile */
+    const card = lift ? right?.querySelector(SHOWN['open-trend'][0]) : element?.closest(SHOWN[element.dataset.action][0]), now = shown, same = shown && key && shown.action === element.dataset.action && shownCard(shown) === card, was = same ? shownHtml(shown) : null;
     shownBack(!same); /* from one to the next in the same card: drawn once */
     if (!card) return;
-    const { action, date } = element.dataset, side = Boolean(element.closest('.right')), sets = SHOWS[action](element.dataset), nth = [...document.querySelectorAll(SHOWN[action][0])].filter((one) => Boolean(one.closest('.right')) === side).indexOf(card);
+    const { action, date } = element.dataset, side = lift || Boolean(element.closest('.right')), sets = SHOWS[action](element.dataset), nth = [...document.querySelectorAll(SHOWN[action][0])].filter((one) => Boolean(one.closest('.right')) === side).indexOf(card);
     const next = { action, side, nth, day: action === 'visit-day' ? date : null, open: view.open.has(date), was: Object.fromEntries(Object.keys(sets).map((name) => [name, view[name]])) }, from = was || shownHtml(next);
-    shown = next; Object.assign(view, sets); shownDraw(shown, from, element);
+    if (lift) { next.top = same ? now.top : right.scrollTop; }
+    shown = next; Object.assign(view, sets); shownDraw(shown, from, lift ? null : element);
+    if (lift) right.scrollTop = 0; /* a click brings its graph up too */
   }
 });
 // A tap on it starts from what stood there before, so it does exactly what it always did. A tap in what came up makes it stay.
@@ -155,7 +163,7 @@ restOn({
   show: (id) => { const note = !view.brain && id && view.brainNotes.find((one) => one.id === id); cardShow(note ? partOf(note.place) : null); if (notesOn()) asideRest('note', note ? id : null); }
 });
 document.addEventListener('click', (event) => {
-  const box = asidePeek && event.target.closest?.('.asidePeek'); if (!box) return;
+  const box = asidePeek && asidePeek.kind !== 'trend' && event.target.closest?.('.asidePeek'); if (!box) return;
   const { kind, key, top } = asidePeek, words = kind === 'note' && event.target.closest('.noteText');
   if (!view.aside) view.asideFrom = top;
   view.aside = { kind, key }; if (kind === 'note') { view.musclePick = null; view.noteOpen2 = key; } else view.musclePick = key;

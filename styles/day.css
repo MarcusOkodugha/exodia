@@ -147,6 +147,8 @@ html.turned .swipeFace { touch-action: pan-x; }
 /* Exercise names read as a quiet link to the lift's trend, not as a second day heading. */
 /* Only the exercise name opens its trend, not the whole row; Edit keeps a gap from the collapse arrow. */
 .exHead .exName { min-width: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 16px; font-weight: 500; flex: 0 1 auto; margin-right: auto; }
+/* the mouse has it a little beside its letters and arrow too (Marcus, 29 Dec: "i cant click on incline": it stood just past the arrow), still never the whole row */
+@media (hover: hover) and (pointer: fine) { .exHead .exName[data-on]:not(:has(+ .addedUndo)) { padding: 4px 28px 4px 8px; margin: -4px auto -2px -8px; } }
 .exNameText { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .editBtn { margin-right: 12px; flex: none; height: 32px; margin-left: 14px; padding: 0 6px; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; min-width: 32px; color: var(--text2); }

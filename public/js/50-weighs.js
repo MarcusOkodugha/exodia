@@ -5,8 +5,8 @@
 //
 // Every weight and size is a real one, and together they weigh what you lifted, short of less than one car: heapLoad() works out how many of each. A
 // coach or two stands in for what is too much for cars and too little for a tank. The temple comes from 358 tonnes on however tall the plates
-// stand: they may tower over it (Marcus, 29 Dec: "Hopefully the plates are taller than the tanks"). kg: Porsche 911 Turbo of the seventies 1,379
-// (its heaviest); a coach with everyone in it 19,500 (the highest permitted on two axles in the EU); T-10M 52,000 (Wikipedia); the temple 358,000:
+// stand: they may tower over it (Marcus, 29 Dec: "Hopefully the plates are taller than the tanks"). kg: Porsche 911 Turbo S of the 992, the
+// generation built now, 1,640 (in silver: Marcus, 29 Dec: "The Porsches should be 911 newest one in silver"); a coach with everyone in it 19,500 (the highest permitted on two axles in the EU); T-10M 52,000 (Wikipedia); the temple 358,000:
 // its blocks measured one by one, 132 cubic metres, in marble (tools/things/temple.py). It is no copy of a real one.
 //
 // The pictures are rendered from 3D models people made and share (public/things/SOURCES.md: who, where, which licence), with names, logos and
@@ -14,7 +14,7 @@
 // top; wide, deep, high: what it takes on the stage, metres; low: how much of that is in front of its middle; soft: how much it gives on its springs.
 // A thing that doesn't look real beside your figure is left out, never drawn (Marcus, 29 Dec: "They makes Exodia look like a AI bullshit app").
 const THINGS = [
-  { kg: 1379, one: 'car', many: 'cars', picture: 'car', sprite: 4.39, foot: [0.502, 0.8131], wide: 4.06, deep: 3.43, high: 2.13, low: 0.4, soft: 0.03 },
+  { kg: 1640, one: 'car', many: 'cars', picture: 'car', sprite: 4.46, foot: [0.4968, 0.7751], wide: 4.13, deep: 3.53, high: 1.82, low: 0.41, soft: 0.03 },
   { kg: 19500, one: 'full coach', many: 'full coaches', picture: 'bus', sprite: 12.96, foot: [0.5058, 0.8235], wide: 12.0, deep: 9.51, high: 5.68, low: 1.0, soft: 0.022 },
   { kg: 52000, one: 'tank', many: 'tanks', picture: 'tank', sprite: 10.21, foot: [0.4996, 0.8078], wide: 9.29, deep: 8.1, high: 3.73, low: 0.72, soft: 0.02 },
   { kg: 358000, one: 'marble temple', many: 'marble temples', picture: 'temple', sprite: 14.85, foot: [0.5555, 0.777], wide: 14.14, deep: 13.0, high: 10.06, low: 2.24, soft: 0 }

@@ -47,7 +47,7 @@ const levelKey = (where) => {
     ${open === null ? '' : `<div class="levelInfo${view.levelInfoEnter ? ' enter' : ''}" role="note"><p class="levelInfoIntro">The share of people who log this lift on Strength Level that each level beats, at your bodyweight and sex. They train and track their lifts; it is not everyone at a gym.</p>
       <div class="levelRows">${keys.map(([tier, name], index) => `<p class="levelRow${open === index + 1 ? ' on' : ''}"><b class="${tier}">${inMiddle(index + 1)}</b><span class="levelName">${name}</span><span class="levelBeats num">Beats ${Math.round(LEVEL_BEATS[index] * 100)}%</span></p>`).join('')}</div>
       <p class="levelInfoNote">6.4 million checked lifts, 2015–2026. Past Elite, Exodia counts raw meet results instead (OpenPowerlifting).</p>${where === 'body' ? `
-      <p class="levelInfoNote">Myology after Anatomy of Strength Training by Pat Manocchia. 3D atlas: Z-Anatomy and BodyParts3D, CC BY-SA 4.0.${brainOn() ? ' Brain: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan, thinned out and coloured here.' : ''}${wrapOn() ? ' Exodia Wrapped: 3D models by Karol Miklas, agungkuncoro13021986 and yanix (Sketchfab, CC BY 4.0, names and logos taken off here).' : ''}</p>` : ''}</div>`}`;
+      <p class="levelInfoNote">Myology after Anatomy of Strength Training by Pat Manocchia. 3D atlas: Z-Anatomy and BodyParts3D, CC BY-SA 4.0.${brainOn() ? ' Brain: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan, thinned out and coloured here.' : ''}${wrapOn() ? ' Exodia Wrapped: 3D models by zh.200.c, agungkuncoro13021986 and yanix (Sketchfab, CC BY 4.0, names and logos taken off here).' : ''}</p>` : ''}</div>`}`;
 };
 const STRENGTH_TIERS = [[5, 'Elite', 'tierElite', 'Elite'], [4, 'Advanced', 'tierAdv', 'Adv.'], [3, 'Intermediate', 'tierInt', 'Int.'], [2, 'Novice', 'tierNov', 'Nov.'], [0.01, 'Beginner', 'tierBeg', 'Beg.']];
 // Worked out once per change of the log or the body, then remembered: a redraw asked for it five times (figure, list,
@@ -116,6 +116,7 @@ const body3dPick = (key, index = 0) => {
 // nothing new can be drawn, so that waits until Exodia is back. In the brain it is dark while it happens, and then you are where you were.
 const body3dLost = () => {
   if (document.hidden) { document.addEventListener('visibilitychange', () => setTimeout(() => { if (body3d?.debug.state().lost) body3dLost(); }, 300), { once: true }); return; }
+  if (typeof brief !== 'undefined' && brief) { briefStop(); body3dRestart(); return; } /* what plays on it stops with it, it never goes on over the page */
   const back = view.brain && !earth && !veilBusy ? { ...view.brain } : null;
   if (!back) { body3dRestart(); return; }
   throughDark('in', () => { if (brainReady()) brainEnter(back); }, new Promise((done) => setTimeout(done, 600)).then(() => { body3dRestart(); return brainComing(); }));
@@ -293,8 +294,11 @@ const prMuscles = (name) => {
 };
 const prBusy = () => Boolean(view.editDay || view.listening || view.menu || (document.activeElement?.matches?.('input, textarea') && !(document.activeElement.id === 'draft' && !view.draft.trim())));
 const TIER_BY_RANK = Object.fromEntries(Object.entries(TIER_RANK).map(([name, rank]) => [rank, name]));
+// In the Wrap your body stands as it was in January, and a muscle that went up a level shows that once, in its own scene (wrapHold in 46-wrap.js).
+const bodyHeld = (id) => (brief?.held && (brief.part ? asFriend && [brief.part.name, 'me'].includes(id) : !asFriend && id === 'me') ? brief.held : null);
+const bodyShown = (id, levels) => { const held = bodyHeld(id); return held ? held.shown(levels) : levels; };
 const body3dPerson = (id, name, cm, colours, labels = null, extra = {}) => {
-  const levels = state.body?.kg && state.body?.sex ? muscleLevels() : {};
+  const levels = bodyShown(id, state.body?.kg && state.body?.sex ? muscleLevels() : {});
   // While a level-up is on screen its muscles start from the old colour and size; everywhere else the body is what the list says.
   const held = id === 'me' && colours === strengthColour && !asFriend ? view.moment?.held || {} : {};
   // The head mark is about strength, so it shows only on the Strength figure, never on Recovery or Train together.
@@ -758,13 +762,13 @@ const growChanges = () => {
   return growCache.changes;
 };
 const growPerson = (date) => {
-  growFresh();
-  if (!growCache.people.has(date)) {
-    const levels = growLevels(date);
+  growFresh(); const held = bodyHeld('me'), kept = held ? held.people : growCache.people, key = held ? `${date}|${held.sig()}` : date;
+  if (!kept.has(key)) {
+    const levels = held ? bodyShown('me', growLevels(date)) : growLevels(date);
     if (!growCache.base) growCache.base = body3dPerson('me', state.name || '', state.body?.cm, strengthColour, strengthLabel);
-    growCache.people.set(date, { ...growCache.base, head: headMark(levels), muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: strengthColour(key, levels[key]), level: levels[key], label: strengthLabel(key, title, levels[key]), ...(levelFinish(levels[key]) ? { fin: levelFinish(levels[key]) } : {}) }])) });
+    kept.set(key, { ...growCache.base, head: headMark(levels), muscles: Object.fromEntries(MUSCLES.map(([key, title]) => [key, { color: strengthColour(key, levels[key]), level: levels[key], label: strengthLabel(key, title, levels[key]), ...(levelFinish(levels[key]) ? { fin: levelFinish(levels[key]) } : {}) }])) });
   }
-  return growCache.people.get(date);
+  return kept.get(key);
 };
 // Squat, Bench and Deadlift as they stood that day: the best estimated one-rep max logged up to it.
 const growLifts = (date) => {
