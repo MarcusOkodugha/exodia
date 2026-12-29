@@ -993,7 +993,7 @@ const placeChips = (note, attributes) => `<div class="notePlaces" role="group" a
 const movedTo = (note, place) => { learn(note, place); note.place = place; note.moved = true; note.topic = topicAt(fullText(note), place); saveNotes(); };
 // What you can do with a note: the same words in the same order in every list, the brain's too (Marcus, 26 Dec: "I want all those to
 // work the same way"). mind: under a note in the brain, whose list takes these taps itself (21-brain.js). Delete is never one of them: it has one
-// place, in the box beside Done, whenever the cursor is in a note (writeEnds in 17h-write.js; Marcus, 27 Dec: "super inconsistent. Where is to
+// place, the trash can in the box, whenever the cursor is in a note (writeTools in 17h-write.js; Marcus, 27 Dec: "super inconsistent. Where is to
 // delete?"). So whatever opens a note puts the cursor in it.
 const noteActs = (note, mind = false) => {
   const map = mapLink(note), shop = shopLink(note), id = note.id, act = (name, words, more = '') => `<button class="textBtn" data-action="note-${name}" data-id="${id}"${more}>${words}</button>`, own = (name, words, more = '') => `<button class="textBtn" data-note-${name}="${id}"${more}>${words}</button>`;

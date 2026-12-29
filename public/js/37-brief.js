@@ -17,14 +17,14 @@ const briefName = () => ({ morning: 'Morning brief', afternoon: 'Afternoon brief
 const briefTool = () => (briefOn() ? `<button class="iconBtn b3dTool briefTool" data-brief="play" aria-label="${briefName()}">${BRIEF_ICON}</button>` : '');
 // On Home it waits for you under the greeting (Marcus, 28 Dec: "it feels like it's ready, waiting for me", "in a minimal way with maybe the
 // orange"; the button that stood beside the date until v866 "looks out of place"). Orange until you have had this one, then grey; the line
-// keeps its place either way. The icon in Mind stays.
+// keeps its place either way. The icon in Mind stays. Had, it only says its name (Marcus, 29 Dec: "don't need to say again … just say … evening brief").
 const briefPart = () => `brief|${briefTime()}`;
 const briefPartDay = () => (new Date().getHours() < 5 ? addDays(todayIso(), -1) : todayIso()); /* past midnight it is still last evening's */
 const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
   const waits = briefWaits();
-  return `<div class="briefInvites">${shareInvite(wrapInvite())}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : `See your ${briefTime()} brief again`}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; its video: 47-share.js */
+  return `<div class="briefInvites">${shareInvite(wrapInvite())}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; its video: 47-share.js */
 };
 
 /* ---------- what you get ---------- */
@@ -156,7 +156,7 @@ const BRIEF_BEFORE = 16; /* seconds from the tap until your body has grown, when
 const BRIEF_LOUD = 0.85, BRIEF_MUTE = 'exodia.briefMute';
 /* from: where in the song it begins, so that its drop comes by itself when your body has grown (Marcus, 28 Dec: "You're skipping a part": it was
    jumped ahead while you heard it) */
-const briefSound = (from = 0) => {
+const briefSound = (from = 0, soft = 0.9) => {
   const muted = kept(BRIEF_MUTE) === '1', sound = { muted, ac: null, song: null, synth: null, audio: null };
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback'; /* as Aura: the silent switch doesn't take the music away */
@@ -169,13 +169,13 @@ const briefSound = (from = 0) => {
     ac.createMediaElementSource(audio).connect(main);
     const beat = () => { if (!brief || brief.sound !== sound || sound.synth) return; sound.synth = auraSynth(ac, main); };
     audio.addEventListener('error', beat); audio.src = `/api/aura-song#t=${from}`; audio.play().catch(beat);
-    main.gain.setTargetAtTime(1, ac.currentTime, 0.9);
+    main.gain.setTargetAtTime(1, ac.currentTime, soft);
   } catch { /* no sound here: the pictures go on */ }
   return sound;
 };
 const soundMain = (sound, loud, slow = 0.35) => sound?.main?.gain.setTargetAtTime(Math.max(0.0001, loud), sound.ac.currentTime, slow);
 /* so many ms until its drop: your body grows that long, the song is never moved for it */
-const soundTill = (sound, usual) => { const { audio, synth } = sound || {}, till = audio && !synth && !audio.paused ? (AURA.drop - audio.currentTime) * 1000 : 0; return till > usual * 0.65 && till < usual * 1.5 ? till : usual; };
+const soundTill = (sound, usual, most = usual * 1.5, drop = AURA.drop) => { const { audio, synth } = sound || {}, till = audio && !synth && !audio.paused ? (drop - audio.currentTime) * 1000 : 0; return till > usual * 0.65 && till < most ? till : usual; };
 /* it waits while something else is heard, and goes on from the same spot */
 const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(sound, 0, slow); clearTimeout(sound.resting); sound.resting = setTimeout(() => sound.audio?.pause(), slow * 5000); };
 const soundOn = (sound, slow = 0.8) => { if (!sound?.main) return; clearTimeout(sound.resting); if (sound.audio?.paused && !sound.synth) sound.audio.play().catch(() => {}); soundMain(sound, 1, slow); };
@@ -472,7 +472,7 @@ const briefPlay = async (year = null) => {
   document.body.append(over);
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
-  mine.sound = briefSound(AURA.drop - (year ? WRAP_BEFORE : BRIEF_BEFORE));
+  mine.sound = year ? briefSound(WRAP_DROPS[0] - WRAP_BEFORE, 2.2) : briefSound(AURA.drop - BRIEF_BEFORE);
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();

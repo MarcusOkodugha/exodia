@@ -1189,6 +1189,38 @@
    "asked": "28 Dec: \"Show what you found that could be better ... Just show me them.\" Asked 29 Dec with pictures of the whole body, today beside the fix: \"Take away the white bits on all shiny muscles too?\" \"Yes, on all of them\"",
    "also": []
   },
-  "1014": {"asked": "Marcus, 29 Dec: \"why the hell is it ultra black behind this now? It looks now bad. I never said to you to do it\", 28 Dec: \"I hate hard edges where we have some kind of soft glow or whatever. Then we just have black boxes inside the head\"", "also": []}
+  "1014": {"asked": "Marcus, 29 Dec: \"why the hell is it ultra black behind this now? It looks now bad. I never said to you to do it\", 28 Dec: \"I hate hard edges where we have some kind of soft glow or whatever. Then we just have black boxes inside the head\"", "also": []},
+  "1015": {"asked": "Marcus, 29 Dec: \"There are boxes, blurred black boxes when you show inside the mind on rap that looks super ugly, that needs to be fixed.\"", "also": []},
+  "1016": {
+   "asked": "Marcus, 29 Dec: \"The song, it starts too hard ... maybe start 5 seconds or something earlier ... make it hit at some levels. And that house is too tall. Make it still a 2-story house ... make the 20 kg plates. Make them look better. And show the vehicle size that you lifted that year.\"",
+   "also": []
+  },
+  "1017": {"asked": "Not asked by him in words: found 29 Dec by a test while his Done and Delete were looked at. They stood under the list in Mind while the keyboard is up, tapped but not seen", "also": []},
+  "1018": {
+   "asked": "29 Dec: \"show me how you suggest we clean those up and make it look good and clean and easy to use\", then \"Yeah, go with your choice A\" and \"we don't have to even click done, then it's you click on the side or something ... normal flow, it just done\"",
+   "also": [
+    {
+     "what": "Done on a day no longer glows and slides after you change a set",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    },
+    {
+     "what": "The × beside Editing in the box is gone while a day or a note is edited: it did the same as Done",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    },
+    {
+     "what": "\"Move to another day\" under a day says \"Move\"",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    },
+    {
+     "what": "Writing in a note in Mind on the phone, Done and Delete show again: the dark ground of the list lay over them",
+     "yes": "\"Yeah, go with your choice A\", to the reply that listed it, 29 Dec"
+    }
+   ]
+  },
+  "1019": {
+   "asked": "Marcus, 29 Dec: \"Don't need to say play your Wrapped 2016 again. No, don't need to say again. Same with evening brief again. Just say, I don't know, evening brief.\"",
+   "also": []
+  },
+  "1020": {"asked": "Marcus, 29 Dec: \"We don't need to see the same thing in the middle as what we see on the right side. It's just confusing\"", "also": [{"what": "On the computer a note you rest on in the list lights up in the brain as before, what it could go with opens at the click; from a dot in the brain it still opens at rest", "yes": "\"We don't need to see the same thing in the middle as what we see on the right side\", 29 Dec: that is where it stood"}]}
  }
 }
