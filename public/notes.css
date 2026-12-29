@@ -264,8 +264,10 @@ html:is(.brainDark, .night) .dock .prompt .promptBar button:is(.writeDone, .writ
   html.notePad .brainOne > .grabber { top: 20px; }
   html.notePad .brainOne::before { display: none; }
   /* The icons stand above Done, and above the box when the keyboard lifts that: they lay on top of it (Marcus's picture, 28 Dec). */
-  html.notePad.inBrain:not(.brainBody) .b3dTools.openTools { flex-wrap: nowrap; bottom: calc(var(--kb, 0px) + 62px); }
-  html.notePad.inBrain:not(.brainBody) .openTools > * { flex-basis: 0; min-height: 0; } /* one column on a small phone too */
+  html.notePad.inBrain:not(.brainBody) .b3dTools.openTools { bottom: calc(var(--kb, 0px) + 62px); }
+  html:is(.notePad, .keyboard).inBrain:not(.brainBody) .b3dTools.openTools { flex-wrap: nowrap; }
+  html:is(.notePad, .keyboard).inBrain:not(.brainBody) .openTools > * { flex-basis: 0; min-height: 0; } /* one column on a small phone too */
+  html.keyboard:not(.notePad).inBrain .brainOne { --under: var(--kb, 0px); --mindBack: 1; } /* the list ends above the box you type in, as inside the brain: its words showed through yours (28 Dec) */
   html.keyboard:not(.notePad).inBrain:not(.brainBody) .b3dTools.openTools { bottom: calc(var(--kb, 0px) + var(--dock-h, 130px) + 6px); }
 }
 html.notePad .dock.noteWriting { padding: 4px 16px; }

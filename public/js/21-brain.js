@@ -96,10 +96,14 @@ document.addEventListener('input', (event) => { if (event.target.id === 'draft' 
 const LEG_MUSCLES = new Set(['quads', 'glutes', 'hamstrings', 'adductors', 'calves', 'lowerBack', 'abs']);
 // On a wide screen the list is a little wider and the head stands in the middle of the screen; on a narrower one it only steps aside as
 // far as the list needs (Marcus, 27 Dec: "the head should still be centered. Dynamic, but try to keep it centered if it's possible").
-const mindWide = () => Math.max(Math.min(460, innerWidth * 0.26 + 16), Math.min(600, innerWidth * 0.5 - 320)) + 58; /* the list and the icons at its right: --mindWide in brain.css is the same */
+const mindWide = () => Math.max(Math.min(460, innerWidth * 0.26 + 16), Math.min(600, innerWidth * 0.5 - 376)) + 58; /* the list and the icons at its right: --mindWide in brain.css is the same */
 const headX = (half) => Math.max(0.36, 0.5 - Math.max(0, mindWide() + half - innerWidth / 2) / innerWidth);
+// The box and the head stand on one line, always (Marcus, 28 Dec: "I told you to center the head, and you didn't center the prompt box"): the
+// head steps aside as far as the list needs beside the head or the box, whichever is wider; under the timeline the list is away and both stand in
+// the middle, on the line of the day. --mindMid in brain.css is the same place for the box, held by tools/line-check.cjs.
+const mindMid = () => Math.round(document.documentElement.classList.contains('timeOn') ? innerWidth / 2 : headX(Math.max(innerHeight * 0.3 + 40, Math.min(304, innerWidth / 2 - 342) + 8)) * innerWidth);
 const brainFrame = (look = 'brain') => (desktopQuery.matches
-  ? { view: look, fx: headX(look === 'whole' ? innerHeight * 0.2 : innerHeight * 0.3 + 40 /* the names keep clear of the list by themselves (namesLaid) */), fy: look === 'whole' ? 0.5 : look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'whole' ? 0.92 : look === 'brain' ? 0.56 : 0.74 }
+  ? { view: look, fx: look === 'whole' ? headX(innerHeight * 0.2) : mindMid() / innerWidth /* the names keep clear of the list by themselves (namesLaid) */, fy: look === 'whole' ? 0.5 : look === 'brain' ? 0.43 : 0.41, wide: 0.42, tall: look === 'whole' ? 0.92 : look === 'brain' ? 0.56 : 0.74 }
   : look === 'whole' ? { fx: 0.5, fy: 0.5, wide: 0.94, tall: 0.84 } : { view: look, fx: 0.5, fy: look === 'brain' ? Math.max(0.2, 0.145 + 46 / innerHeight) : 0.26, /* the top of the head just under the cross (Marcus, 23 Dec) */ wide: look === 'brain' ? 0.60 : 0.9, tall: look === 'brain' ? 0.30 : 0.5 });
 // The bar on top of an iPhone, one colour with the page under it. An installed app copies it from a solid strip that stands still
 // at the top (.barStrip, never seen itself), and looks at it only when such a strip comes or goes (WebKit's willCommitMainFrameData

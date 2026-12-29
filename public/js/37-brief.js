@@ -511,7 +511,7 @@ let briefFrom = null, briefSwiped = 0; /* where the finger came down; when it la
 document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('.briefOver')) briefFrom = [event.clientX, event.clientY]; }, true);
 document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-brief]')?.dataset.brief, over = event.target.closest?.('.briefOver');
-  if (!hit && !over) return;
+  if ((!hit && !over) || event.target.closest('[data-share]')) return; /* Share at the end of the Wrap: 47-share */
   event.preventDefault(); event.stopImmediatePropagation();
   if (hit === 'play') { briefPlay(); return; }
   if (hit === 'wrapBare' || hit === 'wrapFew') { view.leftOpen = null; render(); briefPlay(wrapTrial(hit === 'wrapFew')); return; }

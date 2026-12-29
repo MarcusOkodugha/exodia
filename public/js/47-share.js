@@ -15,6 +15,8 @@ const shareLink = () => `${location.origin}/join`;
 const shareOn = () => Boolean(wrapOn() && wrapYear() && body3dOn() && state.body?.kg && state.body?.sex && window.VideoEncoder && window.VideoFrame && wrapDays(wrapYear()).length > 1);
 /* on Home, at the end of the Wrap's own line once you have seen it: a line more would push the brief down */
 const shareInvite = (line) => (line && shareOn() && briefSeen()[wrapKey(wrapYear())] ? `<div class="shareLine">${line}<button class="iconBtn" data-share="open" aria-label="Share your ${wrapName(wrapYear())}">${SHARE_ICON}</button></div>` : line);
+/* and in the Wrap's last scene, in the row of its sound and stop, which stay where they are */
+const shareLast = ({ over, year }) => { if (!year.trial && shareOn()) over.querySelector('[data-brief="mute"]').insertAdjacentHTML('beforebegin', `<button class="textBtn clay shareLast" data-share="open" aria-label="Share your ${wrapName(year)}">Share</button>`); };
 
 /* ---------- a video file ---------- */
 // The film's file (MP4): what the phone's own encoder gives, with the list of what is where in front, so it plays while it still loads.
@@ -287,7 +289,7 @@ const shareGo = () => {
 document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-share]')?.dataset.share, inOver = event.target.closest?.('.shareOver'); if (!hit && !inOver) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  if (hit === 'open') { shareOpen(); return; } if (!share) return;
+  if (hit === 'open') { if (brief) briefStop(); shareOpen(); return; } if (!share) return;
   if (hit === 'close') shareClose(); else if (hit === 'go') shareGo();
   else if (hit === 'link') { const button = event.target.closest('button'); shareCopy()?.then((done) => { if (!done) return; button.textContent = 'Copied'; setTimeout(() => { button.textContent = 'Copy link'; }, 1600); }); }
   else if (hit === 'mute') { share.video.muted = !share.video.muted; shareMuted(share); }

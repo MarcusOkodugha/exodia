@@ -231,7 +231,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Picture or file opened large, with zoom and pull down to close**: `fileOpen` (17g).
 
 ### Writing and notes
-- **The box**: one, on every page: `openChat`, `syncDock`, `contextChip` for the line that says what you write in (11).
+- **The box**: one, on every page, on the computer right under the middle of what you look at (`--boxMid` in brain.css, the head's `mindMid` in 21, held by `tools/line-check.cjs`): `openChat`, `syncDock`, `contextChip` for the line that says what you write in (11).
 - **Words you can write in**: `editable` (17b) on `.noteText`, `.bnText` or `.dayWords`; keys, bold, saving and Done come from 17h.
 - **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
 - **The day a note belongs to**: `noteOn` (17a), never `note.at`; newest first by it: `byDay`; the words beside it: `noteStamp`.
@@ -321,7 +321,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
   - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
   - [x] Share it as a video (Marcus, 28 Dec: "share your Exodia wrap to social media", "Get your own Exodia"): 27 seconds, tall, with the launch's sound, made on the phone, `47-share.js`; the share button beside the Wrap on Home once you have seen it, v996. Only a real iPhone shows the share sheet and its own encoder.
-  - [ ] The share button in the last scene of the Wrap too, once its scenes are done (28 Dec).
+  - [x] The share button in the last scene of the Wrap too: Share, in the row of its sound and stop (`shareLast()`), v1012.
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
   - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
   - [x] A build-up (Marcus, 28 Dec: "it's not a build-up"): your year first, then who, what and where, then the day you locked in, then the PRs up to the biggest, the levels up to the highest, and Exodia; nothing goes back in time after a high point, v995 (`wrapHigh()`).
@@ -332,6 +332,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
   - [x] Into the brain, looking for something, past a few notes and along a link to the note of your trip, and the Earth opens there (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing"), once in the whole Wrap, v1001.
   - [x] Exodia's versions, only on Marcus's user (Marcus, 28 Dec: "we hit 1,000 … really feel like it's personal somehow"): one point of light for each, together they become its hand and turn blue, with the real days from 1 November to v1000 on 28 December; `public/js/49-built.js`, v1002. Marcus wasn't sure about it: waits for a look.
+  - [x] The days beside the versions keep counting after v1000 (they stood still at 58), v1008.
   - [x] The real Exodia hit in the Wrap (Marcus, 28 Dec: "why don't you use the Exodia animation … show that calendar and the boom, the Exodia emoji becoming blue and the whole bars filled"): the calendar comes up, the hand opens with its bars, the blue, then how many times this year (`playFist(told)`), v998.
   - [x] On the computer "You hit Exodia" no longer lies over the open calendar for a moment (seen in the check of 28 Dec), v1003.
   - [x] The other big moments once each where they fit (Marcus, 28 Dec: "all our heaviest, coolest animations … as long as they make sense"): the sand at the song, the metal at the level ups, the smoke into the brain, and at "See you in 2027" the whole brain sparkles like Paris, never a muscle, v1007.
@@ -566,6 +567,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v985: the list in Mind ends above the box while you type (found by a test 28 Dec, Marcus's yes 29 Dec). `--under` in notes.css. Held by `leave`.
+- [x] v984: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
+- [x] **v1008** on the computer the box stands right under the head, the day in the timeline and the globe, also while the head turns (Marcus, 28 Dec: "I told you to center the head, and you didn't center the prompt box"). On Home it stands under the page, between the menu and Trends. `mindMid`, `--boxMid`, held by `line` (also in the quick checks).
 - [x] **Elite forearms smooth on the 3D body (28 Dec), v1007.** The insides of the strands take their own colour and the polish there is softer. Smaller white bits of the same kind on the neck, abs, low back and hips are left as they are.
 - [x] **What's new opens from every page, as wide as the box (28 Dec), v991.** It was hidden while the panel over the box or the timeline over your body was open, and in Mind on the phone the tools lay over it. `overBox` in `14-render.js`, held by `tools/news-check.cjs`. 🟡 Not seen on Marcus's own devices yet.
 - [x] v989: the clay line right of the sets stuck out 3 px under the last set when the next one stood under it in grey (Marcus, 28 Dec). Held by `last`.

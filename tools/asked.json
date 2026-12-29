@@ -1158,6 +1158,32 @@
   "1008": {
    "asked": "28 Dec: \"in the shiny mode, just by the middle of the forearm, it looks a bit broken ... Can we fix it, make it look better? Show me before and after, before you put it out.\" Shown before and after, 29 Dec 00:16: \"Yes, put it out\"",
    "also": []
-  }
+  },
+  "1009": {
+   "asked": "Marcus, 28 Dec: \"mentioned how many exotic versions has came out\": the days beside that number stood still after 28 December",
+   "also": []
+  },
+  "1010": {
+   "asked": "\"is the prompt box now not centered on the computer? It's making me oof insane. I told you to center the head, and you didn't center the prompt box.\", 28 Dec",
+   "also": [
+    {
+     "what": "On the computer the head goes to the middle of the window while the timeline is open in Mind, on the line of the day",
+     "yes": "\"I told you to center the head\", 28 Dec"
+    },
+    {
+     "what": "On the computer the list in Mind is up to 56 px narrower in a window 1560 to 1950 px wide, so the head can stand nearer the middle and the box doesn't lie on the list",
+     "yes": "\"I told you to center the head\", 28 Dec"
+    },
+    {
+     "what": "On the computer the globe and its timeline stand on the same line as the box, where the head stands in Mind",
+     "yes": "\"is the prompt box now not centered on the computer?\", 28 Dec"
+    }
+   ]
+  },
+  "1011": {
+   "asked": "Not asked by him in words: the list showing through the box in Mind, found while making v984 and told to him 28 Dec with a picture, then tapped \"Put it on my devices\" on \"Put the fix for notes showing through Mind's box on your devices?\", 29 Dec",
+   "also": []
+  },
+  "1012": {"asked": "Marcus, 28 Dec: \"Make it so that also you can share your Exodia wrap to social media\": the same Share in the last scene of the Wrap, told to him in the reply about v996", "also": []}
  }
 }
