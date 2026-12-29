@@ -1415,7 +1415,7 @@ document.addEventListener('click', (event) => {
     view.rulesEnter = view.exodiaOpen;
   }
   else if (action === 'toggle-info') view.info = !view.info;
-  else if (SHOWS[action] && action !== 'visit-day') Object.assign(view, SHOWS[action](target.dataset)); /* the mouse shows the same (43-shows.js) */
+  else if (SHOWS[action] && !['visit-day', 'open-trend'].includes(action)) Object.assign(view, SHOWS[action](target.dataset)); /* the mouse shows the same (43-shows.js) */
   else if (action === 'level-info') {
     const level = Number(target.dataset.level);
     const where = target.dataset.where;
@@ -1619,7 +1619,8 @@ document.addEventListener('click', (event) => {
     if (view.brain) leaveBrain();
     if (view.body3dOpen) { view.body3dOpen = false; body3d?.collapse(); }
     if (view.squadFull) view.squadFull = false;
-    if (view.route !== 'trends' && asideFits()) { /* the computer: Trends stands beside it already */
+    if (view.route !== 'trends' && asideFits()) { /* the computer: Trends stands beside it already, with the day you clicked it on marked */
+      Object.assign(view, SHOWS['open-trend'](target.dataset));
       if (view.aside) { view.aside = null; view.musclePick = null; asideDraw(0); } else { render(); document.querySelector('.right')?.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' }); }
       return;
     }

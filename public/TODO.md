@@ -685,6 +685,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- [x] v1084: on the computer the mouse on a lift in a day shows its graph at the right with that day marked, a click keeps it, and the lift is had just beside its name too (Marcus, 29 Dec). `open-trend` in `43-shows.js`, held by `tools/shows-check.cjs`.
 - [x] v1044: the cut off glow behind a note in Newest is a thin line in the section's colour, with the section's name
 - [x] v1024: every connecting line in Mind one width, 1 px thicker, one solid colour, and ends at the middle of its row
 - [x] v1024: Mission, the last row in the menu, opens the hand and "Remember, your best version isn't in here. It's out there." over the whole screen; a tap closes it (Marcus, 29 Dec). `51-mission.js`. Nothing opens it by itself.

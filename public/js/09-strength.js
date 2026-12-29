@@ -470,7 +470,12 @@ const asideMuscle = (key) => {
     ${figure ? `<div class="muscles has3d picking">${figure}</div>` : ''}
     <div class="asideWhy">${why}<p class="b3iHead">Recovery</p><p class="b3iNext">${recoverySays(load, key)}</p>${lastTrained()[key] ? `<p class="b3iSet">Trained ${plainWhen(lastTrained()[key])} · ${setsSays(load, key)}</p>` : ''}</div>`;
 };
+const asideTrend = (key) => { /* a lift of a day under the mouse, as a click shows it */
+  const cut = key.indexOf('|'), { trendOpen, chartPick } = view; Object.assign(view, SHOWS['open-trend']({ on: key.slice(0, cut), name: key.slice(cut + 1) }));
+  const html = `<div class="trendsPage trendsSide"><h2 class="title">Trends</h2>${trendList()}</div>`; Object.assign(view, { trendOpen, chartPick }); return html;
+};
 const asideTells = ({ kind, key }) => {
+  if (kind === 'trend') return asideTrend(key);
   const note = kind === 'note' && notesOn() && seenNotes().find((one) => one.id === key);
   return note ? `${asideHead(dayLabel(isoOf(note.at)), placeOf(note.place).name)}<div class="asideNote">${noteRow(note)}${tieCould(note)}</div>` : kind === 'note' ? '' : asideMuscle(key);
 };
