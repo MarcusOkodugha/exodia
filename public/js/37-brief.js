@@ -245,9 +245,9 @@ const briefAgo = (days) => (days < 60 ? `${days} days` : days < 345 ? `${Math.ro
 /* ---------- the scenes ---------- */
 /* words from dust in the middle of the dark, for so many ms */
 const briefDust = (mine, words, ms) => {
-  const { hello } = mine; hello.innerHTML = `<span>${words}</span>`;
+  const { hello } = mine; hello.innerHTML = `<span>${words}</span>`; const one = hello.firstChild;
   const until = performance.now() + ms;
-  if (reducedMotion.matches) hello.firstChild.classList.add('on'); else dustWords({ find: () => mine.over.isConnected && hello.firstChild, until: () => until, alive: () => brief === mine, home: () => mine.over });
+  if (reducedMotion.matches) hello.firstChild.classList.add('on'); else dustWords({ find: () => mine.over.isConnected && one.isConnected && one, until: () => until, alive: () => brief === mine, home: () => mine.over });
 };
 const briefHello = async (mine) => {
   briefList(mine, false); await briefMind(mine);
@@ -324,13 +324,13 @@ const briefSand = async (mine) => {
   else if (!view.brain) await briefMind(mine);
   const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth * (mine.year && desktopQuery.matches ? 0.58 : 1), high: mine.year && desktopQuery.matches ? innerHeight : mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
-    await briefWait(mine, 500);
+    await briefWait(mine, mine.year ? 150 : 500);
     if (song?.sound) {
       const { ac, ear } = sound, play = sound.song = ac.createBufferSource(), loud = sound.songLoud = ac.createGain();
       play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundRest(sound); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
     briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
-    if (song && !mine.year) await briefWait(mine, 14000); else await songBeat(mine, mine.year ? 6000 : 9500);
+    if (song && !mine.year) await briefWait(mine, 14000); else await songBeat(mine, mine.year ? 5000 : 9500);
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
     soundOn(sound); sandOff(sand);

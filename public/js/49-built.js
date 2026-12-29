@@ -45,14 +45,15 @@ const wrapBuilt = async (mine) => {
   briefList(mine, false); const dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); requestAnimationFrame(() => dark.classList.add('on'));
   let shown = null; mine.put = '';
   try {
-    briefSay(mine, 'This year you also built something', TIME_ICON, 'Exodia', ''); await songBeat(mine, 1500);
-    briefSay(mine, '1 version', TIME_ICON, `${dayMonth(BUILT_WAS[0][1])}, ${BUILT_WAS[0][2]}`); await briefWait(mine, 400);
+    briefSay(mine, 'This year you also built something', TIME_ICON, 'Exodia', ''); let count = 1; /* the first points come in under these words */
     said.setAttribute('aria-live', 'off');
     shown = await builtOn(mine, { many, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.04, high: innerHeight * 0.88 } : { left: 0, wide: innerWidth, top: 40, high: bar.top - 60 }), landed: (now) => {
+      count = now;
       const line = said.querySelector('.briefLine'), what = said.querySelector('.briefWhat span:last-child'); if (!line || !/version/.test(line.textContent)) return;
       line.classList.add('num'); line.textContent = `${number(now)} ${now === 1 ? 'version' : 'versions'}`; const [, day, words] = BUILT_WAS.findLast(([first]) => first <= now) || BUILT_WAS[0]; what.textContent = `${dayMonth(day)}, ${words}`;
     } });
     if (brief !== mine) throw GONE;
+    await briefWait(mine, 1500); briefSay(mine, `${number(count)} ${count === 1 ? 'version' : 'versions'}`, TIME_ICON, `${dayMonth(BUILT_WAS[0][1])}, ${BUILT_WAS[0][2]}`);
     await Promise.race([shown.done, briefWait(mine, shown.long + 9000)]); if (brief !== mine) throw GONE; buzz(12); await briefWait(mine, 300);
     briefSay(mine, `${number(many)} versions of Exodia in ${days} days`, TIME_ICON, `From ${dayMonth(BUILT_ON[0][0])}`); await songBeat(mine, 2000);
     briefSay(mine, 'You built this between sets', TIME_ICON, 'Exodia'); await songBeat(mine, 1900);

@@ -550,18 +550,20 @@ html.briefing .timeline { pointer-events: none; }
 .briefHello.open .openYear { color: var(--clay); margin-left: 0.24em; }
 .briefOver.wrapped .briefHello.open.aside { transform: translateY(20vh) scale(0.84); }
 .briefOver .briefHello.off { opacity: 0 !important; transition: opacity 0.4s ease; }
-.briefOver.wrapped .briefHello.twin { top: calc(env(safe-area-inset-top) + 58px); font-size: 42px; line-height: 1.1; white-space: nowrap; }
-.briefOver.wrapped .briefHello.flash { left: 0; right: 0; top: 38%; text-align: center; white-space: nowrap; font-size: clamp(60px, 11vw, 190px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.briefOver.wrapped .briefHello.twin { top: calc(env(safe-area-inset-top) + 46px); font-size: 42px; line-height: 1.1; white-space: nowrap; }
+.briefOver.wrapped .briefHello.flash { left: 0; right: 0; top: 57%; text-align: center; white-space: nowrap; font-size: clamp(60px, 11vw, 190px); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .briefHello.flash span { transition: none; }
+.briefOver.wrapped .briefHello.last { top: 57%; font-size: 48px; line-height: 1.1; white-space: nowrap; }
 /* what counts at the top while the picture moves, and what comes by beside you */
 .wrapCount { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 56px); color: var(--onRoom); opacity: 0; transition: opacity 0.4s ease; transform-origin: 0 50%; pointer-events: none; }
 .wrapCount.on { opacity: 1; }
 .wrapCount b { display: block; font-family: var(--serif); font-size: 66px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .wrapCount span { display: block; margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--softOnDark); font-variant-numeric: tabular-nums; }
 .wrapCount.level b { font-family: inherit; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0; }
-.wrapCount.match { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 108px); display: flex; justify-content: center; align-items: baseline; gap: 8px; transform-origin: 50% 50%; }
+.wrapCount.match { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 92px); display: flex; justify-content: center; align-items: baseline; gap: 8px; transform-origin: 50% 50%; }
 .wrapCount.match b { font-size: 34px; color: var(--clay); }
 .wrapCount.match span { margin: 0; font-size: 17px; }
+html:has(.wrapCount) .timeCorner { visibility: hidden; } /* the number stands where that day's notes would */
 .wrapPops { position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 74px); width: 112px; text-align: right; color: var(--onRoom); transition: opacity 0.4s ease; pointer-events: none; }
 .wrapPops p { margin: 0 0 12px; font-size: 14px; line-height: 18px; animation: wrapPop 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) both; transition: opacity 0.35s ease; }
 .wrapPops p.gone { opacity: 0; }
@@ -605,19 +607,23 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .briefOver.wrapped .briefHello.open { left: 0; right: 0; top: 40%; text-align: center; font-size: clamp(60px, 6.6vw, 170px); line-height: 1.1; transform-origin: 50% 50%; }
   .briefHello.open div:first-child span:first-child { display: inline-block; }
   .briefOver.wrapped .briefHello.open.aside { transform: translate(27vw, -14vh) scale(0.5); }
-  .briefOver.wrapped .briefHello.twin { left: 57vw; right: 3vw; top: 15vh; text-align: left; font-size: clamp(48px, 4.8vw, 120px); line-height: 1.1; }
-  .briefOver.wrapped .briefHello.flash { top: 36%; }
+  .briefOver.wrapped .briefHello.twin { left: 60vw; right: 0; top: 15vh; text-align: left; font-size: clamp(48px, 4.8vw, 120px); line-height: 1.1; }
+  .briefOver.wrapped .briefHello.flash { left: 68vw; right: 0; top: 40%; text-align: left; font-size: clamp(52px, 5.5vw, 160px); }
+  .briefOver.wrapped .briefHello.last { left: 68vw; top: 41%; font-size: clamp(42px, 4.3vw, 120px); }
+  .briefOver.wrapped[data-at="inside"] .briefSaid { left: 5vw; right: auto; width: 50vw; height: auto; top: auto; bottom: 7vh; } /* in there the light is everywhere: the words stand at the foot, where it goes out softly over the whole width */
+  html.briefing.wrapped .insideBox canvas { -webkit-mask-image: linear-gradient(0deg, transparent 4%, var(--onRoom) 38%); mask-image: linear-gradient(0deg, transparent 4%, var(--onRoom) 38%); }
   .wrapCount { left: 5vw; top: 8vh; }
   .wrapCount b { font-size: clamp(96px, 10vw, 220px); }
   .wrapCount span { font-size: clamp(17px, 1.5vw, 34px); line-height: 1.3; }
   .wrapCount.level b { font-size: clamp(34px, 3.4vw, 80px); line-height: 1.15; }
-  .wrapCount.match { left: 57vw; right: auto; top: 26vh; justify-content: flex-start; }
+  .briefOver.wrapped:has(.wrapCount.match) .briefSaid { top: 41vh; height: auto; }
+  .wrapCount.match { left: 60vw; right: auto; top: 26vh; justify-content: flex-start; }
   .wrapCount.match b { font-size: clamp(60px, 5.6vw, 130px); }
   .wrapCount.match span { font-size: clamp(20px, 1.8vw, 40px); }
   .wrapPops { left: 5vw; right: auto; top: calc(8vh + clamp(96px, 10vw, 220px) + 70px); width: 24vw; text-align: left; }
   .wrapPops p:nth-child(n+3) { display: none; }
   .wrapPops span { font-size: clamp(15px, 1.2vw, 26px); line-height: 1.3; } .wrapPops b { font-size: clamp(19px, 1.7vw, 38px); line-height: 1.3; }
-  html.wrapFist .exodiaShow { right: auto; left: 60vw; bottom: auto; top: 5vh; width: 15vh; height: 15vh; }
+  html.wrapFist .exodiaShow { right: auto; left: 59vw; bottom: auto; top: 4vh; width: 15vh; height: 15vh; }
   html.wrapFist .exHand { width: 15vh; }
   html.briefing.wrapped .tgStage.full { padding-right: 43vw; padding-bottom: 40px; }
 }
