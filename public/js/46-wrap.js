@@ -289,7 +289,7 @@ const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelect
 // starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It rests while you lock in
 // and the launch is heard, and comes back in the quiet before its second drop, which is the light over the first level that went up.
 const WRAP_LONG = 11000, WRAP_BEFORE = 21;
-const wrapSound = () => briefSound(SONG.drops[0] - WRAP_BEFORE, 2.2);
+const wrapSound = () => strongReady(briefSound(SONG.drops[0] - WRAP_BEFORE, 2.2));
 /* `lead` ms before the second drop. It is only ever moved while nobody hears it: it rests first */
 const songAgain = async (mine, lead) => {
   const { sound } = mine, { audio, synth } = sound || {}, usable = () => audio && !synth && !audio.error && audio.duration > SONG.drops[1] + 30; if (!usable()) { if (sound) soundOn(sound); return; }
@@ -368,23 +368,25 @@ const wrapHigh = async (mine) => {
     briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR */
-    const each = 2700, before = best.length * each, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -(each - 300);
-    await songAgain(mine, Math.max(1500, before + falls + 1000));
+    const bar = STRONG.bar * 1000, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, own = await strongOn(mine, Math.max(1500, best.length * bar + falls + 350)), each = own ? bar : 2700, before = best.length * each; /* his own song, a PR on each bar (52-song.js) */
+    if (own) await songReach(mine, STRONG.drops[0] - (before + falls) / 1000); else await songAgain(mine, Math.max(1500, before + falls + 1000));
     for (const [at, { name, date, set, before: had, max, more }] of [...best].reverse().entries()) {
       const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle); figure().shineAll(2, 1100); buzz(6);
-      briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(had)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at || part ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, each);
+      briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(had)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at || part ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); if (own && songNow(mine) !== null) await songReach(mine, STRONG.drops[0] - ((best.length - 1 - at) * bar + falls) / 1000); else await briefWait(mine, each);
     }
     if (view.musclePick) pickMuscle(null);
     for (const [at, { key, title, was, tier, level }] of ups.slice(0, 2).reverse().entries()) {
-      if (!at) await songLand(mine, LEVEL_LIGHT, 5000, [SONG.drops[1]]);
+      if (!at) await songLand(mine, LEVEL_LIGHT, 5000, [own ? STRONG.drops[0] : SONG.drops[1]]); else if (own && songNow(mine) !== null) { const half = STRONG.bar / 2; await songReach(mine, STRONG.one + Math.ceil((songNow(mine) + LEVEL_LIGHT / 1000 - STRONG.one) / half) * half, LEVEL_LIGHT); }
       /* the words, the muscle and its level go at once: the level climbs at the top while the muscle builds, nothing is waited for (Marcus, 29 Dec: "there's nothing happening, you're waiting for it to do something") */
       const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), top = wrapCount(mine, 'level'), began = performance.now(); let shown = -1;
       const climb = () => { if (brief !== mine || !top.box.isConnected) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500) / 1700 * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[one[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; climb();
       briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
       buzz(8); try { await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; await briefWait(mine, 350); } finally { top.off(); }
     }
+    if (own && hits) await songLand(mine, 0, 2500, [STRONG.drops[1]]);
     if (hits) await wrapExodia(mine, hits);
-  } finally { if (brief === mine) soundOn(mine.sound); } /* skipped before it came back, or while it was still going quiet */
+    if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); await briefWait(mine, 600); }
+  } finally { if (brief === mine) { strongOff(mine); soundOn(mine.sound); } } /* skipped before it came back, or while it was still going quiet */
 };
 // A rocket being launched, in the way Hans Zimmer builds one (Marcus, 28 Dec: "that launch hanzimmer is a good sound for that"): a low tone and
 // a clock, then an organ that climbs over a growing rumble, and the hit. Made here out of tones and noise, nobody's recording.
