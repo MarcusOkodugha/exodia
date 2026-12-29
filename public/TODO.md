@@ -336,6 +336,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] "One more thing", "You have a twin", then the two of you out of dust (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … one more thing, you have a twin"), v1000.
   - [x] Your twin's first and last name, large, at the reveal itself and under the two of you (Marcus, 29 Dec: "say his first name and last name at the reveal"), `twinName()`, v1020.
   - [ ] The line on the Earth from where your twin trains to where you are (Marcus, 28 Dec): friends don't share a place and Exodia doesn't send one, so this needs a switch "Share my city" first; waits for Marcus.
+  - [x] The way into the Wrap on Home is a button with a play sign, "See your Wrapped 2026"; one arrow left (the brief's), sharing only at the end of the Wrap (Marcus, 29 Dec: "Does it look clickable?"), v1022.
   - [x] Once you have had them, the lines on Home say only "Your Wrapped 2026" and "Evening brief", without "again" (Marcus, 29 Dec), v1018.
   - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
   - [x] Into the brain, looking for something, past a few notes and along a link to the note of your trip, and the Earth opens there (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing"), once in the whole Wrap, v1001.
@@ -347,7 +348,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap tighter, so nothing is milked (Marcus, 28 Dec: "Sometimes don't overdo it … he's not milking it"): without the biggest month and "PRs in that time", two level ups instead of three, shorter pauses; about 25 s less in the check, v1006.
   - [x] What someone without notes sees (Marcus, 28 Dec: "for those who don't have anything in their brain"): every day you trained lights up in the brain, a line between the days with the same friend, Paris light at the biggest PR; with fewer than 8 days, the first lift and "This was only the beginning". Play both in the Developer list. v1005.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
-  - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1024.
+  - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1027.
   - [ ] Plates and what they weigh in a friend's Wrapped, side by side with yours: needs the two sums from the server (branch claude/project-thread-ufkdc8, his yes 29 Dec) and `wrapHeap` taking a friend.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
@@ -577,6 +578,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v1024: Mission, the last row in the menu, opens the hand and "Remember, your best version isn't in here. It's out there." over the whole screen; a tap closes it (Marcus, 29 Dec). `51-mission.js`. Nothing opens it by itself.
 - [x] v1022: the dark patches behind names in Mind and inside the brain are gone, the points go quiet only right under the letters
 - [x] v1020: a note you open in Mind on the computer opens under its row in the list, never a second time over the head (Marcus, 29 Dec). `42-read.js`: `noteTools`, `dotShow`. Held by `read` and `hover`.
 - [x] One round check for Done and one trash can for Delete, for a day and a note; a tap beside finishes both (Marcus, 29 Dec), v1017.

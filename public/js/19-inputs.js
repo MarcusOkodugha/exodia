@@ -578,14 +578,14 @@ document.addEventListener('keydown', (event) => {
   if (typing && !event.target.closest('input, textarea, select, [contenteditable]')) document.getElementById('draft')?.focus();
 });
 
-const route = () => {
+const route = (event) => {
+  const name = missionWay(event); if (name === null) return; /* the mission lies over the page, or was just closed: the page stays as it is */
   // A body opened full screen belongs to the page it was opened on; leaving the page closes it.
   const back = view.brain && mindFrom?.hash === location.hash ? mindFrom.top : null; /* the browser's Back out of Mind, to the page it was opened from */
   if (view.brain) leaveBrain();
   body3d?.collapse();
   view.body3dOpen = false;
   document.querySelector('.b3dList')?.remove();
-  const name = location.hash.replace(/^#\/?/, '');
   if (view.moment && name !== 'trends') view.moment = null; /* away from it another way than Done: it still waits */
   if (name === 'notes') { history.replaceState(null, '', '#/'); route(); if (notesOn()) { if (typeof mindGo === 'undefined') addEventListener('DOMContentLoaded', () => mindGo(), { once: true }); else mindGo(); } return; } /* the Notes page of before 26 Dec: your notes live in the brain */
   const profile = name.match(/^me\/([a-f0-9]{32})$/);
