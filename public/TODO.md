@@ -4,7 +4,70 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
-**How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
+**How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
+
+## Handoff (29 Dec 2026, 15:00)
+
+Marcus, 29 Dec 14:49: "weekly usage 90 % have handof redy in the github and that now we cant aford expensiv tests and slow checks". Until he says otherwise this wins over what CLAUDE.md says about the night:
+
+- **No full checks, at night or by day, until he says go.** The run at 03:17 is paused. The fast lane stays as it is (`node tools/ship.cjs --fast`, about a minute); a change in this list alone needs no version and no checks.
+- Fetch main before you start. Everything built up to now is on GitHub; nothing waits on a computer. His private notes and the background (names, places, training, pictures) are not here because this repo is public: they are in the memory of his Claude project "Exodia", which another account can't read. Ask him instead of guessing.
+
+### Where it stands
+
+- **On Marcus's devices: v1081** (29 Dec, 14:39). **Everyone else: v917**, the last version that passed all its checks (28 Dec).
+- **Mind, notes, the map and Wrapped** are for Marcus only. He wants them opened for everyone at once, with the login first; only he opens them.
+
+### New in v1062 to v1081 (29 Dec), almost all in Wrapped
+
+- **Its way in:** a line on Home that shimmers, as before; the button is gone (v1062).
+- **Its pace:** about three minutes instead of six, more at once (v1069); training days and tonnes count up together while the body grows (v1079).
+- **What you lifted:** deep dish steel plates, then silver 911s, tanks, and a marble temple from 358 tonnes, each with its weight (v1065, v1070 to v1072, v1075, v1078). Training from before the log counts too (v1063), and a tap on the year's tonnes in Trends shows where they come from (v1068).
+- **Your twin:** a signal runs over the Earth to their town just before the name (v1080).
+- **Friends:** faces in the ring of their year (v1066), and a friend's Wrapped plays by the same scenes as yours (v1076). It ends in Mind with Wrapped 2026 open beside the brain (v1074).
+- **The video:** ends with "What will your 2027 look like?" (v1064), about half a minute (v1067).
+- **His own song, "Stronger",** from the PRs to Exodia (v1077). It failed in his demo on the iPhone; v1081 is the fix.
+- **Not Wrapped:** your own icon is one letter again (v1073).
+
+### Built, waiting for one full run (only on his go)
+
+All on branch `claude/project-thread-leqlza` (v1092, on top of v1081). To go on: merge main into it, then `THOUGHT="…" node tools/ship.cjs`, about an hour and a half. If it passes, everyone gets everything since v917, except what is closed. These are server parts, so the fast lane refuses them:
+
+- Add someone afterwards to a day you trained together
+- What he writes for Exodia in his notes lands on this list
+- AI search from the box when the device finds nothing
+- A friend's year for their Wrapped: days, kg and who they trained with
+- The area a friend trains in (stays closed)
+- Suggested answers in New decision
+- Claude reads his own log, read only
+- Letting in "Stronger" for all his devices, his note about the Wrap, and what he lifted but never logged
+- Log in with Google or an email code, and "Is this you?" (stays closed)
+- One switch in Admin for the big release (opens nothing by itself)
+
+Never launch `login`, `logindoor`, `nameask`, `area` or the release: that is his. Left out: branch `claude/project-thread-26c6da-server`, its newest part, a test of the free AI on made-up workouts, which he didn't ask for.
+
+**The run was stopped on 29 Dec, 14:51, before it finished.** Passed: dark, rules, icons, even, core, plus, clumsy, last, safari, muscles, names, percent. Failed on the first try, not looked into: `beside` (a friend's hand switch), `updates` (a visit of 0.7 s), `taps` (4 lines), `together`, `plan`, `later-sets`; the last three may be the stop itself. When it runs again, one round: if something fails, stop and tell him which one and what it holds back.
+
+### Only Marcus can do
+
+- **The Google key for the login:** a new Gmail for Exodia, a Google Cloud project with a web client, and its two secrets in Cloudflare. Once the login is live: connect that Gmail in Exodia's Settings, try it, then launch it in Admin.
+- **Make this repo private** (he said yes on 29 Dec): GitHub, Settings, General, Danger Zone, Change visibility. Afterwards check that a push still goes live and that `.github/workflows/core-flows.yml` still runs; `builtNote` in `07-admin.js` reads GitHub without a login and will stop working.
+- **Play Wrapped with "Stronger" on his iPhone** (v1081). The Music page says "Ready for your Wrapped" under the song when it is. Nothing but his iPhone proves it.
+
+### Not solved
+
+- "Stronger" on all his devices by itself, and days, kg and who they trained with in friends' Wrapped: both need the run above.
+- The app going black, and half of Home blinking black on the iPhone: never reproduced.
+- A friend's three lost lifts are not back: reading them takes one command on his Mac.
+- The sound in Aura on his iPhone since v905: he hasn't said whether it is back.
+- Mind a little less sharp when a phone drops frames: built, waits for his yes.
+
+### How he wants it, said 28 and 29 Dec
+
+- Before starting, say how much of the usage it takes, as one number. From 75% used, start nothing new.
+- When something is out, say which version is newest and when it came: "Newest: v1081, 14:39".
+- Real, high-quality objects or none: nothing that makes Exodia look made by AI.
+- Never call something ready for a demo on the iPhone when only Chrome on a computer has shown it.
 
 ## Handoff (27 Dec 2026)
 
@@ -349,7 +412,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap's video shows three PRs again, not five, and a swipe on the totals goes on to See you in and Share (found by the night's checks, 29 Dec), v1060. The check of the Wrap has 15 minutes: it plays the whole song.
   - [x] Stopping the brief or the Wrap on the light page leaves the timeline's line and months in sight (found by a clumsy test, 29 Dec), v1056.
   - [x] The brief plays the song from its first second, its waits end on bars and its first big moment (the people, else your body grown) falls on the first drop (Marcus, 29 Dec), v1054.
-  - [x] The cars in the Wrap are the current 911 (992, a Turbo S from 2020: no good free model of the 2025 facelift was found) in silver, and the letters on the plates look cast (Marcus, 29 Dec: "The Porsches should be 911 newest one in silver", "the text could be better on the plates"), v1077.
+  - [x] The cars in the Wrap are the current 911 (992, a Turbo S from 2020: no good free model of the 2025 facelift was found) in silver, and the letters on the plates look cast (Marcus, 29 Dec: "The Porsches should be 911 newest one in silver", "the text could be better on the plates"), v1078.
   - [x] Cars first, then tanks, then the marble temple, each with its weight, the tonnes counting up by what landed; deep dish plates in machined steel, 450 by 50 mm, the first one turning in front of you, and a steel that rings longer (Marcus, 29 Dec: "drop some cars and you see the ton doesn't even go up fast enough, and then start dropping tanks"), v1075. How the steel sounds only his ears can say.
   - [x] The temple in the Wrap from 358 t however tall the plates stand (Marcus, 29 Dec: "Hopefully the plates are taller than the tanks"; the height rule of v1071 is gone), v1072.
   - [x] A Greek marble temple (from 358 t) and a new tank (52 t) in the Wrap, real enough for a new game (Marcus, 29 Dec), v1070.
