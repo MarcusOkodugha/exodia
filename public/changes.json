@@ -1,7 +1,10 @@
 {
-  "1029": [
+  "1030": [
     "Your year of training in hours, counted session by session, as one number (beta)",
     "Ready to count training from before you had the log in your tonnes (beta)"
+  ],
+  "1029": [
+    "Small fixes behind the scenes"
   ],
   "1028": [
     "Trends shows a plank or any hold as the time you held it, not 0 kg"
