@@ -5,7 +5,7 @@
 // On the phone the list already stands in the middle. On the computer a dot, a name or a link opens the note under the middle of the brain,
 // outside and inside; its row at the right is only lit. The same note, drawn by the same noteLine(), so everything in it works the same.
 // Writing in the list itself stays there (inList). With the timeline open the day stands in the middle already (35-timeline.js).
-const reading = () => { const { brain } = view; return desktopQuery.matches && brain?.note && !brain.inList && !brain.body && !brainLive && !flying && time?.host !== 'brain' ? brain.note : null; };
+const reading = () => { const { brain } = view; return desktopQuery.matches && brain?.note && !brain.inList && !brain.body && !brainLive && !flying && !brief?.way /* the brief says it, one step at a time */ && time?.host !== 'brain' ? brain.note : null; };
 // The mouse on a note shows it there too, without a click (Marcus, 28 Dec: "I could hover and see what I could connect it to. I don't have to
 // click it"): the very same, with what it goes with. Away from it, it is gone or what you had open is back; a click makes it stay.
 let peekRead = null; /* that note */
