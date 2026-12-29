@@ -1290,7 +1290,8 @@
    "asked": "Marcus, 28 Dec: \"There's too much text on the screen. I don't know where to read\", and 29 Dec: \"find bugs, run tests, things that you think really matters\"",
    "also": []
   },
-  "1039": {
+  "1039": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\": found while testing a friend's Wrapped", "also": []},
+  "1040": {
    "asked": "Looking at the lines, like the blue ones… wider and narrower in different places, which is not uniform… make the stroke an extra pixel thicker (28 Dec 21:46)",
    "also": []
   }
