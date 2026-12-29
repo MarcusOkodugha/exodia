@@ -391,6 +391,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
+- [ ] Log in with Google or an email and a code (Marcus, 28 Dec), `51-login`. Built, off for everyone. Next: Marcus makes the Google key, connects the Gmail for codes in Settings; Launch `login` (everyone adds theirs in Settings); then, with a yes, Launch `logindoor` (first screen, a name opens no log). After that: make the door the first screen without waiting for the feature list.
+
 - [ ] **Mind a little less sharp when a phone drops frames (28 Dec): waits for Marcus's yes**, it changes how the brain looks. Built and tested: more than 1 picture in 30 late for eight seconds takes the sharpness from 2 to 1.5 to 1.25.
 - [ ] **Half of Home blinked black on the iPhone (28 Dec, on v917).** Not reproduced: 1,800 pictures of Home, Mind, inside and back in Chrome show none. Since v973 the phone counts how often its graphics were taken away: `lost` in /api/pace. Look there first.
 

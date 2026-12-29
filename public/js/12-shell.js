@@ -435,6 +435,7 @@ const onboardMissing = () => {
   return [...(String(o.first || '').trim() ? [] : ['first name']), ...(String(o.last || '').trim() ? [] : ['last name']), ...(!String(o.kg || '').trim() || (kg >= 30 && kg <= 250) ? [] : ['bodyweight'])];
 };
 const renderOnboardTwo = () => {
+  if (loginFirst()) return renderLogin(); /* 51-login.js */
   const o = view.onboard;
   const { busy, status, recording: listening, hearing, file, bring } = o;
   const locked = busy || listening || hearing;
@@ -688,16 +689,18 @@ const loadFeatures = () => fetch('/api/features', { headers: syncState?.profile 
   .then((response) => (response.ok ? response.json() : null))
   .then((data) => {
     if (!data) return;
-    const before = JSON.stringify([view.launched, view.beta]);
+    const before = JSON.stringify([view.launched, view.beta, view.loginReady]);
     view.launched = data.launched || [];
     view.calendarAuto = Boolean(data.calendar);
+    view.loginReady = data.login || null;
     if (data.beta) view.beta = data.beta;
     try {
       localStorage.setItem('exodia.launched', JSON.stringify(view.launched));
+      localStorage.setItem(LOGIN_READY, JSON.stringify(view.loginReady));
     } catch {
       // private mode: asked again next time
     }
-    if (JSON.stringify([view.launched, view.beta]) !== before) {
+    if (JSON.stringify([view.launched, view.beta, view.loginReady]) !== before) {
       if (featureOn('friends')) loadSocial();
       render();
     }

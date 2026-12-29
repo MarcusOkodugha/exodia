@@ -481,6 +481,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'start-fresh') return startFresh();
+  if (action.startsWith('login-')) return loginAction(action);
   if (action === 'split-pick' && view.splitAsk) return pickSplit(target.dataset.name);
   if (action === 'undo-change' && view.toast?.treeBack) { treeBack(); return; }
   if (action === 'undo-change' && view.toast?.noteBack) { noteIn(); return; }
@@ -613,6 +614,11 @@ document.addEventListener('click', (event) => {
       nameOwner(name).then(async (owner) => {
         view.onboard.busy = false;
         view.onboard.status = '';
+        if (owner.taken && owner.login) { /* a name opens no log any more: two people may share one, so a second tap on Done goes on */
+          view.onboard.nameChecked = true;
+          view.onboard.status = `There is already a log for ${name}. Is it yours? Open Exodia where you have it, add ${loginNow()?.email || 'your email'} in Settings, then come back here. Not yours? Tap Done again.`;
+          return render();
+        }
         if (owner.taken) {
           view.onboard.status = `${name} is taken. Use another name, or open your own link.`;
           return render();
@@ -647,6 +653,7 @@ document.addEventListener('click', (event) => {
       undoSteps = [];
     } else save();
     dropOnboard();
+    loginTie();
     if (!view.sandbox) keep(HOME_KEY, 'waiting'); /* how to keep Exodia on the Home Screen, after their first set (homePill) */
     if (!view.sandbox) keep('exodia.highlightsSeen', HIGHLIGHTS.map(([id]) => id).join(',')); /* everything is new to someone who just came in: "New: …" is for what comes after today (Marcus, 28 Dec: easier for new people) */
     // A file and typed notes are read on their own: a table is read on the phone, notes go to the AI.

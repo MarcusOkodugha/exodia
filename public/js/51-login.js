@@ -1,0 +1,156 @@
+// Logging in: one tap with Google, or your email and a 6-digit code (Marcus, 28 Dec: "as easy as possible", "super clean"). No passwords.
+// In Settings you add yours to the log you are in (feature `login`). As the first screen (feature `logindoor`) it opens your log on a new
+// phone, and someone new goes on to their name and body. The server side is `login` in src/worker.js. Held by tools/login-check.cjs.
+const LOGIN_KEY = 'exodia.login', LOGIN_READY = 'exodia.loginReady';
+try { view.loginReady = JSON.parse(localStorage.getItem(LOGIN_READY) || 'null'); } catch { view.loginReady = null; }
+/* What is under way survives the trip to Google's page and a closed app: { ticket, kind, email, link, fresh, at }. */
+const loginNow = () => {
+  if (view.login !== undefined) return view.login;
+  try { view.login = JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null'); } catch { view.login = null; }
+  if (view.login && Date.now() - view.login.at > 20 * 3600000) view.login = null;
+  return view.login;
+};
+const loginKeep = (next) => {
+  view.login = next && { ...next, at: next.at || Date.now() };
+  try { if (view.login) localStorage.setItem(LOGIN_KEY, JSON.stringify(view.login)); else localStorage.removeItem(LOGIN_KEY); } catch { /* private mode: kept until the app closes */ }
+};
+const loginPost = (body, ms = 20000) => timedFetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify(body) }, ms)
+  .then(async (response) => ({ ok: response.ok, ...(await response.json().catch(() => ({ error: 'Exodia didn\'t answer. Try again.' }))) }))
+  .catch(() => ({ ok: false, error: 'No connection. Try again.' }));
+/* The code is asked for: sent by email, or shown by Google's page when it opened outside the app. */
+const loginCodeOn = () => { const now = loginNow(); return Boolean(now?.ticket) && now.kind !== 'done'; };
+const loginDoorOn = () => document.documentElement.hasAttribute('data-login') || ((view.launched || []).includes('logindoor') && Boolean(view.loginReady?.google));
+/* The first screen asks for a login until it is proved; someone new then goes on to the page with their name. */
+const loginFirst = () => loginDoorOn() && !view.sandbox && !loginNow()?.fresh;
+
+const LOGIN_WHY = 'Opens your log on any new phone or computer.';
+const GOOGLE_BUTTON = (link) => `<button class="loginGoogle" type="button" data-action="login-google" ${view.loginBusy ? 'disabled' : ''}><img src="/google.svg" alt="" width="20" height="20"><span>${link ? 'Add Google' : 'Continue with Google'}</span></button>`;
+/* The email, and in the same place the code: one field, one button, so nothing on the page moves between the two. */
+const loginField = (link) => {
+  const now = loginNow(), busy = view.loginBusy ? 'disabled' : '', code = loginCodeOn(), opening = view.onboard?.busy ? 'Opening your log…' : '';
+  return `<form class="loginForm" data-login-form="${link ? 'link' : 'in'}" novalidate>
+      <div class="loginLine"><label class="sr" for="login${code ? 'Code' : 'Email'}">${code ? 'The 6-digit code' : 'Your email'}</label>${code
+    ? `<input id="loginCode" class="onboardField loginCode num" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6-digit code" value="${esc(view.loginCode || '')}" ${busy}>`
+    : `<input id="loginEmail" class="onboardField" type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Email" value="${esc(view.loginEmail || '')}" ${busy}>`}<button class="textBtn clay loginGo" type="submit" ${busy}>${code ? 'Done' : 'Send code'}</button></div>
+      <p class="loginSaid${view.loginSaid && !opening ? ' wrong' : ''}" role="status">${opening ? opening : view.loginSaid ? esc(view.loginSaid) : code ? now.kind === 'google' ? 'Type the code from Google\'s page' : `Sent to ${esc(now.email)}` : link ? LOGIN_WHY : ''}${code && !opening ? '<button class="textBtn" type="button" data-action="login-back">Start again</button>' : ''}</p>
+    </form>`;
+};
+const renderLogin = () => {
+  const code = loginCodeOn(), email = view.loginReady?.email !== false || code;
+  return `<main class="page onboard loginPage">
+    <span class="logo onboardLogo" aria-hidden="true"></span>${invitedLine()}
+    <h1 class="title">Welcome to Exodia</h1>
+    <p class="onboardLead">Your training log. Say or type a workout, Exodia does the rest.</p>
+    ${GOOGLE_BUTTON(false)}
+    ${email ? `<p class="loginOr">or with your email</p>${loginField(false)}` : `<p class="loginSaid${view.loginSaid ? ' wrong' : ''}" role="status">${esc(view.loginSaid || '')}</p>`}
+  </main>`;
+};
+/* Settings: what opens your log on a new phone. Both rows are there from the first frame, so nothing moves when the answer comes. */
+const loginRows = () => {
+  if (!featureOn('login') || !view.loginReady?.google || state.demo || view.sandbox) return '';
+  if (!view.loginsAsked) { view.loginsAsked = true; setTimeout(() => loginPost({ action: 'mine' }).then((data) => { if (data.logins) { view.logins = data.logins; render(); } else view.loginsAsked = Boolean(data.error); }), 0); }
+  const google = view.logins?.find((one) => one.kind === 'google'), email = view.logins?.find((one) => one.kind === 'email'), code = loginCodeOn();
+  const has = (one) => `<div class="row"><span class="loginName">${one.kind === 'google' ? 'Google' : 'Email'}</span><span class="muted loginWho">${esc(one.email)}</span></div>`;
+  const ready = view.loginReady || {};
+  return `<p class="section">Log in</p>
+    <section class="card loginCard">
+      ${google ? has(google) : ready.google ? `<div class="row">${GOOGLE_BUTTON(true)}</div>` : ''}
+      ${email && !code ? has(email) : ready.email || code ? `<div class="row loginRow">${loginField(true)}</div>` : ''}
+      ${view.isAdmin && ready.google && !ready.email ? '<div class="row"><button class="textBtn clay" data-action="login-mail">Connect the Gmail that sends the codes</button></div>' : ''}
+    </section>
+    ${(email && !code) || !(ready.email || code) ? `<p class="note loginWhy">${LOGIN_WHY}</p>` : ''}`;
+};
+
+const loginSay = (words) => { view.loginBusy = false; view.loginSaid = words || ''; render(); };
+const loginFocus = (id) => document.getElementById(id)?.focus({ preventScroll: true });
+/* Asks the server what the ticket opens. code: what you typed; nothing when you come back from Google. */
+const loginFinish = async (code = '') => {
+  const now = loginNow();
+  if (!now?.ticket || view.loginBusy) return;
+  view.loginBusy = true;
+  if (code) { view.loginSaid = ''; render(); }
+  const data = await loginPost({ action: 'finish', ticket: now.ticket, ...(code ? { code } : {}), ...(now.link ? { link: true } : {}) });
+  if (loginNow()?.ticket !== now.ticket) { view.loginBusy = false; return; } /* started again meanwhile */
+  if (data.waiting) { if (!standalone) loginKeep(null); return loginSay(''); } /* cancelled at Google; only the app on a Home Screen may get a code there */
+  if (!data.ok) {
+    view.loginCode = '';
+    if (data.over) loginKeep(null);
+    loginSay(data.error);
+    return loginFocus(data.over ? 'loginEmail' : 'loginCode');
+  }
+  view.loginBusy = false; view.loginCode = ''; view.loginSaid = '';
+  if (data.logins) {
+    view.logins = data.logins; loginKeep(null);
+    if (!now.quiet) view.toast = { kind: 'rep', title: 'Added', text: 'Your log now opens on any new phone or computer.' };
+    return render();
+  }
+  if (data.key) {
+    view.onboard ??= keptOnboard();
+    loginKeep({ ...now, proved: true });
+    view.loginBusy = true;
+    await welcomeBack(data.key, '');
+    if (syncState.profile !== data.key) return loginSay('Couldn\'t open your log. Check your internet and tap Done.');
+    view.loginBusy = false;
+    loginKeep(null);
+    return render();
+  }
+  /* Someone new: their name and body next. The login is tied to the log when they tap Done (loginTie). */
+  loginKeep({ ...now, kind: 'done', fresh: true, email: data.email });
+  view.onboard ??= keptOnboard();
+  const o = view.onboard;
+  if (!o.first && !o.last) Object.assign(o, { first: data.first || '', last: data.last || '', name: `${data.first || ''} ${data.last || ''}`.trim(), nameChecked: false });
+  keepOnboard();
+  window.scrollTo(0, 0);
+  render();
+};
+/* Tied once they are in; tried again at every opening until it stands, so a lost connection loses nothing. */
+const loginTie = () => {
+  const now = loginNow();
+  if (!now?.fresh || !state.started || view.sandbox || state.demo) return;
+  loginKeep({ ...now, link: true, quiet: true });
+  loginFinish();
+};
+const loginStart = async (kind, link) => {
+  if (view.loginBusy) return;
+  const email = String(view.loginEmail || '').trim();
+  if (kind === 'email' && !/^\S+@\S+\.\S{2,}$/.test(email)) { loginSay(email ? 'That email looks incomplete.' : 'Type your email first.'); return loginFocus('loginEmail'); }
+  view.loginBusy = true; view.loginSaid = '';
+  render();
+  const data = await loginPost({ action: kind, link, ...(kind === 'email' ? { email } : {}) });
+  if (!data.ok || !data.ticket) return loginSay(data.error || 'Try again.');
+  view.loginCode = '';
+  loginKeep({ ticket: data.ticket, kind, email, link });
+  if (kind === 'google') { location.href = data.url; setTimeout(() => loginSay(''), 1500); return; } /* still here after that: Google opened in a sheet over the app */
+  loginSay('');
+  loginFocus('loginCode');
+};
+const loginAction = (action) => {
+  const link = !onboarding();
+  if (action === 'login-google') return loginStart('google', link);
+  if (action === 'login-back') { loginKeep(null); view.loginCode = ''; loginSay(''); return loginFocus('loginEmail'); }
+  if (action === 'login-mail') return loginPost({ action: 'mail' }).then((data) => { if (data.url) location.href = data.url; else loginSay(data.error); });
+};
+document.addEventListener('submit', (event) => {
+  const form = event.target.closest?.('[data-login-form]');
+  if (!form) return;
+  event.preventDefault();
+  /* What the browser filled in counts, also when it told no one. */
+  const code = form.querySelector('#loginCode'), email = form.querySelector('#loginEmail');
+  if (email) view.loginEmail = email.value;
+  if (loginNow()?.proved) return loginFinish();
+  if (!code) return loginStart('email', form.dataset.loginForm === 'link');
+  const digits = code.value.replace(/\D/g, '');
+  if (digits.length !== 6) { loginSay('The code has 6 digits.'); return loginFocus('loginCode'); }
+  loginFinish(digits);
+});
+document.addEventListener('input', (event) => {
+  if (event.target.id === 'loginEmail') view.loginEmail = event.target.value;
+  if (event.target.id !== 'loginCode') return;
+  view.loginCode = event.target.value;
+  const digits = event.target.value.replace(/\D/g, '');
+  if (digits.length === 6) loginFinish(digits); /* the sixth digit is the tap on Done */
+});
+/* Back from Google, in this window or over it. */
+const loginLook = () => { const now = loginNow(); if (now?.fresh) loginTie(); else if (now?.kind === 'google') loginFinish(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loginLook(); });
+window.addEventListener('pageshow', (event) => { if (event.persisted) { view.loginBusy = false; loginLook(); } });
