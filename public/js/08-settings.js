@@ -293,8 +293,9 @@ const renderCalendar = (side = false) => {
       return `<div class="calYearBlock"><p class="calYearHead"><span>${year}</span><span class="calCount num">${sessions} ${sessions === 1 ? 'session' : 'sessions'} · ${tonnes(lifted)} lifted${versus}</span></p>${rows}</div>${picked && picked.startsWith(String(year)) ? (shared ? dayCard(picked, side) : visitCard(side)) : ''}`;
     }).join('')}</div>`;
   }
-  return `<p class="section calHead">${shared ? `<span class="calName">Every day${earthSpot('Open the Earth')}</span>` : 'Every session'} <span class="calCount num">${count} · ${tonnes(liftedBetween(`${todayIso().slice(0, 4)}-01-01`, todayIso()))} in ${todayIso().slice(0, 4)}</span></p>
-    <section class="card calCard">
+  const yearTons = `${tonnes(liftedBetween(`${today.slice(0, 4)}-01-01`, today))} in ${today.slice(0, 4)}`;
+  return `<p class="section calHead">${shared ? `<span class="calName">Every day${earthSpot('Open the Earth')}</span>` : 'Every session'} <span class="calCount num">${count} · ${tonsRule() ? `<button class="tonsSum" data-action="tons-why" aria-expanded="${Boolean(view.tonsWhy)}">${yearTons}</button>` : yearTons}</span></p>
+    <section class="card calCard">${tonsWhy()}
       ${(() => {
         const { average, length } = visitAverage();
         return `<div class="calStats"><p><b class="num">${ever}</b> <span>sessions since ${(gymDays.length ? gymDays.reduce((one, two) => (one < two ? one : two)) : first).slice(0, 4)}</span></p>${average ? `<p><b class="num">${length}</b> <span>avg at the gym</span></p>` : ''}</div>`;

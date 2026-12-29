@@ -893,6 +893,12 @@ document.addEventListener('click', (event) => {
   if (action === 'grow-open' && doorsOn()) { const beside = !time && target.closest('[data-beside]'); if (beside) besideOpen(); if (time) timeClose(); else timeOpen(); if (beside && time) time.full = false; return; } /* the one timeline (35-timeline.js); from the body beside Home that body flies out, and goes back when it closes */
   if (action === 'grow-open' && growHere(growToggleInPlace)) return;
   /* Total and Symmetry's (i): opens in place under them, like a muscle row; nothing else redraws */
+  if (action === 'tons-why') {
+    view.tonsWhy = !view.tonsWhy;
+    for (const box of document.querySelectorAll('.tonsWhy')) box.classList.toggle('on', view.tonsWhy);
+    for (const button of document.querySelectorAll('.tonsSum')) button.setAttribute('aria-expanded', String(view.tonsWhy));
+    return;
+  }
   if (action === 'sum-why') {
     view.sumWhy = !view.sumWhy;
     for (const box of document.querySelectorAll('.sumWhy')) box.classList.toggle('on', view.sumWhy);
