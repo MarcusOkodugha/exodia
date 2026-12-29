@@ -64,10 +64,23 @@ const wrapPrList = (count, all, best, beforeOf) => {
   const named = wrapBig(all), names = new Set(named.map(({ name }) => name));
   return { count, all: all.sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0)), names, list: list.filter(({ name }) => names.has(name)).sort((one, two) => big(two) - big(one) || two.more - one.more || two.max - one.max).slice(0, 5) };
 };
+// What each muscle was when the year began, as far as the log knows it (Marcus, 29 Dec: "color on anatomy looks wrong, shoulders gray … have real"):
+// one without a lift by then has the first level it ever got, never none; and a log that only just began says Beginner of somebody who is
+// Intermediate or more today, so there it is the first level above that. Somebody who really was a Beginner this year stays one.
+const wrapStart = (from) => {
+  growFresh(); if (growCache.start?.sig === `${growCache.sig}|${from}`) return growCache.start.levels;
+  const days = growDays(), levels = { ...growLevels(from) }, today = growLevels(days.at(-1));
+  for (const [key] of MUSCLES) {
+    const least = today[key] >= 3 ? 2 : 0.01; if (!(today[key] > 0) || levels[key] >= least) continue;
+    let low = 0, high = days.length - 1; while (low < high) { const middle = (low + high) >> 1; if (growLevels(days[middle])[key] >= least) high = middle; else low = middle + 1; }
+    levels[key] = growLevels(days[low])[key];
+  }
+  growCache.start = { sig: `${growCache.sig}|${from}`, levels }; return levels;
+};
 const wrapLevels = (year) => {
   const all = growDays(), days = wrapDays(year), start = all.filter((iso) => iso < year.from).at(-1) || days[0], from = start === all[0] ? all[1] : start; /* nothing is rated on the very first day */
   if (!from || from >= days.at(-1)) return [];
-  const [was, now] = [growLevels(from), growLevels(days.at(-1))], tier = (level) => tierOf(level || 0), rank = (level) => TIER_RANK[tier(level)?.[2]] || 0;
+  const [was, now] = [wrapStart(from), growLevels(days.at(-1))], tier = (level) => tierOf(level || 0), rank = (level) => TIER_RANK[tier(level)?.[2]] || 0;
   return MUSCLES.filter(([key]) => rank(was[key]) && rank(now[key]) > rank(was[key])).map(([key, title]) => ({ key, title, was: tier(was[key])[1], tier: tier(now[key]), level: now[key], more: now[key] - was[key] })).sort((one, two) => WRAP_PARTS.includes(two.key) - WRAP_PARTS.includes(one.key) || TIER_RANK[two.tier[2]] - TIER_RANK[one.tier[2]] || two.more - one.more);
 };
 // The day your training became more regular (Marcus, 28 Dec: "find the day and say on this day something happened and then next text you
@@ -362,7 +375,7 @@ const wrapHold = (mine) => {
   const body = scenes.findIndex(({ part }) => part === 'year');
   mine.held = wrapAs(mine, () => {
     const all = growDays(), days = mine.grown || wrapDays(year), before = all.filter((iso) => iso < year.from).at(-1), from = before && before !== all[0] ? before : all[1]; if (!from || !days.length) return null;
-    const ups = wrapLevels(year), up = new Set(ups.map(({ key }) => key)), least = growLevels(at > body ? days.at(-1) : from), most = Object.fromEntries(ups.map(({ key, was }) => [key, STRENGTH_TIERS[STRENGTH_TIERS.findIndex((one) => one[1] === was) - 1][0] - 0.01]));
+    const ups = wrapLevels(year), up = new Set(ups.map(({ key }) => key)), least = at > body ? growLevels(days.at(-1)) : wrapStart(from), most = Object.fromEntries(ups.map(({ key, was }) => [key, STRENGTH_TIERS[STRENGTH_TIERS.findIndex((one) => one[1] === was) - 1][0] - 0.01]));
     return { ups, up, people: new Map(), sig: () => `${at > body}|${[...up]}`, go(key) { up.delete(key); }, shown: (levels) => { const now = { ...levels }; for (const [key] of MUSCLES) { const level = Math.max(levels?.[key] || 0, least[key] || 0); if (level) now[key] = up.has(key) ? Math.min(level, most[key]) : level; } return now; } };
   });
 };
@@ -381,10 +394,24 @@ const songAgain = async (mine, lead) => {
   if (usable() && audio.paused) audio.currentTime = to - lead / 1000;
   soundOn(sound, 1.1);
 };
+// The first drop (Marcus, 29 Dec: "whole spine and then full body with brain … when body completes in the first drop, spine and brain and then muscles
+// like armor on top"): your grown body steps back to its lines, the light runs up the cord twice and reaches the brain on the drop, and then the
+// muscles close over it from the feet up, each as a level-up builds one, in your own colours. All of it is what the anatomy already does (CNS, the
+// light of a note that lands, the build of Train Together), in the time the body turned in before: the Wrapped is no longer by it.
+const ARMOUR = [['calves'], ['quads', 'hamstrings', 'adductors'], ['glutes', 'lowerBack'], ['abs', 'upperBack'], ['chest', 'traps'], ['shoulders', 'rearDelts'], ['biceps', 'triceps'], ['forearms']], ARMOUR_LEAD = 2900, ARMOUR_LONG = 1700;
+const wrapCore = async (mine, drop) => { /* drop: when it falls, performance.now() */
+  const one = wrapFigure(), until = (at) => briefWait(mine, Math.max(0, at - performance.now())), movement = partOf('training');
+  try {
+    one.anatomy(false, false); one.setSelected('brain'); buzz(6); await until(drop - 1900);
+    one.brainFile(movement); await until(drop - 940); one.brainFile(movement); await until(drop);
+    one.brainParis?.(-1, 1900);
+  } catch (why) { one.setSelected(null); fleshShown(); throw why; }
+  one.setSelected(null); fleshShown(); one.buildSeq([ARMOUR], ARMOUR_LONG, { ghost: true, shine: 2.6 });
+};
 const wrapBody = async (mine) => {
   /* told: a friend's days and kg come from the server when they share Workouts; without them only what is known grows, nothing is counted */
   const { year, part, first } = mine, told = part ? otherYear(part, year) : year, grown = part ? mine.grown : null, days = part ? otherDays(part, year) || grown : wrapDays(year), end = [days.at(-1), grown?.at(-1)].filter(Boolean).sort().at(-1), kg = part ? told?.each?.length === days.length && told.each : days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 }, figure = wrapFigure;
-  let clock = null; const here = () => (time ? view.time : clock || days[0]); /* somebody whose levels aren't shared has no timeline: the days go by all the same */
+  let clock = null, drop = 0; const here = () => (time ? view.time : clock || days[0]); /* somebody whose levels aren't shared has no timeline: the days go by all the same */
   briefList(mine, false); briefSay(mine, part ? (told ? `How many days did ${first} train?` : `This is how ${first} grew`) : 'How many days did you train?', TIME_ICON, year.name, 'time');
   await briefThere(mine, 'out', () => { wrapPage(mine); if (!part || grown) timeOpen(growDays()[0] < year.from ? year.from : days[0]); });
   const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), weight = () => tonnes(count.kg).replace(' ', '\u00a0'), total = () => `${wrapTimes(count.days, 'day')}, ${weight()}`;
@@ -403,9 +430,9 @@ const wrapBody = async (mine) => {
     requestAnimationFrame(tick);
   };
   try {
-    try { tick(); const { ms } = songSpot(mine, WRAP_LONG, 6000, 17000); if (time) await briefDays(mine, end, ms); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); } } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
+    try { tick(); const { ms } = songSpot(mine, WRAP_LONG, 6000, 17000), core = time && !reducedMotion.matches && wrapFigure() === body3d && brainReady() && ms > ARMOUR_LEAD + 3000; if (core) drop = performance.now() + ms; if (time) await briefDays(mine, end, ms - (core ? ARMOUR_LEAD : 0)); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); } } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
     count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to);
-    figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(12); /* you stand facing us for the pile that comes */
+    figure().faceMuscle('chest'); if (drop) { if (told) show(); await wrapCore(mine, drop); } else figure().shineAll(2.6, 1800); buzz(12); /* you stand facing us for the pile that comes */
     if (told) { show(); top.beat(); mine.total = total(); briefSay(mine, `All of ${year.name}`, TIME_ICON, part ? first : 'Your training'); }
     await songBeat(mine, 3200);
   } finally { top.off(); }
@@ -547,7 +574,15 @@ const wrapLocked = async (mine, turn) => {
     briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await songBeat(mine, 3800);
   } finally { coming = false; said.setAttribute('aria-live', 'polite'); }
 };
-const wrapMusic = async (mine) => { const song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 3000); })]); if (brief !== mine) throw GONE; if (!song && !mine.noNotes) return; if (song) briefSay(mine, song.note ? `A song you wrote down in ${mine.year.name}` : `${song.name}${song.by ? `, ${song.by}` : ''}`, song.note ? partIcon(song.note) : SOUND_ICON, song.note ? partName(song.note) : song.from || 'Sound', 'mind'); await briefSand(mine); }; /* without one of their own the sand moves to the song that plays */
+// The song of your year, over the brain it goes into: your most played, or one you wrote down with its note open. The sand that stood here is out of
+// the Wrapped for now (Marcus, 29 Dec: "cut the sand from wraped for now, it can be in the background of something else when it is good"); it is in
+// the brief and on the Music page as before (briefSand, sandOn). Without a song it goes straight on.
+const wrapMusic = async (mine) => {
+  const song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 1500); })]); if (brief !== mine) throw GONE; if (!song) return;
+  const { note } = song; briefSay(mine, note ? `A song you wrote down in ${mine.year.name}` : `${song.name}${song.by ? `, ${song.by}` : ''}`, note ? partIcon(note) : SOUND_ICON, note ? partName(note) : song.from || 'Sound', 'mind');
+  briefList(mine, Boolean(note)); await briefMind(mine, note ? { sel: partOf(note.place), note: note.id } : undefined); if (note) briefRow(mine, note.id);
+  body3d.throwSpin?.(0.018); if (!reducedMotion.matches) parisNow(note ? partOf(note.place) : -1); await songBeat(mine, 3000);
+};
 const wrapEarth = async (mine, trips) => {
   const far = Math.round(trips.flatMap((trip) => trip.legs).reduce((sum, leg) => sum + earthApart(leg.a, leg.b), 0));
   const trip = () => briefSay(mine, `${wrapTimes(trips.length, 'trip')}${far ? `, ${far.toLocaleString('sv-SE')}\u00a0km in the air` : ''}`, DOORS.earth[1], 'Map', 'map');
@@ -633,5 +668,5 @@ const wrapScenes = (mine) => {
   if (!written.length) mine.noNotes = true;
   /* the order of the night it "gave me goosebumps" (v1009; Marcus, 29 Dec: "You had better taste the other day") */
   /* each with what it is called on the timeline of chapters */
-  return [wrapPart('open', 'Start', () => wrapHello(mine)), body && wrapPart('year', 'Your year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', () => briefFriends(mine, together)), wrapPart('song', 'Song', () => wrapMusic(mine)), mine.noNotes && wrapPart('sparks', 'Mind', () => wrapSparks(mine)), written.length > 1 && wrapPart('mind', 'Mind', () => wrapMind(mine, written)), trips.length && written.length > 2 && wrapPart('inside', 'Trips', () => wrapInside(mine, written, trips)), trips.length && wrapPart('trips', 'Trips', () => wrapEarth(mine, trips)), view.isAdmin && !year.trial && wrapPart('built', 'Versions', () => wrapBuilt(mine)), wrapPart('twin', 'Your twin', () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }), body && wrapPart('locked', 'Locked in', () => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && wrapPart('levels', 'Level up', () => wrapHigh(mine)), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
+  return [wrapPart('open', 'Start', () => wrapHello(mine)), body && wrapPart('year', 'Your year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', () => briefFriends(mine, together)), wrapPart('song', 'Mind', () => wrapMusic(mine)), mine.noNotes && wrapPart('sparks', 'Mind', () => wrapSparks(mine)), written.length > 1 && wrapPart('mind', 'Mind', () => wrapMind(mine, written)), trips.length && written.length > 2 && wrapPart('inside', 'Trips', () => wrapInside(mine, written, trips)), trips.length && wrapPart('trips', 'Trips', () => wrapEarth(mine, trips)), view.isAdmin && !year.trial && wrapPart('built', 'Versions', () => wrapBuilt(mine)), wrapPart('twin', 'Your twin', () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }), body && wrapPart('locked', 'Locked in', () => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && wrapPart('levels', 'Level up', () => wrapHigh(mine)), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
 };
