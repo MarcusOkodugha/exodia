@@ -1267,6 +1267,10 @@
   "1031": {
    "asked": "Marcus, 28 Dec: \"Show the decision being moved around from states in a more clear way. There's too much text on the screen. I don't know where to read, and you see that, with the text on text, you can't even read that.\"",
    "also": []
+  },
+  "1032": {
+   "asked": "Marcus, 28 Dec: \"There's too much text on the screen. I don't know where to read\", and 29 Dec: \"find bugs, run tests, things that you think really matters\"",
+   "also": []
   }
  }
 }
