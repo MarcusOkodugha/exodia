@@ -45,7 +45,7 @@ const wrapBuilt = async (mine) => {
   briefList(mine, false); const dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); requestAnimationFrame(() => dark.classList.add('on'));
   let shown = null; mine.put = '';
   try {
-    briefSay(mine, 'This year you also built something', TIME_ICON, 'Exodia'); await briefWait(mine, 2600);
+    briefSay(mine, 'This year you also built something', TIME_ICON, 'Exodia'); await songBeat(mine, 2600);
     briefSay(mine, '1 version', TIME_ICON, `${dayMonth(BUILT_WAS[0][1])}, ${BUILT_WAS[0][2]}`); await briefWait(mine, 400);
     said.setAttribute('aria-live', 'off');
     shown = await builtOn(mine, { many, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.04, high: innerHeight * 0.88 } : { left: 0, wide: innerWidth, top: 40, high: bar.top - 60 }), landed: (now) => {
@@ -54,7 +54,7 @@ const wrapBuilt = async (mine) => {
     } });
     if (brief !== mine) throw GONE;
     await Promise.race([shown.done, briefWait(mine, shown.long + 9000)]); if (brief !== mine) throw GONE; buzz(12); await briefWait(mine, 1300);
-    briefSay(mine, `${number(many)} versions of Exodia in ${days} days`, TIME_ICON, `From ${dayMonth(BUILT_ON[0][0])}`); await briefWait(mine, 3600);
-    briefSay(mine, 'You built this between sets', TIME_ICON, 'Exodia'); await briefWait(mine, 3600);
+    briefSay(mine, `${number(many)} versions of Exodia in ${days} days`, TIME_ICON, `From ${dayMonth(BUILT_ON[0][0])}`); await songBeat(mine, 3600);
+    briefSay(mine, 'You built this between sets', TIME_ICON, 'Exodia'); await songBeat(mine, 3600);
   } finally { mine.put = undefined; said.setAttribute('aria-live', 'polite'); shown?.off(); dark.classList.remove('on'); setTimeout(() => dark.remove(), 720); }
 };

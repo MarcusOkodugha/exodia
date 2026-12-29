@@ -146,6 +146,6 @@ const wrapWeighs = async (mine, kg) => {
   const stage = thingsOn(mine, { thing, count, tall, you, room: () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.06, high: innerHeight * 0.8 } : { left: 0, wide: innerWidth, top: 60, high: bar.top - 60 - 36 }) });
   try {
     await briefWait(mine, THING_BACK + 250); buzz(8);
-    briefSay(mine, `You lifted ${count > 1 ? `${count} ${thing.many}` : thing.one}`, TIME_ICON, `${count > 1 ? 'Each' : 'It'} weighs ${thing.about ? 'about ' : ''}${heavy(thing.kg)}`); await briefWait(mine, 4300);
+    briefSay(mine, `You lifted ${count > 1 ? `${count} ${thing.many}` : thing.one}`, TIME_ICON, `${count > 1 ? 'Each' : 'It'} weighs ${thing.about ? 'about ' : ''}${heavy(thing.kg)}`); await songBeat(mine, 4300);
   } finally { stage.off(); }
 };

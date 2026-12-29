@@ -1194,6 +1194,14 @@
   "1016": {
    "asked": "Marcus, 29 Dec: \"The song, it starts too hard ... maybe start 5 seconds or something earlier ... make it hit at some levels. And that house is too tall. Make it still a 2-story house ... make the 20 kg plates. Make them look better. And show the vehicle size that you lifted that year.\"",
    "also": []
+  },
+  "1017": {
+   "asked": "Marcus, 29 Dec: \"Are you working on the timing on the song on the brief and what's it called? The wrapped. Make it awesome. Just have the song, the whole thing for now that we don't have other songs. But make it timing well ... You know in Train Together, when there's 3 people, the timing ahead, people appear ... the first person appears, the second, the third, the time with the song awesomely, and you already know where the drop is.\"",
+   "also": [
+    {"what": "In the Wrapped your most played song is named but no longer heard, and the launch sound under You locked in is gone: only the one song plays", "yes": "\"Just have the song, the whole thing\", 29 Dec"},
+    {"what": "The people you trained with come after your notes and trips, on the second drop, and the Wrapped is as long as the song, about 6 minutes", "yes": "\"Just have the song, the whole thing ... make it timing well\", 29 Dec"},
+    {"what": "The sand dances to the song also when you have no song of your own, and up to five PRs and four levels are shown when the song has room", "yes": "\"Make it awesome ... the whole thing\", 29 Dec"}
+   ]
   }
  }
 }

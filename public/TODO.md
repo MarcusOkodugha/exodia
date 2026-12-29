@@ -190,6 +190,7 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
+- **On the song's beat:** `songBeat`, `songSpot`, `songLand`, `songBeats` (51-song.js): a wait that ends on a bar, a moment on a drop, the beats that come.
 - `inMiddle(words)` (`01-core.js`): a letter or number in the middle of its circle or square, everywhere (levels, avatars, counts, the i). Words on a button: `text-box` in `styles/base.css`. Measured by `tools/center-check.cjs` (v941)
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
@@ -326,6 +327,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
   - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
   - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] The whole song in the Wrap, first second to last, the scenes on its bars and three drops as people in Train Together (Marcus, 29 Dec), `51-song.js`, v1017.
+  - [ ] The same in the brief, as its own version (Marcus, 29 Dec).
   - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
   - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.

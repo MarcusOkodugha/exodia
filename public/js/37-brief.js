@@ -319,12 +319,12 @@ const briefSand = async (mine) => {
   const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth * (mine.year && desktopQuery.matches ? 0.58 : 1), high: mine.year && desktopQuery.matches ? innerHeight : mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
     await briefWait(mine, 500);
-    if (song) {
+    if (song?.sound) {
       const { ac, ear } = sound, play = sound.song = ac.createBufferSource(), loud = sound.songLoud = ac.createGain();
       play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundRest(sound); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
     briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
-    await briefWait(mine, song ? (mine.year ? 10000 : 14000) : 9500);
+    if (mine.year) await songBeat(mine, 9500 + Math.min(14000, mine.spare || 0) / (mine.pace || 1)); else await briefWait(mine, song ? 14000 : 9500);
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
     soundOn(sound); sandOff(sand);
@@ -398,7 +398,7 @@ const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
   if (view.musclePick) pickMuscle(null);
 };
 // The people, from dust, as in Aura.
-const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '', title = '' }) => {
+const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '', title = '', drop = false }) => {
   briefList(mine, false);
   await briefThere(mine, 'out', () => {
     briefPage('#/together');
@@ -408,13 +408,17 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
   const said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
   briefSay(mine, says || (next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`), SQUAD_ICON, title || 'Train together');
   const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
-  body3d.appearIn(apart, 1800, 0, 0, 0, null, true);
-  await briefWait(mine, apart * (people - 1) + 2300);
+  /* with the song leading they stand on its bars, and the light falls on its drop: 51-song.js */
+  const paced = songPeople(people), spot = songSpot(mine, apart * (people - 1) + 2600, 6000, drop ? paced.long + 7000 : 0), roomy = spot.drop && spot.ms > paced.long * 0.6, step = roomy ? Math.max(1, Math.min(paced.apart, Math.floor((spot.ms / 1000 / SONG.bar - 5) / (people - 1)))) * SONG.bar * 1000 : apart, first = roomy ? songSpot(mine, 2100, 0, 0).ms - 1800 : 0;
+  body3d.appearIn(step, 1800, 0, Math.max(0, first), 0, null, true); if (roomy) body3d.throwSpin?.(0.012);
+  await briefWait(mine, Math.max(0, first) + step * (people - 1) + (spot.at === null ? 2300 : 2000));
+  const rest = [then].flat().filter(Boolean); if (roomy && rest.length && (spot.at - songNow(mine)) > 6) { briefSay(mine, rest.shift(), SQUAD_ICON, title || 'Friends'); } /* told while everybody stands there and the song builds up */
   /* a slower phone builds them slower: the light waits until the last one stands, and their name with them */
   for (let at = 0; at < 60 && ![...document.querySelectorAll('.tgStage .tgNames > *')].every((name) => Number(getComputedStyle(name).opacity) > 0.5); at++) await briefWait(mine, 100);
-  body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8);
-  await briefWait(mine, 3600);
-  for (const more of [then].flat().filter(Boolean)) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await briefWait(mine, 4000); }
+  if (spot.at !== null) { if (songNow(mine) < spot.at) await songReach(mine, spot.at); else await songLand(mine, 0); }
+  body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8); if (drop) songPace(mine, true);
+  await songBeat(mine, 3600);
+  for (const more of rest) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await songBeat(mine, 4000); }
   body3d.scatter(1300); await briefWait(mine, 1000);
 };
 const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.200"/><path d="M3.200 19c.5-3.300 2.700-5.200 5.800-5.200s5.300 1.900 5.800 5.200M15.500 5.700a3 3 0 0 1 0 5.600M17.300 14.200c2 .7 3.200 2.400 3.500 4.800"/></svg>';
@@ -472,12 +476,13 @@ const briefPlay = async (year = null) => {
   document.body.append(over);
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
-  mine.sound = year ? briefSound(WRAP_DROPS[0] - WRAP_BEFORE, 2.2) : briefSound(AURA.drop - BRIEF_BEFORE);
+  mine.sound = year ? wrapSound(year) : briefSound(AURA.drop - BRIEF_BEFORE);
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
-  const scenes = year ? wrapScenes(mine) : briefScenes(mine);
-  for (const scene of scenes) {
+  const scenes = mine.scenes = year ? wrapScenes(mine) : briefScenes(mine);
+  for (const [at, scene] of scenes.entries()) {
+    mine.at = at; songPace(mine);
     try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
     if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
