@@ -152,7 +152,7 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
     if (down !== was) landed(down, (lands[down - 1] ?? 0) - (lands[down - 2] ?? -1e4));
     while (hit < thuds.length && thuds[hit] <= t) {
       const spot = spots[hit], { thing } = spot, count = spots.slice(0, hit + 1).filter(({ kind }) => kind === spot.kind).length, car = thing.kg < 5000; thud(thing, count); sum += thing.kg;
-      if (count === 1 || thuds[hit] - thuds[hit - 1] > 280) tags.push({ spot, words: says(thing.kg), at: now });
+      if (thing.kg < 300000 && (count === 1 || thuds[hit] - thuds[hit - 1] > 280)) /* over the temple stand the tonnes themselves, its weight is in the words below */ tags.push({ spot, words: says(thing.kg), at: now });
       if (!calm) { if (!car) { shook = now; hard = Math.min(7, 3 + thing.kg / 14000); } puff(spot.x, spot.y, thing.wide * spot.k, car ? 6 : 14); } hit += 1;
     }
     if (shown !== sum) { shown = sum - shown < 60 ? sum : shown + (sum - shown) * (1 - Math.exp(-gone / 70)); } /* the tonnes run up to what has landed */
