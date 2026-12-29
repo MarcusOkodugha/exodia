@@ -178,6 +178,8 @@ const wrapCount = (mine, kind = '') => {
   const box = document.createElement('div'), pops = document.createElement('div'); box.className = `wrapCount ${kind}`; box.innerHTML = '<b></b><span></span>'; pops.className = 'wrapPops'; mine.over.append(box, pops); requestAnimationFrame(() => box.classList.add('on'));
   const [big, small] = box.children; let last = 0;
   return { box, say(number, words) { if (big.textContent !== String(number)) big.textContent = number; if (small.textContent !== words) small.textContent = words; },
+    /* two numbers of the same size, side by side; the second is left out when it isn't known */
+    pair(...cells) { const on = cells.filter(Boolean); if (box.children.length !== on.length || !box.querySelector('div')) box.innerHTML = on.map(() => '<div><b></b><span></span></div>').join(''); on.forEach((cell, at) => { const { children } = box.children[at]; cell.forEach((words, i) => { if (children[i].textContent !== String(words)) children[i].textContent = words; }); }); },
     room: () => performance.now() - last > 520,
     pop(name, words, colour = '') { last = performance.now(); const one = document.createElement('p'); one.innerHTML = `<span>${esc(name)}</span><b>${esc(words)}</b>`; if (colour) one.lastChild.style.color = colour; pops.prepend(one); while (pops.children.length > 3) pops.lastChild.remove(); buzz(4); setTimeout(() => one.classList.add('gone'), 1700); setTimeout(() => one.remove(), 2100); },
     beat() { box.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }); },
@@ -366,15 +368,16 @@ const wrapBody = async (mine) => {
   await briefThere(mine, 'out', () => { wrapPage(mine); if (!part || grown) timeOpen(year.from > days[0] ? year.from : days[0]); });
   const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), weight = () => tonnes(count.kg).replace(' ', '\u00a0'), total = () => `${wrapTimes(count.days, 'day')}, ${weight()}`;
   body3d.throwSpin?.(0.02);
-  const { said } = mine, top = wrapCount(mine, told ? '' : 'none'); let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
-  /* what comes by on the way: a muscle in its new colour, else a new best in a big lift; the days without training count too, so it never looks like every day (Marcus, 29 Dec) */
+  const { said } = mine, top = wrapCount(mine, told ? 'pair' : 'none'), all = told && (part ? told.kg || 0 : liftedBetween(year.from, year.to)), lifted = () => (all < 10000 ? (count.kg / 1000).toFixed(1) : Math.round(count.kg / 1000)), show = () => top.pair([count.days, count.days === 1 ? 'training day' : 'training days'], all >= 50 && (kg || !counting) && [lifted(), Number(lifted()) === 1 ? 'tonne' : 'tonnes']); let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
+  /* the days and the tonnes stand together, as big as each other, and nothing about how many days there were (Marcus, 29 Dec: "the ton is down below. You don't read it … Just say the amount of training days and the tons. Don't say out of how many days").
+     What comes by on the way: a muscle in its new colour, else a new best in a big lift */
   let prs = [], pr = 0, was = null, tiers = null; mine.prs.then((all) => { prs = (all?.all || []).filter(({ name }) => all.names.has(name)); });
   const tick = () => {
     if (!counting || brief !== mine) return;
     while (count.days < days.length && days[count.days] <= here()) { count.kg += kg ? kg[count.days] : 0; count.days += 1; }
-    if (told) top.say(count.days, `of ${wrapTimes(Math.max(1, daysBetween(year.from, here()) + 1), 'day')}`);
+    if (told) show();
     const line = said.querySelector('.briefLine'), name = said.querySelector('.briefWhat span:last-child');
-    if (line && count.days) { if (kg) { line.classList.add('num'); line.textContent = `${weight()} lifted`; } name.textContent = month(here()); }
+    if (line && count.days) { if (told) { line.textContent = month(here()); name.textContent = year.name; } else name.textContent = month(here()); }
     if (count.days && top.room() && (!part || grown)) {
       const day = days[count.days - 1];
       if (day !== was) { was = day; const levels = wrapAs(mine, () => growLevels(part ? timeTrained(day) : day)), now = Object.fromEntries(MUSCLES.map(([key]) => [key, tierOf(levels[key] || 0)])), up = tiers && MUSCLES.find(([key]) => tiers[key] && now[key] && TIER_RANK[now[key][2]] > TIER_RANK[tiers[key][2]]); if (up) { tiers[up[0]] = now[up[0]]; was = null; top.pop(up[1], now[up[0]][1], TIER_COLOURS[now[up[0]][2]]); } else if (!tiers) tiers = now; }
@@ -384,9 +387,9 @@ const wrapBody = async (mine) => {
   };
   try {
     try { tick(); const { ms } = songSpot(mine, WRAP_LONG, 6000, 17000); if (time) await briefDays(mine, end, ms); else for (let at = 0, all = daysBetween(days[0], end); at <= all; at += 1) { clock = addDays(days[0], at); await briefWait(mine, ms / (all + 1)); } } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
-    count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to); const last = todayIso() < year.to ? todayIso() : year.to, all = daysBetween(year.from, last) + 1;
+    count.days = days.length; count.kg = part ? told?.kg || 0 : liftedBetween(year.from, year.to);
     figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(12); /* you stand facing us for the pile that comes */
-    if (told) { top.say(count.days, `of ${wrapTimes(all, 'day')}`); top.beat(); mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); }
+    if (told) { show(); top.beat(); mine.total = total(); briefSay(mine, `All of ${year.name}`, TIME_ICON, part ? first : 'Your training'); }
     await songBeat(mine, 2300);
   } finally { top.off(); }
   if (part) {
