@@ -459,9 +459,15 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 /* the words stay easy to read over anything bright */
 .briefBar::before { content: ''; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -56px; bottom: -60px; background: linear-gradient(to top, var(--room) 45%, color-mix(in srgb, var(--room) 0%, transparent)); opacity: 0.8; pointer-events: none; }
 .briefOver.on .briefBar { opacity: 1; }
-.briefBar .iconBtn { flex: none; width: 44px; height: 44px; margin: 0 -4px -6px 0; color: var(--softOnDark); }
-.briefBar [data-brief="mute"] .off, .briefBar [data-brief="mute"][aria-pressed="true"] .on { display: none; }
-.briefBar [data-brief="mute"][aria-pressed="true"] .off { display: inline; }
+/* sound and the cross, in the corner where every cross stands: the same in the brief and the Wrap, on the phone and the computer */
+.briefTop { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 6px; display: flex; opacity: 0; transition: opacity 0.4s ease; }
+.briefOver.on .briefTop { opacity: 1; }
+.briefTop .iconBtn { display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; color: var(--softOnDark); }
+.briefTop svg { display: block; width: 20px; height: 20px; }
+html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none; }
+@media (display-mode: window-controls-overlay) { .briefTop { top: calc(env(titlebar-area-height, 32px) - 3px); right: 23px; -webkit-app-region: no-drag; app-region: no-drag; } }
+.briefTop [data-brief="mute"] .off, .briefTop [data-brief="mute"][aria-pressed="true"] .on { display: none; }
+.briefTop [data-brief="mute"][aria-pressed="true"] .off { display: inline; }
 .briefSaid { flex: 1; min-width: 0; align-self: stretch; padding-right: 8px; opacity: 0; transform: translateY(6px); transition: opacity 0.26s ease, transform 0.26s ease; }
 .briefSaid.on { opacity: 1; transform: none; transition-duration: 0.5s; }
 .briefSaid p { margin: 0; }
@@ -518,7 +524,7 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
   .briefOver.wrapped[data-at="map"] .briefSaid { left: 66vw; top: 46vh; height: 50vh; }
   .briefOver.wrapped[data-at="map"] .briefHello { left: 66vw; top: 12vh; }
   html.briefing.wrapped :is(.earthSun, .earthSun *, .earthSays, .earthSays *) { visibility: hidden !important; }
-  .briefOver.wrapped .briefBar { justify-content: flex-end; }
+  .briefOver.wrapped .briefBar { justify-content: center; }
   /* the picture fills the whole window: no dark side and no dark foot (Marcus, 29 Dec: "it's like black on bottom and to the right, which is weird"). Inside the brain everything is a little dimmer, all over alike, so its words can be read */
   .briefOver.wrapped .briefBar::before { display: none; }
   html.briefing.wrapped .insideBox canvas { opacity: 0.72; }

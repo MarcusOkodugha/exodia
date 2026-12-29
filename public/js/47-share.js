@@ -16,7 +16,7 @@ const shareOn = () => Boolean(wrapOn() && wrapYear() && body3dOn() && state.body
 /* on Home, at the end of the Wrap's own line once you have seen it: a line more would push the brief down */
 const shareInvite = (line) => (line && shareOn() && briefSeen()[wrapKey(wrapYear())] ? `<div class="shareLine">${line}<button class="iconBtn" data-share="open" aria-label="Share your ${wrapName(wrapYear())}">${SHARE_ICON}</button></div>` : line);
 /* and in the Wrap's last scene, in the row of its sound and stop, which stay where they are */
-const shareLast = ({ over, year }) => { if (!year.trial && shareOn()) over.querySelector('[data-brief="mute"]').insertAdjacentHTML('beforebegin', `<button class="textBtn clay shareLast" data-share="open" aria-label="Share your ${wrapName(year)}">Share</button>`); };
+const shareLast = ({ over, year }) => { if (!year.trial && shareOn()) over.querySelector('.briefBar').insertAdjacentHTML('beforeend', `<button class="textBtn clay shareLast" data-share="open" aria-label="Share your ${wrapName(year)}">Share</button>`); };
 
 /* ---------- a video file ---------- */
 // The film's file (MP4): what the phone's own encoder gives, with the list of what is where in front, so it plays while it still loads.
