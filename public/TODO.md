@@ -272,6 +272,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 
 - **A drawing true to scale beside your figure** (a dark stage, metres up from the ground, light and shadow): `stageOn`, `inMetres`, `litShape`, `plateYou` (48).
 - **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
+- **Done**: `doneIcon()` in a `.roundBtn.send` (17h), `ICONS.trash` for Delete, never next to each other; a tap beside is Done too.
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b). **A project and its steps in To do**: `projectOf`, a list with them under it `inProjects` (17b). **Groups in Projects** (Exodia, Songs): `projTree` says where a note hangs, `projRows` the list, `projDraw` draws it, `songOf` reads the song (46).
 - **Boxes of weeks and a month under the timeline**: `timeWeeks`, `timeMonths` (35), in every place it stands.
@@ -573,6 +574,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] One round check for Done and one trash can for Delete, for a day and a note; a tap beside finishes both (Marcus, 29 Dec), v1017.
 - [x] v1017: Done and Delete in Mind on the phone stood under the list while you write, not seen (found by a test, 29 Dec). `notePad` in notes.css. Not seen on a real iPhone yet.
 - [x] v1014: no black behind the list inside the brain, nor behind the notes while typing on the phone (Marcus, 29 Dec): the dust stays there, at a sixth of its light, with no edge at the top or bottom. `makeClear` in brain3d.js, `insideRooms` in 29-inside.js. The black under the list came with v908, the one on the phone with v1011.
 - [x] v985: the list in Mind ends above the box while you type (found by a test 28 Dec, Marcus's yes 29 Dec). `--under` in notes.css. Held by `leave`.
