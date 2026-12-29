@@ -274,7 +274,7 @@ document.addEventListener('click', (event) => {
 // From a note straight to the box: what you type there is added to it, unless it is a set. Left empty, it is let go again.
 document.addEventListener('pointerdown', (event) => {
   const box = event.target.id === 'draft' && notesOn() && writingIn(), [note] = box ? partOfBox(box) : [];
-  if (note && !note.day && !view.draft.trim() && !view.editContext) { view.decide = null; view.noteAdd = note.id; view.noteAddAuto = true; }
+  if (note && !note.day && !view.draft.trim() && !view.editContext) { view.decide = null; view.noteAdd = note.id; view.noteAddAuto = true; brainHint(); }
 }, true);
 const addLetGo = () => { if (view.noteAddAuto && !deciding()) { view.noteAdd = null; view.noteAddAuto = false; return true; } return false; };
 document.addEventListener('focusout', (event) => { if (event.target.id === 'draft' && view.noteAddAuto) setTimeout(() => { if (document.activeElement?.id !== 'draft' && !view.draft.trim() && !document.hidden && document.hasFocus() && addLetGo()) render(); }, 250); });
