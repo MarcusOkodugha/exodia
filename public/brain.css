@@ -29,7 +29,7 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 /* Going through all your notes (Marcus, 26 Dec): the one you are at is clear at once, by its part's light behind it and stronger
    letters, and the others still read well. The letters keep their width, so no line ever breaks anew. */
 .brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
-.brainList.going :is(.bnPage.all, .mindAll) .bnNote > * { opacity: 0.76; }
+.brainList.going :is(.bnPage.all, .mindAll) .bnNote > :not(.treeRail, .treeBend) { opacity: 0.76; }
 .brainList.going :is(.bnPage.all, .mindAll) .bnNote:is(.here, .on) > * { opacity: 1; }
 .brainList.going .bnNote.here::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 -20px; background: radial-gradient(ellipse 92% 58% at 0 50%, color-mix(in srgb, var(--rowc) 44%, transparent), color-mix(in srgb, var(--rowc) 18%, transparent) 45%, transparent); animation: hereIn 0.25s ease; pointer-events: none; }
 @keyframes hereIn { from { opacity: 0; } }
@@ -372,7 +372,8 @@ html.brainInside .brainList { transition: opacity 0.22s ease; }
 /* What a note is tied to: a short name each, orange as everything here you can click (Marcus, 26 Dec: grey "looks like you can't click it"), its dot in its part's colour; a tap goes there. */
 .bnLinks { grid-column: 1 / -1; }
 .bnLinkRow { position: relative; padding-left: 22px; }
-.bnLinkRow:not(.hang) + .bnLinkRow:not(.hang) > .treeBend { top: calc(-100% + 6px); height: calc(100% + 10px); } /* starts where the one above bends away: no gap (Marcus, 28 Dec) */
+.bnLinkRow:not(.hang) > .treeBend { height: calc(50% + 3px + var(--railWide) / 2); } /* it ends in the middle of its row, at the dot */
+.bnLinkRow:not(.hang) + .bnLinkRow:not(.hang) > .treeBend { top: calc(-100% + 6px); height: calc(150% - 6px + var(--railWide) / 2); } /* starts where the one above bends away: no gap (Marcus, 28 Dec) */
 .bnLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 2px 0; border: 0; background: none; color: var(--goOnDark); font: inherit; font-size: 15px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer; }
 .bnLink .exChev { margin-left: -2px; color: inherit; opacity: 0.85; transition: transform 0.2s ease; }
 .bnLink i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--place); }
