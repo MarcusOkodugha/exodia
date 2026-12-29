@@ -30,6 +30,8 @@ const heapLoad = (kg) => {
   if (left >= car.kg) load.unshift({ thing: car, count: Math.floor(left / car.kg) });
   return load;
 };
+/* how high so many kg stand in 20 kg plates on each other, metres: 600 tonnes are 30,000 plates, 1,500 metres */
+const heapHigh = (kg) => kg / 20 * PLATE.thick;
 const heavySaid = (kg) => (kg < 100000 ? tonnes(kg) : `${Math.round(kg / 1000)} t`).replace('.', ',').replace(' ', '\u00a0');
 const thingSaid = (kg) => heavySaid(kg).replace(',0', '');
 /* asked for when the Wrap starts, so nothing is waited for on the stage */
@@ -38,29 +40,29 @@ const heapReady = (kg) => { for (const name of ['plates', 'plate', ...heapLoad(k
 const wrapHeap = async (mine, trained, kg, who) => {
   const many = Array.isArray(trained) ? trained.length : trained, load = heapLoad(kg);
   const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), tall = Math.max(1.2, Math.min(2.3, ((who ? who.cm : state.body?.cm) || 178) / 100)), pictures = Promise.all(['plates', 'plate', ...load.map(({ thing }) => thing.picture)].map(heapPicture));
-  const wasWide = innerWidth, name = who?.name, title = who?.title ? `${who.title}. ` : '', counted = ({ thing, count }) => (count > 1 ? `${count} ${thing.many}` : `1 ${thing.one}`);
+  const wasWide = innerWidth, name = who?.name, counted = ({ thing, count }) => (count > 1 ? `${count} ${thing.many}` : `1 ${thing.one}`);
   const all = [...load].reverse().map(counted), allSaid = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0] || wrapTimes(many, 'day');
-  const lifted = () => briefSay(mine, `${name || 'You'} lifted ${heavySaid(kg)}`, TIME_ICON, allSaid);
-  briefSay(mine, wrapTimes(1, 'day'), TIME_ICON, `${title}A 20 kg plate for each day`);
+  const lifted = (whole) => (whole && load.length ? briefSay(mine, allSaid, TIME_ICON, `${name || 'You'} lifted`) : briefSay(mine, `${name || 'You'} lifted ${heavySaid(kg)}`, TIME_ICON, allSaid)); /* on the stage the tonnes stand large already */
+  briefSay(mine, 'A 20 kg plate for each day', TIME_ICON, name || 'Your training');
   const [you, [pile, turning, ...objects], hear] = await Promise.all([plateYou(wrapFigure()), pictures, heapSound(mine).catch(() => () => {})]); if (brief !== mine) throw GONE; if (!who) mine.you = you;
   if (!pile) { lifted(); await briefWait(mine, 3600); return; } /* no net and never fetched: the words alone */
   const things = load.map((one, at) => ({ ...one, picture: objects[at] })).filter(({ picture }) => picture), now = performance.now() + 60, beats = typeof songBeats === 'function' ? songBeats(mine, now, now + 24000) : null, eighths = beats?.length > 1 ? beats.flatMap((beat, at) => (at + 1 < beats.length ? [beat, (beat + beats[at + 1]) / 2] : [beat])).map((beat) => beat - now) : null;
   const pause = (ms) => (typeof songBeat === 'function' ? songBeat(mine, ms) : briefWait(mine, ms));
   said.setAttribute('aria-live', 'off');
   /* the words while it goes on: the days first, the tonnes from the first car on */
-  const put = (line, what) => { const one = said.querySelector('.briefLine'), two = said.querySelector('.briefWhat span:last-child'); if (!one) return; one.classList.add('num'); if (one.textContent !== line) one.textContent = line; if (what && two) two.textContent = title + what; };
-  let started = false;
+  const put = (line, what) => { const one = said.querySelector('.briefLine'), two = said.querySelector('.briefWhat span:last-child'); if (!one) return; one.classList.add('num'); if (one.textContent !== line) one.textContent = line; if (what && two) two.textContent = what; };
   const stage = heapOn(mine, {
-    many, load: things, tall, you, plates: pile, turning, beats: eighths, from: now, name: name || 'You', says: thingSaid,
+    many, load: things, tall, you, plates: pile, turning, beats: eighths, from: now, name: name || 'You', says: thingSaid, height: wrapMetres(many * PLATE.thick),
     room: () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 60, high: (innerWidth === wasWide ? bar.top : said.getBoundingClientRect().top) - 60 - 32 }),
-    landed: (down, apart) => { if (!started) put(wrapTimes(down, 'day')); hear(false, Math.max(0.55, Math.min(1, 0.45 + apart / 300)), 0.94 + 0.2 * down / many); if (apart > 60) buzz(4); },
-    thud: (thing, count) => { const car = thing === THINGS[0]; started = true; hear(true, car ? 0.45 : 1, car ? 1.32 : Math.max(0.8, Math.min(1.1, 1.35 - Math.log10(thing.kg) * 0.09)), car ? 0.7 : 2.3); buzz(car ? 4 : 12); put(said.querySelector('.briefLine')?.textContent, `${count > 1 ? counted({ thing, count }) : `A ${thing.one}`}, ${thingSaid(thing.kg)}${count > 1 ? ' each' : ''}`); },
-    tons: (sum) => { if (started) put(heavySaid(sum)); }
+    big: (sum, days) => (sum ? heavySaid(sum) : wrapTimes(days, 'day')),
+    landed: (down, apart) => { hear(false, down === many ? 1 : Math.max(0.6, Math.min(1, 0.5 + apart / 300)), down === many ? 0.94 : 0.94 + 0.12 * down / many, down === many ? 0.93 : Math.max(0.24, Math.min(0.93, apart / 180))); if (apart > 60) buzz(4); },
+    thud: (thing, count) => { const car = thing === THINGS[0]; hear(true, car ? 0.45 : 1, car ? 1.32 : Math.max(0.8, Math.min(1.1, 1.35 - Math.log10(thing.kg) * 0.09)), car ? 0.7 : 2.3); buzz(car ? 4 : 12); put(`${count > 1 ? counted({ thing, count }) : `A ${thing.one}`}, ${thingSaid(thing.kg)}${count > 1 ? ' each' : ''}`); }
   });
   try {
     await Promise.race([stage.done, briefWait(mine, stage.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60); said.setAttribute('aria-live', 'polite');
     if (things.length) await briefWait(mine, 500);
-    lifted(); await pause(2800);
-    const times = stage.top / tall, high = wrapMetres(stage.top); briefSay(mine, times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as ${name || 'you'}` : `${high} of plates`, TIME_ICON, `${wrapTimes(many, 'plate')}, ${high}`); await pause(2400);
+    lifted(true); await pause(2800);
+    /* the pile is a plate for each day; all of it in such plates is far higher, so it is said, not drawn (Marcus, 29 Dec: "is the plate stack corect higt i thug it shoud be more") */
+    const all20 = heapHigh(kg); if (all20 > stage.top) { briefSay(mine, `${all20 < 100 ? wrapMetres(all20) : `${String(Math.round(all20)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0m`} high`, TIME_ICON, `All ${heavySaid(kg)} in 20 kg plates`); await pause(2400); }
   } finally { said.setAttribute('aria-live', 'polite'); stage.off(); hear.off?.(); }
 };

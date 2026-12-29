@@ -4,7 +4,70 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
-**How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
+**How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
+
+## Handoff (29 Dec 2026, 15:00)
+
+Marcus, 29 Dec 14:49: "weekly usage 90 % have handof redy in the github and that now we cant aford expensiv tests and slow checks". Until he says otherwise this wins over what CLAUDE.md says about the night:
+
+- **No full checks, at night or by day, until he says go.** The run at 03:17 is paused. The fast lane stays as it is (`node tools/ship.cjs --fast`, about a minute); a change in this list alone needs no version and no checks.
+- Fetch main before you start. Everything built up to now is on GitHub; nothing waits on a computer. His private notes and the background (names, places, training, pictures) are not here because this repo is public: they are in the memory of his Claude project "Exodia", which another account can't read. Ask him instead of guessing.
+
+### Where it stands
+
+- **On Marcus's devices: v1088** (29 Dec): Wrapped's first drop is the spine, the brain and the muscles closing over them (not yet seen on a real iPhone). v1087: the body in Wrapped has real levels from the start, and the sand is out of Wrapped for now (code kept, `briefSand`). v1086: Wrapped's chapters are on the real timeline. v1085: Wrapped stops at once when you go to another page while it plays (`tools/wrap-leave-check.cjs`). v1082: Wrapped's timing: soft start, songs pass into each other, body as in January until every muscle levels up once, no launch sound. v1083: chapters at the foot of the Wrapped (`53-chapters.js`), not yet tried on his iPhone. **Everyone else: v917**, the last version that passed all its checks (28 Dec).
+- **Mind, notes, the map and Wrapped** are for Marcus only. He wants them opened for everyone at once, with the login first; only he opens them.
+
+### New in v1062 to v1081 (29 Dec), almost all in Wrapped
+
+- **Its way in:** a line on Home that shimmers, as before; the button is gone (v1062).
+- **Its pace:** about three minutes instead of six, more at once (v1069); training days and tonnes count up together while the body grows (v1079).
+- **What you lifted:** deep dish steel plates, then silver 911s, tanks, and a marble temple from 358 tonnes, each with its weight (v1065, v1070 to v1072, v1075, v1078). Training from before the log counts too (v1063), and a tap on the year's tonnes in Trends shows where they come from (v1068).
+- **Your twin:** a signal runs over the Earth to their town just before the name (v1080).
+- **Friends:** faces in the ring of their year (v1066), and a friend's Wrapped plays by the same scenes as yours (v1076). It ends in Mind with Wrapped 2026 open beside the brain (v1074).
+- **The video:** ends with "What will your 2027 look like?" (v1064), about half a minute (v1067).
+- **His own song, "Stronger",** from the PRs to Exodia (v1077). It failed in his demo on the iPhone; v1081 failed too; v1087 plays it through the player that already sounds, not yet seen on his iPhone. If it stays out: look for "song" in /api/pace.
+- **Not Wrapped:** your own icon is one letter again (v1073).
+
+### Built, waiting for one full run (only on his go)
+
+All on branch `claude/project-thread-leqlza` (v1092, on top of v1081). To go on: merge main into it, then `THOUGHT="…" node tools/ship.cjs`, about an hour and a half. If it passes, everyone gets everything since v917, except what is closed. These are server parts, so the fast lane refuses them:
+
+- Add someone afterwards to a day you trained together
+- What he writes for Exodia in his notes lands on this list
+- AI search from the box when the device finds nothing
+- A friend's year for their Wrapped: days, kg and who they trained with
+- The area a friend trains in (stays closed)
+- Suggested answers in New decision
+- Claude reads his own log, read only
+- Letting in "Stronger" for all his devices, his note about the Wrap, and what he lifted but never logged
+- Log in with Google or an email code, and "Is this you?" (stays closed)
+- One switch in Admin for the big release (opens nothing by itself)
+
+Never launch `login`, `logindoor`, `nameask`, `area` or the release: that is his. Left out: branch `claude/project-thread-26c6da-server`, its newest part, a test of the free AI on made-up workouts, which he didn't ask for.
+
+**The run was stopped on 29 Dec, 14:51, before it finished.** Passed: dark, rules, icons, even, core, plus, clumsy, last, safari, muscles, names, percent. Failed on the first try, not looked into: `beside` (a friend's hand switch), `updates` (a visit of 0.7 s), `taps` (4 lines), `together`, `plan`, `later-sets`; the last three may be the stop itself. When it runs again, one round: if something fails, stop and tell him which one and what it holds back.
+
+### Only Marcus can do
+
+- **The Google key for the login:** a new Gmail for Exodia, a Google Cloud project with a web client, and its two secrets in Cloudflare. Once the login is live: connect that Gmail in Exodia's Settings, try it, then launch it in Admin.
+- **Make this repo private** (he said yes on 29 Dec): GitHub, Settings, General, Danger Zone, Change visibility. Afterwards check that a push still goes live and that `.github/workflows/core-flows.yml` still runs; `builtNote` in `07-admin.js` reads GitHub without a login and will stop working.
+- **Play Wrapped with "Stronger" on his iPhone** (v1087). Play it once in Music first; the page says "Ready for your Wrapped" under the song when it is. Nothing but his iPhone proves it.
+
+### Not solved
+
+- "Stronger" on all his devices by itself, and days, kg and who they trained with in friends' Wrapped: both need the run above.
+- The app going black, and half of Home blinking black on the iPhone: never reproduced.
+- A friend's three lost lifts are not back: reading them takes one command on his Mac.
+- The sound in Aura on his iPhone since v905: he hasn't said whether it is back.
+- Mind a little less sharp when a phone drops frames: built, waits for his yes.
+
+### How he wants it, said 28 and 29 Dec
+
+- Before starting, say how much of the usage it takes, as one number. From 75% used, start nothing new.
+- When something is out, say which version is newest and when it came: "Newest: v1081, 14:39".
+- Real, high-quality objects or none: nothing that makes Exodia look made by AI.
+- Never call something ready for a demo on the iPhone when only Chrome on a computer has shown it.
 
 ## Handoff (27 Dec 2026)
 
@@ -291,6 +354,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] v1091: a note in Mind is easy to select and delete (Marcus, 29 Dec): the coloured line stands by the note you clicked, `frontPick` in 21-brain.js; Delete on the keyboard takes it, `noteMarked` in 42-read.js; Undo is one glass everywhere, `.toast.inline`. Held by `away`.
 - [x] **A hold in Trends shows its time (clumsy test, 29 Dec), v1025.** A plank said 0 kg × 1 in the list and at the top; `longestHold` (02).
 - [x] **The box in Mind and on the map is as tall before you write as after, `dockBox` (12) (clumsy test, 29 Dec), v1029.**
 - [x] **The level-up pill waits while "is that right?" stands there (clumsy test, 29 Dec), v1031.**
@@ -342,6 +406,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
   - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
   - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] Wrapped's timing again, softly and without cuts, level-ups once from January's body (v1082), and chapters to go back to (v1083) (Marcus, 29 Dec).
+  - [ ] The Wrap's video still shows a muscle grown, then again from its old colour as it levels up: the same fix there, when he says so.
+  - [ ] Somebody without a note can get Mind's guide over the end of their Wrapped: it should wait until it is over.
   - [x] The Wrap cut anew from v1009 (Marcus, 29 Dec: "You had better taste the other day", "nothing's happening", "how would Spotify cut this?"): about three minutes instead of six, "Your Exodia Wrapped 2026" large in the middle first, a day counter with PRs and levels while you grow, names back inside the mind, friends the same to the left and right, the hand beside the words, your twin's full name with the body and a match in % out of what they share, your numbers once more before See you in, v1069.
   - [ ] A part of the Wrap that Marcus hasn't heard on a phone: the song's new start and its quiet while you lock in.
   - [x] The whole song in the Wrap, first second to last, the scenes on its bars and three drops as people in Train Together (Marcus, 29 Dec), `52-song.js`, v1053.
@@ -349,7 +416,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap's video shows three PRs again, not five, and a swipe on the totals goes on to See you in and Share (found by the night's checks, 29 Dec), v1060. The check of the Wrap has 15 minutes: it plays the whole song.
   - [x] Stopping the brief or the Wrap on the light page leaves the timeline's line and months in sight (found by a clumsy test, 29 Dec), v1056.
   - [x] The brief plays the song from its first second, its waits end on bars and its first big moment (the people, else your body grown) falls on the first drop (Marcus, 29 Dec), v1054.
-  - [x] The cars in the Wrap are the current 911 (992, a Turbo S from 2020: no good free model of the 2025 facelift was found) in silver, and the letters on the plates look cast (Marcus, 29 Dec: "The Porsches should be 911 newest one in silver", "the text could be better on the plates"), v1077.
+  - [x] The cars in the Wrap are the current 911 (992, a Turbo S from 2020: no good free model of the 2025 facelift was found) in silver, and the letters on the plates look cast (Marcus, 29 Dec: "The Porsches should be 911 newest one in silver", "the text could be better on the plates"), v1078.
   - [x] Cars first, then tanks, then the marble temple, each with its weight, the tonnes counting up by what landed; deep dish plates in machined steel, 450 by 50 mm, the first one turning in front of you, and a steel that rings longer (Marcus, 29 Dec: "drop some cars and you see the ton doesn't even go up fast enough, and then start dropping tanks"), v1075. How the steel sounds only his ears can say.
   - [x] The temple in the Wrap from 358 t however tall the plates stand (Marcus, 29 Dec: "Hopefully the plates are taller than the tanks"; the height rule of v1071 is gone), v1072.
   - [x] A Greek marble temple (from 358 t) and a new tank (52 t) in the Wrap, real enough for a new game (Marcus, 29 Dec), v1070.
@@ -385,6 +452,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] Friends' faces even, in the ring of their year; a friend's Wrapped from their page; friends' and Share from Mind (Marcus, 29 Dec), v1066. The days in friends' rings come with the server part (branch claude/project-thread-ufkdc8).
 - [x] Wrapped's counting screen: training days and tonnes together, both large, never "of N days"; a friend's too (v1078)
   - [x] His own song where the Wrapped shows how much stronger you became: PRs on its bars, its drop on the first level up (Marcus, 29 Dec), v1077. Added with + on the Music page; `STRONG` in `52-song.js`, `tools/strong-check.cjs`.
+  - [x] All vehicles together, tonnes large, you beside the plates, clangs from real gym weights (Marcus, 29 Dec), v1089. Only his ears can judge the sound.
   - [x] It stayed out of the Wrapped on his iPhone, demo failed (Marcus, 29 Dec), v1081: an iPhone never says a silent player is ready; the song is now read into memory. Only his iPhone proves it.
   - [ ] That song on all his devices by itself, once the server lets the file in (his ask, 29 Dec).
   - [x] A friend's Wrapped plays by the same scenes as yours (Marcus, 29 Dec), v1076. Days, tonnes, plates, sessions and who they trained with show once the server part is live (branch claude/project-thread-ufkdc8).
@@ -623,6 +691,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+
+- [x] v1094: the brief inside the brain on the phone: the light goes down to the words, which stand higher, right under the dot they are about (Marcus, 29 Dec). `insideBrief` in `29-inside.js`. Not yet seen on his iPhone.
+- [x] v1084: on the computer the mouse on a lift in a day shows its graph at the right with that day marked, a click keeps it, and the lift is had just beside its name too (Marcus, 29 Dec). `open-trend` in `43-shows.js`, held by `tools/shows-check.cjs`.
 - [x] v1044: the cut off glow behind a note in Newest is a thin line in the section's colour, with the section's name
 - [x] v1024: every connecting line in Mind one width, 1 px thicker, one solid colour, and ends at the middle of its row
 - [x] v1024: Mission, the last row in the menu, opens the hand and "Remember, your best version isn't in here. It's out there." over the whole screen; a tap closes it (Marcus, 29 Dec). `51-mission.js`. Nothing opens it by itself.

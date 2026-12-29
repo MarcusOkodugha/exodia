@@ -9,7 +9,7 @@
 //                              the hand drawn on the head (blue: has Exodia, clay: all Advanced);
 //                              headMark: false keeps the colour but leaves the hand off; 'crest' is the newer mark (lab)
 //   view.setSelected('chest' | null)
-//   view.levelUp(index, key, color, level)   the muscle drains away and builds back in the new colour and size from the
+//   view.levelUp(index, key, color, level, fin, pace)   the muscle drains away and builds back in the new colour and size from the
 //                              bottom up, slice by slice; resolves when it has settled. The app then sets the same people.
 //   view.setPeople(list, { fade: 600 })     the same people glide to their new colours and sizes instead of swapping
 //   view.buildIn(keys, from, ms)             everyone's muscles in keys build up from the bottom together (Aura);
@@ -1671,14 +1671,14 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     anatomy(flesh, bare, now = false) { const a = flesh ? 1 : 0, b = bare ? 1 : 0; if (dead || (brain.fleshTo === a && brain.bareTo === b && !now)) return; brain.fleshTo = a; brain.bareTo = b; if (now) allNow(); dirty = true; kick(); },
     // Level-up. The figure turns to the side the muscle is on; the muscle drains from the top down, takes the new
     // colour and size, builds up from the bottom slice by slice with a lit edge, then one shimmer runs over it.
-    levelUp(index, key, color, level, fin = 0) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
+    levelUp(index, key, color, level, fin = 0, pace = 1) { const p = people[index], g = GROUPS.indexOf(key) + 1; if (!p || !g || dead) return Promise.resolve();
       return new Promise((res) => { const fx = p.fx = { on: new Array(16).fill(0), t: 1.001, s: -1, k: 0 }; fx.on[g] = 1;
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
         const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
-        run(560, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
+        run(560 * pace, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
           p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.fin = p.fin.slice(); p.fin[g] = fin; p.finOwn = p.finOwn.slice(); p.finOwn[g] = fin; p.met = p.met.slice(); p.met[g] = 1; p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
-          run(1800, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
-            run(900, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
+          run(1800 * pace, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
+            run(900 * pace, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
     // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle
     // (its own height, 24 slices: the smooth path; a whole-body sweep was choppy and left the GPU slow). seqs is a list
     // of orders, one per person in squad order, round again for more people: [[['calves'], ['quads', 'hamstrings'], …], …].

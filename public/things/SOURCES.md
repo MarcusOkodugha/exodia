@@ -12,6 +12,6 @@ What lands beside you in Exodia Wrapped. Every picture is our own rendering (Ble
 
 The light: [Studio Small 09](https://polyhaven.com/a/studio_small_09), for the tank and the temple [Drackenstein Quarry](https://polyhaven.com/a/drackenstein_quarry_puresky), Poly Haven, CC0. The licences are the ones the models carried in Objaverse's list of Sketchfab models.
 
-landing.mp3 is mixed from recordings on Freesound, all CC0: [766862](https://freesound.org/s/766862/), [418551](https://freesound.org/s/418551/), [397596](https://freesound.org/s/397596/), [640204](https://freesound.org/s/640204/), [371353](https://freesound.org/s/371353/), [593108](https://freesound.org/s/593108/), [726486](https://freesound.org/s/726486/).
+landing.mp3, all recordings on Freesound, CC0. The plates, each hit one recording: [377969](https://freesound.org/s/377969/) (weights at a university's gym), [766862](https://freesound.org/s/766862/) (weights dropped in a gym), [755838](https://freesound.org/s/755838/) (metal free weights), [655899](https://freesound.org/s/655899/) (a dumbbell), a short body under each from [610741](https://freesound.org/s/610741/) (a barbell dropped in a gym). The two heavy landings are mixed from [766862](https://freesound.org/s/766862/), [397596](https://freesound.org/s/397596/), [640204](https://freesound.org/s/640204/), [371353](https://freesound.org/s/371353/).
 
 How they are made: `tools/things/` (`dish.py`, `thing.py`, `marks/`, `render.sh`, `temple.py`, `stone.py`, `tank.py`, `crop.py`, `table.py`, `snd.py`).

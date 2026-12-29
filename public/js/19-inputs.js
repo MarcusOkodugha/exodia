@@ -561,6 +561,7 @@ document.addEventListener('keydown', (event) => {
   }
   // ⌘Z / Ctrl+Z undoes, with Shift it redoes, when you are not typing in a field.
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && !event.target.closest('input, textarea, [contenteditable]')) {
+    if (view.toast?.noteBack && !event.shiftKey) { event.preventDefault(); noteIn(); return; } /* the note you just deleted */
     event.preventDefault();
     if (event.shiftKey) redoStep();
     else undoStep();
