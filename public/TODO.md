@@ -289,6 +289,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **A hold in Trends shows its time (clumsy test, 29 Dec), v1025.** A plank said 0 kg × 1 in the list and at the top; `longestHold` (02).
 - [x] **New decision fits any decision (28 Dec), beta `notes`.** Simple questions with answers to tap, one at a time (`ownSteps`, `ownAsk` in 40-decide.js, `/api/note-decide`), held by `tools/decide-check.cjs`. The AI's own answers can only be tried live: `/api/note-check?decide=0` to 7. Marcus to try it on his phone.
 - [x] **A day you trained together, opened in Train together (28 Dec).** `day-together` on the faces, `visitedDay`, `wasThere`, `wasSet` (13). Adding someone who was forgotten: `was` in the worker; held by `tools/plan-check.cjs`.
 - [x] **Everyone you trained with, in one line, and the letter in the middle (28 Dec), v918.** `facesOf`, `avatarLetters` (13), held by `tools/plan-check.cjs`. Elite's square is the same size as the other levels.
@@ -348,7 +349,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap tighter, so nothing is milked (Marcus, 28 Dec: "Sometimes don't overdo it … he's not milking it"): without the biggest month and "PRs in that time", two level ups instead of three, shorter pauses; about 25 s less in the check, v1006.
   - [x] What someone without notes sees (Marcus, 28 Dec: "for those who don't have anything in their brain"): every day you trained lights up in the brain, a line between the days with the same friend, Paris light at the biggest PR; with fewer than 8 days, the first lift and "This was only the beginning". Play both in the Developer list. v1005.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
-  - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1028.
+  - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1029.
   - [ ] Plates and what they weigh in a friend's Wrapped, side by side with yours: needs the two sums from the server (branch claude/project-thread-ufkdc8, his yes 29 Dec) and `wrapHeap` taking a friend.
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).

@@ -1119,7 +1119,8 @@ const emptyLift = (name) => `<section class="card"><div class="head"><span class
 const LIFT_ORDER = ['Squat', 'Bench Press', 'Deadlift'];
 // Three fixed columns, so weights, "kg" and "× reps" line up from row to row.
 const liftKg = (name) => {
-  const lifted = heaviestLifted(name);
+  const held = longestHold(name), lifted = heaviestLifted(name);
+  if (held) return `<span class="liftNum num">${holdTime(held.sec)}</span><span class="liftUnit"></span><span class="liftReps num"></span>`;
   return `<span class="liftNum num">${lifted ? lifted.kg : '–'}</span><span class="liftUnit">${lifted ? 'kg' : ''}</span><span class="liftReps num">${lifted ? `× ${lifted.reps}` : ''}</span>`;
 };
 const liftPicker = (big, rest) => {
@@ -1234,14 +1235,18 @@ const trendList = () => {
     const lifted = heaviestLifted(name);
     const last = all.at(-1);
     const lastPr = bestPr(name, last.date, last.sets), lastTop = lastPr?.kind === 'max' ? lastPr.set : bestSet({}, { name, sets: last.sets });
+    const held = longestHold(name), heldLast = held && longestHold(name, state.sessions.filter((session) => session.date === last.date)); /* a hold has a time, never kg, reps or an e1RM */
     return `<section class="card${open ? ' open' : ''}" data-trend="${esc(name)}">
       <p class="head trendHead"><span class="headName">${esc(name)}</span></p>
       ${open ? `
-        <div class="tiles">
+        ${held ? `<div class="tiles">
+          <div class="tile"><p class="tileValue num">${holdTime(held.sec)}</p><p class="tileLabel">Longest hold</p><p class="tileSub">All time</p></div>
+          ${heldLast ? `<button class="tile" data-action="jump-session" data-date="${last.date}" aria-label="Latest, ${holdTime(heldLast.sec)}, open ${dayLabel(last.date)}"><p class="tileValue num">${holdTime(heldLast.sec)}</p><p class="tileLabel">Latest</p><p class="tileSub">${dayLabel(last.date)}</p></button>` : ''}
+        </div>` : `<div class="tiles">
           <div class="tile"><p class="tileValue num">${lifted ? lifted.kg : '–'}<small>${lifted ? ` × ${lifted.reps}` : ''}</small></p><p class="tileLabel">Best lifted</p><p class="tileSub">All time</p></div>
           <div class="tile"><p class="tileValue num">${Math.round(best)}<small> kg</small></p><p class="tileLabel">e1RM ${infoButton()}</p><p class="tileSub">All time</p></div>
           <button class="tile" data-action="jump-session" data-date="${last.date}" aria-label="Latest top set ${lastTop.kg} × ${lastTop.reps}, open ${dayLabel(last.date)}"><p class="tileValue num">${lastTop.kg}<small> × ${lastTop.reps}</small></p><p class="tileLabel">Latest top set</p><p class="tileSub">${dayLabel(last.date)}</p></button>
-        </div>
+        </div>`}
         ${nowLine(name) || nowNone()}
         ${view.info ? ESTIMATE_INFO : ''}
         <div class="chartHead">
