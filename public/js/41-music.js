@@ -145,7 +145,7 @@ const musicCount = (song) => {
 };
 const musicAdd = (songs) => { const mine = music; mine.list.push(...songs); musicSong(mine.list.length - songs.length); };
 const musicPicker = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.mp3,.m4a,.wav,.aac,.flac', multiple: true, hidden: true });
-musicPicker.addEventListener('change', () => { const files = [...musicPicker.files]; musicPicker.value = ''; if (music && files.length) { musicFound(null); musicAdd(files.map((file) => { const song = { key: `${file.name}|${file.size}`, name: file.name.replace(/\.\w+$/, '').replace(/_/g, ' '), by: 'Your own song', src: URL.createObjectURL(file) }; songsKeep(song, file); return song; })); } });
+musicPicker.addEventListener('change', () => { const files = [...musicPicker.files]; musicPicker.value = ''; if (music && files.length) { musicFound(null); musicAdd(files.map((file) => { const song = { key: `${file.name}|${file.size}`, name: file.name.replace(/\.\w+$/, '').replace(/_/g, ' '), by: 'Your own song', src: URL.createObjectURL(file) }; song.stored = songsKeep(song, file); return song; })); } });
 /* your own songs stay on this device (IndexedDB), picked once; they are never sent anywhere */
 const songsBase = () => new Promise((done, not) => { const ask = indexedDB.open('exodia-songs', 1); ask.onupgradeneeded = () => ask.result.createObjectStore('songs', { keyPath: 'key' }); ask.onsuccess = () => done(ask.result); ask.onerror = () => not(ask.error); });
 const songsDo = async (mode, what) => { const base = await songsBase(); try { return await new Promise((done, not) => { const turn = base.transaction('songs', mode), ask = what(turn.objectStore('songs')); turn.oncomplete = () => done(ask.result); turn.onabort = turn.onerror = () => not(turn.error); }); } finally { base.close(); } };
@@ -190,6 +190,7 @@ const musicOnNow = () => (music.from === 'spotify' ? Boolean(music.spot?.on) : B
 const musicDraw = () => {
   if (!music) return;
   music.sand?.worker.postMessage({ follows: !(music.from === 'spotify' && music.spot?.on) });
+  if (music.from !== 'spotify') strongSay(music.list[music.at]); /* does it play in his Wrapped (52-song.js) */
   const { over, from, spot } = music, far = from === 'spotify', shut = far && !spotifyKey(), song = far ? spot : music.list[music.at], on = musicOnNow();
   for (const one of over.querySelectorAll('.musicFrom .segmentOption')) one.setAttribute('aria-pressed', String(one.dataset.from === from));
   over.querySelector('.segmentKnob').classList.toggle('on', far); over.classList.toggle('shut', shut);
@@ -211,7 +212,7 @@ const musicStep = () => {
 };
 /* songs under the field, over the sand: what you search for, or your playlists */
 const musicFound = (list, empty = '') => {
-  const box = music.over.querySelector('.musicFound'); music.found = list;
+  const box = music.over.querySelector('.musicFound'); music.found = list; if (music.from !== 'spotify') list?.forEach(strongSay);
   box.hidden = !list; box.innerHTML = !list ? '' : list.length ? list.map((song, at) => `<button data-music="pick" data-at="${at}"><span class="musicCover">${song.cover ? `<img src="${esc(song.cover)}" alt="" loading="lazy">` : MUSIC_ICON}</span><span class="musicName"><b>${esc(song.name)}</b><span>${esc(song.by)}</span></span></button>`).join('') : `<p>${esc(empty)}</p>`;
 };
 const musicSearch = async (words) => {

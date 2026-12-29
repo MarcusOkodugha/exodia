@@ -1,12 +1,12 @@
 // His own song in the Wrap (public/js/52-song.js, STRONG; Marcus, 29 Dec): picked with + on the Music page it takes over where you grow stronger, the
 // PRs on its bars, the first level's light on its drop, and the Wrap's song is back after. Without it everything stays as it was.
-//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/strong-check.cjs      STRONG_FILE=<mp3> tries the real one, ONLY=with|without
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/strong-check.cjs      STRONG_FILE=<mp3> tries the real one, ONLY=with|copy|sent|without
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const THREE = process.env.THREE_DIR; if (!THREE) { console.log('Strong check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
 let fails = 0; const say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, JSON.stringify(more).slice(0, 900)); };
 /* silence of so many bytes and seconds */
 const hush = (bytes, long) => { const out = Buffer.alloc(bytes, 128), rate = Math.floor((bytes - 44) / long); out.write('RIFF', 0); out.writeUInt32LE(bytes - 8, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(rate, 24); out.writeUInt32LE(rate, 28); out.writeUInt16LE(1, 32); out.writeUInt16LE(8, 34); out.write('data', 36); out.writeUInt32LE(bytes - 44, 40); return out; };
-const AURA = hush(8000 * 360 + 44, 360), OWN = process.env.STRONG_FILE ? fs.readFileSync(process.env.STRONG_FILE) : hush(6392404, 266);
+const AURA = hush(8000 * 360 + 44, 360), OWN = process.env.STRONG_FILE ? fs.readFileSync(process.env.STRONG_FILE) : (() => { const out = hush(6392404, 266), rate = Math.floor((6392404 - 44) / 266); for (let at = 44; at < out.length; at += 1) { const spot = (at - 44) / rate; if (spot < 22 || spot >= 24.01) out[at] = 128 + Math.round(90 * Math.sin(2 * Math.PI * 60 * spot)); } return out; })(); /* a deep tone with his song's own silence before the drop */
 const run = async (how) => {
   const T0 = Date.parse('2026-12-28T14:30:00+01:00'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), sessions = [], errors = [];
   for (let back = 1; back <= 500; back += back < 40 ? 2 : 5) { const grown = 1.6 - back / 700; sessions.push({ date: iso(back), cardio: back < 200 ? 30 : 0, exercises: [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Barbell Row', 70], ['Barbell Curl', 35]].map(([name, kg]) => ({ name, sets: [8, 5].map((reps) => ({ kg: String(Math.round(kg * grown / 2.5) * 2.5), reps: String(reps) })) })) }); }
@@ -16,6 +16,8 @@ const run = async (how) => {
   page.on('pageerror', (error) => errors.push(error.message)); page.on('console', (line) => { if (/^brief/.test(line.text())) errors.push(line.text()); });
   await page.clock.install({ time: new Date(T0) }); await page.clock.resume();
   await context.addInitScript({ path: path.join(__dirname, 'no-card.js') });
+  /* as an iPhone: a player that isn't told to play never says it can (WebKit bug 282053; the demo of 29 Dec failed: "song was not in even tho i listend") */
+  await context.addInitScript(() => { const { addEventListener: own } = HTMLMediaElement.prototype; HTMLMediaElement.prototype.addEventListener = function (type, ...rest) { if (!/^(canplay|canplaythrough|loadeddata)$/.test(type)) own.call(this, type, ...rest); }; });
   await context.addInitScript((data) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, log);
   await context.route((url) => !url.href.startsWith(process.env.BASE) && !/^(blob|data):/.test(url.href), (route) => route.abort());
   await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
@@ -26,13 +28,14 @@ const run = async (how) => {
     if (/note-file/.test(url)) { got.push(url.split('?')[1]); return how === 'sent' ? route.fulfill({ status: 200, contentType: 'application/octet-stream', body: OWN }) : route.fulfill({ status: 404, body: '{}' }); }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : /friends/.test(url) ? { me: { name: 'Strong test', handle: 'a'.repeat(16), shares: {} }, friends: [], requests: [], asked: [], plans: [], past: [], notices: [] } : { admin: true, cursor: 1, sessions: [], meta: null }) });
   });
-  await page.goto(`${process.env.BASE}/#/`); const ev = (what, arg) => page.evaluate(what, arg), known = async () => { for (let at = 0; at < 60; at += 1) { if (await ev(async () => Boolean(await strongKey()))) return true; await page.waitForTimeout(500); } return false; };
+  await page.goto(`${process.env.BASE}/#/`); const ev = (what, arg) => page.evaluate(what, arg), known = async () => { for (let at = 0; at < 60; at += 1) { if (await ev(async () => Boolean((await strongKeys()).length))) return true; await page.waitForTimeout(500); } return false; };
   await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && brainOn() && typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
-  if (how === 'with') { /* as he does it: Music, +, the file */
+  if (how === 'with' || how === 'copy') { /* as he does it: Music, +, the file */
     await ev(() => musicOpen()); const chooser = page.waitForEvent('filechooser'); await page.locator('[data-music="file"]').tap();
-    await (await chooser).setFiles({ name: 'My song (2).mp3', mimeType: 'audio/mpeg', buffer: OWN });
+    await (await chooser).setFiles(how === 'copy' ? { name: 'Stronger (1).mp3', mimeType: 'audio/mpeg', buffer: Buffer.concat([OWN, Buffer.alloc(128)]) } : { name: 'My song (2).mp3', mimeType: 'audio/mpeg', buffer: OWN });
     say(await known(), `${how}: picked with +, it is kept and known`);
     say(await page.waitForFunction('!musicPlayer.audio.paused && musicPlayer.audio.currentTime > 0.3', null, { timeout: 15000 }).then(() => true, () => false), `${how}: it plays on the Music page`);
+    say(await page.waitForFunction(() => document.querySelector('.musicNow .musicName span')?.textContent === 'Ready for your Wrapped', null, { timeout: 20000 }).then(() => true, () => false), `${how}: the Music page says it is ready for his Wrapped`, await ev(() => document.querySelector('.musicNow').innerText)); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     await ev(() => musicClose()); await page.waitForTimeout(600);
   }
   if (how === 'sent') say(await known(), `${how}: it comes by itself once it lies in his own storage`, got);
@@ -61,4 +64,4 @@ const run = async (how) => {
   }
   await ev(() => briefStop()); await page.waitForTimeout(1500); say(!errors.length, `${how}: no errors`, errors); await browser.close();
 };
-(async () => { for (const how of ['with', 'sent', 'without']) if (!process.env.ONLY || process.env.ONLY.split(',').includes(how)) await run(how); console.log(fails ? `${fails} wrong` : 'His own song: all good'); process.exit(fails ? 1 : 0); })();
+(async () => { for (const how of ['with', 'copy', 'sent', 'without']) if (!process.env.ONLY || process.env.ONLY.split(',').includes(how)) await run(how); console.log(fails ? `${fails} wrong` : 'His own song: all good'); process.exit(fails ? 1 : 0); })();

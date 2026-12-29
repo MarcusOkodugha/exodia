@@ -58,47 +58,79 @@ const songPeople = (many) => { const apart = many <= 3 ? 4 : many === 4 ? 3 : 2;
 
 /* ---------- his own song, for how much stronger you became ---------- */
 // Marcus, 29 Dec: "I have an MP3 file of a new song I want to add … Maybe showing when you're showing how much stronger you become". It is one of
-// his own songs on the Music page (41-music.js), kept on his device and never in this repo; it is known by its size. It takes over from the first PR:
-// a PR on each bar, its first drop is the light over the first level that went up, the next level comes on half a bar, and Exodia on the hit after its
-// break. Then the Wrap's song is back on its own second drop. Not on this device, or not allowed to play: the Wrap's song goes on as without it.
+// his own songs on the Music page (41-music.js), kept on his device and never in this repo. It takes over from the first PR: a PR on each bar, its
+// first drop is the light over the first level that went up, the next level comes on half a bar, and Exodia on the hit after its break. Then the
+// Wrap's song is back on its own second drop. Not on this device: the Wrap's song goes on as without it.
+// It is read into memory and played by the same sound that already plays the Wrap's song, never by a second player: v1077 waited for one to say it
+// could play, which an iPhone doesn't before it is told to, so it stayed out of his demo (Marcus, 29 Dec: "stuff needs to work").
+// Known by its size or its name, and only by its own sound: the silent bass and then the drop have to be there. The Music page says so.
 // Measured in the file: 104 beats a minute, silent bass from 22.0 to the drop at 24.01, a break from 31.7 to the hit at 33.24.
-const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', bar: 2.3078, one: 24.01, drops: [24.01, 33.24, 153.24, 240.06], end: 260 };
-const strongKey = async () => (await songsDo('readonly', (store) => store.getAllKeys())).find((key) => key.endsWith(`|${STRONG.size}`));
-/* made ready in the tap that starts the Wrap, silent: a phone lets no new player begin later */
+const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', bar: 2.3078, one: 24.01, drops: [24.01, 33.24, 153.24, 240.06], end: 80, share: 95 / 266.3 };
+const strongIs = (key) => key.endsWith(`|${STRONG.size}`) || /stronger/i.test(key);
+const strongKeys = async () => (await songsDo('readonly', (store) => store.getAllKeys())).filter(strongIs).sort((one, two) => two.endsWith(`|${STRONG.size}`) - one.endsWith(`|${STRONG.size}`));
+/* where the drop is in it: the first hit of the bass after a second and a half without any, between 18 and 30 s; null when it isn't there */
+const strongDrop = (sound) => {
+  const { sampleRate: rate } = sound, wave = sound.getChannelData(0), step = Math.round(rate / 100), soft = 1 - Math.exp(-2 * Math.PI * 110 / rate); let a = 0, b = 0, c = 0, d = 0, still = 0;
+  for (let at = Math.round(18 * rate); at + step < Math.min(wave.length, 30 * rate); at += step) {
+    let sum = 0; for (let i = at; i < at + step; i += 1) { a += (wave[i] - a) * soft; b += (a - b) * soft; c += (b - c) * soft; d += (c - d) * soft; sum += d * d; }
+    const loud = Math.sqrt(sum / step); if (loud > 0.05 && still >= 150) return at / rate - 0.01; still = loud < 0.025 ? still + 1 : 0;
+  }
+  return null;
+};
+/* the part of it the Wrap needs, out of his songs: { sound, shift }, or null. An MP3 can be cut anywhere; anything else is read whole */
+const strongRead = async (ac, only = null) => {
+  for (const key of only ? [only] : await strongKeys()) try {
+    const { bytes } = await songsDo('readonly', (store) => store.get(key)), whole = () => ac.decodeAudioData(bytes.slice(0));
+    const sound = bytes.byteLength === STRONG.size ? await ac.decodeAudioData(bytes.slice(0, Math.round(bytes.byteLength * STRONG.share))).catch(whole) : await whole(), drop = strongDrop(sound);
+    if (drop !== null && sound.duration > STRONG.end) return { sound, shift: drop - STRONG.drops[0], key };
+  } catch { /* the next one */ }
+  return null;
+};
+/* whether a song of his is it, asked once for each while Exodia is open: the Music page shows it before he plays his Wrapped */
+const strongKnown = new Map();
+const strongFits = (key) => { if (!strongKnown.has(key)) strongKnown.set(key, strongRead(new OfflineAudioContext(1, 1, 44100), key).then(Boolean, () => false)); return strongKnown.get(key); };
+const strongSay = (song) => {
+  if (!song?.key || song.fits !== undefined || !view.isAdmin || !wrapOn() || !strongIs(song.key)) return;
+  song.fits = null; song.by = 'Looking if it fits your Wrapped'; (song.stored || songsDo('readonly', (store) => store.getKey(song.key))).then(() => strongFits(song.key)).catch(() => false).then((fits) => {
+    song.fits = fits; song.by = fits ? 'Ready for your Wrapped' : 'Your own song, not in your Wrapped'; if (!music) return; musicDraw();
+    const at = music.found?.indexOf(song) ?? -1, line = at >= 0 && music.over.querySelector(`.musicFound [data-at="${at}"] .musicName span`); if (line) line.textContent = song.by;
+  });
+};
+/* it answers as the Wrap's own player does, so everything that asks where the song is can ask it too */
+const strongPlayer = (ac, { sound, shift }, out) => {
+  let one = null, began = 0, spot = 0;
+  return {
+    error: null, get duration() { return sound.duration - shift; }, get paused() { return !one; },
+    get currentTime() { return one ? spot + ac.currentTime - began : spot; }, set currentTime(to) { spot = Math.max(0, to); },
+    play() { if (!one) { one = ac.createBufferSource(); one.buffer = sound; one.connect(out); one.onended = () => { one = null; }; began = ac.currentTime; one.start(0, Math.max(0, spot + shift)); } return Promise.resolve(); },
+    pause() { if (!one) return; spot += ac.currentTime - began; const was = one; one = null; was.onended = null; was.stop(); was.disconnect(); },
+    removeAttribute() { this.pause(); }
+  };
+};
 const strongReady = (sound) => {
   if (!view.isAdmin || !sound?.main) return sound;
-  try {
-    const audio = new Audio(), loud = sound.ac.createGain(); sound.other = audio; sound.loud = loud;
-    sound.ac.createMediaElementSource(audio).connect(loud); loud.connect(sound.main); audio.src = MUSIC_HUSH; audio.play().catch(() => {});
-    (async () => {
-      const key = await strongKey(); if (!key) return;
-      const { bytes, type } = await songsDo('readonly', (store) => store.get(key)); if (brief?.sound !== sound) return;
-      audio.preload = 'auto'; audio.addEventListener('canplay', () => { sound.strong = audio.duration > STRONG.end; }, { once: true });
-      sound.kept = URL.createObjectURL(new Blob([bytes], { type: type || 'audio/mpeg' })); audio.src = sound.kept; audio.load();
-    })().catch(() => {});
-  } catch { /* without it */ }
+  const { ac, main } = sound;
+  strongRead(ac).then((found) => { if (!found || brief?.sound !== sound) return; sound.loud = ac.createGain(); sound.loud.connect(main); sound.other = strongPlayer(ac, found, sound.loud); }).catch((why) => console.warn('own song', why));
   return sound;
 };
 /* `lead` ms before its first drop, once the song before it is silent; true when it is heard */
 const strongOn = async (mine, lead) => {
-  const { sound } = mine; if (!sound?.strong || sound.synth || sound.tune || sound.other.error) return false;
+  const { sound } = mine; if (!sound?.other || sound.tune || sound.ac.state !== 'running') return false;
   const { audio, other } = sound;
-  if (!audio.paused) { soundRest(sound, 0.2); await briefWait(mine, 1150); }
-  clearTimeout(sound.resting); audio.pause(); other.currentTime = Math.max(0, STRONG.drops[0] - lead / 1000);
-  const plays = await Promise.race([other.play().then(() => true, () => false), new Promise((done) => { setTimeout(() => done(false), 1500); })]);
-  if (brief !== mine || !plays) { other.pause(); if (brief !== mine) throw GONE; return false; }
-  Object.assign(sound, { audio: other, first: audio, tune: STRONG }); soundOn(sound, 0.12); return true;
+  if (audio && !audio.paused) { soundRest(sound, 0.2); await briefWait(mine, 1150); }
+  clearTimeout(sound.resting); audio?.pause(); sound.synth?.stop(); other.currentTime = STRONG.drops[0] - lead / 1000; other.play();
+  Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: sound.synth, synth: null }); soundOn(sound, 0.12); return true;
 };
 /* back to the Wrap's song: it comes in under the last bar and its drop falls where the next bar would */
 const strongOff = (mine) => {
   const { sound } = mine; if (!sound?.tune) return;
-  const { first, other, loud, ac } = sound; Object.assign(sound, { audio: first, tune: null });
-  if (!first.error && first.duration > SONG.end) first.currentTime = SONG.drops[1] - 0.6;
+  const { first, other, loud, ac, beat } = sound; Object.assign(sound, { audio: first, tune: null });
+  if (beat) sound.synth = auraSynth(ac, sound.main); else if (!first.error && first.duration > SONG.end) first.currentTime = SONG.drops[1] - 0.6;
   loud.gain.setValueAtTime(1, ac.currentTime); loud.gain.setTargetAtTime(0.0001, ac.currentTime + 0.5, 0.05); setTimeout(() => other.pause(), 900); soundOn(sound, 0.12);
 };
 /* it can also come by itself: Claude puts it in his own storage at Cloudflare, only his key reads it there, and it then stands among his songs */
 const strongFetch = async () => {
-  if (!view.isAdmin || !musicOn() || !wrapOn() || brief || await strongKey()) return;
+  if (!view.isAdmin || !musicOn() || !wrapOn() || brief || (await strongKeys()).length) return;
   const response = await fetch(`/api/note-file?id=${STRONG.file}`, { headers: { 'x-exodia-key': syncState.profile } }); if (!response.ok) return;
   const file = await response.blob(); if (file.size === STRONG.size) await songsKeep({ key: `${STRONG.name}|${STRONG.size}`, name: STRONG.name }, new Blob([file], { type: 'audio/mpeg' }));
 };

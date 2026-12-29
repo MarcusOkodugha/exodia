@@ -436,7 +436,7 @@ const wrapHigh = async (mine) => {
     if (own) await songReach(mine, STRONG.drops[0] - (before + falls) / 1000); else await songAgain(mine, Math.max(1500, before + falls + 1000));
     for (const [at, { name, date, set, before: had, max, more }] of [...best].reverse().entries()) {
       const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle); figure().shineAll(2, 1100); buzz(6);
-      briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(had)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at || part ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); if (own && songNow(mine) !== null) await songReach(mine, STRONG.drops[0] - ((best.length - 1 - at) * bar + falls) / 1000); else await briefWait(mine, each);
+      briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(had)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at || part ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); if (own && songNow(mine) !== null) await songReach(mine, STRONG.drops[0] - ((best.length - 1 - at) * bar + falls + (at === best.length - 1 ? 350 : 0)) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each);
     }
     if (view.musclePick) pickMuscle(null);
     for (const [at, { key, title, was, tier, level }] of ups.slice(0, 2).reverse().entries()) {

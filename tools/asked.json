@@ -1411,6 +1411,7 @@
    "asked": "29 Dec, 13:57: when Wrapped counts at the beginning it is a boring screen and nobody reads the tons down below: just say the amount of training days and the tons, not out of how many days",
    "also": []
   },
+  "1081": {"asked": "Marcus, 29 Dec: \"Added the song, demo did not work, song was not in even though I listened from music, demo failed … stuff needs to work\"", "also": [{"what": "On the Music page the line under that song says whether it is ready for the Wrapped, where it said Your own song", "yes": "Part of the fix, so it never fails without a word again; asked for with \"stuff needs to work\", 29 Dec"}]},
   "1080": {
    "asked": "Marcus, 29 Dec: \"show before you reveal the twin … neurons firing animation … Colliding and boom … Timing needs to be good. I just don't want to make the whole rap longer\"",
    "also": [
