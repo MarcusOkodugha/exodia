@@ -98,18 +98,27 @@ const wrapTwin = (year) => {
   if (!alike.length) return null;
   const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`;
   const { name, max, other } = [...both].sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
-  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: 'Someone trains just like you', then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
+  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: `${friend.name} trains just like you`, then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
 };
 // It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
-// a twin"): the dark, the song steps back, two lines out of dust, then the song and the two of you. A friend's place is not something Exodia
+// a twin"): the dark, the song steps back, two lines out of dust, then their
+// first and last name, large, as the song comes back (Marcus, 29 Dec: "say his first name and last name at the reveal"), and the two of you. A friend's place is not something Exodia
 // has or friends share, so there is no line on the Earth between you.
+/* the name as they wrote it, whole on one line: a long one is set smaller, never cut */
+const twinName = (mine, name, ms) => {
+  const { hello } = mine; hello.style.fontSize = ''; hello.innerHTML = `<span>${esc(name)}</span>`;
+  const style = getComputedStyle(hello), room = hello.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), { width } = hello.firstChild.getBoundingClientRect();
+  if (width > room) hello.style.fontSize = `${Math.floor(parseFloat(style.fontSize) * room / width)}px`;
+  briefDust(mine, esc(name), ms);
+};
 const wrapReveal = async (mine, twin) => {
   const { over, hello } = mine, dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
   try {
     briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); soundMain(mine.sound, 0.12, 0.5); await briefWait(mine, 1300);
     briefDust(mine, 'One more thing', 2600); await briefWait(mine, 3500);
-    briefDust(mine, 'You have a twin', 2600); buzz(8); await briefWait(mine, 3100);
-  } finally { hello.classList.remove('mid'); hello.innerHTML = ''; if (brief === mine) soundMain(mine.sound, 1, 0.5); setTimeout(() => dark.classList.remove('on'), 500); setTimeout(() => dark.remove(), 1300); }
+    briefDust(mine, 'You have a twin', 2600); await briefWait(mine, 3500);
+    twinName(mine, twin.names[0], 3000); soundMain(mine.sound, 1, 0.5); buzz(8); await briefWait(mine, 3500);
+  } finally { hello.classList.remove('mid'); hello.style.fontSize = ''; hello.innerHTML = ''; if (brief === mine) soundMain(mine.sound, 1, 0.5); setTimeout(() => dark.classList.remove('on'), 500); setTimeout(() => dark.remove(), 1300); }
   await briefFriends(mine, twin);
 };
 const wrapTrips = (year) => (earthOn() && !year.trial ? allTrips().list.filter((trip) => wrapIn(year, trip.from) && !notes.find((note) => note.id === trip.id)?.locked).sort((one, two) => (one.from < two.from ? -1 : 1)) : []);

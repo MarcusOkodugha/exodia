@@ -1,45 +1,39 @@
-// What you open in the brain is read in the center (Marcus, 28 Dec: "I think it should be in the center. Under should be stuff", "that's the
-// secondary place to look" about the right side), and a new note flies to its place: your words, what they come down to, then only its title.
+// What you open in the brain is read in the list and nowhere else, and a new note flies to its place: your words, what they come down to, then only its title.
 
-/* ---------- read in the center ---------- */
-// On the phone the list already stands in the middle. On the computer a dot, a name or a link opens the note under the middle of the brain,
-// outside and inside; its row at the right is only lit. The same note, drawn by the same noteLine(), so everything in it works the same.
-// Writing in the list itself stays there (inList). With the timeline open the day stands in the middle already (35-timeline.js).
-const reading = () => { const { brain } = view; return desktopQuery.matches && brain?.note && !brain.inList && !brain.body && !brainLive && !flying && !brief?.way /* the brief says it, one step at a time */ && time?.host !== 'brain' ? brain.note : null; };
-// The mouse on a note shows it there too, without a click (Marcus, 28 Dec: "I could hover and see what I could connect it to. I don't have to
-// click it"): the very same, with what it goes with. Away from it, it is gone or what you had open is back; a click makes it stay.
-let peekRead = null; /* that note */
-const readNow = () => (peekRead && desktopQuery.matches && view.brain && !view.brain.body && !writing && !brainLive && !flying && time?.host !== 'brain' ? peekRead : reading());
-const readPeek = (id) => { if (id !== peekRead) { peekRead = id; readSync(); } };
-let readUnder = null; /* the mouse is on a dot where it would stand: it stands under the mouse, nothing covers what you rest on */
-let readArea = null; /* where it lies: names step aside (27-rooms.js) and the dust goes quiet, outside (body3d.js) and inside (29-inside.js) */
-const readRoom = () => {
-  const box = document.querySelector('.brainRead'), at = box?.firstElementChild.getBoundingClientRect();
-  readArea = at?.height && !brief?.year /* never seen in the Wrap */ ? [at.left - 10, at.top - 4, at.right + 10, at.bottom + 4] : null;
-  body3d?.brainRoom?.('read', inside ? null : readArea); if (inside) { if (readArea) inside.rooms.set('read', readArea); else inside.rooms.delete('read'); }
+/* ---------- a note opens in the list ---------- */
+// On the computer it stood under the middle of the brain too for a day (28 Dec: "Mainly, you're in the center"), and that was the same thing twice
+// (Marcus, 29 Dec: "We don't need to see the same thing in the middle as what we see on the right side. It's just confusing"). Its row in the list is
+// the one place: what it could go with and what you can do with it open right under it. On the phone it is as it was.
+const noteTools = (note) => `${tieCould(note)}<div class="bnTools">${noteActs(note, true)}</div>`;
+const openHere = (note) => desktopQuery.matches && notesOn() && Boolean(view.brain) && !view.brain.body && view.brain.note === note.id;
+const underGone = (list) => { for (const one of list?.querySelectorAll('.bnNote > :is(.bnTools, .tieCould)') || []) one.remove(); };
+// The mouse on a dot or a name in the brain opens it there as a click does (Marcus, 28 Dec: "I could hover and see what I could connect it to"). Nothing
+// is picked and the brain stays as it is, or the dot would go from under the mouse. A row you rest on in the list opens at the click: the rows
+// under it would move away from the mouse.
+let dotRead = null, dotOpen = null, dotGroup = false; /* the note of that dot; its row; it stands there only because its group is closed (projRows in 46-projects.js) */
+const dotShut = () => { if (!dotOpen) return; dotOpen.classList.remove('on'); underGone(dotOpen); dotOpen = null; };
+const dotPicked = () => { dotRead = null; dotOpen = null; dotGroup = false; }; /* you picked something: the mouse's own is over */
+const dotShow = (id, again = false) => { /* again: the list was drawn meanwhile */
+  const note = id && brainNotes().find((one) => one.id === id), was = dotRead; dotRead = note ? id : null;
+  if (was !== dotRead || again) dotShut();
+  if (!again && dotGroup && was !== dotRead) { dotGroup = false; syncBrainList(); if (note) return; }
+  if (!note) { if (was && overPart >= 0) brainOver(overPart); return; }
+  const part = partOf(note.place); if (view.brain.note === id) return;
+  peekShut(part); peekOpen(part);
+  const list = document.querySelector('.brainList'), at = () => list?.querySelector(`.bnNote[data-line="${CSS.escape(id)}"]`), box = () => peekRow(part)?.nextElementSibling?.querySelector('.peekList');
+  while (box() && !at() && peekNext(box()));
+  if (!at()) { if (box()) peekDraw(); else if (!again) { dotGroup = true; syncBrainList(); return; } }
+  dotOpen = at(); if (!dotOpen) return;
+  dotOpen.classList.add('on'); underGone(dotOpen); dotOpen.insertAdjacentHTML('beforeend', noteTools(note)); if (box()) peekEdge(box());
+  setTimeout(() => { if (dotRead === id && dotOpen?.isConnected) dotOpen.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' }); }, PEEK_FOLD); /* its part has folded out by then */
 };
-const readPut = (box) => {
-  const x = mindMid(), wide = Math.min(560, 2 * (innerWidth - (document.documentElement.classList.contains('timeOn') ? 58 : mindWide()) - 20 - x), 2 * (x - 20)), half = Math.round(innerHeight * 0.5) + (inside ? 60 : 0), top = peekRead && readUnder && Math.abs(readUnder[0] - x) < wide / 2 + 10 ? Math.max(half, readUnder[1] + 26) : half, low = document.querySelector('.findOver, .dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140;
-  Object.assign(box.style, { left: `${Math.round(x - wide / 2)}px`, width: `${Math.round(wide)}px`, top: `${top}px`, maxHeight: `${Math.max(120, Math.round(low - 14 - top))}px` });
-};
-const readSync = () => {
-  const id = readNow(), note = id && brainNotes().find((one) => one.id === id), old = document.querySelector('.brainRead');
-  if (!note) { if (old) { old.classList.replace('brainRead', 'brainReadGone'); old.classList.remove('brainList'); old.inert = true; old.animate([{ opacity: 1 }, { opacity: 0 }], 160).onfinish = () => old.remove(); readRoom(); } return; }
-  const box = old || document.createElement('div'), html = `${noteLine(note, true)}<button class="iconBtn readShut" data-read-shut aria-label="Close the note">${ICONS.close}</button>`, could = tieCould(note), page = html + could, was = box.dataset.read;
-  if (!old) { box.className = 'brainList brainRead'; document.body.append(box); new ResizeObserver(readRoom).observe(box); }
-  readPut(box);
-  if (tieStill && was === id) box.page = page;
-  else if (box.page !== page) {
-    box.page = page; box.dataset.read = id; const top = box.scrollTop; box.innerHTML = html; if (was === id) box.scrollTop = top;
-    box.querySelector('.bnNote').insertAdjacentHTML('beforeend', `${could}<div class="bnTools">${noteActs(note, true)}</div>`);
-    if (was !== id && !reducedMotion.matches) box.firstElementChild.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: was ? 0 : 120, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)', fill: 'backwards' });
-  }
-  readRoom();
-};
-const readShut = () => { if (peekRead && peekRead !== view.brain?.note) { peekShow(null); readPeek(null); return true; } if (!reading() || !view.brain) return false; if (writing) finishNote(); brainGo({ ...view.brain, note: null }); return true; };
-document.addEventListener('click', (event) => { if (event.target.closest?.('[data-read-shut]')) { event.preventDefault(); event.stopImmediatePropagation(); readShut(); } }, true);
+// You connected it to one under "Could go with": the row stays under the mouse until you leave them, then the list is drawn with the new link.
+const tieHeld = () => Boolean(document.querySelector('.brainList .tieCould.held:hover'));
+const tieHold = (panel) => { if (panel.matches('.held')) return; panel.classList.add('held'); panel.addEventListener('pointerleave', () => { panel.classList.remove('held'); syncBrainList(); }, { once: true }); };
+document.addEventListener('pointerdown', (event) => { if (!event.target.closest?.('.tieCould')) document.querySelectorAll('.tieCould.held').forEach((one) => one.classList.remove('held')); }, { capture: true, passive: true });
+// A click beside it or Escape closes it.
+const readShut = () => { const { brain } = view; if (!desktopQuery.matches || !brain?.note || brain.body || brainLive || flying || time?.host === 'brain') return false; if (writing) finishNote(); brainGo({ ...view.brain, note: null }); return true; };
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.target.closest?.('[contenteditable], input, textarea') && readShut()) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
-addEventListener('resize', () => { const box = document.querySelector('.brainRead'); if (box) { readPut(box); readRoom(); } });
 
 /* ---------- a new note flies to its place ---------- */
 // Marcus, 28 Dec: "I should really see where it goes inside the brain with the text, and then I see what it summarized it as, and then I see only
