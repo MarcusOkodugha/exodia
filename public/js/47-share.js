@@ -8,7 +8,7 @@
 // sent anywhere until you pick where it goes in the phone's own share sheet.
 // Everyone can see a posted video: never a friend, a note, a place or your name in it, and the link is the plain one, not your own invite
 // (that one sends you a friend request). The numbers are the Wrap's own.
-const SHARE_WIDE = 1080, SHARE_HIGH = 1920, SHARE_EAR = 48000, SHARE = { rate: 30 }; /* rate: pictures a second; tools/share-check.cjs makes fewer; host: the address in it, when it isn't this one */
+const SHARE_WIDE = 1080, SHARE_HIGH = 1920, SHARE_FINE = 1.5 /* the figure is drawn this much finer than the video and made smaller, so no line or edge is rough */, SHARE_EAR = 48000, SHARE = { rate: 30, bits: 12e6 /* the light points need it: at 8 the brain went grey */ }; /* rate: pictures a second; tools/share-check.cjs makes fewer; host: the address in it, when it isn't this one */
 let share = null; /* { over, year, file, url, view } while it is open */
 let shareMade = null; /* the last one, so opening it again is there at once */
 const shareLink = () => `${location.origin}/join`;
@@ -61,7 +61,7 @@ const mp4Of = ({ wide, high, rate, video, audio }) => {
 };
 /* the best the phone can write: H.264 with AAC, which every app takes; else VP9 and Opus (Chrome on Linux) */
 const shareCodecs = async () => {
-  const film = { width: SHARE_WIDE, height: SHARE_HIGH, bitrate: 4.5e6, framerate: SHARE.rate }, ear = { sampleRate: SHARE_EAR, numberOfChannels: 2, bitrate: 160000 };
+  const film = { width: SHARE_WIDE, height: SHARE_HIGH, bitrate: SHARE.bits, framerate: SHARE.rate }, ear = { sampleRate: SHARE_EAR, numberOfChannels: 2, bitrate: 160000 };
   const first = async (Kind, list) => { for (const one of list) try { if ((await Kind?.isConfigSupported(one))?.supported) return one; } catch { /* the next one */ } return null; };
   const video = await first(window.VideoEncoder, ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'vp09.00.40.08'].map((codec) => ({ ...film, codec, ...(codec.startsWith('avc') ? { avc: { format: 'avc' } } : {}) })));
   return { video, audio: video && await first(window.AudioEncoder, (video.codec.startsWith('avc') ? ['mp4a.40.2', 'opus'] : ['opus', 'mp4a.40.2']).map((codec) => ({ ...ear, codec }))) };
@@ -84,6 +84,28 @@ const shareSound = async (marks, long) => {
   for (const side of sides) for (let at = 0; at < side.length; at += 1) peak = Math.max(peak, Math.abs(side[at]));
   for (const side of sides) for (let at = 0; at < side.length; at += 1) side[at] *= 0.92 / peak;
   return sides;
+};
+// The song your Wrapped plays, cut so that its first drop (WRAP_DROPS, measured in it) falls `drop` seconds into the video: only that piece is read
+// out of the file, the whole song would take 130 MB on a phone. It comes softly and goes softly.
+const mp3From = (bytes, secs) => { /* where the piece of sound at so many seconds stands in the file, and when it begins */
+  const RATES = [44100, 48000, 32000], KBS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], KBS2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+  let at = bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33 ? 10 + (bytes[6] << 21 | bytes[7] << 14 | bytes[8] << 7 | bytes[9]) : 0, time = 0;
+  while (at < bytes.length - 4) {
+    const [a, b, c] = [bytes[at], bytes[at + 1], bytes[at + 2]]; if (a !== 0xff || (b & 0xe6) !== 0xe2) { at += 1; continue; }
+    const first = (b & 0x18) === 0x18, rate = RATES[c >> 2 & 3] / (first ? 1 : (b & 0x18) === 0x10 ? 2 : 4), kbs = (first ? KBS : KBS2)[c >> 4]; if (!rate || !kbs) { at += 1; continue; }
+    if (time >= secs) return { at, time };
+    at += Math.floor((first ? 144000 : 72000) * kbs / rate) + (c >> 1 & 1); time += (first ? 1152 : 576) / rate;
+  }
+  return null;
+};
+const shareSong = async (drop, long) => {
+  const answer = await fetch('/api/aura-song'); if (!answer.ok) throw new Error('no song');
+  const bytes = new Uint8Array(await answer.arrayBuffer()), Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, from = WRAP_DROPS[0] - drop;
+  const piece = /mpeg|mp3/.test(answer.headers.get('content-type') || '') ? mp3From(bytes, from - 0.4) : null, end = piece && mp3From(bytes, from + long + 0.6);
+  const heard = await new Offline(2, 1, SHARE_EAR).decodeAudioData(piece ? bytes.slice(piece.at, end?.at ?? bytes.length).buffer : bytes.buffer);
+  const off = new Offline(2, Math.ceil(long * SHARE_EAR), SHARE_EAR), song = off.createBufferSource(), loud = off.createGain(); song.buffer = heard; song.connect(loud); loud.connect(off.destination);
+  loud.gain.setValueAtTime(0.0001, 0); loud.gain.exponentialRampToValueAtTime(0.5, 1.2); loud.gain.linearRampToValueAtTime(1, 2.6); loud.gain.setValueAtTime(1, long - 3.4); loud.gain.setTargetAtTime(0.0001, long - 3.4, 0.85); loud.gain.linearRampToValueAtTime(0, long);
+  song.start(0, from - (piece?.time || 0)); const cut = await off.startRendering(); return [cut.getChannelData(0), cut.getChannelData(1)];
 };
 const shareHeard = async (config, sides) => {
   const samples = [], each = SHARE_EAR / 10; let wrong = null;
@@ -126,38 +148,40 @@ const shareImage = (url) => new Promise((done) => { const image = new Image(); i
 /* ---------- the scenes ---------- */
 // Each: how long, what happens when it starts, and its picture at every moment (t in seconds, left: until it ends). The figure stands
 // where `stand` says: the middle of it in the picture and how large, and glides from one to the next.
+/* a turn that begins and ends moving, as one turn goes over into the next */
+const shareTurn = (value) => 0.5 * value + 0.5 * shareSoft(value);
 const LEGS_LOW = new Set(['quads', 'hamstrings', 'calves', 'glutes', 'adductors']);
 const shareScenes = async (mine, look) => {
   const { year, view: figure } = mine, listed = wrapDays(year), days = new Set(listed), last = listed.at(-1), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso)));
-  const prs = await wrapPrs({ year, alone: true }), turn = wrapTurn(year), ups = wrapLevels(year), up = ups[0], next = Number(year.name) + 1, [clayHand, blueHand] = await Promise.all(['/hamsa-512.png', '/hamsa-512-blue.png'].map(shareImage));
-  const whole = { x: 540, y: 1005, k: 0.54 }, near = (muscle) => (LEGS_LOW.has(muscle) ? { x: 540, y: 760, k: 1.12 } : { x: 540, y: 1330, k: 1.12 });
-  const before = growPerson(listed[0]), after = growPerson(last), scenes = [], words = (y, text, how) => ({ y, text, ...how });
+  const prs = await wrapPrs({ year, alone: true }), turn = wrapTurn(year), ups = wrapLevels(year), up = ups[0], [clayHand, blueHand] = await Promise.all(['/hamsa-512.png', '/hamsa-512-blue.png'].map(shareImage));
+  const whole = { x: 540, y: 1015, k: 0.5 }, beat = AURA_BEAT, near = (muscle) => (LEGS_LOW.has(muscle) ? { x: 540, y: 1215, k: 0.61 } : { x: 540, y: 1565, k: 0.95 }); /* the head always whole, under the words */
+  const before = sharePerson(listed[0]), after = sharePerson(last), scenes = [], words = (y, text, how) => ({ y, text, ...how });
   const draw = (g, list, t, left) => { for (const { y, text, from = 0, out = 0.3, ...how } of list) shareWords(g, look, typeof text === 'function' ? text(t) : text, y, { ...how, at: (t - from) / 0.6, gone: 1 - left / out }); };
   /* first the year out of dust, over you as you were when it began */
   const dust = 'My 2026'.replace('2026', year.name), dustFont = `400 104px ${look.serif}`, probe = document.createElement('canvas').getContext('2d'); probe.font = dustFont;
   const dustWide = Math.ceil(probe.measureText(dust).width), grains = dustGrains(dust, dustFont, dustWide + 140, 150, 70);
-  scenes.push({ long: 2.4, stand: whole, begin: () => { figure.setPeople([before]); figure.throwSpin(0.022); }, draw: (g, t, left) => {
+  scenes.push({ long: 6 * beat, stand: { x: 540, y: 2100, k: 1.5 }, begin: () => { figure.setPeople([before]); }, turn: [1.05, -0.5], draw: (g, t, left) => {
     const crisp = Math.min(1, Math.max(0, (t * 1000 - DUST_IN * 0.7) / 500)), out = left < 0.5 ? (0.5 - left) / 0.5 : 0;
     g.save(); g.translate((SHARE_WIDE - (dustWide + 140) * 2) / 2, 104); g.scale(2, 2); g.fillStyle = look.ink; dustDraw(g, grains, { t: t * 1000, out, crisp: out ? Math.max(0, 1 - out * 3) : crisp }); g.restore();
     const shown = out ? Math.max(0, 1 - out * 3) : crisp; if (shown > 0) { g.save(); g.globalAlpha = shown; g.fillStyle = look.ink; g.font = `400 208px ${look.serif}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(dust, SHARE_WIDE / 2, 104 + (70 + 75) * 2); g.restore(); }
-    shareDays(g, look, { year, days, hits }, '', (t - 1.2) / 1);
   }, sound: [{ what: 'tense', for: 2.2 }] });
   /* the whole year: you grow, the days count up and fill the calendar, and the launch climbs under it */
-  const growing = 6.2, span = daysBetween(listed[0], last), 
+  const growing = 10 * beat, span = daysBetween(listed[0], last), 
     /* faster and faster, and quickly past the weeks without training: a day trained takes its time, a day between hardly any */
     walk = Array.from({ length: span + 1 }, (_, at) => addDays(listed[0], at)).reduce((all, iso) => [...all, { iso, till: (all.at(-1)?.till || 0) + 0.15 / (span + 1) + (days.has(iso) ? 0.85 / listed.length : 0) }], []), dayAt = (t) => { const far = 0.3 * t / growing + 0.7 * Math.min(1, t / growing) ** 1.9; return (walk.find(({ till }) => till >= far) || walk.at(-1)).iso; }, count = (iso) => listed.filter((day) => day <= iso).length, months = (iso) => parseIso(iso).toLocaleDateString('en-GB', { month: 'long' });
   let shown = '', locked = 0, since = -1;
-  scenes.push({ long: growing, stand: whole, begin: () => { figure.throwSpin(0.045); }, step: (t, frame) => {
-    const iso = dayAt(t); if (frame && t - since < 0.13) return; since = t; const day = listed.filter((one) => one <= iso).at(-1); if (day && day !== shown) { shown = day; figure.setPeople([growPerson(day)], { fade: 260 }); }
+  scenes.push({ long: growing, stand: whole, glide: 1.5, turn: [0.55, Math.PI * 2 - 0.2], step: (t, frame) => {
+    const iso = dayAt(t); if (frame && t - since < 0.13) return; since = t; const day = listed.filter((one) => one <= iso).at(-1); if (day && day !== shown) { shown = day; figure.setPeople([sharePerson(day)], { fade: 260 }); }
   }, draw: (g, t, left) => {
     const iso = t >= growing - 0.04 ? last : dayAt(t); if (turn && iso >= turn.iso && !locked) locked = t;
     shareWords(g, look, String(count(iso)), 372, { size: 210, serif: true, at: t / 0.4, steady: true });
     const said = locked && t - locked < 1.7 ? (t - locked) / 0.35 : 0;
     if (!said) shareWords(g, look, months(iso), 446, { size: 46, colour: look.quiet, at: t / 0.4 }); else shareWords(g, look, 'This is where I locked in', 446, { size: 46, weight: 600, colour: look.clay, at: said });
-    shareDays(g, look, { year, days, hits }, iso, 1);
+    shareDays(g, look, { year, days, hits }, iso, (t - 0.9) / 0.7);
   }, sound: [{ what: 'climb', for: growing - 0.05 }] });
   const lifted = liftedBetween(year.from, year.to), total = `${(lifted / 1000).toLocaleString('sv-SE', { maximumFractionDigits: 0 })} tonnes lifted`;
-  scenes.push({ long: 2.7, stand: { ...whole, k: 0.56 }, flash: true, begin: () => { figure.setPeople([after], { fade: 200 }); figure.shineAll(2.6, 1500); figure.throwSpin(0.03); }, draw: (g, t, left) => {
+  /* here the song drops. After it comes what you lifted as a vehicle, once its new drawing is there (50-weighs.js, Marcus, 29 Dec) */
+  scenes.push({ long: 4 * beat, drop: true, stand: { ...whole, k: 0.52, y: 1035 }, flash: true, begin: () => { figure.setPeople([after], { fade: 200 }); figure.shineAll(2.6, 1500); }, turn: [0.35, -0.3], draw: (g, t, left) => {
     shareWords(g, look, String(days.size), 372, { size: 210, serif: true, steady: true, gone: 1 - left / 0.3 });
     draw(g, [words(446, lifted >= 1000 ? `days trained, ${total}` : 'days trained', { size: 46 })], t + 0.2, left);
     shareDays(g, look, { year, days, hits }, last, 1);
@@ -165,7 +189,7 @@ const shareScenes = async (mine, look) => {
   /* a muscle that went up a level: from what it was, built up into what it is */
   if (up) {
     const old = up.level - up.more, was = { ...after, muscles: { ...after.muscles, [up.key]: { ...after.muscles[up.key], color: strengthColour(up.key, old), level: old, fin: levelFinish(old) || 0 } } };
-    scenes.push({ long: 3.4, stand: near(up.key), begin: () => { figure.setPeople([was]); figure.levelUp(0, up.key, TIER_COLOURS[up.tier[2]], up.level, levelFinish(up.level)); }, draw: (g, t, left) => draw(g, [
+    scenes.push({ long: 6 * beat, stand: near(up.key), begin: () => { figure.setPeople([was]); figure.levelUp(0, up.key, TIER_COLOURS[up.tier[2]], up.level, levelFinish(up.level)); }, draw: (g, t, left) => draw(g, [
       words(300, ups.length > 1 ? `${ups.length} muscles went up a level` : 'Level up', { size: 46, colour: look.quiet }), words(420, up.title, { size: 128, serif: true, from: 0.1 }), words(505, `${up.was} to ${up.tier[1]}`, { size: 56, weight: 600, colour: TIER_COLOURS[up.tier[2]], from: 0.9 })], t, left), sound: [{ what: 'hit', at: 0.9, loud: 0.45 }] });
   }
   /* the PRs, the biggest one last; closer and closer */
@@ -173,7 +197,7 @@ const shareScenes = async (mine, look) => {
   const lifts = (name, set) => briefSet(name, set).replace(/^(\d[\d.,]*)(?=\u00a0×|$)/, '$1\u00a0kg').replace(/(kg)\u00a0×\u00a01$/, '$1'); /* for people who don't know Exodia: 100 kg × 5 */
   best.forEach(({ name, set, before: from, max, more }, at) => {
     const [muscle] = musclesFor(name)[1], big = at === best.length - 1;
-    scenes.push({ long: big ? 2.7 : 1.6, stand: near(muscle), begin: () => { figure.setPeople([after]); figure.setSelected(muscle); figure.faceMuscle(muscle); }, flash: big, draw: (g, t, left) => draw(g, [
+    scenes.push({ long: (big ? 4 : 3) * beat, stand: near(muscle), begin: () => { figure.setPeople([after]); figure.faceMuscle(muscle); figure.shineAll(big ? 2.6 : 1.8, 1100); }, flash: big, draw: (g, t, left) => draw(g, [
       words(300, at ? name : `${wrapTimes(prs.count, 'PR')} this year`, { size: 46, colour: look.quiet, out: 0.2 }), words(445, lifts(name, set), { size: 150, serif: true, out: 0.2, from: 0.05 }),
       words(525, [!at && name, more >= 1 && `${Number(set.reps) === 1 ? 'Max' : 'Estimated max'} ${Math.round(from)} to ${Math.round(max)}\u00a0kg`].filter(Boolean).join(': '), { size: 46, weight: 600, colour: look.clay, out: 0.2, from: 0.2 })], t, left), sound: [{ what: 'hit', loud: big ? 0.9 : 0.5 }] });
   });
@@ -181,59 +205,57 @@ const shareScenes = async (mine, look) => {
   const rest = scenes.slice(3), climbs = rest.slice(0, -1).reduce((sum, scene) => sum + scene.long, 0) - 0.95; if (climbs > 1.5) rest[0].sound.push({ what: 'climb', at: 0.95, for: climbs, loud: 0.4 });
   /* the hand turns blue, as it does when you hit Exodia */
   const hand = (g, image, size, y, seen) => { if (!image || seen <= 0) return; g.save(); g.globalAlpha = Math.min(1, seen); g.drawImage(image, SHARE_WIDE / 2 - size / 2, y - size / 2, size, size); g.restore(); };
-  if (hits.size) scenes.push({ long: 2.6, stand: { ...whole, y: 1120, k: 0.74 }, dim: 0.82, begin: () => { figure.setSelected(null); figure.throwSpin(0.03); }, draw: (g, t, left) => {
-    const blue = shareSoft((t - 0.75) / 0.12), beat = 1 + 0.16 * Math.exp(-Math.max(0, t - 0.75) * 5) * (t > 0.75), gone = shareSoft(1 - left / 0.3);
-    if (t > 0.75) { const ring = (t - 0.75) / 0.9; g.save(); g.globalAlpha = Math.max(0, 1 - ring) * 0.7; g.strokeStyle = look.blue; g.lineWidth = 10 * (1 - Math.min(1, ring)) + 1; g.beginPath(); g.arc(540, 850, 230 + 620 * shareLand(ring), 0, Math.PI * 2); g.stroke(); g.restore(); }
-    hand(g, clayHand, 430, 850, shareLand(t / 0.4) * (1 - blue)); hand(g, blueHand, 430 * beat, 850, blue * (1 - gone));
-    draw(g, [words(1210, hits.size > 1 ? `I hit Exodia ${hits.size} times` : 'I hit Exodia', { size: 78, serif: true, from: 0.9 })], t, left);
-  }, sound: [{ what: 'hit', at: 0.75, loud: 0.8 }] });
-  /* and theirs begins */
-  scenes.push({ long: 4.4, stand: { ...whole, y: 1120, k: 0.74 }, dim: 0.88, begin: () => { figure.setSelected(null); figure.throwSpin(0.02); }, draw: (g, t) => {
-    hand(g, clayHand, 230, 520, shareLand(t / 0.5));
-    draw(g, [words(800, 'What will your', { size: 104, serif: true, from: 0.25 }), words(925, `${next} look like?`, { size: 104, serif: true, from: 0.35 })], t, 9);
-    const seen = shareLand((t - 1.1) / 0.6); if (seen <= 0) return;
-    const label = 'Get your own Exodia', address = SHARE.host || location.host, glow = 0.5 + 0.5 * Math.sin(Math.max(0, t - 1.7) * 3.4 - Math.PI / 2); g.save(); g.globalAlpha = seen; g.font = `600 52px ${look.sans}`;
-    const wide = g.measureText(label).width + 130, high = 128, x = (SHARE_WIDE - wide) / 2, y = 1070 + (1 - seen) * 26; g.shadowColor = look.clay; g.shadowBlur = 30 + 60 * glow; g.fillStyle = look.clay; g.beginPath(); g.roundRect(x, y, wide, high, high / 2); g.fill(); g.shadowBlur = 0;
-    g.fillStyle = look.ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const box = g.measureText('G'); g.fillText(label, SHARE_WIDE / 2, y + high / 2 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2); g.restore();
-    draw(g, [words(1290, address, { size: 42, weight: 600, from: 1.35 }), words(1365, 'Say what you lifted. Exodia does the rest.', { size: 38, colour: look.quiet, from: 1.55 })], t, 9);
-  }, sound: [{ what: 'hit', at: 0.05, loud: 0.6 }] });
+  if (hits.size) scenes.push({ long: 4 * beat, stand: { ...whole, y: 1120, k: 0.74 }, dim: 0.86, begin: () => { figure.setSelected('brain'); figure.throwSpin(0.03); }, draw: (g, t, left) => {
+    const blue = shareSoft((t - 0.6) / 0.12), beaten = 1 + 0.16 * Math.exp(-Math.max(0, t - 0.6) * 5) * (t > 0.6);
+    if (t > 0.6) { const ring = (t - 0.6) / 0.9; g.save(); g.globalAlpha = Math.max(0, 1 - ring) * 0.7; g.strokeStyle = look.blue; g.lineWidth = 10 * (1 - Math.min(1, ring)) + 1; g.beginPath(); g.arc(540, 800, 230 + 620 * shareLand(ring), 0, Math.PI * 2); g.stroke(); g.restore(); }
+    hand(g, clayHand, 430, 800, shareLand(t / 0.35) * (1 - blue)); hand(g, blueHand, 430 * beaten, 800, blue);
+    draw(g, [words(1170, hits.size > 1 ? `I hit Exodia ${hits.size} times` : 'I hit Exodia', { size: 78, serif: true, from: 0.7 })], t, left);
+  }, sound: [{ what: 'hit', at: 0.6, loud: 0.8 }] });
+  /* and it ends quietly: the hand, the name, and small where it is. Nothing is sold and nothing looks like a button, nobody can tap in a video (Marcus, 29 Dec: "less promotional … it's gonna be more like, oh, what is this?") */
+  scenes.push({ long: 8 * beat, stand: { ...whole, y: 1120, k: 0.74 }, dim: 1, begin: () => { figure.setSelected('brain'); }, draw: (g, t, left) => {
+    const gone = 1 - shareSoft(1 - left / 0.5); g.save(); g.globalAlpha = gone;
+    const turned = hits.size ? shareSoft((t - 0.1) / 0.8) : shareLand(t / 0.6); if (hits.size) hand(g, blueHand, 430, 800, 1 - turned); hand(g, clayHand, 430, 800, turned);
+    draw(g, [words(1190, 'Exodia', { size: 124, serif: true, from: 0.5 }), words(1275, SHARE.host || location.host, { size: 38, colour: look.quiet, from: 1.3 })], t, 9); g.restore();
+  }, sound: [{ what: 'hit', at: 0.05, loud: 0.5 }] });
   return scenes;
 };
 
 /* ---------- making it ---------- */
+/* you that day, as your anatomy stands in the dark: what you have trained in its colour, the rest see-through, the brain in the head */
+const sharePerson = (iso) => ({ ...growPerson(iso), pickHas: true });
 const shareFigure = async (mine) => {
-  const { createBodyView } = await import('/body3d.js'), sharp = Math.min(2, window.devicePixelRatio || 1);
+  const { createBodyView } = await import('/body3d.js'), sharp = Math.min(2, window.devicePixelRatio || 1) / SHARE_FINE;
   mine.stage.style.width = `${SHARE_WIDE / sharp}px`; mine.stage.style.height = `${SHARE_HIGH / sharp}px`;
   const made = await createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES) });
   if (share !== mine) { made.destroy(); throw GONE; }
-  mine.view = made; made.pause(true); made.setLook(lookNow()); made.brainNight(false, true, false);
+  mine.view = made; made.pause(true); made.setLook(lookNow()); made.brainNight(false, true, false); await made.addBrain(); if (share !== mine) { made.destroy(); mine.view = null; throw GONE; } made.brainFull(BRAIN_PARTS.map(() => 1)); made.brainStay(true); made.anatomy(true, false);
   growBuildSoon(); while (!growCache.all) { if (share !== mine) throw GONE; await new Promise((done) => { setTimeout(done, 40); }); }
   await made.ready([growPerson(wrapDays(mine.year)[0]), ...wrapDays(mine.year).map(growPerson)]);
-  made.setPeople([growPerson(wrapDays(mine.year)[0])]); made.setMode({ pick: false }); made.attach(mine.stage, 'share');
+  made.setPeople([sharePerson(wrapDays(mine.year)[0])]); made.setMode({ pick: true, spin: true }); made.attach(mine.stage, 'share'); made.setSelected('brain', true);
 };
 const shareMake = async (mine, told) => {
   const codecs = await shareCodecs(); if (!codecs.video) throw new Error('no encoder');
   await shareFigure(mine); if (share !== mine) throw GONE;
-  const { canvas, view: figure } = mine, g = canvas.getContext('2d', { alpha: false }), look = shareLook(), scenes = await shareScenes(mine, look), long = scenes.reduce((sum, scene) => sum + scene.long, 0);
+  const { canvas, view: figure } = mine, g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; const look = shareLook(), scenes = await shareScenes(mine, look), long = scenes.reduce((sum, scene) => sum + scene.long, 0);
   let from = 0; const marks = []; for (const scene of scenes) { scene.from = from; for (const mark of scene.sound || []) marks.push({ ...mark, at: from + (mark.at || 0) }); from += scene.long; }
-  let audio = null; if (codecs.audio) try { audio = await shareHeard(codecs.audio, await shareSound(marks, long)); } catch (why) { console.warn('share sound', why); }
+  let audio = null; if (codecs.audio) try { audio = await shareHeard(codecs.audio, await shareSong(scenes.find(({ drop }) => drop).from, long).catch(() => shareSound(marks, long))); } catch (why) { console.warn('share sound', why); }
   mine.silent = !audio;
   const samples = []; let setup = null, colours = null, wrong = null;
   const encoder = new VideoEncoder({ output: (chunk, more) => { const said = more?.decoderConfig; if (said?.description) setup = new Uint8Array(said.description instanceof ArrayBuffer ? said.description : said.description.buffer.slice(said.description.byteOffset, said.description.byteOffset + said.description.byteLength)); const space = said?.colorSpace; if (space?.primaries && space.matrix) colours = [space.primaries, space.transfer, space.matrix].map((name) => COLOUR_CODES[name] ?? 1).concat(Boolean(space.fullRange)); samples.push({ bytes: bytesOf(chunk), key: chunk.type === 'key', at: chunk.timestamp }); }, error: (why) => { wrong = why; } });
   mine.encoder = encoder; encoder.configure(codecs.video);
-  const frames = Math.round(long * SHARE.rate), clock = performance.now(); let scene = null, stand = null, was = null;
+  const frames = Math.round(long * SHARE.rate), clock = performance.now(); let scene = null, stand = null, was = null, dim = 0, dimmed = 0;
+  for (let warm = 40; warm > 0; warm -= 1) figure.shoot(clock - warm * 33, () => {}, scenes[0].turn[0]); /* everything that fades in has done so before the first picture */
   for (let frame = 0; frame < frames; frame += 1) {
     if (share !== mine) throw GONE; if (wrong) throw wrong;
     while (document.hidden || encoder.encodeQueueSize > 6) { await new Promise((done) => { setTimeout(done, document.hidden ? 250 : 4); }); if (share !== mine) throw GONE; if (wrong) throw wrong; }
     const now = frame / SHARE.rate, here = scenes.findLast((one) => one.from <= now + 1e-6);
-    if (here !== scene) { was = stand || here.stand; scene = here; here.begin?.(); }
-    const t = now - scene.from, glide = shareSoft(t / 0.7), push = 1 + 0.05 * t / scene.long; stand = Object.fromEntries(['x', 'y', 'k'].map((name) => [name, was[name] + (scene.stand[name] - was[name]) * glide]));
+    if (here !== scene) { was = stand || here.stand; dimmed = dim; scene = here; here.begin?.(); }
+    const t = now - scene.from, glide = shareSoft(t / (scene.glide || 0.7)), push = 1 + 0.05 * t / scene.long; stand = Object.fromEntries(['x', 'y', 'k'].map((name) => [name, was[name] + (scene.stand[name] - was[name]) * glide]));
     scene.step?.(t, frame);
     g.globalAlpha = 1; g.fillStyle = look.room; g.fillRect(0, 0, SHARE_WIDE, SHARE_HIGH);
     if (scene.flash && t < 1.4) { const burst = g.createRadialGradient(540, 1000, 60, 540, 1000, 980); burst.addColorStop(0, look.clay); burst.addColorStop(1, `color-mix(in srgb, ${look.clay} 0%, transparent)`); g.save(); g.globalAlpha = 0.75 * (1 - t / 1.4) ** 2; g.fillStyle = burst; g.fillRect(0, 0, SHARE_WIDE, SHARE_HIGH); g.restore(); } /* light behind you as it lands */
-    const dim = (scene.dim || 0) * shareSoft(t / 0.5);
-    figure.shoot(clock + frame * 1000 / SHARE.rate, (drawn) => { const k = stand.k * push, w = SHARE_WIDE * k, h = w * drawn.height / drawn.width; g.globalAlpha = 1 - dim; g.drawImage(drawn, stand.x - w / 2, stand.y - SHARE_HIGH * k / 2, w, h); g.globalAlpha = 1; });
-    if (scene.stand.k > 1) { const shade = g.createLinearGradient(0, 180, 0, 720); shade.addColorStop(0, look.room); shade.addColorStop(0.6, `color-mix(in srgb, ${look.room} 80%, transparent)`); shade.addColorStop(1, `color-mix(in srgb, ${look.room} 0%, transparent)`); g.fillStyle = shade; g.fillRect(0, 0, SHARE_WIDE, 720); }
+    dim = dimmed + ((scene.dim || 0) - dimmed) * shareSoft(t / 0.5);
+    figure.shoot(clock + frame * 1000 / SHARE.rate, (drawn) => { g.globalAlpha = 1 - dim; g.drawImage(drawn, 0, 0, SHARE_WIDE, SHARE_WIDE * drawn.height / drawn.width); g.globalAlpha = 1; }, scene.turn && scene.turn[0] + scene.turn[1] * shareTurn(t / scene.long), { zoom: stand.k * push, down: stand.y / SHARE_HIGH - 0.5 });
     scene.draw(g, t, scene.long - t);
     const picture = new VideoFrame(canvas, { timestamp: Math.round(frame * 1e6 / SHARE.rate), duration: Math.round(1e6 / SHARE.rate) }); encoder.encode(picture, { keyFrame: frame % SHARE.rate === 0 }); picture.close();
     told((frame + 1) / frames);
@@ -242,7 +264,8 @@ const shareMake = async (mine, told) => {
   await encoder.flush(); encoder.close(); mine.encoder = null; if (wrong) throw wrong;
   /* they come in the order they are read; one that is shown later says by how much */
   const video = { codec: codecs.video.codec, setup, colours, samples: samples.map((one, at) => ({ bytes: one.bytes, key: one.key, long: 512, later: Math.round(one.at * SHARE.rate / 1e6) * 512 - at * 512 })) };
-  return new File([mp4Of({ wide: SHARE_WIDE, high: SHARE_HIGH, rate: SHARE.rate, video, audio })], `Exodia Wrapped ${mine.year.name}.mp4`, { type: 'video/mp4' });
+  const file = (sound) => new File([mp4Of({ wide: SHARE_WIDE, high: SHARE_HIGH, rate: SHARE.rate, video, audio: sound })], `Exodia Wrapped ${mine.year.name}.mp4`, { type: 'video/mp4' });
+  return { file: file(audio), quiet: () => file(null) };
 };
 
 /* ---------- the page over the page ---------- */
@@ -259,10 +282,10 @@ const shareOpen = async () => {
   view.briefDark = true; nightNow(); body3d?.pause?.(true); requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-share="close"]').focus({ preventScroll: true });
   let told = -1;
   try {
-    if (shareMade?.key !== key) { says.textContent = 'Making your video'; const file = await shareMake(mine, (part) => { const now = Math.floor(part * 100); if (now !== told) { told = now; says.textContent = `Making your video, ${now}\u00a0%`; } }); shareMade = { key, file, silent: mine.silent }; }
+    if (shareMade?.key !== key) { says.textContent = 'Making your video'; const made = await shareMake(mine, (part) => { const now = Math.floor(part * 100); if (now !== told) { told = now; says.textContent = `Making your video, ${now}\u00a0%`; } }); shareMade = { key, ...made, silent: mine.silent }; }
     if (share !== mine) return;
     mine.file = shareMade.file; mine.url = URL.createObjectURL(mine.file); const { video } = mine; video.src = mine.url;
-    over.querySelector('[data-share="go"]').removeAttribute('aria-disabled'); says.textContent = sends ? 'Your link is copied when you share. In an Instagram Story: stickers, Link, paste.' : 'Save it, then post it with your link.';
+    over.querySelector('[data-share="go"]').removeAttribute('aria-disabled'); shareTells(mine);
     video.addEventListener('playing', () => over.classList.add('ready'), { once: true });
     const mute = over.querySelector('[data-share="mute"]'); if (!shareMade.silent) mute.hidden = false;
     video.play().catch(() => { video.muted = true; shareMuted(mine); video.play().catch(() => over.classList.add('ready')); }); shareMuted(mine);
@@ -272,6 +295,9 @@ const shareOpen = async () => {
   } finally { mine.view?.destroy(); mine.view = null; if (mine.encoder && mine.encoder.state !== 'closed') mine.encoder.close(); mine.encoder = null; }
 };
 const shareMuted = ({ over, video }) => { const button = over.querySelector('[data-share="mute"]'); button.setAttribute('aria-pressed', String(video.muted)); button.setAttribute('aria-label', video.muted ? 'Sound on' : 'Sound off'); };
+/* you share it as you hear it: with its sound off it goes without the song. Instagram and TikTok may silence a known song that is inside a video, one
+   you add there from their own music stays */
+const shareTells = ({ over, sends }, still) => { over.querySelector('.shareSays').textContent = still ? `${sends ? 'Shared' : 'Saved'} without the song, so you can add it from the music in Instagram or TikTok.` : sends ? 'Exodia copies the link for you. In an Instagram Story: stickers, Link, paste.' : 'Save it, then post it with your link.'; };
 const shareClose = () => {
   if (!share) return;
   const { over, video, url } = share; share = null;
@@ -292,6 +318,6 @@ document.addEventListener('click', (event) => {
   if (hit === 'open') { if (brief) briefStop(); shareOpen(); return; } if (!share) return;
   if (hit === 'close') shareClose(); else if (hit === 'go') shareGo();
   else if (hit === 'link') { const button = event.target.closest('button'); shareCopy()?.then((done) => { if (!done) return; button.textContent = 'Copied'; setTimeout(() => { button.textContent = 'Copy link'; }, 1600); }); }
-  else if (hit === 'mute') { share.video.muted = !share.video.muted; shareMuted(share); }
+  else if (hit === 'mute') { share.video.muted = !share.video.muted; shareMuted(share); share.file = share.video.muted ? (shareMade.still ||= shareMade.quiet()) : shareMade.file; shareTells(share, share.video.muted); }
 }, true);
 addEventListener('keydown', (event) => { if (!share) return; if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); shareClose(); } }, true);
