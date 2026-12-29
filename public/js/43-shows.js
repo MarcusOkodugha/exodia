@@ -135,10 +135,10 @@ const dotRest = restOn({
 let timeMouse = { clientX: 0, clientY: 0 };
 const dayRest = restOn({
   on: '.timeDate, .timeWeeks, .timeScroll', stays: '.timeHere, .timeHead, .timeCorner', away: PEEK_CROSS, key: (one) => timeUnder(one, timeMouse),
-  can: () => Boolean(time) && !veilBusy && !growDrag, show: (iso) => timePeek(iso)
+  can: () => Boolean(time || brief?.strip) && !veilBusy && !growDrag, show: (iso) => timePeek(iso)
 });
 document.addEventListener('pointermove', (event) => {
-  if (!time || event.pointerType !== 'mouse') return;
+  if (!(time || brief?.strip) || event.pointerType !== 'mouse') return;
   timeMouse = { clientX: event.clientX, clientY: event.clientY };
   const one = !event.buttons && desktopQuery.matches && event.target.closest?.('.timeWeeks, .timeScroll'); if (!one) return;
   const iso = timeUnder(one, timeMouse); if (iso !== dayRest.over) { dayRest.over = iso; restTo(dayRest, iso, one); }

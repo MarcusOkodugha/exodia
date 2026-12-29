@@ -1,65 +1,101 @@
-// Every way out of the Wrapped stops all of it at once (Marcus, 29 Dec: "Wrapped playing when I jumped out": a friend's page stood there with its
-// words, its song and its cross still on top). From each chapter, and halfway through the dark to another one: the browser's Back, another page,
-// Escape, the cross, a click beside it, and the figure's picture lost. After it nothing of it is on the screen, nothing is heard, no timer
-// goes on, the body is as it is today and the page is the one you went to.
-//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/leave-check.cjs      ONLY=back,cross picks the ways
+// Out of Mind, whichever way (Marcus, 26 Dec: note names lay over Admin after Back, "after exiting Mind I always find myself scrolled
+// down"): nothing of Mind stays on the page, and the page is where it was before, also after scrolling in there.
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/leave-check.cjs      SHOTS=<folder> keeps pictures, AT=phone or computer, PART=out or same: only that, ONLY=picking: from that page
 const { chromium } = require('playwright');
-const fs = require('fs'), path = require('path'), THREE = process.env.THREE_DIR;
+const fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
 if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { console.log('Leave check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
-let fails = 0; const say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, ok ? '' : JSON.stringify(more)?.slice(0, 600)); };
-const T0 = Date.parse('2026-12-28T14:30:00+01:00'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), LIFTS = [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Barbell Row', 70], ['Barbell Curl', 35]], B = 'b'.repeat(16), C = 'c'.repeat(16);
-const sessions = []; for (let back = 1; back <= 400; back += 3) sessions.push({ date: iso(back), exercises: LIFTS.map(([name, kg]) => ({ name, sets: [{ kg: String(Math.round(kg * (1.6 - back / 700) / 2.5) * 2.5), reps: '6' }] })) });
-const climbs = []; for (let back = 340; back > 0; back -= 17) for (const [name, kg] of LIFTS) climbs.push({ name, date: iso(back), set: { kg: Math.round(kg * (1.45 - back / 420) / 2.5) * 2.5, reps: 5 } });
-const friend = (name, handle) => ({ handle, name, shares: { recovery: false, strength: true, workouts: true }, sessions: [], body: { kg: 72, sex: 'female', cm: 168, exact: true }, climbs, tops: climbs.slice(-5), year: { name: '2026', days: 64, kg: 98000 } });
-const social = { me: { name: 'Leave test', handle: 'a'.repeat(16), shares: {} }, friends: [friend('Anna Test', B), friend('Bo Test', C)], requests: [], asked: [], plans: [], past: [], notices: [] };
-/* half a minute of sound, long enough to be heard after leaving */
-const wav = () => { const rate = 8000, many = rate * 300, out = Buffer.alloc(44 + many * 2); out.write('RIFF', 0); out.writeUInt32LE(36 + many * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(rate, 24); out.writeUInt32LE(rate * 2, 28); out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(many * 2, 40); for (let at = 0; at < many; at += 1) out.writeInt16LE(Math.round(4000 * Math.sin(at / 9)), 44 + at * 2); return out; }, SOUND = wav();
-(async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm' }), page = await context.newPage(), errors = [];
-  page.on('pageerror', (error) => errors.push(error.message)); await page.clock.install({ time: new Date(T0) }); await page.clock.resume();
-  await context.addInitScript((data) => {
-    if (!localStorage.getItem('exodia.v1')) { localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }
-    window.players = new Set(); const { play } = HTMLMediaElement.prototype; HTMLMediaElement.prototype.play = function () { players.add(this); return play.call(this); };
-    window.rooms = []; const Room = window.AudioContext; window.AudioContext = class extends Room { constructor(...all) { super(...all); rooms.push(this); } };
-  }, JSON.stringify({ version: 1, deviceId: 'leave', name: 'Leave test', started: true, bests: {}, log: [], sessions, visits: {}, body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } }));
+let fails = 0;
+const iso = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+const LOG = JSON.stringify({ version: 1, deviceId: 'leave-check', name: 'Leave test', started: true, bests: {}, log: [], sessions: Array.from({ length: 30 }, (_, index) => ({ date: iso(index * 2 + 1), exercises: [{ name: 'Bench Press', sets: [{ kg: '90', reps: '5' }] }, { name: 'Squat', sets: [{ kg: '120', reps: '5' }] }] })), body: { kg: 82, cm: 180, sex: 'male', birth: 1990 } });
+/* from which page, how far down, the way out, the page you should be on, inside the brain or not */
+const WAYS = [['together', 'cross', 'together'], ['together', 'back', 'help'], ['together', 'link', 'you'], ['', 'cross', 'home'], ['', 'escape', 'home'], ['', 'link', 'you'], ['trends', 'back', 'help'], ['trends', 'cross', 'trends'], ['you', 'back', 'you'], ['', 'back', 'help', true], ['', 'cross', 'home', true]];
+const run = async (desk) => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  const context = await browser.newContext({ viewport: desk ? { width: 1100, height: 760 } : { width: 393, height: 700 }, deviceScaleFactor: SHOTS ? 2 : 1, colorScheme: process.env.DARK ? 'dark' : 'light', hasTouch: !desk, isMobile: !desk, serviceWorkers: 'block' }), page = await context.newPage(), errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await context.addInitScript((data) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, LOG);
   await context.route((url) => !url.href.startsWith(process.env.BASE), (route) => route.abort());
   await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
-  await context.route('**/api/**', (route) => { const url = route.request().url();
-    if (/aura-song/.test(url)) { const [, from] = /bytes=(\d+)-/.exec(route.request().headers().range || '') || [0, 0]; return route.fulfill({ status: 206, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${SOUND.length - 1}/${SOUND.length}` }, body: SOUND.subarray(Number(from)) }); }
-    return /song|note-file/.test(url) ? route.fulfill({ status: 404, body: '{}' }) : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : /friends/.test(url) ? social : { admin: true, cursor: 1, sessions: [], meta: null }) }); });
-  await page.goto(`${process.env.BASE}/#/`); const ev = (what, arg) => page.evaluate(what, arg), until = (what, ms = 30000) => page.waitForFunction(what, null, { timeout: ms, polling: 60 }).then(() => true, () => false);
-  await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && brainOn() && body3d?.brainState?.().ready", null, { timeout: 60000 }); await ev((soc) => { keepSocial(soc); render(); }, social); await page.waitForTimeout(500);
-  const plain = await ev(() => [...document.body.children].map((one) => one.className || one.id || one.tagName));
-  /* the ways out: what you do, and the page you should be on (null: where it was started) */
-  const ways = {
-    back: [() => ev(() => history.back()), '#/trends'], page: [(from) => ev((to) => { location.hash = to; }, `#/friend/${C}`), `#/friend/${C}`], menu: [() => ev(() => { location.hash = '#/settings'; location.hash = '#/you'; }), '#/you'],
-    escape: [() => page.keyboard.press('Escape'), null], cross: [() => ev(() => document.querySelector('.briefOver [data-brief="stop"]').click()), null],
-    beside: [async () => { await ev(() => partsShow(brief, true)); await page.waitForTimeout(100); await page.mouse.click(700, 300); }, null], lost: [() => ev(() => body3dLost()), null]
-  };
-  const play = async (whose, part) => {
-    await ev((to) => { history.replaceState(null, '', '#/trends'); route(); location.hash = to; }, whose ? `#/friend/${B}` : '#/'); await page.waitForTimeout(500); await until("body3d?.brainState?.().ready && !veilBusy");
-    await ev((handle) => { players.clear(); rooms.length = 0; briefPlay(wrapYear(), handle && friendByHandle(handle)); }, whose ? B : null);
-    if (!await until('brief?.scenes && !veilBusy && brief.skip')) return false; await page.waitForTimeout(300);
-    return ev((name) => { const at = brief.scenes.findIndex((scene) => scene.part === name); if (at < 0) return false; if (at) partsGo(brief, at); return true; }, part);
-  };
-  /* stays: stopped by hand in the log you are where it was, the timeline with your body still open (since the first brief) */
-  const left = async (what, to, stays) => {
-    say(await until(`!brief && ![...document.querySelectorAll('.briefOver')].some((one) => !one.inert)`, 3000), `${what}: right away`);
-    await page.waitForTimeout(1300); await until('!veilBusy', 6000); await until("view.brain || !document.querySelector('.body3dOver.on') || time", 6000); await until("!document.documentElement.classList.contains('timeDock') || time", 3000); await until('!view.briefDark && !veilBusy', 4000); await page.waitForTimeout(400);
-    const now = await ev((had) => ({ playing: Boolean(brief), over: [...document.querySelectorAll('.briefOver, .timeline, .exodiaShow, .earth')].map((one) => one.className).join(), root: document.documentElement.className.match(/\b(briefing|briefList|wrapped|timeOn|timeBody|timeDock)\b/g), sound: [...players].filter((one) => !one.paused).length + rooms.filter((one) => one.state === 'running').length, hash: location.hash, route: view.route, dark: Boolean(view.briefDark), time: Boolean(time), open: (view.body3dOpen || document.querySelector('.body3dOver.on')) && !view.brain && [view.body3dOpen, document.querySelector('.body3dOver')?.className, body3d?.expanded, view.route], more: [...document.body.children].map((one) => one.className || one.id || one.tagName).filter((one) => /brief|wrap|heap/i.test(one) && !had.includes(one) && !/mindWrap/.test(one)), page: Boolean(document.querySelector('main.page')), pick: view.musclePick }), plain);
-    const bad = Object.entries(now).filter(([name, value]) => (stays && (now.time || now.over === 'earth drawn') && ['root', 'over', 'time', 'open', 'pick'].includes(name) ? name === 'root' && value?.some((one) => !/time/.test(one)) : name === 'root' || name === 'more' ? value?.length : ['playing', 'over', 'sound', 'dark', 'time', 'open', 'pick'].includes(name) ? value : name === 'page' && !value)); if (to && ![to].flat().includes(now.hash)) bad.push(['hash', now.hash, to]);
-    say(!bad.length, what, bad); if (now.playing) await ev(() => briefStop()); await page.waitForTimeout(500); await until('!veilBusy', 6000); if (await ev(() => Boolean(view.brain))) { await ev(() => brainClose()); await page.waitForTimeout(900); await until('!veilBusy', 6000); }
-  };
-  const { ONLY } = process.env, mine = await ev(() => wrapScenes({ year: wrapYear(), over: document.createElement('div') }).map((one) => one.part)).catch(() => ['open', 'year', 'levels', 'last']);
-  console.log('its chapters', mine.join(' '));
-  for (const [name, [go, to]] of Object.entries(ways)) for (const half of [1, 2]) {
-    if (ONLY && !ONLY.split(',').some((one) => one === name || one === `${name}:${half}`)) continue;
-    for (const [whose, part, wait] of (name === 'back' ? [...[...new Set(mine)].map((one) => [false, one, 3500]), [true, 'year', 3000], [true, 'levels', 6000], [true, 'levels', 60], [false, 'last', 750]] /* every chapter */ : [[true, 'levels', 6000], [false, 'year', 3500], [false, 'levels', 60], [false, 'levels', 800]]).filter((one, at) => at % 2 === half - 1)) {
-      const label = `${name}, ${whose ? 'a friend\'s' : 'yours'}, ${part}${wait < 1000 ? `, ${wait} ms after a chapter was picked` : ''}`;
-      if (!await play(whose, part)) { console.log('     (not there) ', label); await ev(() => briefStop()); await page.waitForTimeout(1500); continue; }
-      await page.waitForTimeout(wait); await go(); await left(label, name === 'back' ? [to, `#/friend/${B}`, '#/'] : to || (whose ? `#/friend/${B}` : null), !whose && !to);
-    }
+  await context.route('**/api/**', (route) => { const url = route.request().url(); route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : { admin: true, cursor: 1, sessions: [], meta: null }) }); });
+  await page.goto(`${process.env.BASE}/#/`);
+  await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && brainOn() && typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
+  const ev = (what, arg) => page.evaluate(what, arg), wait = (ms) => page.waitForTimeout(ms), until = (what) => page.waitForFunction(what, null, { timeout: 20000 }).then(() => true, () => false);
+  await ev(() => { const now = Date.now(); openNotes(); notes = Array.from({ length: 40 }, (_, index) => wholeNote({ id: `z${index}`, place: ['work', 'todo', 'people', 'finds', 'ideas'][index % 5], text: `Small note ${index}`, at: now - index * 36e5, moved: true })); saveNotes(); beadsNow(); render(); for (const id of ['z1', 'z2', 'z3']) noteUsed(id); }); /* opened before, so their names stand by the brain (since v888 only notes about the same thing are linked, which these are not) */
+  const at = () => ev(() => ({ page: view.route, top: Math.round(scroller().scrollTop), names: document.querySelectorAll('.brainNames, .insideNames').length, left: Boolean(view.brain || view.body3dOpen || document.querySelector('.body3dOver.in') || document.documentElement.classList.contains('inBrain') || document.documentElement.classList.contains('brainInside')) }));
+  const OUT = { cross: () => ev(() => brainClose()), escape: () => page.keyboard.press('Escape'), back: () => ev(() => history.back()), link: () => ev(() => { location.hash = '#/you'; }) };
+  if (process.env.PART !== 'same') for (const [from, way, to, within] of WAYS) {
+    await ev(() => { location.hash = '#/help'; }); await until("view.route === 'help'"); await ev((hash) => { view.homeScroll = 0; location.hash = `#/${hash}`; }, from); await until(`view.route === '${from || 'home'}'`); await wait(250);
+    await ev(() => scrollPage(250)); await wait(100); const before = await at();
+    await ev(() => mindGo()); const came = await until('view.brain && !veilBusy && document.querySelector(".brainNames")');
+    if (within) { await ev(() => insideOpen()); await until("inside && !veilBusy"); }
+    /* the wheel past the end of the list; on the phone the keyboard moves the page, which only a real one does */
+    if (desk && !within) { const box = await page.locator('.brainList').boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); for (let step = 0; step < 4; step += 1) { await page.mouse.wheel(0, 900); await wait(50); } await wait(200); } else await ev(() => scrollPage(scroller().scrollTop + 400));
+    await OUT[way](); await until(`!veilBusy && view.route === '${to}' && !view.brain`); await wait(450); const after = await at();
+    const same = to === (from || 'home'), ok = came && before.top === 250 && !after.names && !after.left && after.page === to && after.top === (same ? 250 : 0);
+    if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, Mind from ${from || 'home'}${within ? ', inside the brain' : ''}, out by ${way}: ${same ? 'where you were' : `on ${to}`}, nothing left over it`, ok ? '' : JSON.stringify([came, before, after]));
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${desk ? 'computer' : 'phone'}-${from || 'home'}-${way}${within ? '-inside' : ''}.png`) });
   }
-  say(!errors.length, 'no errors', errors); await browser.close(); console.log(fails ? `${fails} wrong` : 'Every way out stops it'); process.exit(fails ? 1 : 0);
-})().catch((error) => { console.error(error); process.exit(1); });
+  {
+  /* Mind is the same Mind from every page (Marcus, 27 Dec: from Train together its Strength / Recovery switch lay in it, and no box): what
+     you see and can tap, in the brain and with the whole body and Anatomy on, is what Home's shows. Then back on that page as it was. */
+  const iso = (ahead) => new Date(Date.now() + ahead * 864e5).toISOString().slice(0, 10);
+  const inMind = () => ev(() => { const see = (one) => one.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && one.getBoundingClientRect().width > 0; return { shown: [...document.querySelectorAll('.openTools button, .body3dModes, .b3dList .muscleRow, .brainOne header, .dock .prompt, .dock .door, .segment')].filter((one) => see(one) && (!one.closest('.page, .right') || one.closest('.body3dOver'))).map((one) => `${one.className.replace(/ (on|picked|open|still)\b/g, '')}|${one.getAttribute('aria-label') || ''}`), floor: Math.round(innerHeight - document.querySelector('.body3dOver').getBoundingClientRect().bottom), people: body3d.debug?.state?.().people ?? null }; });
+  const friend = { handle: 'b'.repeat(16), name: 'Alva', shares: { strength: true, recovery: true }, sessions: [], body: { kg: 65, cm: 170, sex: 'female', exact: true }, tops: [] };
+  let home = null; const only = process.env.ONLY;
+  if (process.env.PART !== 'out') for (const [name, hash, first] of [['Home', '', null], ['Trends', 'trends', null], ['Settings', 'you', null], ['Train together on Workout', 'together', () => { view.together.show = 'focus'; render(); }], ['Train together, your figure opened', 'together', () => { body3d.expand(ownFigure()); view.body3dOpen = true; render(); }], ['Train together, picking muscles', 'together', () => { keepSocial({ ...view.social, plans: [{ id: 'plan', date: view.together.date, kind: 'Push', by: 'me', version: 1, sent: true, muscles: [], members: [{ me: true, name: 'Test', going: 'yes', skip: [] }, { handle: 'b'.repeat(16), name: 'Alva', going: 'yes', skip: [] }] }] }); render(); document.querySelector('[data-action="together-muscles"]').click(); }]].filter(([name]) => !only || name === 'Home' || name.includes(only))) {
+    await ev((to) => { location.hash = '#/help'; return to; }, hash); await until("view.route === 'help'"); await ev((to) => { location.hash = `#/${to}`; }, hash); await until(`view.route === '${hash || 'home'}'`);
+    if (hash === 'together') { await ev(([who, day]) => { keepSocial({ me: { name: 'Test', handle: 'a'.repeat(16), shares: {} }, friends: [who] }); view.together.people = new Set([who.handle]); view.together.date = day; view.together.chosen = true; render(); }, [friend, iso(2)]); await wait(600); if (first) await ev(first); await wait(700); }
+    const was = await ev(() => [view.together?.date, view.together?.show, view.together?.picking, location.hash]);
+    await ev(() => mindGo()); await until('view.brain && !veilBusy'); await wait(900); const brain = await inMind(); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `in-${desk ? 'computer' : 'phone'}-${name.replace(/\W+/g, '-')}.png`) });
+    await ev(() => { brainBody(); fleshSet(true); }); await until("getComputedStyle(document.querySelector('.dock')).visibility === 'hidden'"); await wait(SHOTS ? 4000 : 900); const body = await inMind(); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `body-${desk ? 'computer' : 'phone'}-${name.replace(/\W+/g, '-')}.png`) }); await ev(() => fleshSet(false));
+    const seen = JSON.stringify([brain, body]); home ||= seen; const alike = seen === home && brain.shown.some((one) => one.startsWith('prompt'));
+    if (!alike) fails += 1; console.log(`${alike ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, Mind from ${name} is Home's Mind, box and all`, alike ? '' : `${home}\n     ${seen}`);
+    await ev(() => brainClose()); await until('!veilBusy && !view.brain'); await wait(500); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `out-${desk ? 'computer' : 'phone'}-${name.replace(/\W+/g, '-')}.png`) });
+    if (hash !== 'together') continue;
+    const now = await ev(() => [view.together?.date, view.together?.show, view.together?.picking, location.hash]); await ev(() => { if (view.together.picking) document.querySelector('[data-action="together-muscles"]').click(); }); await wait(200);
+    const page2 = await ev(() => { const on = view.route === 'together' && Boolean(document.querySelector('.tgSquad .body3dSlot')) && !view.body3dOpen; body3d.expand(ownFigure()); view.body3dOpen = true; render(); const back = Boolean(document.querySelector('.body3dModes [data-show="strength"]')); body3d.collapse(); view.body3dOpen = false; render(); return [on, back]; });
+    const right = JSON.stringify(was) === JSON.stringify(now) && page2[0] && page2[1]; if (!right) fails += 1; console.log(`${right ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, back in ${name}: as you left it, and an opened figure has its Strength / Recovery`, right ? '' : JSON.stringify([was, now, page2]));
+  }
+  /* a set typed in Mind goes to the log and out of the dark, to Home where the day is */
+  await ev(() => { location.hash = '#/help'; }); await until("view.route === 'help'"); await ev(() => { location.hash = '#/together'; }); await until("view.route === 'together'");
+  await ev(() => mindGo()); await until('view.brain && !veilBusy'); await wait(500);
+  await page.locator('#draft').click(); await page.keyboard.type('bench 60 5'); await wait(300); await page.keyboard.press('Enter'); await until("!view.brain && !veilBusy && view.route === 'home'"); await wait(500);
+  const typed = await ev(() => [view.route, location.hash, state.sessions[state.sessions.length - 1]?.date === todayIso() || state.sessions[0]?.date === todayIso(), document.documentElement.classList.contains('inBrain')]), stays = typed.join() === 'home,#/,true,false';
+  if (!stays) fails += 1; console.log(`${stays ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, a set typed in Mind from Train together is logged, and you see it on Home`, stays ? '' : JSON.stringify(typed));
+  /* a ride alone is training too (Marcus, 28 Dec: "This was supposed to go on my tranig today"); with more in it, or placed by hand, a note */
+  const [missed, taken, placed] = await ev(() => { const ride = ['Bike 10', 'bike 10 min', 'Biked 10 km', 'I just biked for ten minutes.', '5k run', 'Ran 5 km in 27 minutes', 'Walk 30 min today', 'Bike to work 10 min', 'Padel 1 hour', 'cyklade 20 minuter', 'Cycling 10 minutes yesterday', 'bike intense 10 min', 'bench 100x5'], note = ['Walk 2 dogs', 'Run 5 km with Sam', 'Bike 10 km tomorrow', 'bike 10 km friday', 'Bike 10 years old', 'Brunch 2 hours', 'Meeting 30 min', 'Boxing day 2 hours', 'Buy bike 10', 'Bike', 'Tennis 19', 'Connect Exodia to bike trainer', 'Remember to run 5 km']; const out = [ride.filter((one) => !forTheLog(one)), note.filter(forTheLog)]; view.noteForce = 'note'; view.notePick = 'training'; out.push(forTheLog('Bike 10')); view.noteForce = null; view.notePick = null; return out; });
+  const sorts = !missed.length && !taken.length && !placed; if (!sorts) fails += 1; console.log(`${sorts ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, in Mind a ride or a run goes to the log, anything more in the line stays a note`, sorts ? '' : JSON.stringify([missed, taken, placed]));
+  /* writing on the phone's keyboard, made up here: the icons beside the list never lie on Done or the box, and nothing shows behind the row (Marcus's picture, 28 Dec) */
+  if (!desk) {
+    await ev(() => { window.padTo = (tall) => { Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - tall }); visualViewport.dispatchEvent(new Event('resize')); }; mindGo(); }); await until('view.brain && !veilBusy'); await wait(700);
+    const over = () => ev(() => { const row = document.querySelector(writingIn() ? '.dock .promptBar' : '.dock .prompt').getBoundingClientRect(), icons = [...document.querySelectorAll('.openTools button')].filter((one) => one.checkVisibility({ visibilityProperty: true })).map((one) => one.getBoundingClientRect()); return [icons.length > 4, Math.max(...icons.map((one) => one.bottom)) <= row.top + 1, Math.min(...icons.map((one) => one.top)) >= 40, writingIn() ? document.querySelector('.brainOne').getBoundingClientRect().bottom >= innerHeight - 1 : document.querySelector('.brainOne').getBoundingClientRect().bottom <= row.top + 1 && document.querySelector('.bnPage').offsetHeight > 60]; });
+    await page.locator('.brainOne .bnText').first().click(); await ev(() => padTo(300)); await wait(400); const inNote = await over(); await page.click('.dock .writeDone'); await ev(() => padTo(0)); await wait(300);
+    await page.locator('#draft').click(); await ev(() => padTo(300)); await wait(400); const inBox = await over(); await ev(() => { document.activeElement.blur(); padTo(0); }); await wait(200);
+    const clear = [...inNote, ...inBox].every(Boolean); if (!clear) fails += 1; console.log(`${clear ? 'ok  ' : 'FAIL'} phone, with the keyboard up in Mind the icons stand over Done and the box, never on them, and the list ends above the box`, clear ? '' : JSON.stringify([inNote, inBox]));
+    await ev(() => brainClose()); await until('!veilBusy && !view.brain'); await wait(300);
+  }
+  await ev(() => mindGo()); await until('view.brain && !veilBusy'); await wait(500); const had = await ev(() => notes.length);
+  await page.locator('#draft').click(); await page.keyboard.type('Bike 10'); await wait(300); await page.keyboard.press('Enter'); await until("!view.brain && !veilBusy && view.route === 'home'"); await wait(500);
+  const rode = await ev((count) => { const day = state.sessions.find((one) => one.date === todayIso()); return [day?.cardio, day?.cardioName, notes.length - count]; }, had), rides = rode.join() === '10,Cycling,0';
+  if (!rides) fails += 1; console.log(`${rides ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, "Bike 10" in Mind is today's training and no note`, rides ? '' : JSON.stringify(rode));
+  }
+  /* Marcus, 27 Dec: Home "scrolled down when you never did it". Back put the other page's place on Home; the wheel went through the map and the body full screen */
+  const home = async (top) => { await ev(() => { location.hash = '#/help'; }); await until("view.route === 'help'"); await ev((to) => { view.homeScroll = to; location.hash = '#/'; }, top); await until("view.route === 'home'"); await wait(250); };
+  const said = async (what, want) => { const { top } = await at(), ok = top === want; if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, ${what}`, ok ? '' : `at ${top}, not ${want}`); };
+  await home(250); await ev(() => { location.hash = '#/trends'; }); await until("view.route === 'trends'"); await wait(200); await ev(() => scrollPage(900)); await wait(150);
+  await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'"); await wait(200); await ev(() => history.back()); await until("view.route === 'trends'"); await wait(300); await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'"); await wait(300);
+  await said('Back to a page that was scrolled, then Home: Home where you left it', 250);
+  if (desk) {
+    const wheel = async () => { for (const [x, y] of [[550, 300], [900, 500]]) { await page.mouse.move(x, y); for (let step = 0; step < 4; step += 1) { await page.mouse.wheel(0, 500); await wait(40); } } await wait(200); };
+    await home(0); await ev(() => earthOpen()); await until('earth && !veilBusy'); await wheel(); await ev(() => earthClose()); await until('!earth && !veilBusy'); await wait(300); await said('the wheel over the map', 0);
+    await ev(() => { location.hash = '#/trends'; }); await until("view.route === 'trends'"); await wait(400); await ev(() => { body3d.expand(0); view.body3dOpen = true; drawOver(); }); await wait(500); await wheel(); await said('the wheel over the body full screen', 0);
+    await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'");
+  }
+  await home(0); await ev(() => mindGo()); await until('view.brain && !veilBusy'); await ev(() => scrollPage(600)); await wait(100);
+  const kept = await ev(() => { let scroll = null; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === RESUME_KEY) { scroll = JSON.parse(value).scroll; throw 0; } return put.call(this, key, value); }; reloadInPlace(); return scroll; }).catch(() => 'lost');
+  if (kept !== 0) fails += 1; console.log(`${kept === 0 ? 'ok  ' : 'FAIL'} ${desk ? 'computer' : 'phone'}, an update while you are in Mind keeps Home's own place`, kept === 0 ? '' : kept);
+  if (errors.length) { fails += 1; console.log('FAIL no errors', errors.slice(0, 3)); }
+  await browser.close();
+};
+Promise.all((process.env.AT ? [process.env.AT === 'computer'] : [true, false]).map(run)).then(() => { console.log(fails ? `${fails} wrong` : 'Out of Mind you are where you were, with nothing left over the page'); process.exit(fails ? 1 : 0); }, (error) => { console.log('FAIL', error.message); process.exit(1); });
