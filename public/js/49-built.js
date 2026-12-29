@@ -2,7 +2,7 @@
 // feeling like promotion. So really feel like it's personal somehow"): one point of light for every version, and together they are Exodia's own
 // hand. Only on Marcus's user. The number is the version you run, the days are the ones in the repo's history; nothing here is made up.
 const BUILT_ON = [['2026-11-01', 1], ['2026-11-05', 279], ['2026-11-06', 300], ['2026-11-15', 489], ['2026-11-29', 622], ['2026-12-03', 698], ['2026-12-14', 730], ['2026-12-21', 736], ['2026-12-22', 779], ['2026-12-25', 804], ['2026-12-26', 876], ['2026-12-27', 916], ['2026-12-28', 1000]];
-const BUILT_WAS = [[1, '2026-11-01', 'the first one'], [279, '2026-11-05', 'your levels'], [440, '2026-11-13', 'your body in 3D'], [489, '2026-11-15', 'Aura'], [737, '2026-12-22', 'the brain'], [758, '2026-12-22', 'the Earth'], [844, '2026-12-26', 'the timeline'], [1000, '2026-12-28', 'number 1\u00a0000']], BUILT_LONG = 6800;
+const BUILT_WAS = [[1, '2026-11-01', 'the first one'], [279, '2026-11-05', 'your levels'], [440, '2026-11-13', 'your body in 3D'], [489, '2026-11-15', 'Aura'], [737, '2026-12-22', 'the brain'], [758, '2026-12-22', 'the Earth'], [844, '2026-12-26', 'the timeline'], [1000, '2026-12-28', 'number 1\u00a0000']], BUILT_LONG = 4400;
 const builtDay = (version) => { const at = BUILT_ON.findIndex(([, last]) => last >= version); return at < 0 ? null : BUILT_ON[at][0]; };
 const builtOn = async (mine, { many, room, landed }) => {
   const box = document.createElement('div'); box.className = 'briefSand'; box.innerHTML = '<canvas aria-hidden="true"></canvas>'; mine.over.querySelector('.briefSand').after(box);
@@ -45,16 +45,17 @@ const wrapBuilt = async (mine) => {
   briefList(mine, false); const dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); requestAnimationFrame(() => dark.classList.add('on'));
   let shown = null; mine.put = '';
   try {
-    briefSay(mine, 'This year you also built something', TIME_ICON, 'Exodia'); await songBeat(mine, 2600);
-    briefSay(mine, '1 version', TIME_ICON, `${dayMonth(BUILT_WAS[0][1])}, ${BUILT_WAS[0][2]}`); await briefWait(mine, 400);
+    briefSay(mine, 'This year you also built something', TIME_ICON, 'Exodia', ''); let count = 1; /* the first points come in under these words */
     said.setAttribute('aria-live', 'off');
     shown = await builtOn(mine, { many, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.04, high: innerHeight * 0.88 } : { left: 0, wide: innerWidth, top: 40, high: bar.top - 60 }), landed: (now) => {
+      count = now;
       const line = said.querySelector('.briefLine'), what = said.querySelector('.briefWhat span:last-child'); if (!line || !/version/.test(line.textContent)) return;
       line.classList.add('num'); line.textContent = `${number(now)} ${now === 1 ? 'version' : 'versions'}`; const [, day, words] = BUILT_WAS.findLast(([first]) => first <= now) || BUILT_WAS[0]; what.textContent = `${dayMonth(day)}, ${words}`;
     } });
     if (brief !== mine) throw GONE;
-    await Promise.race([shown.done, briefWait(mine, shown.long + 9000)]); if (brief !== mine) throw GONE; buzz(12); await briefWait(mine, 1300);
-    briefSay(mine, `${number(many)} versions of Exodia in ${days} days`, TIME_ICON, `From ${dayMonth(BUILT_ON[0][0])}`); await songBeat(mine, 3600);
-    briefSay(mine, 'You built this between sets', TIME_ICON, 'Exodia'); await songBeat(mine, 3600);
+    await briefWait(mine, 1500); briefSay(mine, `${number(count)} ${count === 1 ? 'version' : 'versions'}`, TIME_ICON, `${dayMonth(BUILT_WAS[0][1])}, ${BUILT_WAS[0][2]}`);
+    await Promise.race([shown.done, briefWait(mine, shown.long + 9000)]); if (brief !== mine) throw GONE; buzz(12); await briefWait(mine, 300);
+    briefSay(mine, `${number(many)} versions of Exodia in ${days} days`, TIME_ICON, `From ${dayMonth(BUILT_ON[0][0])}`); await songBeat(mine, 2000);
+    briefSay(mine, 'You built this between sets', TIME_ICON, 'Exodia'); await songBeat(mine, 1900);
   } finally { mine.put = undefined; said.setAttribute('aria-live', 'polite'); shown?.off(); dark.classList.remove('on'); setTimeout(() => dark.remove(), 720); }
 };

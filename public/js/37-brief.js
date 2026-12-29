@@ -209,7 +209,7 @@ const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.
   : [...document.querySelectorAll('.timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
 // To another place, in one dark. What is open now goes as it does by hand; `change` opens the next.
 const briefThere = async (mine, way, change, until = null) => {
-  briefSay(mine, null);
+  if (!mine.year) briefSay(mine, null); /* in the Wrap the words go on through the dark, so the screen is never empty (Marcus, 29 Dec: "it's because we're waiting, there's nothing") */
   while (veilBusy) await briefWait(mine, 40);
   let there = null; const came = new Promise((done) => { there = done; });
   throughDark(way, () => { if (brief !== mine) { there(false); return; } briefLeave(); change(); there(true); }, until);
@@ -229,12 +229,12 @@ const briefMind = async (mine, into = { sel: null, note: null }) => { if (view.b
 // On the computer the note it tells about stands only in the list: the list goes along to it, however long the notes above it are.
 const briefRow = (mine, id) => { if (desktopQuery.matches) setTimeout(() => { const row = brief === mine && !mine.way && document.querySelector(`html.briefList .brainList .bnNote[data-line="${CSS.escape(id)}"]`); if (row) decideSeen(row); }, 450); };
 // The words, where the box stands: which of Exodia's own icons this is, and one thing about it.
-const briefSay = (mine, words, icon = '', name = '') => {
+const briefSay = (mine, words, icon = '', name = '', at = null) => { /* at: where the words stand, when they come before the place they are about */
   if (brief !== mine) return;
   const { said } = mine, now = words ? `<p class="briefWhat">${icon}<span>${esc(name)}</span></p><p class="briefLine">${esc(words)}</p>` : '';
   clearTimeout(mine.saying); if (mine.words === now) return; mine.words = now;
   said.classList.remove('on');
-  mine.saying = setTimeout(() => { if (brief !== mine) return; said.innerHTML = now; mine.over.dataset.at = mine.put ?? (earth ? 'map' : time ? 'time' : mine.hello.firstChild ? 'dust' : view.brain ? 'mind' : ''); if (now) requestAnimationFrame(() => said.classList.add('on')); }, said.innerHTML ? 260 : 0);
+  mine.saying = setTimeout(() => { if (brief !== mine) return; said.innerHTML = now; mine.over.dataset.at = at ?? mine.put ?? (earth ? 'map' : time ? 'time' : mine.hello.firstChild ? 'dust' : view.brain ? 'mind' : ''); if (now) requestAnimationFrame(() => said.classList.add('on')); }, said.innerHTML ? 260 : 0);
 };
 /* the note's list is shown only where the scene is about what stands in it */
 const briefList = (mine, on) => document.documentElement.classList.toggle('briefList', on);
@@ -245,9 +245,9 @@ const briefAgo = (days) => (days < 60 ? `${days} days` : days < 345 ? `${Math.ro
 /* ---------- the scenes ---------- */
 /* words from dust in the middle of the dark, for so many ms */
 const briefDust = (mine, words, ms) => {
-  const { hello } = mine; hello.innerHTML = `<span>${words}</span>`;
+  const { hello } = mine; hello.innerHTML = `<span>${words}</span>`; const one = hello.firstChild;
   const until = performance.now() + ms;
-  if (reducedMotion.matches) hello.firstChild.classList.add('on'); else dustWords({ find: () => mine.over.isConnected && hello.firstChild, until: () => until, alive: () => brief === mine, home: () => mine.over });
+  if (reducedMotion.matches) hello.firstChild.classList.add('on'); else dustWords({ find: () => mine.over.isConnected && one.isConnected && one, until: () => until, alive: () => brief === mine, home: () => mine.over });
 };
 const briefHello = async (mine) => {
   briefList(mine, false); await briefMind(mine);
@@ -324,13 +324,13 @@ const briefSand = async (mine) => {
   else if (!view.brain) await briefMind(mine);
   const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth * (mine.year && desktopQuery.matches ? 0.58 : 1), high: mine.year && desktopQuery.matches ? innerHeight : mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
-    await briefWait(mine, 500);
+    await briefWait(mine, mine.year ? 150 : 500);
     if (song?.sound) {
       const { ac, ear } = sound, play = sound.song = ac.createBufferSource(), loud = sound.songLoud = ac.createGain();
       play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundRest(sound); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
     briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
-    if (song && !mine.year) await briefWait(mine, 14000); else await songBeat(mine, 9500 + Math.min(14000, mine.spare || 0) / (mine.pace || 1));
+    if (song && !mine.year) await briefWait(mine, 14000); else await songBeat(mine, mine.year ? 5000 : 9500);
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
     soundOn(sound); sandOff(sand);
@@ -404,29 +404,33 @@ const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
   if (view.musclePick) pickMuscle(null);
 };
 // The people, from dust, as in Aura.
+const briefSquad = (handles, date = todayIso()) => {
+  briefPage('#/together');
+  Object.assign(view.together, { date, people: new Set(handles), show: 'strength', chosen: true }); view.squadFull = true; view.squadFullAt = 0;
+  render(); body3d.hideAll();
+};
+/* you in the middle and your friends on both sides, so the row is the same to the left and the right (Marcus, 29 Dec: "it should really be symmetrical"); five on a phone stand three and two */
+const briefMiddle = (many) => (many % 2 ? (many === 5 && !desktopQuery.matches ? 1 : (many - 1) / 2) : 0);
 const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '', title = '', drop = false }) => {
-  briefList(mine, false);
-  await briefThere(mine, 'out', () => {
-    briefPage('#/together');
-    Object.assign(view.together, { date: next ? date : todayIso(), people: new Set(handles), show: 'strength', chosen: true }); view.squadFull = true; view.squadFullAt = 0;
-    render(); body3d.hideAll();
-  });
-  const said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
-  briefSay(mine, says || (next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`), SQUAD_ICON, title || 'Train together');
-  const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
+  const quick = Boolean(mine.year), said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
+  const speak = () => briefSay(mine, says || (next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`), SQUAD_ICON, title || 'Train together', quick ? '' : null);
+  briefList(mine, false); if (quick) speak();
+  await briefThere(mine, 'out', () => briefSquad(handles, next ? date : todayIso()));
+  speak();
+  const people = handles.length + 1, apart = quick ? Math.min(620, 1900 / people) : Math.min(1100, 3300 / people);
   /* with the song leading they stand on its bars, and the light falls on its drop: 52-song.js */
-  const paced = songPeople(people), spot = songSpot(mine, apart * (people - 1) + 2600, 6000, drop ? paced.long + 16000 : 0), roomy = spot.drop && spot.ms > paced.long * 0.6, step = roomy ? Math.max(1, Math.min(paced.apart, Math.floor((spot.ms / 1000 / SONG.bar - 5) / (people - 1)))) * SONG.bar * 1000 : apart, first = roomy ? songSpot(mine, 2100, 0, 0).ms - 1800 : 0;
-  body3d.appearIn(step, 1800, 0, Math.max(0, first), 0, null, true); if (roomy) body3d.throwSpin?.(0.012);
-  await briefWait(mine, Math.max(0, first) + step * (people - 1) + (spot.at === null ? 2300 : 2000));
+  const paced = songPeople(people), spot = songSpot(mine, apart * (people - 1) + (quick ? 1900 : 2600), quick ? 1900 : 6000, drop ? paced.long + 16000 : 0), roomy = spot.drop && spot.ms > paced.long * 0.6, step = roomy ? Math.max(1, Math.min(paced.apart, Math.floor((spot.ms / 1000 / SONG.bar - 5) / (people - 1)))) * SONG.bar * 1000 : apart, first = roomy ? songSpot(mine, 2100, 0, 0).ms - 1800 : 0;
+  body3d.appearIn(step, 1800, quick ? briefMiddle(people) : 0, Math.max(0, first), 0, null, true); if (roomy || quick) body3d.throwSpin?.(0.012);
+  await briefWait(mine, Math.max(0, first) + step * (people - 1) + (quick ? 1500 : spot.at === null ? 2300 : 2000));
   const rest = [then].flat().filter(Boolean); if (roomy && rest.length && (spot.at - songNow(mine)) > 6) { briefSay(mine, rest.shift(), SQUAD_ICON, title || 'Friends'); } /* told while everybody stands there and the song builds up */
   /* a slower phone builds them slower: the light waits until the last one stands, and their name with them */
   for (let at = 0; at < 60 && ![...document.querySelectorAll('.tgStage .tgNames > *')].every((name) => Number(getComputedStyle(name).opacity) > 0.5); at++) await briefWait(mine, 100);
   if (roomy && songNow(mine) < spot.at - 0.4) { await songReach(mine, spot.at, 1400); body3d.faceMuscle('chest'); } /* everyone faces you when the light comes */
-  if (spot.at !== null) { if (songNow(mine) < spot.at) await songReach(mine, spot.at); else await songLand(mine, 0); }
+  if (quick) { body3d.faceMuscle('chest'); await songLand(mine, 0); } else if (spot.at !== null) { if (songNow(mine) < spot.at) await songReach(mine, spot.at); else await songLand(mine, 0); }
   body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8); if (drop) songPace(mine, true);
-  await songBeat(mine, 3600);
-  for (const more of rest) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await songBeat(mine, 4000); }
-  body3d.scatter(1300); await briefWait(mine, 1000);
+  await songBeat(mine, quick ? 1500 : 3600);
+  for (const more of rest) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await songBeat(mine, quick ? 2400 : 4000); }
+  body3d.scatter(1300); await briefWait(mine, quick ? 500 : 1000); /* the Wrap goes on while they are still blowing away */
 };
 const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.200"/><path d="M3.200 19c.5-3.300 2.700-5.200 5.800-5.200s5.300 1.900 5.800 5.200M15.500 5.700a3 3 0 0 1 0 5.600M17.300 14.200c2 .7 3.200 2.400 3.500 4.800"/></svg>';
 const briefEarth = async (mine, trip) => {

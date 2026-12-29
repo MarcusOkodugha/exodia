@@ -342,12 +342,14 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
   - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
   - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] The Wrap cut anew from v1009 (Marcus, 29 Dec: "You had better taste the other day", "nothing's happening", "how would Spotify cut this?"): about three minutes instead of six, "Your Exodia Wrapped 2026" large in the middle first, a day counter with PRs and levels while you grow, names back inside the mind, friends the same to the left and right, the hand beside the words, your twin's full name with the body and a match in % out of what they share, your numbers once more before See you in, v1069.
+  - [ ] A part of the Wrap that Marcus hasn't heard on a phone: the song's new start and its quiet while you lock in.
   - [x] The whole song in the Wrap, first second to last, the scenes on its bars and three drops as people in Train Together (Marcus, 29 Dec), `52-song.js`, v1053.
   - [x] On the computer the Wrap's map fills the window, nothing dark at the right or bottom (Marcus, 29 Dec), and See you in 2027 stands alone, v1055.
   - [x] The Wrap's video shows three PRs again, not five, and a swipe on the totals goes on to See you in and Share (found by the night's checks, 29 Dec), v1060. The check of the Wrap has 15 minutes: it plays the whole song.
   - [x] Stopping the brief or the Wrap on the light page leaves the timeline's line and months in sight (found by a clumsy test, 29 Dec), v1056.
   - [x] The brief plays the song from its first second, its waits end on bars and its first big moment (the people, else your body grown) falls on the first drop (Marcus, 29 Dec), v1054.
-  - [x] A Greek marble temple (from 358 t) and a new tank (52 t) in the Wrap, real enough for a new game (Marcus, 29 Dec), v1069.
+  - [x] A Greek marble temple (from 358 t) and a new tank (52 t) in the Wrap, real enough for a new game (Marcus, 29 Dec), v1070.
   - [x] The Wrap's plates don't lag, are heard and fall one by one as in v1009; tanks, all of them, instead of the house (Marcus, 29 Dec), v1063.
   - [x] The Wrap's plates and what you lifted look, land and sound real, in one scene: 3D models instead of drawings, steel that clangs, nothing points at you (Marcus, 29 Dec: "they look like toys"), v1039.
   - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.
