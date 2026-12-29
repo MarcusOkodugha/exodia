@@ -1297,9 +1297,13 @@
   },
   "1041": {"asked": "Marcus, 29 Dec: \"find bugs, run tests\", \"Show me that might make it look ugly\", \"every click looks good\". Letters of a name stuck out beside the pulled up list, and the ring lay over the name", "also": []},
   "1042": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". They were black on black", "also": []},
-  "1044": {"asked": "Marcus, 29 Dec: \"find bugs, run tests … that might make it look ugly\". Blown-up patches of map stood there while the camera backed away from the twin", "also": []},
   "1043": {
    "asked": "Looking at the lines, like the blue ones… wider and narrower in different places, which is not uniform… make the stroke an extra pixel thicker (28 Dec 21:46)",
+   "also": []
+  },
+  "1044": {"asked": "this green looks super janky and cut off, and you don't really know what it means, what it's a part of, and what section (28 Dec 21:46); Go with the recommended now (29 Dec 02:18)", "also": []},
+  "1045": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests … that might make it look ugly\". Blown-up patches of map stood there while the camera backed away from the twin",
    "also": []
   }
  }
