@@ -1,26 +1,41 @@
 'use strict';
 // Your friends' Wrapped, at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the
 // sensitive parts. You definitely want to see how many plays they lifted total and whatever. Compare, see the houses or something, but it's
-// not really meant to compare"): their faces, and a tap plays a short one of theirs.
+// not really meant to compare"): their faces, and a tap plays theirs, the same Wrapped as yours.
 //
 // Only what a friend shares with you anyway is in it: their body growing on their own page, under their own timeline (Strength levels), their
-// best lifts, and the plates and what they weigh (Workouts). Never a note, a place, their brain, a gym visit or who they trained with. The
+// best lifts, and their days, tonnes, plates and who they trained with (Workouts). Never a note, a place, their brain or a gym visit. The
 // faces stand as in every list of friends: nobody is ranked and nobody wins. Nothing is drawn here: the pile is 48-plates, the things 50-weighs.
 const OTHERS_MOST = 12;
 const otherFirst = (friend) => friend.name.trim().split(/\s+/)[0];
-/* the days and kg of their whole year come from the server, as two sums; without them no plates, never a guess from their last three weeks */
+/* the days and kg of their whole year come from the server; without them no plates, never a guess from their last three weeks */
 const otherYear = (friend, year) => (friend.shares?.workouts && friend.year?.name === year.name && friend.year.days > 0 ? friend.year : null);
-/* as them: which levels went up this year, and their best sets of it, the three big lifts first */
-const otherGrown = (friend, year) => {
-  if (!friend.shares?.strength || !(friend.body?.kg && friend.body.sex)) return null;
-  return asPerson(friendState(friend), () => {
-    const days = wrapDays(year); if (days.length < 2) return null;
-    const best = (friend.tops || []).filter(({ name, date, set }) => set && wrapIn(year, date) && musclesFor(name)?.[1]?.length).map((one) => ({ ...one, max: liftedMax(one.name, one.set) })).sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.max - one.max).slice(0, 2);
-    return { days, best, ups: wrapLevels(year) };
-  });
+/* the days they trained, when they share Workouts */
+const otherDays = (friend, year) => { const days = ringDays(friend, year); return days?.size ? [...days].sort() : null; };
+/* as them: the days their body is known on, two at least */
+const otherGrown = (friend, year) => { if (!friend.shares?.strength || !(friend.body?.kg && friend.body.sex)) return null; const days = asPerson(friendState(friend), () => wrapDays(year)); return days.length > 1 ? days : null; };
+/* their PRs, out of every set that beat a best, as the app counts yours: a heavier single or a higher e1RM, never the very first time. Not how many: sets that
+   were a best for their number of reps only are not all known */
+const otherPrs = (friend, year) => asPerson(friendState(friend), () => {
+  const known = new Map(), start = new Map(), best = new Map(), all = [];
+  for (const { date, exercises } of [...state.sessions].sort((one, two) => (one.date < two.date ? -1 : 1))) if (date <= year.to) for (const { name, sets } of exercises) {
+    if (!musclesFor(name)?.[1]?.length) continue;
+    const had = known.get(name), now = { max: had?.max || 0, single: had?.single || 0 }; let top = null;
+    for (const set of validSets({ sets })) { if (set.warmup) continue; const max = liftedMax(name, set), single = Number(set.reps) === 1 ? Number(set.kg) : 0; if (had && (max > had.max + 0.001 || (single && single > had.single && had.single)) && !(top?.max >= max)) top = { set, max }; now.max = Math.max(now.max, max); now.single = Math.max(now.single, single); }
+    known.set(name, now); if (date < year.from) { start.set(name, now.max); continue; }
+    if (!top) continue; all.push({ name, date, set: top.set }); if (!(best.get(name)?.max >= top.max)) best.set(name, { name, date, ...top });
+  }
+  return wrapPrList(0, all, best, (name) => start.get(name) || 0);
+});
+/* who they trained with: you and people who are your friends too (Marcus, 29 Dec: "You should show who he trained with"). Until the server tells it, the days with you */
+const otherTogether = (friend, year) => {
+  const mine = (view.social?.past || []).filter(({ date, names, handles }) => wrapIn(year, date) && (handles?.includes(friend.handle) || names?.includes(friend.name)) && trainedWith(date).length).length;
+  const list = (otherYear(friend, year)?.with || (mine ? [{ handle: 'me', times: mine }] : [])).map(({ handle, times }) => ({ handle, times, name: handle === 'me' ? 'you' : friendByHandle(handle) && otherFirst(friendByHandle(handle)) })).filter(({ name }) => name).slice(0, 4);
+  if (!list.length) return null;
+  return { with: list.some(({ handle }) => handle === 'me'), names: list.map(({ name }) => name), handles: [friend.handle, ...list.filter(({ handle }) => handle !== 'me').map(({ handle }) => handle)], says: `${otherFirst(friend)} trained with ${everyoneWith(list.map(({ name, times }, at) => `${name} ${at ? times : wrapTimes(times, 'time')}`))}` };
 };
 /* asked at every drawing of their page, so without working anything out: two days of growth, or the sums */
-const otherHas = (friend, year) => Boolean((otherPiled() && otherYear(friend, year)) || (friend.shares?.strength && friend.body?.kg && friend.body.sex && new Set([...(friend.climbs || []), ...(friend.tops || [])].map(({ date }) => date).filter((date) => wrapIn(year, date))).size > 1));
+const otherHas = (friend, year) => Boolean(otherYear(friend, year) || (friend.shares?.strength && friend.body?.kg && friend.body.sex && new Set([...(friend.climbs || []), ...(friend.tops || [])].map(({ date }) => date).filter((date) => wrapIn(year, date))).size > 1));
 const wrapOthers = (year) => (year.trial || !featureOn('friends') || !body3dOn() || !doorsOn() ? [] : friendsList().filter((friend) => otherHas(friend, year)).slice(0, OTHERS_MOST));
 
 // The ring round a face says that their Wrapped is ready, as round a story on Instagram, and it is their year (Marcus, 29 Dec: "it should kind of
@@ -37,29 +52,16 @@ const yearRing = (friend, year) => {
 const FACE_ROWS = [[], [1], [2], [3], [2, 2], [3, 2], [3, 3], [2, 3, 2], [3, 2, 3], [3, 3, 3], [3, 4, 3], [4, 3, 4], [4, 4, 4]];
 const facesHtml = (list, seen, year) => { let at = 0; const rows = FACE_ROWS[list.length]; return `<div class="wrapFaces" style="--most:${Math.max(...rows)};--rows:${rows.length}">${rows.map((many) => `<div>${list.slice(at, at += many).map((friend) => `<button class="tgP${seen.has(friend.handle) ? ' had' : ''}" data-brief="friend" data-handle="${esc(friend.handle)}" aria-label="${friend.me ? 'Your' : `${esc(friend.name)},`} Wrapped ${year.name}">${yearRing(friend, year)}<span class="tgName">${friend.me ? 'You' : esc(otherFirst(friend))}</span></button>`).join('')}</div>`).join('')}</div>`; };
 
-// The Wrap's own scene of plates and what they weigh, with this friend standing by it (48-plates.js). Until that scene can take somebody else
-// it is left out: never an older drawing of it.
-const otherPiled = () => typeof wrapHeap === 'function' && wrapHeap.length > 3;
-const otherPiles = async (mine, friend, { days, kg }) => { if (otherPiled()) await wrapHeap(mine, days, kg, { name: otherFirst(friend), cm: friend.body?.cm || 178, title: otherFirst(friend) }); };
-
 /* the few shapes they grow through, built while it is still dark: one that comes too late left the place of the body empty for a moment */
 const otherReady = async (mine, friend, days) => { const step = Math.max(1, days.length / 24); for (let at = 0; at < days.length && brief === mine; at += step) { body3d?.prepare?.([asPerson(friendState(friend), () => growPerson(days[Math.floor(at)]))]); await new Promise((done) => { setTimeout(done, 12); }); } };
 
-const otherPlay = async (mine, friend) => {
-  const { year } = mine, first = otherFirst(friend), title = `${first}\u2019s Wrapped`, grown = otherGrown(friend, year), sums = otherYear(friend, year), say = (words) => briefSay(mine, words, SQUAD_ICON, title);
-  if (grown) otherReady(mine, friend, grown.days).catch(() => {});
-  await briefThere(mine, 'out', () => { if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; briefPage(`#/friend/${friend.handle}`); if (grown) timeOpen(grown.days[0]); });
-  say(`This was ${first}\u2019s year`); wrapFigure()?.throwSpin?.(0.02); await briefWait(mine, 1400);
-  if (grown) {
-    await briefDays(mine, grown.days.at(-1), songSpot(mine, 5200, 3600, 9000).ms); wrapFigure().shineAll(2.6, 1800); buzz(8);
-    const [up] = grown.ups; if (up) { wrapFigure().faceMuscle(up.key); say(`${up.title}: from ${up.was} to ${up.tier[1]}`); await briefWait(mine, 3400); }
-    if (grown.best.length) { wrapFigure().faceMuscle('chest'); say(grown.best.map(({ name, set }) => `${name} ${briefSet(name, set)}`).join(', ')); await briefWait(mine, 3600); }
-  }
-  if (sums) { wrapFigure()?.faceMuscle?.('chest'); await briefWait(mine, 700); await otherPiles(mine, friend, sums); }
+// The Wrap's own scenes in their own order and on the same song (46-wrap.js), with their name and what they share (Marcus, 29 Dec: "Why is everyone
+// else's rap so damn boring? … Come on, we already have made a rap. Reuse it"). Left out, as nobody shares it: hours, trips, notes, the mind and Exodia.
+const wrapPartScenes = (mine, friend) => {
+  const { year } = mine; Object.assign(mine, { first: otherFirst(friend), grown: otherGrown(friend, year) }); const { grown } = mine, days = otherDays(friend, year), told = otherYear(friend, year), together = otherTogether(friend, year), prs = grown ? otherPrs(friend, year) : null, ups = grown ? wrapAs(mine, () => wrapLevels(year)).length : 0, turn = grown && days && wrapTurn(year, days, days);
+  mine.prs = Promise.resolve(prs); heapReady(told?.kg || 0); if (grown) otherReady(mine, friend, grown).catch(() => {});
+  return [() => wrapHello(mine), (grown || told) && (() => wrapBody(mine)), together && (async () => { if (together.with) await briefFriends(mine, together); else { briefSay(mine, together.says, SQUAD_ICON, 'Train together'); await songBeat(mine, 3000); } }), turn && (() => wrapLocked(mine, turn)), (prs?.list.length || ups) && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
 };
-/* each begins so far before the song's first drop that it falls on their body grown */
-const wrapPartSound = () => briefSound(SONG.drops[0] - 8.6, 0.6);
-const wrapPartScenes = (mine, friend) => { heapReady(otherYear(friend, mine.year)?.kg || 0); return [songScene(async () => { await otherPlay(mine, friend); if (time) timeClose(); }, 24000)]; };
 
 /* ---------- where you find them ---------- */
 // One friend's from their page (Marcus, 29 Dec: "if I click on somebody … how do I see it's wrapped? It should be easy to get to it"), the same scenes

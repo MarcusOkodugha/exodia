@@ -489,7 +489,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
   document.body.append(over);
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, part, mind: Boolean(view.brain), unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
-  mine.sound = part ? wrapPartSound() : year ? wrapSound(year) : briefSound();
+  mine.sound = year ? wrapSound(year) : briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   if (!part) mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
@@ -515,9 +515,10 @@ const briefStop = () => {
   const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };
   root.classList.remove('briefing', 'briefList', 'wrapped');
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
+    /* a friend's: back in Mind with the faces as you left them, or on their page, wherever it was stopped */
+    if (mine.part && mine.mind && (!view.brain || inside || earth)) { throughDark('in', () => { briefLeave(); briefPage('#/'); light(); brainEnter(); }); return; }
+    if (mine.part && !mine.mind) { throughDark('out', () => { briefLeave(); briefPage(`#/friend/${mine.part.handle}`); light(); render(); }); return; }
     if (view.route === 'together' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); }); return; }
-    if (mine.part && mine.mind && !view.brain && !earth) { throughDark('in', () => { briefLeave(); briefPage('#/'); light(); brainEnter(); }); return; } /* a friend's, opened in Mind: back there, with the faces as you left them */
-    if (view.route === 'friend' && !view.brain && !earth) { throughDark('out', () => { briefLeave(); light(); render(); }); return; } /* a friend's stopped halfway: their page, not half a timeline on a figure still dark */
     if (placeNow() === 'log' && !view.night) { throughDark('out', () => { light(); render(); }); return; }
     light(); };
   after();

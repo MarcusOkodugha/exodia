@@ -419,7 +419,7 @@ const friendsSide = () => {
 };
 
 // The Friends page: find people by name, answer requests, and choose what friends see.
-const SHARE_ROWS = [['recovery', 'Recovery', 'Which muscles are fresh, days since trained'], ['strength', 'Strength levels', 'Anatomy levels and the strength web'], ['workouts', 'Workouts', 'Your recent lifts and sets, your year in total and which days you trained'], ['bodyweight', 'Bodyweight', 'Shown next to your strength levels'], ['findable', 'Public profile', 'In the list everyone sees. Off: only people you already know can add you']];
+const SHARE_ROWS = [['recovery', 'Recovery', 'Which muscles are fresh, days since trained'], ['strength', 'Strength levels', 'Anatomy levels and the strength web'], ['workouts', 'Workouts', 'Your recent lifts and sets, your year in total, which days you trained and with whom'], ['bodyweight', 'Bodyweight', 'Shown next to your strength levels'], ['findable', 'Public profile', 'In the list everyone sees. Off: only people you already know can add you']];
 const renderFriends = () => {
   if (!featureOn('friends')) return renderHome();
   const social = view.social;
