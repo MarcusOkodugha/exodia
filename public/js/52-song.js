@@ -113,21 +113,27 @@ const strongReady = (sound) => {
   strongRead(ac).then((found) => { if (!found || brief?.sound !== sound) return; sound.loud = ac.createGain(); sound.loud.connect(main); sound.other = strongPlayer(ac, found, sound.loud); }).catch((why) => console.warn('own song', why));
   return sound;
 };
-/* `lead` ms before its first drop, once the song before it is silent; true when it is heard */
+/* One song goes over into the other, both heard for a moment and neither ever cut (Marcus, 29 Dec: "it feels choppy now"). SONG_OVER: how long that
+   takes, ms, until the new one carries it. `lead` ms before its first drop; true when it is heard */
+const SONG_OVER = 2600;
 const strongOn = async (mine, lead) => {
   const { sound } = mine; if (!sound?.other || sound.tune || sound.ac.state !== 'running') return false;
-  const { audio, other } = sound;
-  if (audio && !audio.paused) { soundRest(sound, 0.2); await briefWait(mine, 1150); }
-  clearTimeout(sound.resting); audio?.pause(); sound.synth?.stop(); other.currentTime = STRONG.drops[0] - lead / 1000; other.play();
-  Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: sound.synth, synth: null }); soundOn(sound, 0.12); return true;
+  const { audio, other, loud, bed, synth, ac } = sound, now = ac.currentTime;
+  clearTimeout(sound.resting); other.currentTime = STRONG.drops[0] - lead / 1000; other.play();
+  loud.gain.cancelScheduledValues(now); loud.gain.setValueAtTime(0.0001, now); loud.gain.setTargetAtTime(1, now, 0.9);
+  bed.gain.setTargetAtTime(0.0001, now + 0.3, 0.7); setTimeout(() => { if (!sound.tune) return; audio?.pause(); synth?.stop(); }, 4500);
+  Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: synth, synth: null }); soundMain(sound, 1, 0.3); return true;
 };
-/* back to the Wrap's song: it comes in under the last bar and its drop falls where the next bar would */
+/* back to the Wrap's song in the same way, in the quiet before the drop that is next in it: that one falls SONG_OVER from now, on the totals */
 const strongOff = (mine) => {
   const { sound } = mine; if (!sound?.tune) return;
-  const { first, other, loud, ac, beat } = sound; Object.assign(sound, { audio: first, tune: null });
-  if (beat) sound.synth = auraSynth(ac, sound.main); else if (!first.error && first.duration > SONG.end) first.currentTime = SONG.drops[1] - 0.6;
-  loud.gain.setValueAtTime(1, ac.currentTime); loud.gain.setTargetAtTime(0.0001, ac.currentTime + 0.5, 0.05); setTimeout(() => other.pause(), 900); soundOn(sound, 0.12);
+  const { first, other, loud, bed, ac, beat } = sound; Object.assign(sound, { audio: first, tune: null });
+  if (beat) sound.synth = auraSynth(ac, bed); else if (!first.error && first.duration > SONG.end) first.currentTime = songNext(mine) - SONG_OVER / 1000;
+  let over = false; const cross = () => { if (over || sound.tune || ac.state === 'closed') return; over = true; const now = ac.currentTime; bed.gain.cancelScheduledValues(now); bed.gain.setTargetAtTime(1, now, 0.8); loud.gain.setTargetAtTime(0.0001, now + 0.2, 0.7); setTimeout(() => { if (!sound.tune) other.pause(); }, 4500); };
+  first.addEventListener('playing', cross, { once: true }); setTimeout(cross, beat ? 0 : 1200); soundOn(sound, 0.3); /* the one goes only once the other is really there */
 };
+/* the drop that comes after what was already heard: the second, or the third when "You locked in" took that one */
+const songNext = (mine) => SONG.drops[mine.dropped ? 2 : 1];
 /* it can also come by itself: Claude puts it in his own storage at Cloudflare, only his key reads it there, and it then stands among his songs */
 const strongFetch = async () => {
   if (!view.isAdmin || !musicOn() || !wrapOn() || brief || (await strongKeys()).length) return;
