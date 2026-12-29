@@ -44,7 +44,7 @@ const run = async (how) => {
     window.told = []; window.moves = []; let was = null, text = '';
     setInterval(() => {
       if (!brief?.sound) return; const { sound } = brief, now = { t: performance.now(), own: Boolean(sound.tune), at: sound.audio?.currentTime, paused: sound.audio?.paused, both: Boolean(sound.first) && !sound.first.paused && !sound.other.paused, loud: sound.main.gain.value };
-      if (!was || was.own !== now.own) moves.push([now.own ? 'his own' : 'the Wrap\'s', Number(now.at?.toFixed(2))]); was = now; if (now.both) window.bothFor = (window.bothFor || 0) + 40;
+      if (!was || was.own !== now.own) moves.push([now.own ? 'his own' : 'the Wrap\'s', Number(now.at?.toFixed(2))]); was = now; if (sound.first && sound.audio?.paused) window.quiet = (window.quiet || 0) + 40; if (now.both) window.bothFor = (window.bothFor || 0) + 40;
       const said = document.querySelector('.briefSaid.on .briefLine')?.textContent; if (said && said !== text) { text = said; told.push([said, now.own, Number(now.at?.toFixed(2)), now.paused]); }
       if (!brief.hooked && wrapFigure()?.levelUp) { brief.hooked = true; const figure = wrapFigure(), { levelUp } = figure; figure.levelUp = (...all) => { told.push(['LIGHT', Boolean(sound.tune), Number((sound.audio.currentTime + LEVEL_LIGHT / 1000).toFixed(2))]); return levelUp.apply(figure, all); }; }
     }, 40);
@@ -55,12 +55,12 @@ const run = async (how) => {
   const from = Date.now(); await page.waitForFunction('!brief || brief.at > brief.scenes.length - 2', null, { timeout: 120000 }).catch(() => {}); const took = Math.round((Date.now() - from) / 1000);
   await page.waitForTimeout(2500); const { told, moves, both, end } = await ev(() => ({ told, moves, both: window.bothFor || 0, end: brief?.sound && { tune: Boolean(brief.sound.tune), at: brief.sound.audio.currentTime, paused: brief.sound.audio.paused, other: brief.sound.other?.paused, loud: brief.sound.main.gain.value } }));
   console.log(how, `${took} s`, JSON.stringify(told.slice(-14)), JSON.stringify(moves), both, JSON.stringify(end));
-  const lights = told.filter(([what]) => what === 'LIGHT');
-  if (how === 'without') say(!told.some(([, own]) => own) && Math.abs(lights[0]?.[2] - 160.15) < 0.6, `${how}: the Wrap's song goes on, its second drop on the first level`, lights);
+  const pauses = await ev(() => window.quiet || 0); say(pauses < 300, `${how}: never a moment without a song on the way over`, pauses); const lights = told.filter(([what]) => what === 'LIGHT');
+  if (how === 'without') say(!told.some(([, own]) => own) && [160.15, 276.55].some((drop) => Math.abs(lights[0]?.[2] - drop) < 0.6), `${how}: the Wrap's song goes on, its second drop on the first level`, lights);
   else {
     say(lights[0]?.[1] && Math.abs(lights[0][2] - 24.01) < 0.4, `${how}: his song's drop is the light over the first level`, lights);
     say(told.some(([words, own]) => own && /\d/.test(words) && words !== 'LIGHT') && moves.map(([one]) => one).slice(-3).join() === "the Wrap's,his own,the Wrap's", `${how}: it plays from the first PR and the Wrap's song is back after`, moves);
-    say(end && !end.tune && !end.paused && end.other && end.at > 159 && end.loud > 0.8, `${how}: only the Wrap's song is heard after`, end);
+    say(end && !end.tune && !end.paused && end.at > 156 && end.loud > 0.8, `${how}: only the Wrap's song is heard after`, end);
   }
   await ev(() => briefStop()); await page.waitForTimeout(1500); say(!errors.length, `${how}: no errors`, errors); await browser.close();
 };

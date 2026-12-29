@@ -164,15 +164,18 @@ const briefSound = (from = 0, soft = 0.9) => {
     ear.fftSize = 1024; ear.smoothingTimeConstant = 0.4; main.gain.value = 0.0001; all.gain.value = muted ? 0 : BRIEF_LOUD;
     main.connect(ear); ear.connect(all); all.connect(ac.destination);
     Object.assign(sound, { all, main, ear, heard: new Uint8Array(ear.frequencyBinCount) });
-    const audio = sound.audio = new Audio(); audio.loop = true;
-    ac.createMediaElementSource(audio).connect(main);
-    const beat = () => { if (!brief || brief.sound !== sound || sound.synth) return; sound.synth = auraSynth(ac, main); };
+    const audio = sound.audio = new Audio(), bed = sound.bed = ac.createGain(); audio.loop = true; /* bed: this song's own volume, to pass into another one (52-song.js) */
+    ac.createMediaElementSource(audio).connect(bed); bed.connect(main);
+    /* begun in the middle it comes up out of nothing from the moment it is really heard (Marcus, 29 Dec: "start first song softly"): counted from the tap
+       a phone was still fetching it, and it came in at half its strength */
+    const rise = () => { if (sound.risen) return; sound.risen = true; const now = ac.currentTime; main.gain.setValueAtTime(0.0001, now); main.gain.setTargetAtTime(0.4, now, soft); main.gain.setTargetAtTime(1, now + 4, soft); };
+    const beat = () => { if (!brief || brief.sound !== sound || sound.synth) return; sound.synth = auraSynth(ac, bed); if (from) rise(); };
     audio.addEventListener('error', beat); audio.src = `/api/aura-song#t=${from}`; audio.play().catch(beat);
-    main.gain.setTargetAtTime(1, ac.currentTime, soft);
+    if (from) audio.addEventListener('playing', rise); else main.gain.setTargetAtTime(1, ac.currentTime, soft);
   } catch { /* no sound here: the pictures go on */ }
   return sound;
 };
-const soundMain = (sound, loud, slow = 0.35) => sound?.main?.gain.setTargetAtTime(Math.max(0.0001, loud), sound.ac.currentTime, slow);
+const soundMain = (sound, loud, slow = 0.35) => { if (!sound?.main) return; const { gain } = sound.main, now = sound.ac.currentTime; sound.risen = true; gain.cancelScheduledValues(now); gain.setTargetAtTime(Math.max(0.0001, loud), now, slow); };
 /* it waits while something else is heard, and goes on from the same spot */
 const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(sound, 0, slow); clearTimeout(sound.resting); sound.resting = setTimeout(() => sound.audio?.pause(), slow * 5000); };
 const soundOn = (sound, slow = 0.8) => { if (!sound?.main) return; clearTimeout(sound.resting); if (sound.audio?.paused && !sound.synth) sound.audio.play().catch(() => {}); soundMain(sound, 1, slow); };
@@ -342,11 +345,11 @@ const briefDays = (mine, iso, ms) => new Promise((done, not) => {
   if (!time) { done(); return; }
   const { scroll } = time, strip = time, first = time.from, was = scroll.scrollLeft / time.per, will = daysBetween(first, iso) + 0.5, t0 = performance.now(); /* in days: the window may change while it goes */
   if (reducedMotion.matches) { timeTo(iso); timeShow(iso); done(); return; }
-  time.put = undefined;
-  mine.skip = (why) => not(why);
+  time.put = undefined; const roll = mine.roll = {}; /* one at a time: left early or followed by another, it no longer pulls at the days */
+  mine.skip = (why) => { if (mine.roll === roll) mine.roll = null; not(why); };
   const step = (now) => {
     if (brief !== mine) { not(GONE); return; }
-    if (time !== strip) { done(); return; }
+    if (time !== strip || mine.roll !== roll) { done(); return; }
     const t = Math.min(1, Math.max(0, now - t0) / ms), k = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
     scroll.scrollLeft = (daysBetween(strip.from, first) + was + (will - was) * (0.35 * t + 0.65 * k)) * strip.per;
     if (t < 1) requestAnimationFrame(step); else done();
@@ -428,8 +431,8 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
   if (roomy && songNow(mine) < spot.at - 0.4) { await songReach(mine, spot.at, 1400); body3d.faceMuscle('chest'); } /* everyone faces you when the light comes */
   if (quick) { body3d.faceMuscle('chest'); await songLand(mine, 0); } else if (spot.at !== null) { if (songNow(mine) < spot.at) await songReach(mine, spot.at); else await songLand(mine, 0); }
   body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8); if (drop) songPace(mine, true);
-  await songBeat(mine, quick ? 1500 : 3600);
-  for (const more of rest) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await songBeat(mine, quick ? 2400 : 4000); }
+  await songBeat(mine, quick ? 2300 : 3600);
+  for (const more of rest) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await songBeat(mine, quick ? 3000 : 4000); }
   body3d.scatter(1300); await briefWait(mine, quick ? 500 : 1000); /* the Wrap goes on while they are still blowing away */
 };
 const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.200"/><path d="M3.200 19c.5-3.300 2.700-5.200 5.800-5.200s5.300 1.900 5.800 5.200M15.500 5.700a3 3 0 0 1 0 5.600M17.300 14.200c2 .7 3.200 2.400 3.500 4.800"/></svg>';
@@ -495,7 +498,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
   if (!part) mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
   const scenes = mine.scenes = part ? wrapPartScenes(mine, part) : year ? wrapScenes(mine) : briefScenes(mine);
   for (const [at, scene] of scenes.entries()) {
-    mine.at = at; songPace(mine);
+    mine.at = at; songPace(mine); if (year) wrapHold(mine);
     try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
     if (part) continue; if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
@@ -510,6 +513,7 @@ const briefStop = () => {
   const mine = brief, { over, sand, sound } = mine; brief = null;
   if (mine.unlocked && !document.hidden) briefLock(true); /* out of sight it locks, as always */
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
+  if (mine.held && time) timeFigure(); /* your body as it is today */
   if (mine.year && time) timeMore(view.time); /* the day's small lifts are back: 46-wrap.js, wrapIsBig */
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };

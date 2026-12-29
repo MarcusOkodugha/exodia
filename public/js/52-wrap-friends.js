@@ -60,7 +60,7 @@ const otherReady = async (mine, friend, days) => { const step = Math.max(1, days
 const wrapPartScenes = (mine, friend) => {
   const { year } = mine; Object.assign(mine, { first: otherFirst(friend), grown: otherGrown(friend, year) }); const { grown } = mine, days = otherDays(friend, year), told = otherYear(friend, year), together = otherTogether(friend, year), prs = grown ? otherPrs(friend, year) : null, ups = grown ? wrapAs(mine, () => wrapLevels(year)).length : 0, turn = grown && days && wrapTurn(year, days, days);
   mine.prs = Promise.resolve(prs); heapReady(told?.kg || 0); if (grown) otherReady(mine, friend, grown).catch(() => {});
-  return [() => wrapHello(mine), (grown || told) && (() => wrapBody(mine)), together && (async () => { if (together.with) await briefFriends(mine, together); else { briefSay(mine, together.says, SQUAD_ICON, 'Train together'); await songBeat(mine, 3000); } }), turn && (() => wrapLocked(mine, turn)), (prs?.list.length || ups) && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
+  return [wrapPart('open', 'Start', () => wrapHello(mine)), (grown || told) && wrapPart('year', 'The year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', async () => { if (together.with) await briefFriends(mine, together); else { briefSay(mine, together.says, SQUAD_ICON, 'Train together'); await songBeat(mine, 3000); } }), turn && wrapPart('locked', 'Locked in', () => wrapLocked(mine, turn)), (prs?.list.length || ups) && wrapPart('levels', 'Level up', () => wrapHigh(mine)), wrapPart('last', 'All of it', () => wrapLast(mine))].filter(Boolean);
 };
 
 /* ---------- where you find them ---------- */

@@ -15,7 +15,7 @@ Marcus, 29 Dec 14:49: "weekly usage 90 % have handof redy in the github and that
 
 ### Where it stands
 
-- **On Marcus's devices: v1081** (29 Dec, 14:39). **Everyone else: v917**, the last version that passed all its checks (28 Dec).
+- **On Marcus's devices: v1082** (29 Dec): Wrapped's timing: soft start, songs pass into each other, body as in January until every muscle levels up once, no launch sound. **Everyone else: v917**, the last version that passed all its checks (28 Dec).
 - **Mind, notes, the map and Wrapped** are for Marcus only. He wants them opened for everyone at once, with the login first; only he opens them.
 
 ### New in v1062 to v1081 (29 Dec), almost all in Wrapped
