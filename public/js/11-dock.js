@@ -883,7 +883,7 @@ const tuckCards = (corner = true) => {
   const dock = document.querySelector('.dock');
   if (!dock) return;
   const sheet = dock.querySelector('.sheet');
-  const box = dock.offsetHeight - (sheet ? sheet.offsetHeight + 8 : 0);
+  const box = dockBox(dock);
   /* the page's sizes are read before anything is written, and the three are written together: each on its own made the browser work out every style once more (26 Dec, Edit a day) */
   const wide = desktopQuery.matches, quick = quickShown(), tall = turn ? window.innerWidth : window.visualViewport?.height || window.innerHeight;
   // Never taller than the room under the top bar: on a small phone with the keyboard up, Import from a file stays in sight.
