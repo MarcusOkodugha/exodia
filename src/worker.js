@@ -1527,6 +1527,8 @@ const letter = async (request, env) => {
   for (const text of await kept('letter')) { const id = await letterId(text); if (LETTERS.includes(id)) letters.push({ ...JSON.parse(text), id: id.slice(0, 12), salt: undefined }); }
   return json({ letters });
 };
+/* what Marcus lifted but never logged (29 Dec), only as numbers for the tonnes (tonsRule, 02-history.js): take this line out and nothing of it counts */
+LETTERS.push('f21ce9a568a4ec4d9d5ade1dae13cad88fbe8da51cfbda668669eeff1efbfc24');
 const cachedStats = async (env) => {
   if (statsCache.value && Date.now() - statsCache.at < 60000) return statsCache.value;
   const value = await stats(env).catch((error) => ({ error: String(error.message || error).slice(0, 120) }));
