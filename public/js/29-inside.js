@@ -179,7 +179,7 @@ const insideTick = (now) => {
   art.aim(at.turn, at.up, at.roll, eye); art.clear(now, inside.rooms, reducedMotion.matches); art.draw((now - inside.from) / 1000 % 3600 + 20);
   if (inside.ids !== inside.made.beadIds() || inside.stamp !== view.brainNotes.length) { inside.stamp = view.brainNotes.length; insideNames(); }
   for (const one of inside.list) one.spot = art.spot(...one.at);
-  if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = insideTop(panel || document.querySelector('.dock .prompt')) - 6; insideRooms(panel); inside.tools = insideArea('.openTools .briefTool', '.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
+  if (now - inside.laid > 130) { inside.laid = now; const panel = !desktopQuery.matches && (insideBrief() || document.querySelector('.mindGuide') || (document.documentElement.classList.contains('insideOpen') && document.querySelector('.brainOne'))); inside.low = (insideBrief() - 110 > 0 ? insideBrief() - 110 /* no other note's name between the dot and its words */ : insideTop(panel || document.querySelector('.dock .prompt'))) - 6; insideRooms(panel); inside.tools = insideArea('.openTools .briefTool', '.openTools .guideTool', '.openTools .insideTool'); /* no name under the buttons */ insideLaid(); }
   for (const one of inside.list) if (one.tag && (one.on || now - one.gone < 240) && one.spot) one.tag.style.transform = `translate3d(${(one.spot.x + one.dx).toFixed(1)}px,${(one.spot.y + one.dy).toFixed(1)}px,0)`;
   if (!brief?.year) for (const one of inside.list) if (one.on && one.spot) { const x = one.spot.x + one.dx, y = one.spot.y + one.dy, [l, t, r, b] = one.room; inside.rooms.set(one, [x + l, y + t, x + r, y + b]); }
 };
@@ -188,7 +188,7 @@ const insideRooms = (panel) => {
   if (brief?.year) { inside.rooms.clear(); return; } /* in the Wrap no room is cut in the light for a name: they stood as blurred black boxes (Marcus, 29 Dec). The names themselves went with them in v1022 and are back: "That was super cool" */
   const { rooms, wide, high, low, box } = inside, hint = box.querySelector('.insideHint.on');
   const side = desktopQuery.matches && document.querySelector('.brainList, .mindGuide')?.getBoundingClientRect(); /* on the computer the dust goes quiet right behind the list and nowhere else: a shade from the middle of the screen made a wide one dark (Marcus, 27 Dec) */
-  if (panel) rooms.set('list', [0, low + 38, wide, high + 40, 52]); else if (side?.width) rooms.set('list', [side.left, -160, wide + 160, high + 160, 160]) /* from top to bottom and softly at its left, so no edge of it is ever seen */; else rooms.delete('list');
+  if (panel) rooms.set('list', [0, (insideBrief() || low) + 38, wide, high + 40, 52]); else if (side?.width) rooms.set('list', [side.left, -160, wide + 160, high + 160, 160]) /* from top to bottom and softly at its left, so no edge of it is ever seen */; else rooms.delete('list');
   if (hint) { const top = insideTop(hint), half = 130; rooms.set('hint', [wide / 2 - half, top, wide / 2 + half, top + hint.offsetHeight]); } else rooms.delete('hint');
 };
 const insideTop = (element) => { const at = element?.getBoundingClientRect(); return at?.width ? Math.min(earthPoint({ clientX: at.left, clientY: at.top })[1], earthPoint({ clientX: at.right, clientY: at.bottom })[1]) : inside.high; };
@@ -285,7 +285,11 @@ const insideTap = (x, y) => {
 // It is a trip, wherever the phone points; your own finger, wheel or key wins.
 const insideToward = ([a, b, c]) => ({ turn: Math.atan2(-a, c), up: within(Math.atan2(b, Math.hypot(a, c)), 1.5) });
 /* the room for a part: under the cross's top edge, over the name in the list, clear of the sides */
+/* in the brief no list stands there, only its words: the light goes on down to them and what they are about stands right over them (Marcus, 29 Dec:
+   "too much dark space and I don't know where to look, where the text is so low": the list, not shown, still kept its half of the screen dark) */
+const insideBrief = () => (brief && !brief.year && !desktopQuery.matches && inside.words) || 0; /* where the words begin, kept till you leave the brain: nothing moves when they go */
 const insideRoom = () => {
+  const words = insideBrief(); if (words) { const end = words - 10; return { wide: inside.wide - 20, high: end - 60, lift: inside.high / 2 - end + 84 }; }
   const name = document.querySelector('.mindGuide h2, .brainOne header'), top = insideTop(document.querySelector('.body3dOver .body3dClose')) + 8, end = insideTop(name) - 10;
   return { wide: inside.wide - 20, high: Math.max(90, end - top), lift: inside.high / 2 - (top + end) / 2 };
 };

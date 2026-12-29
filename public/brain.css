@@ -469,6 +469,8 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 /* the words stay easy to read over anything bright */
 .briefBar::before { content: ''; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: -56px; bottom: -60px; background: linear-gradient(to top, var(--room) 45%, color-mix(in srgb, var(--room) 0%, transparent)); opacity: 0.8; pointer-events: none; }
 .briefOver.on .briefBar { opacity: 1; }
+/* inside the brain on the phone the words stand higher, right under what they are about; the dark behind them goes on to the foot (js/29-inside.js, insideBrief) */
+@media (max-width: 1023px) { .briefOver:not(.wrapped)[data-at="inside"] .briefBar { bottom: calc(var(--briefLow, 16px) + 13vh); } .briefOver:not(.wrapped)[data-at="inside"] .briefBar::before { bottom: -40vh; } }
 /* sound and the cross, in the corner where every cross stands: the same in the brief and the Wrap, on the phone and the computer */
 .briefTop { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 6px; display: flex; opacity: 0; transition: opacity 0.4s ease; }
 .briefOver.on .briefTop { opacity: 1; }

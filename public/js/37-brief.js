@@ -309,13 +309,15 @@ const briefInside = async (mine, note) => {
   const listed = document.documentElement.classList.contains('briefList'), evening = mine.time === 'evening', tied = briefTied(note).filter((one) => !evening || !['todo', 'work'].includes(one.place))[0];
   briefSay(mine, null); briefList(mine, false); if (listed) await briefWait(mine, 380); /* gone before another one stands there */
   await briefMind(mine, { sel: null, note: null });
-  briefSay(mine, null); insideOpen(true);
+  briefSay(mine, null); insideOpen(true); mine.put = mine.over.dataset.at = 'inside';
+  try {
   for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
-  if (inside) insideHintOff(true);
+  if (inside) { insideHintOff(true); if (!desktopQuery.matches) { inside.words = insideTop(mine.over.querySelector('.briefBar')); inside.fit = {}; } } /* on the phone the view goes down to the words */
   briefSay(mine, 'You are inside it now', INSIDE_ICON, 'Mind'); await songBeat(mine, 1900);
   if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); }
   briefSay(mine, note.text, partIcon(note), partName(note)); await songBeat(mine, 4200);
   if (tied && inside) { brainTo(tied, note.id); briefSay(mine, tied.text, partIcon(tied), `Tied to it: ${partName(tied)}`); await songBeat(mine, 4600); }
+  } finally { mine.put = undefined; }
 };
 const briefMemory = async (mine, one) => {
   briefList(mine, true); await briefMind(mine, { sel: partOf(one.note.place), note: one.note.id });
