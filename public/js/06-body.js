@@ -857,7 +857,7 @@ const growPanel = () => {
   if (!open) return `<div class="grow growToday"><div class="growStats">${growNowHtml(todayNow())}</div></div>`;
   const days = growDays();
   const date = growDate();
-  const { days: volumes, steps } = calendarDays();
+  const { days: volumes, all: lifted, steps } = calendarDays();
   const exodiaDays = new Set(asFriend ? [] : exodiaHistory().days || []) /* a friend's old days hold only their bests */, changes = growChanges();
   const weeks = [];
   for (let week = growMonday(days[0]); week <= days.at(-1); week = addDays(week, 7)) weeks.push(week);
@@ -873,7 +873,7 @@ const growPanel = () => {
       const logged = volumes.get(day);
       if (day > todayIso()) return '<i class="calDay ahead"></i>';
       const visit = !logged && day >= days[0] ? visitOf(day) : null;
-      if (visit) return `<button class="calDay shade${visitShade(visit)} visit${changes.has(day) ? ' grew' : ''}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}, gym visit"></button>`;
+      if (visit) return `<button class="calDay shade${lifted.has(day) ? stepOf(lifted.get(day).volume, steps) : visitShade(visit)} visit${changes.has(day) ? ' grew' : ''}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}, gym visit"></button>`;
       if (!logged || day < days[0] || day > days.at(-1)) return '<i class="calDay"></i>';
       const shade = logged.volume > steps[2] ? 4 : logged.volume > steps[1] ? 3 : logged.volume > steps[0] ? 2 : 1;
       // As Every session draws them (PR blue, Exodia outlined), and a dot on the days your anatomy changed.

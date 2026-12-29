@@ -13,8 +13,8 @@ let share = null; /* { over, year, file, url, view } while it is open */
 let shareMade = null; /* the last one, so opening it again is there at once */
 const shareLink = () => `${location.origin}/join`;
 const shareOn = () => Boolean(wrapOn() && wrapYear() && body3dOn() && state.body?.kg && state.body?.sex && window.VideoEncoder && window.VideoFrame && wrapDays(wrapYear()).length > 1);
-/* only in the Wrap's last scene (on Home until v1021: its icon looked as if a tap shared at once; Marcus, 29 Dec), in the row of its sound and stop, which stay where they are */
-const shareLast = ({ over, year }) => { if (!year.trial && shareOn()) over.querySelector('[data-brief="mute"]').insertAdjacentHTML('beforebegin', `<button class="textBtn clay shareLast" data-share="open" aria-label="Share your ${wrapName(year)}">Share</button>`); };
+/* only in the Wrap's last scene (on Home until v1021: its icon looked as if a tap shared at once; Marcus, 29 Dec), beside its words */
+const shareLast = ({ over, year }) => { if (!year.trial && shareOn()) over.querySelector('.briefBar').insertAdjacentHTML('beforeend', `<button class="textBtn clay shareLast" data-share="open" aria-label="Share your ${wrapName(year)}">Share</button>`); };
 
 /* ---------- a video file ---------- */
 // The film's file (MP4): what the phone's own encoder gives, with the list of what is where in front, so it plays while it still loads.

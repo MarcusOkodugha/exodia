@@ -58,6 +58,7 @@ const ALONE = [
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
   ['spin', 'the brain and the whole body in the mind turn all the way round, never to and fro', page('spin-check')],
+  ['tons', 'what was lifted but never logged counts in tonnes only, once, and goes with its letter', page('tons-check')],
   ['metal', 'Elite is metal from the first frame to the last, never flat yellow while something moves', page('metal-check')],
   ['colours', 'every muscle on the body has the colour its list says, the list stands still, no reload in sight', page('colours-check')],
   ['still', 'the quick way to draw the body looks the same to the pixel', page('still-check')],

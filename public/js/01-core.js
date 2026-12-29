@@ -211,9 +211,9 @@ const humanMinutes = (total) => {
   const part = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
   return hours ? `${part(hours, 'hour')}${rest ? ` and ${part(rest, 'minute')}` : ''}` : part(rest, 'minute');
 };
-const tonnes = (kg) => (kg / 1000).toFixed(1) + ' t';
-// Weight moved between two days (kg × reps, warm-ups left out), for the calendar's tonnes.
-const liftedBetween = (from, to) => state.sessions.filter((session) => session.date >= from && session.date <= to).reduce((sum, session) => sum + session.exercises.reduce((total, exercise) => total + validSets(exercise).filter((set) => !set.warmup).reduce((inner, set) => inner + Number(set.kg) * Number(set.reps), 0), 0), 0);
+const tonnes = (kg) => (kg / 1000).toFixed(kg >= 1e6 ? 0 : 1) + ' t'; /* from a thousand on without the decimal: it has to fit the calendar's line */
+// Weight moved between two days (kg × reps, warm-ups left out), for the calendar's tonnes, with what you lifted but never logged (02-history).
+const liftedBetween = (from, to) => state.sessions.filter((session) => session.date >= from && session.date <= to).reduce((sum, session) => sum + session.exercises.reduce((total, exercise) => total + validSets(exercise).filter((set) => !set.warmup).reduce((inner, set) => inner + Number(set.kg) * Number(set.reps), 0), 0), 0) + unloggedBetween(from, to);
 const setCount = (count) => count + (count === 1 ? ' set' : ' sets');
 const titleCase = (text) => text.trim().replace(/\s+/g, ' ').replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 

@@ -208,7 +208,7 @@ const briefWait = (mine, ms) => new Promise((done, not) => {
 });
 // The line to drag works while the brief plays, as everywhere (Marcus, 28 Dec: "if I should be able to, then I should be able to"): which
 // line, or row of dots, lies under the finger. The dragging itself is the one in 20-gestures.
-const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.closest('.briefBar button') ? null
+const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.closest('.briefOver button') ? null
   : [...document.querySelectorAll('.timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
 // To another place, in one dark. What is open now goes as it does by hand; `change` opens the next.
 const briefThere = async (mine, way, change, until = null) => {
@@ -477,7 +477,7 @@ const briefPlay = async (year = null) => {
   over.className = `briefOver${year ? ' wrapped' : ''}`; document.documentElement.classList.toggle('wrapped', Boolean(year)); /* on a computer the Wrap's words are big, at the right of the figure (Marcus, 28 Dec) */ over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', year ? wrapName(year) : briefName());
   if (bar?.width) { over.style.setProperty('--briefLeft', `${Math.round(bar.left)}px`); over.style.setProperty('--briefWide', `${Math.round(bar.width)}px`); over.style.setProperty('--briefLow', `${Math.round(innerHeight - bar.bottom)}px`); over.style.setProperty('--briefTall', `${Math.round(bar.height)}px`); }
   const mute = kept(BRIEF_MUTE) === '1';
-  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.stop}</button></div>`;
+  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div></div><div class="briefTop"><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.close}</button></div>`;
   document.body.append(over);
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
@@ -513,7 +513,7 @@ const briefStop = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) briefStop(); });
 addEventListener('keydown', (event) => {
   if (!brief || event.metaKey || event.ctrlKey) return;
-  if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefBar'))) return;
+  if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) briefStop();
 }, true);
@@ -531,8 +531,8 @@ document.addEventListener('click', (event) => {
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
-  /* the cross stays in sight in Mind and is the way out of it, also while the brief plays (Marcus, 27 Dec) */
-  const cross = view.brain && !hit && !brief.sand ? document.querySelector('.body3dOver .body3dClose')?.getBoundingClientRect() : null, out = cross && event.clientX >= cross.left && event.clientX <= cross.right && event.clientY >= cross.top && event.clientY <= cross.bottom;
+  /* the cross is the brief's own way out, where every other cross stands (Marcus, 29 Dec: sound and stop at the bottom "feel out of place"), and in Mind it leads out of Mind too (Marcus, 27 Dec) */
+  const out = hit === 'stop' && view.brain && !brief.sand;
   briefStop(); if (out) brainClose();
 }, true);
 document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);

@@ -42,6 +42,9 @@ const measure = async ([withInk, without, scale]) => {
     const p = a.getImageData(x0, y0, w, h).data, q = b.getImageData(x0, y0, w, h).data, ink = new Float32Array(w * h); let most = 0;
     for (let i = 0; i < ink.length; i++) { ink[i] = Math.abs(p[4 * i] - q[4 * i]) + Math.abs(p[4 * i + 1] - q[4 * i + 1]) + Math.abs(p[4 * i + 2] - q[4 * i + 2]); most = Math.max(most, ink[i]); }
     if (most < 40) return null;
+    /* a faint speck apart from the letter is the browser drawing the round corner anew without it, not ink: the 1 in Trends stood right and failed three times of four (29 Dec) */
+    const met = new Uint8Array(w * h);
+    for (let i = 0; i < ink.length; i++) if (ink[i] && !met[i]) { const isle = [i]; met[i] = 1; let peak = 0; for (let k = 0; k < isle.length; k++) { const at = isle[k], x = at % w; peak = Math.max(peak, ink[at]); for (const dy of [-w, 0, w]) for (const dx of [-1, 0, 1]) { const to = at + dy + dx; if (x + dx >= 0 && x + dx < w && to >= 0 && to < ink.length && ink[to] && !met[to]) { met[to] = 1; isle.push(to); } } } if (peak < most * 0.2) for (const at of isle) ink[at] = 0; }
     const rows = new Float32Array(h), cols = new Float32Array(w);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = ink[y * w + x] / most; rows[y] = Math.max(rows[y], v); cols[x] = Math.max(cols[x], v); }
     /* an edge that covers half a pixel counts as half */
