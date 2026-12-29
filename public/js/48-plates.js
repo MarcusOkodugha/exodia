@@ -126,6 +126,8 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
     plate(slab.ink, plateNear, at, slab.sizes[0].width / 2, slab.sizes[0].height - slabOver * slabPx, slabPx, (at % HEAP_SLAB) * PLATE.thick, false);
     if (at % HEAP_SLAB === HEAP_SLAB - 1) { for (let one = slab.sizes[0]; one.width > 24;) { const next = document.createElement('canvas'); next.width = Math.ceil(one.width / 2); next.height = Math.ceil(one.height / 2); next.getContext('2d').drawImage(one, 0, 0, next.width, next.height); slab.sizes.push(next); one = next; } slab.sizes.forEach((one, size) => createImageBitmap(one).then((ready) => { slab.sizes[size] = ready; }, () => {})); }
   };
+  /* a weight, written once, not anew for every picture */
+  const labels = new Map(), label = (words) => { let one = labels.get(words); if (!one) { one = document.createElement('canvas'); const ink = one.getContext('2d'), font = `600 ${far ? 24 : 17}px ${letters}`; ink.font = font; one.width = Math.ceil((ink.measureText(words).width + 16) * stage.sharp); one.height = 32 * stage.sharp; ink.scale(stage.sharp, stage.sharp); ink.font = font; ink.fillStyle = colours.onRoom; ink.textAlign = 'center'; ink.fillText(words, one.width / stage.sharp / 2, 26); labels.set(words, one); } return one; };
   let end = null; const done = new Promise((ready) => { end = ready; });
   const last = Math.max(lands.at(-1), thuds.at(-1) ?? 0), THING_FALL = 430, far = desktopQuery.matches;
   const stage = stageOn(mine, (ink, now, gone) => {
@@ -171,8 +173,7 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
     for (let at = dust.length - 1; at >= 0; at -= 1) { const one = dust[at], age = (now - one.at) / 1500; if (age >= 1) { dust.splice(at, 1); continue; } const out = 1 - (1 - age) ** 3, r = one.size * (0.5 + 1.9 * out) * px; ink.globalAlpha = 0.3 * (1 - age) ** 2; ink.drawImage(soft, x0 + (one.x + one.go * out) * px - r * 1.5, y0 - (one.y + one.up * out) * px - r, r * 3, r * 2); } ink.globalAlpha = 1;
     ink.fillStyle = colours.onRoom; ink.textAlign = 'center';
     /* what it weighs, over each as it lands (Marcus, 29 Dec) */
-    ink.font = `600 ${far ? 24 : 17}px ${letters}`;
-    for (const { spot, words, at, stays } of tags) { const age = now - at, light = leaves(spot.kind, t) * Math.min(1, age / 90) * (stays ? 1 : 1 - plateSmooth(520, 860, age)); if (light <= 0) continue; const half = ink.measureText(words).width / 2 + 8; ink.globalAlpha = light; ink.fillText(words, Math.max(place.left + half, Math.min(place.left + place.wide - half, x0 + spot.x * px)), y0 - spot.top * px - 10); } ink.globalAlpha = 1;
+    for (const { spot, words, at, stays } of tags) { const age = now - at, light = leaves(spot.kind, t) * Math.min(1, age / 90) * (stays ? 1 : 1 - plateSmooth(520, 860, age)); if (light <= 0) continue; const one = label(words), half = one.width / stage.sharp / 2; ink.globalAlpha = light; ink.drawImage(one, Math.max(place.left + half, Math.min(place.left + place.wide - half, x0 + spot.x * px)) - half, y0 - spot.top * px - 38, half * 2, 32); } ink.globalAlpha = 1;
     if (tall * px < 64 && farther === 1) { ink.font = `600 14px ${letters}`; ink.fillText(name, Math.min(x0, place.left + place.wide - ink.measureText(name).width / 2 - 10), y0 + 20); } /* so far away you are small: said once, under your feet: over them it lay on the pile */
     ink.restore();
   }, bare), letters = getComputedStyle(document.body).fontFamily;
