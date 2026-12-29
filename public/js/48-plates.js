@@ -114,7 +114,7 @@ const heapParade = (load, place, high, edge, tall) => {
 };
 // The stage itself. room(): what of the screen it has, in points. load: what lands, [{ thing, count, picture }]. Everything that lands calls landed(plates down,
 // how close they fall, ms) or thud(thing, how many of it); big(kg, days): what stands large over it, what has landed so far. says(kg): how a weight is written.
-const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, landed, thud, big, says, from: began = 0, name = 'You', bare = false }) => {
+const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, landed, thud, big, says, height = '', from: began = 0, name = 'You', bare = false }) => {
   const colours = stageColours(), { lands, thud: thuds } = heapHits(many, load, beats), top = many * PLATE.thick, first = tall * 1.45, calm = reducedMotion.matches;
   /* where each stands: you at the right, the pile beside you, then the things */
   let place = room(); const PILE = -0.86, edge = PILE - PLATE.wide / 2 - 0.55, pictures = load.map(({ picture }) => picture);
@@ -196,6 +196,8 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
       const middle = place.left + (cx - 0.3 * px - place.left) / 2, foot = Math.max(place.top + size * 0.86, Math.min(y0 - over, place.top + place.high * 0.62)); ink.font = `600 ${size}px ${letters}`; ink.globalAlpha = Math.min(1, (t - lands[0]) / 200); const room2 = (cx - 0.3 * px - place.left) - 16, w = ink.measureText(words).width;
       ink.fillText(words, middle, foot, w > room2 ? room2 : undefined); ink.globalAlpha = 1;
     }
+    /* how high the plates stand, in metres, over them once the last one lies: only that (Marcus, 29 Dec: "just print the higth of them in m") */
+    if (height && down === many) { const one = label(height), half = one.width / stage.sharp / 2; ink.globalAlpha = Math.min(1, Math.max(0, (t - lands.at(-1) - 150) / 250)); ink.drawImage(one, Math.max(place.left + half, Math.min(place.left + place.wide - half, cx)) - half, y0 - top * px - 38, half * 2, 32); ink.globalAlpha = 1; }
     if (tall * px < 64 && farther === 1) { ink.font = `600 14px ${letters}`; ink.fillText(name, Math.min(x0, place.left + place.wide - ink.measureText(name).width / 2 - 10), y0 + 20); } /* so far away you are small: said once, under your feet: over them it lay on the pile */
     ink.restore();
   }, bare), letters = getComputedStyle(document.body).fontFamily;
