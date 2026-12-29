@@ -43,8 +43,12 @@ const othersPick = async (mine, list, seen) => {
 };
 const othersGone = (mine) => { const box = mine.faces; if (!box) return; mine.faces = null; box.inert = true; box.classList.remove('on'); setTimeout(() => box.remove(), 720); };
 
+/* the few shapes they grow through, built while it is still dark: one that comes too late left the place of the body empty for a moment */
+const otherReady = async (mine, friend, days) => { const step = Math.max(1, days.length / 24); for (let at = 0; at < days.length && brief === mine; at += step) { body3d?.prepare?.([asPerson(friendState(friend), () => growPerson(days[Math.floor(at)]))]); await new Promise((done) => { setTimeout(done, 12); }); } };
+
 const otherPlay = async (mine, friend) => {
   const { year } = mine, first = otherFirst(friend), title = `${first}\u2019s Wrapped`, grown = otherGrown(friend, year), sums = otherYear(friend, year), say = (words) => briefSay(mine, words, SQUAD_ICON, title);
+  if (grown) otherReady(mine, friend, grown.days).catch(() => {});
   await briefThere(mine, 'out', () => { othersGone(mine); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; briefPage(`#/friend/${friend.handle}`); if (grown) timeOpen(grown.days[0]); });
   say(`This was ${first}\u2019s year`); wrapFigure()?.throwSpin?.(0.02); await briefWait(mine, 1800);
   if (grown) {
