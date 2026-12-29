@@ -1,17 +1,23 @@
 // The Wrap's pile and what you lifted, on one stage at once (Marcus, 28 Dec: "stacking 20 kg plates, and … stack pile next to the house or a car
 // or something, or … yourself"; 29 Dec: "show the stack next to the object, obviously. This can all be happening at the same time while you're
 // showing the tone"): a 20 kg plate for each day you trained, with what you lifted that day counted up as it lands; and what you lifted in all,
-// as something that weighs it (50-weighs.js), which lands when you have lifted that much. You, the pile and the thing are true to scale.
+// as things that weigh it (50-weighs.js), which land until they weigh that much. You, the pile and the thing are true to scale.
 //
 // Nothing here is drawn by code (Marcus, 29 Dec: "they look like toys"): the pictures in public/things are rendered from real 3D models, all seen from
 // the same height (HEAP_TILT) in the same light (public/things/SOURCES.md, tools/things). Nothing that lands points at you: its front is to the
 // left, and you stand at the right. How the plates land (Marcus, 29 Dec, about plates in armfuls on the beat: "they fall less satisfying"; so as in
-// v1009, which he liked): one by one, each heard, slowly at first and then faster and faster, never held to the beat. What you lifted comes down on
-// the beat while the last half of them still falls. The view only shakes when something heavy lands: it read as lag.
+// v1009, which he liked): one by one, each heard, slowly at first and then faster and faster, never held to the beat. The heavy things come down on
+// the beat while the rest of them still falls. The view only shakes when something heavy lands, never for a car: it read as lag.
 //
 // Light for a phone ("The plates falling now lagging", 29 Dec): plates that lie still are kept in slabs, so a picture is some ten images however tall
 // the pile is, every image is one the graphics chip has already, and the 3D figure behind the stage rests while the stage covers it.
-const PLATE = { wide: 0.45, thick: 0.055 }, HEAP_TILT = 0.17, HEAP_LONG = 6800, HEAP_FALL = 340, HEAP_SLAB = 12;
+//
+// The plate is a deep dish in bare machined steel (Marcus, 29 Dec: "Look at these Rogue Arnold deep dish plates … These are the plates we should
+// use in the highest quality possible"): the shape and the steel, never their name or their figure. 450 mm across and 50 mm wide, Rogue's own
+// measurements of its 45 lb one; ours weighs 20 kg in steel by its own volume (tools/things/dish.py). The first one hangs in front of you, turns and lands.
+const PLATE = { wide: 0.45, thick: 0.05 }, HEAP_TILT = 0.17, HEAP_LONG = 6800, HEAP_FALL = 340, HEAP_SLAB = 12, HEAP_FIRST = 1500;
+/* plate.webp: the plate turning from its face to lying flat, twelve pictures, seen from so many degrees over it */
+const PLATE_TURN = [74, 69, 63, 57, 50, 43, 36, 30, 24, 19, 14, 9.79];
 // Your figure as it stands now, cut to its own edges, out of the next picture drawn of it.
 const plateYou = (figure) => new Promise((done) => {
   const late = setTimeout(() => { figure?.film?.(null); done(null); }, 700);
@@ -66,34 +72,52 @@ const heapPicture = (name) => {
 /* the smallest of its sizes that is still sharp at `need` points wide */
 const heapSize = (sizes, need) => sizes.findLast((one) => one.width >= need) || sizes[0];
 
-// When each lands, in ms from the start. days: what was lifted on each. The first ones fall one by one, then faster and faster. each, count: what the
-// thing weighs and how many there are: one lands when you have lifted it, but never before half the pile stands, on the next of `beats`.
-const heapHits = (days, each, count, beats) => {
-  const many = days.length, long = Math.min(HEAP_LONG, 900 + many * 190), lands = Array.from({ length: many }, (_, at) => HEAP_FALL + 500 + long * (at / Math.max(1, many - 1)) ** 0.58), thud = [];
-  let sum = 0, at = 0, last = lands[0] + long * 0.5;
-  for (let next = 1; next <= count; next += 1) {
-    while (at < many - 1 && sum + days[at] < each * next) { sum += days[at]; at += 1; }
-    const least = Math.max(next === 1 ? last : last + (count > 6 ? 280 : 560), lands[at] + 60), on = beats?.find((beat) => beat >= least); last = on !== undefined && on - least < 700 ? on : least; thud.push(last);
-  }
+// When each lands, in ms from the start. many: how many plates. The first hangs in front of you a moment, then they fall one by one, faster and faster. load: the
+// things and how many of each, the lightest first: cars closer and closer together, the heavy ones each on the next of `beats`, the temple after a breath.
+const heapHits = (many, load, beats) => {
+  const long = Math.min(HEAP_LONG, 900 + many * 190), lands = Array.from({ length: many }, (_, at) => HEAP_FIRST + long * (at / Math.max(1, many - 1)) ** 0.58), thud = [];
+  let last = HEAP_FIRST + 300;
+  load.forEach(({ thing, count }, kind) => { for (let at = 0; at < count; at += 1) {
+    const light = thing.kg < 5000, least = last + (light ? (at ? Math.max(105, 430 * 0.76 ** at) : 600) : at ? Math.max(300, 600 * 0.86 ** at) : kind ? 1000 : 700), on = light ? undefined : beats?.find((beat) => beat >= least - 20);
+    last = on !== undefined && on - least < 500 ? on : least; thud.push(last);
+  } });
   return { lands, thud };
 };
-// The stage itself. room(): what of the screen it has, in points. count: how many of the thing stand there, all of them. Everything that lands calls
-// landed(plates down, how close they fall, ms) or thud(which).
-const heapOn = (mine, { days, thing, count, tall, you, plates, picture, room, beats, landed, thud, from: began = 0, name = 'You', bare = false }) => {
-  const row = thing ? count : 0, colours = stageColours(), many = days.length, { lands, thud: thuds } = heapHits(days, thing?.kg || Infinity, row, beats), top = many * PLATE.thick, first = tall * 1.45;
-  /* where each stands, in metres: you at the right, the pile beside you, then the things, in lines behind each other, as on a parade: as many beside each other as make them largest on this screen */
-  const away = (line) => (thing.tilt ? 0.87 ** line : 1), back = (line) => (thing.tilt ? lineDeep * 0.94 * (1 - away(line)) / 0.13 : line * lineDeep); /* smaller the further back it stands: all the same size they looked piled on each other */
-  const stood = (cols) => { const lines = Math.ceil(row / cols), wide = 2.2 + cols * thing.wide * 1.04 + (lines > 1 ? thing.wide * 0.3 : 0), high = Math.max(top * 1.08, thing.high + back(lines - 1)); return Math.min(place.wide / wide, place.high / high); };
-  let place = room(); const lineDeep = thing ? Math.max(thing.deep * 1.05 * (thing.tilt || HEAP_TILT), (thing.high - thing.low) * (thing.tilt ? 0.36 : 0.52)) : 0;
-  const cols = row ? Array.from({ length: row }, (_, at) => at + 1).reduce((best, one) => (stood(one) > stood(best) * 1.02 ? one : best), 1) : 0, lines = row ? Math.ceil(row / cols) : 0, step = thing ? thing.wide * 1.04 : 0, aside = lines > 1 ? step * 0.3 : 0, wall = PLATE.wide / 2 + 0.3;
-  const PILE = -0.86, edge = thing ? PILE - wall - Math.max(0.3, thing.wide * 0.04) : 0, spot = (at) => { const line = Math.floor(at / cols), k = away(line), mid = edge - (cols * step + aside) / 2; return { x: mid + (edge - thing.wide / 2 - (at % cols) * step - (line % 2) * aside - mid) * k, y: back(line), k }; }, left = thing ? -(edge - thing.wide - (cols - 1) * step - aside) : 1.5;
-  const slip = (at) => (at ? (((at * 7919) % 97) / 97 - 0.5) * 0.02 : 0), order = Array.from({ length: row }, (_, at) => at).sort((one, two) => spot(two).y - spot(one).y || two - one);
+// Where so many of one thing stand, in metres: in rows behind each other as on a parade, seen from a little over the ground: further back is higher up and
+// smaller. Of all the ways to line them up, the one that shows them largest on this screen. One kind at a time: the cars are gone when the tanks come
+// (all of them together read as one absurd pile), only the plates and you stay.
+const HEAP_EYE = 14, HEAP_DEEP = 110;
+const heapRows = ({ thing, count }, top, place) => {
+  const step = thing.wide * 1.04, solid = thing.high - thing.low, deep = Math.max(thing.deep * 1.05, solid * 0.4 * HEAP_DEEP / HEAP_EYE); let best = null;
+  for (let cols = thing.kg < 5000 ? Math.ceil(Math.sqrt(count / 1.5)) : 1; cols <= count; cols += 1) {
+    const aside = cols < count ? step * 0.3 : 0, spots = Array.from({ length: count }, (_, at) => { const line = Math.floor(at / cols), far = 1 + deep * line, k = HEAP_DEEP / (HEAP_DEEP + far), y = HEAP_EYE * (1 - k); return { thing, x: ((cols - 1) / 2 - at % cols) * step * k + aside * (0.5 - line % 2) * k, y, k, far, half: thing.wide / 2 * k, top: y + solid * k, low: thing.low * k - y }; });
+    const half = Math.max(...spots.map((spot) => Math.abs(spot.x) + spot.half)), size = Math.min(place.wide / (half * 2 + 2.2), place.high / Math.max(top, ...spots.map((spot) => spot.top)));
+    if (!best || size > best.size * 1.02) best = { size, spots, half };
+  }
+  return best;
+};
+// The stage itself. room(): what of the screen it has, in points. load: what lands, [{ thing, count, picture }]. Everything that lands calls landed(plates down,
+// how close they fall, ms) or thud(thing, how many of it); tons(kg) is what has landed so far, counting up. says(kg): how a weight is written.
+const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, landed, thud, tons, says, from: began = 0, name = 'You', bare = false }) => {
+  const colours = stageColours(), { lands, thud: thuds } = heapHits(many, load, beats), top = many * PLATE.thick, first = tall * 1.45, calm = reducedMotion.matches;
+  /* where each stands: you at the right, the pile beside you, then the things */
+  let place = room(); const PILE = -0.86, edge = PILE - PLATE.wide / 2 - 0.55, pictures = load.map(({ picture }) => picture);
+  const kinds = load.map((one, kind) => { const { spots: those, half } = heapRows(one, top * (kind === load.length - 1 ? 1.08 : 0.6), place); return those.map((spot) => ({ ...spot, kind, x: edge - half + spot.x })); }), spots = kinds.flat(), order = spots.map((_, at) => at).sort((one, two) => spots[two].far - spots[one].far || two - one);
+  /* what the view must hold for each kind, from when on; it is gone when the next one comes */
+  let nth = 0; const holds = kinds.map((those) => { const at = thuds[nth]; nth += those.length; return { at, wide: 0.45 - Math.min(...those.map(({ x, half }) => x - half)), high: Math.max(...those.map((spot) => spot.top)), low: Math.max(0, ...those.map(({ low }) => low)) }; }), leaves = (kind, t) => (holds[kind + 1] ? 1 - plateSmooth(holds[kind + 1].at - 760, holds[kind + 1].at - 380, t) : 1);
+  const slip = (at) => (at ? (((at * 7919) % 97) / 97 - 0.5) * 0.02 : 0);
   const placed = () => { place = room(); }; addEventListener('resize', placed); /* asked once: every frame it made the page lay itself out again */
-  let from = began, down = 0, hit = 0, view = first, wide = 1.75, shook = -1e9, hard = 0; const dust = [];
+  let from = began, down = 0, hit = 0, view = first, wide = 1.75, low = 0, shook = -1e9, hard = 0, sum = 0, shown = 0; const dust = [], tags = [];
   const puff = (x, y, size, much) => { for (let at = 0; at < much; at += 1) { const side = at % 2 ? 1 : -1, far = 0.55 + ((at * 37) % 23) / 46; dust.push({ x: x + side * size * 0.42 * far, y, go: side * size * (0.1 + 0.16 * far), up: size * (0.015 + ((at * 17) % 11) / 260), size: size * (0.05 + ((at * 13) % 9) / 130), at: performance.now() }); } };
   const soft = document.createElement('canvas'); soft.width = soft.height = 64; { const ink = soft.getContext('2d'), round = ink.createRadialGradient(32, 32, 0, 32, 32, 32); round.addColorStop(0, `rgb(${plateRgb(colours.onRoom)} / 0.5)`); round.addColorStop(0.5, `rgb(${plateRgb(colours.onRoom)} / 0.16)`); round.addColorStop(1, `rgb(${plateRgb(colours.onRoom)} / 0)`); ink.fillStyle = round; ink.fillRect(0, 0, 64, 64); }
   /* one plate out of the picture of them: seen from above, or with the next one on it. y: its lower edge, metres over the floor */
   const plate = (ink, sizes, at, x, floor, px, y, face) => { const w = 0.46 * px, big = sizes[0], cut = big.width / 7, tallCut = cut * 150 / 460, h = w * 150 / 460; ink.drawImage(big, (at % 7) * cut, face ? 0 : tallCut, cut, tallCut, x + slip(at) * px - w / 2, floor - (y + PLATE.thick / 2) * px - h / 2, w, h); };
+  /* a plate in the air, seen from so many degrees over it: the two pictures nearest to that, each as high as it is just then, one over the other */
+  const turned = (ink, degrees, x, y, px, light = 1) => {
+    const e = Math.max(PLATE_TURN.at(-1), Math.min(PLATE_TURN[0], degrees)), next = Math.max(1, PLATE_TURN.findIndex((one) => one <= e)), wideIn = 0.468 * px, big = heapSize(turning, wideIn * stage.sharp * 4), cut = big.width / 4, sin = (one) => Math.sin(one * Math.PI / 180);
+    const lay2 = (at, alpha) => { const h = wideIn * sin(e) / sin(PLATE_TURN[at]); ink.globalAlpha = alpha * light; ink.drawImage(big, (at % 4) * cut, Math.floor(at / 4) * cut, cut, cut, x - wideIn / 2, y - h / 2, wideIn, h); };
+    lay2(next - 1, 1); lay2(next, (PLATE_TURN[next - 1] - e) / (PLATE_TURN[next - 1] - PLATE_TURN[next])); ink.globalAlpha = 1;
+  };
   /* the slabs: twelve plates that lie still, laid down once, as sharp as the nearest you see them, and in halves of that for when you stand further away */
   const slabs = [], slabPx = Math.min(1000, Math.min(place.high * 0.97 / first, place.wide * 0.94 / 1.75) * 2), slabWide = 0.5, slabOver = 0.1, slabHigh = HEAP_SLAB * PLATE.thick + slabOver * 2, plateNear = [heapSize(plates, 0.46 * slabPx * 7)];
   const lay = (at) => {
@@ -102,38 +126,57 @@ const heapOn = (mine, { days, thing, count, tall, you, plates, picture, room, be
     plate(slab.ink, plateNear, at, slab.sizes[0].width / 2, slab.sizes[0].height - slabOver * slabPx, slabPx, (at % HEAP_SLAB) * PLATE.thick, false);
     if (at % HEAP_SLAB === HEAP_SLAB - 1) { for (let one = slab.sizes[0]; one.width > 24;) { const next = document.createElement('canvas'); next.width = Math.ceil(one.width / 2); next.height = Math.ceil(one.height / 2); next.getContext('2d').drawImage(one, 0, 0, next.width, next.height); slab.sizes.push(next); one = next; } slab.sizes.forEach((one, size) => createImageBitmap(one).then((ready) => { slab.sizes[size] = ready; }, () => {})); }
   };
+  /* a weight, written once, not anew for every picture */
+  const labels = new Map(), label = (words) => { let one = labels.get(words); if (!one) { one = document.createElement('canvas'); const ink = one.getContext('2d'), font = `600 ${far ? 24 : 17}px ${letters}`; ink.font = font; one.width = Math.ceil((ink.measureText(words).width + 16) * stage.sharp); one.height = 32 * stage.sharp; ink.scale(stage.sharp, stage.sharp); ink.font = font; ink.fillStyle = colours.onRoom; ink.textAlign = 'center'; ink.fillText(words, one.width / stage.sharp / 2, 26); labels.set(words, one); } return one; };
   let end = null; const done = new Promise((ready) => { end = ready; });
-  const last = Math.max(lands.at(-1), thuds.at(-1) ?? 0), THING_FALL = 430;
+  const last = Math.max(lands.at(-1), thuds.at(-1) ?? 0), THING_FALL = 430, far = desktopQuery.matches;
   const stage = stageOn(mine, (ink, now, gone) => {
-    from ||= now; const t = now - from, calm = reducedMotion.matches, was = down;
+    from ||= now; const t = now - from, was = down;
     while (down < many && lands[down] <= t) { if (down) lay(down - 1); down += 1; }
     if (down !== was) landed(down, (lands[down - 1] ?? 0) - (lands[down - 2] ?? -1e4));
-    while (hit < thuds.length && thuds[hit] <= t) { const under = spot(hit); thud(hit); if (!calm) { shook = now; hard = Math.min(7, 3 + thing.kg / 14000); puff(under.x, under.y, thing.wide, 14); } hit += 1; }
+    while (hit < thuds.length && thuds[hit] <= t) {
+      const spot = spots[hit], { thing } = spot, count = spots.slice(0, hit + 1).filter(({ kind }) => kind === spot.kind).length, car = thing.kg < 5000; thud(thing, count); sum += thing.kg;
+      if (count === 1 || thuds[hit] - thuds[hit - 1] > 280) tags.push({ spot, words: says(thing.kg), at: now, stays: hit === thuds.length - 1 });
+      if (!calm) { if (!car) { shook = now; hard = Math.min(7, 3 + thing.kg / 14000); } puff(spot.x, spot.y, thing.wide * spot.k, car ? 6 : 14); } hit += 1;
+    }
+    if (shown !== sum) { shown = sum - shown < 60 ? sum : shown + (sum - shown) * (1 - Math.exp(-gone / 70)); tons(shown); } /* the tonnes run up to what has landed */
     if (end && t > last + 420) { end(); end = null; }
     /* the view goes back with the pile, and in time for what is about to land */
-    const farther = thing ? plateSmooth(thuds[0] - 1000, thuds[0] - 150, t) : 0, pile = Math.min(top, down * PLATE.thick);
-    const wantHigh = Math.max(first, down === many ? top * 1.08 + 0.25 : pile * 1.13 + tall * 0.42, farther * (thing ? thing.high + back(lines - 1) : 0)), wantWide = 1.75 + (left + 0.45 - 1.75) * farther, ease = 1 - Math.exp(-gone / (farther ? 190 : 420)); view += (wantHigh - view) * ease; wide += (wantWide - wide) * ease;
-    const px = Math.min(place.high * 0.96 / view, place.wide * 0.94 / wide), y0 = place.top + place.high - Math.max((thing?.low || 0) * px * farther, (place.high - view * px) * (0.3 + 0.14 * farther) + (thing?.low || 0) * px * farther), x0 = place.left + place.wide / 2 + (wide / 2 - 0.42) * px, since = now - shook;
+    const hold = holds.findLast(({ at }) => t > at - 900), farther = thuds.length ? plateSmooth(thuds[0] - 900, thuds[0] - 100, t) : 0, pile = Math.min(top, down * PLATE.thick);
+    const wantHigh = Math.max(first, down === many ? top * 1.08 + 0.25 : pile * 1.13 + tall * 0.42, (hold?.high || 0) * 1.03), wantWide = Math.max(1.75, hold?.wide || 0), ease = 1 - Math.exp(-gone / (hold ? 230 : 420)); view += (wantHigh - view) * ease; wide += (wantWide - wide) * ease; low += ((hold?.low || 0) - low) * ease;
+    const px = Math.min(place.high * 0.96 / view, place.wide * 0.94 / wide), y0 = place.top + place.high - Math.max(low * px, (place.high - view * px) * (0.3 + 0.14 * farther) + low * px), x0 = place.left + place.wide / 2 + (wide / 2 - 0.42) * px, since = now - shook;
     ink.save(); if (since < 500) ink.translate(0, hard * Math.exp(-since / 110) * Math.cos(since / 24)); /* one push down and back, some eight pictures long: quicker than that it only flickers */
-    stagePool(ink, colours, x0 - (0.45 + (left - 1.3) * 0.5 * farther) * px, y0, (1.6 + (left - 1.3) * 0.62 * farther) * px, Math.min(place.high * 0.14, (0.3 + (thing?.deep || 0) * 0.2 * farther) * px)); ink.imageSmoothingQuality = 'medium';
+    stagePool(ink, colours, x0 - (0.45 + (wide - 1.75) * 0.5) * px, y0, (1.6 + (wide - 1.75) * 0.62) * px, Math.min(place.high * 0.14, (0.3 + (wide - 1.75) * 0.14) * px)); ink.imageSmoothingQuality = 'medium';
     /* the things, the furthest first */
     for (const at of order) {
-      const passed = t - thuds[at], goal = spot(at), high = (y0 - goal.y * px) / px + thing.low; if (passed < -THING_FALL) continue;
-      const s = passed / 1000, k = Math.min(1, 1 + passed / THING_FALL), fall = passed < 0 ? (1 - k * k) * high : 0, sink = passed < 0 || calm ? 0 : thing.soft * Math.exp(-s / 0.13) * Math.sin(s * 21), one = heapSize(picture, thing.sprite * px * stage.sharp), w = thing.sprite * px * goal.k, h = w * one.height / one.width, x = x0 + goal.x * px, y = y0 - goal.y * px;
-      ink.globalAlpha = Math.max(0.12, 1 - fall / high) ** 2; stageShadow(ink, x + (thing.foot[0] - 0.5) * w, y, thing.wide * 0.42 * px * goal.k, Math.max(2, thing.deep * 0.5 * (thing.tilt || HEAP_TILT) * px * goal.k)); ink.globalAlpha = 1;
-      const squat = h * (1 - sink); ink.drawImage(one, x - w / 2, y - fall * px - squat * thing.foot[1], w, squat);
+      const passed = t - thuds[at], spot = spots[at], { thing } = spot, high = (y0 - spot.y * px) / px + thing.low, there = leaves(spot.kind, t); if (passed < -THING_FALL || !there) continue;
+      const s = passed / 1000, k = Math.min(1, 1 + passed / THING_FALL), fall = passed < 0 ? (1 - k * k) * high : 0, sink = passed < 0 || calm ? 0 : thing.soft * Math.exp(-s / 0.13) * Math.sin(s * 21), one = heapSize(pictures[spot.kind], thing.sprite * px * spot.k * stage.sharp), w = thing.sprite * px * spot.k, h = w * one.height / one.width, x = x0 + spot.x * px, y = y0 - spot.y * px;
+      ink.globalAlpha = there * Math.max(0.12, 1 - fall / high) ** 2; stageShadow(ink, x + (thing.foot[0] - 0.5) * w, y, thing.wide * 0.42 * px * spot.k, Math.max(2, thing.deep * 0.065 * px * spot.k)); ink.globalAlpha = there;
+      const squat = h * (1 - sink); ink.drawImage(one, x - w / 2, y - fall * px - squat * thing.foot[1], w, squat); ink.globalAlpha = 1;
     }
     /* the pile: its slabs, the plate on top, and the ones in the air */
-    const cx = x0 + PILE * px, need = slabWide * px * stage.sharp; stageShadow(ink, cx, y0, 0.27 * px, 0.05 * px);
+    const cx = x0 + PILE * px, need = slabWide * px * stage.sharp; if (down) stageShadow(ink, cx, y0, 0.27 * px, 0.05 * px);
     slabs.forEach(({ sizes }, which) => { const one = heapSize(sizes, need); ink.drawImage(one, cx - slabWide * px / 2, y0 - (which * HEAP_SLAB * PLATE.thick + slabHigh - slabOver) * px, slabWide * px, slabHigh * px); });
     const near = [heapSize(plates, 0.46 * px * stage.sharp * 7)];
     if (down) { const s = t - lands[down - 1], hop = calm || down > 40 ? 0 : 0.016 * Math.exp(-s / 60) * Math.abs(Math.sin(s / 26)); plate(ink, near, down - 1, cx, y0, px, (down - 1) * PLATE.thick + hop, true); }
-    for (let at = down; at < many && lands[at] - HEAP_FALL <= t; at += 1) { const k = (t - lands[at] + HEAP_FALL) / HEAP_FALL; ink.globalAlpha = Math.min(1, k * 5); plate(ink, near, at, cx, y0, px, at * PLATE.thick + (1 - k * k) * view * 0.36, true); } ink.globalAlpha = 1;
     stageShadow(ink, x0, y0, 0.34 * px); stageYou(ink, you, x0, y0, tall * px);
+    for (let at = Math.max(1, down); at < many && lands[at] - HEAP_FALL <= t; at += 1) {
+      const k = (t - lands[at] + HEAP_FALL) / HEAP_FALL, y = at * PLATE.thick + (1 - k * k) * view * 0.36, light = Math.min(1, k * 5);
+      if (turning && !calm && at < 14) turned(ink, 10 + 38 * (1 - k) ** 0.8, cx, y0 - (y + PLATE.thick / 2) * px, px, light); else { ink.globalAlpha = light; plate(ink, near, at, cx, y0, px, y, true); ink.globalAlpha = 1; }
+    }
+    /* the first: large in front of you, it turns from its face to lying flat, and lands */
+    if (!down && t > 0) {
+      const flat = y0 - PLATE.thick / 2 * px, k = Math.max(0, (t - HEAP_FIRST + 420) / 420), fall = k * k, light = Math.min(1, t / 260);
+      if (!turning || calm) { ink.globalAlpha = light; plate(ink, near, 0, cx, y0, px, (1 - fall) * 0.6, true); ink.globalAlpha = 1; }
+      else { const big = Math.min(place.wide * 0.8, place.high * 0.6) / 0.468 * (0.94 + 0.06 * plateSmooth(0, 900, t)); turned(ink, 74 - 22 * plateSmooth(150, HEAP_FIRST - 420, t) - 42 * plateSmooth(HEAP_FIRST - 560, HEAP_FIRST, t), place.left + place.wide / 2 + (cx - place.left - place.wide / 2) * fall, place.top + place.high * 0.46 + (flat - place.top - place.high * 0.46) * fall, big + (px - big) * fall ** 0.6, light); }
+    }
     for (let at = dust.length - 1; at >= 0; at -= 1) { const one = dust[at], age = (now - one.at) / 1500; if (age >= 1) { dust.splice(at, 1); continue; } const out = 1 - (1 - age) ** 3, r = one.size * (0.5 + 1.9 * out) * px; ink.globalAlpha = 0.3 * (1 - age) ** 2; ink.drawImage(soft, x0 + (one.x + one.go * out) * px - r * 1.5, y0 - (one.y + one.up * out) * px - r, r * 3, r * 2); } ink.globalAlpha = 1;
-    if (tall * px < 64 && farther === 1) { ink.fillStyle = colours.onRoom; ink.font = letters; ink.textAlign = 'center'; ink.fillText(name, Math.min(x0, place.left + place.wide - ink.measureText(name).width / 2 - 10), y0 + 20); } /* so far away you are small: said once, under your feet: over them it lay on the pile */
+    ink.fillStyle = colours.onRoom; ink.textAlign = 'center';
+    /* what it weighs, over each as it lands (Marcus, 29 Dec) */
+    for (const { spot, words, at, stays } of tags) { const age = now - at, light = leaves(spot.kind, t) * Math.min(1, age / 90) * (stays ? 1 : 1 - plateSmooth(520, 860, age)); if (light <= 0) continue; const one = label(words), half = one.width / stage.sharp / 2; ink.globalAlpha = light; ink.drawImage(one, Math.max(place.left + half, Math.min(place.left + place.wide - half, x0 + spot.x * px)) - half, y0 - spot.top * px - 38, half * 2, 32); } ink.globalAlpha = 1;
+    if (tall * px < 64 && farther === 1) { ink.font = `600 14px ${letters}`; ink.fillText(name, Math.min(x0, place.left + place.wide - ink.measureText(name).width / 2 - 10), y0 + 20); } /* so far away you are small: said once, under your feet: over them it lay on the pile */
     ink.restore();
-  }, bare), letters = `600 14px ${getComputedStyle(document.body).fontFamily}`;
+  }, bare), letters = getComputedStyle(document.body).fontFamily;
   return { done, long: last + 420, top, off() { removeEventListener('resize', placed); stage.off(); } };
 };
 
@@ -153,12 +196,12 @@ const heapSound = async (mine) => {
   const wave = tape.getChannelData(0), { sampleRate } = tape, starts = HEAP_SLOT.map((from) => { let at = Math.round(from * sampleRate); const end = Math.min(wave.length, at + sampleRate * 0.2); while (at < end && Math.abs(wave[at]) < 0.03) at += 1; return Math.max(0, at / sampleRate - 0.002); });
   let last = -1, turn = 0, back = 0, heard = 0; const under = 0.32; soundMain(sound, under, 0.25);
   const out = ac.createDynamicsCompressor(); out.threshold.value = -5; out.knee.value = 4; out.ratio.value = 14; out.attack.value = 0.001; out.release.value = 0.09; out.connect(all); /* many at once never crackle */
-  const play = (heavy, loud, fast = 1) => {
+  const play = (heavy, loud, fast = 1, long = 2.3) => { /* heavy and short: a car */
     if (brief !== mine || sound.muted) return;
     const now = performance.now(); if (!heavy && now - heard < 45) return; if (!heavy) heard = now;
-    if (heavy) { soundMain(sound, 0.12, 0.008); clearTimeout(back); back = setTimeout(() => { if (brief === mine) soundMain(sound, under, 0.3); }, 300); }
+    if (heavy && long > 2) { soundMain(sound, 0.12, 0.008); clearTimeout(back); back = setTimeout(() => { if (brief === mine) soundMain(sound, under, 0.3); }, 300); }
     let which = heavy ? 6 + (turn++ % 2) : Math.floor(Math.random() * 6); if (!heavy && which === last) which = (which + 1) % 6; last = which;
-    const one = ac.createBufferSource(), gain = ac.createGain(); one.buffer = tape; one.playbackRate.value = fast * (0.98 + Math.random() * 0.04); gain.gain.value = loud; one.connect(gain); gain.connect(heavy ? all : out); one.start(0, starts[which], heavy ? 2.3 : 0.93); one.onended = () => gain.disconnect();
+    const one = ac.createBufferSource(), gain = ac.createGain(); one.buffer = tape; one.playbackRate.value = fast * (0.98 + Math.random() * 0.04); gain.gain.value = loud; one.connect(gain); gain.connect(heavy ? all : out); one.start(0, starts[which], heavy ? long : 0.93); one.onended = () => gain.disconnect();
   };
   play.off = () => { clearTimeout(back); if (brief === mine) soundMain(sound, 1, 0.5); setTimeout(() => out.disconnect(), 2600); }; return play;
 };
