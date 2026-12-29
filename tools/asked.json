@@ -1281,6 +1281,19 @@
    "asked": "Marcus, 28 Dec: \"show a line from his location to mine, where he loads the most of his lifts to where I'm at\", 29 Dec: \"Share the address … share the zone they're in\"",
    "also": []
   },
-  "1036": {"asked": "Marcus, 29 Dec: \"In the shareable one, why is the head so ugly? Why is the low res not see-through? ... And have the music that I picked in that wrap. And would that button even work on social media? I bet not, right? So make it easy\", and \"we make it less promotional when people share it ... we don't want to oversell it\"", "also": [{"what": "With the sound off on the share page the video is shared without the song, so one can be added in Instagram or TikTok", "yes": "\"Go with the recommended now\", 29 Dec"}]}
+  "1036": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". 1:00 was cut off at the right edge",
+   "also": []
+  },
+  "1037": {"asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"Clumsy human test, everything\". The box said Write a note and the brain flew to another place, while the words went into the open note", "also": []},
+  "1038": {
+   "asked": "Marcus, 29 Dec: \"In the shareable one, why is the head so ugly? Why is the low res not see-through? ... And have the music that I picked in that wrap. And would that button even work on social media? I bet not, right? So make it easy\", and \"we make it less promotional when people share it ... we don't want to oversell it\"",
+   "also": [
+    {
+     "what": "With the sound off on the share page the video is shared without the song, so one can be added in Instagram or TikTok",
+     "yes": "\"Go with the recommended now\", 29 Dec"
+    }
+   ]
+  }
  }
 }

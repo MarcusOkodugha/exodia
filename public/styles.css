@@ -3392,6 +3392,7 @@ body:has(.momentPanel) .body3dClose { display: none; }
 .timeMore .timeRow.on .cut { font-weight: 600; }
 .timeMore .dayRow { grid-template-columns: minmax(0, 1fr) auto 48px 20px 26px; }
 .timeMore :is(.dayKg, .dayReps, .dayX) { color: inherit; }
+@media (max-width: 1023px) { .timeMore .dayRow:has(.dayTime) { grid-template-columns: minmax(0, 1fr) auto 48px 20px max-content; } } /* a time (1:00) is wider than reps: it takes its room from the name, never over the edge */
 .timeMore .dayPr:empty { padding: 0; }
 .timeline .timePlace { flex: none; width: 28px; height: 28px; margin-right: -5px; color: color-mix(in srgb, currentColor 72%, transparent); }
 .timePlace svg { display: block; margin: auto; }
