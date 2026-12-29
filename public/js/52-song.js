@@ -4,6 +4,8 @@
 // second to its last, never moved or stopped, and what you see waits for it. Its three drops get the three biggest moments, words and pictures
 // change on its bars. Every wait is worked out from where the song is right then, so a scene that is skipped or a slow phone never throws the rest
 // off. The brief is shorter: it plays the song from its first second too, and its first big moment falls on the first drop. Without the song (no net) everything takes its usual time.
+// The Wrap played all of it from v1053 to v1062. Marcus, 29 Dec: "Something was better the way you didn't have to wait for the song, the whole song."
+// Now it is cut as in v1016 (46-wrap.js): the first drop is you, grown; it rests while you lock in; the second drop is your first level up.
 // Measured in the song itself: a bar in seconds and one of its first beats, the drops, and its last hit; after that it rings out. It is quiet from
 // 116.5 to the second drop, as long as before the first, and from 240.2 to the third.
 const SONG = { bar: 2.4255, one: 160.15, drops: [40.4, 160.15, 276.55], end: 354.1 };
@@ -16,7 +18,7 @@ const songReach = async (mine, spot, lead = 0) => {
    wait on half of one */
 const songBeat = async (mine, ms, lead = 260) => {
   const now = songNow(mine); if (now === null) { await briefWait(mine, ms); return; }
-  const grid = ms > 3000 ? SONG.bar : SONG.bar / 2, long = ms * (ms > 1000 ? mine.pace || 1 : 1), from = now + lead / 1000 - SONG.one; let to = Math.round((from + long / 1000) / grid) * grid;
+  const grid = (ms > 3000 ? SONG.bar : SONG.bar / 2) / (mine.year ? 2 : 1), long = ms * (ms > 1000 ? mine.pace || 1 : 1), from = now + lead / 1000 - SONG.one; let to = Math.round((from + long / 1000) / grid) * grid;
   while (to - from < ms * 0.75 / 1000) to += grid;
   await songReach(mine, SONG.one + to, lead);
 };
@@ -31,7 +33,7 @@ const songLand = async (mine, lead, most = 0, to = SONG.drops) => { const { at }
 // those there is so much song and so much to show: that is the pace, hardly hurried and never dragged.
 const songScene = (run, long, lead = 0) => Object.assign(run, { long, lead });
 const songPace = (mine, landed = false) => {
-  const now = songNow(mine), { scenes, at } = mine; mine.pace = 1; if (now === null || !scenes) return;
+  const now = songNow(mine), { scenes, at } = mine; mine.pace = 1; if (now === null || !scenes || mine.year) return; /* the Wrap goes at its own pace again: stretched to the whole song it was "too slow, nothing's happening" (Marcus, 29 Dec) */
   const of = (one, what) => (typeof one[what] === 'function' ? one[what]() : one[what]) || 0;
   mine.spare = 0; let sum = 0, next = at; if (!landed && of(scenes[at], 'lead')) return;
   for (; next < scenes.length && (next === at || !of(scenes[next], 'lead')); next += 1) sum += of(scenes[next], 'long');

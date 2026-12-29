@@ -543,12 +543,42 @@ html.briefing .timeline { pointer-events: none; }
 .wrapFaces .tgName { max-width: 77px; }
 @media (min-width: 1024px) { .wrapFaces { padding: 6vh 43vw 12vh 4vw; } .wrapFaces > div { gap: 44px 28px; max-width: 620px; } .briefOver .wrapFaces .tgP.tgP { width: 124px; gap: 14px; font-size: 18px; } .wrapFaces .tgP .fav { width: 104px; height: 104px; font-size: 38px; } .wrapFaces .tgName { max-width: 124px; } }
 /* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
+/* the opening: its name large in the middle, then it steps aside for the Earth (46-wrap.js) */
+.briefOver.wrapped .briefHello.open { left: 0; right: 0; top: 36%; padding: 0; text-align: center; white-space: nowrap; font-size: clamp(44px, 14vw, 62px); line-height: 1.08; letter-spacing: -0.015em; transform-origin: 50% 0; transition: transform 1s cubic-bezier(0.5, 0, 0.1, 1), opacity 0.4s ease; }
+.briefHello.open div { display: inline; }
+.briefHello.open div:first-child span:first-child { display: block; width: fit-content; margin: 0 auto; }
+.briefHello.open .openYear { color: var(--clay); margin-left: 0.24em; }
+.briefOver.wrapped .briefHello.open.aside { transform: translateY(20vh) scale(0.84); }
+.briefOver .briefHello.off { opacity: 0 !important; transition: opacity 0.4s ease; }
+.briefOver.wrapped .briefHello.twin { top: calc(env(safe-area-inset-top) + 58px); font-size: 42px; line-height: 1.1; white-space: nowrap; }
+.briefOver.wrapped .briefHello.flash { left: 0; right: 0; top: 38%; text-align: center; white-space: nowrap; font-size: clamp(60px, 11vw, 190px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.briefHello.flash span { transition: none; }
+/* what counts at the top while the picture moves, and what comes by beside you */
+.wrapCount { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 56px); color: var(--onRoom); opacity: 0; transition: opacity 0.4s ease; transform-origin: 0 50%; pointer-events: none; }
+.wrapCount.on { opacity: 1; }
+.wrapCount b { display: block; font-family: var(--serif); font-size: 66px; line-height: 1; font-weight: 400; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.wrapCount span { display: block; margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--softOnDark); font-variant-numeric: tabular-nums; }
+.wrapCount.level b { font-family: inherit; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0; }
+.wrapCount.match { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 108px); display: flex; justify-content: center; align-items: baseline; gap: 8px; transform-origin: 50% 50%; }
+.wrapCount.match b { font-size: 34px; color: var(--clay); }
+.wrapCount.match span { margin: 0; font-size: 17px; }
+.wrapPops { position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 74px); width: 112px; text-align: right; color: var(--onRoom); transition: opacity 0.4s ease; pointer-events: none; }
+.wrapPops p { margin: 0 0 12px; font-size: 14px; line-height: 18px; animation: wrapPop 0.36s cubic-bezier(0.2, 1.3, 0.4, 1) both; transition: opacity 0.35s ease; }
+.wrapPops p.gone { opacity: 0; }
+.wrapPops span { display: block; color: var(--softOnDark); }
+.wrapPops b { display: block; font-size: 16px; line-height: 21px; font-weight: 600; }
+@keyframes wrapPop { from { opacity: 0; transform: translateY(14px) scale(0.86); } }
+/* the hand beside the words, no dark behind it: the days, the body and the count go on around it */
+html.wrapFist .exodiaShow { inset: auto; right: 14px; bottom: calc(var(--fistLow, 16px) + 4px); width: 104px; height: 104px; }
+html.wrapFist .exodiaShow::before { display: none; }
+html.wrapFist .exHand { width: 104px; }
+html.wrapFist .exBars { display: none; }
+@media (prefers-reduced-motion: reduce) { .wrapPops p { animation: none; } .briefHello.open { transition: none; } }
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
 html.yearTurns .earthSun * { visibility: hidden !important; }
 @media (max-width: 1023px) { html.briefing.wrapped .earth.picked > .earthFoot { background: none; } html.briefing.wrapped .earth:not(.between)::after { height: 230px; } }
-html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say it */
 /* the Wrap on a computer is read from the sofa: its words are big and stand at the right of the figure, clear of the timeline */
 @media (min-width: 1024px) {
   .briefOver.wrapped .briefSaid { position: fixed; left: 60vw; right: 4vw; top: 0; height: 88vh; padding: 0; display: flex; flex-direction: column; justify-content: center; }
@@ -562,9 +592,8 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
   html.briefing.wrapped .earth:not(.between)::after { top: 0; height: auto; background: linear-gradient(90deg, transparent 34%, color-mix(in srgb, var(--room) 62%, transparent)); }
   html.briefing.wrapped :is(.earthSun, .earthSun *, .earthSays, .earthSays *) { visibility: hidden !important; }
   .briefOver.wrapped .briefBar { justify-content: center; }
-  /* the picture fills the whole window: no dark side and no dark foot (Marcus, 29 Dec: "it's like black on bottom and to the right, which is weird"). Inside the brain everything is a little dimmer, all over alike, so its words can be read */
+  /* the picture fills the whole window: no dark side and no dark foot (Marcus, 29 Dec: "it's like black on bottom and to the right, which is weird"). Inside the brain it shines as it does by hand (dimmed from v1022 to v1062; Marcus, 29 Dec: "That was super cool") */
   .briefOver.wrapped .briefBar::before { display: none; }
-  html.briefing.wrapped .insideBox canvas { opacity: 0.72; }
   html.brainInside .briefOver.wrapped .briefWhat { color: var(--onRoom); }
   .briefOver.wrapped .briefWhat { height: auto; gap: 0.5em; font-size: clamp(17px, 1.4vw, 34px); line-height: 1.3; }
   .briefOver.wrapped .briefWhat span:last-child { white-space: normal; }
@@ -573,6 +602,23 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
   .briefOver.wrapped .briefHello:not(.year) { top: 45%; font-size: clamp(40px, 3.9vw, 100px); line-height: 1.1; }
   .briefOver.wrapped .briefHello.mid { left: 0; right: 0; top: 42%; text-align: center; font-size: clamp(56px, 6vw, 140px); }
   .briefOver.wrapped .briefHello.year { font-size: clamp(112px, 9vw, 230px); line-height: 1.08; }
+  .briefOver.wrapped .briefHello.open { left: 0; right: 0; top: 40%; text-align: center; font-size: clamp(60px, 6.6vw, 170px); line-height: 1.1; transform-origin: 50% 50%; }
+  .briefHello.open div:first-child span:first-child { display: inline-block; }
+  .briefOver.wrapped .briefHello.open.aside { transform: translate(27vw, -14vh) scale(0.5); }
+  .briefOver.wrapped .briefHello.twin { left: 57vw; right: 3vw; top: 15vh; text-align: left; font-size: clamp(48px, 4.8vw, 120px); line-height: 1.1; }
+  .briefOver.wrapped .briefHello.flash { top: 36%; }
+  .wrapCount { left: 5vw; top: 8vh; }
+  .wrapCount b { font-size: clamp(96px, 10vw, 220px); }
+  .wrapCount span { font-size: clamp(17px, 1.5vw, 34px); line-height: 1.3; }
+  .wrapCount.level b { font-size: clamp(34px, 3.4vw, 80px); line-height: 1.15; }
+  .wrapCount.match { left: 57vw; right: auto; top: 26vh; justify-content: flex-start; }
+  .wrapCount.match b { font-size: clamp(60px, 5.6vw, 130px); }
+  .wrapCount.match span { font-size: clamp(20px, 1.8vw, 40px); }
+  .wrapPops { left: 5vw; right: auto; top: calc(8vh + clamp(96px, 10vw, 220px) + 70px); width: 24vw; text-align: left; }
+  .wrapPops p:nth-child(n+3) { display: none; }
+  .wrapPops span { font-size: clamp(15px, 1.2vw, 26px); line-height: 1.3; } .wrapPops b { font-size: clamp(19px, 1.7vw, 38px); line-height: 1.3; }
+  html.wrapFist .exodiaShow { right: auto; left: 60vw; bottom: auto; top: 5vh; width: 15vh; height: 15vh; }
+  html.wrapFist .exHand { width: 15vh; }
   html.briefing.wrapped .tgStage.full { padding-right: 43vw; padding-bottom: 40px; }
 }
 /* on the Earth the box is one row: what stands over it makes room for the words */

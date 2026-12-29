@@ -96,17 +96,23 @@ const wrapTogether = (year) => {
 const TWIN_LEAST = 3;
 const wrapTwin = (year) => {
   if (!featureOn('friends') || !body3dOn()) return null;
-  const mine = new Map(), known = (name) => musclesFor(name)?.[1]?.length;
+  const mine = new Map(), known = (name) => musclesFor(name)?.[1]?.length, close = (one, two) => Math.min(one, two) / Math.max(one, two), mean = (list) => list.reduce((sum, one) => sum + one, 0) / list.length;
   for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets } of exercises) if (known(name)) for (const set of validSets({ sets })) { const max = liftedMax(name, set); if (max > (mine.get(name) || 0)) mine.set(name, max); }
   const alike = friendsList().filter((friend) => friend.shares?.strength).map((friend) => {
     const theirs = asPerson(friendState(friend), () => new Map((friend.tops || []).filter(({ name, set }) => known(name) && set).map(({ name, set }) => [name, liftedMax(name, set)]).filter(([, max]) => max > 0)));
-    const both = [...mine].filter(([name]) => theirs.has(name)).map(([name, max]) => ({ name, max, other: theirs.get(name), near: Math.min(max, theirs.get(name)) / Math.max(max, theirs.get(name)) }));
+    const both = [...mine].filter(([name]) => theirs.has(name)).map(([name, max]) => ({ name, max, other: theirs.get(name), near: close(max, theirs.get(name)) }));
     return { friend, both, like: both.reduce((sum, { near }) => sum + near, 0) / (mine.size + theirs.size - both.length) };
   }).filter(({ both }) => both.length >= TWIN_LEAST).sort((one, two) => two.like - one.like);
   if (!alike.length) return null;
-  const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`;
+  const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`, percent = (part) => `${Math.round(part * 100)}\u00a0%`;
   const { name, max, other } = wrapBig(both, (one) => one.max).sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
-  return { place: friend.place, names: [friend.name], handles: [friend.handle], title: 'Your twin', says: `${friend.name} trains just like you`, then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
+  /* how alike, counted out of what your twin shares and nothing else (Marcus, 29 Dec: "his stats are 95% match or whatever"), each the smaller
+     part of the larger: the body, its height and weight; the strength, your e1RM in every lift you both do; the balance, how your levels
+     lie over the muscles, each against your own middle, so a stronger one of the same build is still your match. The match is the middle of them. */
+  const levels = growLevels(wrapDays(year).at(-1)) || {}, theirs = asPerson(friendState(friend), () => ({ ...muscleLevels() })), rated = MUSCLES.map(([key]) => key).filter((key) => levels[key] > 0 && theirs[key] > 0), [own, their] = [levels, theirs].map((all) => mean(rated.map((key) => all[key])));
+  const body = [[state.body?.cm, friend.body?.cm], [state.body?.kg, friend.body?.kg]].filter(([one, two]) => Number(one) > 0 && Number(two) > 0).map(([one, two]) => close(Number(one), Number(two)));
+  const parts = [body.length && ['body', mean(body)], ['strength', mean(both.map(({ near }) => near))], rated.length > 3 && ['balance', mean(rated.map((key) => close(levels[key] / own, theirs[key] / their)))]].filter(Boolean), match = mean(parts.map(([, part]) => part));
+  return { place: friend.place, names: [friend.name], handles: [friend.handle], first, match: Math.round(match * 100), parts: parts.map(([what, part], at) => `${at ? what : `${what[0].toUpperCase()}${what.slice(1)}`} ${percent(part)}`).join(', '), lift: `${name}: you ${kg(max)}, ${first} ${kg(other)}` };
 };
 // It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
 // a twin"): the dark, the song steps back, two lines out of dust, then their
@@ -122,14 +128,37 @@ const twinName = (mine, name, ms) => {
 };
 const wrapReveal = async (mine, twin) => {
   const { over, hello } = mine, way = wrapWay(mine, twin), dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
+  const lift = () => { setTimeout(() => dark.classList.remove('on'), 0); setTimeout(() => dark.remove(), 900); };
   try {
-    briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); soundMain(mine.sound, 0.12, 0.5); await songBeat(mine, 1300);
-    briefDust(mine, 'One more thing', 2600); await songBeat(mine, 3500);
-    briefDust(mine, 'You have a twin', 2600); await songBeat(mine, 3500);
-    twinName(mine, twin.names[0], 3000); soundMain(mine.sound, 1, 0.5); buzz(8); await songBeat(mine, 3500);
-  } finally { hello.classList.remove('mid'); hello.style.fontSize = ''; hello.innerHTML = ''; if (brief === mine) soundMain(mine.sound, 1, 0.5); setTimeout(() => dark.classList.remove('on'), 500); setTimeout(() => dark.remove(), 1300); }
-  const ends = await way; if (ends) try { await wrapBetween(mine, ends); } catch (why) { if (brief !== mine || why === GONE) throw why; console.warn('brief', why); }
-  await briefFriends(mine, twin);
+    try {
+      briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); soundMain(mine.sound, 0.12, 0.4); await briefWait(mine, 700);
+      briefDust(mine, 'One more thing', 1700); await briefWait(mine, 2500);
+      briefDust(mine, 'You have a twin', 1700);
+      /* the two of you get ready behind the dark, so the name, the body and the song come at the same moment (Marcus, 29 Dec: "show his full name at the reveal, as at the same time his body is shown") */
+      const from = performance.now(); await briefThere(mine, 'out', () => briefSquad(twin.handles)); await briefWait(mine, Math.max(0, 2500 - (performance.now() - from)));
+      hello.classList.replace('mid', 'twin'); lift(); twinName(mine, twin.names[0], 60000); soundMain(mine.sound, 1, 0.15); buzz(12);
+      body3d.appearIn(160, 1500, 1, 0, 0, null, true); body3d.throwSpin?.(0.02); await briefWait(mine, 1500);
+      const count = wrapCount(mine, 'match'); count.say(0, 'match'); body3d.faceMuscle('chest');
+      briefSay(mine, twin.parts, SQUAD_ICON, 'Your twin', '');
+      const began = performance.now(), up = (now) => { if (brief !== mine || !count.box.isConnected) return; const t = Math.min(1, (now - began) / 1100); count.say(`${Math.round(twin.match * (1 - (1 - t) ** 3))}\u00a0%`, 'match'); if (t < 1) requestAnimationFrame(up); else { body3d.shineAll(2.6, 1500); buzz(8); } }; requestAnimationFrame(up);
+      try { await songBeat(mine, 3400); briefSay(mine, twin.lift, SQUAD_ICON, `${twin.first} trains just like you`, ''); await songBeat(mine, 2600); } finally { count.off(); }
+      body3d.scatter(1300);
+    } finally { lift(); hello.classList.remove('mid'); if (brief === mine) soundMain(mine.sound, 1, 0.5); }
+    const ends = await way; if (ends) try { wrapHelloOff(mine); await wrapBetween(mine, ends); } catch (why) { if (brief !== mine || why === GONE || why === NEXT) throw why; console.warn('brief', why); }
+  } finally { wrapHelloOff(mine); }
+};
+/* the big words go softly, and the place they stood in is free for the next */
+const wrapHelloOff = (mine) => { const { hello } = mine, was = [...hello.children]; if (!was.length || hello.dataset.off) return; hello.dataset.off = '1'; hello.classList.add('off'); setTimeout(() => { delete hello.dataset.off; hello.className = 'title briefHello'; hello.style.fontSize = ''; if (hello.firstElementChild === was[0]) hello.innerHTML = ''; }, 420); };
+// What counts while the picture moves (Marcus, 29 Dec: "in the top, nothing's happening"): one large number at the top left, and at the right of
+// your figure what happened on the way, one after the other.
+const wrapCount = (mine, kind = '') => {
+  const box = document.createElement('div'), pops = document.createElement('div'); box.className = `wrapCount ${kind}`; box.innerHTML = '<b></b><span></span>'; pops.className = 'wrapPops'; mine.over.append(box, pops); requestAnimationFrame(() => box.classList.add('on'));
+  const [big, small] = box.children; let last = 0;
+  return { box, say(number, words) { if (big.textContent !== String(number)) big.textContent = number; if (small.textContent !== words) small.textContent = words; },
+    room: () => performance.now() - last > 520,
+    pop(name, words, colour = '') { last = performance.now(); const one = document.createElement('p'); one.innerHTML = `<span>${esc(name)}</span><b>${esc(words)}</b>`; if (colour) one.lastChild.style.color = colour; pops.prepend(one); while (pops.children.length > 3) pops.lastChild.remove(); buzz(4); setTimeout(() => one.classList.add('gone'), 1700); setTimeout(() => one.remove(), 2100); },
+    beat() { box.animate([{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }); },
+    off() { box.classList.remove('on'); pops.style.opacity = '0'; setTimeout(() => { box.remove(); pops.remove(); }, 420); } };
 };
 // Where you train: the place most of your logged days were at, else the area you show your friends, else where you write most of your notes.
 const wrapHome = async () => {
@@ -145,7 +174,7 @@ const wrapWay = async (mine, { place, names }) => { [mine.twinFirst] = names[0].
 // at every distance, from two parts of one town to two countries.
 const wrapBetween = async (mine, { from, to }) => {
   const same = from.name === to.name, far = earthApart(from, to), room = () => (desktopQuery.matches ? 0.56 : 1), [high, low] = desktopQuery.matches ? [40, 90] : [70, 190]; /* clear of the words, beside them on a computer and over them on the phone */
-  let wrong = null; briefList(mine, false);
+  let wrong = null; briefList(mine, false); briefSay(mine, `${mine.twinFirst} trains in ${from.name}`, DOORS.earth[1], 'Your twin', 'map');
   await briefThere(mine, 'in', () => {
     try {
       earthShow(earthMoment(todayIso(), 720), false, false, '', null, false);
@@ -153,10 +182,10 @@ const wrapBetween = async (mine, { from, to }) => {
       earth.between = () => { const [w, h] = earth.space; earth.rest = earth.stage = [w * room() / 2, (high + h - low) / 2]; earth.tall = h - high - low; earth.wide = [0, w * room()]; }; earth.between(); earthLook(camAt(from.lat, from.lon, 12.6)); earth.box.classList.add('between'); /* the sun of the day steps aside */ wrapThread(mine, from, to, same);
     } catch (why) { wrong = why; } /* thrown in the dark it would never get light again */
   }, Promise.all([earthLoad(), worldLoad()])); if (wrong || !mine.thread) throw wrong || new Error('no Earth');
-  briefSay(mine, `${mine.twinFirst} trains in ${from.name}`, DOORS.earth[1], 'Your twin'); await songBeat(mine, 3400);
-  if (same) { briefSay(mine, 'So do you', DOORS.earth[1], from.name); await songBeat(mine, 3200); return; }
-  mine.thread.go(); await songBeat(mine, 3300);
-  briefSay(mine, `${far < 10 ? far.toFixed(1).replace('.', ',') : Math.round(far).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], `${from.name} to ${to.name}`); buzz(8); await songBeat(mine, 5200);
+  briefSay(mine, `${mine.twinFirst} trains in ${from.name}`, DOORS.earth[1], 'Your twin'); await songBeat(mine, 2000);
+  if (same) { briefSay(mine, 'So do you', DOORS.earth[1], from.name); await songBeat(mine, 2600); return; }
+  mine.thread.go(); await briefWait(mine, 2400);
+  briefSay(mine, `${far < 10 ? far.toFixed(1).replace('.', ',') : Math.round(far).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], `${from.name} to ${to.name}`); buzz(8); await songBeat(mine, 3000);
 };
 const THREAD_LONG = 2600;
 const wrapThread = (mine, from, to, same) => {
@@ -212,24 +241,29 @@ const wrapSong = async (mine) => {
 /* ---------- the scenes ---------- */
 /* The Earth turns while the year goes by on it: the days from the first to the last, the light with them (Marcus, 28 Dec: "when it begins,
    maybe, show the earth spinning"). At the end it is today, with the sun over you. */
-const YEAR_TURNS = 3;
+const YEAR_TURNS = 3, YEAR_LONG = 5600;
+// It opens on its own name, large in the middle and before anything else (Marcus, 29 Dec: "It should really say in big text in the center before you
+// see anything. Your Exodia wrap, and then maybe to the side 2026, and then make space"); the Earth gets ready behind it, and is there when the words step aside.
 const wrapHello = async (mine) => {
-  const { hello, year, over } = mine, root = document.documentElement; hello.classList.add('year');
+  const { hello, year, over } = mine, root = document.documentElement, dark = document.createElement('div'); dark.className = 'briefSand on'; over.prepend(dark); hello.classList.add('open');
+  hello.innerHTML = `<div><span>Your Exodia</span> <span>Wrapped</span></div><div class="openYear"><span>${esc(year.name)}</span></div>`;
+  const open = () => { dark.classList.remove('on'); setTimeout(() => dark.remove(), 760); hello.classList.add('aside'); };
+  [...hello.querySelectorAll('span')].forEach((one, at) => { if (reducedMotion.matches) one.classList.add('on'); else setTimeout(() => { if (one.isConnected && brief === mine) dustWords({ find: () => one.isConnected && one, until: () => Infinity, alive: () => brief === mine, home: () => over }); }, at * 220); });
   try {
-    briefList(mine, false);
+    briefList(mine, false); const began = performance.now(), stood = () => briefWait(mine, Math.max(0, 2900 - (performance.now() - began)));
     if (earthOn() && !reducedMotion.matches) {
-      const last = todayIso() < year.to ? todayIso() : year.to, days = daysBetween(year.from, last), long = 6600; root.classList.add('yearTurns');
-      await briefThere(mine, 'in', () => { over.dataset.at = 'map'; earthShow(earthMoment(year.from, 780), false, false, '', null, false); }, earthLoad());
+      const last = todayIso() < year.to ? todayIso() : year.to, days = daysBetween(year.from, last); root.classList.add('yearTurns');
+      await briefThere(mine, 'in', () => { over.dataset.at = 'map'; earthShow(earthMoment(year.from, 780), false, false, '', null, false); }, earthLoad()); await stood();
       const sky = earth, from = performance.now(), turn = (now) => {
         if (brief !== mine || earth !== sky || !sky) return;
-        const t = Math.min(1, Math.max(0, now - from) / long), k = 1 - (1 - t) ** 2.2, noon = 780 + 1440 * YEAR_TURNS * k;
+        const t = Math.min(1, Math.max(0, now - from) / YEAR_LONG), k = 1 - (1 - t) ** 2.2, noon = 780 + 1440 * YEAR_TURNS * k;
         earthMove(earthMoment(addDays(year.from, Math.round(days * k)), 0) + (noon % 1440) * 60000);
         if (t < 1) requestAnimationFrame(turn);
       };
       requestAnimationFrame(turn);
-    } else { await briefMind(mine); body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018); }
-    briefDust(mine, year.name, 5300); await songBeat(mine, 1300); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await songBeat(mine, 4900);
-  } finally { hello.classList.remove('year'); hello.innerHTML = ''; root.classList.remove('yearTurns'); }
+    } else { await briefMind(mine); body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018); await stood(); }
+    open(); await briefWait(mine, 700); briefSay(mine, 'This was your year', TIME_ICON, 'Exodia Wrapped'); await songBeat(mine, YEAR_LONG - 1400);
+  } finally { open(); wrapHelloOff(mine); setTimeout(() => root.classList.remove('yearTurns'), brief === mine ? 500 : 0); }
 };
 const wrapMetres = (metres) => `${metres.toFixed(1).replace('.', ',')}\u00a0m`;
 // How long you trained in the year, session by session, one number and never "about" (Marcus, 29 Dec: "Extrapolate and really find out … So
@@ -242,74 +276,96 @@ const wrapHours = (year) => {
 };
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
-// The song from its first second to its last (Marcus, 29 Dec: "Just have the song, the whole thing … make it timing well"): how the scenes fall on
-// it is in 52-song.js. The first drop is you, grown into this year's levels; the second the people you trained with, all standing; the third the
-// end of the climb after you locked in; its last hit "See you in". Somebody with only a few days has a Wrapped too short for all of it: theirs
-// begins just far enough before the first drop.
-const WRAP_LONG = 9000, WRAP_BEFORE = 25;
-const wrapSound = (year) => (wrapDays(year).length < WRAP_FEW ? briefSound(SONG.drops[0] - WRAP_BEFORE, 2.2) : briefSound(0, 0.9));
+// The song, cut as the scenes need it, never moved while you hear it. It begins in its quiet, 26 seconds before its first drop (Marcus, 29 Dec: "it
+// starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It rests while you lock in
+// and the launch is heard, and comes back in the quiet before its second drop, which is the light over the first level that went up.
+const WRAP_LONG = 11000, WRAP_BEFORE = 26;
+const wrapSound = () => briefSound(SONG.drops[0] - WRAP_BEFORE, 2.2);
+/* `lead` ms before the second drop. It is only ever moved while nobody hears it: it rests first */
+const songAgain = async (mine, lead) => {
+  const { sound } = mine, { audio, synth } = sound || {}, usable = () => audio && !synth && !audio.error && audio.duration > SONG.drops[1] + 30; if (!usable()) { if (sound) soundOn(sound); return; }
+  if (!audio.paused) { soundRest(sound, 0.2); await briefWait(mine, 1150); }
+  if (usable() && audio.paused) audio.currentTime = SONG.drops[1] - lead / 1000;
+  soundOn(sound, 1.3);
+};
 const wrapBody = async (mine) => {
-  const { year } = mine, days = wrapDays(year), end = days.at(-1), kg = days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 };
-  briefList(mine, false);
-  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(days[0]); });
-  const figure = wrapFigure, month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), total = () => `${wrapTimes(count.days, 'day')}, ${tonnes(count.kg).replace(' ', '\u00a0')}`;
-  briefSay(mine, 'Every day you trained', TIME_ICON, month(days[0])); body3d.throwSpin?.(0.02);
-  await songBeat(mine, 900);
-  const { said } = mine; let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
+  const { year } = mine, days = wrapDays(year), end = days.at(-1), kg = days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 }, figure = wrapFigure;
+  briefList(mine, false); briefSay(mine, 'How many days did you train?', TIME_ICON, year.name, 'time');
+  await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(year.from > days[0] ? year.from : days[0]); });
+  const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' }), weight = () => tonnes(count.kg).replace(' ', '\u00a0'), total = () => `${wrapTimes(count.days, 'day')}, ${weight()}`;
+  body3d.throwSpin?.(0.02);
+  const { said } = mine, top = wrapCount(mine); let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
+  /* what comes by on the way: a muscle in its new colour, else a new best in a big lift; the days without training count too, so it never looks like every day (Marcus, 29 Dec) */
+  let prs = [], pr = 0, was = null, tiers = null; mine.prs.then((all) => { prs = (all?.all || []).filter(({ name }) => all.names.has(name)); });
   const tick = () => {
     if (!counting || brief !== mine) return;
     while (count.days < days.length && days[count.days] <= view.time) { count.kg += kg[count.days]; count.days += 1; }
+    top.say(count.days, `of ${wrapTimes(Math.max(1, daysBetween(year.from, view.time) + 1), 'day')}`);
     const line = said.querySelector('.briefLine'), name = said.querySelector('.briefWhat span:last-child');
-    if (line) { line.classList.add('num'); line.textContent = total(); name.textContent = month(view.time); }
+    if (line && count.days) { line.classList.add('num'); line.textContent = `${weight()} lifted`; name.textContent = month(view.time); }
+    if (count.days && top.room()) {
+      const day = days[count.days - 1];
+      if (day !== was) { was = day; const levels = growLevels(day), now = Object.fromEntries(MUSCLES.map(([key]) => [key, tierOf(levels[key] || 0)])), up = tiers && MUSCLES.find(([key]) => tiers[key] && now[key] && TIER_RANK[now[key][2]] > TIER_RANK[tiers[key][2]]); if (up) { tiers[up[0]] = now[up[0]]; was = null; top.pop(up[1], now[up[0]][1], TIER_COLOURS[now[up[0]][2]]); } else if (!tiers) tiers = now; }
+      if (top.room()) { let one = null; while (pr < prs.length && prs[pr].date <= view.time) { one = prs[pr]; pr += 1; } if (one) top.pop(one.name, briefSet(one.name, one.set)); }
+    }
     requestAnimationFrame(tick);
   };
-  try { tick(); await briefDays(mine, end, songSpot(mine, WRAP_LONG, 6000, 34000).ms); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
-  count.days = days.length; count.kg = liftedBetween(year.from, year.to);
-  figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(8); songPace(mine, true); /* you stand facing us for the pile that comes */
-  mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await songBeat(mine, 3400);
+  try {
+    try { tick(); await briefDays(mine, end, songSpot(mine, WRAP_LONG, 6000, 17000).ms); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
+    count.days = days.length; count.kg = liftedBetween(year.from, year.to); const last = todayIso() < year.to ? todayIso() : year.to, all = daysBetween(year.from, last) + 1;
+    figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(12); /* you stand facing us for the pile that comes */
+    top.say(count.days, `of ${wrapTimes(all, 'day')}`); top.beat();
+    mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await songBeat(mine, 2300);
+  } finally { top.off(); }
   await wrapHeap(mine, kg, count.kg);
   const { hours, count: sessions, each } = wrapHours(year);
-  if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await songBeat(mine, 3600); }
+  if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await songBeat(mine, 2300); }
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
 // The real hit (Marcus, 28 Dec: "why don't you use the Exodia animation … show that calendar and the boom, the Exodia emoji becoming blue and the
 // whole bars filled when it mentions that"): your calendar comes up under the timeline, the hand opens as it does on Home, then the count.
-const wrapExodia = async (mine, hits, drop = false) => {
-  const says = () => briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia'), wide = !timeWide(), told = {};
+const wrapExodia = async (mine, hits) => {
+  const days = [...new Set((exodiaHistory().days || []).filter((iso) => wrapIn(mine.year, iso)))].sort(), says = (many) => briefSay(mine, `You hit Exodia ${wrapTimes(many, 'time')}`, TIME_ICON, 'Exodia'), wide = !timeWide(), told = {};
   try {
-    briefSay(mine, null); if (wide) timeWider(); await songBeat(mine, 1500, FIST_TIMES.impact); if (drop) await songLand(mine, FIST_TIMES.impact, 9000);
+    /* the hand opens beside the words, and your days, the body and the count go on meanwhile (Marcus, 29 Dec: "you don't have to have that animation front and center … So more stuff can happen concurrently") */
+    says(hits); if (wide) timeWider();
     if (!reducedMotion.matches) {
       let over = null; const done = new Promise((end) => { over = end; });
-      Object.assign(told, { gone: () => brief !== mine, done: over, blue: () => { if (brief !== mine) return; if (wide && time) { const grab = timeGrab(); timeRoll().scrollTop = 0; grab.set(grab.usual, false); time.says.here.style.minHeight = ''; } says(); /* closed at once behind the hand: the words never lie over the days */ wrapFigure().shineAll(2.6, 2600); buzz(12); } });
-      playFist(told); await Promise.race([done, briefWait(mine, FIST_TIMES.done + 1500)]);
-    } else says();
-    await songBeat(mine, 3200);
-  } finally { told.stop?.(); if (wide && time && timeWide()) timeWider(); }
+      Object.assign(told, { gone: () => brief !== mine, done: over, blue: () => { if (brief !== mine) return; wrapFigure().shineAll(2.6, 2600); buzz(12); } });
+      playFist(told); document.documentElement.classList.add('wrapFist');
+      const each = Math.max(320, 3300 / hits); for (const [at, iso] of days.entries()) { await briefWait(mine, at ? each : 500); const name = mine.said.querySelector('.briefWhat span:last-child'); if (name) name.textContent = hits > 1 ? `${at + 1} of ${hits}, ${dayMonth(iso)}` : dayMonth(iso); wrapFigure().shineAll(1.7, Math.min(900, each)); buzz(6); if (at > 7) break; }
+      await Promise.race([done, briefWait(mine, 4000)]);
+    }
+    await songBeat(mine, 1300);
+  } finally { told.stop?.(); document.documentElement.classList.remove('wrapFist'); if (wide && time && timeWide()) timeWider(); }
 };
 const LEVEL_LIGHT = 2360; /* ms from levelUp until its light */
 const wrapHigh = async (mine) => {
   const { year } = mine, end = wrapDays(year).at(-1), figure = wrapFigure;
   briefList(mine, false);
-  if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(end); });
-  briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
-  const prs = await mine.prs, ups = wrapLevels(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
-  /* three PRs and two levels, and more of both when the song has room for them: 5 seconds each, a level 7, the hand 14, the end 9 */
-  const left = () => { const now = songNow(mine); return now === null ? 0 : SONG.end - now - (hits ? 14 : 0) - 9 - (mine.others?.length ? OTHERS_LONG / 1000 : 0); }, best = (prs?.list || []).slice(0, Math.max(3, Math.floor((left() - 14) / 5)));
-  await songBeat(mine, 0);
-  if (prs?.count) for (const [at, { name, date, set, before, max, more }] of [...best].reverse().entries()) {
-    const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
-    briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(before)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await songBeat(mine, 3400);
-  }
-  if (view.musclePick) pickMuscle(null);
-  const shown = ups.slice(0, Math.max(2, Math.min(7, Math.floor(left() / 7.2))));
-  for (const [at, { key, title, was, tier, level }] of [...shown].reverse().entries()) {
-    await songLand(mine, LEVEL_LIGHT, at || mine.turn ? 0 : 9000); /* the light that runs over it falls on a bar, or on the drop when nothing before it did */
-    briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
-    buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE;
-    await songBeat(mine, 1500);
-  }
-  if (hits) await wrapExodia(mine, hits, !mine.turn && !ups.length);
+  try {
+    if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(end); });
+    briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
+    const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapLevels(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
+    /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR */
+    const each = 2700, before = prs?.count ? best.length * each : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -(each - 300);
+    await songAgain(mine, Math.max(1500, before + falls + 300));
+    if (prs?.count) for (const [at, { name, date, set, before: had, max, more }] of [...best].reverse().entries()) {
+      const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
+      briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(had)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, each);
+    }
+    if (view.musclePick) pickMuscle(null);
+    for (const [at, { key, title, was, tier, level }] of ups.slice(0, 2).reverse().entries()) {
+      if (!at) await songLand(mine, LEVEL_LIGHT, 5000, [SONG.drops[1]]);
+      /* the words, the muscle and its level go at once: the level climbs at the top while the muscle builds, nothing is waited for (Marcus, 29 Dec: "there's nothing happening, you're waiting for it to do something") */
+      const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), top = wrapCount(mine, 'level'), began = performance.now(); let shown = -1;
+      const climb = () => { if (brief !== mine || !top.box.isConnected) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500) / 1700 * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[one[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; climb();
+      briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
+      buzz(8); try { await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; await briefWait(mine, 350); } finally { top.off(); }
+    }
+    if (hits) await wrapExodia(mine, hits);
+  } finally { if (brief === mine && mine.sound?.audio?.paused) soundOn(mine.sound); } /* skipped before it came back */
 };
 // A rocket being launched, in the way Hans Zimmer builds one (Marcus, 28 Dec: "that launch hanzimmer is a good sound for that"): a low tone and
 // a clock, then an organ that climbs over a growing rumble, and the hit. Made here out of tones and noise, nobody's recording.
@@ -347,20 +403,20 @@ const launchOn = (sound) => {
   };
 };
 // The day it changed: you stand on it in the timeline, then it launches. The PRs come as their days go by, closer and closer.
-const CLIMB_LONG = 11000;
+const CLIMB_LONG = 9000;
 const wrapLocked = async (mine, turn) => {
   const { all = [], names = new Set() } = (await mine.prs) || {}, prs = all.filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
-  const { said } = mine;
+  const launch = launchOn(mine.sound), { said } = mine; /* silent when the sound is off: that is one volume for everything */
   if (brief !== mine) throw GONE;
-  briefList(mine, false); /* the song builds up by itself here and its third drop is the hit; the launch's own tones are only in the video to share now (Marcus, 29 Dec: "Just have the song") */
+  briefList(mine, false); soundRest(mine.sound);
+  const day = new Date(`${turn.iso}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); briefSay(mine, 'On this day, something happened', TIME_ICON, day, 'time'); /* said while the timeline goes there */
   let coming = false;
   try {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(turn.from); });
     if (view.musclePick) pickMuscle(null);
-    briefSay(mine, null); await briefDays(mine, turn.from, 900); await briefDays(mine, turn.iso, 1900); await songLand(mine, 260);
-    briefSay(mine, 'On this day, something happened', TIME_ICON, `${new Date(`${turn.iso}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`); body3d.throwSpin?.(0.012); await songBeat(mine, 3900);
-    briefSay(mine, 'You locked in', TIME_ICON, dayMonth(turn.iso)); buzz(8); await songBeat(mine, 2700);
-    body3d.throwSpin?.(0.03);
+    launch?.tense(6.4); await briefDays(mine, turn.from, 600); body3d.throwSpin?.(0.012); await briefDays(mine, turn.iso, 1900); await briefWait(mine, 900);
+    briefSay(mine, 'You locked in', TIME_ICON, dayMonth(turn.iso)); buzz(8); await briefWait(mine, 1900);
+    launch?.climb(CLIMB_LONG / 1000); body3d.throwSpin?.(0.03);
     let at = 0, shown = -1, since = 0; coming = true; said.setAttribute('aria-live', 'off');
     const tick = (now) => {
       if (!coming || brief !== mine) return;
@@ -372,30 +428,29 @@ const wrapLocked = async (mine, turn) => {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    await briefDays(mine, turn.to, songSpot(mine, CLIMB_LONG, 6000, 38000).ms);
-    coming = false; songPace(mine, true);
-    figure().shineAll(2.6, 1800); buzz(12);
-    briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await songBeat(mine, 4600);
-  } finally { coming = false; said.setAttribute('aria-live', 'polite'); }
+    await briefDays(mine, turn.to, CLIMB_LONG);
+    coming = false;
+    launch?.hit(); figure().shineAll(2.6, 1800); buzz(12);
+    briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await briefWait(mine, 2900);
+  } finally { coming = false; said.setAttribute('aria-live', 'polite'); launch?.off(); } /* the song comes back in wrapHigh, before its drop */
 };
-const wrapMusic = async (mine) => { const song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 3000); })]); if (brief !== mine) throw GONE; await briefSand(mine); }; /* without one of your own the sand is only about the song that plays */
+const wrapMusic = async (mine) => { const song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 3000); })]); if (brief !== mine) throw GONE; if (song || mine.noNotes) await briefSand(mine); }; /* without one of their own the sand moves to the song that plays */
 const wrapEarth = async (mine, trips) => {
   const far = Math.round(trips.flatMap((trip) => trip.legs).reduce((sum, leg) => sum + earthApart(leg.a, leg.b), 0));
-  briefList(mine, false);
-  await briefThere(mine, 'in', () => { earthShow(earthMoment(trips[0].from, 720), false, true, '', null, false); }, earthLoad()); await songBeat(mine, 0);
-  briefSay(mine, `${wrapTimes(trips.length, 'trip')}${far ? `, ${far.toLocaleString('sv-SE')}\u00a0km in the air` : ''}`, DOORS.earth[1], 'Map'); await songBeat(mine, 3400);
+  const trip = () => briefSay(mine, `${wrapTimes(trips.length, 'trip')}${far ? `, ${far.toLocaleString('sv-SE')}\u00a0km in the air` : ''}`, DOORS.earth[1], 'Map', 'map');
+  briefList(mine, false); trip();
+  await briefThere(mine, 'in', () => { earthShow(earthMoment(trips[0].from, 720), false, true, '', null, false); }, earthLoad()); await songBeat(mine, 1500);
   for (const trip of [...trips].sort((one, two) => two.legs.length - one.legs.length).slice(0, 2)) {
     const pick = earthOf(trip);
     if (desktopQuery.matches) { const { lat, lon } = pickMiddle(pick); earth.spin = 0; earthMove(earthMoment(trip.from, 840)); earthFly({ lat, lon, s: pickCam(pick).s }); } else earthPick(pick); /* on the computer the trip's own words would stand where the way does; at two the sun is out of the picture */
-    briefSay(mine, tripName(trip), DOORS.earth[1], tripWhen(trip)); await songBeat(mine, 4600);
+    briefSay(mine, tripName(trip), DOORS.earth[1], tripWhen(trip)); await songBeat(mine, 3400);
   }
 };
-const wrapMind = async (mine, list, drop = false) => {
+const wrapMind = async (mine, list) => {
   const zones = new Map(); for (const note of list) zones.set(partOf(note.place), (zones.get(partOf(note.place)) || 0) + 1);
   const [most] = [...zones].sort((one, two) => two[1] - one[1])[0];
-  briefList(mine, false); await briefMind(mine); body3d.throwSpin?.(0.018); await songBeat(mine, 0);
-  const spot = drop ? songSpot(mine, 4200, 4200, 24000) : { ms: 4200 };
-  try { mindGrow(spot.ms); briefSay(mine, `You wrote ${wrapTimes(list.length, 'note')}${zones.size > 1 ? `, most in ${BRAIN_PARTS[most].name}` : ''}`, DOORS.brain[1], 'Mind'); if (spot.drop) await briefWait(mine, spot.ms); await songBeat(mine, spot.drop ? 2600 : 5200); } finally { mindGrowEnd(); }
+  briefList(mine, false); briefSay(mine, `You wrote ${wrapTimes(list.length, 'note')}${zones.size > 1 ? `, most in ${BRAIN_PARTS[most].name}` : ''}`, DOORS.brain[1], 'Mind', 'mind'); await briefMind(mine); body3d.throwSpin?.(0.018);
+  try { mindGrow(3400); await songBeat(mine, 3900); } finally { mindGrowEnd(); }
 };
 // Into the brain, looking for something (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then
 // it shoots off to the next thing"): past a few of your notes, along a link when there is one, to the note your trip was read out of; the
@@ -404,10 +459,10 @@ const wrapInside = async (mine, list, trips) => {
   const [goal] = [...trips].sort((one, two) => two.legs.length - one.legs.length).map(({ id }) => list.find((note) => note.id === id)).filter(Boolean); if (!goal) return;
   const tied = briefTied(goal).find((note) => list.includes(note)), past = [...new Map(list.filter((note) => note !== goal && note !== tied && partOf(note.place) !== partOf(goal.place)).map((note) => [partOf(note.place), note])).values()].slice(0, tied ? 1 : 2);
   briefList(mine, false); await briefMind(mine);
-  briefSay(mine, null); insideOpen(true);
+  briefSay(mine, 'Looking for something', INSIDE_ICON, 'Inside your mind', 'mind'); insideOpen(true);
   for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
   if (!inside) return;
-  insideHintOff(true); briefSay(mine, 'Looking for something', INSIDE_ICON, 'Inside your mind'); await songBeat(mine, 900);
+  insideHintOff(true); await songBeat(mine, 900);
   for (const note of [...past, tied].filter(Boolean)) { if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); } await songBeat(mine, 1700); }
   if (inside) { if (tied) brainTo(goal, tied.id); else { brainGo({ sel: partOf(goal.place), note: goal.id }); insideFly(partOf(goal.place), goal.id); } }
   await songBeat(mine, 1500); briefSay(mine, tripName(trips.find(({ id }) => id === goal.id)), partIcon(goal), 'Found it'); if (inside) parisNow(partOf(goal.place)); buzz(8); await songBeat(mine, 1900);
@@ -441,36 +496,24 @@ const wrapFirst = async (mine) => {
   wrapFigure().shineAll(2.6, 1800); buzz(8); briefSay(mine, 'Everything grows from here', TIME_ICON, 'You'); await songBeat(mine, 4000);
 };
 const wrapLast = async (mine) => {
-  const { hello, year } = mine;
-  briefList(mine, false); await briefMind(mine);
+  const { hello, year } = mine, few = wrapDays(year).length < WRAP_FEW, prs = await mine.prs, words = few ? 'This was only the beginning' : [mine.total || wrapTimes(wrapDays(year).length, 'day'), prs?.count && wrapTimes(prs.count, 'PR')].filter(Boolean).join(', ');
+  briefList(mine, false); briefSay(mine, words, TIME_ICON, wrapName(year), 'mind'); await briefMind(mine);
   try {
-    /* a swipe on the totals goes on to See you in and its Share, never past them to the end */
-    try {
-      const prs = await mine.prs; briefSay(mine, wrapDays(year).length < WRAP_FEW ? 'This was only the beginning' : [mine.total || wrapTimes(wrapDays(year).length, 'day'), prs?.count && wrapTimes(prs.count, 'PR')].filter(Boolean).join(', '), TIME_ICON, wrapName(year));
-      await songBeat(mine, 2600, 1100); await songLand(mine, 1100, 20000, [SONG.end]); /* the words stand on the song's last hit, and it rings out under them */
-    } catch (why) { if (why !== NEXT) throw why; }
-    if (songNow(mine) > SONG.end - 4) mine.sound.audio.loop = false;
-    if (desktopQuery.matches) briefSay(mine, null); /* it stands where the totals were there */
-    briefDust(mine, `See you in ${Number(year.name) + 1}`, 5000); shareLast(mine); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 6300);
+    /* the whole year once more, one thing on each beat, before the last words: what you want to see again. A swipe goes on to See you in and its Share, never past them to the end */
+    if (!few) try {
+      const { hours } = wrapHours(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size, ups = wrapLevels(year).length, met = wrapTogether(year)?.names.length || 0, flash = [wrapTimes(wrapDays(year).length, 'day'), tonnes(liftedBetween(year.from, year.to)).replace(' ', '\u00a0'), hours && wrapTimes(hours, 'hour'), prs?.count && wrapTimes(prs.count, 'PR'), ups && `${wrapTimes(ups, 'level')} up`, met && wrapTimes(met, 'friend'), hits && `Exodia ${hits}\u00a0×`].filter(Boolean);
+      hello.classList.add('flash'); body3d.throwSpin?.(0.05); await songLand(mine, 0);
+      for (const one of flash) { hello.innerHTML = `<span class="on">${esc(one)}</span>`; hello.firstChild.animate?.([{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' }); if (!reducedMotion.matches) parisNow(-1); buzz(4); await briefWait(mine, SONG.bar * 250); }
+    } catch (why) { if (why !== NEXT) throw why; } finally { hello.classList.remove('flash'); }
+    briefSay(mine, desktopQuery.matches ? null : words, TIME_ICON, wrapName(year)); /* on the computer See you in stands where the totals were */
+    briefDust(mine, `See you in ${Number(year.name) + 1}`, 4600); shareLast(mine); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 5900);
   } finally { hello.innerHTML = ''; }
 };
 const wrapScenes = (mine) => {
   const { year } = mine, body = doorsOn() && body3dOn() && state.body?.kg && state.body?.sex && wrapDays(year).length > 1, together = wrapTogether(year), trips = wrapTrips(year), written = wrapNotes(year);
-  mine.prs = wrapPrs(mine); heapReady(liftedBetween(year.from, year.to)); /* the day it changed and your twin are worked out after the opening: the tap itself stays quick */
-  const first = (when, run, long, lead) => when && songScene(run, long, lead);
-  if (wrapDays(year).length < WRAP_FEW) return [first(true, () => wrapHello(mine), 9000), first(body, () => wrapFirst(mine), 4000, 14000), first(true, () => wrapSparks(mine), 14000), first(true, () => wrapLast(mine), 6000, 6000)].filter(Boolean);
+  mine.prs = wrapPrs(mine); heapReady(liftedBetween(year.from, year.to)); growBuildSoon(); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
+  if (wrapDays(year).length < WRAP_FEW) return [() => wrapHello(mine), body && (() => wrapFirst(mine)), () => wrapSparks(mine), () => wrapLast(mine)].filter(Boolean);
   if (!written.length) mine.noNotes = true;
-  /* long and lead in ms, as they take without the song. What falls on the second drop: the people, else your mind growing */
-  const mind = written.length > 1, people = Boolean(together), alone = !people && mind;
-  return [first(true, () => wrapHello(mine), 9500),
-    first(true, () => { mine.turn = body ? wrapTurn(year) : null; mine.twin = wrapTwin(year); mine.others = wrapOthers(year); }), /* in between, where nothing moves */
-    first(body, () => wrapBody(mine), 26000, 27000),
-    first(true, () => wrapMusic(mine), 12000), first(mine.noNotes, () => wrapSparks(mine), 17000),
-    first(mind, () => wrapMind(mine, written, alone), alone ? 3000 : 8000, alone ? 16000 : 0),
-    first(trips.length && written.length > 2, () => wrapInside(mine, written, trips), 13000), first(trips.length, () => wrapEarth(mine, trips), 16000),
-    first(people, () => briefFriends(mine, { ...together, drop: true }), 9000, songPeople((together?.handles.length || 0) + 1).long + 2000),
-    first(view.isAdmin && !year.trial, () => wrapBuilt(mine), 19000),
-    first(true, () => mine.twin && wrapReveal(mine, mine.twin), () => (mine.twin ? 34000 + (mine.twin.place && earthOn() ? 16000 : 0) : 0)),
-    first(body, () => mine.turn && wrapLocked(mine, mine.turn), 5000, () => (mine.turn ? 31000 : 0)),
-    first(body, () => wrapHigh(mine), 32000, () => (mine.turn ? 0 : 14000)), first(true, () => mine.others?.length && wrapFriends(mine, mine.others), () => (mine.others?.length ? OTHERS_LONG : 0)), first(true, () => wrapLast(mine), 6000, 7000)].filter(Boolean);
+  /* the order of the night it "gave me goosebumps" (v1009; Marcus, 29 Dec: "You had better taste the other day") */
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), mine.noNotes && (() => wrapSparks(mine)), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && !year.trial && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => { const friends = wrapOthers(year); return friends?.length && wrapFriends(mine, friends); }, () => wrapLast(mine)].filter(Boolean);
 };

@@ -99,7 +99,6 @@ const insideUnder = (one) => {
   return [...(at ? one.goes.map((_, i) => of(i + 1)).slice(1).reverse() : []), of(1), null];
 };
 const insideLaid = () => {
-  if (brief?.year) return;
   const { list, wide } = inside, sel = insideLit(), taken = [inside.tools].filter(Boolean), most = desktopQuery.matches ? 22 : 13, end = inside.low, edge = desktopQuery.matches ? wide - mindWide() - 8 : wide; /* the list stands on the right */
   let count = 0, fresh = 3, fresher = 3; inside.note = (peek || view.brain).note;
   const seen = list.filter((one) => one.tag && one.spot && one.spot.off < 0.55 && one.spot.y > 64 && one.spot.y < end && (sel === null || one.part === sel) && (desktopQuery.matches || !one.note || one.note !== inside.note) /* on the phone it has its ring, and its words stand right under it */).map((one) => ({ one, score: one.spot.off - (one.on ? 0.14 : 0) - (one.note ? 0 : 0.2) - (one.note && one.note === inside.note ? 1 : 0) })).sort((a, b) => a.score - b.score);
@@ -186,7 +185,7 @@ const insideTick = (now) => {
 };
 /* words that stand still in here: the list or the guide under the brain on a phone, and the hint. The dust goes out under them (makeClear in brain3d.js) */
 const insideRooms = (panel) => {
-  if (brief?.year) { inside.rooms.clear(); return; } /* the Wrap shows no names and no list in here: every room cut for them stood as a blurred black box (Marcus, 29 Dec). Its own words: brain.css */
+  if (brief?.year) { inside.rooms.clear(); return; } /* in the Wrap no room is cut in the light for a name: they stood as blurred black boxes (Marcus, 29 Dec). The names themselves went with them in v1022 and are back: "That was super cool" */
   const { rooms, wide, high, low, box } = inside, hint = box.querySelector('.insideHint.on');
   const side = desktopQuery.matches && document.querySelector('.brainList, .mindGuide')?.getBoundingClientRect(); /* on the computer the dust goes quiet right behind the list and nowhere else: a shade from the middle of the screen made a wide one dark (Marcus, 27 Dec) */
   if (panel) rooms.set('list', [0, low + 38, wide, high + 40, 52]); else if (side?.width) rooms.set('list', [side.left, -160, wide + 160, high + 160, 160]) /* from top to bottom and softly at its left, so no edge of it is ever seen */; else rooms.delete('list');
