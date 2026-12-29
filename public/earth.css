@@ -219,3 +219,7 @@ html.brainDark .bnNote .earthSpot.soft { color: var(--softOnDark); }
 /* A note's own words on the map: the same writing as everywhere (js/17b-notes.js). */
 .earth .tripNote.noteText { min-height: 22px; font-size: inherit; line-height: inherit; }
 .earth .weekStop > .noteText { min-height: 18px; margin-top: 0; font-size: 13px; line-height: 18px; pointer-events: auto; }
+/* the way from your twin to you in the Wrap (46-wrap.js) */
+.earth > .twinWay { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+html.briefing .earth.between .earthSun, html .earth.between:not(.picked)::after { opacity: 0; }
+@media (min-width: 1024px) { html .earth.between:not(.picked)::after { opacity: 1; top: 0; height: auto; background: linear-gradient(90deg, transparent 44%, color-mix(in srgb, var(--room) 30%, transparent) 52%, color-mix(in srgb, var(--room) 72%, transparent) 62%, var(--room) 74%); } .earth.between > .earthSide { opacity: 0; } }
