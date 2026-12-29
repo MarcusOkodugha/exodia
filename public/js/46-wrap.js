@@ -106,12 +106,13 @@ const wrapTwin = (year) => {
   if (!alike.length) return null;
   const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`;
   const { name, max, other } = wrapBig(both, (one) => one.max).sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
-  return { names: [friend.name], handles: [friend.handle], title: 'Your twin', says: `${friend.name} trains just like you`, then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
+  return { place: friend.place, names: [friend.name], handles: [friend.handle], title: 'Your twin', says: `${friend.name} trains just like you`, then: [`${first} trains most like you, ${both.length} lifts you both do`, `${name}: you ${kg(max)}, ${first} ${kg(other)}`] };
 };
 // It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
 // a twin"): the dark, the song steps back, two lines out of dust, then their
-// first and last name, large, as the song comes back (Marcus, 29 Dec: "say his first name and last name at the reveal"), and the two of you. A friend's place is not something Exodia
-// has or friends share, so there is no line on the Earth between you.
+// first and last name, large, as the song comes back (Marcus, 29 Dec: "say his first name and last name at the reveal"), and the two of you. Between the two, the way on
+// the Earth from the area your twin trains in to yours (Marcus, 28 and 29 Dec: "show a line from his location to mine, where he loads the most of his
+// lifts to where I'm at", "share the zone they're in"), only when your twin said yes to showing it (51-area.js); without a place it is left out.
 /* the name as they wrote it, whole on one line: a long one is set smaller, never cut */
 const twinName = (mine, name, ms) => {
   const { hello } = mine; hello.style.fontSize = ''; hello.innerHTML = `<span>${esc(name)}</span>`;
@@ -120,14 +121,78 @@ const twinName = (mine, name, ms) => {
   briefDust(mine, esc(name), ms);
 };
 const wrapReveal = async (mine, twin) => {
-  const { over, hello } = mine, dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
+  const { over, hello } = mine, way = wrapWay(mine, twin), dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
   try {
     briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); soundMain(mine.sound, 0.12, 0.5); await briefWait(mine, 1300);
     briefDust(mine, 'One more thing', 2600); await briefWait(mine, 3500);
     briefDust(mine, 'You have a twin', 2600); await briefWait(mine, 3500);
     twinName(mine, twin.names[0], 3000); soundMain(mine.sound, 1, 0.5); buzz(8); await briefWait(mine, 3500);
   } finally { hello.classList.remove('mid'); hello.style.fontSize = ''; hello.innerHTML = ''; if (brief === mine) soundMain(mine.sound, 1, 0.5); setTimeout(() => dark.classList.remove('on'), 500); setTimeout(() => dark.remove(), 1300); }
+  const ends = await way; if (ends) try { await wrapBetween(mine, ends); } catch (why) { if (brief !== mine || why === GONE) throw why; console.warn('brief', why); }
   await briefFriends(mine, twin);
+};
+// Where you train: the place most of your logged days were at, else the area you show your friends, else where you write most of your notes.
+const wrapHome = async () => {
+  const most = (spots) => { const all = []; for (const { spot, iso } of spots) { const near = all.find((one) => earthApart(one.spot, spot) < 0.5); if (near) near.days.add(iso); else all.push({ spot, days: new Set([iso]) }); } return all.sort((one, two) => two.days.size - one.days.size)[0]?.spot; };
+  const lifts = most(spotsKept().filter((spot) => spot.logged && spotExact(spot)).map((spot) => ({ spot, iso: spot.iso }))), shown = view.social?.me?.place;
+  if (!lifts && shown) return shown;
+  const spot = lifts || (notesOn() ? most(notes.filter((note) => !note.locked && spotExact(note.spot)).map((note) => ({ spot: note.spot, iso: isoOf(note.at) }))) : null);
+  return spot ? areaAt(spot) : null;
+};
+/* found while the words stand there; not there in ten seconds, it is left out */
+const wrapWay = async (mine, { place, names }) => { [mine.twinFirst] = names[0].split(' '); if (!earthOn() || !place) return null; const home = await Promise.race([wrapHome().catch(() => null), new Promise((done) => setTimeout(() => done(null), 10000))]); return home && { from: place, to: home }; };
+// The Earth close over your twin's area, then back until you both are on it, and the way comes to you: dots of the map's own clay, on the ground
+// at every distance, from two parts of one town to two countries.
+const wrapBetween = async (mine, { from, to }) => {
+  const same = from.name === to.name, far = earthApart(from, to), room = () => (desktopQuery.matches ? 0.56 : 1), [high, low] = desktopQuery.matches ? [40, 90] : [70, 190]; /* clear of the words, beside them on a computer and over them on the phone */
+  let wrong = null; briefList(mine, false);
+  await briefThere(mine, 'in', () => {
+    try {
+      earthShow(earthMoment(todayIso(), 720), false, false, '', null, false);
+      Object.assign(earth, { ways: [], places: [], lit: null }); if (ground) Object.assign(ground, { points: [], together: null }); /* only the two of you */
+      earth.between = () => { const [w, h] = earth.space; earth.rest = earth.stage = [w * room() / 2, (high + h - low) / 2]; earth.tall = h - high - low; earth.wide = [0, w * room()]; }; earth.between(); earthLook(camAt(from.lat, from.lon, 12.6)); earth.box.classList.add('between'); /* the sun of the day steps aside */ wrapThread(mine, from, to, same);
+    } catch (why) { wrong = why; } /* thrown in the dark it would never get light again */
+  }, Promise.all([earthLoad(), worldLoad()])); if (wrong || !mine.thread) throw wrong || new Error('no Earth');
+  briefSay(mine, `${mine.twinFirst} trains in ${from.name}`, DOORS.earth[1], 'Your twin'); await briefWait(mine, 3400);
+  if (same) { briefSay(mine, 'So do you', DOORS.earth[1], from.name); await briefWait(mine, 3200); return; }
+  mine.thread.go(); await briefWait(mine, 2600);
+  briefSay(mine, `${far < 10 ? far.toFixed(1).replace('.', ',') : Math.round(far).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], `${from.name} to ${to.name}`); buzz(8); await briefWait(mine, 5200);
+};
+const THREAD_LONG = 2600;
+const wrapThread = (mine, from, to, same) => {
+  const { box } = earth, own = earth, canvas = document.createElement('canvas'), g = canvas.getContext('2d'), look = getComputedStyle(document.documentElement), [clay, light, room] = ['--clay', '--onRoom', '--room'].map((name) => look.getPropertyValue(name).trim()), [a, b] = [from, to].map(earthBall);
+  const wide = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) || 1e-6, on = (t) => { const s = Math.sin(wide), one = Math.sin((1 - t) * wide) / s, two = Math.sin(t * wide) / s; return a.map((each, axis) => each * one + b[axis] * two); };
+  canvas.className = 'twinWay'; canvas.setAttribute('aria-hidden', 'true'); box.querySelector('.earthNames').after(canvas); let began = 0, there = false;
+  /* the camera backs away with your twin always in sight, gliding to its side as you come into view; the coarser squares it will need are fetched while it rests */
+  const start = { ...earth.cam }, end = same ? start : camFit([from, to], 12.6, 0, earth.tall), camOf = (u) => { const cam = start.s + (end.s - start.s) * u, gone = Math.abs(end.s - start.s) < 0.01 ? u : (2 ** -cam - 2 ** -start.s) / (2 ** -end.s - 2 ** -start.s); return { lat: start.lat + (end.lat - start.lat) * gone, lon: start.lon + half(end.lon - start.lon) * gone, s: cam }; };
+  const flat = (one) => Math.log2(earth.whole * 2 ** one.s * 2 * Math.PI * Math.cos(one.lat * EARTH_RAD) / 512), soon = [];
+  if (!same) for (let level = Math.ceil(flat(end)); level < flat(start) - 1; level += 2) if (level >= SQUARE_FAR) {
+    let u = 0; while (u < 1 && flat(camOf(u)) > level) u += 0.02;
+    const middle = mapSpot(camOf(u)), n = 2 ** level, [w, h] = earth.space; for (let x = Math.floor(middle.x * n - w / 1024); x <= middle.x * n + w / 1024; x += 1) for (let y = Math.floor(middle.y * n - h / 1024); y <= middle.y * n + h / 1024; y += 1) if (x >= 0 && y >= 0 && x < n && y < n) soon.push([level, x, y]);
+  }
+  mine.thread = { go: () => { began = performance.now(); } };
+  const name = (words, at, up) => { g.font = '600 15px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const side = g.measureText(words).width / 2 + 10, x = Math.max(side, Math.min(own.wide[1] - side, at.x)), y = at.y + (up ? -24 : 24); g.lineWidth = 4; g.strokeStyle = room; g.strokeText(words, x, y); g.fillStyle = light; g.fillText(words, x, y); };
+  const spot = (at, seen) => { g.globalAlpha = seen; g.fillStyle = room; g.beginPath(); g.arc(at.x, at.y, 10, 0, 7); g.fill(); g.fillStyle = clay; g.beginPath(); g.arc(at.x, at.y, 7, 0, 7); g.fill(); };
+  const draw = (now) => {
+    if (earth !== own || !canvas.isConnected) return;
+    if (brief !== mine) { canvas.remove(); box.classList.remove('between'); own.between = null; earthSize(); earthTrips(); groundPoints(); return; } /* stopped here: you stand on your own Earth again, with all of yours */
+    requestAnimationFrame(draw);
+    const [w, h] = own.space, sharp = Math.min(2, devicePixelRatio || 1); if (canvas.width !== Math.round(w * sharp) || canvas.height !== Math.round(h * sharp)) { canvas.width = Math.round(w * sharp); canvas.height = Math.round(h * sharp); }
+    g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, w, h); g.globalAlpha = 1;
+    const t = !began ? 0 : reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (now - began) / THREAD_LONG)), way = t * t * (3 - 2 * t);
+    if (!began) { if (ground?.space) squaresFetch(soon); } else if (!there && !same) { earthLook(camOf(way)); there = t === 1; }
+    const p = earthPut(a), q = earthPut(b), dx = q.x - p.x, dy = q.y - p.y, long = Math.hypot(dx, dy);
+    /* lifted a little to the side, as the ways of a week are */
+    const at = (u) => { const one = earthPut(on(u)), bend = 0.24 * 2 * u * (1 - u); return { x: one.x + dy * bend * (dx < 0 ? -1 : 1), y: one.y - dx * bend * (dx < 0 ? -1 : 1), front: one.front }; };
+    if (way && !same) {
+      const steps = Math.max(24, Math.min(160, Math.round(long / 6)));
+      g.fillStyle = clay; for (let i = 1; i < steps; i += 1) { const u = i / steps; if (u > way) break; const one = at(u); if (!one.front) continue; const near = t < 1 ? Math.max(0, 1 - (way - u) * 7) : Math.max(0, 1 - Math.abs(u - (now - began - THREAD_LONG) % 2400 / 2400) * 9); g.globalAlpha = 0.6 + 0.4 * near; g.beginPath(); g.arc(one.x, one.y, 1.5 + 1.7 * near, 0, 7); g.fill(); }
+    }
+    const come = same ? 1 : t < 1 ? Math.max(0, (way - 0.92) / 0.08) : 1;
+    if (q.front && come && !same) spot(q, come); if (p.front) spot(p, 1);
+    g.globalAlpha = 1; if (p.front) name(from.name, p, p.y <= q.y); if (q.front && come && !same) { g.globalAlpha = come; name(to.name, q, q.y < p.y); }
+  };
+  requestAnimationFrame(draw);
 };
 const wrapTrips = (year) => (earthOn() && !year.trial ? allTrips().list.filter((trip) => wrapIn(year, trip.from) && !notes.find((note) => note.id === trip.id)?.locked).sort((one, two) => (one.from < two.from ? -1 : 1)) : []);
 const wrapNotes = (year) => (year.trial ? [] : briefKept().filter((note) => wrapIn(year, isoOf(note.at))));
@@ -401,5 +466,5 @@ const wrapScenes = (mine) => {
   mine.prs = wrapPrs(mine); /* the day it changed and your twin are worked out when their turn comes: the tap itself stays quick */
   if (wrapDays(year).length < WRAP_FEW) return [() => wrapHello(mine), body && (() => wrapFirst(mine)), () => wrapSparks(mine), () => wrapLast(mine)].filter(Boolean);
   if (!written.length) mine.noNotes = true;
-  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), mine.noNotes && (() => wrapSparks(mine)), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && !year.trial && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => wrapLast(mine)].filter(Boolean);
+  return [() => wrapHello(mine), body && (() => wrapBody(mine)), together && (() => briefFriends(mine, together)), () => wrapMusic(mine), mine.noNotes && (() => wrapSparks(mine)), written.length > 1 && (() => wrapMind(mine, written)), trips.length && written.length > 2 && (() => wrapInside(mine, written, trips)), trips.length && (() => wrapEarth(mine, trips)), view.isAdmin && !year.trial && (() => wrapBuilt(mine)), () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }, body && (() => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && (() => wrapHigh(mine)), () => { const friends = wrapOthers(year); return friends.length && wrapFriends(mine, friends); }, () => wrapLast(mine)].filter(Boolean);
 };

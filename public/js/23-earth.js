@@ -98,6 +98,7 @@ const earthSize = () => {
   earth.rest = earth.stage; /* in the middle, over the box (Marcus, 28 Dec: "in the center") */
   earth.whole = whole;
   earth.space = [box.clientWidth, box.clientHeight];
+  earth.between?.(); /* the way to your twin has the screen to itself (46-wrap.js) */
   box.style.setProperty('--trip', `${box.clientHeight - top - tall}px`);
   groundSize();
   earthSee();
