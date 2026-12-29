@@ -575,6 +575,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v1022: the dark patches behind names in Mind and inside the brain are gone, the points go quiet only right under the letters
 - [x] v1020: a note you open in Mind on the computer opens under its row in the list, never a second time over the head (Marcus, 29 Dec). `42-read.js`: `noteTools`, `dotShow`. Held by `read` and `hover`.
 - [x] One round check for Done and one trash can for Delete, for a day and a note; a tap beside finishes both (Marcus, 29 Dec), v1017.
 - [x] v1017: Done and Delete in Mind on the phone stood under the list while you write, not seen (found by a test, 29 Dec). `notePad` in notes.css. Not seen on a real iPhone yet.
