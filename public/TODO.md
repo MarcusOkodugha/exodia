@@ -381,6 +381,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
   - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1034.
   - [x] Friends' faces even, in the ring of their year; a friend's Wrapped from their page; friends' and Share from Mind (Marcus, 29 Dec), v1066. The days in friends' rings come with the server part (branch claude/project-thread-ufkdc8).
+  - [x] The Wrapped ends in Mind with Wrapped 2026 open beside the brain: faces, Share, Play again (Marcus, 29 Dec), v1074.
   - [x] Your own icon is one letter, whoever else starts with it (Marcus, 29 Dec), v1073.
   - [x] Plates and what they weigh in a friend's Wrapped, their own figure beside them, v1050. Shown once the server sends the two sums (branch claude/project-thread-ufkdc8, night queue).
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
