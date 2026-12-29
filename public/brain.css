@@ -273,10 +273,10 @@ html.brainDark .bnProject { color: var(--softOnDark); }
   .b3dList.brainList .muscleRow { min-height: 34px; }
 }
 /* In the brain the box takes notes, so it says so. */
-:is(html.inBrain, html.onMap) .dock .hint:not(.says) { font-size: 0 !important; }
+:is(html.inBrain, html.onMap) .dock .hint:not(.says) { font-size: 0 !important; line-height: 0; }
 :is(html.inBrain, html.onMap) .dock .hint:not(.says) > * { display: none; }
-:is(html.inBrain, html.onMap) .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); font-size: 17px; line-height: 24px; font-weight: 400; color: var(--text2); }
-:is(html.inBrain, html.onMap) .dock .hint.says { min-height: 51px; line-height: 27px; } /* as tall as "Write a note", so the box stands still while Exodia 2.0 says what it is */
+:is(html.inBrain, html.onMap) .dock .hint:not(.says)::before { content: var(--bnHint, "Write a note"); display: block; font-size: 17px; line-height: 22px; font-weight: 400; color: var(--text2); }
+:is(html.inBrain, html.onMap) .dock .hint.says { min-height: 44px; } /* as tall as "Write a note" and as a typed line, so the box stands still while Exodia 2.0 says what it is and when you start to write */
 html.brainDark .dock .hint.says .slashCmd { color: var(--clay); }
 html.brainDark .dock .hint::before { color: var(--softOnDark); }
 

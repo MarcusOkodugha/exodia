@@ -1261,6 +1261,10 @@
    "also": []
   },
   "1030": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Rule 1: the box in Mind and on the map was 7 px taller before you wrote, so it and the icons moved",
+   "also": []
+  },
+  "1031": {
    "asked": "Looking at the lines, like the blue ones… wider and narrower in different places, which is not uniform… make the stroke an extra pixel thicker (28 Dec 21:46)",
    "also": []
   }
