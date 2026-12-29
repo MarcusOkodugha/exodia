@@ -578,6 +578,7 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .briefOver.wrapped .briefHello.open.aside { transform: translateY(20vh) scale(0.84); }
 .briefOver .briefHello.off { opacity: 0 !important; transition: opacity 0.4s ease; }
 .briefOver.wrapped .briefHello.twin { top: calc(env(safe-area-inset-top) + 46px); font-size: 42px; line-height: 1.1; white-space: nowrap; }
+.briefOver.wrapped .briefHello.city { left: 0; right: 0; text-align: center; font-size: 68px; line-height: 1.1; white-space: nowrap; }
 .briefOver.wrapped .briefHello.flash { left: 0; right: 0; top: 57%; text-align: center; white-space: nowrap; font-size: clamp(60px, 11vw, 190px); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .briefHello.flash span { transition: none; }
 .briefOver.wrapped .briefHello.last { top: 57%; font-size: 48px; line-height: 1.1; white-space: nowrap; }
@@ -638,6 +639,7 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .briefHello.open div:first-child span:first-child { display: inline-block; }
   .briefOver.wrapped .briefHello.open.aside { transform: translate(27vw, -14vh) scale(0.5); }
   .briefOver.wrapped .briefHello.twin { left: 60vw; right: 0; top: 15vh; text-align: left; font-size: clamp(48px, 4.8vw, 120px); line-height: 1.1; }
+  .briefOver.wrapped .briefHello.city { left: 66vw; right: 0; top: 44vh; padding: 0; text-align: left; font-size: clamp(56px, 6vw, 150px); }
   .briefOver.wrapped .briefHello.flash { left: 68vw; right: 0; top: 40%; text-align: left; font-size: clamp(52px, 5.5vw, 160px); }
   .briefOver.wrapped .briefHello.last { left: 68vw; top: 41%; font-size: clamp(42px, 4.3vw, 120px); }
   .briefOver.wrapped[data-at="inside"] .briefSaid { left: 5vw; right: auto; width: 50vw; height: auto; top: auto; bottom: 7vh; } /* in there the light is everywhere: the words stand at the foot, where it goes out softly over the whole width */
