@@ -1894,6 +1894,10 @@ const friendView = async (env, profile, share, isAdmin, today) => {
     // Every set that beat that lift's best so far (estimate, reps or weight), oldest first: enough to draw a friend's
     // clock (how their anatomy grew), far less than their whole log (Marcus, 2 Dec: "why no clock on Enes").
     const climbs = [], climbed = new Map();
+    // Their year for the end of a friend's Wrap (Marcus, 29 Dec: "you can see like your friends rapped, but maybe not the sensitive
+    // parts … how many plays they lifted total"): two sums, days trained and kg, counted as the app's liftedBetween does. A gym visit
+    // without training is not in it: visits are never shared.
+    const wrapped = String(Number(today.slice(0, 4)) - (today.slice(5, 7) === '01' ? 1 : 0)), year = { name: wrapped, days: 0, kg: 0 };
     for (const { date, data } of [...results].sort((one, two) => String(one.date).localeCompare(String(two.date)))) {
       let day;
       try {
@@ -1902,6 +1906,10 @@ const friendView = async (env, profile, share, isAdmin, today) => {
         continue;
       }
       if (date >= since && date <= dayPlus(today, 1)) recent.push(shareSession(date, day));
+      if (String(date).startsWith(wrapped) && date <= dayPlus(today, 1)) {
+        if (day.exercises?.length || Number(day.cardio) > 0) year.days += 1;
+        for (const { sets } of day.exercises || []) for (const set of sets || []) if (!set.warmup && set.kg !== '' && Number(set.kg) >= 0 && Number(set.reps) > 0) year.kg += Number(set.kg) * Number(set.reps);
+      }
       for (const exercise of day.exercises || []) {
         for (const set of exercise.sets || []) {
           const kg = Number(set.kg) || 0;
@@ -1919,13 +1927,14 @@ const friendView = async (env, profile, share, isAdmin, today) => {
         }
       }
     }
-    built = { recent, tops, climbs };
+    built = { recent, tops, climbs, year };
     friendBuilt.set(builtKey, built);
     if (friendBuilt.size > 200) friendBuilt.delete(friendBuilt.keys().next().value);
   }
-  const { recent, tops, climbs } = built;
+  const { recent, tops, climbs, year } = built;
   // Recovery and Exodia need the last 3 weeks; the day list shows them only when workouts are shared.
   out.sessions = share.recovery || share.workouts ? [...recent].sort((one, two) => two.date.localeCompare(one.date)) : [];
+  if (share.workouts && year.days) out.year = { ...year, kg: Math.round(year.kg) };
   // Strength levels need the heaviest set of each lift, nothing more.
   out.tops = share.strength ? [...tops].map(([name, top]) => ({ name, date: top.date, set: top.set })) : [];
   /* the newest climbs; each lift's best set (tops) goes along too, so an old best is never cut off */
