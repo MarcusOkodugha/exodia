@@ -895,6 +895,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   let selGroup = 0; const sel = U.uSel.value;
   /* The brain in the head (brain3d.js, loaded when the app asks): on: in the brain (0 to 1), dark: how far the smoke has
      closed in, sel: the picked part, lit: muscles a training note is about. cam: where the camera goes while in it. */
+  let shotAt = null, shotStand = null; /* down: how far under the middle it stands, as a part of the picture's height */ const clockNow = () => shotAt ?? performance.now(); /* a figure that is being filmed for a video runs on the video's clock (shoot) */
   const brain = { rooms: new Map(), made: null, scene: null, fig: null, pivot: null, solid: null, on: 0, onTo: 0, onFrom: 0, onT: 1, dark: 0, darkTo: 0, sel: null, bead: -1, beadWas: -1, beadK: 1, w: new Float32Array(9), hov: -1, hovW: new Float32Array(9), hovK: 0, any: 0, lit: [], litW: new Float32Array(16), zoom: 1, y: 0.8, fy: 0.5, fx: 0.5, wave: -1, hits: new Float32Array(9), view: 'brain', reach: 1, shift: 0, cz: 0, cy: 0, cfx: 0, cfy: 0, rest: null, shown: false, restWas: false, line: 0.1, grow: 1, live: null, at: 0, home: 0, flesh: 0, fleshTo: 0, bare: 0, bareTo: 0, card: false, pageNight: false, glow: 0, glowTo: 0, show: null, showTo: 0, named: null, said: null, paris: null, tour: null, tourAt: 0, tallTo: 0.3, turnV: 0, near: 0, dive: 0, at3: null };
   /* The brain is dust and light on black: twice the screen's own points is as sharp as the eye sees there, and half the work of
      three. A phone that still drops frames on the way in goes one step lower and remembers it. */
@@ -984,7 +985,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   let poi = 0.24; /* eased towards pickMid() in tick, so picking another muscle while zoomed glides there */
   /* Several people (3 Dec: "somebody starts flying higher than others when you zoom"): the zoom's framing is worked
      out once, on the tallest, and moves everyone by the same amount on screen, so feet stay on one floor line. */
-  const camY = (r) => { const y0 = camY0(r), k = sm(Math.min(1, brain.on * 1.8)); return k > 0 && r.e > 0 ? y0 + (((brain.cy - center.y) * handZoom - (0.5 - brain.cfy) * r.h / r.ppu) - y0) * k : y0; };
+  const camY = (r) => { if (shotStand) return r.cy * handZoom + shotStand.down * r.h / r.ppu; const y0 = camY0(r), k = sm(Math.min(1, brain.on * 1.8)); return k > 0 && r.e > 0 ? y0 + (((brain.cy - center.y) * handZoom - (0.5 - brain.cfy) * r.h / r.ppu) - y0) * k : y0; };
   const camY0 = (r) => { if (open >= 0 || people.length < 2) return frameY(r, handZoom);
     let t = 0; people.forEach((p, i) => { if (p.cm > people[t].cm) t = i; }); const rt = place(t); if (!rt) return frameY(r, handZoom);
     return r.cy + (frameY(rt, handZoom) - rt.cy) * rt.ppu / r.ppu; };
@@ -1044,7 +1045,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     U.uPickOn.value = Math.max(pickOn, brain.on, cardN, glow, bare); if (cardN + glow + bare > 0.001 && brain.on < 0.001) U.uPick.value = p.pick.map((v, g) => (g ? v * pickOn + 1 - pickOn : v) * (1 - cardN) * (1 - away));
     const book = people.length <= 7 ? 1 : r.e, f = book * Math.max(sel.y, sel.w, pickOn, brain.on, cardN, glow, bare);
     /* the brain with its cord is drawn where it lives (the card on Home, in the brain) and where it was turned on; anywhere else it is off (Marcus, 25 Dec) */
-    const seen = brain.made && mineAt(i) ? (brain.thin || brain.on > 0 || brain.onTo ? 1 : glow) : 0;
+    const seen = brain.made && mineAt(i) ? (brain.thin || brain.on > 0 || brain.onTo || brain.stay ? 1 : glow) : 0;
     GILT.value = nightOf(r);
     const dk = nightOf(r), onDark = brain.pageNight ? (1 - cardN) * (1 - brain.dark) : 0; if (brain.made || onOpen) { BARE.value = sm(Math.min(1, dk * 1.6)) * seen; const lineN = NIGHT.copy(INK.night).lerp(INK.room, 1 - Math.max(brain.line, cardN * 0.22, PAGE_LINE * onDark)); LU.uInk.value.copy(INK.day).lerp(lineN, dk); hullMat.uniforms.uInk.value.copy(INK.hull).lerp(lineN, dk); } U.uBook.value = book;
     /* in the brain with no muscle lit: no muscle to draw; and dark, with only the brain and its cord in view: no body at all */
@@ -1104,7 +1105,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const FIRST = 0.55, SIDE = () => [FIRST, -FIRST].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
   let headTimer = 0; const headSoon = (geo, dk) => { if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
   const drawBrain = (r, p, seen) => { brain.made.U.uSeen.value = seen; const dk = nightOf(r); const { made } = brain, U2 = made.U, N2 = made.NU, px = r.ppu * handZoom / diveZoom() * pr /* going in, the dust stays as fine and as much as it was: closer costs the phone nothing more */, wide = Math.min(1, Math.max(0, (px * 0.19 - 70 * pr) / (130 * pr)));
-    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w, (v, k) => Math.max(v, brain.hovW[k] * 0.55)); U2.uSel.value[8] = Math.max(brain.w[8], lit, brain.hovW[8] * 0.55); U2.uAny.value = Math.max(brain.any, brain.hovK * 0.3); /* the part under the mouse lifts a little, the rest steps back a little (Marcus, 23 Dec) */ U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[7]; U2.uIn.value = sm(brain.on); made.fullStep(performance.now()); U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = performance.now() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
+    const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w, (v, k) => Math.max(v, brain.hovW[k] * 0.55)); U2.uSel.value[8] = Math.max(brain.w[8], lit, brain.hovW[8] * 0.55); U2.uAny.value = Math.max(brain.any, brain.hovK * 0.3); /* the part under the mouse lifts a little, the rest steps back a little (Marcus, 23 Dec) */ U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[7]; U2.uIn.value = sm(brain.on); made.fullStep(clockNow()); U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = clockNow() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
     if (brain.dive > 0.001 && brain.at3) { const at = diveAt(); U2.uDive.value.set(at.x - cam.position.x, at.y - cam.position.y, at.z - cam.position.z, brain.dive); U2.uHole.value = 0.062 * handZoom; } else U2.uDive.value.w = 0;
     const B2 = made.BU, show2 = Math.max(sm(brain.on), brain.thin ? 1 - sm(Math.min(1, r.e * 2)) : 0, lit), body = Math.max(brain.w[7], lit, ...brain.litW, brain.line * 4);
     B2.uBeads.value = brain.on; B2.uPickBead.value = brain.bead; B2.uPickWas.value = brain.beadWas; B2.uPickK.value = sm(brain.beadK); B2.uGrow.value = brain.grow;
@@ -1137,7 +1138,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     if (W < 1 || H < 1 || gl.isContextLost()) return; /* the graphics are gone and the page doesn't know yet: three.js throws on a shader it has just made; the next frame comes with them */
     // Zoomed in far enough that heads reach the names: the page fades the names back (html.b3dZoomed), so a name never
     // sits on a face (Marcus, 29 Nov).
-    if ((handZoom > 1.12) !== zoomedFlag) { zoomedFlag = handZoom > 1.12; document.documentElement.classList.toggle('b3dZoomed', zoomedFlag); }
+    if (!shotStand && (handZoom > 1.12) !== zoomedFlag) { zoomedFlag = handZoom > 1.12; document.documentElement.classList.toggle('b3dZoomed', zoomedFlag); }
     renderer.info.reset();
     port(0, 0, W, H); cut(0, 0, W, H);
     let top = -1; for (let i = 0; i < people.length; i++) if (ts[i] > 0 && (top < 0 || ts[i] >= ts[top])) top = i;
@@ -1529,13 +1530,15 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       dirty = true; kick();
     },
     brainLand(part, ms = 1300) { if (!brain.made || brain.onTo) return; brain.show = part; brain.showTo = performance.now() + ms; dirty = true; kick(); }, // a part glows for a moment, on the page
-    brainParis(part, ms = 5200) { if (!brain.made || dead) return; brain.made.U.uParis.value.fill(0); brain.paris = { part, from: performance.now(), ms }; dirty = true; kick(); }, // a part sparkles like the Eiffel Tower on the hour
+    brainParis(part, ms = 5200) { if (!brain.made || dead) return; brain.made.U.uParis.value.fill(0); brain.paris = { part, from: clockNow(), ms }; dirty = true; kick(); }, // a part sparkles like the Eiffel Tower on the hour
     brainNames(ids, put) { brain.named = put && ids.length ? { ids, put } : null; dirty = true; kick(); }, // put gets where these notes' dots are, with every picture
     brainRoom(name, area) { const was = brain.rooms.get(name); if (area) brain.rooms.set(name, area); else if (!brain.rooms.delete(name)) return; if (!was || !area) { dirty = true; kick(); } }, // words stand here (left, top, right, bottom): the dust makes room
     brainPart(part, put) { brain.said = part === null ? null : { part, put }; if (part === null) put(null); dirty = true; kick(); }, // where the middle of this part is, with every picture: its name stands there (30-hover.js)
     film(each) { filming = each; kick(); }, // each picture as it is drawn, or null: no more
     // One picture on a clock of its own, for a video (js/47-share.js): everything that moves goes on to `now`, and `then` gets the picture before it is gone. Paused in between.
-    shoot(now, then) { if (dead || gl.isContextLost()) throw new Error('body3d: no picture'); cancelAnimationFrame(raf); raf = 0; paused = false; onScreen = dirty = true; filming = then; try { tick(now); } finally { filming = null; paused = true; cancelAnimationFrame(raf); raf = 0; } },
+    // at: how far round it stands, when the video says so. stand: { zoom, down }: how large, and how far under the middle; drawn at that size, never enlarged after (the dust went grey).
+    shoot(now, then, at, stand) { if (dead || gl.isContextLost()) throw new Error('body3d: no picture'); cancelAnimationFrame(raf); raf = 0; paused = false; onScreen = dirty = true; shotAt = now; if (stand) { shotStand = stand; handZoom = stand.zoom; panY = 0; } if (at !== undefined) { angle = at; speed = 0; hold = true; face = null; } filming = then; try { tick(now); } finally { filming = null; paused = true; cancelAnimationFrame(raf); raf = 0; } },
+    brainStay(on) { brain.stay = Boolean(on); dirty = true; kick(); }, // the brain is seen in the head whatever is picked (the video)
     ready: (list) => Promise.all((list || []).map((p) => want(strong ? shapeOf(p, avgOf(p, GROUPS)) : null, p.sex === 'female'))), // these people's bodies are built
     pose(at, then, going = 0) { if (dead || inOver) return; angle = at; speed = going; tiltX = 0; dirty = true; size(); render(); then?.(canvas); }, // stands like this from now, and hands over the picture just drawn
     brainShut() { if (open >= 0) { doCollapse(); ts.fill(0); settle(); } }, // back in its place on the page at once, under the dark
