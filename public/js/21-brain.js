@@ -145,7 +145,7 @@ const brainShow = () => {
   body3d.brainSet({ on: true, sel: peek ? peek.part : brain.sel, lit, bead: note || (frontId && !whole) ? body3d.brainBead?.(note?.id || frontId) ?? -1 : -1, ...brainFrame(whole ? 'whole' : look), view: look, whole, turn: !brain.stay, flesh: Boolean(view.flesh), now: Boolean(peek) });
   if (lit.length) body3d.brainFace?.(lit[0]);
 };
-const brainGo = (brain) => { guideLeft(); if (view.decide && (!brain || brain.body || brain.sel !== view.brain?.sel || (brain.note && brain.note !== view.decide.note))) decideOff(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; dotPicked(); if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindWas = mindShown; mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); timeSync(); /* the strip goes along between the brain and the whole body, on the same day */ syncBrainList(); if (brain && !brain.body && again) namesIn(); else if (brain) namesOf(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
+const brainGo = (brain) => { guideLeft(); if (view.wrapOpen && !brief && !desktopQuery.matches && brain && (brain.sel !== null || brain.note || brain.find)) wrapPanel(false); /* a tap on the brain or a note: the notes are there again */ if (view.decide && (!brain || brain.body || brain.sel !== view.brain?.sel || (brain.note && brain.note !== view.decide.note))) decideOff(); const found = JSON.stringify(view.brain?.find), key = mindKey(); mindGrowEnd(); peek = null; dotPicked(); if (brain?.note && brain.note !== view.brain?.note) noteUsed(brain.note); const part = view.brain?.sel; if (!brain || brain.body || brain.sel !== view.brain?.sel || brain.note) frontId = null; view.brain = brain; if (mindKey() !== key) { mindWas = mindShown; mindShown = MIND_FIRST; touchHere.clear(); frontId = null; } const again = JSON.stringify(brain?.find) !== found; if (again) beadsNow(); brainShow(); timeSync(); /* the strip goes along between the brain and the whole body, on the same day */ syncBrainList(); if (brain && !brain.body && again) namesIn(); else if (brain) namesOf(); /* a part's own names */ if (again && brain?.find && mindFound().length) body3d?.brainLook?.(partOf(mindFound()[0].place)); };
 // To another note, by a link, its dot or its name. Tied to the one you are at: you travel along the line between them, so you
 // see how they belong together (Marcus, 25 Dec). Your words are there at once, the figure follows. The way back stays first in its links.
 // at: the note whose link was tapped, also when it isn't the open one (Marcus, 26 Dec: "it should be easy to travel between them").
@@ -338,6 +338,7 @@ const brainEnter = (into = { sel: null, note: null }) => {
   guideFirst(into);
 };
 const brainLeave = () => {
+  if (!brief) view.wrapOpen = false;
   mindGrowEnd(); doneHere.clear(); orderHere.clear();
   if (view.musclePick) pickMuscle(null);
   decideOff(); view.brain = null; brainLive = null;

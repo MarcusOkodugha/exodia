@@ -30,7 +30,7 @@ const guideDraw = (fresh = false) => {
   const page = box.querySelector('.guidePage'); page.scrollTop = top;
   if (fresh) page.animate([{ opacity: 0, transform: 'translateX(28px)' }, { opacity: 1, transform: 'none' }], { duration: reducedMotion.matches ? 0 : 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
 };
-const guideOpen = () => { if (!view.brain || view.brain.body) return; if (view.time) timeClose(); /* the same room on the phone: one of the two */ peekEnd(); guide = { step: 0, mine: false }; document.documentElement.classList.add('guideOn'); guideShow(null); };
+const guideOpen = () => { if (!view.brain || view.brain.body) return; wrapPanel(false); /* the same room on the phone, too */ if (view.time) timeClose(); /* the same room on the phone: one of the two */ peekEnd(); guide = { step: 0, mine: false }; document.documentElement.classList.add('guideOn'); guideShow(null); };
 const guideClose = () => { if (!guide) return; guide = null; document.documentElement.classList.remove('guideOn'); document.querySelector('.mindGuide')?.remove(); };
 /* the brain shows what the guide is about: a part you tap there, else all of it */
 const guideShow = (sel, fresh = true) => { guide.mine = true; if (view.brain.sel !== sel || view.brain.note) brainGo({ sel, note: null }); if (inside && sel !== null) insideFly(sel); guide.mine = false; guideDraw(fresh); };
