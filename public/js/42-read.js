@@ -35,6 +35,17 @@ document.addEventListener('pointerdown', (event) => { if (!event.target.closest?
 const readShut = () => { const { brain } = view; if (!desktopQuery.matches || !brain?.note || brain.body || brainLive || flying || time?.host === 'brain') return false; if (writing) finishNote(); brainGo({ ...view.brain, note: null }); return true; };
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.target.closest?.('[contenteditable], input, textarea') && readShut()) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
 
+// Delete on the keyboard takes the note with the line beside it, while you write nowhere; Undo as everywhere (Marcus, 29 Dec: "deleting it should be easy").
+const noteMarked = () => { const list = document.querySelector('.b3dList.brainList'); return list && (list.classList.contains('going') ? list.querySelector('.bnNote.here') : list.querySelector('.bnNote.on') || list.querySelector('.bnNote:hover')); };
+document.addEventListener('keydown', (event) => {
+  if (!['Delete', 'Backspace'].includes(event.key) || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (!desktopQuery.matches || !notesOn() || !view.brain || view.brain.body || view.menu || writing || brainLive || flying || brief || fileSeen) return;
+  const id = noteMarked()?.dataset.line, note = id && notes.find((one) => one.id === id);
+  if (!note) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  document.querySelectorAll(`.brainList [data-line="${CSS.escape(id)}"]`).forEach((one) => one.remove()); setTimeout(() => noteGone(note), 0);
+}, true);
+
 /* ---------- a new note flies to its place ---------- */
 // Marcus, 28 Dec: "I should really see where it goes inside the brain with the text, and then I see what it summarized it as, and then I see only
 // the title. That should be the animation, and I should also see it go to the right sidebar on the computer." The words themselves move: what isn't

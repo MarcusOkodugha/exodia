@@ -32,9 +32,13 @@ html.brainBody .b3dList .fleshEntry[aria-pressed="true"] { opacity: 1 !important
 .brainList :is(.bnPage.all, .mindAll) .bnNote { position: relative; opacity: 1 !important; contain: layout style; }
 .brainList.going :is(.bnPage.all, .mindAll) .bnNote > :not(.treeRail, .treeBend) { opacity: 0.76; }
 .brainList.going :is(.bnPage.all, .mindAll) .bnNote:is(.here, .on) > * { opacity: 1; }
-.brainList.going .bnNote.here::before { content: ""; position: absolute; top: 7px; bottom: 8px; left: 24px; width: 2px; border-radius: 2px; background: var(--rowc); animation: hereIn 0.25s ease; pointer-events: none; }
+/* The same line in a part's own notes: the one you opened, else the one under the mouse (Marcus, 29 Dec: "i liked the vertical color bar of what is selected"). */
+.brainList.going .bnNote.here::before, .brainList:not(.going) .bnNote:is(.on, .front)::before { content: ""; position: absolute; top: 7px; bottom: 8px; left: 24px; width: 2px; border-radius: 2px; background: var(--rowc); animation: hereIn 0.25s ease; pointer-events: none; }
 .brainList .mindAll .bnNote time, .brainOne .bnPage.all .bnNote time { position: relative; }
 .brainList.going .bnNote.here time::after { content: attr(data-part); position: absolute; top: calc(100% - 3px); right: 0; font-size: 12px; line-height: 14px; font-weight: 600; color: color-mix(in srgb, var(--rowc) 80%, var(--onRoom)); animation: hereIn 0.25s ease; pointer-events: none; }
+.brainOne:not(.going) .bnPage:not(.all) .bnNote:is(.on, .front)::before { left: -9px; } /* on the phone a part's words start at the edge: the line stands beside them */
+.brainOne .bnPage:not(.all) { margin-left: -10px; padding-left: 10px; } /* room for that line, or the page cuts it off; nothing moves */
+@media (hover: hover) and (pointer: fine) { .brainList:not(.going, :has(.bnNote.on)) .bnNote:hover::before { content: ""; position: absolute; top: 7px; bottom: 8px; left: 24px; width: 2px; border-radius: 2px; background: var(--rowc); animation: hereIn 0.25s ease; pointer-events: none; } }
 @keyframes hereIn { from { opacity: 0; } }
 .brainList.going .bnNote.here .bnText { -webkit-text-stroke: 0.35px currentColor; }
 .bnWords { min-width: 0; }
@@ -103,6 +107,7 @@ html.inBrain:not(.brainBody) .body3dName, html.inBrain .body3dWho { display: non
 /* Undo after a note is deleted lies over the brain, in the brain's own colours. */
 html.inBrain .toast { z-index: 92; }
 html.brainDark .toast { background: color-mix(in srgb, var(--room) 88%, var(--onRoom)); border-color: color-mix(in srgb, var(--onRoom) 16%, transparent); }
+html.brainDark .toast.inline { background: linear-gradient(180deg, color-mix(in srgb, var(--onRoom) 20%, transparent), color-mix(in srgb, var(--onRoom) 13%, transparent)); } /* the same glass, over the dark */
 html.brainDark .toast .toastTitle { color: var(--inkOnDark); }
 html.brainDark .toast .toastAct { color: var(--avatar2); }
 :is(html.inBrain, html.onMap) :is(.dock .sheet, .dock .anatomyGo:not(.newsLog)), :is(html.inBrain, html.onMap) .dock::before { display: none; }
@@ -159,13 +164,13 @@ html.brainDark .overlay::before { background: var(--room); }
 html.brainDark .bnProject { color: var(--softOnDark); }
 @media (max-width: 1023px) {
   /* The line to drag stands in a strip of its own over the title, which stays where it always was; --mindTop is where you left it. */
-  .brainOne { position: fixed; z-index: 90; display: flex; flex-direction: column; top: calc(max(72px, min(var(--mindTop, 43vh), max(43vh - var(--under, 0px), 100vh - var(--dock-h, 130px) - var(--under, 0px) - 144px))) - 28px); bottom: calc(var(--dock-h, 130px) + var(--under, 0px) + 2px); left: 20px; right: 20px; width: auto; max-height: none; padding: 28px 0 0; overflow: hidden; pointer-events: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .brainOne { position: fixed; z-index: 90; display: flex; flex-direction: column; top: calc(max(72px, min(var(--mindTop, 43vh), max(43vh - var(--under, 0px), 100vh - var(--dock-h, 130px) - var(--under, 0px) - 144px))) - 28px); bottom: calc(var(--dock-h, 130px) + var(--under, 0px) + 2px); left: 10px; right: 20px; width: auto; max-height: none; padding: 28px 0 0 10px; overflow: hidden; pointer-events: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .brainOne > * { pointer-events: auto; }
   .brainOne * { touch-action: pan-y; }
   .brainOne header, .brainOne header * { touch-action: none; } /* up and down there drags the list, sideways goes to the next part */
   .brainOne > .grabber { position: absolute; z-index: 1; top: 0; left: 50%; width: 140px; margin: 0 0 0 -70px; touch-action: none; }
   .brainOne > .grabber::after { top: 20px; background: var(--softOnDark, var(--grabHint)); }
-  .brainOne::before { content: ""; position: absolute; z-index: -1; inset: 0; opacity: var(--mindBack, 0); background: linear-gradient(180deg, transparent, var(--room) 32px); pointer-events: none; } /* pulled up over the brain, the words stay easy to read */
+  .brainOne::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 10px; opacity: var(--mindBack, 0); background: linear-gradient(180deg, transparent, var(--room) 32px); pointer-events: none; } /* pulled up over the brain, the words stay easy to read */
   html.brainInside .brainOne::before { display: none; } /* it has its own shade in there */
   .brainOne .bnNote { margin: 0; padding-left: 0; padding-right: 0; }
   /* In Newest two lines of each. In a zone, and when it is open, the whole note: you read it by scrolling, as on the computer (Marcus, 27 Dec: "not only the titles. You can really read the notes from in there"). */

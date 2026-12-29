@@ -584,6 +584,14 @@ const frontCloses = () => {
   const was = here.offsetTop; open.classList.remove('on'); page.scrollTop += here.offsetTop - was; frontAt = null;
   view.brain = { ...view.brain, note: null }; list.page = brainPage();
 };
+// The note you clicked or tapped is the one with the line, also when another was in front (Marcus, 29 Dec: "it is hard to select").
+const frontPick = (line) => {
+  const { brain } = view, desk = desktopQuery.matches, page = line.closest(desk ? '.b3dList.brainList' : '.brainOne .bnPage');
+  if (!page || !brain || brain.body || inside || (desk && !line.matches('.mindAll .bnNote:not(.peekList *)'))) return;
+  const mark = brain.sel === null ? 'here' : 'front';
+  page.querySelectorAll(`.bnNote.${mark}`).forEach((one) => { if (one !== line) one.classList.remove(mark); });
+  line.classList.add(mark); page.closest('.brainList').classList.toggle('going', brain.sel === null); frontId = line.dataset.line;
+};
 let frontAsked = false;
 for (const type of ['touchstart', 'wheel']) document.addEventListener(type, ({ target, clientY }) => { if (target.closest?.('.brainOne .bnPage, .brainList .mindAll')) { frontHand = true; mouseAt = clientY ?? 0; } }, { capture: true, passive: true });
 document.addEventListener('scroll', ({ target }) => {
@@ -778,7 +786,7 @@ document.addEventListener('focusin', (event) => {
   underGone(document);
   const note = view.brainNotes.find((one) => one.id === id);
   line.insertAdjacentHTML('beforeend', notesOn() && desktopQuery.matches ? noteTools(note) : `<div class="bnTools">${notesOn() ? noteActs(note, true) : `<button data-note-lock="${id}">${note?.locked ? 'Unlock' : 'Lock'}</button><button data-note-delete="${id}">Delete</button>`}</div>`);
-  if (view.brain) { peek = null; dotPicked(); view.brain = { ...view.brain, note: id }; brainShow(); }
+  if (view.brain) { peek = null; dotPicked(); view.brain = { ...view.brain, note: id }; brainShow(); frontPick(line); }
 });
 // A line under a note opens the same as its first words: what you can do with the note stands under it (Marcus, 26 Dec).
 document.addEventListener('focusin', (event) => {
@@ -791,7 +799,7 @@ document.addEventListener('focusin', (event) => {
     const note = view.brainNotes.find((one) => one.id === id); line.insertAdjacentHTML('beforeend', desktopQuery.matches ? noteTools(note) : `<div class="bnTools">${noteActs(note, true)}</div>`);
   }
   if (list) delete list.page;
-  peek = null; dotPicked(); view.brain = { ...view.brain, note: id }; brainShow();
+  peek = null; dotPicked(); view.brain = { ...view.brain, note: id }; brainShow(); frontPick(line);
 });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnLines .noteText') && !desktopQuery.matches) document.querySelector('.bnTools')?.remove(); });
 document.addEventListener('focusout', (event) => { if (event.target.closest?.('.bnText') && writing) { leaveNote(); setTimeout(() => { if (!writing) syncBrainList(); }, 0); } });

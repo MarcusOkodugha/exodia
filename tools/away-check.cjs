@@ -37,6 +37,12 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
         await ev((where) => mindGo({ sel: where.place ? partOf(where.place) : null, all: Boolean(where.all), note: null }), where); await page.waitForFunction('view.brain'); await calm();
         const times = await ev(() => ['tree', 'first'].map((id) => document.querySelectorAll(`.brainList [data-line="${id}"] .noteLineRow .noteTime`).length));
         say(times.join() === '0,2', `${at}, ${name}: a note that came in one go has no time on each line, lines written one by one keep theirs`, times); await shot(`${name}-closed`);
+        if (!phone) { /* the keyboard's Delete takes the note with the line beside it (Marcus, 29 Dec) */
+          const box = await page.locator('.brainList [data-line="last"]').boundingBox(); await page.mouse.move(5, 5); await page.mouse.move(box.x + 60, box.y + 12); await page.mouse.move(box.x + 64, box.y + 13); await rest(700); await shot(`${name}-rest`);
+          await page.keyboard.press('Delete'); await ev(() => new Promise((done) => setTimeout(() => { clearTimeout(view.toastTimer); done(); }, 60))); await rest(600); await shot(`${name}-key`);
+          say(await kept() === 'first,tree,day', `${at}, ${name}: Delete on the keyboard takes the note under the mouse`, await kept());
+          await page.keyboard.press('Control+z'); await rest(700); say(await whole() === before && await page.locator('.brainList [data-line="last"]').count() === 1, `${at}, ${name}: Ctrl Z brings it back whole, in its place`);
+        }
         const line = `${row} .noteLineRow:nth-child(2) .noteText`, top = () => ev((spot) => Math.round(document.querySelector(spot).getBoundingClientRect().top), line);
         await ev((spot) => document.querySelector(spot).scrollIntoView({ block: 'center' }), line) /* at once: a list redrawn in between failed it for nothing */; await rest(200); const was = await top(); await press(line); await rest(600);
         say(await page.locator(`${row} .bnTools [data-note-lock]`).count() === 1, `${at}, ${name}: a tap on a line under a note shows what you can do with the note`);

@@ -354,6 +354,7 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] v1091: a note in Mind is easy to select and delete (Marcus, 29 Dec): the coloured line stands by the note you clicked, `frontPick` in 21-brain.js; Delete on the keyboard takes it, `noteMarked` in 42-read.js; Undo is one glass everywhere, `.toast.inline`. Held by `away`.
 - [x] **A hold in Trends shows its time (clumsy test, 29 Dec), v1025.** A plank said 0 kg × 1 in the list and at the top; `longestHold` (02).
 - [x] **The box in Mind and on the map is as tall before you write as after, `dockBox` (12) (clumsy test, 29 Dec), v1029.**
 - [x] **The level-up pill waits while "is that right?" stands there (clumsy test, 29 Dec), v1031.**
