@@ -268,14 +268,8 @@ const wrapBody = async (mine) => {
   figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(8); songPace(mine, true); /* you stand facing us for the pile that comes */
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await songBeat(mine, 3400);
   await wrapHeap(mine, kg, count.kg);
-<<<<<<< HEAD
-  /* most days have no time of their own, and only those that had made "At least 2 hours": your average time all your training days (Marcus, 28 Dec) */
-  const { average, length } = visitAverage(), hours = Math.round(average * days.length / 60);
-  if (hours) { briefSay(mine, `About ${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(days.length, 'day')} × ${length} on average`); await songBeat(mine, 3600); }
-=======
   const { hours, count: sessions, each } = wrapHours(year);
-  if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await briefWait(mine, 3600); }
->>>>>>> origin/main
+  if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await songBeat(mine, 3600); }
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
