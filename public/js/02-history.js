@@ -787,6 +787,17 @@ const tidyLine = (chunk) => chunk
   .replace(/(\d+)\s*x\s*(?:bw|bodyweight)\b/gi, '$1 bw')
   .replace(/\b(?:bw|bodyweight)\s*x\s*(\d+)/gi, 'bw $1')
   .replace(/(\d+(?:\.\d+)?)(\s*x\s*|\s+)(\d{1,2}(?:\s*,\s*\d{1,2})+)(?![\d.,])/g, (all, kg, between, list) => list.split(',').map((reps) => `${kg}x${reps.trim()}`).join(' '));
+// "bench 60 8 8 8": one weight, then the reps of each set (29 Dec: it waited for the AI). Read here only when it can mean
+// nothing else ("60 10 8 6" was saved as 60 × 10 and 8 × 6): over 20 kg, three sets or more, 15 reps at most and never rising, no lift done at bodyweight or held for time.
+// "raise 22 10 14 10" can still be two weights, so there the second number must be under half the weight.
+const repsInRow = (chunk) => {
+  const found = chunk.trim().match(/^([\p{L}][\p{L}\s-]*?)[\s:]+(\d+(?:[.,]\d+)?)(?:\s*(?:kgs?|kilos?))?((?:\s+\d{1,2}){3,8})(?:\s*reps?)?[.!]*$/iu);
+  if (!found) return null;
+  const name = typedLift(found[1].toLowerCase()), kg = found[2].replace(',', '.'), reps = found[3].trim().split(/\s+/).map(Number);
+  if (!name || shownBodyweight(name) || !(Number(kg) > 20 && Number(kg) <= topKg())) return null;
+  if (reps.length % 2 && !(reps[1] * 2 < Number(kg))) return null;
+  return reps.every((count, at) => count >= 1 && count <= 15 && (!at || count <= reps[at - 1])) ? { name, sets: reps.map((count) => ({ kg, reps: String(count) })) } : null;
+};
 // "8 pullups", "25 decline sit ups", "15 bodyweight situps", "10 bw dips": reps first, a lift done at bodyweight.
 const repsFirstBodyweight = (chunk) => {
   const found = chunk.toLowerCase().replace(/[.!]+$/, '').trim().match(/^(\d{1,3})\s+(?:(?:bw|bodyweight|body weight)\s+)?([\p{L}][\p{L}\s-]*?)(?:,?\s+(?:bw|bodyweight|body weight))?$/u);
@@ -803,7 +814,7 @@ const parseLocally = (text) => {
   const result = { exercises: [], cardioMinutes: 0 };
   for (const chunk of chunks) {
     const tidy = tidyLine(chunk);
-    const parsed = parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
+    const parsed = repsInRow(chunk) || parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
     if (!parsed) return null;
     if (parsed.empty) continue;
     if (parsed.cardio) {
