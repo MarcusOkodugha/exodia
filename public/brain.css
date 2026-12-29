@@ -543,14 +543,6 @@ html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 .bnPage > .noteGroup { scroll-snap-align: start; }
 @media (min-width: 1024px) { .brainList .noteGroup { margin-left: 8px; } }
 
-/* ----- Read in the center (42-read.js) ----- */
-.brainList.brainRead { position: fixed; z-index: 85; overflow: hidden auto; scrollbar-width: none; animation: none; overscroll-behavior: contain; }
-.brainRead::-webkit-scrollbar { display: none; }
-.brainList.brainRead .bnNote { margin: 0; padding: 0 34px 4px 0; font-size: 17px; line-height: 24px; }
-.brainRead .bnNote > .bnTools { margin-top: 12px !important; }
-.readShut { position: absolute; top: -3px; right: -6px; width: 30px; height: 30px; min-height: 0; color: var(--softOnDark); }
-.brainReadGone { position: fixed; z-index: 85; pointer-events: none; }
-
 /* ----- A new note on its way (42-read.js) ----- */
 html.onMap .noteFly { z-index: 115; }
 .noteFly { position: fixed; z-index: 95; pointer-events: none; text-align: left; color: var(--inkOnDark); font-size: 18px; line-height: 26px; font-weight: 500; will-change: transform; }

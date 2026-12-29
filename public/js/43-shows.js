@@ -120,12 +120,8 @@ document.addEventListener('pointerdown', (event) => {
 for (const type of ['hashchange', 'pagehide']) addEventListener(type, () => shownBack(false), true);
 // A dot or a name in the brain, outside and inside: 30-hover.js says which one is under the mouse (dotUnder).
 const dotRest = restOn({
-  on: '.body3dOver canvas, .insideBox', stays: '.brainRead', away: PEEK_CROSS, key: () => dotUnder(), can: () => Boolean(view.brain) && !veilBusy && !peekWriting(),
-  show: (id) => {
-    const low = (document.querySelector('.dock .promptBar')?.getBoundingClientRect().top || innerHeight - 140) - 134;
-    dotRead = id && dotMouse[1] + 26 < low ? id : null; if (dotRead) readUnder = dotMouse[1] > innerHeight * 0.5 - 24 ? [...dotMouse] : null;
-    readPeek(dotRead || peekOwn);
-  }
+  on: '.body3dOver canvas, .insideBox', stays: '.brainList', away: PEEK_CROSS, key: () => dotUnder(), can: () => Boolean(view.brain) && !veilBusy && !peekWriting(),
+  show: (id) => dotShow(id)
 });
 // A day of the timeline, in the strip, the boxes and the months: 35-timeline.js shows it. In a strip the day changes without a new thing under the mouse.
 let timeMouse = { clientX: 0, clientY: 0 };

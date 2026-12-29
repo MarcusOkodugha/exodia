@@ -59,7 +59,7 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'tick-check', name: 'Tick tes
     if (!phone) { await page.evaluate(() => brainGo({ sel: BRAIN_PARTS.findIndex((part) => part.id === 'todo'), note: null })); await page.waitForTimeout(1200); }
     await holds('mind', '.b3dList.brainList' /* not the note the mouse reads in the middle */, 'c', async () => say(await page.evaluate(() => view.brain && !view.brain.note), `${at}, mind: it opens no note`));
     await page.evaluate(() => { view.brainTopic = 'd'; brainGo({ sel: partOf('work'), note: 'd' }); }); await page.waitForTimeout(1500);
-    await holds('mind-topic', phone ? '.bnTopicRow' : '.brainRead .bnTopicRow', 'e'); /* on the computer it is read in the middle (Marcus, 28 Dec) */
+    await holds('mind-topic', '.bnTopicRow', 'e');
     /* the Earth's list of a week and a trip draw their notes with mapNote */
     await page.evaluate(() => { const box = document.createElement('div'); box.className = 'earth'; box.innerHTML = `<div class="tickMap" style="width:320px">${notes.slice(0, 3).map(mapNote).join('')}</div>`; document.body.append(box); }); await page.waitForTimeout(300);
     await holds('map', '.earth .tickMap', 'c');
