@@ -53,9 +53,25 @@ const run = async (browser, width, height) => {
   await page.evaluate("openNotes(); notes.splice(0, notes.length); view.brainNotes = notes; saveBrainNotes(); localStorage.setItem('exodia.tips', '[\"mind\"]')"); await ready(); await page.evaluate('brainOpen()'); await calm(); say(await title() === null, `${at}, and without notes only the first time`);
   await context.close();
 };
+// Somebody new, the day it opens for everyone: no weight, no sex, no training. The card, the icon in the box and the brief all lead into Mind.
+const fresh = async (browser) => {
+  const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), page = await context.newPage();
+  page.on('pageerror', (error) => say(false, `somebody new, error: ${error.message}`));
+  await context.addInitScript(() => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', JSON.stringify({ version: 1, deviceId: 'guide-new', name: 'New', started: true, bests: {}, log: [], sessions: [] })); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); });
+  await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(route.request().url()) ? { launched: ['friends', 'body3d', 'brain', 'notes', 'earth', 'wrap'] } : { admin: false, cursor: 1, sessions: [], meta: null }) }));
+  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+  await page.goto(`${process.env.BASE}/#/`); await page.waitForFunction("typeof body3d !== 'undefined' && body3d?.brainState?.().ready && document.querySelector('.brainCard .ideaTap')", null, { timeout: 40000 });
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/new-home.png` });
+  for (const [name, what] of [['the card', '.brainCard .ideaTap'], ['the icon in the box', '.dock [aria-label="Mind"]']]) {
+    await page.tap(what); say(await page.waitForFunction('view.brain && !veilBusy', null, { timeout: 20000 }).then(() => true, () => false), `somebody new, without weight or training: ${name} opens Mind`);
+    await page.evaluate('brainClose()'); await page.waitForFunction('!view.brain && !veilBusy', null, { timeout: 20000 }).catch(() => say(false, 'somebody new, and out again')); await page.waitForTimeout(400);
+  }
+  await context.close();
+};
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   await Promise.all([[393, 852], [1440, 900]].map((size) => run(browser, ...size).catch((error) => say(false, `stopped at ${size[0]}: ${error.message.slice(0, 300)}`))));
+  await fresh(browser).catch((error) => say(false, `somebody new, stopped: ${error.message.slice(0, 300)}`));
   await browser.close();
   console.log(fails ? `Guide check: ${fails} things are wrong.` : 'Guide check passed: the guide says what the app has, an empty zone is dim and empty.');
   process.exit(fails ? 1 : 0);

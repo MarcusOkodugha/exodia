@@ -1248,6 +1248,30 @@
    "asked": "Marcus, 29 Dec: \"Does it look clickable? ... What can we make it better? Maybe having those 2 arrows is a bit annoying. And the share icon, it looks like we click that and it's going to share\", then, having the pictures of A (a play button, no share icon, one arrow): \"Go with the recommended now\"",
    "also": []
   },
-  "1027": {"asked": "Marcus, 29 Dec: \"In the shareable one, why is the head so ugly? Why is the low res not see-through? ... And have the music that I picked in that wrap. And would that button even work on social media? I bet not, right? So make it easy\", and \"we make it less promotional when people share it ... we don't want to oversell it\"", "also": [{"what": "With the sound off on the share page the video is shared without the song, so one can be added in Instagram or TikTok", "yes": "\"Go with the recommended now\", 29 Dec"}]}
+  "1027": {
+   "asked": "Marcus, 28 Dec 23:32: \"soon we're gonna do a big release, the mind and the wrapped and everything for everyone\"",
+   "also": []
+  },
+  "1028": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests ... Clumsy human test, everything\". Trends said \"0 kg × 1\" for a plank",
+   "also": []
+  },
+  "1029": {
+   "asked": "Marcus, 28 Dec 23:32: \"soon we're gonna do a big release, the mind and the wrapped and everything for everyone\"",
+   "also": []
+  },
+  "1030": {
+   "asked": "Marcus, 29 Dec: \"find bugs, run tests, things that you think really matters\", \"every click looks good. Clumsy human test, everything\". Rule 1: the box in Mind and on the map was 7 px taller before you wrote, so it and the icons moved",
+   "also": []
+  },
+  "1031": {
+   "asked": "Marcus, 29 Dec: \"In the shareable one, why is the head so ugly? Why is the low res not see-through? ... And have the music that I picked in that wrap. And would that button even work on social media? I bet not, right? So make it easy\", and \"we make it less promotional when people share it ... we don't want to oversell it\"",
+   "also": [
+    {
+     "what": "With the sound off on the share page the video is shared without the song, so one can be added in Instagram or TikTok",
+     "yes": "\"Go with the recommended now\", 29 Dec"
+    }
+   ]
+  }
  }
 }
