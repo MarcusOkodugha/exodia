@@ -187,7 +187,7 @@ const insideTick = (now) => {
 const insideRooms = (panel) => {
   const { rooms, wide, high, low, box } = inside, hint = box.querySelector('.insideHint.on');
   const side = desktopQuery.matches && document.querySelector('.brainList, .mindGuide')?.getBoundingClientRect(); /* on the computer the dust goes quiet right behind the list and nowhere else: a shade from the middle of the screen made a wide one dark (Marcus, 27 Dec) */
-  if (panel) rooms.set('list', [0, low + 38, wide, high + 40, 52]); else if (side && brief?.year) rooms.set('list', [wide * 0.69, high * 0.34, wide * 0.97, high * 0.55, 60]); /* the Wrap has no list: under its words */ else if (side?.width) rooms.set('list', [side.left - 6, side.top, wide, side.bottom, 40]); else rooms.delete('list');
+  if (panel) rooms.set('list', [0, low + 38, wide, high + 40, 52]); else if (side && brief?.year) rooms.set('list', [wide * 0.69, high * 0.34, wide * 0.97, high * 0.55, 60]); /* the Wrap has no list: under its words */ else if (side?.width) rooms.set('list', [side.left, -160, wide + 160, high + 160, 160]) /* from top to bottom and softly at its left, so no edge of it is ever seen */; else rooms.delete('list');
   if (hint) { const top = insideTop(hint), half = 130; rooms.set('hint', [wide / 2 - half, top, wide / 2 + half, top + hint.offsetHeight]); } else rooms.delete('hint');
 };
 const insideTop = (element) => { const at = element?.getBoundingClientRect(); return at?.width ? Math.min(earthPoint({ clientX: at.left, clientY: at.top })[1], earthPoint({ clientX: at.right, clientY: at.bottom })[1]) : inside.high; };
