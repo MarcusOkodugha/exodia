@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.join(here, '../..')
 SAID = [  # kg, picture, one, many, soft (how much it gives on its springs)
-    (1379, 'car', 'car', 'cars', .03), (19500, 'bus', 'full coach', 'full coaches', .022), (52000, 'tank', 'tank', 'tanks', .02), (358000, 'temple', 'marble temple', 'marble temples', 0)]
+    (1640, 'car', 'car', 'cars', .03), (19500, 'bus', 'full coach', 'full coaches', .022), (52000, 'tank', 'tank', 'tanks', .02), (358000, 'temple', 'marble temple', 'marble temples', 0)]
 def faded(picture):  # its shadow dies out before the picture's edge: cut off there it was a line on the floor
     a = np.array(picture.convert('RGBA')); h, w = a.shape[:2]; y, x = np.mgrid[:h, :w]; near = np.minimum(np.minimum(x, w - 1 - x) / (w * .12), np.minimum(y, h - 1 - y) / (h * .14)).clip(0, 1); near = near * near * (3 - 2 * near)
     shadow = (a[..., :3].max(2) < 14) & (a[..., 3] < 235); a[..., 3] = np.where(shadow, a[..., 3] * near, a[..., 3]); return Image.fromarray(a)

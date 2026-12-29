@@ -1396,8 +1396,20 @@
   "1073": {"asked": "Marcus, 29 Dec: \"why is my icon now MS for you? I don't know. Should be maybe just M, I guess\"", "also": []},
   "1074": {"asked": "Marcus, 29 Dec: \"Where is the share buttons? Where, after it's done, can you see your friends wrapped and everything? You should show that after\" and \"that should be already expanded to the left, and then have the text there, and then have the brain to the right of that, ready to be used\", \"obviously make it work on mobile too\"", "also": [{"what": "The friends' faces and Share no longer stand inside the Wrapped just before See you in 2027, they come after it", "yes": "\"You should show that after. I'm telling you\", 29 Dec"}, {"what": "On the phone your notes wait under Wrapped 2026 until you tap a part of the brain or write", "yes": "\"on mobile too, then you have to maybe do it another way\", 29 Dec"}]},
   "1075": {"asked": "Marcus, 29 Dec: \"how much that weighs, the tanks and the cars. Like, drop some cars and you see the ton doesn't even go up fast enough, and then start dropping tanks. And … drop the marble house or something\", and with a picture of deep dish plates: \"These are the plates we should use in the highest quality possible. Make it look like, the silver, the metal, and then the metal sound will more make sense\"", "also": [{"what": "The sailing boat and the passenger plane no longer land: cars, coaches for what is left over, tanks and the temple make up your total", "yes": "Part of the ask: \"drop some cars … and then start dropping tanks. And … drop the marble house\", 29 Dec"}, {"what": "The pile is 9% lower: this plate is 50 mm wide, the old one was 55", "yes": "Part of the ask: \"You know the width of them and how they look. These are the plates we should use\", 29 Dec"}]},
-  "1078": {"asked": "29 Dec, 13:57: when Wrapped counts at the beginning it is a boring screen and nobody reads the tons down below: just say the amount of training days and the tons, not out of how many days", "also": []},
   "1077": {"asked": "Marcus, 29 Dec: \"I have an MP3 file of a new song I want to add to have also in Exodia … So you know where to put it in a good way. Maybe showing when you're showing how much stronger you become\"", "also": [{"what": "With that song on the device the PRs in your Wrapped change every 2.3 seconds instead of 2.7, on its bars, and the song after them starts again on its own second drop", "yes": "Part of the ask: \"you know how the timing is the same of it. So you know where to put it in a good way\", 29 Dec"}]},
-  "1076": {"asked": "Marcus, 29 Dec: \"Why is everyone else's rap so damn boring? Like Jumanji's, I mean, show the plates stacked or something ... Come on, we already have made a rap. Reuse it. You're not even showing how many tons Romy lifted as it's counting ... You should show who he trained with and the sessions like mine as much as possible\"", "also": [{"what": "The words under Workouts in What friends see also say: and with whom", "yes": "\"Yes, if they share Workouts\" on the card, 29 Dec 12:48"}]}
+  "1076": {"asked": "Marcus, 29 Dec: \"Why is everyone else's rap so damn boring? Like Jumanji's, I mean, show the plates stacked or something ... Come on, we already have made a rap. Reuse it. You're not even showing how many tons Romy lifted as it's counting ... You should show who he trained with and the sessions like mine as much as possible\"", "also": [{"what": "The words under Workouts in What friends see also say: and with whom", "yes": "\"Yes, if they share Workouts\" on the card, 29 Dec 12:48"}]},
+  "1078": {
+   "asked": "Marcus, 29 Dec: \"The Porsches should be 911 newest one in silver. Yeah. And the text could be better on the plates. Make it better.\"",
+   "also": [
+    {
+     "what": "A car weighs 1,6 t now instead of 1,4: the real weight of this 911, so other numbers of cars and coaches make up the same total",
+     "yes": "Part of the ask: \"The Porsches should be 911 newest one in silver\", 29 Dec"
+    }
+   ]
+  },
+  "1079": {
+   "asked": "29 Dec, 13:57: when Wrapped counts at the beginning it is a boring screen and nobody reads the tons down below: just say the amount of training days and the tons, not out of how many days",
+   "also": []
+  }
  }
 }
