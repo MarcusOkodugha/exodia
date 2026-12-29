@@ -527,6 +527,14 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 .briefSand canvas.on { opacity: 1; }
 html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClose, .earthFar, .earthWeek, .earthNow, .earthThings, .earth .doors, .tgTools, .tgRadios, .tgHead, .tgStage .tgNames button, .tripClose, .body3dName, .earthAll, .earthBack, .earthFoot > .tripHead, .tripList, .earthPlaces) { transition: opacity 0.35s ease; opacity: 0 !important; }
 html.briefing .timeline { pointer-events: none; }
+/* your friends' faces at the end of the Wrap: in the middle of the room over the words, on the computer at the left of them, as the figures */
+.wrapFaces { display: grid; place-items: center; box-sizing: border-box; padding: 60px 16px calc(var(--briefLow, 16px) + var(--briefTall, 100px) + 40px); }
+.wrapFaces > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 12px; max-width: 344px; }
+.briefOver .wrapFaces .tgP.tgP { width: 77px; min-height: 96px; gap: 10px; font-size: 14px; color: var(--onRoom); filter: none; opacity: 1; }
+.wrapFaces .tgP .fav { width: 66px; height: 66px; font-size: 24px; }
+.briefOver .wrapFaces .tgP.tgP.had { opacity: 0.55; }
+.wrapFaces .tgName { max-width: 77px; }
+@media (min-width: 1024px) { .wrapFaces { padding: 6vh 43vw 12vh 4vw; } .wrapFaces > div { gap: 44px 28px; max-width: 620px; } .briefOver .wrapFaces .tgP.tgP { width: 124px; gap: 14px; font-size: 18px; } .wrapFaces .tgP .fav { width: 104px; height: 104px; font-size: 38px; } .wrapFaces .tgName { max-width: 124px; } }
 /* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
