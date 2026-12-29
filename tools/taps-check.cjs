@@ -127,7 +127,7 @@ if (require.main === module) (async () => {
   };
   /* in sight, clear of the bars; says what covers it when something does */
   const place = (page, selector, index = 0) => page.evaluate(async ([sel, at]) => {
-    const one = [...document.querySelectorAll(sel)].filter(shownNow)[at]; if (!one) return null;
+    const one = [...document.querySelectorAll(sel)].filter((each) => shownNow(each) && !(sel.startsWith('.') && each.dataset.brief)) /* known by what it plays */[at]; if (!one) return null;
     const own = one.matches('input') && one.closest('label') ? one.closest('label') : one, bar = one.closest('.dock, .topBar, header, .sheet, .menu');
     /* until it lies still: a finger never aims at something that is still moving */
     const calm = async () => { for (let count = 0, was = ''; count < 25; count += 1) { await new Promise((done) => setTimeout(done, 60)); const { x, y } = own.getBoundingClientRect(), now = `${x} ${y}`; if (now === was) return; was = now; } };
@@ -188,7 +188,7 @@ if (require.main === module) (async () => {
           for (const one of document.querySelectorAll(hosts)) {
             if (!shownNow(one) || one.matches('[target="_blank"], [data-action="update-now"]')) continue; /* the new version: tools/update-check.cjs */
             const pick = ['mode', 'range', 'tab', 'filter', 'view', 'kind', 'key', 'panel', 'fold', 'style', 'hit'].filter((key) => one.dataset[key]).map((key) => `[data-${key}="${one.dataset[key]}"]`).join('');
-            const key = one.dataset.switch ? `[data-switch="${one.dataset.switch}"][data-value="${one.dataset.value}"]` : one.dataset.places !== undefined ? '[data-places]' : one.dataset.action ? `[data-action="${one.dataset.action}"]${pick}` : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
+            const key = one.dataset.switch ? `[data-switch="${one.dataset.switch}"][data-value="${one.dataset.value}"]` : one.dataset.places !== undefined ? '[data-places]' : one.dataset.brief ? `[data-brief="${one.dataset.brief}"]` : one.dataset.action ? `[data-action="${one.dataset.action}"]${pick}` : one.getAttribute('href')?.startsWith('#') ? `a[href="${one.getAttribute('href')}"]` : one.id ? `#${one.id}` : one.className && typeof one.className === 'string' ? `.${one.className.trim().split(/\s+/).map((name) => CSS.escape(name)).join('.')}` : '';
             if (key) all.set(key, all.get(key) !== false && Boolean(one.closest('.dock, .topBar, header')));
           }
           return [...all];

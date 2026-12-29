@@ -10,7 +10,7 @@ const SHOTS = process.env.SHOTS, THREE = process.env.THREE_DIR, JS = path.join(_
 let fails = 0, asked = 0; const names = new Map(), whys = new Set();
 const fail = (what) => { fails += 1; console.log(`FAIL ${what}`); };
 /* the code: an icon's button without a name */
-for (const file of fs.readdirSync(JS)) for (const [tag] of fs.readFileSync(path.join(JS, file), 'utf8').matchAll(/<(?:button|a)\b[^`]{0,200}?class="(?:iconBtn|roundBtn)\b[^`]*?>/g)) if (!/aria-label=/.test(tag)) fail(`${file}: an icon without a name: ${tag.slice(0, 140)}`);
+for (const file of fs.readdirSync(JS)) for (const [tag] of fs.readFileSync(path.join(JS, file), 'utf8').matchAll(/<(?:button|a)\b[^`]{0,200}?class="(?:iconBtn|roundBtn)\b[^`]*?>/g)) if (!/aria-label=/.test(tag) && !tag.includes('[\\s\\S]') /* a pattern that finds a button, not one that is drawn */) fail(`${file}: an icon without a name: ${tag.slice(0, 140)}`);
 const MORE = [['mind', '#/', [], 'admin'], ['map', '#/', ['eval:earthOpen()'], 'admin'], ['body opened', '#/trends', ['[data-action="body3d-expand"]'], 'admin']];
 if (!THREE || !fs.existsSync(path.join(THREE, 'build/three.module.min.js'))) { console.log('Icons check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
 (async () => {

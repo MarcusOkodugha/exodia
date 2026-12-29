@@ -60,6 +60,7 @@ const loadSocial = () => {
   if (LOCAL_DEV && !navigator.webdriver && !view.social?.friends?.length) apiReachable().then((up) => { if (!up && !view.social?.friends?.length) { keepSocial(devFriends()); prepareBodies(); render(); } });
   if (!featureOn('friends') || !syncState?.profile || socialLoading) return socialLoading;
   view.socialAt = Date.now(); /* the 20 s refresh waits a minute from any load */
+  const sent = plansSent;
   socialLoading = socialPost('/api/friends', { action: 'list' })
     .then(({ ok, data }) => {
       // On the Mac the local Worker doesn't know this profile ("Not found") or has no friends: the test three, local
@@ -72,6 +73,8 @@ const loadSocial = () => {
       const seen = ok ? JSON.stringify({ ...data, friends: (data?.friends || []).map(({ admin, ...friend }) => friend) }) : '';
       if (ok && seen === socialSeen && view.social) { for (const friend of view.social.friends || []) { const now = (data.friends || []).find((one) => one.handle === friend.handle); if (now) friend.admin = now.admin; } return; }
       if (ok) socialSeen = seen;
+      /* a plan you changed since this was asked: its answer is older than your tap, taking it would flip your tap back (29 Dec) */
+      if (ok && view.social && (view.together?.pending || sent !== plansSent)) { data.plans = view.social.plans; socialSeen = ''; }
       if (ok) {
         keepSocial(data);
         askInviter(data);
@@ -336,12 +339,12 @@ const startTogether = (handle) => {
   if (handle && !togetherPlan()?.members.some((member) => member.handle === handle)) { justAdded(handle); togetherSend({ action: 'add', handle }); }
 };
 // Every change goes out in order, one at a time; the answer is the plan as the server has it.
-let togetherQueue = Promise.resolve();
+let togetherQueue = Promise.resolve(), plansSent = 0;
 const togetherSend = (body) => {
   const together = view.together;
   /* the day it was tapped on: picking another day while it waits in the queue must not send it there */
   const date = together.date, kind = together.kind || together.fit || 'Pull';
-  together.pending += 1;
+  together.pending += 1; plansSent += 1;
   togetherQueue = togetherQueue.then(() => socialPost('/api/together', { date, kind, ...(typeof body === 'function' ? body() : body) })
     .then(({ ok, status, data }) => {
       const added = together.added;

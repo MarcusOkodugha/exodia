@@ -34,7 +34,7 @@ const LONG = `Hips open up after ten minutes of slow squats. ${'Keep the ribs do
         const before = await card(); await page.hover('.brainCard [data-brain-note="a"]'); await rest(1500); const on = await card();
         say(on.says === 'To do' && Math.abs(on.at - before.at) > 0.2 && on.rows === before.rows, 'computer, Home: resting on a to-do lights To do, turns the head to it and moves no row', [before, on]); await shot('card');
         await page.hover('.brainCard [data-brain-note="b"]'); await rest(700); say((await card()).says === 'Projects', 'computer, Home: the next note, its own part');
-        await page.mouse.move(400, 850); await rest(700); const off = await card(); await rest(900); say(!off.says && (await card()).at !== off.at, 'computer, Home: away from it the head goes on as before', off);
+        await page.mouse.move(400, 850); await rest(1000) /* the way over to the note at the right takes 600 ms */; const off = await card(); await rest(900); say(!off.says && (await card()).at !== off.at, 'computer, Home: away from it the head goes on as before', off);
       }
       const pieces = (open) => ev((open) => {
         const found = new Set(), list = document.querySelector('.brainList'), seen = (one) => { if (!one.getClientRects().length) return false; for (let up = one; up && up !== document.body; up = up.parentElement) { const { opacity, visibility } = getComputedStyle(up); if (Number(opacity) < 0.05 || visibility === 'hidden') return false; } return true; };
