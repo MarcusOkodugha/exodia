@@ -163,6 +163,14 @@ const wrapPlates = async (mine, many) => {
     const times = pile.top / tall; briefSay(mine, pile.top > HOUSE.ridge + 0.3 ? 'Taller than a house' : pile.top > HOUSE.ridge - 0.3 ? 'As tall as a house' : times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as you` : `${words()} high`, TIME_ICON, `${words()}, ${wrapMetres(pile.top)}`); await briefWait(mine, 4200);
   } finally { said.setAttribute('aria-live', 'polite'); pile.off(); }
 };
+// How long you trained in the year, session by session, one number and never "about" (Marcus, 29 Dec: "Extrapolate and really find out … So
+// don't say about. It diminishes the feeling"): the time your gym or phone has for that day, the minutes of a day with only cardio, and your
+// own average time (the calendar's) for a day that has none. Accessories and cardio on a gym day are inside the time at the gym.
+const wrapHours = (year) => {
+  const { average } = visitAverage(), days = wrapDays(year); if (!average) return { hours: 0 };
+  const minutes = days.reduce((sum, iso) => { const session = sessionFor(iso), cardio = Number(session?.cardio) || 0; return sum + (visitOf(iso)?.minutes || (cardio && !session.exercises.length && !visitOf(iso) ? cardio : Math.max(average, cardio))); }, 0), each = Math.round(minutes / days.length);
+  return { hours: Math.round(minutes / 60), minutes, count: days.length, each: `${Math.floor(each / 60) ? `${Math.floor(each / 60)}h ` : ''}${each % 60}m` };
+};
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
 // The song's two drops, to the tenth, measured in the song itself: it is quiet for forty seconds before the second one as before the first. It
@@ -201,9 +209,8 @@ const wrapBody = async (mine) => {
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 3400);
   await wrapPlates(mine, days.length);
   await wrapWeighs(mine, count.kg);
-  /* most days have no time of their own, and only those that had made "At least 2 hours": your average time all your training days (Marcus, 28 Dec) */
-  const { average, length } = visitAverage(), hours = Math.round(average * days.length / 60);
-  if (hours) { briefSay(mine, `About ${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(days.length, 'day')} × ${length} on average`); await briefWait(mine, 3600); }
+  const { hours, count: sessions, each } = wrapHours(year);
+  if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await briefWait(mine, 3600); }
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
