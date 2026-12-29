@@ -574,6 +574,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## Done (recent)
 - [x] One round check for Done and one trash can for Delete, for a day and a note; a tap beside finishes both (Marcus, 29 Dec), v1017.
+- [x] v1017: Done and Delete in Mind on the phone stood under the list while you write, not seen (found by a test, 29 Dec). `notePad` in notes.css. Not seen on a real iPhone yet.
 - [x] v1014: no black behind the list inside the brain, nor behind the notes while typing on the phone (Marcus, 29 Dec): the dust stays there, at a sixth of its light, with no edge at the top or bottom. `makeClear` in brain3d.js, `insideRooms` in 29-inside.js. The black under the list came with v908, the one on the phone with v1011.
 - [x] v985: the list in Mind ends above the box while you type (found by a test 28 Dec, Marcus's yes 29 Dec). `--under` in notes.css. Held by `leave`.
 - [x] v984: writing in Mind on the phone, the icons no longer lie on Done or the box, no legs behind the buttons (Marcus's picture, 28 Dec). `notePad` in notes.css. Held by `leave`. Not seen on a real iPhone yet.
