@@ -24,6 +24,7 @@ const plateYou = (figure) => new Promise((done) => {
     if (low <= top) return;
     clearTimeout(late); figure.film(null); done({ all, left, top, wide: right - left, high: low - top });
   });
+  figure.shineAll?.(0, 60); /* a figure that stands still draws no new picture by itself: a shine of nothing asks for one */
 });
 const plateSmooth = (from, to, x) => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 const plateRgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(' ');
