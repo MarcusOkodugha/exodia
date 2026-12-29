@@ -176,9 +176,9 @@ const weekTap = (target) => {
 // ----- Distances that fit: the street, the town, the country, the whole Earth -----
 const STREET_LEVEL = 15.4, SWEDEN_BOX = [{ lat: 55.2, lon: 11 }, { lat: 69.1, lon: 24.2 }];
 const camAt = (lat, lon, level) => ({ lat, lon, s: level + Math.log2(512 / (2 * Math.PI * Math.cos(lat * EARTH_RAD)) / earth.whole) });
-const camFit = (points, nearest = STREET_LEVEL, furthest = 0) => {
+const camFit = (points, nearest = STREET_LEVEL, furthest = 0, room = 0) => {
   const lats = points.map((one) => one.lat), lons = points.map((one) => points[0].lon + half(one.lon - points[0].lon)), [low, high, left, right] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)], lat = (low + high) / 2, flat = Math.cos(lat * EARTH_RAD);
-  const { offsetHeight: tall } = earth.box.querySelector('.earthStage'), radius = Math.min((earth.wide[1] - earth.wide[0] - 130) / Math.max(1e-9, (right - left) * EARTH_RAD * flat), (tall - 90) / Math.max(1e-9, (high - low) * EARTH_RAD));
+  const tall = room || earth.box.querySelector('.earthStage').offsetHeight, radius = Math.min((earth.wide[1] - earth.wide[0] - 130) / Math.max(1e-9, (right - left) * EARTH_RAD * flat), (tall - 90) / Math.max(1e-9, (high - low) * EARTH_RAD));
   return camAt(lat, half((left + right) / 2), Math.max(furthest, Math.min(nearest, Math.log2(radius * 2 * Math.PI * flat / 512))));
 };
 const weekCam = ({ stops, chosen }) => (chosen >= 0 ? camFit([stops[chosen]]) : stops.length ? camFit(stops) : camAt(EARTH_PLACE.lat, EARTH_PLACE.lon, 11));

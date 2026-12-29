@@ -146,7 +146,8 @@ const namesLaid = (spots) => {
   names.list.forEach((one, index) => {
     const at = spots[index]; one.out = true;
     if (!at) return;
-    for (const [dx, dy] of [[NAME_GAP, -NAME_TALL / 2], [-NAME_GAP - one.wide, -NAME_TALL / 2], [-one.wide / 2, -NAME_TALL - 6], [-one.wide / 2, 7]]) {
+    const gap = one.id === flown ? 18 : NAME_GAP; /* the note that just landed has a ring: its name stands clear of it */
+    for (const [dx, dy] of [[gap, -NAME_TALL / 2], [-gap - one.wide, -NAME_TALL / 2], [-one.wide / 2, -NAME_TALL - 6], [-one.wide / 2, 7]]) {
       const x = at.x + dx, y = at.y + dy, area = [x - 6, y - 3, x + one.wide + 6, y + NAME_TALL + 3];
       if (area[0] < 6 || area[2] > (desktopQuery.matches ? innerWidth - mindWide() : innerWidth) - 6 || taken.some((other) => area[0] < other[2] && area[2] > other[0] && area[1] < other[3] && area[3] > other[1])) continue;
       Object.assign(one, { dx, dy, out: false }); taken.push(area, [at.x - 8, at.y - 8, at.x + 8, at.y + 8]); return;
@@ -157,7 +158,7 @@ const namesLaid = (spots) => {
 const noteAt = () => (peek || view.brain)?.note || (peek ? null : frontId);
 const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names || !view.brain) return;
-  if (!spots) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; body3d.brainRoom(one.id, null); } return; } /* on the way along a line (body3d.js): they come back where you arrive */
+  if (!spots || brief?.way /* the brief tells a decision: nothing else to read (Marcus, 28 Dec) */) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; body3d.brainRoom(one.id, null); } return; } /* on the way along a line (body3d.js): they come back where you arrive */
   if (!names.laid) namesLaid(spots);
   const { body } = view.brain, sel = partHere(), quiet = body || Boolean(brainLive), at0 = noteAt(); /* the note you are at has its ring, and its words stand in the list: its short name beside them said it twice (Marcus, 26 Dec) */
   names.list.forEach((one, index) => {

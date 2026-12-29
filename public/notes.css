@@ -48,15 +48,18 @@ html.brainDark .dock .prompt .promptBar button.lockBtn.on, html.night .dock .pro
 .noteLines { margin-top: 6px; }
 .noteLineRow .noteText { font-size: 15px; line-height: 23px; overflow-wrap: anywhere; }
 .noteLineRow { padding: 2px 0; }
-/* A tree under a note (36-tree.js): each line hangs from the one above it by a rail in the note's own colour. */
-.noteLineRow.branch { position: relative; padding: 4px 0 4px calc(var(--deep, 0) * 22px); --rail: color-mix(in srgb, var(--rowc, var(--clay)) 60%, transparent); }
+/* A tree under a note (36-tree.js): each line hangs from the one above it by a rail in the note's own colour. Every connecting line is one
+   width, --railWide, and one solid colour: where two lie on each other a see-through one looked wider (Marcus, 28 Dec: "wider and narrower
+   in different places, which is not uniform", "an extra pixel thicker"). */
+:root { --railWide: 2.5px; }
+.noteLineRow.branch { position: relative; padding: 4px 0 4px calc(var(--deep, 0) * 22px); --rail: color-mix(in srgb, var(--rowc, var(--clay)) 60%, var(--decideUnder, var(--bg))); }
 :is(.treeRail, .treeBend) { position: absolute; left: calc((var(--at) - 1) * 22px + 7px); pointer-events: none; }
-.treeRail { top: 0; bottom: 0; border-left: 1.5px solid var(--rail); }
-.treeBend { top: -3px; width: 11px; height: 19px; border: solid var(--rail); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 8px; }
+.treeRail { top: 0; bottom: 0; border-left: var(--railWide) solid var(--rail); }
+.treeBend { top: -3px; width: 11px; height: 19.5px; border: solid var(--rail); border-width: 0 0 var(--railWide) var(--railWide); border-radius: 0 0 0 8px; }
 /* The steps of a project (17b-notes.js, projectOf): each a whole note, hung from its project as far in as its words, with the bend a tree has. */
 .brainList .bnNote.step { margin-left: 8px; }
 .brainOne .bnNote.step { margin-left: 31px; }
-.step > :is(.treeRail, .treeBend) { left: -20px; } .step > .treeBend { width: 14px; height: 20px; } .step > .treeRail { display: none; top: 9px; bottom: 3px; }
+.step > :is(.treeRail, .treeBend) { left: -20px; } .step > .treeBend { width: 14px; height: 20.5px; } .step > .treeRail { display: none; top: 9px; bottom: 3px; }
 .step:has(+ .step) > .treeRail { display: block; }
 html.brainInside .brainOne:not(.whole) .bnNote.step.on > :is(.treeRail, .treeBend) { display: none; } /* there it stands alone */
 /* A project with its groups (46-projects.js): --deep is how far in a row hangs. The lines are one solid colour, so they meet without a seam. */
@@ -67,9 +70,9 @@ html.brainInside .brainOne:not(.whole) .bnNote.step.on > :is(.treeRail, .treeBen
 .projHead, .bnLinkRow.hang { --railFrom: 8px; padding-left: calc(8px + var(--deep, 0) * var(--hangIn)); margin-right: -4px; }
 .brainOne :is(.projHead, .bnLinkRow.hang) { --railFrom: 0px; padding-left: calc(var(--deep, 0) * var(--hangIn)); margin-right: 0; scroll-snap-align: start; }
 .hang > :is(.treeRail, .treeBend) { left: calc(var(--railFrom) + (var(--at) - 1) * var(--hangIn) + 6px); }
-.hang > .treeBend { top: 0; width: 11px; height: 17px; border-radius: 0 0 0 7px; }
+.hang > .treeBend { top: 0; width: 11px; height: 17.5px; border-radius: 0 0 0 7px; }
 .projHead { display: flex; align-items: center; gap: 12px; min-height: 34px; }
-.projHead > .treeBend, .bnLinkRow.hang > .treeBend { height: 50%; box-sizing: border-box; }
+.projHead > .treeBend, .bnLinkRow.hang > .treeBend { height: calc(50% + var(--railWide) / 2); box-sizing: border-box; }
 .projOpen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer; }
 .projOpen b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; } .projOpen .num { font-size: 13px; }
 .projOpen .exChev { flex: none; margin-left: -3px; transition: transform 0.24s ease; } .projOpen[aria-expanded="true"] .exChev { transform: rotate(90deg); }
@@ -77,7 +80,7 @@ html.brainInside .brainOne:not(.whole) .bnNote.step.on > :is(.treeRail, .treeBen
 .projField { flex: 1; min-width: 0; height: 34px; padding: 0; border: 0; border-radius: 0; outline: none; background: none; box-shadow: inset 0 -1px var(--rail); color: inherit; font: inherit; font-size: 16px; font-weight: 600; caret-color: var(--clay); }
 .bnShort { overflow-wrap: anywhere; } .bnNote.on .bnShort, .bnNote.says:not(.on) .bnText { display: none; }
 .hangPlaces + .notePlaces { margin-top: 8px; }
-@media (hover: none) { .hang > .treeBend { height: 20px; } .projHead, .projOpen, .projName, .projField { min-height: 40px; } .projOpen, .projName { font-size: 16px; } .projName { font-size: 14px; } }
+@media (hover: none) { .hang > .treeBend { height: 20.5px; } .projHead, .projOpen, .projName, .projField { min-height: 40px; } .projOpen, .projName { font-size: 16px; } .projName { font-size: 14px; } }
 @media (hover: hover) { .projOpen:hover, .projName:hover { color: var(--onRoom); } }
 .treeSaid { font-weight: 600; color: var(--rowc, var(--clayText)); }
 /* A decision in a tree (40-decide.js): under the step it stands at, in the tree's own colour. You drag it by its name, so the page doesn't scroll from there. */
@@ -108,7 +111,7 @@ html.brainDark .brainList { --decideUnder: var(--room); }
 .noteTick { position: relative; width: 22px; height: 22px; margin: 0; padding: 0; background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tickInk, var(--text)) 45%, transparent); color: var(--tickOn, var(--card)); }
 .noteTick::before { content: ''; position: absolute; inset: -9px; }
 .noteTick[aria-pressed="true"] { background: var(--avatar4); box-shadow: none; }
-:is(.earth, html.brainDark .brainList) { --tickInk: var(--onRoom); --tickOn: var(--room); }
+:is(.earth, html.brainDark .brainList, .timeline.inMind) { --tickInk: var(--onRoom); --tickOn: var(--room); }
 .brainCard.night { --tickOn: var(--nightCard); }
 /* Where it stands: left of the words, in the column of the little square or dot of the part it is in, with the middle of both on one
    line (Marcus, 26 Dec: "they should be on the left side", "visually balanced where the text is and that square dotted thing is"). A
