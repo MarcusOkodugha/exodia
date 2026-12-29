@@ -574,6 +574,7 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
 /* on the Earth the box is one row: what stands over it makes room for the words */
 @media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }
 html.briefing .brainList { transition: opacity 0.35s ease; }
+html.briefing .brainList :is(.bnTools, .tieCould) { opacity: 0; } /* a note it tells about is only read: what you can do with it is there, in the same place, once you stop (Marcus, 28 Dec: "too much text on the screen") */
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .briefWay, .waySaid, .wayLine :is(b, i::before), .wayLine::after { transition: none; } .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
 
