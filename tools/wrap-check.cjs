@@ -1,6 +1,6 @@
 // The Wrap (public/js/46-wrap.js): your year, told by the brief's own player. Every number is the one the calendar gives, only this year
 // counts, what isn't there is left out, a locked note is never in it, a friend doesn't see it, and it stops where you tap.
-//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/wrap-check.cjs      SHOTS=<folder> keeps pictures
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/wrap-check.cjs      SHOTS=<folder> keeps pictures, ONLY=computer|phone|friend
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS;
@@ -54,17 +54,23 @@ const run = async (desk, admin = true) => {
   const start = async () => { await until('!veilBusy && !brief'); await (desk ? page.locator('[data-brief="wrap"]').click() : page.locator('[data-brief="wrap"]').tap()); return until('brief && (view.brain || earth) && !veilBusy', 25000); };
   say(await start(), 'a tap starts it');
   /* the song: where it stands against the clock, whenever it is heard */
-  await ev(() => { window.songWay = []; let was = null; const { sound } = brief; const look = () => { if (!brief) return; const { audio } = sound, now = performance.now(), one = { now, at: audio.currentTime, loud: sound.main.gain.value, paused: audio.paused }; if (was && Math.abs(one.at - was.at) > (now - was.now) / 1000 + 0.6 || was && one.at < was.at - 0.05) songWay.push([was, one]); window.songAt = one; window.songFrom ??= one.at; was = one; }; setInterval(look, 50); });
+  await ev(() => { window.songWay = []; let was = null; const { sound } = brief; const look = () => { if (!brief) return; const { audio } = sound, now = performance.now(), one = { now, at: audio.currentTime, loud: sound.main.gain.value, paused: audio.paused }; if (was && Math.min(was.loud, one.loud) > 0.03 && (Math.abs(one.at - was.at) > (now - was.now) / 1000 + 0.6 || one.at < was.at - 0.05)) songWay.push([was, one]); /* moved while nobody hears it is not a jump: before its second drop (Marcus, 29 Dec) */ window.songAt = one; window.songFrom ??= one.at; was = one; }; setInterval(look, 50); });
+  /* its two drops, and what is on the screen when they come */
+  await ev(() => { window.dropOn = []; const at = () => brief?.sound.audio?.currentTime, heard = new Set(); setInterval(() => { const figure = wrapFigure(); /* on a computer it is the one beside Home, later */ if (!figure || heard.has(figure)) return; heard.add(figure); const { shineAll, levelUp } = figure; figure.shineAll = (...all) => { dropOn.push(['grown', at()]); return shineAll.apply(figure, all); }; figure.levelUp = (...all) => { setTimeout(() => dropOn.push(['level', at()]), 2360); return levelUp.apply(figure, all); }; }, 200); });
   /* let it play by itself, as it is seen */
   await ev(() => { window.dustSaid = []; setInterval(() => { const text = document.querySelector('.briefHello')?.textContent; if (text && dustSaid.at(-1) !== text) dustSaid.push(text); }, 200); });
   await ev(() => { window.wordsWrong = []; window.wordsLeast = 999; setInterval(() => { const line = document.querySelector('.briefSaid.on .briefLine'); if (!line || veilBusy || document.querySelector('.exodiaShow')) return; const range = document.createRange(); range.selectNodeContents(line); const box = range.getBoundingClientRect(), under = document.querySelector('.timeIn')?.getBoundingClientRect(); wordsLeast = Math.min(wordsLeast, parseFloat(getComputedStyle(line).fontSize)); if (box.right > innerWidth || line.scrollHeight > line.clientHeight + 4 || (desktopQuery.matches && under?.height && box.bottom > under.top)) wordsWrong.push([line.innerText, box.right, box.bottom, under?.top]); }, 300); });
   const seen = new Set(); let pictures = 0;
   for (const from = Date.now(); Date.now() - from < 330000;) {
     const now = await ev(() => (!brief ? 'end' : veilBusy ? '' : document.documentElement.classList.contains('yearTurns') ? 'turning' : document.querySelector('.exodiaShow') ? 'hand' : document.querySelector('.briefSand') ? 'sand' : time && placeNow() === 'log' ? 'body' : earth ? 'earth' : inside ? 'inside' : view.route === 'together' && !view.brain ? 'friends' : 'mind'));
+    if (now === 'inside') { const rooms = await ev(() => inside?.rooms.size || 0); if (rooms) seen.add('a box cut out of the brain'); }
     if (now === 'end') break; if (now) seen.add(now); if (SHOTS) await shot(`${String(pictures += 1).padStart(2, '0')}-${now || 'dark'}`); await page.waitForTimeout(SHOTS ? 1500 : 400);
   }
   for (const place of ['turning', 'hand', 'inside', 'mind', 'body', 'friends', 'sand', 'earth']) say(seen.has(place), `it goes through ${place}`, [...seen]);
+  say(!seen.has('a box cut out of the brain'), 'nothing is cut out of the brain behind words inside it (Marcus, 29 Dec)');
   const song = await ev(() => ({ jumps: songWay, from: songFrom, end: songAt, drop: AURA.drop, synth: 0 })); console.log(who, JSON.stringify(song)); say(song.from > 15 && song.end.at > song.from + 20 && !song.jumps.length, 'the song is never jumped ahead or back (Marcus, 28 Dec)', song);
+  const drops = await ev(() => [dropOn, WRAP_DROPS]), grownAt = drops[0].find(([what]) => what === 'grown')?.[1], levelAt = drops[0].find(([what]) => what === 'level')?.[1]; say(Math.abs(grownAt - drops[1][0]) < 1 && Math.abs(levelAt - drops[1][1]) < 1.5 && song.from < 17, 'the song begins softly, five seconds earlier, its first drop comes when you have grown, its second on a level that went up (Marcus, 29 Dec)', drops);
+  say(await ev(() => { const { sessions } = state; return THINGS.every((one, at) => (!at || one.kg > THINGS[at - 1].kg) && thingFor(one.kg).thing === one && thingFor(one.kg - 1)?.thing !== one) && thingFor(1000) === null && HOUSE.ridge < 6.5 && sessions.length > 0; }), 'what you lifted is always something you lifted all of; a house of two floors (Marcus, 29 Dec)');
   const words = await ev(() => [wordsLeast, wordsWrong.slice(0, 3)]); say(!words[1].length && (desk ? words[0] >= 38 : words[0] === 20), 'the words: big on a computer, whole, clear of the timeline; on the phone as they were (Marcus, 28 Dec)', words);
   await until('!brief', 30000); await until('!veilBusy'); await page.waitForTimeout(1200);
   const said = await ev(() => window.saidAll.join('\n').replace(/\n+/g, '\n')); if (SHOTS) console.log(said);
@@ -75,6 +81,7 @@ const run = async (desk, admin = true) => {
   say(turn && Math.abs((T0 - Date.parse(turn.iso)) / 86400000 - 38) < 4 && even === null, 'the day your training became regular is found in the log, and a year without one has none', { turn, even });
   say(/On this day, something happened/.test(said) && /You locked in/.test(said) && /1 PR since that day|\d+ PRs since that day/.test(said) && /From 1,\d to 3,\d days a week/.test(said), 'you locked in, the PRs come, more days a week', said);
   const order = ['This was your year', 'All of 2026', 'You trained with', 'Your most played', 'You wrote', 'Looking for something', 'Found it', '1 trip', 'You built this between sets', 'Your twin', 'You locked in', 'days a week', 'PRs, this one', 'went up a level', ...(truth.hits ? ['You hit Exodia'] : []), 'Exodia Wrapped 2026'].map((words) => said.lastIndexOf(words)); say(order.every((at, index) => at >= 0 && (!index || at > order[index - 1])), 'it builds up: the soft ones first, the high points last (Marcus, 28 Dec)', order);
+  const weighs = await ev(() => { const kg = liftedBetween('2026-01-01', todayIso()), { thing, count } = thingFor(kg); return `You lifted ${count > 1 ? `${count} ${thing.many}` : thing.one}`; }); say(said.includes(weighs), 'what you lifted in the year as something that weighs it (Marcus, 29 Dec)', weighs);
   say(said.includes(`You hit Exodia ${truth.hits} time`) === truth.hits > 0, 'Exodia as often as the calendar says', truth.hits);
   say(/You trained with Anna 2 times and Bo 1/.test(said) && !/with.*Cleo/.test(said), 'who you trained with this year', said); say(/3 friends connected with you/.test(said), 'the friends', said);
   say(said.includes(`${truth.days} plates, ${(truth.days * 0.055).toFixed(1).replace('.', ',')}\u00a0m\n${(truth.days * 0.055 / 1.82).toFixed(1).replace('.', ',')} times as tall as you`), 'a 20 kg plate for each day you trained, true to scale beside you (Marcus, 28 Dec)', said);
@@ -96,4 +103,4 @@ const run = async (desk, admin = true) => {
   say(kept.notes === truth.notes && kept.sessions === truth.sessions, 'your notes and training are as they were', [apart(truth.notes, kept.notes), apart(truth.sessions, kept.sessions)]); say(!errors.length, 'no errors', errors);
   await browser.close();
 };
-(async () => { await Promise.all([run(false), run(true), run(false, false)]); console.log(fails ? `${fails} went wrong` : 'The Wrap is right'); process.exit(fails ? 1 : 0); })().catch((error) => { console.error(error); process.exit(1); });
+(async () => { const { ONLY } = process.env; await Promise.all([[false], [true], [false, false]].filter(([desk, admin = true]) => !ONLY || ONLY === (admin ? (desk ? 'computer' : 'phone') : 'friend')).map((one) => run(...one))); console.log(fails ? `${fails} went wrong` : 'The Wrap is right'); process.exit(fails ? 1 : 0); })().catch((error) => { console.error(error); process.exit(1); });

@@ -155,17 +155,31 @@ const wrapMetres = (metres) => `${metres.toFixed(1).replace('.', ',')}\u00a0m`;
 const wrapPlates = async (mine, many) => {
   const { said } = mine, tall = Math.max(1.2, Math.min(2.3, (state.body.cm || 178) / 100)), desk = desktopQuery.matches, bar = said.getBoundingClientRect();
   let count = 0; const words = () => `${count} ${count === 1 ? 'plate' : 'plates'}`;
-  briefSay(mine, words(), TIME_ICON, '20 kg for each day you trained'); const you = await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
+  briefSay(mine, words(), TIME_ICON, '20 kg for each day you trained'); const you = mine.you = await plateYou(wrapFigure()); if (brief !== mine) throw GONE;
   const pile = platesOn(mine, { many, tall, you, room: () => (desk ? { left: 0, wide: innerWidth * 0.58, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 56, high: bar.top - 56 - 28 }), landed: (now) => { count = now; const line = said.querySelector('.briefLine'); if (line && /plate/.test(line.textContent)) { line.classList.add('num'); line.textContent = words(); } if (now < 8 || now % 8 === 0) buzz(4); } });
   said.setAttribute('aria-live', 'off');
   try {
     await Promise.race([pile.done, briefWait(mine, pile.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60);
-    const times = pile.top / tall; briefSay(mine, pile.top > HOUSE.ridge ? 'Taller than a house' : times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as you` : `${words()} high`, TIME_ICON, `${words()}, ${wrapMetres(pile.top)}`); await briefWait(mine, 4200);
+    const times = pile.top / tall; briefSay(mine, pile.top > HOUSE.ridge + 0.3 ? 'Taller than a house' : pile.top > HOUSE.ridge - 0.3 ? 'As tall as a house' : times >= 1.2 ? `${times.toFixed(1).replace('.', ',')} times as tall as you` : `${words()} high`, TIME_ICON, `${words()}, ${wrapMetres(pile.top)}`); await briefWait(mine, 4200);
   } finally { said.setAttribute('aria-live', 'polite'); pile.off(); }
 };
 // The whole year under the timeline: your body grows and the days and tonnes count up with it.
 const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d);
-const WRAP_LONG = 9000, WRAP_BEFORE = 19; /* seconds from the tap until it has grown */
+// The song's two drops, to the tenth, measured in the song itself: it is quiet for forty seconds before the second one as before the first. It
+// begins five seconds earlier than it did, and softly (Marcus, 29 Dec: "it starts too hard … a little bit build up, like maybe start 5 seconds
+// or something earlier … you know where the drop is, so make it hit at some levels"): the first drop falls when your body has grown into this
+// year's levels, the second on the first level that went up near the end.
+const WRAP_DROPS = [40.4, 160.1];
+const WRAP_LONG = 9000, WRAP_BEFORE = 25, WRAP_MOST = 23000; /* seconds from the tap until it has grown; longer when a scene before it was skipped */
+/* The song comes back in the quiet before its second drop, `lead` ms before it. It is only ever moved while nobody hears it: it rests first */
+const songAgain = async (mine, lead) => {
+  const { sound } = mine, { audio, synth } = sound || {}, usable = () => audio && !synth && !audio.error && audio.duration > WRAP_DROPS[1] + 30; if (!usable()) { if (sound) soundOn(sound); return; }
+  if (!audio.paused) { soundRest(sound, 0.2); await briefWait(mine, 1150); }
+  if (usable() && audio.paused) audio.currentTime = WRAP_DROPS[1] - lead / 1000;
+  soundOn(sound, 1.3);
+};
+/* wait until so many ms before the second drop, when that is near */
+const dropNear = async (mine, before) => { const { audio, synth, main } = mine.sound || {}, wait = audio && !synth && !audio.paused && main ? (WRAP_DROPS[1] - audio.currentTime) * 1000 - before : 0; if (wait > 0 && wait < 5000) await briefWait(mine, wait); };
 const wrapBody = async (mine) => {
   const { year } = mine, days = wrapDays(year), end = days.at(-1), kg = days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 };
   briefList(mine, false);
@@ -181,11 +195,12 @@ const wrapBody = async (mine) => {
     if (line) { line.classList.add('num'); line.textContent = total(); name.textContent = month(view.time); }
     requestAnimationFrame(tick);
   };
-  try { tick(); await briefDays(mine, end, soundTill(mine.sound, WRAP_LONG)); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
+  try { tick(); await briefDays(mine, end, soundTill(mine.sound, WRAP_LONG, WRAP_MOST, WRAP_DROPS[0])); } finally { counting = false; said.setAttribute('aria-live', 'polite'); }
   count.days = days.length; count.kg = liftedBetween(year.from, year.to);
   figure().shineAll(2.6, 1800); figure().faceMuscle('chest'); buzz(8); /* you stand facing us for the pile that comes */
   mine.total = total(); briefSay(mine, mine.total, TIME_ICON, `All of ${year.name}`); await briefWait(mine, 3400);
   await wrapPlates(mine, days.length);
+  await wrapWeighs(mine, count.kg);
   /* most days have no time of their own, and only those that had made "At least 2 hours": your average time all your training days (Marcus, 28 Dec) */
   const { average, length } = visitAverage(), hours = Math.round(average * days.length / 60);
   if (hours) { briefSay(mine, `About ${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(days.length, 'day')} × ${length} on average`); await briefWait(mine, 3600); }
@@ -209,22 +224,26 @@ const wrapExodia = async (mine, hits) => {
 const wrapHigh = async (mine) => {
   const { year } = mine, end = wrapDays(year).at(-1), figure = wrapFigure;
   briefList(mine, false);
+  try {
   if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(end); });
   briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
-  const prs = await mine.prs;
+  const prs = await mine.prs, ups = wrapLevels(year), hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
+  /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR */
+  const each = 3400, before = prs?.count ? prs.list.length * each : 0, falls = ups.length ? 2360 : hits ? 5620 : -(each - 300);
+  await songAgain(mine, Math.max(1500, before + falls + 500));
   if (prs?.count) for (const [at, { name, date, set, before, max, more }] of [...prs.list].reverse().entries()) {
     const [muscle] = musclesFor(name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
     briefSay(mine, `${name} ${briefSet(name, set)}${more >= 1 ? `, e1RM from ${Math.round(before)} to ${Math.round(max)}\u00a0kg` : ''}`, TIME_ICON, at ? `PR, ${dayMonth(date)}` : `${wrapTimes(prs.count, 'PR')}, this one ${dayMonth(date)}`); await briefWait(mine, 3400);
   }
   if (view.musclePick) pickMuscle(null);
-  const ups = wrapLevels(year);
   for (const [at, { key, title, was, tier, level }] of ups.slice(0, 2).reverse().entries()) {
+    if (!at) await dropNear(mine, 2360);
     briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? 'Level up' : `${wrapTimes(ups.length, 'muscle')} went up a level`);
     buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE;
     await briefWait(mine, 1500);
   }
-  const hits = new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size;
   if (hits) await wrapExodia(mine, hits);
+  } finally { if (brief === mine && mine.sound?.audio?.paused) soundOn(mine.sound); } /* skipped before it came back */
 };
 // A rocket being launched, in the way Hans Zimmer builds one (Marcus, 28 Dec: "that launch hanzimmer is a good sound for that"): a low tone and
 // a clock, then an organ that climbs over a growing rumble, and the hit. Made here out of tones and noise, nobody's recording.
@@ -291,7 +310,7 @@ const wrapLocked = async (mine, turn) => {
     coming = false;
     launch?.hit(); figure().shineAll(2.6, 1800); buzz(12);
     briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await briefWait(mine, 4600);
-  } finally { coming = false; said.setAttribute('aria-live', 'polite'); launch?.off(); if (brief === mine) soundOn(mine.sound, 1.2); }
+  } finally { coming = false; said.setAttribute('aria-live', 'polite'); launch?.off(); } /* the song comes back in wrapHigh, before its drop */
 };
 /* only with a song of yours; it was fetched while your body grew */
 const wrapMusic = async (mine) => { const song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 3000); })]); if (brief !== mine) throw GONE; if (song || mine.noNotes) await briefSand(mine); }; /* without one of their own the sand moves to the song that plays */
@@ -352,7 +371,7 @@ const wrapFirst = async (mine) => {
   await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(days[0]); });
   briefSay(mine, 'It started here', TIME_ICON, new Date(`${days[0]}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })); body3d.throwSpin?.(0.02); await briefWait(mine, 3600);
   if (set) { const [muscle] = musclesFor(lift.name)?.[1] || []; if (muscle) { pickMuscle(muscle); wrapFigure().faceMuscle(muscle); } briefSay(mine, `${lift.name} ${briefSet(lift.name, set)}`, TIME_ICON, 'The first thing you lifted here'); await briefWait(mine, 3800); if (view.musclePick) pickMuscle(null); }
-  if (days.length > 1) await briefDays(mine, days.at(-1), soundTill(mine.sound, 4200));
+  if (days.length > 1) await briefDays(mine, days.at(-1), soundTill(mine.sound, 4200, 9500, WRAP_DROPS[0]));
   wrapFigure().shineAll(2.6, 1800); buzz(8); briefSay(mine, 'Everything grows from here', TIME_ICON, 'You'); await briefWait(mine, 4000);
 };
 const wrapLast = async (mine) => {
