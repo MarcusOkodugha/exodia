@@ -47,7 +47,7 @@ const levelKey = (where) => {
     ${open === null ? '' : `<div class="levelInfo${view.levelInfoEnter ? ' enter' : ''}" role="note"><p class="levelInfoIntro">The share of people who log this lift on Strength Level that each level beats, at your bodyweight and sex. They train and track their lifts; it is not everyone at a gym.</p>
       <div class="levelRows">${keys.map(([tier, name], index) => `<p class="levelRow${open === index + 1 ? ' on' : ''}"><b class="${tier}">${inMiddle(index + 1)}</b><span class="levelName">${name}</span><span class="levelBeats num">Beats ${Math.round(LEVEL_BEATS[index] * 100)}%</span></p>`).join('')}</div>
       <p class="levelInfoNote">6.4 million checked lifts, 2015–2026. Past Elite, Exodia counts raw meet results instead (OpenPowerlifting).</p>${where === 'body' ? `
-      <p class="levelInfoNote">Myology after Anatomy of Strength Training by Pat Manocchia. 3D atlas: Z-Anatomy and BodyParts3D, CC BY-SA 4.0.${brainOn() ? ' Brain: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan, thinned out and coloured here.' : ''}</p>` : ''}</div>`}`;
+      <p class="levelInfoNote">Myology after Anatomy of Strength Training by Pat Manocchia. 3D atlas: Z-Anatomy and BodyParts3D, CC BY-SA 4.0.${brainOn() ? ' Brain: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan, thinned out and coloured here.' : ''}${wrapOn() ? ' Exodia Wrapped: 3D models by Karol Miklas, Yevhenii_D, agungkuncoro13021986, TonyWony, Artem Goyko, timblewee, CristianMFQ, AirBuilds and Artech (Sketchfab, CC BY 4.0, names and logos taken off here) and Poly Haven.' : ''}</p>` : ''}</div>`}`;
 };
 const STRENGTH_TIERS = [[5, 'Elite', 'tierElite', 'Elite'], [4, 'Advanced', 'tierAdv', 'Adv.'], [3, 'Intermediate', 'tierInt', 'Int.'], [2, 'Novice', 'tierNov', 'Nov.'], [0.01, 'Beginner', 'tierBeg', 'Beg.']];
 // Worked out once per change of the log or the body, then remembered: a redraw asked for it five times (figure, list,
@@ -857,7 +857,7 @@ const growPanel = () => {
   if (!open) return `<div class="grow growToday"><div class="growStats">${growNowHtml(todayNow())}</div></div>`;
   const days = growDays();
   const date = growDate();
-  const { days: volumes, steps } = calendarDays();
+  const { days: volumes, all: lifted, steps } = calendarDays();
   const exodiaDays = new Set(asFriend ? [] : exodiaHistory().days || []) /* a friend's old days hold only their bests */, changes = growChanges();
   const weeks = [];
   for (let week = growMonday(days[0]); week <= days.at(-1); week = addDays(week, 7)) weeks.push(week);
@@ -873,7 +873,7 @@ const growPanel = () => {
       const logged = volumes.get(day);
       if (day > todayIso()) return '<i class="calDay ahead"></i>';
       const visit = !logged && day >= days[0] ? visitOf(day) : null;
-      if (visit) return `<button class="calDay shade${visitShade(visit)} visit${changes.has(day) ? ' grew' : ''}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}, gym visit"></button>`;
+      if (visit) return `<button class="calDay shade${lifted.has(day) ? stepOf(lifted.get(day).volume, steps) : visitShade(visit)} visit${changes.has(day) ? ' grew' : ''}" data-action="grow-day" data-date="${day}" aria-label="${dayLabel(day)}, gym visit"></button>`;
       if (!logged || day < days[0] || day > days.at(-1)) return '<i class="calDay"></i>';
       const shade = logged.volume > steps[2] ? 4 : logged.volume > steps[1] ? 3 : logged.volume > steps[0] ? 2 : 1;
       // As Every session draws them (PR blue, Exodia outlined), and a dot on the days your anatomy changed.
@@ -1119,7 +1119,8 @@ const emptyLift = (name) => `<section class="card"><div class="head"><span class
 const LIFT_ORDER = ['Squat', 'Bench Press', 'Deadlift'];
 // Three fixed columns, so weights, "kg" and "× reps" line up from row to row.
 const liftKg = (name) => {
-  const lifted = heaviestLifted(name);
+  const held = longestHold(name), lifted = heaviestLifted(name);
+  if (held) return `<span class="liftNum num">${holdTime(held.sec)}</span><span class="liftUnit"></span><span class="liftReps num"></span>`;
   return `<span class="liftNum num">${lifted ? lifted.kg : '–'}</span><span class="liftUnit">${lifted ? 'kg' : ''}</span><span class="liftReps num">${lifted ? `× ${lifted.reps}` : ''}</span>`;
 };
 const liftPicker = (big, rest) => {
@@ -1234,14 +1235,18 @@ const trendList = () => {
     const lifted = heaviestLifted(name);
     const last = all.at(-1);
     const lastPr = bestPr(name, last.date, last.sets), lastTop = lastPr?.kind === 'max' ? lastPr.set : bestSet({}, { name, sets: last.sets });
+    const held = longestHold(name), heldLast = held && longestHold(name, state.sessions.filter((session) => session.date === last.date)); /* a hold has a time, never kg, reps or an e1RM */
     return `<section class="card${open ? ' open' : ''}" data-trend="${esc(name)}">
       <p class="head trendHead"><span class="headName">${esc(name)}</span></p>
       ${open ? `
-        <div class="tiles">
+        ${held ? `<div class="tiles">
+          <div class="tile"><p class="tileValue num">${holdTime(held.sec)}</p><p class="tileLabel">Longest hold</p><p class="tileSub">All time</p></div>
+          ${heldLast ? `<button class="tile" data-action="jump-session" data-date="${last.date}" aria-label="Latest, ${holdTime(heldLast.sec)}, open ${dayLabel(last.date)}"><p class="tileValue num">${holdTime(heldLast.sec)}</p><p class="tileLabel">Latest</p><p class="tileSub">${dayLabel(last.date)}</p></button>` : ''}
+        </div>` : `<div class="tiles">
           <div class="tile"><p class="tileValue num">${lifted ? lifted.kg : '–'}<small>${lifted ? ` × ${lifted.reps}` : ''}</small></p><p class="tileLabel">Best lifted</p><p class="tileSub">All time</p></div>
           <div class="tile"><p class="tileValue num">${Math.round(best)}<small> kg</small></p><p class="tileLabel">e1RM ${infoButton()}</p><p class="tileSub">All time</p></div>
           <button class="tile" data-action="jump-session" data-date="${last.date}" aria-label="Latest top set ${lastTop.kg} × ${lastTop.reps}, open ${dayLabel(last.date)}"><p class="tileValue num">${lastTop.kg}<small> × ${lastTop.reps}</small></p><p class="tileLabel">Latest top set</p><p class="tileSub">${dayLabel(last.date)}</p></button>
-        </div>
+        </div>`}
         ${nowLine(name) || nowNone()}
         ${view.info ? ESTIMATE_INFO : ''}
         <div class="chartHead">

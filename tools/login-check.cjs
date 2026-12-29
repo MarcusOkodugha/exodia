@@ -1,6 +1,6 @@
-// Logging in with Google or an email and a code (public/js/51-login.js, `login` in src/worker.js), with the real worker on a database in
-// memory, made-up people, and a made-up Google. What must hold: a name opens nobody's log once the door is shut; whoever is in stays in;
-// a login added in Settings opens the same log on a new phone; someone new lands in a log of their own; nothing moves between the steps.
+// Logging in with Google or an email and a code (public/js/53-login.js, `login` in src/worker.js), with the real worker on a database in
+// memory, made-up people, and a made-up Google. What must hold: someone new logs in first; who has an account from before notices nothing, their name
+// opens their log until they add a login; a log with a login opens by nothing else; a login added in Settings opens the same log on a new phone; someone new lands in a log of their own; nothing moves between the steps.
 // Use: sh tools/with-server.sh node tools/login-check.cjs       SHOTS=<folder> keeps pictures, ENGINE=webkit Safari's engine
 const playwright = require('playwright');
 const { DatabaseSync } = require('node:sqlite');
@@ -56,11 +56,11 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   launch();
   await new Promise((done) => setTimeout(done, 50));
   ok('before the door: a name works as it does today', (await nameOf('anna example')).key === ANNA);
-  launch('login', 'logindoor'); await real(`${BASE}/api/features`, { method: 'POST', headers: { 'x-exodia-key': BOSS, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'logindoor', launch: true }) });
-  const closed = await nameOf('anna example');
-  ok('door shut: a name never gives a key', !closed.key && closed.taken === true && !JSON.stringify(closed).includes(ANNA), JSON.stringify(closed));
-  ok('door shut: your own name is still yours', (await nameOf('Anna Example', ANNA)).free === true);
-  env.GOOGLE_CLIENT_ID = ''; ok('no login set up: nobody is locked out, names work', (await nameOf('anna example')).key === ANNA); env.GOOGLE_CLIENT_ID = 'client';
+  launch('login'); await real(`${BASE}/api/features`, { method: 'POST', headers: { 'x-exodia-key': BOSS, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'login', launch: true }) });
+  ok('login on: who has an account and no login is not affected, their name opens it', (await nameOf('anna example')).key === ANNA);
+  const feature = (name, on) => real(`${BASE}/api/features`, { method: 'POST', headers: { 'x-exodia-key': BOSS, 'content-type': 'application/json' }, body: JSON.stringify({ name, launch: on }) });
+  await feature('logindoor', true); const bare = await nameOf('bo example'); ok('names closed for everyone: no key', !bare.key && bare.taken && bare.bare, JSON.stringify(bare)); await feature('logindoor', false);
+  ok('login on: the admin\'s name opens nothing, as before', (await nameOf('boss example')).key === undefined);
   const one = await mailFor('Anna@Example.com ', true, ANNA);
   ok('a code is sent, six digits, only the hash is kept', /^\d{6}$/.test(one.code) && !JSON.stringify(db.prepare('SELECT * FROM login_tickets').all()).includes(one.code), one.code);
   ok('the answer never holds the code', !JSON.stringify({ ...one, code: '' }).includes(one.code));
@@ -68,6 +68,12 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   ok('a wrong code opens nothing', (await call({ action: 'finish', ticket: one.ticket, code: wrong })).status === 400);
   const added = await call({ action: 'finish', ticket: one.ticket, code: one.code, link: true }, ANNA);
   ok('added to the log you are in', added.logins?.[0]?.email === 'anna@example.com', JSON.stringify(added));
+  const closed = await nameOf('anna example');
+  ok('a log with a login never opens by its name', !closed.key && closed.taken === true && !JSON.stringify(closed).includes(ANNA), JSON.stringify(closed));
+  ok('your own name is still yours', (await nameOf('Anna Example', ANNA)).free === true);
+  env.GOOGLE_CLIENT_ID = ''; ok('login no longer set up: nobody is locked out, names work', (await nameOf('anna example')).key === ANNA); env.GOOGLE_CLIENT_ID = 'client';
+  const NEW = 'd'.repeat(32); db.prepare('INSERT INTO profiles (id, meta, created, seq, meta_seq, meta_updated) VALUES (?, ?, 1, 1, 1, 99)').run(NEW, JSON.stringify({ name: 'Bo Example' })); db.prepare("INSERT INTO sessions (profile, date, data, updated, seq) VALUES (?, ?, '{}', 99, 1)").run(NEW, day); db.prepare("INSERT INTO logins VALUES ('email:new@example.com', ?, 'email', 'new@example.com', 1)").run(NEW);
+  ok('someone new with the same name never stands in the way of the old one', (await nameOf('bo example')).key === BO); db.exec(`DELETE FROM profiles WHERE id = '${NEW}'; DELETE FROM sessions WHERE profile = '${NEW}'`);
   const again = await mailFor('anna@example.com'), opened = await call({ action: 'finish', ticket: again.ticket, code: again.code });
   ok('the same email opens that log anywhere', opened.key === ANNA, JSON.stringify(opened));
   const taken = await mailFor('anna@example.com', true, BO), refused = await call({ action: 'finish', ticket: taken.ticket, code: taken.code, link: true }, BO);
@@ -103,7 +109,7 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   const shot = async (tab, name) => { if (SHOTS) { await tab.waitForTimeout(500); await tab.screenshot({ path: path.join(SHOTS, `${name}.png`) }); } };
   const spot = (tab, selector) => tab.locator(selector).first().boundingBox().then((box) => box && [box.x, box.y, box.width, box.height].map(Math.round).join());
   const profile = (tab) => tab.evaluate(() => syncState.profile);
-  launch('login', 'logindoor'); await real(`${BASE}/api/features`, { method: 'POST', headers: { 'x-exodia-key': BOSS, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'logindoor', launch: true }) });
+  launch('login'); await real(`${BASE}/api/features`, { method: 'POST', headers: { 'x-exodia-key': BOSS, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'login', launch: true }) });
 
   /* Anna is in already: nothing asks her anything, she adds her email in Settings */
   let tab = await open({ key: ANNA, name: 'Anna Example' });
@@ -156,9 +162,9 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   person = { sub: 'g-new', email: 'someone.new@gmail.com', given_name: 'Bo', family_name: 'Example' };
   tab = await open(); await tab.goto(`${BASE}/join`); await tab.tap('.loginGoogle'); await tab.waitForSelector('#onboardName'); await shot(tab, 'phone-new-person');
   ok('someone new: Google filled in the name', await tab.inputValue('#onboardName') === 'Bo' && await tab.inputValue('#onboardLast') === 'Example');
-  await tab.tap('[data-action="onboard-start"]'); await tab.waitForFunction(() => /already a log/.test(document.querySelector('.onboardStatus')?.textContent || '')); await tab.locator('.onboardStatus').scrollIntoViewIfNeeded(); await shot(tab, 'phone-same-name');
-  ok('the same name as someone: told, and nobody\'s log opens', await profile(tab) !== BO && !(await tab.evaluate(() => state.sessions.length)));
-  await tab.tap('[data-action="onboard-start"]'); await tab.waitForFunction(() => state.started);
+  await tab.tap('[data-action="onboard-start"]'); await tab.waitForSelector('[data-action="link-own"]'); await shot(tab, 'phone-same-name');
+  ok('the same name as someone from before: asked, nothing opens by itself', await profile(tab) !== BO && !(await tab.evaluate(() => state.sessions.length)));
+  await tab.tap('[data-action="link-own"]'); await tab.waitForFunction(() => state.started);
   for (let count = 0; count < 60 && !db.prepare("SELECT 1 FROM logins WHERE id = 'google:g-new'").get(); count += 1) await tab.waitForTimeout(100);
   const own = await profile(tab); ok('someone new has a log of their own, and Google opens it', db.prepare("SELECT profile FROM logins WHERE id = 'google:g-new'").get()?.profile === own && own !== BO);
   await tab.reload(); await tab.waitForTimeout(700); ok('and is in after a restart', !(await tab.locator('.onboard').count()) && await profile(tab) === own); await tab.context().close();
@@ -171,6 +177,16 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   await tab.tap('[data-action="login-back"]'); await tab.waitForSelector('#loginEmail'); ok('Start again: your email is still there', await tab.inputValue('#loginEmail') === 'cleo@example.com');
   await tab.tap('.loginGo'); await tab.waitForSelector('#loginCode'); await tab.waitForTimeout(200); await tab.fill('#loginCode', lastCode().replace(/^.../, '$& ')); await tab.waitForSelector('.loginWho');
   ok('a pasted code with a space works', db.prepare('SELECT profile FROM logins WHERE id = ?').get('email:cleo@example.com')?.profile === CLEO); await tab.context().close();
+
+  /* Bo, from before, on a new phone: any login, then the name, then the old log; nothing is tied by itself */
+  person = { sub: 'g-bo', email: 'bo@gmail.com', given_name: 'Bo', family_name: 'Example' };
+  tab = await open(); await tab.goto(`${BASE}/join`); await tab.tap('.loginGoogle'); await tab.waitForSelector('#onboardName'); await tab.tap('[data-action="onboard-start"]'); await tab.tap('[data-action="link-open"]');
+  await tab.waitForFunction((key) => syncState.profile === key && state.sessions.length === 1 && !document.querySelector('.onboard'), BO); await tab.reload(); await tab.waitForTimeout(700);
+  ok('who has an account from before gets in by name on a new phone, and nothing was tied', await profile(tab) === BO && db.prepare('SELECT count(*) AS n FROM logins WHERE profile = ?').get(BO).n === 0); await tab.context().close();
+  /* the name of a log with a login of its own */
+  person = { sub: 'g-anna2', email: 'other.anna@gmail.com', given_name: 'Anna', family_name: 'Example' };
+  tab = await open(); await tab.goto(`${BASE}/join`); await tab.tap('.loginGoogle'); await tab.waitForSelector('#onboardName'); await tab.tap('[data-action="onboard-start"]'); await tab.waitForSelector('.onboardStatus + [data-action="login-back"]'); await tab.locator('.onboardStatus').scrollIntoViewIfNeeded(); await shot(tab, 'phone-name-with-login');
+  ok('a log with a login is not opened by its name', await profile(tab) !== ANNA); await tab.tap('.onboardStatus + [data-action="login-back"]'); await tab.waitForSelector('#loginEmail'); ok('mine after all: back at the login', true); await tab.context().close();
 
   /* mail doesn't go out, no connection */
   mailDown = true; tab = await open(); await tab.goto(`${BASE}/join`); await tab.fill('#loginEmail', 'cleo@example.com'); await tab.tap('.loginGo'); await tab.waitForSelector('.loginSaid.wrong');

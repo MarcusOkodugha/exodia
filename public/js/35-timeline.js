@@ -23,7 +23,7 @@ const timeLifts = () => remember(`timeLifts|${savedCount()}`, () => {
   const big = ['Bench Press', 'Squat', 'Deadlift'].filter((name) => times.get(name) > 1);
   return big.length ? big : [...times].sort((one, two) => two[1] - one[1]).slice(0, 3).map(([name]) => name);
 });
-const timeLift = () => (timeLifts().includes(view.timeLift) ? view.timeLift : timeLifts()[0]);
+const timeLift = () => (!brief?.year && timeLifts().includes(view.timeLift) ? view.timeLift : timeLifts()[0]); /* in the Wrap one of the big ones */
 const timePoints = (lift) => remember(`timePoints|${savedCount()}|${lift}`, () => {
   const best = new Map();
   for (const session of state.sessions) for (const exercise of session.exercises) if (exercise.name === lift) { const kg = topEstimate(exercise); if (kg > (best.get(session.date) || 0)) best.set(session.date, kg); }
@@ -42,8 +42,11 @@ const timeBands = (list) => list.filter((note) => note.place !== 'todo').flatMap
 const timeX = (iso) => daysBetween(time.from, iso) * time.per + time.per / 2;
 const timeSunY = (iso) => time.tall * 0.24 - (sunDay(iso).minutes - 330) / 820 * (time.tall * 0.24 - 4);
 // Everything worked out once, when it opens, when your log or notes change or when you pick another lift.
+/* read again each time it is built: the page can have turned dark or light since (after the brief its line and months stayed white on the light page, 29 Dec) */
+const timeColours = (look, colour = (name) => look.getPropertyValue(name).trim()) => ({ text: look.color, sun: colour('--timeSun'), sunOut: `color-mix(in srgb, ${colour('--timeSun')} 0%, transparent)`, clay: colour('--clay'), blue: colour('--exodiaBlue'), places: {} });
 const timeBuild = () => {
-  const { tall } = time, room = Math.max(90, Math.ceil(time.half / time.per) + 7) /* days all the way to both edges */, today = todayIso(), here = view.time || today, list = timeNotes(), days = [...calendarDays().days.keys()], said = list.map((note) => noteOn(note)), clamp = (iso) => (iso < '2000-01-02' ? '2000-01-02' : iso > '2099-12-30' ? '2099-12-30' : iso);
+  time.colours = timeColours(time.look);
+  const { tall } = time, room = Math.max(90, Math.ceil(time.half / time.per) + 7) /* days all the way to both edges */, today = todayIso(), here = view.time || today, list = timeNotes(), days = [...calendarDays().all.keys()], said = list.map((note) => noteOn(note)), clamp = (iso) => (iso < '2000-01-02' ? '2000-01-02' : iso > '2099-12-30' ? '2099-12-30' : iso);
   time.sig = timeSig(); time.today = today; time.lift = timeLift();
   time.from = clamp([addDays(today, -366), addDays(here, -room), ...days, ...said.map(({ iso }) => iso)].sort()[0]);
   time.until = clamp([addDays(today, 366), addDays(here, room), ...said.map(({ to, iso }) => (to > iso ? to : iso))].sort().at(-1));
@@ -51,7 +54,7 @@ const timeBuild = () => {
   const points = time.lift ? timePoints(time.lift) : [], values = points.map(([, kg]) => kg), low = Math.min(...values), high = Math.max(...values), top = tall * 0.32, foot = tall * 0.68;
   time.lineY = (kg) => (high > low ? foot - (kg - low) / (high - low) * (foot - top) : (top + foot) / 2);
   time.points = points; time.line = points.length > 1 ? new Path2D(smoothPath(points.map(([iso, kg]) => [timeX(iso), time.lineY(kg)]))) : null;
-  time.volumes = calendarDays().days; time.most = Math.max(1, ...[...time.volumes.values()].map(({ volume }) => volume || 0)); time.hits = new Set(asFriend ? [] : exodiaHistory().days || []); /* a friend's old days hold only their bests */
+  time.volumes = calendarDays().all; time.most = Math.max(1, ...[...time.volumes.values()].map(({ volume }) => volume || 0)); time.hits = new Set(asFriend ? [] : exodiaHistory().days || []); /* a friend's old days hold only their bests */
   const times = earth && time.host === 'earth' && placePicked(earth.pick) ? new Set(earth.pick.trips.map(({ from }) => from)) : null; /* a place is open on the map: its times stand out */
   time.dots = list.map((note) => ({ x: timeX(noteOn(note).iso), colour: placeOf(note.place).colour }));
   time.times = times ? [...times].map(timeX) : null;
@@ -161,7 +164,7 @@ const timeFollow = () => {
     if (time.moved && part >= 0 && time.part !== part) { time.part = part; body3d?.brainLook?.(part); } /* it turns with the days, to what was added last */
   }
   if (time.host === 'earth') timesOn();
-  if (time.host === 'earth' && time.moved) { clearTimeout(time.look); const mine = time; time.look = setTimeout(() => { if (time === mine && earth) timeWhere(); }, 160); } /* where you stop, not every place on the way */
+  if (time.host === 'earth' && time.moved) { clearTimeout(time.going); const mine = time; time.going = setTimeout(() => { if (time === mine && earth) timeWhere(); }, 160); } /* where you stop, not every place on the way */
   if (time.figure) timeFigure();
 };
 const timeLast = (iso) => { const { order } = time; let low = 0, high = order.length; while (low < high) { const middle = (low + high) >> 1; if (order[middle][0] <= iso) low = middle + 1; else high = middle; } return order[low - 1]?.[1] || null; }; /* the newest note you had by then */
@@ -173,7 +176,7 @@ const timeWay = (iso, way) => (iso ? `<button class="timeRow timeWay${way < 0 ? 
 // beside: what you wrote and where you were, for the corner at the top left on the computer (44-corner.js); else the day under the strip, there without them.
 const timeMoreHtml = (iso, beside = false) => {
   const session = sessionFor(iso), notes = asFriend ? [] : [...(dayNotes().get(iso) || [])].sort((one, two) => noteOn(one).at - noteOn(two).at), door = asFriend ? 'disabled' : 'data-time="day"';
-  const lifts = session ? timeLifted(session).map(({ name, set, pr }) => `<button class="timeLift" ${door}>${dayRow(name, pr, setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, '')}</button>`) : [];
+  const lifts = session ? (brief?.year ? wrapBig(timeLifted(session).filter(({ name }) => musclesFor(name)?.[1]?.length)) : timeLifted(session)).map(({ name, set, pr }) => `<button class="timeLift" ${door}>${dayRow(name, pr, setKgText(name, set), isHold(set) ? holdTime(set.sec) : set.reps, '')}</button>`) : [];
   if (session) for (const part of cardioParts(session)) lifts.push(`<button class="timeRow" ${door}><span class="cut">${esc(part.name)}</span><span class="num">${cardioAmount(part)}</span></button>`);
   const said = notes.map((note) => { const { at, timed } = noteOn(note), wrote = isoOf(note.at) === iso; return `<div class="timeRow${note.id === time.want ? ' on' : ''}">${noteTick(note)}<button class="timeNote" data-time="note" data-id="${note.id}">${hasTick(note) ? '' : dot(note.place)}<span class="cut">${esc(note.text)}</span><span class="num">${wrote ? clock(note.at) : timed ? clock(at) : ''}</span></button>${timeSpot(note, iso)}</div>${beside ? noteFiles(note) : ''}`; });
   /* where your phone was that day without a note there */
@@ -205,7 +208,7 @@ const timePeek = (iso) => {
   time.peek = iso ? was : null; time.want = back ? back.want : null; time.moved = true;
   growHere(() => { timeShow(iso || back.iso); clearTimeout(time.timer); timeFollow(); });
   if (!back) return;
-  time.moved = back.moved; clearTimeout(time.look);
+  time.moved = back.moved; clearTimeout(time.going);
   if (earth && back.at) { earthMove(back.at); earth.live = back.live; }
   if (back.cam && earth && !earth.pick && Math.abs(earth.cam.s - back.cam.s) + Math.abs(earth.cam.lat - back.cam.lat) + Math.abs(earth.cam.lon - back.cam.lon) > 1e-3) earthFly(back.cam); /* the map as you had it */
 };
@@ -378,6 +381,7 @@ const timeRoom = () => {
   if (host !== 'earth' && typeof grabKeep === 'function' /* a reload with it open draws it before 20-gestures.js is there, which calls this again */) { const { more } = time.says, over = GRAB_TOP - box.querySelector('.timeIn').getBoundingClientRect().top; if (over > 0 && more.offsetHeight > TIME_MORE()) { const height = Math.max(TIME_MORE(), Math.round(more.offsetHeight - over)); more.style.transition = 'none'; grabKeep('timeDay', height === TIME_MORE() ? null : height); } } /* a lower window: never higher than there is room for */
   if (host === 'earth') return; /* it has its own place there, under the words of the sun */
   box.classList.toggle('noBox', !bar?.height); /* a friend's page and the body in the dark have no box: it stands at the bottom */
+  const words = bar?.height || host !== 'log' ? null : document.querySelector('.briefBar')?.getBoundingClientRect(); if (words) box.style.bottom = `${Math.round(innerHeight - words.top + 12)}px`; /* a friend's Wrapped (52): clear of its words, and it stays there after */
   if (bar?.height && !document.documentElement.classList.contains('keyboard')) box.style.bottom = `${Math.round(innerHeight - bar.top + 12)}px`;
   document.documentElement.classList.toggle('timeTall', time.says.more.offsetHeight > TIME_MORE() + 24);
   document.documentElement.style.setProperty('--timeUp', `${Math.round(innerHeight - box.getBoundingClientRect().bottom)}px`);
@@ -399,10 +403,10 @@ const timeDraw = (iso) => {
     <div class="timeFoot num"><span class="timeSun"></span><button class="timeKg" data-time="lift" aria-label="Another lift"></button><button class="timeHint" data-time="wide" aria-expanded="false" aria-label="Weeks and calendar"><span>Calendar</span>${ICONS.chev}</button></div></div>
     <div class="timeMore"><div class="timeHere"></div><canvas class="timeWeeks" aria-hidden="true"></canvas><div class="timeMonths"></div></div></div>${host === 'earth' ? '' : cornerHtml()}`;
   (host === 'earth' ? earth.box.querySelector('.earthDays') : document.body).append(box);
-  const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box), colour = (name) => look.getPropertyValue(name).trim();
+  const find = (name) => box.querySelector(`.time${name}`), look = getComputedStyle(box);
   time = { box, host, route: view.route, look, scroll: find('Scroll'), inner: find('Days'), sunDot: box.querySelector('.timeDot.sun'), kgDot: box.querySelector('.timeDot.kg'), per: 3, tall: timeTall(), tiles: new Map(), ink: document.createElement('canvas').getContext('2d'),
     says: { day: find('Day'), kind: find('Kind'), more: find('More'), here: find('Here'), months: find('Months'), sun: find('Sun'), kg: find('Kg'), level: find('Level') }, font: `500 ${wide ? 11 : 12}px ${look.fontFamily}`,
-    colours: { text: look.color, sun: colour('--timeSun'), sunOut: `color-mix(in srgb, ${colour('--timeSun')} 0%, transparent)`, clay: colour('--clay'), blue: colour('--exodiaBlue'), places: {} } };
+    colours: null };
   box.querySelector('.timeStrip').style.height = `${time.tall}px`;
   view.time = iso; timeRoom(); timeBuild(); time.scroll.setAttribute('aria-valuemax', time.days - 1);
   timeTo(iso); timeTiles(); timeMark(); timeShow(iso); if (timeRoll() === time.says.more && timeWide()) timeHinted(true); /* left open the last time */
@@ -425,7 +429,7 @@ const timeDraw = (iso) => {
   scroll.addEventListener('keydown', (event) => { const days = { ArrowLeft: -1, ArrowRight: 1, PageUp: -30, PageDown: 30 }[event.key]; if (days) { event.preventDefault(); event.stopPropagation(); timePeeked(); time.moved = true; timeTo(addDays(view.time, days)); time.put = undefined; growHere(() => timeShow(timeAt())); } });
   if (host === 'earth') for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) box.addEventListener(type, (event) => event.stopPropagation()); /* the globe under it doesn't turn with it */
 };
-const timeGone = () => { if (!time) return; cornerGone(); for (const over of document.querySelectorAll('.body3dOver')) for (const name of ['--figMove', '--figScale', '--figSeen']) over.style.removeProperty(name); document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.look); time.box.remove(); time = null; };
+const timeGone = () => { if (!time) return; cornerGone(); for (const over of document.querySelectorAll('.body3dOver')) for (const name of ['--figMove', '--figScale', '--figSeen']) over.style.removeProperty(name); document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.going); time.box.remove(); time = null; };
 // full: the body already had the whole screen, and keeps it when the strip closes.
 const timeOpen = (iso = null) => {
   if (!doorsOn()) return;

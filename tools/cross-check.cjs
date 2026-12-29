@@ -28,7 +28,7 @@ const run = async (where) => {
   const tone = (name) => ev((is) => { const probe = document.createElement('i'); probe.style.color = `var(${is})`; document.body.append(probe); const { color } = getComputedStyle(probe); probe.remove(); return color; }, name);
   const bright = await tone('--onRoom'), clay = await tone('--clay');
   const cross = async (what, brief = false) => {
-    const seen = await ev(() => { const one = document.querySelector('.body3dOver.on .body3dClose'); if (!one) return null; const box = one.getBoundingClientRect(), look = getComputedStyle(one), under = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2).filter((it) => !it.closest('.briefOver')); return { faint: look.opacity, colour: look.color, top: one.contains(under[0]), under: String(under[0]?.className?.baseVal ?? under[0]?.className), wide: box.width, inside: box.top >= 0 && box.right <= innerWidth }; });
+    const seen = await ev((playing) => { const one = document.querySelector(playing ? '.briefOver.on [data-brief="stop"]' : '.body3dOver.on .body3dClose'); if (!one) return null; const box = one.getBoundingClientRect(), look = getComputedStyle(one), under = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2).filter((it) => playing || !it.closest('.briefOver')); return { faint: look.opacity, colour: look.color, top: one.contains(under[0]), under: String(under[0]?.className?.baseVal ?? under[0]?.className), wide: box.width, inside: box.top >= 0 && box.right <= innerWidth }; }, brief);
     say(seen && Number(seen.faint) > 0.98 && seen.colour === bright && seen.top && seen.wide >= 44 && seen.inside, `the cross is there: ${what}`, JSON.stringify(seen));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${where}-${what.replace(/\W+/g, '-')}.png`) });
   };
@@ -59,7 +59,7 @@ const run = async (where) => {
   say(await ev(() => getComputedStyle(document.querySelector('.body3dOver.on .body3dClose')).opacity) === '1', 'the body closed and opened again at once has its cross');
   await ev(() => document.querySelector('.body3dClose').click()); await wait(900);
   /* the brief: in sight in Mind while it plays, and a tap on it is the way out there too */
-  await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'"); await mind(); await ev(() => document.querySelector('.briefTool').click()); await until("brief && document.querySelector('.briefOver.on')"); await wait(900); await cross('while the brief plays'); await out('while the brief plays');
+  await ev(() => { location.hash = '#/'; }); await until("view.route === 'home'"); await mind(); await ev(() => document.querySelector('.briefTool').click()); await until("brief && document.querySelector('.briefOver.on')"); await wait(900); await cross('while the brief plays', true); await out('while the brief plays');
   say(await ev(() => !brief && !document.documentElement.classList.contains('briefing')), 'and the brief is over');
   if (errors.length) { fails += 1; console.log('FAIL no errors', errors.slice(0, 3)); }
   await browser.close();

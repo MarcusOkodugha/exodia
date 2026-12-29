@@ -87,7 +87,69 @@ const ensureSession = (date) => {
 const validSets = (exercise) => exercise.sets.filter((set) => Number(set.kg) >= 0 && Number(set.reps) > 0 && set.kg !== '' && set.reps !== '');
 // Volume counts bodyweight work at your bodyweight (+ what you added), and a hold as one rep for every 3 seconds.
 const setTonnes = (name, set) => (shownBodyweight(name) || isHold(set) ? Number(set.kg || 0) + (Number(state.body?.kg) || 0) : Number(set.kg)) * (isHold(set) ? Math.round(Number(set.sec) / 3) : Number(set.reps));
-const sessionVolume = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).reduce((total, set) => total + setTonnes(exercise.name, set), 0), 0);
+const sessionVolume = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).reduce((total, set) => total + setTonnes(exercise.name, set), 0), 0) + accessoryKg(session);
+// What you lifted but never logged (Marcus, 29 Dec: "these are normal accessories when you put like 30 minutes accessories … add these to the
+// tonnage of me", "I didn't have a log app then, but I did obviously lift a lot … Spread that over the other months so that my wrapped looks
+// is proportionate for what I actually did"). Two parts, both only kg: the minutes of accessories on a day, and training days in the calendar
+// from before the log. The numbers are nobody's but his, so they are not here: they come in a letter to his own user (25-travels.js) and
+// without one nothing of this counts. Only tonnes and the calendar's shades read it. It is never a set, so no PR, e1RM, level, recovery or
+// Exodia knows of it, nothing in the log is changed, friends don't get it, and with the letter gone it is gone.
+//   { from, before, like: [from, to], parts: { triceps, biceps, side, back } (kg in 30 minutes), share: [least, average, most] }
+const TONS_KEY = () => `exodia.tons.${syncState?.profile || 'new'}`;
+let tonsRead = null, tonsTurn = 0, tonsDays = null;
+const tonsRule = () => {
+  if (asFriend || view.sandbox || view.preview || state.demo) return null;
+  const key = TONS_KEY();
+  if (tonsRead?.key !== key) { let rule = null; try { rule = JSON.parse(localStorage.getItem(key) || 'null'); } catch { rule = null; } tonsRead = { key, rule }; tonsTurn += 1; }
+  return tonsRead.rule;
+};
+const tonsKeep = (rule) => {
+  const key = TONS_KEY(), text = rule ? JSON.stringify(rule) : null;
+  if (text === localStorage.getItem(key)) return false;
+  if (text) localStorage.setItem(key, text); else localStorage.removeItem(key);
+  tonsRead = null; return true;
+};
+/* an accessory you logged as sets that day is in the day already */
+const ACCESSORY = {
+  triceps: (name) => /tricep|push-?\s?down|skull|french press|kick-?back/i.test(name),
+  biceps: (name) => /\bcurls?\b/i.test(name) && !/\b(leg|hamstring|nordic|wrist)\b/i.test(name),
+  side: (name) => /(lateral|side) raises?/i.test(name),
+  back: (name) => /\brows?\b|pull-?\s?downs?|(pull|chin)-?\s?ups?|pull-?\s?over/i.test(name) && !/upright/i.test(name),
+};
+const accessoryKg = (session) => {
+  const rule = tonsRule(), minutes = rule && session.date >= rule.from ? Number(accessoriesOf(session)) || 0 : 0;
+  if (!minutes) return 0;
+  const done = session.exercises.filter((exercise) => validSets(exercise).length).map(({ name }) => name);
+  return Object.entries(rule.parts).reduce((sum, [part, kg]) => sum + (done.some((name) => ACCESSORY[part]?.(name)) ? 0 : kg), 0) * minutes / 30;
+};
+// The training days from before the log: a share of your average day in the months you did log, more on a day marked harder, less on a
+// light one, as the calendar shades it; a day that says nothing about it stands in the middle. All of them together come to the average share.
+const NOT_LIFTED = /\b(run|ran|running|jog\w*|bik\w*|cycl\w*|ride|rode|spinning|walk\w*|hik\w*|swim\w*|cardio|football|soccer|padel|tennis|badminton|hockey|ski\w*|skat\w*|yoga|climb\w*|bouldering|golf|danc\w*|löp\w*|cykl\w*|cykel\w*|promenad\w*|fotboll\w*|sim\w*|vandr\w*)\b/i;
+const LIFTED_TOO = /\b(bench|squats?|deadlifts?|press|lift\w*|strength|weights?|gym|chest|legs?|back|arms?|shoulders?|push|pull|upper|lower|full body|styrka|ben|bröst|rygg|armar|axlar)\b/i;
+const unloggedDays = () => {
+  const rule = tonsRule();
+  if (!rule?.like || !rule.share) return new Map();
+  if (tonsDays?.rule === rule && tonsDays.visits === state.visits && tonsDays.saved === lastSaved && tonsDays.count === state.sessions.length) return tonsDays.days;
+  const days = new Map(), plain = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).filter((set) => !set.warmup).reduce((total, set) => total + Number(set.kg) * Number(set.reps), 0), 0);
+  const model = state.sessions.filter((session) => session.date >= rule.like[0] && session.date <= rule.like[1] && gymDay(session)), average = model.length ? model.reduce((sum, session) => sum + plain(session) + accessoryKg(session), 0) / model.length : 0;
+  const logged = new Set(state.sessions.filter((session) => session.exercises.length || session.cardio).map(({ date }) => date)), [least, middle, most] = rule.share;
+  const list = visitDates().filter((date) => date >= rule.from && date < rule.before && !logged.has(date)).map((date) => ({ date, visit: visitOf(date) })).filter(({ visit }) => visit && (!NOT_LIFTED.test(visit.title || '') || LIFTED_TOO.test(visit.title))).sort((one, two) => (one.date < two.date ? -1 : 1));
+  const wish = ({ visit }) => (visit.level || visit.minutes ? least + (most - least) * (visitShade(visit) - 1) / 3 : (least + most) / 2), held = (one, more) => Math.min(most, Math.max(least, wish(one) + more));
+  let low = least - most, high = most - least;
+  for (let round = 0; round < 40 && list.length; round += 1) { const more = (low + high) / 2; if (list.reduce((sum, one) => sum + held(one, more), 0) / list.length < middle) low = more; else high = more; }
+  if (average) for (const one of list) days.set(one.date, Math.round(average * held(one, high)));
+  tonsTurn += 1; tonsDays = { rule, visits: state.visits, saved: lastSaved, count: state.sessions.length, days };
+  return days;
+};
+const unloggedBetween = (from, to) => {
+  if (!tonsRule()) return 0;
+  let sum = 0;
+  for (const session of state.sessions) if (session.date >= from && session.date <= to) sum += accessoryKg(session);
+  for (const [date, kg] of unloggedDays()) if (date >= from && date <= to) sum += kg;
+  return sum;
+};
+/* a day's tonnes as they are shown: ~ when some of it was never logged */
+const dayTonnes = (session) => `${accessoryKg(session) ? '~' : ''}${tonnes(sessionVolume(session))}`;
 const sessionSets = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).length, 0);
 // Bodyweight lifts (pull-ups, chin-ups, dips, push-ups, muscle-ups): the kg logged is what was added on top of you,
 // so with a bodyweight saved, estimates use bodyweight + added, like other apps do.
@@ -207,6 +269,11 @@ const bestSingle = (name) => Math.max(Number(state.bests?.[name]) || 0, ...setsO
 const heaviestLifted = (name) => {
   const record = Number(state.bests?.[name]) > 0 ? [{ kg: Number(state.bests[name]), reps: 1 }] : [];
   return [...record, ...setsOf(name)].reduce((winner, set) => (!winner || set.kg > winner.kg || (set.kg === winner.kg && set.reps > winner.reps) ? set : winner), null);
+};
+// A lift that is held (plank, L-sit): its longest hold, with the kilos added if any. Null for a lift with any set of kg and reps.
+const longestHold = (name, sessions = state.sessions) => {
+  const sets = sessions.flatMap((session) => session.exercises.filter((exercise) => countsFor(name).includes(exercise.name)).flatMap(validSets));
+  return sets.length && sets.every(isHold) ? sets.reduce((best, set) => (Number(set.sec) > Number(best.sec) ? set : best)) : null;
 };
 const bestEstimate = (name) => setsOf(name)
   .filter((set) => set.reps > 1 || repsInTank(set) > 0)
@@ -720,6 +787,17 @@ const tidyLine = (chunk) => chunk
   .replace(/(\d+)\s*x\s*(?:bw|bodyweight)\b/gi, '$1 bw')
   .replace(/\b(?:bw|bodyweight)\s*x\s*(\d+)/gi, 'bw $1')
   .replace(/(\d+(?:\.\d+)?)(\s*x\s*|\s+)(\d{1,2}(?:\s*,\s*\d{1,2})+)(?![\d.,])/g, (all, kg, between, list) => list.split(',').map((reps) => `${kg}x${reps.trim()}`).join(' '));
+// "bench 60 8 8 8": one weight, then the reps of each set (29 Dec: it waited for the AI). Read here only when it can mean
+// nothing else ("60 10 8 6" was saved as 60 × 10 and 8 × 6): over 20 kg, three sets or more, 15 reps at most and never rising, no lift done at bodyweight or held for time.
+// "raise 22 10 14 10" can still be two weights, so there the second number must be under half the weight.
+const repsInRow = (chunk) => {
+  const found = chunk.trim().match(/^([\p{L}][\p{L}\s-]*?)[\s:]+(\d+(?:[.,]\d+)?)(?:\s*(?:kgs?|kilos?))?((?:\s+\d{1,2}){3,8})(?:\s*reps?)?[.!]*$/iu);
+  if (!found) return null;
+  const name = typedLift(found[1].toLowerCase()), kg = found[2].replace(',', '.'), reps = found[3].trim().split(/\s+/).map(Number);
+  if (!name || shownBodyweight(name) || !(Number(kg) > 20 && Number(kg) <= topKg())) return null;
+  if (reps.length % 2 && !(reps[1] * 2 < Number(kg))) return null;
+  return reps.every((count, at) => count >= 1 && count <= 15 && (!at || count <= reps[at - 1])) ? { name, sets: reps.map((count) => ({ kg, reps: String(count) })) } : null;
+};
 // "8 pullups", "25 decline sit ups", "15 bodyweight situps", "10 bw dips": reps first, a lift done at bodyweight.
 const repsFirstBodyweight = (chunk) => {
   const found = chunk.toLowerCase().replace(/[.!]+$/, '').trim().match(/^(\d{1,3})\s+(?:(?:bw|bodyweight|body weight)\s+)?([\p{L}][\p{L}\s-]*?)(?:,?\s+(?:bw|bodyweight|body weight))?$/u);
@@ -736,7 +814,7 @@ const parseLocally = (text) => {
   const result = { exercises: [], cardioMinutes: 0 };
   for (const chunk of chunks) {
     const tidy = tidyLine(chunk);
-    const parsed = parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
+    const parsed = repsInRow(chunk) || parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
     if (!parsed) return null;
     if (parsed.empty) continue;
     if (parsed.cardio) {
@@ -875,7 +953,7 @@ const checkPr = (name, date = todayIso()) => {
 };
 
 const addEntries = (result, date = todayIso()) => {
-  if (date === todayIso()) spotNow(); /* only with Places on in Settings (25-travels.js) */
+  if (date === todayIso()) { areaLogged(); spotNow(); } /* only with Places on in Settings (25-travels.js) */
   const session = ensureSession(date);
   const names = new Set();
   for (const item of result.exercises || []) {

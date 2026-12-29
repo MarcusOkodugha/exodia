@@ -89,6 +89,7 @@ const spotifyReturn = async () => {
   const back = new URLSearchParams(location.search), state = back.get('state'); if (!state || !(back.has('code') || back.has('error'))) return;
   let way = null; try { way = JSON.parse(localStorage.getItem(SPOTIFY_WAY) || 'null'); } catch { /* not ours */ }
   if (!way || way.state !== state) return;
+  await new Promise((done) => addEventListener('DOMContentLoaded', done, { once: true })); /* a quick answer came before the rest of the app was there, and the page never opened (29 Dec) */
   localStorage.removeItem(SPOTIFY_WAY); history.replaceState(history.state, '', `${location.pathname}${location.hash}`);
   let said = back.has('error') ? 'Spotify was not connected.' : '';
   if (!said) try { await spotifyToken({ grant_type: 'authorization_code', code: back.get('code'), redirect_uri: spotifyBack(), code_verifier: way.proof }); } catch (why) { said = `Spotify said: ${why.message}`; }

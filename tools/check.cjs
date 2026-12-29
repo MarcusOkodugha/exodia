@@ -9,7 +9,7 @@
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { FILE, fingerprint, passed } = require('./passed.cjs');
-const OUT = '/tmp/exodia-check', LIMIT = 420000;
+const OUT = '/tmp/exodia-check', LIMIT = 420000, LONG = { wrap: 900000 }; /* the Wrap plays its whole song, six minutes, before anything after it can be looked at (Marcus, 29 Dec) */
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so three at a time; DELICATE: these fail when a third runs beside them (measured 28 Dec), so two */
 /* the longest first, so that none is left running alone at the end (measured 28 Dec) */
@@ -58,6 +58,7 @@ const ALONE = [
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
   ['spin', 'the brain and the whole body in the mind turn all the way round, never to and fro', page('spin-check')],
+  ['tons', 'what was lifted but never logged counts in tonnes only, once, and goes with its letter', page('tons-check')],
   ['metal', 'Elite is metal from the first frame to the last, never flat yellow while something moves', page('metal-check')],
   ['colours', 'every muscle on the body has the colour its list says, the list stands still, no reload in sight', page('colours-check')],
   ['still', 'the quick way to draw the body looks the same to the pixel', page('still-check')],
@@ -76,6 +77,7 @@ const ALONE = [
   ['bright', 'the brain is never duller than the look Marcus chose', page('bright-check')],
   ['mind', 'notes live in the brain, written one way everywhere, the place suggested and yours', page('mind-check')],
   ['smear', 'body and brain are never drawn less sharp, also on a phone that lags, and nothing is cut off or smeared', page('smear-check')],
+  ['wrapfriends', 'your friends\' Wrapped at the end of yours: only what they share, nobody ranked', page('wrap-friends-check')],
   ['wrap', 'the Wrap: your year, counted as the calendar counts it, never a locked note, Marcus only', page('wrap-check')],
   ['share', 'the Wrap as a video to post: whole, with sound, no friend, note, place or name in it, nothing sent', page('share-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
@@ -141,7 +143,7 @@ const run = (check, last = false) => new Promise((finish) => {
   const at = Date.now(), log = path.join(OUT, `${name}.txt`), out = fs.createWriteStream(log);
   const child = spawn(command, args, { cwd: path.join(__dirname, '..'), env: { ...process.env, ...settings, ...(name === 'taps' && tapsLeft ? { PAGES: tapsLeft.join(';') } : {}) }, detached: true });
   child.stdout.pipe(out, { end: false }); child.stderr.pipe(out, { end: false });
-  const stop = setTimeout(() => { out.write('\nFAIL took too long\n'); try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } }, LIMIT);
+  const stop = setTimeout(() => { out.write('\nFAIL took too long\n'); try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } }, LONG[name] || LIMIT);
   child.on('close', (code) => {
     clearTimeout(stop);
     out.end(() => {

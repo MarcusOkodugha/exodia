@@ -431,7 +431,7 @@ const dayPrKindFresh = (session, name) => {
 };
 const hasPr = (session, name) => Boolean(dayPrKind(session, name));
 
-const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? (/[s:]/.test(String(reps)) ? '·' : '×') : ''}</span><span class="dayReps">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
+const dayRow = (lift, pr, kg, reps, e1rm) => `<span class="dayRow"><span class="dayLift">${esc(lift)}</span><span class="dayPr">${pr ? `<span class="prPill${pr === 'est' ? ' est' : ''}">PR</span>` : ''}</span><span class="dayKg">${kg}</span><span class="dayX">${kg && reps !== 'min' ? (/[s:]/.test(String(reps)) ? '·' : '×') : ''}</span><span class="dayReps${/:/.test(String(reps)) ? ' dayTime' : ''}">${reps}</span><span class="dayE1rm">${e1rm}</span></span>`;
 
 // Who you trained with: on the computer after the kind of day ("Push + Pull"), open or closed, in the same spot; on the phone that
 // line is full, so there they end the day's last line, under the e1RM (Marcus, 28 Dec: "end where it says 120", "after push + pull").
@@ -489,11 +489,11 @@ const renderSession = (session) => {
       ${editing ? `<div class="head">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
         <label class="sr" for="label-${session.date}">Name this day</label><input id="label-${session.date}" class="dayKindInput" placeholder="${esc(dayKind(session) || 'Name this day')}" value="${esc(session.label || '')}" data-day-label="${session.date}" autocomplete="off">${facesInHead() ? withFaces(session.date) : ''}
-        <span class="meta num">${tonnes(sessionVolume(session))}</span>
+        <span class="meta num">${dayTonnes(session)}</span>
       </div>` : `<button class="head" data-action="toggle-session" data-date="${session.date}" aria-expanded="${open}">
         <span class="headName dayDate">${dayLabel(session.date)}${exodiaDaySet().has(session.date) ? '<img class="dayHand" src="/logo-blue.png" alt="Exodia hit" title="You hit Exodia this day" draggable="false">' : ''}</span>
         <span class="dayKind">${esc(dayKind(session))}${!open && !topSets(session).length && session.cardio && !facesInHead() ? esc(withWords(session.date)) : ''/* only cardio: there is no line below for the face */}</span>${facesInHead() ? withFaces(session.date) : ''}
-        <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? tonnes(sessionVolume(session)) : `${tonnes(sessionVolume(session))} · ${setCount(sessionSets(session))}`}</span>
+        <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? dayTonnes(session) : `${dayTonnes(session)} · ${setCount(sessionSets(session))}`}</span>
       </button>`}
       ${!editing && undoDay() === session.date ? '<button class="dayUndo" data-action="added-undo">Undo</button>' : ''}
       ${open ? `<button class="editBtn${editing ? ' done' : ''}" data-action="edit-day" data-date="${session.date}" aria-label="${editing ? 'Done' : `Edit ${dayLabel(session.date)}`}">${editing ? `<span class="roundBtn send">${doneIcon()}</span>` : ICONS.pencil}</button>` : ''}

@@ -370,7 +370,7 @@ const renderLinkOffer = () => {
   return `<main class="page onboard">
     <span class="logo onboardLogo" aria-hidden="true"></span>
     <h1 class="title">This is ${whose} Exodia</h1>
-    <p class="onboardLead">This private link opens ${whose} own log${days ? `, ${days} ${days === 1 ? 'day' : 'days'} of training` : ''}. Open it only if it’s yours.</p>
+    <p class="onboardLead">${view.linkOffer.byName ? 'There is already a log with this name' : `This private link opens ${whose} own log`}${days ? `, ${days} ${days === 1 ? 'day' : 'days'} of training` : ''}. Open it only if it’s yours.</p>
     <div class="onboardChoices">
       <button class="onboardChoice" data-action="link-own"><b>${own ? 'Keep my own Exodia' : 'Start my own Exodia'}</b><span>${own ? `Stay with ${state.name ? esc(state.name) : 'your'}${state.name ? '’s' : ''} log on this device` : 'A fresh, empty log for you'}</span></button>
       <button class="onboardChoice" data-action="link-open"><b>It’s mine, open it</b><span>${name ? `${esc(name)}’s lifts` : 'These lifts'} on this device${own ? ', together with what is here now' : ''}</span></button>
@@ -435,7 +435,7 @@ const onboardMissing = () => {
   return [...(String(o.first || '').trim() ? [] : ['first name']), ...(String(o.last || '').trim() ? [] : ['last name']), ...(!String(o.kg || '').trim() || (kg >= 30 && kg <= 250) ? [] : ['bodyweight'])];
 };
 const renderOnboardTwo = () => {
-  if (loginFirst()) return renderLogin(); /* 51-login.js */
+  if (loginFirst()) return renderLogin(); /* 53-login.js */
   const o = view.onboard;
   const { busy, status, recording: listening, hearing, file, bring } = o;
   const locked = busy || listening || hearing;
@@ -453,7 +453,7 @@ const renderOnboardTwo = () => {
       <p class="onboardBestHead">Your best lifts in kg <span>· optional</span></p>
       <div class="bodyFields onboardBest">${ONBOARD_BEST.map(([key, name]) => box(key, `Best ${name} in kg`, key === 'bench' ? 'Bench' : name, '', 'decimal', false)).join('')}</div>
     </div>
-    ${busy ? `<p class="onboardStatus" role="status">${writingLine(status)}</p>` : status ? `<p class="onboardStatus" role="status">${esc(status)}</p>` : ''}
+    ${busy ? `<p class="onboardStatus" role="status">${writingLine(status)}</p>` : status ? `<p class="onboardStatus" role="status">${esc(status)}</p>${o.other ? '<button class="textBtn" data-action="login-back">It’s mine, log in with that one</button>' : ''}` : ''}
     <div class="onboardChoices">
       <button class="onboardChoice${bring ? ' on' : ''}" data-action="onboard-bring" aria-expanded="${Boolean(bring)}" ${locked ? 'disabled' : ''}><b>Add your data</b><span>From another app, a spreadsheet or notes</span></button>
     </div>
@@ -575,6 +575,8 @@ const stopOnboardMic = () => {
 
 // --dock-h follows the box's real height (it grows while you type or paste), so every page can scroll its last line
 // up above the box instead of hiding it behind it.
+/* the box without the panel over it; a panel that is there but shut has no gap under it either */
+const dockBox = (dock) => { const over = dock.querySelector('.sheet')?.offsetHeight || 0; return dock.offsetHeight - (over ? over + 8 : 0); };
 let dockObserver = null;
 let watchedDock = null;
 const watchDock = () => {
@@ -583,8 +585,7 @@ const watchDock = () => {
   dockObserver?.disconnect();
   watchedDock = dock;
   dockObserver = new ResizeObserver(() => {
-    const sheet = dock.querySelector('.sheet');
-    setVar('--dock-h', `${dock.offsetHeight - (sheet ? sheet.offsetHeight + 8 : 0)}px`);
+    setVar('--dock-h', `${dockBox(dock)}px`);
   });
   dockObserver.observe(dock);
 };

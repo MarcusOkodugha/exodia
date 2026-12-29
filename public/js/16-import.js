@@ -561,7 +561,7 @@ const visitCard = (side = false) => {
   return `<div class="visitCard" role="group" aria-label="Gym visit ${dayLabel(date)}">
     <div class="visitHead"><span class="visitDate">${dayLabel(date)}</span><button class="visitClose" data-action="visit-close" aria-label="Close">×</button></div>
     <p class="visitPlace">${esc(visit.title ? `${visit.title}${visit.place !== 'Gym' ? ` · ${visit.place}` : ''}` : visit.place)}</p>
-    <p class="visitFacts">${[facts, visit.level ? `${visit.level[0].toUpperCase()}${visit.level.slice(1)}` : '', visit.from === 'photos' ? 'from your photos' : visit.minutes ? 'from Google Maps' : 'from your gym app', 'no sets logged'].filter(Boolean).map(esc).join(' · ')}</p>
+    <p class="visitFacts">${[facts, visit.level ? `${visit.level[0].toUpperCase()}${visit.level.slice(1)}` : '', visit.from === 'photos' ? 'from your photos' : visit.minutes ? 'from Google Maps' : 'from your gym app', 'no sets logged', unloggedDays().has(date) ? `~${tonnes(unloggedDays().get(date))}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
     <button class="textBtn visitAdd" data-action="visit-add" data-date="${date}">+ Add what you did</button>
   </div>`;
 };

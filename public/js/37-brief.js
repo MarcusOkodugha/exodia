@@ -24,7 +24,7 @@ const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
   const waits = briefWaits();
-  return `<div class="briefInvites">${shareInvite(wrapInvite())}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `Your ${briefTime()} brief is ready` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; its video: 47-share.js */
+  return `<div class="briefInvites">${wrapInvite()}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `<span class="wrapGlow">Your ${briefTime()} brief is ready</span>` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; it shimmers as that one until you have had it, each part of the day (Marcus, 29 Dec: "only first time you haven't seen it") */
 };
 
 /* ---------- what you get ---------- */
@@ -93,7 +93,7 @@ const briefTree = (note, line) => (typeof stepsOf === 'function' ? stepsOf(note,
 /* what was asked and what was answered, in order; an answer changed later counts once, as it stands */
 const briefSteps = (note, line) => {
   const steps = briefTree(note, line), said = line.own ? ownSaid(line) : (line.trail || []).filter(([at]) => at > 100);
-  return said.filter(([at], index) => said.findLastIndex(([one]) => one === at) === index).map(([at, words]) => ({ at, words, asks: steps.find((step) => step.at === at)?.text.replace(NUMBERED, '').replace(line.own ? /^(?:Yes|No): / : '', '') })).filter(({ asks }) => asks);
+  return said.filter(([at], index) => said.findLastIndex(([one]) => one === at) === index).map(([at, words]) => ({ at, words, asks: steps.find((step) => step.at === at)?.text })).filter(({ asks, words }) => asks && /[\p{L}\p{N}]/u.test(words)); /* a bare "?" was no answer */
 };
 const briefMore = ({ name, date, set }) => { /* how much more than you had ever lifted for that many reps */
   const before = priorSets(name, date).filter((other) => other.reps >= Number(set.reps)).map((other) => other.kg), more = before.length ? Number(set.kg) - Math.max(...before) : 0;
@@ -152,7 +152,6 @@ const briefSong = async (mine, from = 0) => {
 /* ---------- the sound ---------- */
 // Aura's song (or its soft beat, when the song can't be had), through one volume, so it can step back for a song of yours, and one ear,
 // which the sand listens with. Started in the tap itself: later the phone doesn't let it.
-const BRIEF_BEFORE = 16; /* seconds from the tap until your body has grown, when that comes first */
 const BRIEF_LOUD = 0.85, BRIEF_MUTE = 'exodia.briefMute';
 /* from: where in the song it begins, so that its drop comes by itself when your body has grown (Marcus, 28 Dec: "You're skipping a part": it was
    jumped ahead while you heard it) */
@@ -174,8 +173,6 @@ const briefSound = (from = 0, soft = 0.9) => {
   return sound;
 };
 const soundMain = (sound, loud, slow = 0.35) => sound?.main?.gain.setTargetAtTime(Math.max(0.0001, loud), sound.ac.currentTime, slow);
-/* so many ms until its drop: your body grows that long, the song is never moved for it */
-const soundTill = (sound, usual, most = usual * 1.5, drop = AURA.drop) => { const { audio, synth } = sound || {}, till = audio && !synth && !audio.paused ? (drop - audio.currentTime) * 1000 : 0; return till > usual * 0.65 && till < most ? till : usual; };
 /* it waits while something else is heard, and goes on from the same spot */
 const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(sound, 0, slow); clearTimeout(sound.resting); sound.resting = setTimeout(() => sound.audio?.pause(), slow * 5000); };
 const soundOn = (sound, slow = 0.8) => { if (!sound?.main) return; clearTimeout(sound.resting); if (sound.audio?.paused && !sound.synth) sound.audio.play().catch(() => {}); soundMain(sound, 1, slow); };
@@ -208,7 +205,7 @@ const briefWait = (mine, ms) => new Promise((done, not) => {
 });
 // The line to drag works while the brief plays, as everywhere (Marcus, 28 Dec: "if I should be able to, then I should be able to"): which
 // line, or row of dots, lies under the finger. The dragging itself is the one in 20-gestures.
-const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.closest('.briefBar button') ? null
+const briefUnder = (event) => (!brief || brief.sand || veilBusy || event.target.closest('.briefOver button') ? null
   : [...document.querySelectorAll('.timeIn > .grabber, html.briefList .brainOne > .grabber, html.briefList .brainOne header')].find((one) => { const box = one.getBoundingClientRect(); return box.width && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom; }) || null);
 // To another place, in one dark. What is open now goes as it does by hand; `change` opens the next.
 const briefThere = async (mine, way, change, until = null) => {
@@ -229,6 +226,8 @@ const briefLeave = () => {
 };
 const briefPage = (hash) => { if (location.hash === hash || (hash === '#/' && !location.hash)) return; history.replaceState(null, '', hash); route(); nightNow(); };
 const briefMind = async (mine, into = { sel: null, note: null }) => { if (view.brain && !view.brain.body && !inside && !time) { brainGo(into); return; } await briefThere(mine, 'in', () => { if (brainReady()) brainEnter(into); else briefStop(); }, brainReady() ? null : brainComing()); };
+// On the computer the note it tells about stands only in the list: the list goes along to it, however long the notes above it are.
+const briefRow = (mine, id) => { if (desktopQuery.matches) setTimeout(() => { const row = brief === mine && !mine.way && document.querySelector(`html.briefList .brainList .bnNote[data-line="${CSS.escape(id)}"]`); if (row) decideSeen(row); }, 450); };
 // The words, where the box stands: which of Exodia's own icons this is, and one thing about it.
 const briefSay = (mine, words, icon = '', name = '') => {
   if (brief !== mine) return;
@@ -256,44 +255,50 @@ const briefHello = async (mine) => {
   const { hello } = mine;
   try {
   briefDust(mine, greetingNow(), 4300);
-  await briefWait(mine, 1500);
+  await songBeat(mine, 1500);
   mindGrow(3600);
   const { length } = briefNotes(); briefSay(mine, length === 1 ? 'One note in your mind' : `${length} notes in your mind`, DOORS.brain[1], 'Mind');
-  await briefWait(mine, 3900);
+  await songBeat(mine, 3900);
   } finally { mindGrowEnd(); hello.innerHTML = ''; }
 };
 const briefToday = async (mine, { todo }) => {
   const { now, late, all } = todo, first = all[0], rest = all.length - 1;
   briefList(mine, true); await briefMind(mine, { sel: partOf(first.place), note: first.id });
+  briefRow(mine, first.id);
   const when = now.length ? (first.timed && isoOf(first.due) === todayIso() ? `Today at ${localTime(first.due).slice(11, 16)}` : 'Today') : late.length ? 'Still waiting for you' : 'First up';
   briefSay(mine, `${when}${rest ? `, then ${rest} more` : ''}`, partIcon(first), partName(first));
-  await briefWait(mine, 4200);
+  await songBeat(mine, 4200);
   const next = all.slice(1, 3);
-  if (next.length) { brainGo({ sel: partOf(next[0].place), note: next[0].id }); briefSay(mine, late.includes(next[0]) ? 'Still waiting for you' : now.includes(next[0]) ? 'Then this' : 'When you have time', partIcon(next[0]), partName(next[0])); await briefWait(mine, 3400); }
+  if (next.length) { brainGo({ sel: partOf(next[0].place), note: next[0].id }); briefRow(mine, next[0].id); briefSay(mine, late.includes(next[0]) ? 'Still waiting for you' : now.includes(next[0]) ? 'Then this' : 'When you have time', partIcon(next[0]), partName(next[0])); await songBeat(mine, 3400); }
 };
 // What it is tied to: into the brain, and along the line of light from one to the other.
-// The decision opens in its tree, and its steps come one after another as you took them.
+// A decision: one thing at a time (Marcus, 28 Dec: "Show the decision being moved around from states in a more clear way. There's too much text on
+// the screen. I don't know where to read"). Its name, the way it took as a row of stops with the decision moving from one to the next, and
+// under it only that question with your answer. The same words stood three times on the computer until v1019: the list steps back
+// while it plays, and so do the names in the brain (mine.way, 27-rooms.js). Every line has its own place from the start, so nothing moves but the decision.
+const briefAsks = (words) => { const bare = words.replace(NUMBERED, '').replace(/^(?:Yes|No): /, ''), short = bare.replace(/\s*\([^)]*\)\s*/g, ' ').trim(); return (short || bare).split(/(?<=[.!?])\s+/).at(-1); }; /* the question itself, without what stands in brackets */
 const briefDecide = async (mine, { note, line }) => {
-  const steps = briefSteps(note, line), shown = steps.slice(-6), box = () => decisionBox(line.at);
-  briefList(mine, true); await briefMind(mine, { sel: partOf(note.place), note: note.id });
-  briefSay(mine, line.text, partIcon(note), line.step ? 'You are deciding' : 'You decided'); await briefWait(mine, 700);
-  view.decide = { note: note.id, line: line.at }; decideShow();
-  const row = (at) => (line.own ? document.querySelector(`.brainList .ownRow[data-own="${line.at}"][data-step="${at}"]`) : document.querySelector(`.brainList .noteLineRow[data-step="${at}"]`));
-  const light = (upTo) => { document.querySelector('.brainList')?.classList.add('briefSteps'); steps.forEach(({ at }, index) => { const one = row(at); one?.classList.toggle('stepNow', at === shown[upTo]?.at); one?.classList.toggle('stepWas', index < steps.length - shown.length + upTo); }); };
+  const steps = briefSteps(note, line), first = Math.max(0, steps.length - 8), open = line.step ? briefTree(note, line).find((step) => step.at === line.step) : null, name = line.text.replace(/[?.!\s]+$/, '');
+  const way = mine.way = document.createElement('section'), stops = steps.length + 1; /* the last stop: decided, or the question that is still open */
+  way.className = 'briefWay'; way.style.setProperty('--rowc', `var(${placeOf(note.place).colour})`); way.style.setProperty('--stops', stops - 1);
+  way.innerHTML = `<header><span class="wayName">${esc(line.text)}</span><span class="wayAt"></span></header><div class="wayLine" aria-hidden="true">${'<i></i>'.repeat(stops)}<b></b></div><div class="waySaid" aria-live="polite"></div>`;
+  const said = way.querySelector('.waySaid'), count = way.querySelector('.wayAt'), dots = [...way.querySelectorAll('.wayLine i')];
+  const move = (to) => { way.style.setProperty('--way', to / (stops - 1)); dots.forEach((one, at) => one.classList.toggle('been', at <= to)); };
+  const tell = async (to, asks, words) => { /* the old words go, the decision moves, the new ones stand there */
+    if (said.innerHTML) { said.classList.remove('on'); await briefWait(mine, 260); }
+    move(to); count.textContent = to < steps.length ? `${to + 1} of ${steps.length}` : ''; said.innerHTML = `<p class="wayAsks">${esc(asks)}</p>${words ? `<p class="wayWords">${esc(words)}</p>` : ''}`;
+    await briefWait(mine, 340); said.classList.add('on');
+  };
   try {
-    light(-1); if (box()) decideSeen(box());
-    await briefWait(mine, 2300);
-    for (let at = 0; at < shown.length; at += 1) {
-      light(at); const one = row(shown[at].at); if (one) { decideSeen(one); if (line.own && !reducedMotion.matches) growIn(one); }
-      briefSay(mine, shown[at].words, partIcon(note), shown[at].asks.split(/(?<=[.!?])\s+/).at(-1)); /* the question itself; all of it stands lit in the tree */ await briefWait(mine, 2700);
-    }
-    light(shown.length);
-    const last = shown.at(-1).words, now = line.step ? briefTree(note, line).find((step) => step.at === line.step) : null;
-    if (now) briefSay(mine, now.text.replace(NUMBERED, '').replace(/^(?:Yes|No): /, ''), partIcon(note), 'Still open'); else briefSay(mine, `${line.text.replace(/[?.!\s]+$/, '')}: ${last}`, partIcon(note), 'Decided');
-    await briefWait(mine, 3200);
+    briefSay(mine, null); briefList(mine, false); await briefMind(mine, { sel: partOf(note.place), note: note.id });
+    move(first); mine.over.append(way); await briefWait(mine, 60); way.classList.add('on'); await songBeat(mine, 1700);
+    for (let at = first; at < steps.length; at += 1) { await tell(at, briefAsks(steps[at].asks), steps[at].words); await songBeat(mine, 2200); }
+    way.classList.toggle('done', !open);
+    if (open) await tell(steps.length, 'Still open', briefAsks(open.text)); else await tell(steps.length, 'Decided', line.own ? `${name}: ${steps.at(-1).words}` : name);
+    await songBeat(mine, 3200);
   } finally {
-    document.querySelector('.brainList')?.classList.remove('briefSteps');
-    if (brief === mine) { decideOff(); decideShow(); } else if (view.decide && line.step) decidePick(note, line.at); /* stopped here: it stays open, ready for your answer */
+    way.classList.remove('on'); setTimeout(() => way.remove(), 420); mine.way = null;
+    if (brief !== mine && view.brain?.note === note.id) { if (line.step) decidePick(note, line.at); else view.decide = { note: note.id, line: line.at }; decideShow(); const box = decisionBox(line.at); if (box) decideSeen(box); } /* stopped here: it stands open in its tree, ready for your answer */
   }
 };
 const briefInside = async (mine, note) => {
@@ -303,28 +308,29 @@ const briefInside = async (mine, note) => {
   briefSay(mine, null); insideOpen(true);
   for (let at = 0; at < 60 && !(inside?.frame && !veilBusy); at++) await briefWait(mine, 100);
   if (inside) insideHintOff(true);
-  briefSay(mine, 'You are inside it now', INSIDE_ICON, 'Mind'); await briefWait(mine, 1900);
+  briefSay(mine, 'You are inside it now', INSIDE_ICON, 'Mind'); await songBeat(mine, 1900);
   if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); }
-  briefSay(mine, note.text, partIcon(note), partName(note)); await briefWait(mine, 4200);
-  if (tied && inside) { brainTo(tied, note.id); briefSay(mine, tied.text, partIcon(tied), `Tied to it: ${partName(tied)}`); await briefWait(mine, 4600); }
+  briefSay(mine, note.text, partIcon(note), partName(note)); await songBeat(mine, 4200);
+  if (tied && inside) { brainTo(tied, note.id); briefSay(mine, tied.text, partIcon(tied), `Tied to it: ${partName(tied)}`); await songBeat(mine, 4600); }
 };
 const briefMemory = async (mine, one) => {
   briefList(mine, true); await briefMind(mine, { sel: partOf(one.note.place), note: one.note.id });
-  briefSay(mine, `${one.ago}, ${one.said}`, partIcon(one.note), 'A memory'); await briefWait(mine, 5200);
+  briefRow(mine, one.note.id);
+  briefSay(mine, `${one.ago}, ${one.said}`, partIcon(one.note), 'A memory'); await songBeat(mine, 5200);
 };
 const briefSand = async (mine) => {
   const { sound } = mine, song = await Promise.race([mine.song, new Promise((done) => { setTimeout(done, 1200); })]);
-  if (song?.note) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefSay(mine, mine.year ? `A song you wrote down in ${mine.year.name}` : 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await briefWait(mine, 2600); }
+  if (song?.note) { briefList(mine, true); await briefMind(mine, { sel: partOf(song.note.place), note: song.note.id }); briefRow(mine, song.note.id); briefSay(mine, mine.year ? `A song you wrote down in ${mine.year.name}` : 'You wanted to remember this song', partIcon(song.note), partName(song.note)); await songBeat(mine, 2600); }
   else if (!view.brain) await briefMind(mine);
   const sand = mine.sand = sandOn(mine.over, { hears: () => soundHeard(sound), room: () => ({ top: 0, left: 0, wide: innerWidth * (mine.year && desktopQuery.matches ? 0.58 : 1), high: mine.year && desktopQuery.matches ? innerHeight : mine.said.getBoundingClientRect().top }) }); if (!sand) return;
   try {
     await briefWait(mine, 500);
-    if (song) {
+    if (song?.sound) {
       const { ac, ear } = sound, play = sound.song = ac.createBufferSource(), loud = sound.songLoud = ac.createGain();
       play.buffer = song.sound; loud.gain.value = 0.0001; play.connect(loud); loud.connect(ear); soundRest(sound); play.start(); loud.gain.setTargetAtTime(1, ac.currentTime, 0.3);
     }
     briefSay(mine, song ? `${song.name}${song.by ? `, ${song.by}` : ''}` : 'This is what the song looks like in sand', SOUND_ICON, song ? song.from || 'Preview from Apple Music' : 'Sound');
-    await briefWait(mine, song ? (mine.year ? 10000 : 14000) : 9500);
+    if (song && !mine.year) await briefWait(mine, 14000); else await songBeat(mine, 9500 + Math.min(14000, mine.spare || 0) / (mine.pace || 1));
   } finally {
     if (sound.songLoud) { sound.songLoud.gain.setTargetAtTime(0.0001, sound.ac.currentTime, 0.4); const { song: was } = sound; setTimeout(() => { try { was.stop(); } catch { /* it had ended */ } }, 2500); sound.songLoud = null; }
     soundOn(sound); sandOff(sand);
@@ -334,7 +340,7 @@ const SOUND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" 
 // The timeline, moved as your thumb would: softly off, softly to a stop.
 const briefDays = (mine, iso, ms) => new Promise((done, not) => {
   if (!time) { done(); return; }
-  const { scroll, per } = time, strip = time, from = scroll.scrollLeft, to = daysBetween(time.from, iso) * per + per / 2, t0 = performance.now();
+  const { scroll } = time, strip = time, first = time.from, was = scroll.scrollLeft / time.per, will = daysBetween(first, iso) + 0.5, t0 = performance.now(); /* in days: the window may change while it goes */
   if (reducedMotion.matches) { timeTo(iso); timeShow(iso); done(); return; }
   time.put = undefined;
   mine.skip = (why) => not(why);
@@ -342,7 +348,7 @@ const briefDays = (mine, iso, ms) => new Promise((done, not) => {
     if (brief !== mine) { not(GONE); return; }
     if (time !== strip) { done(); return; }
     const t = Math.min(1, Math.max(0, now - t0) / ms), k = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
-    scroll.scrollLeft = from + (to - from) * (0.35 * t + 0.65 * k);
+    scroll.scrollLeft = (daysBetween(strip.from, first) + was + (will - was) * (0.35 * t + 0.65 * k)) * strip.per;
     if (t < 1) requestAnimationFrame(step); else done();
   };
   requestAnimationFrame(step);
@@ -356,20 +362,20 @@ const briefBody = async (mine, { best, old, news = null }) => {
   await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); });
   briefSay(mine, `This is you growing, ${briefAgo(daysBetween(from, end))} in a few seconds`, TIME_ICON, 'Timeline'); body3d.throwSpin?.(0.02);
   await briefWait(mine, 700);
-  await briefDays(mine, end, soundTill(mine.sound, GROW_LONG));
+  await briefDays(mine, end, songSpot(mine, GROW_LONG, 3600, 28000).ms);
   body3d.shineAll(2.6, 1800); buzz(8);
   if (best) {
     const { name, set, date } = best, more = briefMore(best), [key] = musclesFor(name)[1];
     pickMuscle(key); body3d.faceMuscle(key);
     briefSay(mine, `${name} ${setWords(name, set).replace(/ /g, '\u00a0')}, ${more ? `up ${String(more).replace('.', ',')}\u00a0kg` : highestYet(name, date, set) ? `your highest e1RM: ${Math.round(liftedMax(name, set))}\u00a0kg` : 'more than ever'}`, TIME_ICON, `Your best, ${briefDay(date)}`);
   } else briefSay(mine, `${growDays().length} days of training made this`, TIME_ICON, 'Timeline');
-  await briefWait(mine, 5200);
+  await songBeat(mine, 5200);
   if (old) {
     const { name, last, kind, since } = old, [key] = musclesFor(name)[1], ago = daysBetween(last, today);
     pickMuscle(key); body3d.faceMuscle(key); briefDays(mine, kind === 'rest' ? last : since, 1500).catch(() => {});
     await briefWait(mine, 60);
     briefSay(mine, kind === 'rest' ? `${name}: ${briefAgo(ago)} since the last time` : `${name} has stood at the same best for ${briefAgo(daysBetween(since, today))}. Time to switch it up`, TIME_ICON, kind === 'rest' ? 'Remember this one' : 'Something new');
-    await briefWait(mine, 5200);
+    await songBeat(mine, 5200);
   }
   if (view.musclePick) pickMuscle(null);
 };
@@ -381,24 +387,24 @@ const briefGrown = async (mine, { date, kind, handles, prs, ups, key }) => {
   await briefThere(mine, 'out', () => { if (!['home', 'trends'].includes(view.route)) briefPage('#/'); if (view.muscleMode !== 'strength') view.muscleMode = 'strength'; timeOpen(from); });
   briefSay(mine, handles.length ? `This is you growing, up to ${when}` : `${when[0].toUpperCase()}${when.slice(1)} you ${kind}`, TIME_ICON, 'Timeline'); body3d.throwSpin?.(0.02);
   await briefWait(mine, 700);
-  await briefDays(mine, end, soundTill(mine.sound, GROW_LONG));
+  await briefDays(mine, end, songSpot(mine, GROW_LONG, 3600, 28000).ms);
   const figure = () => (!view.body3dOpen && bodyBeside && document.querySelector('[data-beside]') ? bodyBeside : body3d), told = new Set();
   for (const { key: muscle, title, level, did } of ups) {
     const tier = tierOf(level); told.add(did.name);
     briefSay(mine, `${title}: ${tier[1]}, with ${did.name} ${briefSet(did.name, did.set)}`, TIME_ICON, `Level up, ${when}`);
     buzz(8); await Promise.race([figure().levelUp(0, muscle, TIER_COLOURS[tier[2]], level, levelFinish(level)), briefWait(mine, 4600)]); if (brief !== mine) throw GONE;
-    await briefWait(mine, 1700);
+    await songBeat(mine, 1700);
   }
   if (ups.length) briefDays(mine, date, 900).catch(() => {}); else { figure().shineAll(2.6, 1800); buzz(8); }
   await briefWait(mine, 60);
   for (const pr of [...prs].sort((one, two) => told.has(one.name) - told.has(two.name)).slice(0, 3)) {
     const [muscle] = musclesFor(pr.name)[1]; pickMuscle(muscle); figure().faceMuscle(muscle);
-    briefSay(mine, `${pr.name} ${briefSet(pr.name, pr.set)}${briefPrSays(pr)}`, TIME_ICON, `New PR, ${when}`); await briefWait(mine, 4000);
+    briefSay(mine, `${pr.name} ${briefSet(pr.name, pr.set)}${briefPrSays(pr)}`, TIME_ICON, `New PR, ${when}`); await songBeat(mine, 4000);
   }
   if (view.musclePick) pickMuscle(null);
 };
 // The people, from dust, as in Aura.
-const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '', title = '' }) => {
+const briefFriends = async (mine, { date, next, names, handles, kind = 'trained', says = '', then = '', title = '', drop = false }) => {
   briefList(mine, false);
   await briefThere(mine, 'out', () => {
     briefPage('#/together');
@@ -408,13 +414,18 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
   const said = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
   briefSay(mine, says || (next ? `You train with ${said} ${planWhen(date)}` : kind === 'trained' ? `You trained with ${said} ${briefDay(date)}` : `${briefDay(date)[0].toUpperCase()}${briefDay(date).slice(1)} you ${kind} with ${said}`), SQUAD_ICON, title || 'Train together');
   const people = handles.length + 1, apart = Math.min(1100, 3300 / people);
-  body3d.appearIn(apart, 1800, 0, 0, 0, null, true);
-  await briefWait(mine, apart * (people - 1) + 2300);
+  /* with the song leading they stand on its bars, and the light falls on its drop: 52-song.js */
+  const paced = songPeople(people), spot = songSpot(mine, apart * (people - 1) + 2600, 6000, drop ? paced.long + 16000 : 0), roomy = spot.drop && spot.ms > paced.long * 0.6, step = roomy ? Math.max(1, Math.min(paced.apart, Math.floor((spot.ms / 1000 / SONG.bar - 5) / (people - 1)))) * SONG.bar * 1000 : apart, first = roomy ? songSpot(mine, 2100, 0, 0).ms - 1800 : 0;
+  body3d.appearIn(step, 1800, 0, Math.max(0, first), 0, null, true); if (roomy) body3d.throwSpin?.(0.012);
+  await briefWait(mine, Math.max(0, first) + step * (people - 1) + (spot.at === null ? 2300 : 2000));
+  const rest = [then].flat().filter(Boolean); if (roomy && rest.length && (spot.at - songNow(mine)) > 6) { briefSay(mine, rest.shift(), SQUAD_ICON, title || 'Friends'); } /* told while everybody stands there and the song builds up */
   /* a slower phone builds them slower: the light waits until the last one stands, and their name with them */
   for (let at = 0; at < 60 && ![...document.querySelectorAll('.tgStage .tgNames > *')].every((name) => Number(getComputedStyle(name).opacity) > 0.5); at++) await briefWait(mine, 100);
-  body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8);
-  await briefWait(mine, 3600);
-  for (const more of [then].flat().filter(Boolean)) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await briefWait(mine, 4000); }
+  if (roomy && songNow(mine) < spot.at - 0.4) { await songReach(mine, spot.at, 1400); body3d.faceMuscle('chest'); } /* everyone faces you when the light comes */
+  if (spot.at !== null) { if (songNow(mine) < spot.at) await songReach(mine, spot.at); else await songLand(mine, 0); }
+  body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8); if (drop) songPace(mine, true);
+  await songBeat(mine, 3600);
+  for (const more of rest) { briefSay(mine, more, SQUAD_ICON, title || 'Friends'); await songBeat(mine, 4000); }
   body3d.scatter(1300); await briefWait(mine, 1000);
 };
 const SQUAD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.500" r="3.200"/><path d="M3.200 19c.5-3.300 2.700-5.200 5.800-5.200s5.300 1.900 5.800 5.200M15.500 5.700a3 3 0 0 1 0 5.600M17.300 14.200c2 .7 3.200 2.400 3.500 4.800"/></svg>';
@@ -425,23 +436,23 @@ const briefEarth = async (mine, trip) => {
   await briefThere(mine, 'in', () => { earthShow(earthMoment(light, Math.max(600, Math.min(900, minutes))), false, true); }, earthLoad());
   const summer = light.slice(5, 7) === '06';
   briefSay(mine, summer ? 'The longest day of the year' : 'The shortest day of the year', DOORS.earth[1], 'Map');
-  await briefWait(mine, 3000);
+  await songBeat(mine, 3000);
   briefSay(mine, 'And this is how the light has moved since', DOORS.earth[1], 'Map');
   await briefDays(mine, today, 4600);
   briefSay(mine, mine.time === 'evening' ? `The sun is up again at ${at(sun.up)} tomorrow` : more ? `${Math.abs(more)} min ${more > 0 ? 'more' : 'less'} light than yesterday` : 'As much light as yesterday', DOORS.earth[1], 'Map');
-  await briefWait(mine, 3800);
+  await songBeat(mine, 3800);
   if (!trip) return;
   const ahead = trip.from >= today, days = Math.abs(daysBetween(trip.from, today));
   earthPick(earthOf(trip));
   briefSay(mine, ahead ? (days ? `${tripName(trip)} in ${days} ${days === 1 ? 'day' : 'days'}` : `${tripName(trip)} today`) : `${tripName(trip)}, ${briefAgo(days)} ago`, DOORS.earth[1], 'Map');
-  await briefWait(mine, 6000);
+  await songBeat(mine, 6000);
 };
 // It ends where the day goes on: your to-dos, or an open box for what is still on your mind in the evening.
 const briefLast = async (mine, { todo }) => {
   const evening = mine.time === 'evening';
   briefList(mine, true); await briefMind(mine, { sel: evening ? partOf('thoughts') : todo.all.length ? partOf('todo') : null, note: null });
   briefSay(mine, evening ? 'Anything left on your mind? Write it down and let it go' : 'That was your brief. Have a good one', DOORS.brain[1], 'Mind');
-  await briefWait(mine, 3600);
+  await songBeat(mine, 3600);
 };
 
 /* ---------- from the tap to the end ---------- */
@@ -450,10 +461,12 @@ const briefScenes = (mine) => {
   const evening = mine.time === 'evening', todo = briefTodo(), memory = memoryToday(), body = !asFriend && body3dOn() && state.body?.kg && state.body?.sex && growDays().length > 1, news = asFriend ? null : briefNews(mine), told = news?.names.length && news.handles.length ? news : null, people = told ? null : briefWith(), trip = briefTrip(), decision = briefDecision(evening);
   const grown = body && news && (news.ups.length || news.prs.length) ? news : null; /* a day without either: the best of the last weeks, as before */
   const old = memory && !memory.note.locked && !(evening && ['todo', 'work'].includes(memory.note.place)) ? memory : null, thought = briefThought(evening, old?.note.id);
-  const between = [() => briefSand(mine), body && !grown && ((lifts) => () => briefBody(mine, lifts))({ best: briefBest(), old: briefOld() }), people && (() => briefFriends(mine, people)), earthOn() && (() => briefEarth(mine, trip))].filter(Boolean);
+  const between = [{ run: () => briefSand(mine), long: 11000 }, body && !grown && ((lifts) => ({ run: () => briefBody(mine, lifts), long: 9000, big: 'body' }))({ best: briefBest(), old: briefOld() }), people && { run: (drop) => briefFriends(mine, { ...people, drop }), long: 6000, big: 'people' }, earthOn() && { run: () => briefEarth(mine, trip), long: trip ? 20000 : 14000 }].filter(Boolean);
   for (let at = between.length - 1; at > 0; at--) { const to = Math.floor(Math.random() * (at + 1)); [between[at], between[to]] = [between[to], between[at]]; }
   if (evening && between.length > 1) between.reverse();
-  return [() => briefHello(mine), !evening && todo.all.length && (() => briefToday(mine, { todo })), decision && (() => briefDecide(mine, decision)), told && body3dOn() && (() => briefFriends(mine, told)), grown && (() => briefBody(mine, { news: grown })), old && (() => briefMemory(mine, old)), thought && (() => briefInside(mine, thought)), ...between, () => briefLast(mine, { todo })].filter(Boolean);
+  /* how long each takes, and what falls on the song's first drop: the people, else your body grown (52-song.js; Marcus, 29 Dec: "the timing on the song on the brief") */
+  const first = told && body3dOn() ? 'told' : grown ? 'grown' : between.find((one) => one.big)?.big || '', scene = (run, long, name = '', lead = 0) => songScene(run, long, name && name === first ? lead : 0);
+  return [scene(() => briefHello(mine), 6600), !evening && todo.all.length && scene(() => briefToday(mine, { todo }), todo.all.length > 1 ? 8400 : 5000), decision && scene(() => briefDecide(mine, decision), 6000 + 2800 * Math.min(8, briefSteps(decision.note, decision.line).length)), told && body3dOn() && scene(() => briefFriends(mine, { ...told, drop: first === 'told' }), 6000, 'told', 12000), grown && scene(() => briefBody(mine, { news: grown }), 9000, 'grown', 9000), old && scene(() => briefMemory(mine, old), 6200), thought && scene(() => briefInside(mine, thought), 13000), ...between.map(({ run, long, big }) => scene(() => run(big === first), long, big, big === 'people' ? 12000 : 9000)), scene(() => briefLast(mine, { todo }), 4500)].filter(Boolean);
 };
 // Your lock is closed while it plays and stands as you had it after: every place it opens (the list in Mind, the timeline's days, the map) then
 // leaves a locked note out by itself.
@@ -468,16 +481,17 @@ const briefPlay = async (year = null) => {
   over.className = `briefOver${year ? ' wrapped' : ''}`; document.documentElement.classList.toggle('wrapped', Boolean(year)); /* on a computer the Wrap's words are big, at the right of the figure (Marcus, 28 Dec) */ over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', year ? wrapName(year) : briefName());
   if (bar?.width) { over.style.setProperty('--briefLeft', `${Math.round(bar.left)}px`); over.style.setProperty('--briefWide', `${Math.round(bar.width)}px`); over.style.setProperty('--briefLow', `${Math.round(innerHeight - bar.bottom)}px`); over.style.setProperty('--briefTall', `${Math.round(bar.height)}px`); }
   const mute = kept(BRIEF_MUTE) === '1';
-  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.stop}</button></div>`;
+  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div></div><div class="briefTop"><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.close}</button></div>`;
   document.body.append(over);
   const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
-  mine.sound = year ? briefSound(WRAP_DROPS[0] - WRAP_BEFORE, 2.2) : briefSound(AURA.drop - BRIEF_BEFORE);
+  mine.sound = year ? wrapSound(year) : briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   mine.song = year ? wrapSong(mine) : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
-  const scenes = year ? wrapScenes(mine) : briefScenes(mine);
-  for (const scene of scenes) {
+  const scenes = mine.scenes = year ? wrapScenes(mine) : briefScenes(mine);
+  for (const [at, scene] of scenes.entries()) {
+    mine.at = at; songPace(mine);
     try { await scene(); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
     if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
@@ -491,6 +505,7 @@ const briefStop = () => {
   const mine = brief, { over, sand, sound } = mine; brief = null;
   if (mine.unlocked && !document.hidden) briefLock(true); /* out of sight it locks, as always */
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
+  if (mine.year && time) timeMore(view.time); /* the day's small lifts are back: 46-wrap.js, wrapIsBig */
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };
   root.classList.remove('briefing', 'briefList', 'wrapped');
@@ -503,7 +518,7 @@ const briefStop = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) briefStop(); });
 addEventListener('keydown', (event) => {
   if (!brief || event.metaKey || event.ctrlKey) return;
-  if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefBar'))) return;
+  if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) briefStop();
 }, true);
@@ -516,12 +531,13 @@ document.addEventListener('click', (event) => {
   if (hit === 'play') { briefPlay(); return; }
   if (hit === 'wrapBare' || hit === 'wrapFew') { view.leftOpen = null; render(); briefPlay(wrapTrial(hit === 'wrapFew')); return; }
   if (hit === 'wrap') { briefPlay(wrapYear()); return; }
+  if (hit === 'friend') { briefSwiped = performance.now() + 900; brief?.pick?.(event.target.closest('[data-handle]').dataset.handle); return; } /* a face at the end of the Wrap: 52-wrap-friends.js; a second quick tap on it stops nothing */
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
-  /* the cross stays in sight in Mind and is the way out of it, also while the brief plays (Marcus, 27 Dec) */
-  const cross = view.brain && !hit && !brief.sand ? document.querySelector('.body3dOver .body3dClose')?.getBoundingClientRect() : null, out = cross && event.clientX >= cross.left && event.clientX <= cross.right && event.clientY >= cross.top && event.clientY <= cross.bottom;
+  /* the cross is the brief's own way out, where every other cross stands (Marcus, 29 Dec: sound and stop at the bottom "feel out of place"), and in Mind it leads out of Mind too (Marcus, 27 Dec) */
+  const out = hit === 'stop' && view.brain && !brief.sand;
   briefStop(); if (out) brainClose();
 }, true);
 document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);

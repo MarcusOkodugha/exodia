@@ -450,11 +450,19 @@ const nameLookup = async (request, env) => {
     if (!success) return json({ error: 'Slow down a little. Try again in a minute.' }, 429);
   }
   // Two profiles with one name (from before names were accounts): the one written to last wins.
-  const row = await env.DB.prepare("SELECT id FROM profiles p WHERE lower(trim(json_extract(meta, '$.name'))) = ?1 ORDER BY coalesce((SELECT max(updated) FROM sessions s WHERE s.profile = p.id), 0) DESC, meta_updated DESC LIMIT 1").bind(name).first();
-  if (!row) return json({ free: true });
+  const { results } = await env.DB.prepare("SELECT id FROM profiles p WHERE lower(trim(json_extract(meta, '$.name'))) = ?1 ORDER BY coalesce((SELECT max(updated) FROM sessions s WHERE s.profile = p.id), 0) DESC, meta_updated DESC LIMIT 20").bind(name).all();
+  if (!results.length) return json({ free: true });
+  let row = results[0];
+  if (await loginOn(env)) {
+    /* A log with a login opens by that alone. One from before, without a login, still opens by its name (Marcus, 29 Dec: people who
+       have an account "are not affected"), also when someone new with the same name trained later. */
+    await loginDb(env);
+    const own = new Set((await env.DB.prepare(`SELECT DISTINCT profile FROM logins WHERE profile IN (${results.map(() => '?').join(', ')})`).bind(...results.map((one) => one.id)).all()).results.map((one) => one.profile));
+    const shut = (await launchedFeatures(env)).has('logindoor');
+    row = shut ? null : results.find((one) => !own.has(one.id));
+    if (!row) return json(results.some((one) => one.id === request.headers.get('x-exodia-key')) ? { free: true } : { taken: true, login: true, ...(own.size ? {} : { bare: true }) });
+  }
   if (row.id === env.ADMIN_PROFILE) return json({ taken: true });
-  /* Since logging in is the way in, a name says no more than that it is taken (Marcus, 28 Dec: nobody gets into another's log). */
-  if (await doorShut(env)) return json(row.id === request.headers.get('x-exodia-key') ? { free: true } : { taken: true, login: true });
   return json({ key: row.id });
 };
 
@@ -1732,7 +1740,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }, { name: 'login', title: 'Log in, 1: add Google or an email in Settings' }, { name: 'logindoor', title: 'Log in, 2: the first screen, a name opens no log' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }, { name: 'login', title: 'Log in with Google or email: new people first, others in Settings' }, { name: 'logindoor', title: 'After that: a name opens no log at all, also from before' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;
@@ -1832,8 +1840,9 @@ const calendarInvite = async (request, env) => {
 };
 
 // Logging in (Marcus, 28 Dec: "log in as easy as possible"): one tap with Google, or an email and a 6-digit code. No passwords.
-// A login opens one log. A log can have several. Two features decide who meets it: `login` puts it in Settings, so people who are
-// in already add theirs from a device that is in; `logindoor` makes it the first screen and stops a name from opening a log.
+// A login opens one log. A log can have several. With the feature `login` launched, someone new logs in first, and a log with a
+// login opens by nothing else. Who has an account from before does nothing and notices nothing: their name opens their log as it
+// always did, until they add a login themselves in Settings (Marcus, 29 Dec). `logindoor` closes that for everyone; it needs his own yes.
 // Google and the codes both run on GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET; the codes are sent from the Gmail that was connected
 // once from Settings by the admin (Workers KV, "google-mail"). Tickets and codes are only kept hashed, for a day at most.
 const LOGIN_EMAIL = /^[a-z0-9._%+'-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/;
@@ -1843,11 +1852,11 @@ const loginReady = async (env) => {
   const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   return { google, email: google && Boolean(await env.AURA.get('google-mail').catch(() => null)) };
 };
-/* The door is only shut when there is another way in. */
-const doorShut = async (env) => {
+/* Only when both ways in work, or someone without Google would stand outside. */
+const loginOn = async (env) => {
   const launched = await launchedFeatures(env).catch(() => null);
-  if (!launched?.has('logindoor')) return false;
-  return (await loginReady(env)).google;
+  if (!launched?.has('login')) return false;
+  return (await loginReady(env)).email;
 };
 let loginTables = false;
 const loginDb = async (env) => {
@@ -2713,8 +2722,8 @@ export default {
     if (personal || invited || /^\/join\/?$/.test(url.pathname)) {
       let html = await (await env.ASSETS.fetch(new Request(new URL('/', url), request))).text();
       if (personal) html = html.replace('</head>', `<link rel="manifest" href="/manifest.webmanifest?k=${personal[1]}">\n</head>`);
-      /* Someone new meets the login in the first frame, not the old page first (51-login.js). */
-      if (await doorShut(env)) html = html.replace('<html', '<html data-login');
+      /* Someone new meets the login in the first frame, not the old page first (53-login.js). */
+      if (await loginOn(env)) html = html.replace('<html', '<html data-login');
       return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/name') {

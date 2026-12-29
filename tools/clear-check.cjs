@@ -19,7 +19,7 @@ const run = async (browser, desk) => {
   const ev = (what, arg) => page.evaluate(what, arg), calm = async (ms) => { await page.waitForTimeout(200); await page.waitForFunction('!veilBusy', null, { timeout: 30000 }); await page.waitForTimeout(ms); };
   await ev(() => {
     const now = Date.now(), one = (id, place, text, back, more = {}) => wholeNote({ id, place, text, at: now - back * 3600000, moved: true, ...more });
-    openNotes(); notes = [one('a', 'work', 'Sand that moves to the bass', 1, { project: 'Exodia' }), one('b', 'work', 'Which songs have the best bass for the sand', 2, { project: 'Exodia' }), one('c', 'people', 'Sara gets flowers at the dinner', 3), one('d', 'todo', 'Buy flowers for Sara', 4), one('e', 'memories', 'Summer 2009 at the lake', 5)];
+    openNotes(); notes = [one('a', 'work', 'Sand that moves to the bass', 1), one('b', 'work', 'Which songs have the best bass for the sand', 2), one('c', 'people', 'Sara gets flowers at the dinner', 3), one('d', 'todo', 'Buy flowers for Sara', 4), one('e', 'memories', 'Summer 2009 at the lake', 5)];
     saveNotes(); beadsNow();
     /* what is drawn round the part, as it is asked for: which part, how strong */
     const { rim } = body3d.brainMade().made, was = rim.draw; window.rimSaid = { power: 0 }; rim.draw = (...what) => { window.rimSaid = { part: what[2].part, power: what[2].power }; return was(...what); };

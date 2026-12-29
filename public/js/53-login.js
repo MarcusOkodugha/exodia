@@ -1,6 +1,7 @@
 // Logging in: one tap with Google, or your email and a 6-digit code (Marcus, 28 Dec: "as easy as possible", "super clean"). No passwords.
-// In Settings you add yours to the log you are in (feature `login`). As the first screen (feature `logindoor`) it opens your log on a new
-// phone, and someone new goes on to their name and body. The server side is `login` in src/worker.js. Held by tools/login-check.cjs.
+// Feature `login`. Someone new meets it first, then goes on to their name and body. Who has an account from before needn't do anything
+// (Marcus, 29 Dec): they may add theirs in Settings, and until then their name opens their log on a new phone, as it did.
+// The server side is `login` in src/worker.js. Held by tools/login-check.cjs.
 const LOGIN_KEY = 'exodia.login', LOGIN_READY = 'exodia.loginReady';
 try { view.loginReady = JSON.parse(localStorage.getItem(LOGIN_READY) || 'null'); } catch { view.loginReady = null; }
 /* What is under way survives the trip to Google's page and a closed app: { ticket, kind, email, link, fresh, at }. */
@@ -19,7 +20,7 @@ const loginPost = (body, ms = 20000) => timedFetch('/api/login', { method: 'POST
   .catch(() => ({ ok: false, error: 'No connection. Try again.' }));
 /* The code is asked for: sent by email, or shown by Google's page when it opened outside the app. */
 const loginCodeOn = () => { const now = loginNow(); return Boolean(now?.ticket) && now.kind !== 'done'; };
-const loginDoorOn = () => document.documentElement.hasAttribute('data-login') || ((view.launched || []).includes('logindoor') && Boolean(view.loginReady?.google));
+const loginDoorOn = () => document.documentElement.hasAttribute('data-login') || ((view.launched || []).includes('login') && Boolean(view.loginReady?.email));
 /* The first screen asks for a login until it is proved; someone new then goes on to the page with their name. */
 const loginFirst = () => loginDoorOn() && !view.sandbox && !loginNow()?.fresh;
 
@@ -110,6 +111,22 @@ const loginTie = () => {
   loginKeep({ ...now, link: true, quiet: true });
   loginFinish();
 };
+/* Their name is one of a log from before, without a login: the page of a private link asks whose it is, since new people may share a
+   name. Opened, the login they came with is not tied to it: they add one in Settings if they like. */
+const loginByName = async (key, name) => {
+  const said = await fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': key }, body: JSON.stringify({ peek: true }) }).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+  view.linkOffer = { byName: true, key, name: said?.name || name, days: said?.days || 0 };
+  window.scrollTo(0, 0);
+  render();
+};
+const loginByNamePick = async (open) => {
+  const { key, name } = view.linkOffer;
+  view.linkOffer = null;
+  view.onboard ??= keptOnboard();
+  if (!open) { view.onboard.nameChecked = true; render(); document.querySelector('[data-action="onboard-start"]')?.click(); return; }
+  await welcomeBack(key, name);
+  if (syncState.profile === key) { loginKeep(null); dropOnboard(); }
+};
 const loginStart = async (kind, link) => {
   if (view.loginBusy) return;
   const email = String(view.loginEmail || '').trim();
@@ -127,7 +144,7 @@ const loginStart = async (kind, link) => {
 const loginAction = (action) => {
   const link = !onboarding();
   if (action === 'login-google') return loginStart('google', link);
-  if (action === 'login-back') { loginKeep(null); view.loginCode = ''; loginSay(''); return loginFocus('loginEmail'); }
+  if (action === 'login-back') { loginKeep(null); view.loginCode = ''; if (view.onboard) Object.assign(view.onboard, { status: '', other: false }); loginSay(''); return loginFocus('loginEmail'); }
   if (action === 'login-mail') return loginPost({ action: 'mail' }).then((data) => { if (data.url) location.href = data.url; else loginSay(data.error); });
 };
 document.addEventListener('submit', (event) => {

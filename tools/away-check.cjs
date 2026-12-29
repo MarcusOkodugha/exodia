@@ -21,7 +21,7 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
     const ev = (what, arg) => page.evaluate(what, arg), rest = (ms) => page.waitForTimeout(ms), shot = async (name) => { if (SHOTS) await ev(() => clearTimeout(view.toastTimer)); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `away-${name}-${wide}.png`) }); };
     const calm = async () => { await rest(200); await page.waitForFunction('!veilBusy', null, { timeout: 40000 }); await rest(900); };
     const row = '.brainList [data-line="tree"]', whole = () => ev(() => notes.map((note) => JSON.stringify(Object.entries(note).filter(([name]) => name !== 'tripNo').sort())).join('\n')), kept = () => ev(() => JSON.parse(localStorage.getItem(NOTES_KEY())).map((note) => note.id).join());
-    const deletes = () => ev(() => [...document.querySelectorAll('button')].filter((one) => /^Delete/.test(one.textContent.trim()) && !one.matches('.swipeDel') && one.checkVisibility({ visibilityProperty: true })).map((one) => (one.closest('.dock') ? 'box' : one.parentElement.className)).join()); /* where Delete stands */
+    const deletes = () => ev(() => [...document.querySelectorAll('button')].filter((one) => /^Delete/.test(one.textContent.trim() || one.getAttribute('aria-label') || '') /* a trash can since 29 Dec */ && !one.matches('.swipeDel') && one.checkVisibility({ visibilityProperty: true })).map((one) => (one.closest('.dock') ? 'box' : one.parentElement.className)).join()); /* where Delete stands */
     const press = async (spot) => { await ev(() => clearTimeout(view.toastTimer)); /* drawn slowly here: Undo waits for the test */ await (phone ? page.tap(spot) : page.click(spot)); };
     try {
       await page.goto(`${process.env.BASE}/#/`);

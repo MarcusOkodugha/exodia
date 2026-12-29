@@ -466,6 +466,7 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (view.linkOffer?.byName && (action === 'link-own' || action === 'link-open')) return loginByNamePick(action === 'link-open');
   if (action === 'link-own' && view.linkOffer) {
     view.linkOffer = null;
     history.replaceState(null, '', `/${location.hash}`);
@@ -614,15 +615,17 @@ document.addEventListener('click', (event) => {
       nameOwner(name).then(async (owner) => {
         view.onboard.busy = false;
         view.onboard.status = '';
-        if (owner.taken && owner.login) { /* a name opens no log any more: two people may share one, so a second tap on Done goes on */
+        if (owner.login) { /* that log opens with its own login; two people may share a name, so a second tap on Done goes on */
           view.onboard.nameChecked = true;
-          view.onboard.status = `There is already a log for ${name}. Is it yours? Open Exodia where you have it, add ${loginNow()?.email || 'your email'} in Settings, then come back here. Not yours? Tap Done again.`;
+          view.onboard.other = !owner.bare;
+          view.onboard.status = owner.bare ? `There is already a log for ${name}. Is it yours? Open Exodia where you have it and add your login in Settings, then log in here. Not yours? Tap Done again.` : `There is already a log for ${name}, with a login of its own. Not yours? Tap Done again.`;
           return render();
         }
         if (owner.taken) {
           view.onboard.status = `${name} is taken. Use another name, or open your own link.`;
           return render();
         }
+        if (owner.key && loginDoorOn()) return loginByName(owner.key, name);
         if (owner.key) return welcomeBack(owner.key, name);
         view.onboard.nameChecked = true;
         render();
@@ -719,6 +722,9 @@ document.addEventListener('click', (event) => {
   // Tap a muscle (on the body or in the list): it lights up in both, the rest fades back. Tap it again to clear.
   if (action === 'feature-launch') {
     const launch = target.dataset.launch === '1';
+    if (launch && target.dataset.name === 'release' && !view.releaseSure) { view.releaseSure = Date.now(); setTimeout(() => { view.releaseSure = 0; if (view.route === 'admin') render(); }, 6000); render(); return; }
+    if (launch && target.dataset.name === 'release' && Date.now() - view.releaseSure < 700) return; /* a double tap is one tap */
+    view.releaseSure = 0;
     fetch('/api/features', { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': syncState.profile }, body: JSON.stringify({ name: target.dataset.name, launch }) })
       .then((response) => response.json())
       .then((data) => {
@@ -729,6 +735,7 @@ document.addEventListener('click', (event) => {
       .catch(() => {});
     return;
   }
+  if (['area-yes', 'area-no', 'area-switch'].includes(action)) { areaTap(action); return; }
   if (['friend-ask', 'friend-accept', 'friend-decline', 'friend-cancel', 'friend-remove', 'friend-share', 'friend-hide'].includes(action)) {
     // A quick second tap on the same row (the button just changed under the finger) is ignored for a second.
     const tapKey = `${action}|${target.dataset.handle || target.dataset.key || ''}`;

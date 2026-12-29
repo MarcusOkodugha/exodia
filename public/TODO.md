@@ -190,6 +190,8 @@ What Exodia already has. Use the piece; never build a second one. If nothing her
 Keeping it: at most 50 lines, only things used in more than one place. A new shared piece gets a line in the version that adds it; one that moves or goes has its line changed in that same version. No rules, history or how-to here: those stand in CLAUDE.md and beside the code.
 
 ### Pages and lists
+- **On the song's beat:** `songBeat`, `songSpot`, `songLand`, `songBeats` (52-song.js): a wait that ends on a bar, a moment on a drop, the beats that come.
+- The area of a point (a part of a city, a town), never an address: `areaAt()` in `51-area.js`.
 - `inMiddle(words)` (`01-core.js`): a letter or number in the middle of its circle or square, everywhere (levels, avatars, counts, the i). Words on a button: `text-box` in `styles/base.css`. Measured by `tools/center-check.cjs` (v941)
 - **A new screen**: a route, `<main class="page">` with `.eyebrow` and `.title`, drawn by `render` (14), opened by `route` (19). Scroll, top bar and box come with it. Example: `renderIdeas`. Never an overlay with its own scroll.
 - **Heading over a list**: `<p class="section">`. **White card**: `.card`, with `.row` for its lines.
@@ -270,7 +272,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
-- **A drawing true to scale beside your figure** (a dark stage, metres up from the ground, light and shadow): `stageOn`, `inMetres`, `litShape`, `plateYou` (48).
+- **A drawing true to scale beside your figure** (a dark stage, light and shadow; pictures of real 3D models, never drawn): `stageOn`, `heapOn`, `heapPicture`, `plateYou` (48), a friend's too: `wrapHeap(mine, days, kg, who)` (50).
 - **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
 - **Done**: `doneIcon()` in a `.roundBtn.send` (17h), `ICONS.trash` for Delete, never next to each other; a tap beside is Done too.
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
@@ -289,6 +291,15 @@ everywhere: `.eyebrow` `.title` `render` `route` `.card` `.row` `ICONS` `.textBt
 
 Not urgent, never deleted. Marcus decides these when he wants.
 
+- [x] **A hold in Trends shows its time (clumsy test, 29 Dec), v1025.** A plank said 0 kg × 1 in the list and at the top; `longestHold` (02).
+- [x] **The box in Mind and on the map is as tall before you write as after, `dockBox` (12) (clumsy test, 29 Dec), v1029.**
+- [x] **The level-up pill waits while "is that right?" stands there (clumsy test, 29 Dec), v1031.**
+- [x] **The time of a hold fits in the day under the timeline (clumsy test, 29 Dec), v1034.**
+- [x] **Writing in the box with a note open says so (`brainHint`), the brain stays (`brainDraft`) (clumsy test, 29 Dec), v1037.**
+- [x] **The top bar is solid while a day is edited (clumsy test, 29 Dec), v1038.**
+- [x] **Names in Mind stay clear of the list and of the ring (`namesPut`, 27) (clumsy test, 29 Dec), v1041.**
+- [x] **To-do circles beside the timeline in Mind (clumsy test, 29 Dec), v1042.**
+- [x] **One weight and three sets of reps or more is read on the phone (`repsInRow`, 02) (clumsy test, 29 Dec), v1060.**
 - [x] **New decision fits any decision (28 Dec), beta `notes`.** Simple questions with answers to tap, one at a time (`ownSteps`, `ownAsk` in 40-decide.js, `/api/note-decide`), held by `tools/decide-check.cjs`. The AI's own answers can only be tried live: `/api/note-check?decide=0` to 7. Marcus to try it on his phone.
 - [x] **A day you trained together, opened in Train together (28 Dec).** `day-together` on the faces, `visitedDay`, `wasThere`, `wasSet` (13). Adding someone who was forgotten: `was` in the worker; held by `tools/plan-check.cjs`.
 - [x] **Everyone you trained with, in one line, and the letter in the middle (28 Dec), v918.** `facesOf`, `avatarLetters` (13), held by `tools/plan-check.cjs`. Elite's square is the same size as the other levels.
@@ -315,6 +326,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Decide: Claude for imports?** Imports use Gemini (free); Claude Sonnet 5.5 reads hard files better but needs an Anthropic API key with billing (a few cents per file).
 
 ## Epics (plan with Marcus before building)
+- [ ] **The big release: Mind, notes, the map and Wrapped for everyone at once (Marcus, 28 Dec). Opens only when he says so.** In this order: (1) login: open `login`, so everyone in ties their own to their log, then `logindoor`, or a name still opens a log with its notes; (2) which AI reads typed workouts: Google's free one may not be used for people in the EU, `/api/note-check?workout=0..9&ai=now|0..4` compares it with Cloudflare's free ones on made-up lines; (3) the free amounts, shared by everybody: 10,000 Neurons a day (AI and mic), 1 GB and 1,000 saves a day for pictures; (4) one try on an ordinary iPhone and a Samsung. The switch: Admin, Dashboard, "The big release", Pull back closes it and deletes nothing. Wrapped alone would need its own small job: it stands on Mind's figure and the map.
 - [ ] **Exodia Wrap, before New Year (Marcus, 28 Dec: "You see your training, you see your friends, your leaves, your PRs. We want to show everything, like a brief but everything: music played, friends you added, connected with, and everything"), first version v961, feature `wrap`, Marcus only.** `46-wrap.js`, played by the brief (`briefPlay(year)`), held by `tools/wrap-check.cjs`. "Leaves" is read as levels. Open: what he says when he has seen it; friends only when he says so (someone without the brain, notes and map has no player yet: it stands on them). Songs are counted from v961 on, so for 2026 it is mostly a song he wrote down. For a later year than 2026 the day you became friends has to come from the server (`friends.at`).
   - [x] The body cut off and smeared on the iPhone (Marcus, 28 Dec, two pictures; "Dont draw less sharp"): since v745 (22 Dec, made against lag) a moving body was drawn in a smaller picture, sized for the finger and used for the slow turn too. First only made to fit (v974), then taken out: body and brain are never drawn less sharp, not while they move and not in lag, v980. Costs the phone 2 to 3 times the points while it moves; watch the "turn" and "rest" rows in /api/pace. Held by `tools/smear-check.cjs`, by day too. Not yet confirmed on his iPhone.
   - [x] Hours (Marcus, 28 Dec: "Atlest 2hours of trainig ?????", "take my avg tile and calulate that for all teanigs days rhis year"): his average time × this year's training days, said as "About", with the two numbers over it; the average is the calendar's own (`visitAverage`), v978.
@@ -323,10 +335,18 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] As clear as Spotify: "Your Exodia Wrapped 2026 is ready", on a line of its own under the greeting, over the brief (Marcus, 28 Dec), v982.
   - [x] The song in the Wrap never jumps (Marcus, 28 Dec: "You're skipping a part"): it begins where its drop comes by itself when your body has grown, and waits while the launch or your own song is heard; the brief had the same jump, v990.
   - [x] Share it as a video (Marcus, 28 Dec: "share your Exodia wrap to social media", "Get your own Exodia"): 27 seconds, tall, with the launch's sound, made on the phone, `47-share.js`; the share button beside the Wrap on Home once you have seen it, v996. Only a real iPhone shows the share sheet and its own encoder.
+  - [x] The video again (Marcus, 29 Dec: "why is the head so ugly? Why is the low res not see-through?", "have the music that I picked in that wrap", "we don't want to oversell it"): see-through head with the brain, your Wrapped song with its drop, a quiet end without a button, v1036.
+  - [ ] What you lifted as a vehicle in the video, once its new drawing is there (`shareScenes`, after the drop).
   - [x] The share button in the last scene of the Wrap too: Share, in the row of its sound and stop (`shareLast()`), v1012.
   - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
   - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
   - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] The whole song in the Wrap, first second to last, the scenes on its bars and three drops as people in Train Together (Marcus, 29 Dec), `52-song.js`, v1053.
+  - [x] On the computer the Wrap's map fills the window, nothing dark at the right or bottom (Marcus, 29 Dec), and See you in 2027 stands alone, v1055.
+  - [x] The Wrap's video shows three PRs again, not five, and a swipe on the totals goes on to See you in and Share (found by the night's checks, 29 Dec), v1060. The check of the Wrap has 15 minutes: it plays the whole song.
+  - [x] Stopping the brief or the Wrap on the light page leaves the timeline's line and months in sight (found by a clumsy test, 29 Dec), v1056.
+  - [x] The brief plays the song from its first second, its waits end on bars and its first big moment (the people, else your body grown) falls on the first drop (Marcus, 29 Dec), v1054.
+  - [x] The Wrap's plates and what you lifted look, land and sound real, in one scene: 3D models instead of drawings, steel that clangs, nothing points at you (Marcus, 29 Dec: "they look like toys"), v1039.
   - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
   - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
@@ -335,8 +355,13 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] A blue 20 kg plate for each day you trained stacks up beside your own figure (Marcus, 28 Dec: "stacking 20 kg plates … next to the house or a car or something, or a human being, yeah, or yourself"), 45 cm across and 55 mm thick as a real one; past you the view goes back to a house 7,2 m high. `public/js/48-plates.js`, v999.
   - [x] "One more thing", "You have a twin", then the two of you out of dust (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … one more thing, you have a twin"), v1000.
   - [x] Your twin's first and last name, large, at the reveal itself and under the two of you (Marcus, 29 Dec: "say his first name and last name at the reveal"), `twinName()`, v1020.
-  - [ ] The line on the Earth from where your twin trains to where you are (Marcus, 28 Dec): friends don't share a place and Exodia doesn't send one, so this needs a switch "Share my city" first; waits for Marcus.
+  - [x] The way on the Earth from the area your twin trains in to yours (Marcus, 28 Dec: "show a line from his location to mine", 29 Dec: "share the zone they're in"), `wrapBetween()` in `46-wrap.js`, v1035. It shows once your twin has said yes to showing it; without that it is left out. The map stays sharp while it backs away, v1044.
+  - [ ] Asking friends "Show your friends where you train?" (`51-area.js`, feature `area`): built, closed. Needs its part of the server live, then Marcus's look and his Launch in Admin, before New Year's Eve. The map calls Liljeholmskajen Liljeholmen.
+  - [x] The button is gone, "Your Wrapped 2026" is a line of text again and always shimmers; the brief's line shimmers until you have opened that one, each part of the day (Marcus, 29 Dec: "Take it back"), v1062.
+  - [x] (taken back in v1062) The way into the Wrap on Home is a button with a play sign, "See your Wrapped 2026"; one arrow left (the brief's), sharing only at the end of the Wrap (Marcus, 29 Dec: "Does it look clickable?"), v1022.
   - [x] Once you have had them, the lines on Home say only "Your Wrapped 2026" and "Evening brief", without "again" (Marcus, 29 Dec), v1018.
+  - [x] The year's hours in the Wrap as one number, without "About" (Marcus, 29 Dec: "don't say about. It diminishes the feeling"): each day's own time, your average where there is none (`wrapHours()`), v1047.
+  - [ ] What was lifted but never logged counts in the tonnes, on Marcus's user only (Marcus, 29 Dec: "Spread that over the other months so that my wrapped looks is proportionate"): accessories by their minutes, training days from before the log (`tonsRule()` in `02-history.js`, held by `tools/tons-check.cjs`). In the app since v1047; it starts counting when its letter can be taken in at Cloudflare (night's round), then look at it on his phone.
   - [x] "Play your Wrapped 2026 again" stays warm: light that breathes behind it and a sheen over the words, before and after you have had it (Marcus, 28 Dec: "glowing, warm, shimmering"), v994.
   - [x] Into the brain, looking for something, past a few notes and along a link to the note of your trip, and the Earth opens there (Marcus, 28 Dec: "have it go inside the brain to look for something and look for a connection, and then it shoots off to the next thing"), once in the whole Wrap, v1001.
   - [x] Exodia's versions, only on Marcus's user (Marcus, 28 Dec: "we hit 1,000 … really feel like it's personal somehow"): one point of light for each, together they become its hand and turn blue, with the real days from 1 November to v1000 on 28 December; `public/js/49-built.js`, v1002. Marcus wasn't sure about it: waits for a look.
@@ -347,6 +372,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] The Wrap tighter, so nothing is milked (Marcus, 28 Dec: "Sometimes don't overdo it … he's not milking it"): without the biggest month and "PRs in that time", two level ups instead of three, shorter pauses; about 25 s less in the check, v1006.
   - [x] What someone without notes sees (Marcus, 28 Dec: "for those who don't have anything in their brain"): every day you trained lights up in the brain, a line between the days with the same friend, Paris light at the biggest PR; with fewer than 8 days, the first lift and "This was only the beginning". Play both in the Developer list. v1005.
   - [x] The day it changed (Marcus, 28 Dec: "find the day and say on this day something happened and then next text ypu locked in show the prs comog in amd how thy got more consistent and that launch hanzimmer is a good spund for that"): `wrapTurn()` finds the biggest step up in days a week (eight weeks before and after a training day, at least one day a week more), else the scene is left out; the sound is made out of tones and noise (`launchOn`), v984.
+  - [x] Your friends' Wrapped at the end of yours (Marcus, 29 Dec: "by the end of rap, you can see like your friends rapped, but maybe not the sensitive parts"): their faces, a tap plays theirs (`52-wrap-friends.js`), v1034.
+  - [x] Plates and what they weigh in a friend's Wrapped, their own figure beside them, v1050. Shown once the server sends the two sums (branch claude/project-thread-ufkdc8, night queue).
 - [ ] **Friends.** See a friend from the top of Home without it getting in the way: tap to open their Exodia (recovery, strength, recent days), one tap back to yours.
 - [ ] **Training program.** Programs inside Exodia (plan days and weeks, follow along, log against them).
 - [ ] **Apple Health.** Connect to the Health app (workouts, steps, bodyweight in; training out).
@@ -392,7 +419,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 
 ## To do (Claude)
 
-- [ ] Log in with Google or an email and a code (Marcus, 28 Dec), `51-login`. Built, off for everyone. Next: Marcus makes the Google key, connects the Gmail for codes in Settings; Launch `login` (everyone adds theirs in Settings); then, with a yes, Launch `logindoor` (first screen, a name opens no log). After that: make the door the first screen without waiting for the feature list.
+- [ ] Log in with Google or an email and a code (Marcus, 28 and 29 Dec), `53-login`. Built, off for everyone. Next: Marcus makes the Google key, connects the Gmail for codes in Settings, tries it, then Launch `login` in Admin: new people log in first, who has an account notices nothing. Open: names of logs without a login still open them (his own yes needed to close).
 
 - [ ] **Mind a little less sharp when a phone drops frames (28 Dec): waits for Marcus's yes**, it changes how the brain looks. Built and tested: more than 1 picture in 30 late for eight seconds takes the sharpness from 2 to 1.5 to 1.25.
 - [ ] **Half of Home blinked black on the iPhone (28 Dec, on v917).** Not reproduced: 1,800 pictures of Home, Mind, inside and back in Chrome show none. Since v973 the phone counts how often its graphics were taken away: `lost` in /api/pace. Look there first.
@@ -577,6 +604,9 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v1044: the cut off glow behind a note in Newest is a thin line in the section's colour, with the section's name
+- [x] v1024: every connecting line in Mind one width, 1 px thicker, one solid colour, and ends at the middle of its row
+- [x] v1024: Mission, the last row in the menu, opens the hand and "Remember, your best version isn't in here. It's out there." over the whole screen; a tap closes it (Marcus, 29 Dec). `51-mission.js`. Nothing opens it by itself.
 - [x] v1022: the dark patches behind names in Mind and inside the brain are gone, the points go quiet only right under the letters
 - [x] v1020: a note you open in Mind on the computer opens under its row in the list, never a second time over the head (Marcus, 29 Dec). `42-read.js`: `noteTools`, `dotShow`. Held by `read` and `hover`.
 - [x] One round check for Done and one trash can for Delete, for a day and a note; a tap beside finishes both (Marcus, 29 Dec), v1017.
@@ -647,6 +677,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] v954: the mouse on a muscle of the body itself lights it and shows its details (Marcus, 28 Dec). `restMove` in body3d.js, `muscleRests` (43), held by `tools/hover-check.cjs`
 - [x] v955: the mouse on a day in the timeline (strip, weeks, calendar) shows that day and the strip stands still (Marcus, 28 Dec). `timePeek` (35), held by `tools/shows-check.cjs`; every kind of tap that shows something now shows it on hover
 - v915 (28 Dec): everything is connected through the timeline: the day under the strip, the brain and the map go along, a place or a note's dot brings its day. Only a real iPhone shows how it feels under the finger.
+- [x] **A note the brief tells about is in sight on the computer (bug found 29 Dec), v1032, beta `brain`.** Under a long decision tree it stood below the edge of the list: `briefRow` in 37-brief.js; the buttons under it wait until you stop. Held by `tools/brief-check.cjs`.
+- [x] **A decision in the brief, one question at a time (Marcus, 28 Dec: "too much text on the screen. I don't know where to read"), v1025, beta `brain`.** Its name, its way as a row of stops the decision moves along, one question with your answer; list and names step back, a step answered with only "?" is passed over. `briefDecide` in 37-brief.js, held by `tools/brief-check.cjs`.
 - [x] **No locked note anywhere in the brief (bug found 28 Dec), beta `brain`.** With the notes unlocked the list in Mind and the days of the timeline still showed them: the lock is closed while it plays (`briefLock` in 37-brief.js) and stands as you had it after. Held by `tools/brief-check.cjs`.
 - [x] **The line to drag works while the brief plays (Marcus, 28 Dec), v976, beta `brain`.** Over the list in Mind and over the timeline: `briefUnder` in 37-brief.js finds it under the brief, the dragging is the one in 20-gestures. The brief waits while you hold it. Held by `tools/brief-check.cjs`.
 - [x] **The brief waits on Home, yesterday and decisions in it, one PR rule for any number of reps (Marcus, 28 Dec), v921.** `briefInvite`, `briefNews`, `briefGrown`, `briefDecide` in 37-brief.js, betas `brain` and `notes`, held by `tools/brief-check.cjs`; PRs and the best set for everyone, held by `best` in `tools/rules-check.cjs`.
