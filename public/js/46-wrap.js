@@ -447,6 +447,7 @@ const wrapLast = async (mine) => {
     const prs = await mine.prs; briefSay(mine, wrapDays(year).length < WRAP_FEW ? 'This was only the beginning' : [mine.total || wrapTimes(wrapDays(year).length, 'day'), prs?.count && wrapTimes(prs.count, 'PR')].filter(Boolean).join(', '), TIME_ICON, wrapName(year));
     await songBeat(mine, 2600, 1100); await songLand(mine, 1100, 20000, [SONG.end]); /* the words stand on the song's last hit, and it rings out under them */
     if (songNow(mine) > SONG.end - 4) mine.sound.audio.loop = false;
+    if (desktopQuery.matches) briefSay(mine, null); /* it stands where the totals were there */
     briefDust(mine, `See you in ${Number(year.name) + 1}`, 5000); shareLast(mine); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 6300);
   } finally { hello.innerHTML = ''; }
 };

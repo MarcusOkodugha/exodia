@@ -421,6 +421,7 @@ const briefFriends = async (mine, { date, next, names, handles, kind = 'trained'
   const rest = [then].flat().filter(Boolean); if (roomy && rest.length && (spot.at - songNow(mine)) > 6) { briefSay(mine, rest.shift(), SQUAD_ICON, title || 'Friends'); } /* told while everybody stands there and the song builds up */
   /* a slower phone builds them slower: the light waits until the last one stands, and their name with them */
   for (let at = 0; at < 60 && ![...document.querySelectorAll('.tgStage .tgNames > *')].every((name) => Number(getComputedStyle(name).opacity) > 0.5); at++) await briefWait(mine, 100);
+  if (roomy && songNow(mine) < spot.at - 0.4) { await songReach(mine, spot.at, 1400); body3d.faceMuscle('chest'); } /* everyone faces you when the light comes */
   if (spot.at !== null) { if (songNow(mine) < spot.at) await songReach(mine, spot.at); else await songLand(mine, 0); }
   body3d.shineAll(2.6, 1800); body3d.throwSpin?.(0.03); buzz(8); if (drop) songPace(mine, true);
   await songBeat(mine, 3600);
