@@ -1154,8 +1154,24 @@ const SPLIT_SAMPLE = [
   ['A lamp that follows the sun. It should be cold in the morning and warm at night, without an app.', 1], ['The hard part is the sensor. It could sit in the window and talk to the lamp by radio.', 0], ['Ring rörmokaren om kranen i köket', 1], ['Sommarstugan\n1. Måla staketet\n2. Byt lås på boden\n3. Beställ grus', 1], ['Gruset ska vara det grå, samma som hos grannen.', 0],
   ['What if a library lent out tools, too? Most drills are used ten minutes in their life.', 1], ['Problem', 0], ['Nobody wants to own a tile cutter, and renting one costs more than the tiles.', 0], ['Jag tror att jag blir lugnare av att gå till jobbet än av att cykla.', 1], ['Squat 100x5 100x5 105x3\nBench 80x5 80x5', 1]
 ];
+// Do Cloudflare's free models read a workout as well as the AI that does it today? Only these made-up lines and the models named here, and every
+// answer is kept, so nobody can use up the day's free amount with it (note-check?workout=0&ai=1; ai=now is today's).
+const WORKOUT_SAMPLES = ['bänk 100 för 5, 5 och 4, sen marklyft 180x3 kändes tungt', 'warmed up plate by plate on squat then 140 for 3 sets of 5', 'yesterday i did incline dumbbell 32.5s 3x10 and lateral raises 12s 4 sets of 15', 'ran 5k in 27 minutes and then plank 3x45s', 'bench 224 2 then 90 4-2', 'dips plus 20 for 8 8 6, pull ups bodyweight 12', 'leg press 200 10 reps 3 in reserve, one more at 220 for 8', 'i måndags knäböj 120x5x5 och benspark 60 3x12', 'felt weak today, shoulder hurts, no training', 'hack squat 2 plates per side for 10, then 3 plates for 6'];
+const WORKOUT_MODELS = ['@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/openai/gpt-oss-20b', '@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/qwen/qwen3-30b-a3b-fp8'];
+const workoutCheck = async (env, url) => {
+  const at = Math.abs(Number(url.searchParams.get('workout')) || 0) % WORKOUT_SAMPLES.length, now = url.searchParams.get('ai') === 'now', model = now ? 'now' : WORKOUT_MODELS[Math.abs(Number(url.searchParams.get('ai')) || 0) % WORKOUT_MODELS.length], keep = `workout-check:${model}:${at}`, today = '2026-12-29';
+  const had = await env.AURA.get(keep).catch(() => null);
+  if (had) return json(JSON.parse(had));
+  const text = WORKOUT_SAMPLES[at], begun = Date.now(), system = `${PROMPT}\n${RAMBLE}\nToday is Tuesday ${today}. The user weighs 80 kg.\nCalendar, newest first:\n${calendarFor(today)}\nKnown exercises: Bench Press, Squat, Deadlift, Hack Squat, Leg Press, Dips, Pull-Up\nDay in view: ${today}`;
+  let out;
+  try { out = { ...clean(await (now ? askAi(env, system, text, SCHEMA) : noteAsk(env, system, text, SCHEMA, { models: [model], ms: 20000, long: true })), today, text) }; } catch (error) { out = { error: String(error.message).slice(0, 200) }; }
+  const row = { model, text, ms: Date.now() - begun, out };
+  await env.AURA.put(keep, JSON.stringify(row), out.error ? { expirationTtl: 3600 } : {}).catch(() => {});
+  return json(row);
+};
 const noteCheck = async (request, env, url) => {
   if (env.PARSE_LIMITER && !(await env.PARSE_LIMITER.limit({ key: `notecheck:${request.headers.get('cf-connecting-ip') || 'x'}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  if (url.searchParams.has('workout')) return workoutCheck(env, url);
   if (url.searchParams.has('split')) { const from = Date.now(); try { return json({ pieces: SPLIT_SAMPLE.map(([piece]) => piece), want: SPLIT_SAMPLE.flatMap(([, starts], at) => (starts ? [at + 1] : [])), starts: await splitAsk(env, '', SPLIT_SAMPLE.map(([piece]) => piece)), ms: Date.now() - from }); } catch (error) { return json({ error: error.message, ms: Date.now() - from }, 502); } }
   const [text, spoken] = NOTE_SAMPLES[Math.abs(Number(url.searchParams.get('line')) || 0) % NOTE_SAMPLES.length], today = new Date().toISOString().slice(0, 10), begun = Date.now();
   const trace = [];
@@ -1741,14 +1757,20 @@ const launchedFeatures = async (env, fresh = false) => {
   launchedCache = { at: Date.now(), names: new Set(results.map((row) => row.name)) };
   return launchedCache.names;
 };
+BETA.push({ name: 'wrap', title: 'Exodia Wrapped' });
+// The big release (Marcus, 28 Dec: "the mind and the wrapped and everything for everyone"): these open in one go, and close in one go. Closing
+// deletes nothing: notes stay where they are and are back when it opens again.
+const RELEASE = ['brain', 'notes', 'earth', 'wrap'];
 const features = async (request, env) => {
   const key = request.headers.get('x-exodia-key') ?? '';
   const isAdmin = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE;
   if (request.method === 'POST') {
     if (!isAdmin) return json({ error: 'Not found' }, 404);
     const body = (await request.json().catch(() => null)) || {};
-    if (!BETA.some((feature) => feature.name === body.name)) return json({ error: 'Unknown feature.' }, 400);
-    await env.DB.prepare('INSERT INTO features (name, launched_at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET launched_at = ?2').bind(body.name, body.launch ? Date.now() : null).run();
+    const names = body.name === 'release' ? RELEASE : BETA.some((feature) => feature.name === body.name) ? [body.name] : [];
+    if (!names.length) return json({ error: 'Unknown feature.' }, 400);
+    const at = body.launch === true ? Date.now() : null;
+    await env.DB.batch(names.map((name) => env.DB.prepare('INSERT INTO features (name, launched_at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET launched_at = ?2').bind(name, at)));
     await launchedFeatures(env, true);
   }
   const launched = await launchedFeatures(env, request.method === 'POST').catch(() => null);
