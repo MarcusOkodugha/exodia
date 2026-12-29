@@ -464,7 +464,7 @@ const wrapScenes = (mine) => {
   const mind = written.length > 1, people = Boolean(together), alone = !people && mind;
   return [first(true, () => wrapHello(mine), 9500),
     first(true, () => { mine.turn = body ? wrapTurn(year) : null; mine.twin = wrapTwin(year); mine.others = wrapOthers(year); }), /* in between, where nothing moves */
-    first(body, () => wrapBody(mine), 26000, 27000),
+    first(body, () => wrapBody(mine), 20000, 27000),
     first(true, () => wrapMusic(mine), 12000), first(mine.noNotes, () => wrapSparks(mine), 17000),
     first(mind, () => wrapMind(mine, written, alone), alone ? 3000 : 8000, alone ? 16000 : 0),
     first(trips.length && written.length > 2, () => wrapInside(mine, written, trips), 13000), first(trips.length, () => wrapEarth(mine, trips), 16000),

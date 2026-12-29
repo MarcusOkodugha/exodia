@@ -2011,6 +2011,10 @@ body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hid
 /* Every session: a GitHub-style calendar. Scrolls sideways; starts at the newest week (right-to-left box, left-to-right grid). */
 .calHead { display: flex; align-items: baseline; justify-content: space-between; }
 .calCount { font-weight: 400; }
+.tonsSum { font: inherit; color: var(--clay); background: none; border: 0; padding: 12px 0; margin: -12px 0; cursor: pointer; }
+.tonsWhy .sumRow small { margin-left: 8px; font-size: 13px; color: var(--text2); }
+.tonsWhy .sumWhyIn > :first-child { margin-top: 0; }
+.tonsWhy .sumWhyIn > :last-child { margin-bottom: 14px; }
 .calCard { padding: 12px 12px 10px; }
 
 .calWrap { display: flex; gap: 6px; }

@@ -536,12 +536,30 @@ html.briefing :is(.dock, .openTools, html:not(.inBrain) .body3dClose, .earthClos
 html.briefing .timeline { pointer-events: none; }
 /* your friends' faces at the end of the Wrap: in the middle of the room over the words, on the computer at the left of them, as the figures */
 .wrapFaces { display: grid; place-items: center; box-sizing: border-box; padding: 60px 16px calc(var(--briefLow, 16px) + var(--briefTall, 100px) + 40px); }
-.wrapFaces > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 12px; max-width: 344px; }
-.briefOver .wrapFaces .tgP.tgP { width: 77px; min-height: 96px; gap: 10px; font-size: 14px; color: var(--onRoom); filter: none; opacity: 1; }
-.wrapFaces .tgP .fav { width: 66px; height: 66px; font-size: 24px; }
-.briefOver .wrapFaces .tgP.tgP.had { opacity: 0.55; }
-.wrapFaces .tgName { max-width: 77px; }
-@media (min-width: 1024px) { .wrapFaces { padding: 6vh 43vw 12vh 4vw; } .wrapFaces > div { gap: 44px 28px; max-width: 620px; } .briefOver .wrapFaces .tgP.tgP { width: 124px; gap: 14px; font-size: 18px; } .wrapFaces .tgP .fav { width: 104px; height: 104px; font-size: 38px; } .wrapFaces .tgName { max-width: 124px; } }
+.wrapFaces > div { display: grid; gap: 26px; justify-items: center; }
+.wrapFaces > div > div { display: flex; justify-content: center; gap: calc(34px - var(--most) * 6px); }
+.briefOver .wrapFaces .tgP.tgP { --face: calc(116px - var(--most) * 10px); width: var(--face); gap: 9px; font-size: 14px; line-height: 18px; color: var(--onRoom); filter: none; opacity: 1; }
+.wrapFaces .yearRing, .wrapFaces .tgName { transition: opacity 0.3s ease; }
+.wrapFaces .had :is(.yearRing, .tgName) { opacity: 0.55; }
+.wrapFaces .tgName { max-width: 100%; }
+/* a face in the ring of its year: the ring touches the edge, the face stands 7 % inside it */
+.yearRing { position: relative; display: block; width: var(--face); height: var(--face); }
+.yearRing .fav { position: absolute; inset: 8%; width: auto; height: auto; font-size: calc(var(--face) * 0.3); }
+.yearRing svg:last-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.yearRing :is(circle, path) { fill: none; stroke: var(--clay); stroke-width: 3.6; }
+.yearRing .ringYear { stroke: color-mix(in srgb, var(--clay) 34%, transparent); }
+.friendRing { --face: 60px; flex: none; margin: -24px 0 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.friendPage .briefInvites { margin: 2px 0 5px; }
+.mindWrap { position: fixed; z-index: 92; top: calc(env(safe-area-inset-top) + 18px); left: 17px; font-size: 16px; }
+.mindWrap .exChev { color: var(--clay); }
+@media (display-mode: window-controls-overlay) { .mindWrap { top: calc(env(titlebar-area-height, 32px) + 9px); -webkit-app-region: no-drag; app-region: no-drag; } }
+html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { opacity: 0; pointer-events: none; }
+@media (min-width: 1024px) {
+  .wrapFaces { padding: 6vh 43vw 12vh 4vw; } .wrapFaces > div { gap: 36px; } .wrapFaces > div > div { gap: 36px; }
+  .briefOver .wrapFaces .tgP.tgP { --face: 112px; gap: 12px; font-size: 17px; line-height: 22px; }
+  .wrapFaces ~ .briefBar .shareLast { position: fixed; left: 70vw; top: calc(44vh + 86px); margin: 0; padding: 0; font-size: 17px; }
+  .mindWrap { left: 24px; }
+}
 /* people side by side, in the brief and the Wrap: their names and feet stand clear of the words */
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */

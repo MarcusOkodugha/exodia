@@ -145,8 +145,9 @@ const unloggedDays = () => {
   if (tonsDays?.rule === rule && tonsDays.visits === state.visits && tonsDays.saved === lastSaved && tonsDays.count === state.sessions.length) return tonsDays.days;
   const days = new Map(), plain = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).filter((set) => !set.warmup).reduce((total, set) => total + Number(set.kg) * Number(set.reps), 0), 0);
   const model = state.sessions.filter((session) => session.date >= rule.like[0] && session.date <= rule.like[1] && gymDay(session)), average = model.length ? model.reduce((sum, session) => sum + plain(session) + accessoryKg(session), 0) / model.length : 0;
-  const logged = new Set(state.sessions.filter((session) => session.exercises.length || session.cardio).map(({ date }) => date)), [least, middle, most] = rule.share;
-  const list = visitDates().filter((date) => date >= rule.from && date < rule.before && !logged.has(date)).map((date) => ({ date, visit: visitOf(date) })).filter(({ visit }) => visit && (!NOT_LIFTED.test(visit.title || '') || LIFTED_TOO.test(visit.title))).sort((one, two) => (one.date < two.date ? -1 : 1));
+  const logged = new Set(state.sessions.filter((session) => session.cardio || session.exercises.some((exercise) => validSets(exercise).length)).map(({ date }) => date)), [least, middle, most] = rule.share;
+  const named = new Map(state.sessions.filter(({ exercises }) => exercises.length).map(({ date, exercises }) => [date, exercises.map(({ name }) => name).join(' ')])); /* a day with a lift but no numbers */
+  const list = [...new Set([...visitDates(), ...named.keys()])].filter((date) => date >= rule.from && date < rule.before && !logged.has(date)).map((date) => ({ date, visit: named.has(date) ? { ...visitOf(date), title: named.get(date) } : visitOf(date) })).filter(({ visit }) => visit && (!NOT_LIFTED.test(visit.title || '') || LIFTED_TOO.test(visit.title))).sort((one, two) => (one.date < two.date ? -1 : 1));
   const whole = (session) => plain(session) + accessoryKg(session), likes = DAY_KINDS.map((kind) => { const same = model.filter(({ exercises }) => exercises.some(({ name }) => kind.test(name))); return same.length > 1 ? same.reduce((sum, session) => sum + whole(session), 0) / same.length : 0; });
   const usual = ({ visit }) => likes[DAY_KINDS.findIndex((kind) => kind.test(visit.title || ''))] || average;
   const wish = ({ visit }) => (visit.level || visit.minutes ? least + (most - least) * (visitShade(visit) - 1) / 3 : (least + most) / 2), held = (one, more) => Math.min(most, Math.max(least, wish(one) + more));
@@ -162,6 +163,14 @@ const unloggedBetween = (from, to) => {
   for (const session of state.sessions) if (session.date >= from && session.date <= to) sum += accessoryKg(session);
   for (const [date, kg] of unloggedDays()) if (date >= from && date <= to) sum += kg;
   return sum;
+};
+// Where the year's tonnes come from, under the total itself (Marcus, 29 Dec: "I've not seen your address and done the calculation"): only for him.
+const tonsWhy = () => {
+  const rule = tonsRule(); if (!rule) return '';
+  const year = todayIso().slice(0, 4), of = state.sessions.filter(({ date }) => date.startsWith(year)), extra = of.map(accessoryKg).filter(Boolean), before = [...unloggedDays()].filter(([date]) => date.startsWith(year)).map(([, kg]) => kg);
+  const sum = (list) => list.reduce((one, two) => one + two, 0), total = liftedBetween(`${year}-01-01`, todayIso()), added = sum(extra) + sum(before), many = (count) => `${count} ${count === 1 ? 'day' : 'days'}`;
+  const each = (list) => (list.length ? `, ${tonnes(sum(list) / list.length)} each` : ''), row = (name, said, kg) => `<p class="sumRow"><span>${name}<small>${said}</small></span><b class="num">${tonnes(kg)}</b></p>`;
+  return `<div class="sumWhy tonsWhy${view.tonsWhy ? ' on' : ''}"><div class="sumWhyIn">${row('Logged', many(of.filter(({ exercises }) => exercises.some((exercise) => validSets(exercise).length)).length), total - added)}${row('Accessories', `${many(extra.length)}${each(extra)}`, sum(extra))}${row(`Before ${new Date(`${rule.before}T12:00`).toLocaleDateString('en-GB', { month: 'long' })}`, `${many(before.length)}${each(before)}`, sum(before))}${row(`All of ${year}`, '', total)}</div></div>`;
 };
 /* a day's tonnes as they are shown: ~ when some of it was never logged */
 const dayTonnes = (session) => `${accessoryKg(session) ? '~' : ''}${tonnes(sessionVolume(session))}`;

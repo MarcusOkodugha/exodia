@@ -27,7 +27,8 @@ let fails = 0; const say = (ok, what, more = '') => { if (!ok) fails += 1; conso
     log: JSON.stringify([state.sessions, state.visits, state.bests]), rest: JSON.stringify([state.sessions.map((session) => session.exercises.map(({ name }) => [hasPr(session, name), topEstimate(session.exercises.find((one) => one.name === name))])), muscleLevels(), muscleLoad(), exodiaHistory().days, growDays()]), head: dayTonnes(sessionFor('2026-11-03')), notes: notesOn() ? (openNotes(), notes.length) : 0 }));
   await open(); const before = await look();
   say(before.year === 4100 && before.head === '1.0 t' && !Object.keys(before.unlogged).length, 'for anyone else only what is logged counts', before);
-  admin = true;
+  say(await page.evaluate(() => { const box = document.createElement('div'); box.innerHTML = renderCalendar(); return !box.querySelector('.tonsSum, .tonsWhy'); }), 'nobody else has the sum');
+  admin = true; await open(); say(await page.evaluate(() => { location.hash = '#/trends'; return true; }) && await page.waitForSelector('.trendsPage .tonsSum').then((one) => one.textContent()) !== '4.1 t in 2026', 'an app that hears only now that it is his shows the whole total at once'); await page.evaluate(() => { location.hash = '#/'; });
   letters = [{ id: 'made-up-0001', tons: rule }]; await open(); const after = await look();
   /* 3 Nov: 1000 + all 1000. 5 Nov: 1100 + (100 + 300) × 2. 1 Dec: 2000. An average of 1967 */
   say(after.days['2026-11-03'] === 2000 && after.days['2026-11-05'] === 1900 && after.days['2026-12-01'] === 2000, 'accessories count by their minutes, and one that is logged counts once', after.days);
@@ -47,6 +48,12 @@ let fails = 0; const say = (ok, what, more = '') => { if (!ok) fails += 1; conso
   /* the Wrap's hours: 2 Feb has 40 minutes of cardio and a visit without a time, so the average (60), as the others; 5 Dec only 25 minutes of cardio */
   const spent = await page.evaluate(() => { state.sessions.push({ date: '2026-12-05', exercises: [], cardio: 25 }); lastSaved = localJson(); growCache = {}; const one = wrapHours({ from: '2026-01-01', to: '2026-12-31' }); return [one.minutes, one.count, one.hours, wrapDays({ from: '2026-01-01', to: '2026-12-31' }).length]; });
   say(spent[1] === spent[3] && spent[0] === (spent[1] - 1) * 60 + 25 && spent[2] === Math.round(spent[0] / 60), 'the hours: a day\'s own time, else your average', spent);
+  await page.evaluate(() => { location.hash = '#/trends'; }); await page.waitForSelector('.trendsPage .tonsSum');
+  const said = async () => page.evaluate(() => { const [line, box] = ['.tonsSum', '.tonsWhy'].map((one) => document.querySelector(`.trendsPage ${one}`)); return { line: line.textContent, high: Math.round(box.getBoundingClientRect().height), rows: [...box.querySelectorAll('.sumRow b')].map((one) => parseFloat(one.textContent)), at: Math.round(line.getBoundingClientRect().top) }; });
+  await page.evaluate(() => document.querySelector('.trendsPage .tonsSum').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+  const shut = await said(); await page.click('.trendsPage .tonsSum'); await page.waitForTimeout(500); const wide = await said();
+  say(!shut.high && wide.high > 60 && shut.at === wide.at && Math.abs(wide.rows[0] + wide.rows[1] + wide.rows[2] - wide.rows[3]) < 0.16 && wide.line === `${wide.rows[3].toFixed(1)} t in 2026`, 'a tap on the total shows where it comes from, and it adds up', [shut, wide]);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/tons-why.png` });
   down = true; await open(); say((await look()).year === after.year, 'offline or refused, it stays');
   down = false; letters = []; await open(); const gone = await look(); say(gone.unlogged['2026-01-14'] > 0 && gone.days['2026-11-03'] === 2800 && gone.rest === before.rest && gone.log === before.log, 'without the letter, on his user, his own weights say how heavy an accessory is', gone.days);
   say(!errors.length, 'no errors', errors); await browser.close(); console.log(fails ? `${fails} failed` : 'Tons: all good'); process.exit(fails ? 1 : 0);
