@@ -982,6 +982,7 @@ html.turned .swipeFace { touch-action: pan-x; }
 .editBtn .roundBtn { width: 30px; height: 30px; }
 .editBtn .roundBtn svg { width: 18px; height: 18px; }
 .session.editing .headRow { position: sticky; z-index: 3; top: calc(var(--top) + 52px); background: var(--bg); }
+.topbar:has(~ .page .session.editing) { background: var(--bg); } /* and nothing of the sets shows through between the bar and that row */
 .desk .session.editing .headRow { top: 0; }
 
 .deleteDay { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -6px -13px -6px auto; color: var(--text2); }
