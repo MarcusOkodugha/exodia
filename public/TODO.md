@@ -271,7 +271,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
-- **A drawing true to scale beside your figure** (a dark stage, metres up from the ground, light and shadow): `stageOn`, `inMetres`, `litShape`, `plateYou` (48).
+- **A drawing true to scale beside your figure** (a dark stage, light and shadow; pictures of real 3D models, never drawn): `stageOn`, `heapOn`, `heapPicture`, `plateYou` (48), a friend's too: `wrapHeap(mine, days, kg, who)` (50).
 - **Find anything**: `findAll(query, asked)` ranks notes, lifts, days, places, friends and pages, `findSaid` says what is a search, `foundRows` draws them, `findOpen` goes there (45). Never a second search.
 - **Done**: `doneIcon()` in a `.roundBtn.send` (17h), `ICONS.trash` for Delete, never next to each other; a tap beside is Done too.
 - **Read a note in the middle**: `brainGo({ sel, note })` does it by itself on the computer (`readSync`, 42). **A note's few words**: `gistOf(text, words, letters)` (27). **Two notes tied by hand**: `tieSet` (17b).
@@ -339,6 +339,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
   - [x] No blurred black boxes inside the mind in the Wrap (Marcus, 29 Dec: "looks super ugly"): the dust was cut out for its words and for names and a list that aren't shown there; now nothing is cut, the light falls off evenly to the right on the computer, v1015.
   - [x] The Wrap's song begins about five seconds earlier and softer, and its drops land: the first when your body has grown, the second on the level ups (Marcus, 29 Dec), v1016.
   - [x] The Wrap's plates look better, the house beside them is a real two-story one (6.1 m), and words and picture agree (Marcus, 29 Dec), v1016.
+  - [x] The Wrap's plates and what you lifted look, land and sound real, in one scene: 3D models instead of drawings, steel that clangs, nothing points at you (Marcus, 29 Dec: "they look like toys"), v1039.
   - [x] What you lifted this year as something that weighs it, true to scale beside you: a car, a boat, a tank, a house (Marcus, 29 Dec), `50-weighs.js`, v1016.
   - [ ] Before the link is posted in public: a name someone already has still opens their log for anyone who types it (`/api/name`). Asked Marcus 28 Dec.
   - [x] Big text on the computer, at the right of the figure and clear of the timeline, about 70 px on a 1920 screen, larger on a larger one (Marcus, 28 Dec), v993; the phone as it was.
