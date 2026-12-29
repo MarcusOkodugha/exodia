@@ -231,10 +231,14 @@ const shareFigure = async (mine) => {
   await made.ready([growPerson(wrapDays(mine.year)[0]), ...wrapDays(mine.year).map(growPerson)]);
   made.setPeople([sharePerson(wrapDays(mine.year)[0])]); made.setMode({ pick: true, spin: true }); made.attach(mine.stage, 'share'); made.setSelected('brain', true);
 };
+/* Exodia's own letters (not on an iPhone, which has Apple's): the page gives up on them when they come late, a video never should */
+const shareLetters = async (look) => { if (!document.documentElement.classList.contains('ownFont')) return look;
+  for (const name of ['serif', 'sans']) { const own = `Film ${name}`; try { if (![...document.fonts].some((face) => face.family.replace(/["']/g, '') === own)) document.fonts.add(await new FontFace(own, `url(/fonts/${name}.woff2)`, { weight: '100 900' }).load()); look[name] = `'${own}', ${look[name]}`; } catch { /* the page's own letters, then */ } }
+  return look; };
 const shareMake = async (mine, told) => {
   const codecs = await shareCodecs(); if (!codecs.video) throw new Error('no encoder');
   await shareFigure(mine); if (share !== mine) throw GONE;
-  const { canvas, view: figure } = mine, g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; const look = shareLook(), scenes = await shareScenes(mine, look), long = scenes.reduce((sum, scene) => sum + scene.long, 0);
+  const { canvas, view: figure } = mine, g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; const look = await shareLetters(shareLook()), scenes = await shareScenes(mine, look), long = scenes.reduce((sum, scene) => sum + scene.long, 0);
   let from = 0; const marks = []; for (const scene of scenes) { scene.from = from; for (const mark of scene.sound || []) marks.push({ ...mark, at: from + (mark.at || 0) }); from += scene.long; }
   let audio = null; if (codecs.audio) try { audio = await shareHeard(codecs.audio, await shareSong(scenes.find(({ drop }) => drop).from, long).catch(() => shareSound(marks, long))); } catch (why) { console.warn('share sound', why); }
   mine.silent = !audio;
