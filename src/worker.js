@@ -1058,7 +1058,7 @@ const sync = async (request, env) => {
 };
 
 // Your notes on all your devices (17d-notesync.js). Only the person's own key reads or writes them, nothing else in this
-// Worker opens the table, and no AI, log or Admin list sees the words. Locked notes are refused: locking one only sends its
+// Worker opens the table (but wishes() below, only what Marcus wrote for Exodia), and no AI, log or Admin list sees the words. Locked notes are refused: locking one only sends its
 // id, and that erases the words here. Every write gets the next number (seq); a change made on an older version of a note is
 // not saved but answered with the newest, and the app puts the two together.
 const NOTE_ID = /^[\w-]{1,64}$/;
@@ -1095,6 +1095,22 @@ const notesRoute = async (request, env) => {
   changes.forEach(({ id }, at) => { const seq = results[at].results?.[0]?.seq; if (seq) saved[id] = seq; });
   const all = results.at(-1).results, rows = all.filter((row) => saved[row.id] !== row.seq);
   return json({ saved, rows: rows.map((row) => ({ id: row.id, seq: row.seq, data: row.data ? JSON.parse(row.data) : null })), cursor: all.length ? all.at(-1).seq : since });
+};
+
+// Marcus's wishes for Exodia (28 Dec: "when I put something in a project in Exodia, you should also add what I said there to this
+// to-do list"): Claude reads them at night and puts them on the open list (tools/wishes.cjs). Its key opens only this, only to read:
+// Marcus's own notes in the project Exodia, or in Projects and about Exodia, and what stands under them. Every other note stays in
+// the database, and a locked one has no words there. Here stands only the key's SHA-256 (a long random key, so the hash tells
+// nothing); empty: closed for everyone.
+const WISH_KEY = '6d96885882b87e87fca218950c36c1549fd8b8b18a7b7e0357703b10dae8660c';
+const wishes = async (request, env) => {
+  if (request.method !== 'GET') return json({ error: 'Not allowed' }, 405);
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `wishes:${request.headers.get('cf-connecting-ip') || 'x'}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  if (!WISH_KEY || !env.ADMIN_PROFILE || (await letterId(request.headers.get('x-exodia-wishes') ?? '')) !== WISH_KEY) return json({ error: 'Not found' }, 404);
+  const { results } = await env.DB.prepare(`WITH mine AS (SELECT id, data FROM notes WHERE profile = ?1 AND data IS NOT NULL AND COALESCE(json_extract(data, '$.locked'), 0) = 0),
+    wish AS (SELECT id FROM mine WHERE json_extract(data, '$.project') = 'Exodia' OR (json_extract(data, '$.place') = 'work' AND json_extract(data, '$.text') LIKE '%exodia%'))
+    SELECT id, data FROM mine WHERE id IN (SELECT id FROM wish) OR json_extract(data, '$.under') IN (SELECT id FROM wish)`).bind(env.ADMIN_PROFILE).all();
+  return json({ wishes: results.map(({ id, data }) => { const note = JSON.parse(data); return { id, at: note.at, text: note.text, lines: (note.lines || []).map((line) => line.text), done: Boolean(note.done), under: note.under || '' }; }).sort((one, two) => two.at - one.at) });
 };
 
 // ----- Notes and AI -----
@@ -2518,6 +2534,7 @@ export default {
       return new Response(song.slice(from, to + 1), { status: 206, headers: { ...headers, 'content-range': `bytes ${from}-${to}/${size}` } });
     }
     if (url.pathname === '/api/notes') return notesRoute(request, env);
+    if (url.pathname === '/api/wishes') return wishes(request, env);
     if (url.pathname === '/api/note-change') return noteChange(request, env);
     if (url.pathname === '/api/note-picture') return notePicture(request, env);
     if (url.pathname === '/api/note-read') return noteRead(request, env);
