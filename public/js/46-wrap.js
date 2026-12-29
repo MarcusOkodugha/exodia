@@ -456,8 +456,8 @@ const wrapScenes = (mine) => {
     first(mind, () => wrapMind(mine, written, alone), alone ? 3000 : 8000, alone ? 16000 : 0),
     first(trips.length && written.length > 2, () => wrapInside(mine, written, trips), 13000), first(trips.length, () => wrapEarth(mine, trips), 16000),
     first(people, () => briefFriends(mine, { ...together, drop: true }), 9000, songPeople((together?.handles.length || 0) + 1).long + 2000),
-    first(view.isAdmin && !year.trial, () => wrapBuilt(mine), 21000),
-    first(true, () => mine.twin && wrapReveal(mine, mine.twin), () => (mine.twin ? 26000 + (mine.twin.place && earthOn() ? 13500 : 0) : 0)),
+    first(view.isAdmin && !year.trial, () => wrapBuilt(mine), 19000),
+    first(true, () => mine.twin && wrapReveal(mine, mine.twin), () => (mine.twin ? 34000 + (mine.twin.place && earthOn() ? 16000 : 0) : 0)),
     first(body, () => mine.turn && wrapLocked(mine, mine.turn), 5000, () => (mine.turn ? 31000 : 0)),
     first(body, () => wrapHigh(mine), 32000, () => (mine.turn ? 0 : 14000)), first(true, () => mine.others?.length && wrapFriends(mine, mine.others), () => (mine.others?.length ? OTHERS_LONG : 0)), first(true, () => wrapLast(mine), 6000, 7000)].filter(Boolean);
 };

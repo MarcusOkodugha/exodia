@@ -17,7 +17,7 @@ const songReach = async (mine, spot, lead = 0) => {
 const songBeat = async (mine, ms, lead = 260) => {
   const now = songNow(mine); if (now === null) { await briefWait(mine, ms); return; }
   const grid = ms > 3000 ? SONG.bar : SONG.bar / 2, long = ms * (ms > 1000 ? mine.pace || 1 : 1), from = now + lead / 1000 - SONG.one; let to = Math.round((from + long / 1000) / grid) * grid;
-  while (to - from < ms * 0.8 / 1000) to += grid;
+  while (to - from < ms * 0.75 / 1000) to += grid;
   await songReach(mine, SONG.one + to, lead);
 };
 /* where in the song something big falls that is `usual` ms away: on a drop, when one is between least and most, else on the bar nearest to it */
@@ -28,7 +28,7 @@ const songSpot = (mine, usual, least, most, to = SONG.drops) => {
 };
 const songLand = async (mine, lead, most = 0, to = SONG.drops) => { const { at } = songSpot(mine, lead, lead, lead + most, to); if (at !== null) await songReach(mine, at, lead); };
 // Scenes know how long they take (`long`), and those that end on something big how long they build up to it (`lead`). From here to the next of
-// those there is so much song and so much to show: that is the pace, never hurried and never dragged.
+// those there is so much song and so much to show: that is the pace, hardly hurried and never dragged.
 const songScene = (run, long, lead = 0) => Object.assign(run, { long, lead });
 const songPace = (mine, landed = false) => {
   const now = songNow(mine), { scenes, at } = mine; mine.pace = 1; if (now === null || !scenes) return;
@@ -36,8 +36,8 @@ const songPace = (mine, landed = false) => {
   mine.spare = 0; let sum = 0, next = at; if (!landed && of(scenes[at], 'lead')) return;
   for (; next < scenes.length && (next === at || !of(scenes[next], 'lead')); next += 1) sum += of(scenes[next], 'long');
   if (!sum || next >= scenes.length) return;
-  const room = (drop) => (drop - now) * 1000 - of(scenes[next], 'lead'), goals = next === scenes.length - 1 ? [SONG.end] : SONG.drops, goal = goals.find((drop) => room(drop) > sum * 0.75);
-  if (goal) { mine.pace = Math.min(1.4, room(goal) / sum); mine.spare = Math.max(0, room(goal) - sum * mine.pace); } /* more song than there is to show: the sand dances longer, more of your lifts go by */
+  const room = (drop) => (drop - now) * 1000 - of(scenes[next], 'lead'), goals = next === scenes.length - 1 ? [SONG.end] : SONG.drops, goal = goals.find((drop) => room(drop) > sum * 0.7);
+  if (goal) { mine.pace = Math.max(0.8, Math.min(1.4, room(goal) / sum)); mine.spare = Math.max(0, room(goal) - sum * mine.pace); } /* more song than there is to show: the sand dances longer, more of your lifts go by */
 };
 /* the beats that come from one moment to another (performance.now()), to let things land on: the song's own, even ones without it */
 const songBeats = (mine, from, till) => {
