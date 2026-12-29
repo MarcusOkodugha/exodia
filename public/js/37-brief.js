@@ -491,7 +491,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
   const mute = kept(BRIEF_MUTE) === '1';
   over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div></div><div class="briefTop"><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.close}</button></div>`;
   document.body.append(over);
-  const mine = brief = { over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, part, mind: Boolean(view.brain), unlocked: Boolean(view.unlocked) };
+  const mine = brief = { began: performance.now(), over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, part, mind: Boolean(view.brain), unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
   mine.sound = year ? wrapSound(year) : briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
@@ -520,9 +520,10 @@ const briefStop = () => {
   if (mine.held && time) timeFigure(); /* your body as it is today */
   if (mine.year && time) timeMore(view.time); /* the day's small lifts are back: 46-wrap.js, wrapIsBig */
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
-  const root = document.documentElement, light = () => { view.briefDark = false; nightNow(); };
+  const root = document.documentElement, where = location.hash, light = () => { view.briefDark = false; nightNow(); };
   root.classList.remove('briefing', 'briefList', 'wrapped');
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
+    if (location.hash !== where) { light(); return; } /* you went to another page meanwhile: that one stays */
     /* a friend's: back in Mind with the faces as you left them, or on their page, wherever it was stopped */
     if (mine.part && mine.mind && (!view.brain || inside || earth)) { throughDark('in', () => { briefLeave(); briefPage('#/'); light(); brainEnter(); }); return; }
     if (mine.part && !mine.mind) { throughDark('out', () => { briefLeave(); briefPage(`#/friend/${mine.part.handle}`); light(); render(); }); return; }
@@ -532,13 +533,29 @@ const briefStop = () => {
   after();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) briefStop(); });
+// You went to another page while it plays: the browser's Back, two fingers on the trackpad, a link (Marcus, 29 Dec: the page came up under it with its
+// words, its song and its cross still on top). All of it is gone at once, before that page is drawn, and nothing of it leads anywhere else.
+// Its own pages never come by here: they are replaced without a word (briefPage).
+const briefOut = () => {
+  if (!brief) return;
+  const mine = brief, root = document.documentElement; brief = null;
+  if (mine.unlocked) briefLock(true);
+  mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); clearTimeout(mine.partsGo); mindGrowEnd(); soundOff(mine.sound); if (mine.sand) sandOff(mine.sand);
+  mine.over.remove(); root.classList.remove('briefing', 'briefList', 'wrapped'); view.briefDark = false;
+  if (time) timeClose(); if (earth) earthGone();
+  if (view.squadFull || view.route === 'together') { body3d?.appearIn(null); body3d?.calm(); view.squadFull = false; view.together = null; }
+  setTimeout(nightNow, 0);
+};
+addEventListener('hashchange', briefOut, true);
+addEventListener('popstate', () => { const mine = brief; if (mine) setTimeout(() => { if (brief === mine) { briefOut(); route(); } }, 80); }); /* a step back that stays on the same page */
 addEventListener('keydown', (event) => {
   if (!brief || event.metaKey || event.ctrlKey) return;
-  if (brief.partsUp && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); partsShow(brief, false); return; }
   if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
   if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(); }
 }, true);
+/* a tap while the dark goes by stops it too, never the second of two quick taps that started it (21-brain.js asks) */
+const briefTapped = (target) => Boolean(brief && target.closest?.('.briefOver') && performance.now() - brief.began > 1200);
 let briefFrom = null, briefSwiped = 0; /* where the finger came down; when it last swiped, as a mouse clicks after that too */
 document.addEventListener('pointerdown', (event) => { if (event.target.closest?.('.briefOver')) briefFrom = [event.clientX, event.clientY]; }, true);
 document.addEventListener('click', (event) => {
@@ -555,7 +572,7 @@ document.addEventListener('click', (event) => {
   if (hit === 'part') { partsGo(brief, Number(event.target.closest('[data-at]').dataset.at)); return; }
   if (!hit && event.target.closest('.wrapParts')) return;
   if (!hit && brief.parts && !brief.partsUp && matchMedia('(hover: none)').matches && event.clientY > innerHeight - 50 && Math.abs(event.clientX - innerWidth / 2) < 70) { partsShow(brief, true); return; } /* the bar itself, tapped */
-  if (!hit && brief.partsUp) { partsShow(brief, false); return; } /* beside the chapters: they go, it plays on */
+  if (!hit && brief.partsUp && !matchMedia('(hover: hover)').matches) { partsShow(brief, false); return; } /* a finger beside the chapters: they go, it plays on. With a mouse they go by themselves, so there a click stops it, as always */
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }

@@ -116,6 +116,7 @@ const body3dPick = (key, index = 0) => {
 // nothing new can be drawn, so that waits until Exodia is back. In the brain it is dark while it happens, and then you are where you were.
 const body3dLost = () => {
   if (document.hidden) { document.addEventListener('visibilitychange', () => setTimeout(() => { if (body3d?.debug.state().lost) body3dLost(); }, 300), { once: true }); return; }
+  if (typeof brief !== 'undefined' && brief) { briefStop(); body3dRestart(); return; } /* what plays on it stops with it, it never goes on over the page */
   const back = view.brain && !earth && !veilBusy ? { ...view.brain } : null;
   if (!back) { body3dRestart(); return; }
   throughDark('in', () => { if (brainReady()) brainEnter(back); }, new Promise((done) => setTimeout(done, 600)).then(() => { body3dRestart(); return brainComing(); }));

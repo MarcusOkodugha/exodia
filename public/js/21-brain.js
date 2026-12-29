@@ -817,7 +817,7 @@ document.addEventListener('keydown', (event) => {
 }, true);
 document.addEventListener('click', (event) => {
   const { target } = event;
-  if ((veilBusy || (view.brain && justOpened()) || performance.now() - swipedAt < 60) && !target.closest?.('[data-action="send"]')) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+  if ((veilBusy || (view.brain && justOpened()) || performance.now() - swipedAt < 60) && !target.closest?.('[data-action="send"]') && !briefTapped(target)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
   if (view.brain && projTap(event)) { event.preventDefault(); event.stopImmediatePropagation(); return; } /* 46-projects.js */
   if (target.closest?.('.dock [data-action="send"]') && takeNote()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
   const under = target.closest?.('.bnTools button') && editing()?.closest('.brainList') && editing(); /* you were in a line under the note */
