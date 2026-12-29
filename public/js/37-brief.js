@@ -340,7 +340,7 @@ const SOUND_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" 
 // The timeline, moved as your thumb would: softly off, softly to a stop.
 const briefDays = (mine, iso, ms) => new Promise((done, not) => {
   if (!time) { done(); return; }
-  const { scroll, per } = time, strip = time, from = scroll.scrollLeft, to = daysBetween(time.from, iso) * per + per / 2, t0 = performance.now();
+  const { scroll } = time, strip = time, first = time.from, was = scroll.scrollLeft / time.per, will = daysBetween(first, iso) + 0.5, t0 = performance.now(); /* in days: the window may change while it goes */
   if (reducedMotion.matches) { timeTo(iso); timeShow(iso); done(); return; }
   time.put = undefined;
   mine.skip = (why) => not(why);
@@ -348,7 +348,7 @@ const briefDays = (mine, iso, ms) => new Promise((done, not) => {
     if (brief !== mine) { not(GONE); return; }
     if (time !== strip) { done(); return; }
     const t = Math.min(1, Math.max(0, now - t0) / ms), k = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
-    scroll.scrollLeft = from + (to - from) * (0.35 * t + 0.65 * k);
+    scroll.scrollLeft = (daysBetween(strip.from, first) + was + (will - was) * (0.35 * t + 0.65 * k)) * strip.per;
     if (t < 1) requestAnimationFrame(step); else done();
   };
   requestAnimationFrame(step);
