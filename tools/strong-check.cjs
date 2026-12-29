@@ -1,0 +1,64 @@
+// His own song in the Wrap (public/js/52-song.js, STRONG; Marcus, 29 Dec): picked with + on the Music page it takes over where you grow stronger, the
+// PRs on its bars, the first level's light on its drop, and the Wrap's song is back after. Without it everything stays as it was.
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/strong-check.cjs      STRONG_FILE=<mp3> tries the real one, ONLY=with|without
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const THREE = process.env.THREE_DIR; if (!THREE) { console.log('Strong check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
+let fails = 0; const say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, JSON.stringify(more).slice(0, 900)); };
+/* silence of so many bytes and seconds */
+const hush = (bytes, long) => { const out = Buffer.alloc(bytes, 128), rate = Math.floor((bytes - 44) / long); out.write('RIFF', 0); out.writeUInt32LE(bytes - 8, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(rate, 24); out.writeUInt32LE(rate, 28); out.writeUInt16LE(1, 32); out.writeUInt16LE(8, 34); out.write('data', 36); out.writeUInt32LE(bytes - 44, 40); return out; };
+const AURA = hush(8000 * 360 + 44, 360), OWN = process.env.STRONG_FILE ? fs.readFileSync(process.env.STRONG_FILE) : hush(6392404, 266);
+const run = async (how) => {
+  const T0 = Date.parse('2026-12-28T14:30:00+01:00'), iso = (back) => new Date(T0 - back * 86400000).toISOString().slice(0, 10), sessions = [], errors = [];
+  for (let back = 1; back <= 500; back += back < 40 ? 2 : 5) { const grown = 1.6 - back / 700; sessions.push({ date: iso(back), cardio: back < 200 ? 30 : 0, exercises: [['Bench Press', 80], ['Squat', 110], ['Deadlift', 140], ['Barbell Row', 70], ['Barbell Curl', 35]].map(([name, kg]) => ({ name, sets: [8, 5].map((reps) => ({ kg: String(Math.round(kg * grown / 2.5) * 2.5), reps: String(reps) })) })) }); }
+  const log = JSON.stringify({ version: 1, deviceId: 'strong-check', name: 'Strong test', started: true, bests: {}, log: [], sessions, visits: {}, body: { kg: 84, cm: 182, sex: 'male', birth: 1992 } });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  const context = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', timezoneId: 'Europe/Stockholm' }), page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(error.message)); page.on('console', (line) => { if (/^brief/.test(line.text())) errors.push(line.text()); });
+  await page.clock.install({ time: new Date(T0) }); await page.clock.resume();
+  await context.addInitScript({ path: path.join(__dirname, 'no-card.js') });
+  await context.addInitScript((data) => { if (localStorage.getItem('exodia.v1')) return; localStorage.setItem('exodia.v1', data); localStorage.setItem('exodia.highlightsSeen', 'x'); localStorage.setItem('exodia.bodyAsked', '1'); }, log);
+  await context.route((url) => !url.href.startsWith(process.env.BASE) && !/^(blob|data):/.test(url.href), (route) => route.abort());
+  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, route.request().url().split('three@0.170.0/')[1])) }));
+  const got = [];
+  await context.route('**/api/**', (route) => {
+    const url = route.request().url();
+    if (/aura-song/.test(url)) { const [, from] = /bytes=(\d+)-/.exec(route.request().headers().range || '') || [0, 0]; return route.fulfill({ status: 206, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${AURA.length - 1}/${AURA.length}` }, body: AURA.subarray(Number(from)) }); }
+    if (/note-file/.test(url)) { got.push(url.split('?')[1]); return how === 'sent' ? route.fulfill({ status: 200, contentType: 'application/octet-stream', body: OWN }) : route.fulfill({ status: 404, body: '{}' }); }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/features/.test(url) ? { launched: ['friends', 'body3d'] } : /letter/.test(url) ? { letters: [] } : /friends/.test(url) ? { me: { name: 'Strong test', handle: 'a'.repeat(16), shares: {} }, friends: [], requests: [], asked: [], plans: [], past: [], notices: [] } : { admin: true, cursor: 1, sessions: [], meta: null }) });
+  });
+  await page.goto(`${process.env.BASE}/#/`); const ev = (what, arg) => page.evaluate(what, arg), known = async () => { for (let at = 0; at < 60; at += 1) { if (await ev(async () => Boolean(await strongKey()))) return true; await page.waitForTimeout(500); } return false; };
+  await page.waitForFunction("window.__exodiaBooted && view.isAdmin && notesOn() && brainOn() && typeof body3d !== 'undefined' && body3d?.brainState?.().ready", null, { timeout: 60000 });
+  if (how === 'with') { /* as he does it: Music, +, the file */
+    await ev(() => musicOpen()); const chooser = page.waitForEvent('filechooser'); await page.locator('[data-music="file"]').tap();
+    await (await chooser).setFiles({ name: 'My song (2).mp3', mimeType: 'audio/mpeg', buffer: OWN });
+    say(await known(), `${how}: picked with +, it is kept and known`);
+    say(await page.waitForFunction('!musicPlayer.audio.paused && musicPlayer.audio.currentTime > 0.3', null, { timeout: 15000 }).then(() => true, () => false), `${how}: it plays on the Music page`);
+    await ev(() => musicClose()); await page.waitForTimeout(600);
+  }
+  if (how === 'sent') say(await known(), `${how}: it comes by itself once it lies in his own storage`, got);
+  /* only the two last scenes, on the year of the made-up log */
+  await ev(() => {
+    window.told = []; window.moves = []; let was = null, text = '';
+    setInterval(() => {
+      if (!brief?.sound) return; const { sound } = brief, now = { t: performance.now(), own: Boolean(sound.tune), at: sound.audio?.currentTime, paused: sound.audio?.paused, both: Boolean(sound.first) && !sound.first.paused && !sound.other.paused, loud: sound.main.gain.value };
+      if (!was || was.own !== now.own) moves.push([now.own ? 'his own' : 'the Wrap\'s', Number(now.at?.toFixed(2))]); was = now; if (now.both) window.bothFor = (window.bothFor || 0) + 40;
+      const said = document.querySelector('.briefSaid.on .briefLine')?.textContent; if (said && said !== text) { text = said; told.push([said, now.own, Number(now.at?.toFixed(2)), now.paused]); }
+      if (!brief.hooked && wrapFigure()?.levelUp) { brief.hooked = true; const figure = wrapFigure(), { levelUp } = figure; figure.levelUp = (...all) => { told.push(['LIGHT', Boolean(sound.tune), Number((sound.audio.currentTime + LEVEL_LIGHT / 1000).toFixed(2))]); return levelUp.apply(figure, all); }; }
+    }, 40);
+  });
+  await page.locator('[data-brief="wrap"]').tap(); if (!await page.waitForFunction('brief && brief.scenes && !veilBusy', null, { timeout: 30000 }).then(() => true, () => false)) { say(false, `${how}: a tap starts it`, [await ev(() => [Boolean(brief), typeof brief?.scenes, brief?.at, veilBusy, document.querySelector('.music')?.className]), errors]); await browser.close(); return; }
+  await page.waitForTimeout(2500); /* the high points come after the others: go on, as a swipe does, until they are next */
+  for (let at = 0; at < 80; at += 1) { const left = await ev(() => { if (!brief) return 0; const left = brief.scenes.length - 2 - brief.at; if (left > 0 && !veilBusy) brief.skip?.(NEXT); return left; }); if (left <= 0) break; await page.waitForTimeout(700); }
+  const from = Date.now(); await page.waitForFunction('!brief || brief.at > brief.scenes.length - 2', null, { timeout: 120000 }).catch(() => {}); const took = Math.round((Date.now() - from) / 1000);
+  await page.waitForTimeout(2500); const { told, moves, both, end } = await ev(() => ({ told, moves, both: window.bothFor || 0, end: brief?.sound && { tune: Boolean(brief.sound.tune), at: brief.sound.audio.currentTime, paused: brief.sound.audio.paused, other: brief.sound.other?.paused, loud: brief.sound.main.gain.value } }));
+  console.log(how, `${took} s`, JSON.stringify(told.slice(-14)), JSON.stringify(moves), both, JSON.stringify(end));
+  const lights = told.filter(([what]) => what === 'LIGHT');
+  if (how === 'without') say(!told.some(([, own]) => own) && Math.abs(lights[0]?.[2] - 160.15) < 0.6, `${how}: the Wrap's song goes on, its second drop on the first level`, lights);
+  else {
+    say(lights[0]?.[1] && Math.abs(lights[0][2] - 24.01) < 0.4, `${how}: his song's drop is the light over the first level`, lights);
+    say(told.some(([words, own]) => own && /\d/.test(words) && words !== 'LIGHT') && moves.map(([one]) => one).slice(-3).join() === "the Wrap's,his own,the Wrap's", `${how}: it plays from the first PR and the Wrap's song is back after`, moves);
+    say(end && !end.tune && !end.paused && end.other && end.at > 159 && end.loud > 0.8, `${how}: only the Wrap's song is heard after`, end);
+  }
+  await ev(() => briefStop()); await page.waitForTimeout(1500); say(!errors.length, `${how}: no errors`, errors); await browser.close();
+};
+(async () => { for (const how of ['with', 'sent', 'without']) if (!process.env.ONLY || process.env.ONLY.split(',').includes(how)) await run(how); console.log(fails ? `${fails} wrong` : 'His own song: all good'); process.exit(fails ? 1 : 0); })();

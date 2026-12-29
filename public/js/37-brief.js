@@ -178,9 +178,9 @@ const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(s
 const soundOn = (sound, slow = 0.8) => { if (!sound?.main) return; clearTimeout(sound.resting); if (sound.audio?.paused && !sound.synth) sound.audio.play().catch(() => {}); soundMain(sound, 1, slow); };
 const soundOff = (sound) => {
   if (!sound?.ac) return;
-  const { ac, audio, synth, song } = sound; clearTimeout(sound.resting);
+  const { ac, audio, synth, song, other, first, kept: own } = sound; clearTimeout(sound.resting);
   sound.all?.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
-  setTimeout(() => { audio?.pause(); audio?.removeAttribute('src'); synth?.stop(); try { song?.stop(); } catch { /* it had ended */ } ac.close().catch(() => {}); }, 1100);
+  setTimeout(() => { for (const one of new Set([audio, first, other])) { one?.pause(); one?.removeAttribute('src'); } if (own) URL.revokeObjectURL(own); synth?.stop(); try { song?.stop(); } catch { /* it had ended */ } ac.close().catch(() => {}); }, 1100);
 };
 /* what an ear hears right now, each 0 to 1: how loud, the bass, the middle and the high of it, and how high it lies on the whole */
 const earHeard = (ear, heard) => {
