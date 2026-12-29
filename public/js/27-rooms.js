@@ -157,7 +157,7 @@ const namesLaid = (spots) => {
 const noteAt = () => (peek || view.brain)?.note || (peek ? null : frontId);
 const namesPut = (spots) => { /* called with every picture that is drawn */
   if (!names || !view.brain) return;
-  if (!spots) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; body3d.brainRoom(one.id, null); } return; } /* on the way along a line (body3d.js): they come back where you arrive */
+  if (!spots || brief?.way /* the brief tells a decision: nothing else to read (Marcus, 28 Dec) */) { for (const one of names.list) if (one.shown !== '0') { one.shown = '0'; one.tag.style.opacity = '0'; body3d.brainRoom(one.id, null); } return; } /* on the way along a line (body3d.js): they come back where you arrive */
   if (!names.laid) namesLaid(spots);
   const { body } = view.brain, sel = partHere(), quiet = body || Boolean(brainLive), at0 = noteAt(); /* the note you are at has its ring, and its words stand in the list: its short name beside them said it twice (Marcus, 26 Dec) */
   names.list.forEach((one, index) => {
