@@ -190,7 +190,7 @@ const avatarLook = () => {
     const fewest = Math.min(...AVATAR_TONES.map((_, index) => used.get(index) || 0));
     for (let tries = 0; tries < AVATAR_TONES.length && (used.get(tone) || 0) > fewest; tries += 1) tone = (tone + 3) % AVATAR_TONES.length;
     used.set(tone, (used.get(tone) || 0) + 1);
-    map.set(name, { background: auroraOf(name, tone), letters: initials(name, names) });
+    map.set(name, { background: auroraOf(name, tone), letters: name === myName() ? initials(name, []) : initials(name, names) }); /* you are one letter, whoever else starts with it (Marcus, 29 Dec: "why is my icon now MS … Should be maybe just M") */
   }
   view.avatarLook = { sig, map };
   return map;
