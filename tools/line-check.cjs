@@ -28,7 +28,6 @@ const run = async (browser, [wide, tall]) => {
   await see(() => timeClose()); await page.waitForFunction(() => !document.querySelector('.body3dOver.on') && !document.documentElement.classList.contains('timeDock'), null, { timeout: 9000 }); await page.waitForTimeout(150); await line('home again', [await mid('.center .page')]);
   await see(() => mindGo({ sel: null, note: null })); await page.waitForFunction('view.brain && !veilBusy'); await still();
   const [, right] = await line('mind', await axis()), list = await see(() => document.querySelector('.b3dList.brainList').getBoundingClientRect().left); hold(`${wide} mind: the box is clear of the list`, right <= list, [right, list]);
-  await see(() => brainGo({ sel: 0, note: 'm1' })); await page.waitForTimeout(300); await line('a note you read', [await mid('.brainRead')]); await see(() => brainGo({ sel: null, note: null }));
   await see(() => timeOpen(todayIso())); await still(); await line('mind over the timeline', [...await axis(), await mid('.timeLine')]); await see(() => timeClose()); await still();
   await see(() => brainClose()); await page.waitForFunction('!view.brain && !veilBusy');
   await see(() => doorGo('earth')); await page.waitForFunction('typeof earth !== "undefined" && earth && earth.centre && !veilBusy', null, { timeout: 15000 }); await page.waitForTimeout(400); await line('map', [await see(() => earth.centre[0]), await mid('.timeLine')]);

@@ -79,7 +79,7 @@ const songMates = (note) => { const all = notesOn() ? songsAll() : []; return al
 const projElse = (low) => (low === 'exodia' ? brainNotes().filter((note) => note.place !== 'work' && listed(note) && saysExodia(note) && !projTree().away.includes(note) && partOf(note.place) >= 0) : brainNotes().filter((note) => note.place !== 'work' && listed(note) && new RegExp(`(?<!\\p{L})${low}(?!\\p{L})`, 'iu').test(fullText(note))));
 // The whole list of Projects from top to bottom, each row with how deep it hangs and which lines pass it. all: closed ones too.
 const projRows = (all = false) => {
-  const { groups, of, away } = projTree(), list = byDay(brainNotes().filter((note) => note.place === 'work' && (note.id === view.brain?.note || listed(note)))), rows = [], here = view.brain?.note;
+  const { groups, of, away } = projTree(), list = byDay(brainNotes().filter((note) => note.place === 'work' && (note.id === view.brain?.note || listed(note)))), rows = [], here = dotRead || view.brain?.note; /* in a closed group the one you are at still stands there */
   const notesOf = (key, deep, open) => { for (const note of list) if (of.get(note.id) === key && (open || note.id === here)) rows.push({ note, deep }); };
   for (const [key, group] of groups) {
     if (group.deep) continue;
