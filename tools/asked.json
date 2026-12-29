@@ -1289,6 +1289,14 @@
   "1038": {
    "asked": "Marcus, 28 Dec: \"There's too much text on the screen. I don't know where to read\", and 29 Dec: \"find bugs, run tests, things that you think really matters\"",
    "also": []
+  },
+  "1039": {
+   "asked": "Marcus, 29 Dec: \"show the stack next to the object ... all be happening at the same time\", \"Don't point the tank on my head\", \"the tank and the boat and all, they look like toys\", \"Find a plate, like a steel sound for when the plates clang and land on each other ... if you lifted more than that and you, or 5 tanks or whatever, and they land, make them all\"",
+   "also": [
+    "the plates and what you lifted are one scene instead of two, so the words 'Taller than a house' are gone; it says how many times your height the pile is",
+    "other examples with their own weights: a Porsche 1.4 t, a full coach, an A320, an Abrams tank, a Deltic locomotive, a Type 214 submarine; the jumbo jets, the Swedish bus, tank, locomotive and submarine are gone",
+    "the anatomy's source line names who made the 3D models"
+   ]
   }
  }
 }
