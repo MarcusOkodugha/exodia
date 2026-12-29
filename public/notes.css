@@ -252,12 +252,10 @@ html.brainDark .prompt .fileChip .contextLabel { color: var(--onRoom); }
 .dock.noteWriting .prompt .hint, .dock .prompt.hasText .noteNow { display: none; }
 .promptBar .writeBtn { font-size: 16px; line-height: 20px; font-weight: 500; }
 .promptBar .writeBtn[aria-pressed="true"] { background: var(--claySoft); color: var(--clayText); }
-.promptBar :is(.writeDone, .writeOut) { height: 44px; margin: -4px 0; padding: 0 10px; color: var(--clayText); font-size: 16px; font-weight: 600; text-decoration: none; }
-.promptBar .writeOut { margin-right: 6px; font-weight: 500; }
+.promptBar .writeOut { margin-left: 8px; } /* a step away from the letters, far from Done */
+.noteNow:not(:has(.contextX)), .contextChip:not(:has(.contextX)) { padding-right: 10px; }
 html.brainDark .dock .prompt .promptBar button.writeBtn { background: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); }
 html:is(.brainDark, .night) .dock .prompt .promptBar button.writeBtn[aria-pressed="true"] { color: var(--clay) !important; }
-html .dock .prompt .promptBar button:is(.writeDone, .writeOut) { background: none !important; }
-html:is(.brainDark, .night) .dock .prompt .promptBar button:is(.writeDone, .writeOut) { color: var(--avatar2) !important; }
 @media (max-width: 1023px) {
   html.notePad .brainOne { top: max(44px, min(var(--writeTop, 30vh), 100vh - var(--kb, 0px) - 206px)); bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, transparent, var(--room) 48px); padding: 48px 20px calc(var(--kb, 0px) + 56px); } /* down to the edge: no legs behind the row of buttons (Marcus's picture, 28 Dec) */
   html.notePad .brainOne header { display: none; }
@@ -276,7 +274,6 @@ html.notePad .dock.noteWriting > :not(.prompt), html.notePad .dock.noteWriting .
 html.notePad .dock.noteWriting .prompt { display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 html.notePad .dock.noteWriting .prompt::before, html.notePad .dock.noteWriting .prompt::after { display: none; }
 html.notePad .dock.noteWriting .plusBtn { margin-left: 0; }
-html.notePad .dock.noteWriting .writeDone { padding-right: 0; }
 html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0px); }
 
 /* the pill says where it goes; a tap on it brings the places out in the row over the box */
@@ -321,3 +318,5 @@ body .dock .anatomyGo[data-pill="cut-save"]:not(.newsLog) { display: inline-flex
 .findOver .section { margin: 0 12px; padding: 10px 0; }
 :is(html.inBrain, html.onMap) .findOver { --text: var(--inkOnDark); --text2: var(--softOnDark); --clayText: var(--clay); --claySoft: color-mix(in srgb, var(--onRoom) 12%, transparent); color: var(--inkOnDark); background: color-mix(in srgb, var(--room) 92%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 html.inBrain .dock:has(.findOver) { z-index: 91; } /* over the list of notes, or it would take the tap */
+.contextLabel { padding: 4px 0; margin: -4px 0; } /* its y and g are whole, not cut off at the foot */
+html.notePad.inBrain .dock { z-index: 91; } /* over the list of notes, whose dark ground hid the row of buttons (since v983) */

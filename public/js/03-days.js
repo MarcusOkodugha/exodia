@@ -484,10 +484,6 @@ const renderSession = (session) => {
   const landing = view.fresh && view.fresh.date === session.date && view.fresh.isNew;
   const editing = view.editDay === session.date;
   if (!open) openWith.delete(session.date);
-  // Done pulses warm once something on the day was changed, so the way out is easy to see.
-  if (editing && view.editStart?.date !== session.date) view.editStart = { date: session.date, json: JSON.stringify(session) };
-  if (!editing && view.editStart?.date === session.date) view.editStart = null;
-  const changed = editing && view.editStart.json !== JSON.stringify(session);
   return `<section class="card session${open ? ' open' : ''}${editing ? ' editing' : ''}${landing ? ' landing' : ''}${view.opening === session.date ? ' opening' : ''}${!open && glowing(session.date) ? ' glow' : ''}" id="session-${session.date}"${animSince()}>
     <div class="headRow">
       ${editing ? `<div class="head">
@@ -500,7 +496,7 @@ const renderSession = (session) => {
         <span class="meta num">${!sessionSets(session) && session.cardio ? humanMinutes(session.cardio) : open ? tonnes(sessionVolume(session)) : `${tonnes(sessionVolume(session))} · ${setCount(sessionSets(session))}`}</span>
       </button>`}
       ${!editing && undoDay() === session.date ? '<button class="dayUndo" data-action="added-undo">Undo</button>' : ''}
-      ${open ? `<button class="editBtn${editing ? ' done' : ''}${changed ? ' changed' : ''}" data-action="edit-day" data-date="${session.date}"${editing ? '' : ` aria-label="Edit ${dayLabel(session.date)}"`}>${editing ? 'Done' : ICONS.pencil}</button>` : ''}
+      ${open ? `<button class="editBtn${editing ? ' done' : ''}" data-action="edit-day" data-date="${session.date}" aria-label="${editing ? 'Done' : `Edit ${dayLabel(session.date)}`}">${editing ? `<span class="roundBtn send">${doneIcon()}</span>` : ICONS.pencil}</button>` : ''}
       <button class="chevBtn" data-action="toggle-session" data-date="${session.date}" aria-label="${open ? 'Collapse' : 'Expand'} ${dayLabel(session.date)}">${ICONS.chev}</button>
     </div>
     ${open ? `${dayVisit(session.date, editing)}${editing ? '' : daySpots(session.date)}` : ''}
@@ -514,12 +510,11 @@ const renderSession = (session) => {
         <span class="dayAdd">${session.exercises.length && !editing ? `<button class="textBtn" data-action="add-set" data-date="${session.date}" data-exercise="${session.exercises.length - 1}">+ Set</button>` : ''}<button class="textBtn" data-action="open-composer" data-date="${session.date}">+ Exercise</button>${editing ? `<button class="textBtn" data-action="add-note" data-date="${session.date}">+ Note</button>` : ''}</span>
         <span class="dayAccLabel">Accessories</span>${[[10, '10 min'], [30, '30 min'], [60, '1 hour']].map(([minutes, label]) => `<button class="chip" data-action="accessories" data-date="${session.date}" data-minutes="${minutes}" aria-pressed="${accessoriesOf(session) === minutes}" aria-label="Accessories ${label}"><span class="chipFace">${label}</span></button>`).join('')}
       </div>
-      ${editing ? `<span class="dayMore"><button class="textBtn" data-action="log-day" data-date="${session.date}">Open in Log</button><button class="textBtn" data-action="move-open" data-date="${session.date}" aria-expanded="${view.moveDay === session.date}">Move to another day</button>${earthOn() ? `<button class="textBtn" data-earth="${session.date}">Sunlight</button>` : ''}</span>` : ''}
+      ${editing ? `<span class="dayMore"><button class="textBtn" data-action="log-day" data-date="${session.date}">Open in Log</button><button class="textBtn" data-action="move-open" data-date="${session.date}" aria-expanded="${view.moveDay === session.date}">Move</button>${earthOn() ? `<button class="textBtn" data-earth="${session.date}">Sunlight</button>` : ''}<button class="deleteDay" data-action="delete-day" data-date="${session.date}" aria-label="Delete this whole day">${ICONS.trash}</button></span>` : ''}
       ${editing && view.moveDay === session.date ? `<div class="dayMenu enter">
       <p class="dayMenuLabel">Move to</p>
       <div class="days scroll moveDays">${Array.from({ length: 21 }, (unused, index) => addDays(todayIso(), -index)).filter((iso) => iso !== session.date).map((iso) => `<button class="chip" data-action="move-day" data-date="${session.date}" data-to="${iso}"><span class="chipFace">${dayLabel(iso)}</span></button>`).join('')}<label class="chip pickDate"><span class="chipFace">${ICONS.calendar || ''}Pick a date</span><input type="date" max="${todayIso()}" value="${session.date}" data-move-from="${session.date}" aria-label="Move ${dayLabel(session.date)} to a date"></label></div>
-    </div>` : ''}
-      ${editing ? `<button class="deleteDay" data-action="delete-day" data-date="${session.date}">Delete this whole day</button>` : ''}` : `<div class="daySummary num" data-action="toggle-session" data-date="${session.date}">${daySummary(session)}${session.note ? `<span class="dayNoteMark"><span class="dayNoteLabel">Note</span><span class="dayNoteText">${esc(session.note)}</span></span>` : ''}</div>`}
+    </div>` : ''}` : `<div class="daySummary num" data-action="toggle-session" data-date="${session.date}">${daySummary(session)}${session.note ? `<span class="dayNoteMark"><span class="dayNoteLabel">Note</span><span class="dayNoteText">${esc(session.note)}</span></span>` : ''}</div>`}
   </section>`;
 };
 

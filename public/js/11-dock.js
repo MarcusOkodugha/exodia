@@ -250,7 +250,7 @@ const otherChip = () => {
     : view.fixing ? ['Fixing', 'an earlier message', 'clear-edit', 'Stop fixing']
     : view.editContext ? ['Editing', `${view.editContext.label || view.editContext.names.join(', ') || 'Workout'} · ${dayLabel(view.editContext.date)}`, 'clear-edit', 'Stop editing']
     : view.composerDate && view.composerDate !== todayIso() ? ['Adding to', dayLabel(view.composerDate), 'clear-day', 'Add to today instead'] : [];
-  return kind ? `<div class="contextChip"><span class="contextKind">${kind}</span><span class="contextLabel">${esc(label)}</span><button class="contextX" data-action="${action}" aria-label="${aria}">${ICONS.close}</button></div>` : '';
+  return kind ? `<div class="contextChip"><span class="contextKind">${kind}</span><span class="contextLabel">${esc(label)}</span>${view.editContext && view.editContext.date === view.editDay && action === 'clear-edit' ? '' : `<button class="contextX" data-action="${action}" aria-label="${aria}">${ICONS.close}</button>`}</div>` : '';
 };
 
 // Admin and Feedback show everything on the page itself, so the box never opens a panel over them.
