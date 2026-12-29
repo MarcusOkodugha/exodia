@@ -165,11 +165,11 @@ const briefSound = (from = 0, soft = 0.9) => {
     main.connect(ear); ear.connect(all); all.connect(ac.destination);
     Object.assign(sound, { all, main, ear, heard: new Uint8Array(ear.frequencyBinCount) });
     const audio = sound.audio = new Audio(), bed = sound.bed = ac.createGain(); audio.loop = true; /* bed: this song's own volume, to pass into another one (52-song.js) */
-    ac.createMediaElementSource(audio).connect(bed); bed.connect(main);
+    const source = ac.createMediaElementSource(audio); sound.probe = ac.createAnalyser(); source.connect(bed); source.connect(sound.probe); bed.connect(main);
     /* begun in the middle it comes up out of nothing from the moment it is really heard (Marcus, 29 Dec: "start first song softly"): counted from the tap
        a phone was still fetching it, and it came in at half its strength */
     const rise = () => { if (sound.risen) return; sound.risen = true; const now = ac.currentTime; main.gain.setValueAtTime(0.0001, now); main.gain.setTargetAtTime(0.4, now, soft); main.gain.setTargetAtTime(1, now + 4, soft); };
-    const beat = () => { if (!brief || brief.sound !== sound || sound.synth) return; sound.synth = auraSynth(ac, bed); if (from) rise(); };
+    const beat = () => { if (!brief || brief.sound !== sound || sound.synth || sound.swap) return; sound.synth = auraSynth(ac, bed); if (from) rise(); };
     audio.addEventListener('error', beat); audio.src = `/api/aura-song#t=${from}`; audio.play().catch(beat);
     if (from) audio.addEventListener('playing', rise); else main.gain.setTargetAtTime(1, ac.currentTime, soft);
   } catch { /* no sound here: the pictures go on */ }
@@ -181,9 +181,9 @@ const soundRest = (sound, slow = 0.3) => { if (!sound?.main) return; soundMain(s
 const soundOn = (sound, slow = 0.8) => { if (!sound?.main) return; clearTimeout(sound.resting); if (sound.audio?.paused && !sound.synth) sound.audio.play().catch(() => {}); soundMain(sound, 1, slow); };
 const soundOff = (sound) => {
   if (!sound?.ac) return;
-  const { ac, audio, synth, song, other, first } = sound; clearTimeout(sound.resting);
+  const { ac, audio, synth, song, other, first, own } = sound; clearTimeout(sound.resting);
   sound.all?.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25);
-  setTimeout(() => { for (const one of new Set([audio, first, other])) { one?.pause(); one?.removeAttribute('src'); } synth?.stop(); try { song?.stop(); } catch { /* it had ended */ } ac.close().catch(() => {}); }, 1100);
+  setTimeout(() => { for (const one of new Set([audio, first, other])) { one?.pause(); one?.removeAttribute('src'); } if (own) URL.revokeObjectURL(own.src); synth?.stop(); try { song?.stop(); } catch { /* it had ended */ } ac.close().catch(() => {}); }, 1100);
 };
 /* what an ear hears right now, each 0 to 1: how loud, the bass, the middle and the high of it, and how high it lies on the whole */
 const earHeard = (ear, heard) => {

@@ -27,8 +27,9 @@ const partsSong = async (mine) => {
   const { sound } = mine, { part } = mine.scenes[mine.at], order = mine.scenes.map((one) => one.part), locked = order.indexOf('locked'); if (locked < 0 || mine.at <= locked) mine.dropped = false;
   if (!sound?.main || part === 'levels' && !sound.tune) return;
   briefSay(mine, null); soundMain(sound, 0, 0.12); clearTimeout(sound.resting); await briefWait(mine, 600);
-  if (sound.tune) { const { other, first, loud, bed, beat, ac } = sound; other.pause(); for (const [{ gain }, to] of [[loud, 0.0001], [bed, 1]]) { gain.cancelScheduledValues(ac.currentTime); gain.setValueAtTime(to, ac.currentTime); } Object.assign(sound, { audio: first, tune: null }); if (beat) sound.synth = auraSynth(ac, bed); }
-  const spot = part === 'last' ? songNext(mine) - 4 : PART_SPOT[part]; if (spot && sound.audio && !sound.synth && sound.audio.duration > SONG.end) sound.audio.currentTime = spot;
+  const spot = part === 'last' ? songNext(mine) - 4 : PART_SPOT[part];
+  if (sound.swap) strongBack(sound, spot || songNext(mine) - 4); else if (sound.tune) { const { other, first, loud, bed, beat, ac } = sound; other.pause(); for (const [{ gain }, to] of [[loud, 0.0001], [bed, 1]]) { gain.cancelScheduledValues(ac.currentTime); gain.setValueAtTime(to, ac.currentTime); } Object.assign(sound, { audio: first, tune: null }); if (beat) sound.synth = auraSynth(ac, bed); }
+  if (spot && sound.audio && !sound.synth && sound.audio.duration > SONG.end) sound.audio.currentTime = spot;
   soundOn(sound, part === 'open' ? 2.2 : 0.8);
 };
 /* the mouse at the foot, and the finger that drags it */

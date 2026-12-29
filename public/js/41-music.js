@@ -209,6 +209,7 @@ const musicStep = () => {
   const line = music.over.querySelector('.musicLine i'), { spot, from } = music, audio = musicPlayer?.audio;
   const far = from === 'spotify' ? (spot?.ms ? Math.min(1, (spot.at + (spot.on ? performance.now() - spot.seen : 0)) / spot.ms) : 0) : music.at >= 0 && !music.wait && audio?.duration > 0.5 ? audio.currentTime / audio.duration : 0;
   line.style.transform = `scaleX(${far.toFixed(4)})`;
+  if (from !== 'spotify') strongHeard(music.list[music.at], audio);
 };
 /* songs under the field, over the sand: what you search for, or your playlists */
 const musicFound = (list, empty = '') => {
