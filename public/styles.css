@@ -1956,6 +1956,7 @@ body:has(.body3dModes) .dock, body:has(.body3dModes) .backDock { visibility: hid
 .toastActs { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 0 12px 16px; margin-right: -20px; } /* the grey line left, the button's bottom on its bottom, its right edge under the x (the banner keeps 36 px for the x) */
 .toastActs .toastText { flex: 1; min-width: 0; }
 .toast:has(.toastActs) .toastBody { padding-bottom: 0; }
+.toast.ask .toastActs { margin-right: 12px; } /* two answers and no ×: they end inside the box */
 .toastAct { height: 36px; padding: 0 16px; border-radius: 18px; background: var(--clay); color: #FFFFFF; font-size: 15px; line-height: 20px; font-weight: 600; }
 .toastAct:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--clayRgb) / 0.25); }
 
