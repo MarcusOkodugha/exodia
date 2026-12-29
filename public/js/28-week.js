@@ -247,7 +247,7 @@ const groundLay = (now) => {
     if (!square.picture && !square.sheet) continue;
     const laid = square.z <= best + 1 && square.z > best - 6 ? squareLaid(square) : null;
     if (laid && !square.sheet) {
-      if (now - (ground.newAt || 0) < 40 || waits(square.z, square.x, square.y)) { ground.stale = true; continue; }
+      if (now - (ground.newAt || 0) < 40 || (!earth.between && waits(square.z, square.x, square.y))) { ground.stale = true; continue; }
       ground.newAt = now;
       const sheet = square.sheet = document.createElement('canvas');
       sheet.width = sheet.height = square.picture.width;
