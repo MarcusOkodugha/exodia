@@ -254,6 +254,7 @@ const shareMake = async (mine, told) => {
     if (scene.flash && t < 1.4) { const burst = g.createRadialGradient(540, 1000, 60, 540, 1000, 980); burst.addColorStop(0, look.clay); burst.addColorStop(1, `color-mix(in srgb, ${look.clay} 0%, transparent)`); g.save(); g.globalAlpha = 0.75 * (1 - t / 1.4) ** 2; g.fillStyle = burst; g.fillRect(0, 0, SHARE_WIDE, SHARE_HIGH); g.restore(); } /* light behind you as it lands */
     dim = dimmed + ((scene.dim || 0) - dimmed) * shareSoft(t / 0.5);
     figure.shoot(clock + frame * 1000 / SHARE.rate, (drawn) => { g.globalAlpha = 1 - dim; g.drawImage(drawn, 0, 0, SHARE_WIDE, SHARE_WIDE * drawn.height / drawn.width); g.globalAlpha = 1; }, scene.turn && scene.turn[0] + scene.turn[1] * shareTurn(t / scene.long), { zoom: stand.k * push, down: stand.y / SHARE_HIGH - 0.5 });
+    const low = shareSoft((stand.k - 0.6) / 0.25); if (low > 0) { const shade = g.createLinearGradient(0, 1500, 0, SHARE_HIGH); shade.addColorStop(0, `color-mix(in srgb, ${look.room} 0%, transparent)`); shade.addColorStop(1, look.room); g.globalAlpha = low; g.fillStyle = shade; g.fillRect(0, 1500, SHARE_WIDE, SHARE_HIGH - 1500); g.globalAlpha = 1; } /* close by you go over into the dark, never cut off at the foot */
     scene.draw(g, t, scene.long - t);
     const picture = new VideoFrame(canvas, { timestamp: Math.round(frame * 1e6 / SHARE.rate), duration: Math.round(1e6 / SHARE.rate) }); encoder.encode(picture, { keyFrame: frame % SHARE.rate === 0 }); picture.close();
     told((frame + 1) / frames);
@@ -304,11 +305,11 @@ const shareClose = () => {
 };
 const shareCopy = () => navigator.clipboard?.writeText(shareLink()).then(() => true, () => false);
 const shareGo = () => {
-  const { file, url, sends, over } = share, says = over.querySelector('.shareSays'); if (!file) return;
-  if (!sends) { const link = document.createElement('a'); link.href = url; link.download = file.name; link.click(); return; }
+  const mine = share, { file, sends, over } = mine, says = over.querySelector('.shareSays'); if (!file || mine.going) return; /* tapped twice */
+  if (!sends) { const link = document.createElement('a'); link.href = URL.createObjectURL(file); link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 60000); return; }
   shareCopy(); /* before the sheet: a tap may only do each once, and the sheet ends it */
   /* the video alone: with words or an address beside it some apps take those and leave the video */
-  navigator.share({ files: [file] }).catch((why) => { if (why.name !== 'AbortError') says.textContent = 'Tap Share video once more'; });
+  mine.going = true; navigator.share({ files: [file] }).catch((why) => { if (why.name !== 'AbortError') says.textContent = 'Tap Share video once more'; }).finally(() => { mine.going = false; });
 };
 document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-share]')?.dataset.share, inOver = event.target.closest?.('.shareOver'); if (!hit && !inOver) return;
