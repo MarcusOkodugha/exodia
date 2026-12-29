@@ -677,6 +677,15 @@ const adminHealth = () => {
     <div class="row"><span class="helpSaid">Notes, last 24 h</span><span class="${failed ? 'runFailed' : 'healthOk'}">${day.length - failed} logged${failed ? ` · ${failed} didn't go through` : ''}</span></div>
   </section>`;
 };
+// The big release (Marcus, 28 Dec: "the mind and the wrapped and everything for everyone"): Mind, notes, the map and Wrapped open for everyone in
+// one go, and close again the same way; nobody's notes are deleted by that. Opening asks once more on the same button, so a slip opens nothing.
+// The names come from the server (RELEASE in src/worker.js); without `wrap` in its list it doesn't know the switch yet.
+const releaseRow = () => {
+  const parts = ['brain', 'notes', 'earth', 'wrap'].map((name) => view.beta.find((feature) => feature.name === name));
+  if (parts.some((part) => !part)) return '';
+  const open = parts.every((part) => part.launched);
+  return `<div class="betaRow"><span class="betaText"><b>The big release</b><small>${open ? 'Everyone has Mind, notes, the map and Wrapped' : view.beta.find((feature) => feature.name === 'logindoor')?.launched ? 'Mind, notes, the map and Wrapped, all at once' : 'First open Login: until then a name opens anyone\u2019s log, notes too'}</small></span><button class="fxBtn${open ? ' quiet' : ' clay'}" data-action="feature-launch" data-name="release" data-launch="${open ? '0' : '1'}">${open ? 'Pull back' : view.releaseSure ? 'Tap again to open' : 'Launch for everyone'}</button></div>`;
+};
 const renderAdmin = () => {
   // Your change requests show straight away; only the server lists below wait for loading.
   if (!view.adminRows && !view.adminLoading) {
@@ -701,7 +710,7 @@ const renderAdmin = () => {
     <div class="chat">${adminChat()}</div>` : `
     <p class="section">Health</p>
     ${adminHealth()}
-    ${(view.beta || []).length ? `<p class="section">Beta</p><div class="betaList">${view.beta.map((feature) => `<div class="betaRow"><span class="betaText"><b>${esc(feature.title)}</b><small>${feature.launched ? 'Everyone has it' : 'Only you (and test profiles) see it'}</small></span><button class="fxBtn${feature.launched ? ' quiet' : ' clay'}" data-action="feature-launch" data-name="${esc(feature.name)}" data-launch="${feature.launched ? '0' : '1'}">${feature.launched ? 'Pull back' : 'Launch for everyone'}</button></div>`).join('')}</div>` : ''}
+    ${(view.beta || []).length ? `<p class="section">Beta</p><div class="betaList">${releaseRow()}${view.beta.map((feature) => `<div class="betaRow"><span class="betaText"><b>${esc(feature.title)}</b><small>${feature.launched ? 'Everyone has it' : 'Only you (and test profiles) see it'}</small></span><button class="fxBtn${feature.launched ? ' quiet' : ' clay'}" data-action="feature-launch" data-name="${esc(feature.name)}" data-launch="${feature.launched ? '0' : '1'}">${feature.launched ? 'Pull back' : 'Launch for everyone'}</button></div>`).join('')}</div>` : ''}
     <p class="section">Overview</p>
     ${renderAdminStats()}
     <p class="section">Invite someone</p>

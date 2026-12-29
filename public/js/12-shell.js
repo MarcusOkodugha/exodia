@@ -574,6 +574,8 @@ const stopOnboardMic = () => {
 
 // --dock-h follows the box's real height (it grows while you type or paste), so every page can scroll its last line
 // up above the box instead of hiding it behind it.
+/* the box without the panel over it; a panel that is there but shut has no gap under it either */
+const dockBox = (dock) => { const over = dock.querySelector('.sheet')?.offsetHeight || 0; return dock.offsetHeight - (over ? over + 8 : 0); };
 let dockObserver = null;
 let watchedDock = null;
 const watchDock = () => {
@@ -582,8 +584,7 @@ const watchDock = () => {
   dockObserver?.disconnect();
   watchedDock = dock;
   dockObserver = new ResizeObserver(() => {
-    const sheet = dock.querySelector('.sheet');
-    setVar('--dock-h', `${dock.offsetHeight - (sheet ? sheet.offsetHeight + 8 : 0)}px`);
+    setVar('--dock-h', `${dockBox(dock)}px`);
   });
   dockObserver.observe(dock);
 };
