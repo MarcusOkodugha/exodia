@@ -1329,6 +1329,19 @@
    ]
   },
   "1047": {
+   "asked": "Marcus, 29 Dec: \"the icons, music and pause, they don't feel centered. They feel out of place. We should be somewhere else.\"",
+   "also": [
+    {
+     "what": "The square to stop the brief and the Wrapped is now the cross at the top right; in Mind it closes Mind too, as the cross there always did. A tap beside it still stops and stays where you are",
+     "yes": "\"We should be somewhere else\", 29 Dec"
+    },
+    {
+     "what": "Share at the end of the Wrapped stands in the middle on a computer",
+     "yes": "\"they don't feel centered\", 29 Dec"
+    }
+   ]
+  },
+  "1048": {
    "asked": "Marcus, 29 Dec: \"find bugs, run tests … that might make it look ugly\". Blown-up patches of map stood there while the camera backed away from the twin",
    "also": []
   }
