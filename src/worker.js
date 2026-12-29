@@ -1774,14 +1774,20 @@ const launchedFeatures = async (env, fresh = false) => {
   launchedCache = { at: Date.now(), names: new Set(results.map((row) => row.name)) };
   return launchedCache.names;
 };
+BETA.push({ name: 'wrap', title: 'Exodia Wrapped' });
+// The big release (Marcus, 28 Dec: "the mind and the wrapped and everything for everyone"): these open in one go, and close in one go. Closing
+// deletes nothing: notes stay where they are and are back when it opens again.
+const RELEASE = ['brain', 'notes', 'earth', 'wrap'];
 const features = async (request, env) => {
   const key = request.headers.get('x-exodia-key') ?? '';
   const isAdmin = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE;
   if (request.method === 'POST') {
     if (!isAdmin) return json({ error: 'Not found' }, 404);
     const body = (await request.json().catch(() => null)) || {};
-    if (!BETA.some((feature) => feature.name === body.name)) return json({ error: 'Unknown feature.' }, 400);
-    await env.DB.prepare('INSERT INTO features (name, launched_at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET launched_at = ?2').bind(body.name, body.launch ? Date.now() : null).run();
+    const names = body.name === 'release' ? RELEASE : BETA.some((feature) => feature.name === body.name) ? [body.name] : [];
+    if (!names.length) return json({ error: 'Unknown feature.' }, 400);
+    const at = body.launch === true ? Date.now() : null;
+    await env.DB.batch(names.map((name) => env.DB.prepare('INSERT INTO features (name, launched_at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET launched_at = ?2').bind(name, at)));
     await launchedFeatures(env, true);
   }
   const launched = await launchedFeatures(env, request.method === 'POST').catch(() => null);
