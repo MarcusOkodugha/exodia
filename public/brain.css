@@ -488,12 +488,32 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 @keyframes wrapWarm { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @keyframes wrapSheen { 0%, 35% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .briefInvite[data-brief="wrap"]::before, .wrapGlow { animation: none; } }
-/* the steps of a decision come one after another */
-.briefSteps [data-step], .briefSteps .decideNew { transition: opacity 0.45s ease; opacity: 0.35; }
-.briefSteps .ownRow { opacity: 0; }
-.briefSteps [data-step]:is(.stepNow, .decideEnd) { opacity: 1; }
-.briefSteps [data-step].stepWas { opacity: 0.7; }
-.briefSteps :is(.decidePicks, .decisionActs) { display: none; }
+/* a decision, one step at a time: its name, its way, one question with your answer. Each has its place from the start */
+.briefWay { position: absolute; left: var(--briefLeft, 16px); width: var(--briefWide, calc(100% - 32px)); bottom: calc(var(--briefLow, 16px) + 64px); height: 236px; box-sizing: border-box; color: var(--onRoom); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+.briefWay.on { opacity: 1; }
+.briefWay p { margin: 0; }
+.briefWay header { display: flex; align-items: baseline; gap: 12px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.wayName { transition: opacity 0.3s ease; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.briefWay.done .wayName { opacity: 0; } /* it stands large under the way now, not twice */
+.wayAt { flex: none; font-size: 14px; font-weight: 400; color: var(--softOnDark); font-variant-numeric: tabular-nums; }
+.wayLine { position: relative; display: flex; justify-content: space-between; height: 16px; margin: 10px 0 20px; }
+.wayLine::before, .wayLine::after { content: ''; position: absolute; left: 8px; right: 8px; top: 7px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--onRoom) 22%, transparent); }
+.wayLine::after { background: var(--rowc); transform: scaleX(var(--way, 0)); transform-origin: 0 50%; transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+.wayLine i { position: relative; z-index: 1; width: 16px; height: 16px; }
+.wayLine i::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: color-mix(in srgb, var(--onRoom) 34%, var(--room)); transition: background 0.4s ease 0.3s; }
+.wayLine i.been::before { background: var(--rowc); }
+.wayLine b { position: absolute; z-index: 2; left: 0; right: 16px; top: 0; height: 16px; transform: translateX(calc(var(--way, 0) * 100%)); transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+.wayLine b::before { content: ''; position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--onRoom); }
+.waySaid { opacity: 0; transition: opacity 0.26s ease; }
+.waySaid.on { opacity: 1; transition-duration: 0.45s; }
+.wayAsks { font-size: 17px; line-height: 24px; color: color-mix(in srgb, var(--onRoom) 78%, transparent); text-wrap: balance; }
+.wayWords { margin-top: 10px !important; font-size: 26px; line-height: 32px; font-weight: 600; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (min-width: 1024px) {
+  .briefWay { left: auto; right: 26px; width: var(--mindWide); top: 34vh; bottom: auto; height: 320px; padding: 0 24px; }
+  .briefWay header { font-size: 20px; line-height: 28px; }
+  .wayAsks { font-size: 20px; line-height: 28px; }
+  .wayWords { font-size: 34px; line-height: 41px; }
+}
 .briefHello { position: absolute; left: 0; right: 0; top: 52%; margin: 0; padding: 0 16px; text-align: center; color: var(--onRoom); }
 @media (min-width: 1024px) { .briefHello { left: 60%; right: 24px; top: 44%; } }
 .briefHello span { display: inline-block; opacity: 0; transition: opacity 0.5s ease; }
@@ -541,7 +561,7 @@ html.briefing.wrapped .insideNames { opacity: 0; } /* the Wrap's own words say i
 @media (max-width: 1023px) { html.briefing .earthFoot { translate: 0 -48px; } html.briefing .earth.picked .earthSun { opacity: 0; } }
 html.briefing .brainList { transition: opacity 0.35s ease; }
 html.briefing:not(.briefList) :is(.brainList, .insideHint) { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .briefWay, .waySaid, .wayLine :is(b, i::before), .wayLine::after { transition: none; } .briefSaid, .briefHello span, .briefSand, .briefSand canvas { transition: none; transform: none; } }
 
 /* The words over a group inside a part: Training notes in Movement (17b-notes.js). */
 .brainList .noteGroup { margin: 4px 0 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--softOnDark); }
