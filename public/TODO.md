@@ -297,6 +297,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [x] **Writing in the box with a note open says so (`brainHint`), the brain stays (`brainDraft`) (clumsy test, 29 Dec), v1037.**
 - [x] **The top bar is solid while a day is edited (clumsy test, 29 Dec), v1038.**
 - [x] **Names in Mind stay clear of the list and of the ring (`namesPut`, 27) (clumsy test, 29 Dec), v1041.**
+- [x] **To-do circles beside the timeline in Mind (clumsy test, 29 Dec), v1042.**
 - [x] **New decision fits any decision (28 Dec), beta `notes`.** Simple questions with answers to tap, one at a time (`ownSteps`, `ownAsk` in 40-decide.js, `/api/note-decide`), held by `tools/decide-check.cjs`. The AI's own answers can only be tried live: `/api/note-check?decide=0` to 7. Marcus to try it on his phone.
 - [x] **A day you trained together, opened in Train together (28 Dec).** `day-together` on the faces, `visitedDay`, `wasThere`, `wasSet` (13). Adding someone who was forgotten: `was` in the worker; held by `tools/plan-check.cjs`.
 - [x] **Everyone you trained with, in one line, and the letter in the middle (28 Dec), v918.** `facesOf`, `avatarLetters` (13), held by `tools/plan-check.cjs`. Elite's square is the same size as the other levels.
@@ -590,6 +591,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ]  Once both friends on the shared log have answered "Who's using Exodia on this phone?", delete the SPLIT_PROFILES secret.
 
 ## Done (recent)
+- [x] v1024: every connecting line in Mind one width, 1 px thicker, one solid colour, and ends at the middle of its row
 - [x] v1024: Mission, the last row in the menu, opens the hand and "Remember, your best version isn't in here. It's out there." over the whole screen; a tap closes it (Marcus, 29 Dec). `51-mission.js`. Nothing opens it by itself.
 - [x] v1022: the dark patches behind names in Mind and inside the brain are gone, the points go quiet only right under the letters
 - [x] v1020: a note you open in Mind on the computer opens under its row in the list, never a second time over the head (Marcus, 29 Dec). `42-read.js`: `noteTools`, `dotShow`. Held by `read` and `hover`.
