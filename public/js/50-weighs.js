@@ -30,6 +30,8 @@ const heapLoad = (kg) => {
   if (left >= car.kg) load.unshift({ thing: car, count: Math.floor(left / car.kg) });
   return load;
 };
+/* how high so many kg stand in 20 kg plates on each other, metres: 600 tonnes are 30,000 plates, 1,500 metres */
+const heapHigh = (kg) => kg / 20 * PLATE.thick;
 const heavySaid = (kg) => (kg < 100000 ? tonnes(kg) : `${Math.round(kg / 1000)} t`).replace('.', ',').replace(' ', '\u00a0');
 const thingSaid = (kg) => heavySaid(kg).replace(',0', '');
 /* asked for when the Wrap starts, so nothing is waited for on the stage */
@@ -60,5 +62,7 @@ const wrapHeap = async (mine, trained, kg, who) => {
     await Promise.race([stage.done, briefWait(mine, stage.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60); said.setAttribute('aria-live', 'polite');
     if (things.length) await briefWait(mine, 500);
     lifted(true); await pause(2800);
+    /* the pile is a plate for each day; all of it in such plates is far higher, so it is said, not drawn (Marcus, 29 Dec: "is the plate stack corect higt i thug it shoud be more") */
+    const all20 = heapHigh(kg); if (all20 > stage.top) { briefSay(mine, `${all20 < 100 ? wrapMetres(all20) : `${String(Math.round(all20)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0m`} high`, TIME_ICON, `All ${heavySaid(kg)} in 20 kg plates`); await pause(2400); }
   } finally { said.setAttribute('aria-live', 'polite'); stage.off(); hear.off?.(); }
 };
