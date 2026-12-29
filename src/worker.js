@@ -1602,6 +1602,25 @@ const noteFile = async (request, env) => {
   return bytes ? new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' } }) : json({ error: 'Not found' }, 404);
 };
 
+// Marcus's own training log, only to read (29 Dec: "connect so you can read my live log"): tools/my-log.cjs counts with it. Its key opens only
+// this, only for his own user, never a friend's. Out of it: notes' words, places, names, his body. To close it: empty LOG_KEY.
+const LOG_KEY = '8d47ffcf7df86d3ba2198a2ed89c636f14ad7cd924409d44fcb7679980ec2487';
+const myLog = async (request, env) => {
+  if (request.method !== 'GET') return json({ error: 'Use GET' }, 405);
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `my-log:${request.headers.get('cf-connecting-ip') || 'x'}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  if (!LOG_KEY || !env.ADMIN_PROFILE || (await letterId(request.headers.get('x-exodia-log') ?? '')) !== LOG_KEY) return json({ error: 'Not found' }, 404);
+  const [days, person, sent] = await env.DB.batch([
+    env.DB.prepare('SELECT date, data FROM sessions WHERE profile = ? AND data IS NOT NULL ORDER BY date').bind(env.ADMIN_PROFILE),
+    env.DB.prepare('SELECT meta FROM profiles WHERE id = ?').bind(env.ADMIN_PROFILE),
+    env.DB.prepare("SELECT detail FROM events WHERE profile = ? AND kind = 'letter'").bind(env.ADMIN_PROFILE)
+  ]);
+  const only = (from, keys) => Object.fromEntries(keys.filter((key) => from?.[key] !== undefined).map((key) => [key, from[key]])), meta = JSON.parse(person.results[0]?.meta || '{}');
+  const sessions = days.results.map(({ date, data }) => { const day = JSON.parse(data); return { date, ...only(day, ['label', 'cardio', 'cardioName', 'cardioParts', 'accessories', 'accPicked']), exercises: (day.exercises || []).map((one) => ({ name: one.name, sets: (one.sets || []).map((set) => only(set, ['kg', 'reps', 'sec', 'warmup', 'rpe'])) })) }; });
+  const visits = Object.fromEntries(Object.entries(meta.visits || {}).map(([date, visit]) => [date, only(visit, ['title', 'level', 'minutes', 'removed'])]));
+  const tons = sent.results.map(({ detail }) => { try { return JSON.parse(detail).tons; } catch { return null; } }).filter(Boolean).at(-1) || null;
+  return json({ sessions, visits, bests: meta.bests || {}, tons });
+};
+
 // A letter to Marcus: a note Claude puts on Marcus's own user when asked to ("you add it"), with nothing private in this
 // public repo. Only a text whose SHA-256 stands here is taken in (each has a long random salt, so the hash tells nothing),
 // and only Marcus's own key can read it. It never passes an AI. The app adds it once a device (25-travels.js).
@@ -2882,6 +2901,7 @@ export default {
     if (square && request.method === 'GET') return streetSquare(request, env, square);
     if (url.pathname === '/api/note-file') return noteFile(request, env);
     if (url.pathname === '/api/letter') return letter(request, env);
+    if (url.pathname === '/api/my-log') return myLog(request, env);
     if (url.pathname === '/api/features') return features(request, env);
     if (url.pathname === '/api/calendar') return calendarInvite(request, env);
     if (url.pathname === '/api/google/connect') return googleConnect(request, env);
