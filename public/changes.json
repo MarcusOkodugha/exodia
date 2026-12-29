@@ -1,7 +1,13 @@
 {
-  "1032": [
+  "1034": [
     "Your year of training in hours, counted session by session, as one number (beta)",
     "Ready to count training from before you had the log in your tonnes (beta)"
+  ],
+  "1033": [
+    "No level-up or PR is shown while Exodia asks if the weight is right"
+  ],
+  "1032": [
+    "Your Wrapped names and shows only the big lifts; small ones like a cable fly still count in your PRs"
   ],
   "1031": [
     "A decision in your brief is told one question at a time: you see it move from step to step, with your answer large and nothing else to read (beta)"
