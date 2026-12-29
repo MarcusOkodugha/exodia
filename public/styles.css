@@ -2432,6 +2432,11 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .youPage .loginWhy { display: flex; align-items: center; min-height: 45px; margin: 0; font-size: 15px; line-height: 20px; }
 .loginCard .loginLine .onboardField { width: 100%; border-bottom: 0; }
 
+/* Waiting for Yes on the other device: the same row, nothing to tap. */
+.onboardChoice.askWait::after { content: none; }
+.onboardChoice.askWait span b { font-size: inherit; line-height: inherit; }
+.askElse { margin: 18px 0 0; }
+
 /* Friends: the list, a friend's page, asking, notifications, push. */
 
 /* In the sidebar and the phone menu. */

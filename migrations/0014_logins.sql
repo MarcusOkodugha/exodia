@@ -28,3 +28,4 @@ CREATE TABLE IF NOT EXISTS login_tickets (
 );
 CREATE INDEX IF NOT EXISTS login_tickets_state ON login_tickets (state);
 CREATE INDEX IF NOT EXISTS login_tickets_at ON login_tickets (at);
+CREATE INDEX IF NOT EXISTS login_tickets_subject ON login_tickets (subject);

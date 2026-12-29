@@ -19,3 +19,8 @@
 .loginCard .loginWho { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 15px; }
 .youPage .loginWhy { display: flex; align-items: center; min-height: 45px; margin: 0; font-size: 15px; line-height: 20px; }
 .loginCard .loginLine .onboardField { width: 100%; border-bottom: 0; }
+
+/* Waiting for Yes on the other device: the same row, nothing to tap. */
+.onboardChoice.askWait::after { content: none; }
+.onboardChoice.askWait span b { font-size: inherit; line-height: inherit; }
+.askElse { margin: 18px 0 0; }

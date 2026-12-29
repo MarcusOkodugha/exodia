@@ -24,7 +24,7 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   const ASSETS = { fetch: async (request) => { let name = decodeURIComponent(new URL(request.url).pathname); if (name === '/') name = '/index.html'; const file = path.join(root, name); return fs.existsSync(file) && fs.statSync(file).isFile() ? new Response(fs.readFileSync(file), { headers: { 'content-type': TYPES[name.split('.').pop()] || 'application/octet-stream' } }) : new Response('no', { status: 404 }); } };
   const env = { DB, AURA, ASSETS, ADMIN_PROFILE: BOSS, GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'secret' };
   for (const [key, name] of [[ANNA, 'Anna Example'], [BO, 'Bo Example'], [CLEO, 'Cleo Example'], [BOSS, 'Boss Example']]) {
-    db.prepare('INSERT INTO profiles (id, meta, created, seq, meta_seq, meta_updated) VALUES (?, ?, 1, 1, 1, 1)').run(key, JSON.stringify({ name, bests: {}, log: [], body: { kg: 80, sex: 'female', cm: 170 } }));
+    db.prepare('INSERT INTO profiles (id, meta, created, seq, meta_seq, meta_updated) VALUES (?, ?, 1, 1, 1, 5)').run(key, JSON.stringify({ name, bests: {}, log: [], body: { kg: 80, sex: 'female', cm: 170 } }));
     db.prepare('INSERT INTO sessions (profile, date, data, updated, seq) VALUES (?, ?, ?, 1, 1)').run(key, day, JSON.stringify({ date: day, cardio: 0, exercises: [{ name: 'Squat', sets: [{ kg: '100', reps: '5' }] }] }));
   }
   const launch = (...names) => { db.prepare('DELETE FROM features').run(); for (const name of ['friends', 'body3d', 'notifications', 'cardio', ...names]) db.prepare('INSERT INTO features (name, launched_at) VALUES (?, 1)').run(name); };
@@ -42,7 +42,7 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   const listener = http.createServer(async (request, response) => {
     const chunks = []; for await (const chunk of request) chunks.push(chunk);
     try {
-      const answer = await worker.fetch(new Request(`http://${request.headers.host}${request.url}`, { method: request.method, headers: { ...request.headers, 'cf-connecting-ip': '1.1.1.1' }, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), env, { waitUntil: () => {} });
+      const answer = await worker.fetch(new Request(`http://${request.headers.host}${request.url}`, { method: request.method, headers: { ...request.headers, 'cf-connecting-ip': request.headers['x-test-ip'] || '1.1.1.1' }, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) }), env, { waitUntil: () => {} });
       response.writeHead(answer.status, Object.fromEntries(answer.headers)); response.end(Buffer.from(await answer.arrayBuffer()));
     } catch (error) { response.writeHead(500); response.end(String(error.message)); }
   });
@@ -199,6 +199,72 @@ const ANNA = 'a'.repeat(32), BO = 'b'.repeat(32), CLEO = 'c'.repeat(32), BOSS = 
   /* nothing on for them: today's first screen */
   launch(); await real(`${BASE}/api/features`, { method: 'POST', headers: { 'x-exodia-key': BOSS, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'login', launch: false }) });
   tab = await open(); await tab.goto(`${BASE}/join`); await tab.waitForSelector('#onboardName'); await tab.waitForTimeout(500); ok('until Marcus opens it: today\'s first screen', !(await tab.locator('.loginPage').count())); await shot(tab, 'phone-today');
+  await tab.context().close();
+
+  /* "Is this you?": a name on a new phone asks the devices that are in (feature nameask), with and without the login */
+  db.exec('DELETE FROM logins; DELETE FROM login_tickets');
+  const twin = own; ok('two people have this name by now', twin !== BO);
+  const asking = async (name, ip = '9.9.9.9') => (await real(`${BASE}/api/name`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-ip': ip }, body: JSON.stringify({ name, ask: true }) })).json();
+  const syncOf = async (key) => (await real(`${BASE}/api/sync`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodia-key': key }, body: JSON.stringify({ since: 0, changes: [] }) })).json();
+  ok('not launched: names work as today, no question in a sync', Boolean((await nameOf('bo example')).key) && !('ask' in await syncOf(BO)));
+  await feature('nameask', true);
+  const shy = await nameOf('bo example'); ok('launched: a name gives no key', shy.ask && shy.taken && !JSON.stringify(shy).includes(BO), JSON.stringify(shy));
+  ok('looking up a name asks nobody anything', !(await syncOf(BO)).ask);
+  ok('who is in that log already keeps it', (await nameOf('cleo example', CLEO)).key === CLEO);
+  ok('the admin\'s name asks nobody', !(await asking('boss example')).ticket && !(await syncOf(BOSS)).ask);
+  const q = await asking('bo example'), seen = (await syncOf(BO)).ask;
+  ok('both sides show the same number, and the owner never gets the ticket', q.number === seen?.number && q.number > 9 && q.number < 100 && !JSON.stringify(seen).includes(q.ticket) && !JSON.stringify(q).includes(BO), JSON.stringify([q, seen]));
+  ok('someone else with that very name is asked too, and their Yes could only open their own', (await syncOf(twin)).ask?.number === q.number && (await syncOf(twin)).ask.id !== seen.id);
+  db.prepare('DELETE FROM login_tickets WHERE subject = ?').run(twin); db.prepare('DELETE FROM profiles WHERE id = ?').run(twin); db.prepare('DELETE FROM sessions WHERE profile = ?').run(twin);
+  ok('nobody else is asked', !(await syncOf(ANNA)).ask);
+  await call({ action: 'answer', id: seen.id, yes: true }, ANNA); await call({ action: 'answer', id: seen.id, yes: true });
+  ok('a Yes from another log, or from nobody, opens nothing', (await call({ action: 'asked', ticket: q.ticket })).waiting === true);
+  ok('a question is no way round the login', (await call({ action: 'finish', ticket: q.ticket, link: true }, ANNA)).status === 410);
+  const q2 = await asking('bo example', '8.8.8.8'), newest = (await syncOf(BO)).ask;
+  await call({ action: 'answer', id: newest.id, yes: true }, BO);
+  ok('two ask at once: Yes opens only the one whose number it shows', newest.number === q2.number && (await call({ action: 'asked', ticket: q2.ticket })).key === BO && (await call({ action: 'asked', ticket: q.ticket })).waiting === true);
+  ok('a question to finish with after Yes ties nothing', (await call({ action: 'finish', ticket: q2.ticket })).status === 410 && !db.prepare('SELECT count(*) AS n FROM logins').get().n);
+  await call({ action: 'answer', id: seen.id, yes: false }, BO); await call({ action: 'answer', id: seen.id, yes: true }, BO);
+  ok('No stands, a later Yes changes nothing', (await call({ action: 'asked', ticket: q.ticket })).no === true);
+  await asking('bo example'); await call({ action: 'answer', id: (await syncOf(BO)).ask.id, yes: false }, BO);
+  ok('after two times No the same place can\'t ask again that day', (await asking('bo example')).shut === true && !(await syncOf(BO)).ask);
+  let late = await asking('bo example', '7.7.7.7'); const lateId = (await syncOf(BO)).ask.id; db.exec("UPDATE login_tickets SET at = at - 3700000 WHERE proved IS NULL AND tries = 0");
+  await call({ action: 'answer', id: lateId, yes: true }, BO);
+  ok('no answer for an hour: over, also for a late Yes', !(await syncOf(BO)).ask && (await call({ action: 'asked', ticket: late.ticket })).over === true);
+  let got = 0; for (let count = 0; count < 20; count += 1) if ((await asking('bo example', `6.6.6.${count}`)).ticket) got += 1;
+  ok('ten questions a day for one log, no more', got === 6, `${got}`);
+  await feature('login', true); await call({ action: 'email', email: 'x' });
+  db.prepare("INSERT INTO logins (id, profile, kind, email, at) VALUES ('email:anna@example.com', ?, 'email', 'anna@example.com', 1)").run(ANNA);
+  ok('a log with a login is not asked, it opens with that', (await asking('anna example')).login === true && !(await syncOf(ANNA)).ask);
+  await feature('login', false); db.exec('DELETE FROM logins; DELETE FROM login_tickets');
+
+  const body = async (one) => { for (const [selector, value] of [['.onboard .bodyKg', '80'], ['.onboard .bodyCm', '180'], ['.onboard .bodyAge', '30']]) if (await one.locator(selector).count()) await one.fill(selector, value); const sex = one.locator('.onboard [data-sex]').first(); if (await sex.count()) await sex.tap(); };
+  const newPhone = async () => { const one = await open(); await one.goto(`${BASE}/join`); await one.fill('#onboardName', 'Bo'); await one.fill('#onboardLast', 'Example'); await body(one); await one.locator('[data-action="onboard-start"]').tap(); await one.waitForSelector('[data-action="link-open"]'); return one; };
+  const owner = await open({ key: BO, name: 'Bo Example' }), second = await open({ key: BO, name: 'Bo Example', wide: true });
+  for (const one of [owner, second]) { await one.goto(`${BASE}/`); await one.waitForTimeout(800); }
+  const homeAt = await spot(owner, '.page'), soon = (one) => one.evaluate(() => syncNow());
+  tab = await newPhone(); await shot(tab, 'ask-1-new-phone');
+  ok('the new phone: nobody is asked before "It\'s mine"', !db.prepare('SELECT count(*) AS n FROM login_tickets').get().n);
+  const rowAt = await spot(tab, '.onboardChoice:last-child'), elseAt = await spot(tab, '.askElse');
+  await tab.evaluate(() => { const go = document.querySelector('[data-action="link-open"]'); go.click(); go.click(); }); await tab.waitForSelector('.askWait'); await shot(tab, 'ask-2-waiting');
+  ok('two quick taps ask once, and nothing moved', db.prepare('SELECT count(*) AS n FROM login_tickets').get().n === 1 && await spot(tab, '.askWait') === rowAt && await spot(tab, '.askElse') === elseAt, `${rowAt} ${await spot(tab, '.askWait')} ${elseAt} ${await spot(tab, '.askElse')}`);
+  await soon(owner); await soon(second); await owner.waitForSelector('.toast.ask'); await second.waitForSelector('.toast.ask'); await shot(owner, 'ask-3-own-phone'); await shot(second, 'ask-3-own-computer');
+  const number = (await tab.textContent('.askWait .num')).trim();
+  ok('the own phone and computer ask, with the same number, over the page', (await owner.textContent('.toast.ask')).includes(`shows ${number}`) && (await second.textContent('.toast.ask')).includes(`shows ${number}`) && await spot(owner, '.page') === homeAt);
+  await tab.reload(); await tab.waitForSelector('.askWait'); ok('closed and opened: still waiting, same number', (await tab.textContent('.askWait .num')).trim() === number);
+  await owner.tap('[data-action="login-yes"]'); await tab.waitForFunction((key) => syncState.profile === key && state.sessions.length === 1 && !document.querySelector('.onboard'), BO, { timeout: 9000 });
+  ok('Yes: the new phone is in, with nothing more to do', true); await shot(tab, 'ask-4-opened');
+  await soon(second); await second.waitForFunction(() => !document.querySelector('.toast.ask')); await soon(owner); await owner.waitForTimeout(900);
+  ok('answered on one device, gone on the other', !(await owner.locator('.toast.ask').count())); await tab.reload(); await tab.waitForTimeout(700); ok('and in after a restart', await profile(tab) === BO && !(await tab.locator('.onboard').count())); await tab.context().close();
+  tab = await newPhone(); await tab.tap('[data-action="link-open"]'); await tab.waitForSelector('.askWait'); await soon(owner); await owner.waitForSelector('.toast.ask'); await owner.tap('[data-action="login-no"]');
+  await tab.waitForSelector('[data-action="link-open"]', { timeout: 9000 }); await shot(tab, 'ask-5-no'); ok('No: said, nothing opened', /tapped No/.test(await tab.textContent('.onboardChoices')) && await profile(tab) !== BO);
+  await tab.tap('[data-action="link-open"]'); await tab.waitForSelector('.askWait'); await soon(owner); await owner.waitForSelector('.toast.ask'); await owner.tap('[data-action="login-no"]'); await tab.waitForSelector('[data-action="link-open"]', { timeout: 9000 });
+  await tab.tap('[data-action="link-open"]'); await tab.waitForFunction(() => /Not possible today/.test(document.querySelector('.onboardChoices').textContent)); await soon(owner); await owner.waitForTimeout(900); ok('asking a third time after two times No reaches nobody', !(await owner.locator('.toast.ask').count()));
+  await tab.tap('[data-action="link-own"]'); await tab.waitForFunction(() => state.started); ok('someone new with that name starts their own', await profile(tab) !== BO); await tab.context().close();
+  db.exec('DELETE FROM login_tickets'); tab = await newPhone(); await tab.tap('[data-action="link-open"]'); await tab.waitForSelector('.askWait'); await soon(owner); await owner.waitForSelector('.toast.ask');
+  await tab.tap('[data-action="link-own"]'); await tab.waitForFunction(() => state.started); await tab.waitForTimeout(300); await soon(owner); await owner.waitForFunction(() => !document.querySelector('.toast.ask')); ok('taken back on the new phone: the question goes away', true); await tab.context().close();
+  tab = await newPhone(); await tab.tap('[data-action="link-open"]'); await tab.waitForSelector('.askWait'); await soon(owner); await owner.waitForSelector('.toast.ask'); await owner.context().setOffline(true); await owner.tap('[data-action="login-yes"]'); await owner.waitForFunction(() => /No connection/.test(document.querySelector('.toast')?.textContent || ''));
+  await owner.context().setOffline(false); await owner.evaluate(() => { view.toast = null; render(); return syncNow(); }); await owner.waitForSelector('.toast.ask'); ok('Yes without a connection: said, and asked again', true); await tab.context().close(); await owner.context().close(); await second.context().close();
   ok('no errors in the app', !errors.length, errors.join(' | '));
   await browser.close(); listener.close(); process.exit(process.exitCode || 0);
 })().catch((error) => { console.error(error); process.exit(1); });

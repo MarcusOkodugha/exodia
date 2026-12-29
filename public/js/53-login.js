@@ -141,7 +141,80 @@ const loginStart = async (kind, link) => {
   loginSay('');
   loginFocus('loginCode');
 };
+/* "Is this you?" (Marcus, 29 Dec: "so no one can steal your account", without annoying steps; feature `nameask`): a name on a new device
+   opens nothing by itself, the devices that are in that log ask, and Yes there opens it here. Both show the same number.
+   The new device: the page of a private link, with the question in the place of "It's mine, open it". */
+const ASK_KEY = 'exodia.nameAsk';
+const askKeep = (ask) => { try { if (ask) localStorage.setItem(ASK_KEY, JSON.stringify(ask)); else localStorage.removeItem(ASK_KEY); } catch { /* private mode: it waits until the app closes */ } };
+const askChoice = () => {
+  const { ticket, number, said, busy } = view.linkOffer;
+  return ticket ? `<div class="onboardChoice askWait" role="status"><b>Tap Yes on your other device</b><span>Open Exodia there. It shows <b class="num">${number}</b> too.</span></div>`
+    : `<button class="onboardChoice" data-action="link-open" ${busy ? 'disabled' : ''}><b>${said ? 'Ask again' : 'It’s mine, open it'}</b><span>${said || 'Your other phone or computer asks if it’s you'}</span></button>`;
+};
+const askOffer = (name) => { view.linkOffer = { ask: true, byName: true, name, days: 0 }; window.scrollTo(0, 0); render(); };
+const askPick = async (open) => {
+  const offer = view.linkOffer;
+  if (!open) { if (offer.ticket) loginPost({ action: 'unask', ticket: offer.ticket }); askKeep(null); return loginByNamePick(false); }
+  if (offer.busy) return;
+  offer.busy = true; render();
+  const data = await nameOwner(offer.name, 0, true);
+  if (view.linkOffer !== offer) { if (data.ticket) loginPost({ action: 'unask', ticket: data.ticket }); return; } /* started their own meanwhile */
+  Object.assign(offer, { busy: false }, data.ticket ? { ticket: data.ticket, number: data.number, at: Date.now(), said: '' } : { said: data.shut ? 'Not possible today. Use your own link.' : 'No connection. Try again.' });
+  if (data.ticket) askKeep({ ticket: data.ticket, number: data.number, name: offer.name, at: offer.at });
+  render();
+};
+let askLooking = false;
+const askLook = async () => {
+  const offer = view.linkOffer;
+  if (!offer?.ask || !offer.ticket || askLooking || document.hidden) return;
+  askLooking = true;
+  const data = await loginPost({ action: 'asked', ticket: offer.ticket }, 10000);
+  askLooking = false;
+  if (view.linkOffer !== offer) return;
+  if (data.key) {
+    view.linkOffer = null;
+    view.onboard ??= keptOnboard();
+    await welcomeBack(data.key, offer.name);
+    if (syncState.profile === data.key) { askKeep(null); loginKeep(null); dropOnboard(); }
+    else { view.linkOffer = offer; render(); } /* the connection went: the next look opens it */
+    return;
+  }
+  if (data.no || data.over) { askKeep(null); offer.ticket = ''; offer.said = data.no ? 'Someone tapped No there' : 'Nobody answered'; render(); }
+};
+setInterval(askLook, 3000);
+try {
+  const kept = JSON.parse(localStorage.getItem(ASK_KEY) || 'null');
+  if (kept && !state.started && Date.now() - kept.at < 3600000) view.linkOffer ??= { ask: true, byName: true, days: 0, ...kept };
+} catch { /* asked again then */ }
+/* The device that is in: the question comes over the page with a sync, when no finger is busy, and stays until it is answered. */
+const askDone = new Set();
+let askNow = null;
+const askCame = (ask) => { askNow = ask && !askDone.has(ask.id) ? ask : null; };
+const askShow = () => {
+  if (view.toast?.askId ? view.toast.askId === askNow?.id : !askNow) return;
+  if (document.hidden || asFriend || Date.now() - momentTouch < 1400 || (view.toast && !view.toast.askId)) return;
+  view.toast = askNow ? { kind: 'ask', askId: askNow.id, pinned: true, title: 'Is this you?', text: `${/^[AEIOU]/i.test(askNow.device) ? 'An' : 'A'} ${askNow.device} wants to open your log. It shows ${askNow.number}.`, no: { label: 'No', action: 'login-no' }, act: { label: 'Yes', action: 'login-yes' } } : null;
+  clearTimeout(view.toastTimer);
+  render();
+};
+setInterval(askShow, 500);
+/* Put away without an answer: it stays closed on the other side, and comes back here at the next opening. */
+const askLeave = () => { if (view.toast?.askId) { askDone.add(view.toast.askId); askNow = null; } };
+const askAnswer = async (yes) => {
+  const { askId } = view.toast || {};
+  if (!askId) return;
+  askLeave();
+  view.toast = null;
+  render();
+  const data = await loginPost({ action: 'answer', id: askId, yes });
+  if (data.ok) return;
+  askDone.delete(askId); /* the next sync asks once more */
+  view.toast = { kind: 'rep', title: 'No connection', text: 'Nothing was opened. Exodia asks again.' };
+  clearTimeout(view.toastTimer); view.toastTimer = setTimeout(clearToast, 6000);
+  render();
+};
 const loginAction = (action) => {
+  if (action === 'login-yes' || action === 'login-no') return askAnswer(action === 'login-yes');
   const link = !onboarding();
   if (action === 'login-google') return loginStart('google', link);
   if (action === 'login-back') { loginKeep(null); view.loginCode = ''; if (view.onboard) Object.assign(view.onboard, { status: '', other: false }); loginSay(''); return loginFocus('loginEmail'); }

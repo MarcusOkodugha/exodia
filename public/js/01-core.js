@@ -576,6 +576,7 @@ const syncNow = () => {
         render();
       }
       view.syncFailed = false;
+      askCame(result.ask);
       if (view.isAdmin) loadLeft();
       if (Array.isArray(result.split) && result.split.length > 1 && !view.splitAsk) {
         let answered = '';

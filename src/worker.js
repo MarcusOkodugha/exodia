@@ -452,18 +452,52 @@ const nameLookup = async (request, env) => {
   // Two profiles with one name (from before names were accounts): the one written to last wins.
   const { results } = await env.DB.prepare("SELECT id FROM profiles p WHERE lower(trim(json_extract(meta, '$.name'))) = ?1 ORDER BY coalesce((SELECT max(updated) FROM sessions s WHERE s.profile = p.id), 0) DESC, meta_updated DESC LIMIT 20").bind(name).all();
   if (!results.length) return json({ free: true });
-  let row = results[0];
+  let row = results[0], named = results;
   if (await loginOn(env)) {
     /* A log with a login opens by that alone. One from before, without a login, still opens by its name (Marcus, 29 Dec: people who
        have an account "are not affected"), also when someone new with the same name trained later. */
     await loginDb(env);
     const own = new Set((await env.DB.prepare(`SELECT DISTINCT profile FROM logins WHERE profile IN (${results.map(() => '?').join(', ')})`).bind(...results.map((one) => one.id)).all()).results.map((one) => one.profile));
     const shut = (await launchedFeatures(env)).has('logindoor');
-    row = shut ? null : results.find((one) => !own.has(one.id));
+    named = shut ? [] : results.filter((one) => !own.has(one.id));
+    row = named[0];
     if (!row) return json(results.some((one) => one.id === request.headers.get('x-exodia-key')) ? { free: true } : { taken: true, login: true, ...(own.size ? {} : { bare: true }) });
   }
   if (row.id === env.ADMIN_PROFILE) return json({ taken: true });
+  /* `nameask`: the name alone opens nothing; whoever is in that log already is asked on their own device (askName). */
+  if (row.id !== request.headers.get('x-exodia-key') && (await launchedFeatures(env)).has('nameask')) return body.ask === true ? askName(request, env, named.map((one) => one.id).filter((id) => id !== env.ADMIN_PROFILE).slice(0, 5)) : json({ taken: true, ask: true });
   return json({ key: row.id });
+};
+// "Is this you?" (Marcus, 29 Dec: "so no one can steal your account", without annoying steps). A name typed on a new device asks the
+// devices that are in that log; only Yes there opens it, and nobody has to do anything beforehand. Both sides show the same number, so
+// a Yes never goes to someone else who asks at the same moment. A question lives an hour, in login_tickets (kind 'ask', subject the
+// log, state the hashed ticket, bind the hashed network, email the kind of device, sure the number, tries 1 No, 2 taken back, proved Yes).
+// Two people with one name are both asked, and a Yes opens only the log of whoever tapped it. Never an admin's log.
+const ASK_LIFE = 3600000, ASKS_A_NETWORK = 5, ASKS_A_LOG = 10, NOS_A_NETWORK = 2; /* a No tapped by mistake can be put right once */
+const deviceSays = (agent) => (/iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) ? 'iPad' : /Android/.test(agent) ? (/Mobile/.test(agent) ? 'Android phone' : 'Android tablet') : /Macintosh/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows computer' : 'device');
+const askName = async (request, env, profiles) => {
+  await loginDb(env);
+  const now = Date.now(), from = await hashed(`ask:${request.headers.get('cf-connecting-ip') || 'x'}`);
+  const had = async (profile) => env.DB.prepare("SELECT count(*) AS log, coalesce(sum(bind = ?2), 0) AS here, coalesce(sum(bind = ?2 AND tries = 1), 0) AS no FROM login_tickets WHERE kind = 'ask' AND subject = ?1 AND at > ?3").bind(profile, from, now - PROOF_LIFE).first();
+  const open = [];
+  for (const profile of profiles) { const was = await had(profile); if (was.no < NOS_A_NETWORK && was.here < ASKS_A_NETWORK && was.log < ASKS_A_LOG) open.push(profile); }
+  if (!open.length) return json({ taken: true, ask: true, shut: true });
+  const ticket = hexId(32), state = await hashed(ticket), device = deviceSays(request.headers.get('user-agent') || ''), number = 10 + crypto.getRandomValues(new Uint32Array(1))[0] % 90;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM login_tickets WHERE at < ?').bind(now - PROOF_LIFE),
+    ...open.flatMap((profile) => [
+      env.DB.prepare("UPDATE login_tickets SET tries = 2 WHERE kind = 'ask' AND subject = ? AND bind = ? AND tries = 0 AND proved IS NULL").bind(profile, from),
+      env.DB.prepare("INSERT INTO login_tickets (id, kind, state, subject, bind, email, sure, at) VALUES (?, 'ask', ?, ?, ?, ?, ?, ?)").bind(hexId(32), state, profile, from, device, number, now),
+    ]),
+  ]);
+  return json({ ticket, number });
+};
+/* The newest open question for a log, sent along with its sync; whatever goes wrong here, the sync goes on. */
+const openAsk = async (env, key) => {
+  try {
+    if (!(await launchedFeatures(env)).has('nameask')) return null;
+    return await env.DB.prepare("SELECT id, email AS device, sure AS number FROM login_tickets WHERE kind = 'ask' AND subject = ? AND tries = 0 AND proved IS NULL AND at > ? ORDER BY at DESC LIMIT 1").bind(key, Date.now() - ASK_LIFE).first();
+  } catch { return null; }
 };
 
 const speechToText = async (request, env) => {
@@ -1046,6 +1080,7 @@ const sync = async (request, env) => {
   }
   statements.push(env.DB.prepare('SELECT date, data, updated FROM sessions WHERE profile = ? AND seq > ?').bind(key, since));
   statements.push(env.DB.prepare('SELECT seq, meta, meta_updated, meta_seq FROM profiles WHERE id = ?').bind(key));
+  const asking = openAsk(env, key);
   const results = await env.DB.batch(statements);
   const rows = results.at(-2).results;
   const profile = results.at(-1).results[0];
@@ -1056,9 +1091,10 @@ const sync = async (request, env) => {
   } catch {
     split = null;
   }
-  const mine = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE;
+  const mine = Boolean(env.ADMIN_PROFILE) && key === env.ADMIN_PROFILE, ask = await asking;
   return json({
     ...(split ? { split } : {}),
+    ...(ask ? { ask } : {}),
     admin: mine,
     cursor: profile.seq,
     sessions: rows.map((row) => ({ date: row.date, updated: row.updated, data: row.data ? JSON.parse(row.data) : null })),
@@ -1740,7 +1776,7 @@ const demo = async (env) => {
 
 // Beta and launch: bigger features ship behind a name. Until Marcus taps Launch in Admin (a row in features with
 // launched_at), only he and test profiles (a name starting "Test ") get them; everyone else sees nothing new.
-const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }, { name: 'login', title: 'Log in with Google or email: new people first, others in Settings' }, { name: 'logindoor', title: 'After that: a name opens no log at all, also from before' }];
+const BETA = [{ name: 'friends', title: 'Friends and Train together' }, { name: 'notifications', title: 'Notifications' }, { name: 'body3d', title: '3D body' }, { name: 'cardio', title: 'Cardio: recovery, effort, pace' }, { name: 'brain', title: 'Brain: notes in the 3D body' }, { name: 'notes', title: 'Notes in the box' }, { name: 'earth', title: 'Earth: daylight on any day' }, { name: 'music', title: 'Music: sand and Spotify' }, { name: 'login', title: 'Log in with Google or email: new people first, others in Settings' }, { name: 'logindoor', title: 'After that: a name opens no log at all, also from before' }, { name: 'nameask', title: 'Is this you? A name on a new phone asks your own phone first' }];
 let launchedCache = { at: 0, names: null };
 const launchedFeatures = async (env, fresh = false) => {
   if (!fresh && Date.now() - launchedCache.at < 30000) return launchedCache.names;
@@ -1868,6 +1904,7 @@ const loginDb = async (env) => {
     'CREATE TABLE IF NOT EXISTS login_tickets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT, bind TEXT, email TEXT, subject TEXT, sure INTEGER NOT NULL DEFAULT 0, first TEXT, last TEXT, code TEXT, tries INTEGER NOT NULL DEFAULT 0, back TEXT, at INTEGER NOT NULL, proved INTEGER)',
     'CREATE INDEX IF NOT EXISTS login_tickets_state ON login_tickets (state)',
     'CREATE INDEX IF NOT EXISTS login_tickets_at ON login_tickets (at)',
+    'CREATE INDEX IF NOT EXISTS login_tickets_subject ON login_tickets (subject)',
   ].map((line) => env.DB.prepare(line)));
   loginTables = true;
 };
@@ -1912,6 +1949,21 @@ const login = async (request, env, url) => {
   const body = (await request.json().catch(() => null)) || {};
   const key = request.headers.get('x-exodia-key') ?? '', now = Date.now(), ready = await loginReady(env);
   await loginDb(env);
+  /* The new device looks whether Yes was tapped, or takes its question back; the ticket is known to it alone. */
+  if (body.action === 'asked' || body.action === 'unask') {
+    const id = await hashed(String(body.ticket || '').slice(0, 80));
+    if (body.action === 'unask') { await env.DB.prepare("UPDATE login_tickets SET tries = 2 WHERE state = ? AND kind = 'ask' AND tries = 0 AND proved IS NULL").bind(id).run(); return json({ ok: true }); }
+    const asks = (await env.DB.prepare("SELECT * FROM login_tickets WHERE state = ? AND kind = 'ask'").bind(id).all()).results, yes = asks.find((ask) => ask.proved && now - ask.proved <= ASK_LIFE);
+    if (yes) return json({ key: yes.subject });
+    if (asks.some((ask) => !ask.tries && !ask.proved && now - ask.at <= ASK_LIFE)) return json({ waiting: true });
+    return json(asks.some((ask) => ask.tries === 1) ? { no: true } : { over: true });
+  }
+  /* Yes or No, only from a device that is in that log; the first answer stands. */
+  if (body.action === 'answer') {
+    if (!PROFILE_KEY.test(key)) return json({ error: 'Bad key' }, 400);
+    await env.DB.prepare(`UPDATE login_tickets SET ${body.yes === true ? 'proved = ?1' : 'tries = 1'} WHERE id = ?2 AND kind = 'ask' AND subject = ?3 AND tries = 0 AND proved IS NULL AND at > ?1 - ${ASK_LIFE}`).bind(now, String(body.id || ''), key).run();
+    return json({ ok: true });
+  }
   if (body.action === 'mine') return PROFILE_KEY.test(key) ? json({ logins: await loginsOf(env, key) }) : json({ error: 'Bad key' }, 400);
   if (env.PARSE_LIMITER) {
     const { success } = await env.PARSE_LIMITER.limit({ key: `login:${body.action === 'finish' ? 'f' : 's'}:${request.headers.get('cf-connecting-ip') || 'x'}` });
@@ -1951,7 +2003,7 @@ const login = async (request, env, url) => {
   }
   if (body.action === 'finish') {
     const id = await hashed(String(body.ticket || '').slice(0, 80));
-    let ticket = await env.DB.prepare('SELECT * FROM login_tickets WHERE id = ? AND at > ?').bind(id, now - PROOF_LIFE).first();
+    let ticket = await env.DB.prepare("SELECT * FROM login_tickets WHERE id = ? AND at > ? AND kind IN ('google', 'email')").bind(id, now - PROOF_LIFE).first();
     if (!ticket) return json({ error: 'That took too long. Start again.', over: true }, 410);
     if (!ticket.proved && !body.code) return json({ waiting: true });
     if (!ticket.proved) {

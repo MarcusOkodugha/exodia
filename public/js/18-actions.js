@@ -466,6 +466,7 @@ document.addEventListener('click', (event) => {
     render();
     return;
   }
+  if (view.linkOffer?.ask && (action === 'link-own' || action === 'link-open')) return askPick(action === 'link-open');
   if (view.linkOffer?.byName && (action === 'link-own' || action === 'link-open')) return loginByNamePick(action === 'link-open');
   if (action === 'link-own' && view.linkOffer) {
     view.linkOffer = null;
@@ -621,6 +622,7 @@ document.addEventListener('click', (event) => {
           view.onboard.status = owner.bare ? `There is already a log for ${name}. Is it yours? Open Exodia where you have it and add your login in Settings, then log in here. Not yours? Tap Done again.` : `There is already a log for ${name}, with a login of its own. Not yours? Tap Done again.`;
           return render();
         }
+        if (owner.ask) return askOffer(name);
         if (owner.taken) {
           view.onboard.status = `${name} is taken. Use another name, or open your own link.`;
           return render();
@@ -1324,6 +1326,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'dismiss-toast') {
+    askLeave();
     view.toast = null;
   } else if (action === 'done-log') {
     if (view.toast?.draft) { view.draft = view.toast.draft; try { localStorage.setItem('exodia.anatomyNudge', 'next'); } catch {} } /* the lift they log next brings the See your anatomy pill */

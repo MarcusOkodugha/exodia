@@ -373,9 +373,11 @@ const renderLinkOffer = () => {
     <p class="onboardLead">${view.linkOffer.byName ? 'There is already a log with this name' : `This private link opens ${whose} own log`}${days ? `, ${days} ${days === 1 ? 'day' : 'days'} of training` : ''}. Open it only if it’s yours.</p>
     <div class="onboardChoices">
       <button class="onboardChoice" data-action="link-own"><b>${own ? 'Keep my own Exodia' : 'Start my own Exodia'}</b><span>${own ? `Stay with ${state.name ? esc(state.name) : 'your'}${state.name ? '’s' : ''} log on this device` : 'A fresh, empty log for you'}</span></button>
-      <button class="onboardChoice" data-action="link-open"><b>It’s mine, open it</b><span>${name ? `${esc(name)}’s lifts` : 'These lifts'} on this device${own ? ', together with what is here now' : ''}</span></button>
+      ${view.linkOffer.ask ? `${askChoice()}
+    </div><p class="note askElse">No other device? Your own link opens it too: ask whoever invited you.</p>
+  </main>` : `<button class="onboardChoice" data-action="link-open"><b>It’s mine, open it</b><span>${name ? `${esc(name)}’s lifts` : 'These lifts'} on this device${own ? ', together with what is here now' : ''}</span></button>
     </div>
-  </main>`;
+  </main>`}`;
 };
 
 // Start fresh: a new, empty Exodia on this device. The old log stays on the server; its key is remembered here
