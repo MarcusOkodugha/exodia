@@ -6,6 +6,9 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1134: logging smarter (Marcus, 30 Dec): three bare numbers are sets, reps, kg (`threeNumbers` in 02-history.js; the AI got them before and read weight first, so 3 kg and 25 sets), what the AI answers that way round is turned (`turnedRight`); the box is for training, what reads like a note waits for a tap on Mind (`plainlyNote`, `noteMaybe`, `noteHold` in 17b-notes.js), in Mind and on the map as it was; the area question without the address. Held by `tools/training-check.cjs`.
+  - [ ] The server's own instruction to the AI still says weight, reps, sets (`RAMBLE` in src/worker.js): say sets, reps, kg there with the next server change.
+
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
 ## Wrapped, Marcus's list of 30 Dec, one version each
@@ -355,7 +358,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
 - **The day a note belongs to**: `noteOn` (17a), never `note.at`; newest first by it: `byDay`; the words beside it: `noteStamp`.
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
-- **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
+- **Where a typed line goes (set, note or question)**: `destination` (17b); whether it goes to Mind without a tap: `plainlyNote` (17b). **A line read as sets on the phone**: `parseLocally` (02).
 - **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page. Out of it: every way passes `brainShow` (21), which takes the note names away and puts the page back where it stood; `tools/leave-check.cjs` holds it.
 - **Back to the first view of the brain, outside and inside**: `brainCentre` (29). **A zone's name, place, what it is for**: `BRAIN_PARTS` (21), nowhere else. **The guide in the mind**: `guideOpen` (34).
 - **A long text into whole notes**: `takeLong`, its page `renderIdeas`, its pieces `cutUnits` and `cutParts` (17i).

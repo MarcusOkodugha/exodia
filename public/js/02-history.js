@@ -822,6 +822,34 @@ const repsInRow = (chunk) => {
   if (reps.length % 2 && !(reps[1] * 2 < Number(kg))) return null;
   return reps.every((count, at) => count >= 1 && count <= 15 && (!at || count <= reps[at - 1])) ? { name, sets: reps.map((count) => ({ kg, reps: String(count) })) } : null;
 };
+// Three bare numbers after a lift (Marcus, 30 Dec: "it thinks I literally did 25 sets of 3 kilograms … it's sets first, then reps, then kg
+// usually, but you need to be smarter"): "leg curl 3 10 25" and "3x10x15" are 3 sets, not 3 kg. The phone left them to the AI, which reads the
+// weight first. Which end is the weight: the one that says kg or stands apart from "sets", else the one closest to what you usually lift there,
+// else the bigger one. "80 8 3" is 80 kg, 3 sets of 8; "60 10 8" one weight and the reps of two sets. Two numbers stay kg and reps (22 Dec).
+const usualKg = (name) => { const tops = liftDayIndex(name).slice(-12).map((day) => Math.max(...day.sets.map((set) => Number(set.kg) || 0))).filter((kg) => kg > 0).sort((one, two) => one - two); return tops.length > 1 ? tops[tops.length >> 1] : 0; };
+const threeNumbers = (chunk) => {
+  const found = chunk.trim().replace(/[×*]/g, 'x').match(/^([\p{L}][\p{L}\s-]*?)[\s:]+(\d+(?:[.,]\d+)?)(\s*(?:kgs?|kilos?))?(\s*sets?(?:\s+of)?\s+|\s*x\s*|\s+)(\d+)(?:\s*reps?)?(\s*x\s*|\s*,?\s+(?:at\s+|with\s+|of\s+)?)(\d+(?:[.,]\d+)?)(\s*(?:kgs?|kilos?))?[.!]*$/iu);
+  if (!found) return null;
+  const [, said, one, oneKg, between, two, after, three, threeKg] = found, name = typedLift(said.toLowerCase());
+  if (!name || isTimedLift(name) || (oneKg && threeKg)) return null;
+  const [first, mid, last] = [one, two, three].map((value) => Number(value.replace(',', '.'))), spaces = !between.trim() && !after.trim(), sets = /set/i.test(between), whole = (value, most) => Number.isInteger(value) && value >= 1 && value <= most;
+  const same = (count, kg, reps) => (kg > 0 && kg <= topKg() ? { name, sets: Array.from({ length: count }, () => ({ kg: String(kg), reps: String(reps) })) } : null);
+  if (shownBodyweight(name) && !threeKg && !sets && !/x/i.test(between)) return null; /* "chins 10 8 6": the reps of each set */
+  if (!between.trim() && /x/i.test(after)) return null; /* "140 3x5" says it already */
+  if (!oneKg && whole(first, 10) && mid > 50 && whole(last, 30)) return same(first, mid, last); /* "3 100 5" */
+  const setsFirst = !oneKg && whole(first, 12) && whole(mid, 50), kgFirst = !threeKg && !sets && whole(mid, 50) && whole(last, 12);
+  const usual = usualKg(name), away = (kg) => Math.abs(Math.log(kg / usual)), closer = usual && setsFirst && kgFirst && !threeKg && Math.abs(away(first) - away(last)) > 0.5 ? (away(last) < away(first) ? 'last' : 'first') : '';
+  if (setsFirst && (threeKg || sets || closer === 'last' || (closer !== 'first' && last >= first && (first <= 6 || last > 20 || !spaces)))) return same(first, last, mid);
+  if (spaces && kgFirst && whole(last, 6) && last <= mid) return same(last, first, mid);
+  if (spaces && whole(mid, 6) && whole(last, 30) && first > last && !threeKg) return same(mid, first, last);
+  if (spaces && first > 6 && whole(mid, 30) && whole(last, 30) && !threeKg && Math.max(mid, last) <= Math.max(first, 15)) return { name, sets: [mid, last].map((reps) => ({ kg: String(first), reps: String(reps) })) };
+  return kgFirst && /x/i.test(between) && /x/i.test(after) ? same(last, first, mid) : null;
+};
+/* the same said to the AI, when there is more in the line than the phone reads by itself: only where it can mean nothing else */
+const setsSaid = (text) => text.replace(/(?<![\d.,x@]\s*)\b([1-6])(?:\s+|\s*[x×]\s*)(\d{1,2})(?:\s+|\s*[x×]\s*|\s+at\s+)(\d{2,3}(?:[.,]\d+)?)(?:\s*(?:kgs?|kilos?))?(?!\s*[x×\d%:/-]|\s*(?:reps?|sets?|sec|min|s|h)\b|\d)/gi, (all, sets, reps, kg) => (Number(kg.replace(',', '.')) > 12 && Number(reps) > 0 ? `${sets} sets of ${reps} reps at ${kg} kg` : all))
+  .replace(/(?<![\d.,x×:/-]|\b(?:sets?|reps?)\s+of\s+|\bx\s+)(\d{2,3}(?:[.,]\d+)?)\s+for\s+(\d{1,2})(?=\s*(?:$|[.!?;\n]|[a-zåäö]))(?!\s*(?:kgs?|kilos?|reps?|sets?|x|sec|secs|seconds?|s|min|mins|minutes?|h|hours?|km|k|m|and|och|to)\b)/gi, '$1 kg for $2 reps');
+// And what comes back: 25 sets of 3 kg is 3 sets of 25 kg, unless that many sets is what you said.
+const turnedRight = (result, said) => { for (const exercise of result.exercises || []) { const { sets = [] } = exercise, [{ kg, reps, sec } = {}] = sets, many = sets.length; if (many > 12 && !sec && Number.isInteger(Number(kg)) && Number(kg) >= 1 && Number(kg) <= 12 && sets.every((set) => Number(set.kg) === Number(kg) && Number(set.reps) === Number(reps)) && !new RegExp(`\\b${many}\\s*sets?\\b`, 'i').test(said || '')) exercise.sets = sets.slice(0, Number(kg)).map((set) => ({ ...set, kg: many })); } return result; };
 // "8 pullups", "25 decline sit ups", "15 bodyweight situps", "10 bw dips": reps first, a lift done at bodyweight.
 const repsFirstBodyweight = (chunk) => {
   const found = chunk.toLowerCase().replace(/[.!]+$/, '').trim().match(/^(\d{1,3})\s+(?:(?:bw|bodyweight|body weight)\s+)?([\p{L}][\p{L}\s-]*?)(?:,?\s+(?:bw|bodyweight|body weight))?$/u);
@@ -838,7 +866,7 @@ const parseLocally = (text) => {
   const result = { exercises: [], cardioMinutes: 0 };
   for (const chunk of chunks) {
     const tidy = tidyLine(chunk);
-    const parsed = repsInRow(chunk) || parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
+    const parsed = repsInRow(chunk) || threeNumbers(chunk) || parseChunk(chunk) || parseTagged(chunk) || (tidy !== chunk && (parseChunk(tidy) || parseTagged(tidy))) || repsFirstBodyweight(tidy);
     if (!parsed) return null;
     if (parsed.empty) continue;
     if (parsed.cardio) {
@@ -899,7 +927,7 @@ const parseWithAi = async (text, audio, hint = '', saved = null) => {
   const body = await response.json().catch(() => ({}));
   // Busy, rate-limited or down: worth trying again later by itself. A note the AI read but couldn't use is not.
   if (!response.ok) throw Object.assign(new Error(body.error || 'The AI could not read that.'), { heard: body.transcript || '', later: response.status === 429 || response.status === 503 });
-  return body;
+  return turnedRight(body, `${text || ''} ${body.transcript || ''}`);
 };
 
 const announced = new Set();
