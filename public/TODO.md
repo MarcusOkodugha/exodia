@@ -14,7 +14,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1111: timing. Every wait in the Wrap is at least what the scene asks for (`songBeat` took off up to a quarter). You locked in stands large and alone in the dark, then why, then the PRs that came of it, counted. Each lift by its heaviest real set; favourite lift; what stands out (`wrapStandout`). One more thing is last: the song is moved unheard so your twin stands there on its third drop (`songTo`, `TWIN_LEAD`).
 - v1112: you in the middle of the climb, never under a fifth of the picture; what you lifted lands behind you (`frontOn` in 48-plates.js), the temple beside the coach and not behind it. The stage of a plate a day (`heapOn`) is gone.
 - v1113: Wrapped: level-ups one muscle at a time on your whole January body, then 1 January you steps out of you as a ghost
-- Open: the timing of the rest; Marcus, 30 Dec: the first song comes up softly, without a jolt; a better part of his own song, earlier, over at least two parts in the middle; level-ups on the whole body as in January, one at a time, then January's you as a ghost facing you; the hit of Exodia: only the logo, top right, no bars touching it; "Tap a face" where there is no face; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
+- v1114: Wrapped: the hit of Exodia is only the logo, top right for the whole scene; Tap a friend to play their year
+- Open: the timing of the rest; Marcus, 30 Dec: the first song comes up softly, without a jolt; a better part of his own song, earlier, over at least two parts in the middle; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
 
 ## Released to everyone (30 Dec 2026, 03:05): v1107

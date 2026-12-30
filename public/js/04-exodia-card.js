@@ -107,7 +107,7 @@ const playFist = async (told = null) => {
       render();
     }, 8000);
   };
-  if (told) told.stop = finish; else show.addEventListener('click', finish);
+  if (told) told.stop = () => { show.style.opacity = 0; setTimeout(finish, 500); }; else show.addEventListener('click', finish);
   timers.push(setTimeout(() => {
     if (told) told.blue(); else {
       view.celebrating = 'blue';
@@ -128,7 +128,7 @@ const playFist = async (told = null) => {
     const end = logo.getBoundingClientRect();
     fly.animate([{ transform: 'none' }, { transform: `translate(${end.left + end.width / 2 - (start.left + start.width / 2)}px, ${end.top + end.height / 2 - (start.top + start.height / 2)}px) scale(${end.width / start.width})` }], { duration: FIST_TIMES.done - FIST_TIMES.fly, easing: 'cubic-bezier(0.55, 0, 0.25, 1)', fill: 'forwards' });
   }, FIST_TIMES.fly));
-  timers.push(setTimeout(finish, FIST_TIMES.done));
+  timers.push(setTimeout(told ? told.done : finish, FIST_TIMES.done)); /* in the Wrap the hand stays until its scene is over: told.stop() */
 };
 
 const playExodia = () => {
