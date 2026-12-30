@@ -508,7 +508,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
   mine.at = 0; if (year) partsOn(mine);
   for (let at = 0; at < scenes.length; at += 1) {
     const picked = mine.to !== undefined; if (picked) at = mine.to; delete mine.to;
-    mine.at = at; songPace(mine); if (year) { wrapHold(mine); partsNow(mine); }
+    mine.at = at; mine.since = performance.now(); songPace(mine); if (year) { wrapHold(mine); partsNow(mine); }
     try { if (picked) await partsSong(mine); await scenes[at](); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
     if (mine.to !== undefined) { at = mine.to - 1; continue; }
@@ -560,7 +560,7 @@ addEventListener('keydown', (event) => {
   if (event.target.closest?.('.wrapTime .timeScroll') && /^(Arrow|Page)/.test(event.key)) return; /* the chapters' own arrows, as in the timeline */
   if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
-  if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(); }
+  if (event.key === 'ArrowRight') partsStep(brief, 1); else if (event.key === 'ArrowLeft') partsStep(brief, -1); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(); }
 }, true);
 /* a tap while the dark goes by stops it too, never the second of two quick taps that started it (21-brain.js asks) */
 const briefTapped = (target) => Boolean(brief && target.closest?.('.briefOver') && performance.now() - brief.began > 1200);
@@ -579,7 +579,7 @@ document.addEventListener('click', (event) => {
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (hit === 'part') { partsGo(brief, Number(event.target.closest('[data-at]').dataset.at)); return; }
   if (!hit && event.target.closest('.wrapTime')) return;
-  if (!hit && brief.strip && !brief.partsUp && matchMedia('(hover: none)').matches && event.clientY > innerHeight - 50 && Math.abs(event.clientX - innerWidth / 2) < 70) { partsShow(brief, true); return; } /* the bar itself, tapped */
+  if (!hit && brief.strip && !brief.partsUp && matchMedia('(hover: none)').matches && partsGrabbed(brief, event)) { partsShow(brief, true); return; } /* the bar itself, tapped */
   if (!hit && brief.partsUp && !matchMedia('(hover: hover)').matches) { partsShow(brief, false); return; } /* a finger beside the chapters: they go, it plays on. With a mouse they go by themselves, so there a click stops it, as always */
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
@@ -589,7 +589,7 @@ document.addEventListener('click', (event) => {
   if (!hit && brief.hello.classList.contains('last')) { brief.skip?.(NEXT); return; } /* a tap on See you in goes on to what stands there after it */
   briefStop(); if (out) brainClose();
 }, true);
-document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
+document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && Math.abs(briefFrom[0] - event.clientX) > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { const by = briefFrom[0] > event.clientX ? 1 : -1; if (by > 0 || brief.strip) { briefSwiped = performance.now(); partsStep(brief, by); } } briefFrom = null; }, true);
 
 /* ---------- the sand ---------- */
 // The one plate of sand, in the brief and with your music (41-music.js). host: what it lies in, hears: gives what is heard right now or

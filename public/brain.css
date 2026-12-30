@@ -616,11 +616,14 @@ html.wrapFist .timeLevel { opacity: 0; } /* the hand stands there when the calen
 .briefOver .wrapTime.held { transition: none; }
 .wrapTime::before { display: none; }
 html.timeBody .briefOver .wrapTime { --ground: var(--bg); } /* over your body in the log it comes up out of the page's own dark */
-.wrapTime > .timeIn > .grabber { top: calc(-30px - env(safe-area-inset-bottom) * 0.6); --grab: var(--softOnDark); transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } /* down, it still looks out over the foot, to drag it up by */
+/* clear of the iPhone's own bar, the words as much higher (Marcus, 30 Dec: "you accidentally swipe the home thing … move the slider thing up a little bit and maybe hint") */
+@media (max-width: 1023px) { .briefOver.wrapped .briefBar { bottom: calc(var(--briefLow, 16px) + env(safe-area-inset-bottom) * 0.4); } }
+.briefOver.on .wrapTime:not(.up) > .timeIn > .grabber::after { animation: grabHint 1.4s ease-in-out 5s 2; }
+.wrapTime > .timeIn > .grabber { top: calc(-30px - env(safe-area-inset-bottom)); --grab: var(--softOnDark); transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } /* down, it still looks out over the foot, to drag it up by */
 .wrapTime.up > .timeIn > .grabber { top: 12px; }
 .wrapTime > .timeIn > .grabber::after { opacity: 0.6; }
 @media (hover: hover) { .wrapTime > .timeIn > .grabber { display: none; } }
-@media (prefers-reduced-motion: reduce) { .briefOver .wrapTime, .wrapTime > .timeIn > .grabber { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .briefOver .wrapTime, .wrapTime > .timeIn > .grabber { transition: none; } .briefOver.on .wrapTime:not(.up) > .timeIn > .grabber::after { animation: none; } }
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }

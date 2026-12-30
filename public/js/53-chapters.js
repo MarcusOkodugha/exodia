@@ -57,6 +57,17 @@ const partsShow = (mine, up) => { if (!mine?.strip) return; const { box } = mine
 const partsLater = (mine, ms) => { clearTimeout(mine.partsGo); mine.partsGo = setTimeout(() => partsShow(mine, false), ms); };
 /* to a chapter: what plays now is left as a swipe leaves it, and briefPlay goes on from there */
 const partsGo = (mine, at) => { if (veilBusy || !mine.scenes[at]) return; mine.to = at; mine.skip?.(NEXT); if (!matchMedia('(hover: hover)').matches) partsLater(mine, 900); };
+/* one on, or back: the left arrow or a finger to the right, as in a story or a film (Marcus, 30 Dec: "with the mouse or with the keyboard, you should be able to
+   jump chapters like a video"). Back begins this one again; right at its start it goes to the one before. The strip says for a moment where you are */
+const PARTS_AGAIN = 3000;
+const partsStep = (mine, by) => {
+  if (by < 0 && !mine.strip) return; /* the brief only goes on */
+  if (by > 0) mine.skip?.(NEXT);
+  else { const { list } = mine.strip, nth = Math.max(0, list.findLastIndex(({ at }) => at <= mine.at)), inside = mine.at > list[nth].at || performance.now() - mine.since > PARTS_AGAIN; partsGo(mine, list[inside ? nth : Math.max(0, nth - 1)].at); }
+  if (mine.strip && !mine.partsUp) { partsShow(mine, true); partsLater(mine, 1300); }
+};
+/* a tap on the bar at the foot, wherever the phone's own bar leaves it */
+const partsGrabbed = (mine, { clientX, clientY }) => { const bar = mine.strip.box.querySelector('.grabber').getBoundingClientRect(); return clientY > bar.top - 14 && Math.abs(clientX - innerWidth / 2) < 70; };
 /* its song, at its spot: down to nothing, there, and softly up again. His own song only plays where it belongs */
 const partsSong = async (mine) => {
   const { sound } = mine, { part } = mine.scenes[mine.at], order = mine.scenes.map((one) => one.part), locked = order.indexOf('locked'); if (locked < 0 || mine.at <= locked) mine.dropped = false;
