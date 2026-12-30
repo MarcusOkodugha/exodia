@@ -39,6 +39,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1125: the Earth at the start of the Wrapped stuttered as it began to turn: the name was cut into grains anew in every picture while it got smaller
 - v1128: Wrapped: counted faster, first drop on the first car, days a week before and after, level line beside the body, the hand flies to its days, the song sooner after the click.
 - v1133: Wrapped: silver 911 Turbo S with its lights on, the plates never stop until the Burj Khalifa, tonnes and metres side by side.
+- v1145: the Wrapped's pile climbs to its real height for every log (tried with 2, 22 and 660 t), 4.9 cm a plate, the tonnes clear of the coach; the coach's picture drawn sharper, not rendered anew: its model isn't at hand
 - Open: what stands under this line.
   - [ ] Wrapped, a guess before the tonnes: "You think you lifted a lot?" and you guess before it counts (Marcus, 30 Dec: "3, sure"). Not built.
   - [ ] Wrapped, every scene hype and building up more and more to one huge moment (Marcus, 30 Dec). Not built as a thing of its own.
