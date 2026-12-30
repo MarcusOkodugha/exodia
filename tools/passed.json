@@ -1,6 +1,6 @@
 {
- "files": "5ad1144930027103f37bdaf9",
- "at": "2026-12-30T23:51:49.999Z",
+ "files": "3296919a57790facf9d48fc9",
+ "at": "2026-12-30T23:54:10.569Z",
  "full": false,
  "ran": [
   "rules",
@@ -10,9 +10,13 @@
   "twice",
   "missed"
  ],
+ "kept": [
+  "clumsy",
+  "names",
+  "percent"
+ ],
  "skipped": [
   "taps",
-  "clumsy",
   "even",
   "safari",
   "plus",
@@ -22,7 +26,6 @@
   "plan",
   "song",
   "later-sets",
-  "names",
   "turn",
   "muscles",
   "notes",
@@ -33,7 +36,6 @@
   "dark",
   "workout-note",
   "ideas",
-  "percent",
   "beside",
   "stay",
   "line",
@@ -125,12 +127,13 @@
   "login",
   "find",
   "read",
-  "safari",
   "taps",
+  "safari",
   "speed",
+  "lag",
   "screens"
  ],
- "letgo": "Marcus, 31 Dec: get everything out there, push everything. Get it all out there right away",
- "since": "53843e58",
- "thought": "Only the deadlift mode in the Developer list: steel tone, start angle and tilt when locked out, letters turned. Looked at from the front and turned; the standing figure and logging use none of these lines."
+ "letgo": "Marcus, 31 Dec 00:48: get everything out there, push everything. Get it all out there right away",
+ "since": "dfa4195",
+ "thought": "Logs under 190 m now take the way only tall ones took: played with 2, 22 and 660 t on phone and computer, no errors. The Wrapped's own check failed once in the busy round and was not finished again: it stands as unfinished."
 }
