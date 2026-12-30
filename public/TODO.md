@@ -14,7 +14,12 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1115: Wrapped: the plates, cars, tanks and temple back exactly as in v1109; a new version with him in the middle only after he has seen it beside this one
 - v1119: the plates in the Wrapped go on from where they stand to the Burj Khalifa, never from the floor again
 - v1123: the Wrapped after three judges watched it: the body built once, January beside you, one trip, the name for the year, the song softer and Stronger earlier, only the Exodia hand
-- Open: the timing of the rest; Marcus, 30 Dec: the first song comes up softly, without a jolt; a better part of his own song, earlier, over at least two parts in the middle; level-ups on the whole body as in January, one at a time, then January's you as a ghost facing you; the hit of Exodia: only the logo, top right, no bars touching it; "Tap a face" where there is no face; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
+- Open: what stands under this line.
+  - [ ] Wrapped, a guess before the tonnes: "You think you lifted a lot?" and you guess before it counts (Marcus, 30 Dec: "3, sure"). Not built.
+  - [ ] Wrapped, every scene hype and building up more and more to one huge moment (Marcus, 30 Dec). Not built as a thing of its own.
+  - [ ] Wrapped, how you became stronger over the years, a section of its own (Marcus, 30 Dec): today each big lift only says "from N kg last year".
+  - [ ] Wrapped for everyone, with which song: waits for Marcus's go.
+  - [ ] Wrapped, what the judges left as small: 13 level ups one by one are long, the outlier lift shows no part of the body, the trip is on the Earth twice, two note names overlap behind See you in 2027.
 - v1115: a day's tonnes without the ~ in front, on Home, in the calendar and on a visit without sets; what is counted is the same (`dayTonnes` in 02-history.js). Held by `tools/tons-check.cjs`.
 - v1113: share your Wrapped as a picture or as the video (`47a-picture.js`). Only a real iPhone shows its share sheet. The name for the year becomes its title when `wrapCalled(year)` is there.
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
