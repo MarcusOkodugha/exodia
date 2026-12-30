@@ -522,7 +522,7 @@ const placeBeside = (want, glide) => {
   const slot = document.querySelector('[data-beside]');
   if (!slot || !want) return;
   if (!bodyBeside) { besideBuild(); return; }
-  bodyBeside.attach(slot, view.route);
+  bodyBeside.setLift?.(view.lift); bodyBeside.attach(slot, view.route);
   const signs = [lookSigNow(), JSON.stringify(want.people), String(document.documentElement.classList.contains('night'))], was = besideSig;
   besideSig = signs;
   if (signs[0] !== was[0]) bodyBeside.setLook(lookNow());
@@ -567,7 +567,7 @@ const placeBody3d = () => {
     body3dWaited = false;
     slot.classList.add('b3dFade');
   }
-  body3d.attach(slot, view.route);
+  body3d.setLift?.(view.lift); body3d.attach(slot, view.route);
   const lookSig = lookSigNow();
   if (lookSig !== body3dLookSig) {
     body3dLookSig = lookSig;

@@ -177,6 +177,9 @@ const shinToCalf = (parts) => {
 // Each vertex carries its group, baked shade, where its muscle's fibres run to and how near it is to the muscle's
 // ends, so one shader can colour, bulk, draw the fibres and pale the tendon ends.
 const WRIST = 0.004; // the height of the wrist crease in the model
+/* Where a point is on the standing body (aRest, aRestN). Its fibres, the fade at the wrist and the way it grows are counted from there, so
+   they stay on it when the figure is turned into a lift (lift3d.js). On the standing figure they are its own points, nothing extra. */
+const rested = (geo) => { geo.setAttribute('aRest', geo.getAttribute('position')); geo.setAttribute('aRestN', geo.getAttribute('normal')); return geo; };
 const merge = (THREE, parts, R = 0) => {
   let nv = 0, ni = 0; for (const o of parts) { nv += o.count; ni += o.idx.length; }
   let pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), axis = new Float32Array(nv * 3), col = new Float32Array(nv * 3), apex = new Float32Array(nv * 4);
@@ -319,7 +322,7 @@ const merge = (THREE, parts, R = 0) => {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aAxis', new THREE.BufferAttribute(axis, 3)); geo.setAttribute('aApex', new THREE.BufferAttribute(apex, 4));
   geo.setAttribute('aO', new THREE.BufferAttribute(ao, 1)); geo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1)); geo.setAttribute('aGroup', new THREE.BufferAttribute(grp, 1));
-  geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.grp = grp;
+  geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.grp = grp; geo.userData.pid = Uint8Array.from(pid); geo.userData.names = parts.map((o) => o.name); /* which part each point is of, for the lift */ rested(geo);
   // Each group's lowest and highest point, so a muscle can be built from its own bottom to its own top (level-up).
   { const lo = new Array(16).fill(Infinity), hi = new Array(16).fill(-Infinity); for (let i = 0; i < nv; i++) { const g = grp[i], y = pos[i * 3 + 1]; if (y < lo[g]) lo[g] = y; if (y > hi[g]) hi[g] = y; }
     for (let g = 0; g < 16; g++) if (lo[g] > hi[g]) { lo[g] = 0; hi[g] = 1; } geo.userData.lo = lo; geo.userData.hi = hi; }
@@ -403,7 +406,7 @@ const loadAssets = () => assets || (assets = (async () => {
   const unpack = (d) => { const geo = new THREE.BufferGeometry(), [x0, y0, z0, x1, y1, z1, x, y, z, r] = d.around;
     for (const [name, array, size] of d.attrs) geo.setAttribute(name, new THREE.BufferAttribute(array, size));
     geo.setIndex(new THREE.BufferAttribute(d.index, 1)); geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r);
-    Object.assign(geo.userData, d.user); geo.userData.grp = geo.getAttribute('aGroup').array; return geo; };
+    Object.assign(geo.userData, d.user); geo.userData.grp = geo.getAttribute('aGroup').array; return rested(geo); };
   if (worker) { worker.onmessage = ({ data }) => { const job = asked.get(data.key); if (!job) return;
       if (data.error) { asked.delete(data.key); worker = null; job.fail(); return; }
       job.done(data); };
@@ -447,7 +450,7 @@ float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 const VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec3 vCol; varying vec3 vShade; varying vec2 vDef; varying float vFade; varying vec2 vGrow; varying float vOwn; varying vec4 vPrev; varying float vFin; varying float vMet;';
 const V_PARS = `
-  attribute vec4 aApex; attribute vec3 aAxis; attribute vec2 aNear; attribute float aGroup; attribute float aO; attribute float aEnd;
+  attribute vec3 aRest; attribute vec3 aRestN; attribute vec4 aApex; attribute vec3 aAxis; attribute vec2 aNear; attribute float aGroup; attribute float aO; attribute float aEnd;
   uniform float uFlesh; uniform float uGrowDir; uniform vec3 uPal[16]; uniform float uBulk[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uBook; uniform float uPick[16]; uniform float uPickOn; attribute float aLift; uniform vec3 uPrev[16]; uniform float uPrevOn[16]; uniform float uGrowOn[16]; uniform float uGrowLo[16]; uniform float uGrowHi[16]; uniform float uGrowT; uniform float uGrowK; uniform float uFin[16]; uniform float uMet[16];
   ${VARY}`;
 // Bulk. A muscle moves out along its normals by its own amount. Where it meets or lies over a muscle of another
@@ -463,14 +466,14 @@ const V_BODY = `
   // A muscle with no colour is picked in clay; with the whole anatomy on it stays plain (uFlesh).
   vec3 own = uPal[gi]; vec3 picked = distance(own, uPlain) < 0.02 ? mix(uClay, own, uFlesh * (1.0 - max(sa, sb))) : own;
   vCol = mix(mix(own, uPlain, 0.82 * anySel * (1.0 - uBook)), picked, sel);
-  vP = position; vON = normal; vApex = aApex; vA = aAxis; vShade = vec3(aO, aEnd, sel); vFade = anySel * (1.0 - sel);
+  vP = aRest; vON = aRestN; vApex = aApex; vA = aAxis; vShade = vec3(aO, aEnd, sel); vFade = anySel * (1.0 - sel);
   vDef = vec2(1.0, step(0.5, abs(aGroup - 1.0)));
   vOwn = 1.0 - step(0.5, abs(aGroup - 10.0)); // the abs (group 10): the inside of their sheets is abs colour too
   // The forearms (group 9): their colour fades to the hand's over the 3 cm below the wrist crease.
-  vCol = mix(vCol, mix(uPal[0], vCol, smoothstep(${(WRIST - 0.03).toFixed(3)}, ${(WRIST + 0.004).toFixed(3)}, position.y)), 1.0 - step(0.5, abs(aGroup - 9.0)));
+  vCol = mix(vCol, mix(uPal[0], vCol, smoothstep(${(WRIST - 0.03).toFixed(3)}, ${(WRIST + 0.004).toFixed(3)}, aRest.y)), 1.0 - step(0.5, abs(aGroup - 9.0)));
   // Building a muscle up (level-up). x: this muscle is being built, y: how far up the muscle this point is (0 its
   // lowest point, 1 its top).
-  float growY = clamp((position.y - uGrowLo[gi]) / max(1e-4, uGrowHi[gi] - uGrowLo[gi]), 0.0, 0.999);
+  float growY = clamp((aRest.y - uGrowLo[gi]) / max(1e-4, uGrowHi[gi] - uGrowLo[gi]), 0.0, 0.999);
   // A whole-body paint (Aura's drop) starts from the feet (0), the head (1) or out from hand height (2).
   growY = uGrowDir < 0.5 ? growY : uGrowDir < 1.5 ? 0.999 - growY : clamp(abs(growY - 0.45) / 0.55, 0.0, 0.999);
   vGrow = vec2(uGrowOn[gi], growY);
@@ -512,7 +515,7 @@ const F_PARS = `
 // with a colour take it as line colour and a light wash. The picked muscle is left out (it is drawn solid on top).
 const L_VARY = 'varying vec3 vP; varying vec3 vON; varying vec4 vApex; varying vec3 vA; varying vec3 vE1; varying vec3 vE2; varying vec4 vTint; varying vec3 vShade;';
 const L_V = `
-  attribute vec4 aApex; attribute vec3 aAxis; attribute float aGroup; attribute float aO; attribute float aEnd;
+  attribute vec3 aRest; attribute vec3 aRestN; attribute vec4 aApex; attribute vec3 aAxis; attribute float aGroup; attribute float aO; attribute float aEnd;
   uniform float uFlesh; uniform vec3 uPal[16]; uniform float uHas[16]; uniform vec4 uSel; uniform vec3 uClay; uniform vec3 uPlain; uniform float uPick[16]; uniform float uPickOn;
   ${L_VARY} varying vec3 vN; varying float vZ;
   void main(){
@@ -520,7 +523,7 @@ const L_V = `
     int gi = int(aGroup + 0.5); float sel = max(max(sa, sb), uPick[gi] * uPickOn * (1.0 - max(uSel.y, uSel.w))), anySel = max(max(uSel.y, uSel.w), uPickOn);
     vec3 own = uPal[gi], picked = uHas[gi] > 0.5 ? own : mix(uClay, own, uFlesh * (1.0 - max(sa, sb)));
     vTint = vec4(mix(own, picked, sel), mix(uHas[gi] * (1.0 - 0.6 * anySel), 1.0, sel));
-    vP = position; vON = normal; vApex = aApex; vA = aAxis; vShade = vec3(aO, aEnd * step(0.5, abs(aGroup - 1.0)), sel);
+    vP = aRest; vON = aRestN; vApex = aApex; vA = aAxis; vShade = vec3(aO, aEnd * step(0.5, abs(aGroup - 1.0)), sel);
     vec3 fr = abs(aAxis.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0); vE1 = normalize(cross(aAxis, fr)); vE2 = cross(aAxis, vE1);
     vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
 const L_F = `
@@ -687,7 +690,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     HU.tMark.value = tl.load('/hamsa-mask.png', done); HU.tMarkBack.value = tl.load('/hamsa-mask-back.png', done);
     HU.tCrest.value = tl.load('/hamsa-512.png', done); HU.tCrest.value.anisotropy = 8; };
   ctxMat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, HU, { uGilt: GILT });
-    sh.vertexShader = 'attribute float aHead; varying float vHead; varying vec3 vHP; varying vec3 vHN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHead = aHead; vHP = position; vHN = normal;');
+    sh.vertexShader = 'attribute vec3 aRest; attribute vec3 aRestN; attribute float aHead; varying float vHead; varying vec3 vHP; varying vec3 vHN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHead = aHead; vHP = aRest; vHN = aRestN;');
     sh.fragmentShader = 'uniform float uDissolve; uniform float uHead; uniform vec3 uHeadFill; uniform vec3 uHeadLine; uniform vec4 uHeadBox; uniform float uHeadZ; uniform float uHeadFin; uniform sampler2D tMark; uniform sampler2D tMarkBack; uniform float uHeadLook; uniform vec3 uHeadC; uniform vec3 uCrest; uniform sampler2D tCrest; uniform vec3 uSkinC; uniform vec3 uPlainC; uniform float uSkinFin; uniform float uPlainFin; varying float vHead; varying vec3 vHP; varying vec3 vHN; float crestH = 0.0, ctxFin = 0.0;\n' + METAL + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb = mix(uPlainC, uSkinC, vColor.r); ctxFin = mix(uPlainFin, uSkinFin, step(0.5, vColor.r));
@@ -793,7 +796,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   const dScene = new THREE.Scene(), dPivot = new THREE.Group(), dFig = new THREE.Group(); dFig.position.copy(center).negate(); dPivot.add(dFig); dScene.add(dPivot);
   // In the dark the head's ink outline goes and glass takes its place (brain3d.js). uBare 1 = no ink on the head.
   const BARE = { value: 0 }; /* and the neck's lines fade out before the jaw */
-  const bare = (mat) => { mat.uniforms.uBare = BARE; mat.vertexShader = `attribute float aHead; varying float vHd;\n${mat.vertexShader.replace(/void main\(\)\s*\{/, 'void main(){ vHd = max(aHead, smoothstep(0.60, 0.69, position.y));')}`;
+  const bare = (mat) => { mat.uniforms.uBare = BARE; mat.vertexShader = `${/aRest;/.test(mat.vertexShader) ? '' : 'attribute vec3 aRest; '}attribute float aHead; varying float vHd;\n${mat.vertexShader.replace(/void main\(\)\s*\{/, 'void main(){ vHd = max(aHead, smoothstep(0.60, 0.69, aRest.y));')}`;
     const end = mat.fragmentShader.lastIndexOf('}'); mat.fragmentShader = `uniform float uBare; varying float vHd;\n${mat.fragmentShader.slice(0, end)} gl_FragColor.a *= 1.0 - vHd * uBare;\n}`; return mat; };
   { const was = ctxMat.onBeforeCompile; ctxMat.onBeforeCompile = (sh, gl) => { was.call(ctxMat, sh, gl); sh.uniforms.uBare = BARE; sh.vertexShader = `${/attribute float aHead/.test(sh.vertexShader) ? '' : 'attribute float aHead;\n'}varying float vBareH;\n` + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBareH = aHead;'); sh.fragmentShader = 'uniform float uBare; varying float vBareH;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if (vBareH * uBare > 0.5) discard;'); }; } /* on a dark card the head is light, not skin */
   const hullBare = hullMat.clone(); hullBare.uniforms = { ...hullMat.uniforms }; bare(hullBare);
@@ -861,7 +864,33 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   let stillOn = false; /* made ready in a quiet moment; until then it is drawn the long way */
   const stillSoon = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(async () => { if (dead || stillOn) return; const own = new THREE.Scene(); own.add(new THREE.HemisphereLight(), new THREE.DirectionalLight(), ...[...stillMats, stillOdd, stillXray].map((m) => { const x = new THREE.Mesh(muscleGeo, m); x.frustumCulled = false; return x; }));
     try { await renderer.compileAsync(own, cam); if (dead) return; await drawOnce([[own, cam]]); stillOn = !dead; } catch {} }, { timeout: 1500 }), 700);
-  const useGeo = (p) => { const g = geoFor(p.shape, p.fem); if (!g) return false; muscle.geometry = g.muscleGeo; ctx.geometry = g.ctxGeo; for (const m of dMeshes) m.geometry = m.userData.ctx ? g.ctxGeo : g.muscleGeo; for (const b of breasts) b.visible = p.fem && WOMAN_CHEST; return true; };
+  /* The lift (Marcus, 30 Dec: "in dev, I'm going to be able to click a dev mode and it's going to show deadlift mode instead. And I'll see myself
+     spinning, holding a deadlift"): your own figure, turned at its joints by lift3d.js, with the bar in its hands. Everything it is drawn with
+     stays as it is. Only you, only where your whole body stands: not the head on Home's card, not in Mind, not in a video. */
+  let liftOn = false, lift = null, liftWait = false; const LIFT_AT = new THREE.Vector3(0, -0.10, -0.04) /* what it turns around: the middle of the mass, at the glutes */, LEAN = 5.5 * Math.PI / 180 /* and you look down on it a little */;
+  const lifting = (p) => liftOn && people.length === 1 && p?.id === 'me' && !brain.thin && !(brain.on > 0) && !brain.onTo && !shotStand && !duo, leanX = (p) => tiltX + (lifting(p) ? LEAN : 0);
+  const liftLoad = () => { if (lift || liftWait) return; liftWait = true; import('/lift3d.js').then((kit) => { let worker = null; const jobs = new Map(); let n = 0; try { worker = new Worker(new URL('./lift3d.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => { jobs.get(data.key)?.(data.error ? null : data); jobs.delete(data.key); }; worker.onerror = () => { worker = null; for (const done of jobs.values()) done(null); jobs.clear(); }; } catch { worker = null; }
+    /* bare turned steel under the figure's own light: bright and dark run round the plate as they do on a lathed face, every edge sharp */
+    const bar = new THREE.ShaderMaterial({ uniforms: { uGilt: GILT }, vertexShader: 'attribute float aTone; attribute vec3 aRound; varying float vT; varying vec3 vN; varying vec3 vV; varying vec3 vR; void main(){ vT = aTone; vN = normalMatrix * normal; vR = normalMatrix * aRound; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: `varying float vT; varying vec3 vN; varying vec3 vV; varying vec3 vR;\n${METAL}\nvoid main(){ vec3 n = normalize(vN), v = normalize(vV); float lit = 0.55 + 0.45 * clamp(dot(n, normalize(vec3(-0.42, 0.55, 0.72))), 0.0, 1.0), turned = 0.0;
+        if (dot(vR, vR) > 0.01) { vec3 t = normalize(vR); float a = dot(t, normalize(normalize(vec3(-0.5, 0.7, 0.5)) + v)), b = dot(t, normalize(normalize(vec3(0.8, 0.25, 0.45)) + v)); turned = pow(max(0.0, 1.0 - a * a), 26.0) + 0.45 * pow(max(0.0, 1.0 - b * b), 34.0); }
+        vec3 steel = vec3(0.50, 0.51, 0.53) * (0.10 + 0.90 * vT); vec3 c = metalLook(steel, vec3(lit), n, v, 1.0) * 0.72 + vec3(0.92, 0.95, 1.0) * turned * (0.05 + 0.30 * min(1.0, vT));
+        gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}` });
+    const through = bar.clone(); through.uniforms = { ...bar.uniforms, uThin: { value: 0.5 } }; Object.assign(through, { transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, fragmentShader: `uniform float uThin; ${bar.fragmentShader.replace('vec4(c, 1.0)', 'vec4(c, uThin)')}` }); /* the bar in the hands is seen through them, as the leg behind a hand is */
+    const under = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }), hold = [fig, dFig].map((to) => { const g = new THREE.Group(); to.add(g); return g; }), bars = new Map(), made = new WeakMap(), HM = kit.headMatrix(THREE), HI = HM.clone().invert();
+    /* the figure as it stands in the lift, worked out once for each body, off the screen's thread */
+    const pose = (geo) => { let own = made.get(geo); if (own) return own.geo; made.set(geo, own = { geo: null }); const a = (name) => geo.getAttribute(name).array, job = { key: ++n, pos: a('position'), nor: a('normal'), lift: a('aLift'), pid: geo.userData.pid, names: geo.userData.names };
+      (worker ? new Promise((done) => { jobs.set(job.key, done); worker.postMessage(job); }) : Promise.resolve(null)).then((got) => { if (dead) return; const { P, N, L } = got || kit.posed(job), out = new THREE.BufferGeometry(); for (const name in geo.attributes) out.setAttribute(name, geo.attributes[name]);
+        out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('aLift', new THREE.BufferAttribute(L, 1)); out.setIndex(geo.index); out.computeBoundingBox(); out.computeBoundingSphere();
+        const sum = new Float64Array(16), many = new Float64Array(16), group = a('aGroup'); for (let i = 0; i < group.length; i += 5) { const g = Math.round(group[i]); sum[g] += P[i * 3 + 1]; many[g]++; } Object.assign(out.userData, geo.userData, { from: geo, mid: Array.from(sum, (v, g) => v / Math.max(1, many[g])) }); own.geo = out; dirty = true; kick(); }); return null; };
+    lift = { kit, HM, HI, hold, of: (g) => { const m = pose(g.muscleGeo), c = pose(g.ctxGeo); return m && c ? { muscleGeo: m, ctxGeo: c } : null; },
+      bar: (p) => { const k = height / (p.cm / 100), key = `${p.wx},${p.cm}`; let one = bars.get(key); if (!one) { const { group } = kit.makeBar(THREE, bar, kit.GRIP[0] * p.wx / k), mesh = group.children[0], low = new THREE.Mesh(mesh.geometry, under); low.renderOrder = -1; low.frustumCulled = false; const seen = new THREE.Mesh(mesh.geometry, through); seen.renderOrder = 4; seen.frustumCulled = false; const both = new THREE.Group(); both.add(low, seen); bars.set(key, one = [mesh, both]); }
+        hold.forEach((g, i) => { if (g.children[0] !== one[i]) { g.clear(); g.add(one[i]); } g.position.set(0, kit.GRIP[1], kit.GRIP[2]); g.scale.set(k / p.wx, k, k / p.wx); g.visible = true; }); }, wide: (p) => kit.HALF * height / (p.cm / 100) };
+    dirty = true; kick(); }).catch(() => { liftWait = false; }); };
+  /* where the figure stands on its pivot: as always, or in the lift, with its head and the brain in it carried along as one piece */
+  let lifted = false; const standAs = (p, on) => { if (on) lift.bar(p); if (on === lifted && !(on && brain.fig && brain.fig.matrixAutoUpdate)) return; lifted = on; for (const f of [fig, dFig]) f.position.copy(on ? LIFT_AT : center).negate(); if (!on && lift) for (const g of lift.hold) g.visible = false;
+    if (brain.fig) { brain.fig.matrixAutoUpdate = brain.solid.matrixAutoUpdate = !on; if (on) { brain.fig.matrix.makeTranslation(-LIFT_AT.x, -LIFT_AT.y, -LIFT_AT.z).multiply(lift.HM); brain.solid.matrix.copy(lift.HI); } else { brain.fig.position.copy(center).negate(); brain.solid.position.set(0, 0, 0); } brain.fig.matrixWorldNeedsUpdate = true; } };
+  const useGeo = (p) => { let g = geoFor(p.shape, p.fem); if (!g) return false; const up = lifting(p); if (up) { if (!lift) { liftLoad(); return false; } g = lift.of(g); if (!g) return false; } standAs(p, up); muscle.geometry = g.muscleGeo; ctx.geometry = g.ctxGeo; for (const m of dMeshes) m.geometry = m.userData.ctx ? g.ctxGeo : g.muscleGeo; for (const b of breasts) b.visible = p.fem && WOMAN_CHEST; return true; };
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c4, 2.2)); const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 3, 4); scene.add(sun);
   // The sheet that covers the page while a figure is open.
   const veilMat = new THREE.MeshBasicMaterial({ color: '#FAF9F5', transparent: true, depthTest: false, depthWrite: false });
@@ -971,7 +1000,12 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   let duo = null;
   const duoPlace = (i) => { const k = sm(duo.k), w0 = inOver ? W : hostW, h0 = inOver ? H : hostH, air = inOver ? 1.18 : 1.04, share = 0.6, one = Math.min(h0 / (height * air), w0 / (height * WIDE * air)), half = Math.min(one * 0.88, w0 * share / (height * WIDE * 1.12)), w = w0 * (1 - (1 - share) * k), ppu = one + (half - one) * k, gap = duo.gap = Math.min(w0 * 0.2, height * WIDE * half * 0.52); /* close to each other on a wide screen too */ /* turned towards each other they are narrower, so each has more than half of the room */
     return { x: (w0 - w) / 2 + (i ? 1 : -1) * gap * k, y: 0, w, h: h0, ppu, cy: height * (0.086 * k - 0.012), /* a little lower: their names stand over the heads */ e: inOver ? 1 : 0 }; };
+  /* in the lift the bar has to fit, and the camera stands straight before the glutes at every zoom */
+  const liftPlace = (i) => { const s = slots[i], p = people[i]; if (!s) return null; const e = ease(ts[i] || 0); let ox = 0, oy = 0; if (inOver && hostEl && e < 1) { const at = hostEl.getBoundingClientRect(); ox = at.left; oy = at.top; }
+    const half = lift ? lift.wide(p) : 1, fits = (w, h, air) => Math.min(h / (1.66 * air), w / (2 * half * air)), a = fits(s.w, s.h, 1.05), b = fits(W, H, 1.09);
+    return { x: (ox + s.x) * (1 - e), y: (oy + s.y) * (1 - e), w: s.w + (W - s.w) * e, h: s.h + (H - s.h) * e, ppu: e > 0 ? a * Math.pow(b / a, e) : a, cy: 0, e }; };
   const place = (i) => {
+    if (lifting(people[i])) return liftPlace(i);
     if (duo && people.length === 2) return duoPlace(i);
     const s = slots[i]; if (!s) return null;
     const e = ease(ts[i] || 0); let ox = 0, oy = 0; if (inOver && hostEl && e < 1) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; } /* fully open its place on the page doesn't count: asking for it many times a picture made the phone lay out the page each time */
@@ -987,8 +1021,8 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
      head or the feet. Continuous at the moment it stops fitting, so zooming never jumps. */
   /* Once head and feet can't both stay in, the camera moves to the picked muscle (Marcus, 2 Dec, late), easing over as
      you zoom; with nothing picked it's the torso. */
-  const pickMid = () => { const ud = muscle?.geometry?.userData; return selGroup && ud?.lo ? ((ud.lo[selGroup] + ud.hi[selGroup]) / 2 - center.y) / (height / 2) : 0.24; };
-  const frameY = (r, z) => { const B = height / 2 * z * 1.03, V = r.h / 2 / r.ppu, lo = B - V, hi = V - B;
+  const pickMid = () => { const ud = muscle?.geometry?.userData; if (lifted) return selGroup && ud?.mid ? (ud.mid[selGroup] - LIFT_AT.y) / (height / 2) : 0; return selGroup && ud?.lo ? ((ud.lo[selGroup] + ud.hi[selGroup]) / 2 - center.y) / (height / 2) : 0.24; };
+  const frameY = (r, z) => { if (lifting(people[0])) return poi * height / 2 * z * sm(Math.min(1, Math.max(0, (z - 1) / 0.8))); const B = height / 2 * z * 1.03, V = r.h / 2 / r.ppu, lo = B - V, hi = V - B;
     return lo <= hi ? Math.max(lo, Math.min(hi, r.cy)) : Math.max(hi, Math.min(lo, poi * B)); };
   let poi = 0.24; /* eased towards pickMid() in tick, so picking another muscle while zoomed glides there */
   /* Several people (3 Dec: "somebody starts flying higher than others when you zoom"): the zoom's framing is worked
@@ -1027,6 +1061,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const r = place(i); if (!r || r.w < 1 || r.h < 1 || r.x > W || r.y > H || r.x + r.w < 0 || r.y + r.h < 0) return;
     const p = people[i], s = slots[i];
     if (p.appear !== undefined && p.appear <= 0.002) return; // not in yet (Aura, before the drop)
+    if (lifting(p) && !useGeo(p)) return; // on its way into the lift
     if (!geoFor(p.shape, p.fem)) return; // their shape is still being built in the background
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
     // Coming in (Aura, before the drop): flying in from the side (place() moves it), growing a little to its size
@@ -1037,7 +1072,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? sm(Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42))) : 1; /* eased, so the body never pops in under the grains */
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
     const facing = angle + (duo ? (i ? -1 : 1) * duo.turn * sm(Math.min(1, duo.k * 1.3)) : 0), slim = duo && !i ? 1 - 0.13 * sm(duo.k) : 1; /* slim: you in January, beside who you are now (Marcus, 30 Dec: "this new one is obviously bigger, wider") */
-    pivot.rotation.y = facing; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * slim * grow * handZoom, grow * handZoom, p.wx * slim * grow * handZoom); useGeo(p);
+    pivot.rotation.y = facing; pivot.rotation.x = leanX(p); pivot.scale.set(p.wx * slim * grow * handZoom, grow * handZoom, p.wx * slim * grow * handZoom); useGeo(p);
     U.uPal.value = p.pal; U.uFin.value = p.fin; U.uMet.value = p.met; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
@@ -1073,12 +1108,12 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     U.uQ.value.x = Math.max(0.45, Math.min(1, (r.ppu * height - 90) / 200));
     const y = H - r.y - r.h - bl; port(r.x, y, r.w, r.h + bl); cut(r.x, y, r.w, r.h + bl); const bust = brain.thin && !inOver && ts.every((t) => !t); if (bust) cut(0, H * (1 - BUST), W, H * BUST);
     // Zoomed in with your hands: drawn over the whole canvas, so a bigger figure is never cut off by its own box.
-    const wide = handZoom > 1.001 || Math.abs(tiltX) > 0.01, vw = wide ? W : r.w, vh = wide ? H : r.h + bl; // the area it's drawn in, for the outlines' thickness
+    const wide = handZoom > 1.001 || Math.abs(leanX(p)) > 0.01, vw = wide ? W : r.w, vh = wide ? H : r.h + bl; // the area it's drawn in, for the outlines' thickness
     if (wide) { cam.setViewOffset(r.w, r.h, -r.x, -r.y, W, H); port(0, 0, W, H); if (!bust) cut(0, 0, W, H); }
     roomFor(r, people.length <= 3 || r.e > 0.5);
     if (wide) offAxis(r, -r.x, -r.y, W - r.x, H - r.y); else offAxis(r, 0, 0, r.w, r.h + bl);
     let onlySolid = null; /* the solid muscles by themselves, see stillMats */
-    if (!alone && f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = facing; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
+    if (!alone && f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = facing; dPivot.rotation.x = leanX(p); dPivot.scale.copy(pivot.scale);
       const px = Math.max(0.8, Math.min(brain.thin ? 0.9 + 0.6 * r.e : 1.5, r.h * 0.0021)); HPX.value.set(2 * px / vw, 2 * px / vh); /* outlines one pixel-width whatever area it's drawn in (zoomed or tilted they doubled) */
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
       // The plain see-through view (no build, nothing tapped) needs neither the build's ghost lines nor the x-ray copy:
@@ -1091,7 +1126,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       const set = p.fx ? null : solidSet(), cutUp = set && partsOf(muscle.geometry, set);
       if (set) for (const m of [depthMesh, inkM, inkGhostM]) { if (cutUp.rest.drawRange.count) m.geometry = cutUp.rest; else m.visible = false; }
       if (stillOn && set && f === 1 && !dusting && !cutUp.mixed) { onlySolid = cutUp.only; xrayMesh.material = stillXray; if (onlySolid.drawRange.count) xrayMesh.geometry = onlySolid; else xrayMesh.visible = false; }
-      { const show3 = Math.max(onDark, seen * glow) * (1 - 0.45 * Math.max(sel.y, sel.w) * (selGroup === G_HAND || selGroup === G_FOOT ? 0 : 1)) * LU.uFade.value * solid, H3 = handMat.uniforms; nerveMesh.visible = show3 > 0.01;
+      { const show3 = Math.max(onDark, seen * glow) * (1 - 0.45 * Math.max(sel.y, sel.w) * (selGroup === G_HAND || selGroup === G_FOOT ? 0 : 1)) * LU.uFade.value * solid, H3 = handMat.uniforms; nerveMesh.visible = show3 > 0.01 && !lifted;
         if (nerveMesh.visible) { const plain = p.fx?.plain; nerveMesh.geometry = nervesOf(p.shape, p.fem); H3.uA.value = 0.95 * show3; H3.uLit.value = glow; H3.uThin.value = 0.55 / (r.ppu * handZoom * pr); for (const [g, tone, k] of [[G_HAND, H3.uHand.value, 'x'], [G_FOOT, H3.uFoot.value, 'y']]) { const own = p.has[g] && !plain; tone.copy(own ? p.pal[g] : LU.uInk.value); H3.uOwn.value[k] = own ? 1 : 0.6; } } }
       renderer.render(dScene, cam); depthMesh.visible = inkM.visible = true; xrayMesh.material = xrayMat; }
     if (!(unlit && !ctx.visible)) { const allOf = muscle.geometry; if (onlySolid) { muscle.material = stillFor(muscleMat.side); if (onlySolid.drawRange.count) muscle.geometry = onlySolid; else muscle.visible = false; } renderer.render(scene, cam); muscle.geometry = allOf; muscle.material = muscleMat; muscle.visible = solid > 0.002; }
@@ -1112,7 +1147,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   // The head's dust follows the shape of the body. A new shape is worked out between two pictures, long before the dark.
   /* The first view of the brain: Projects towards you, as inside (Marcus, 26 Dec). From a part you go back to it on the side you are. */
   const FIRST = 0.55, SIDE = () => [FIRST, -FIRST].sort((a, b) => Math.abs(Math.atan2(Math.sin(a - angle), Math.cos(a - angle))) - Math.abs(Math.atan2(Math.sin(b - angle), Math.cos(b - angle))))[0];
-  let headTimer = 0; const headSoon = (geo, dk) => { if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
+  let headTimer = 0; const headSoon = (body, dk) => { const geo = body.userData.from || body; if (dk > 0.01) { brain.made.setHead(geo); return; } if (brain.headOf === geo) return; brain.headOf = geo; clearTimeout(headTimer); headTimer = setTimeout(() => { if (!dead && brain.made) { brain.made.setHead(geo); drawOnce([[brain.scene, cam]]); } }, 400); };
   const drawBrain = (r, p, seen) => { brain.made.U.uSeen.value = seen; const dk = nightOf(r); const { made } = brain, U2 = made.U, N2 = made.NU, px = r.ppu * handZoom / diveZoom() * pr /* going in, the dust stays as fine and as much as it was: closer costs the phone nothing more */, wide = Math.min(1, Math.max(0, (px * 0.19 - 70 * pr) / (130 * pr)));
     const lit = sm(brain.glow); U2.uSel.value = Array.from(brain.w, (v, k) => Math.max(v, brain.hovW[k] * 0.55)); U2.uSel.value[8] = Math.max(brain.w[8], lit, brain.hovW[8] * 0.55); U2.uAny.value = Math.max(brain.any, brain.hovK * 0.3); /* the part under the mouse lifts a little, the rest steps back a little (Marcus, 23 Dec) */ U2.uHit.value = Array.from(brain.hits); U2.uDark.value = dk; made.tone(dk); headSoon(ctx.geometry, dk); U2.uDeep.value = brain.w[7]; U2.uIn.value = sm(brain.on); made.fullStep(clockNow()); U2.uNear.value = Math.min(1, Math.max(0, (px * 0.19 / pr - 34) / 40)); U2.uDpr.value = pr; U2.uTime.value = clockNow() / 1000; U2.uPx.value = px; U2.uFine.value = wide; made.crowd(Math.max(0.36, wide) * (W < 700 ? 0.85 : 1));
     if (brain.dive > 0.001 && brain.at3) { const at = diveAt(); U2.uDive.value.set(at.x - cam.position.x, at.y - cam.position.y, at.z - cam.position.z, brain.dive); U2.uHole.value = 0.062 * handZoom; } else U2.uDive.value.w = 0;
@@ -1122,6 +1157,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     { const v = renderer.getViewport(rimView); made.clear.uniforms.uClearAt.value.set(v.x / W, 1 - (v.y + v.w) / H, v.z / W, v.w / H); if (made.clear.step(W, H, performance.now(), brain.on > 0.5 && !(brain.dive > 0.04) ? brain.rooms : NO_ROOMS, reduced.matches)) { dirty = true; kick(); } } /* the dust goes out where names stand */
     const cord = show2 > 0.01, night = dk > 0.01, inside = brain.on > 0.01;
     for (const [part, on] of [['glass', night], ['flow', true], ['cord', cord], ['nerves', cord && body > 0.02], ['sparks', cord && body > 0.02], ['beads', inside && made.beadIds().length > 0], ['links', inside && made.links.geometry.getAttribute('position')?.count > 0]]) made[part].visible = on;
+    if (lifted) for (const part of ['cord', 'nerves', 'sparks', 'beads', 'links']) made[part].visible = false; /* they run through the body as it stands */
     N2.uOver.value = brain.flesh; brain.solid.visible = !brain.unlit && brain.flesh < 0.004 /* the nerves show through the whole anatomy */ && (night || cord || inside); /* only the cord, the nerves and the glass can be covered: by day on the page none is drawn, and this was a sixth of the whole picture for nothing */ brain.solid.geometry = muscle.geometry; brain.pivot.rotation.copy(pivot.rotation); brain.pivot.scale.copy(pivot.scale); renderer.clearDepth(); renderer.render(brain.scene, cam);
     if (brain.on > 0.5) { const { part, power } = brain.rimOf(brain.w), { z: wide2, w: high2 } = renderer.getViewport(rimView); made.rim.draw(renderer, cam, { part, power: power * sm(brain.on) * (1 - Math.min(1, brain.dive * 3)), tone: made.U.uCol.value[part], wide: wide2, high: high2, px: pr, view: [cam.projectionMatrix, cam.matrixWorld, brain.fig.matrixWorld], at: brain.fig.matrixWorld }); } /* the line round the part you are at */
     if (brain.said && brain.on > 0.5) brain.said.put(brain.dive > 0.04 ? null : placeOn(beadV.copy(made.centre[brain.said.part]), r));
@@ -1317,9 +1353,9 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const r = place(i); if (!r) return null;
     aim(r); const bl = bleedAt(r); if (bl) cam.setViewOffset(r.w, r.h, 0, 0, r.w, r.h + bl); else if (cam.view) cam.clearViewOffset();
     offAxis(r, 0, 0, r.w, r.h + bl);
-    pivot.rotation.y = angle; pivot.rotation.x = tiltX; { const wx = (people[i]?.wx || 1) * handZoom; pivot.scale.set(wx, handZoom, wx); } /* as large as it is drawn: without it, every tap in the brain landed beside it */ if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
+    pivot.rotation.y = angle; pivot.rotation.x = leanX(people[i]); { const wx = (people[i]?.wx || 1) * handZoom; pivot.scale.set(wx, handZoom, wx); } /* as large as it is drawn: without it, every tap in the brain landed beside it */ if (!people[i] || !useGeo(people[i])) return null; scene.updateMatrixWorld(true);
     const whole = brain.onTo && brain.view === 'body' && brain.whole; /* the whole body in the dark: muscles first, as anywhere */
-    if (!whole && brain.made && (r.ppu * handZoom * 0.19 > 26)) { const b = pickBrain(r, x, y); if (b !== null) return b; }
+    if (!whole && !lifted && brain.made && (r.ppu * handZoom * 0.19 > 26)) { const b = pickBrain(r, x, y); if (b !== null) return b; }
     const cast = (px, py) => { ndc.set((px - r.x) / r.w * 2 - 1, -((py - r.y) / (r.h + bl) * 2 - 1)); ray.setFromCamera(ndc, cam);
       const hit = ray.intersectObjects([muscle, ctx], false)[0];
       return hit ? (hit.object === muscle ? muscle.geometry.userData.grp[hit.face.a] : 0) : null; };
@@ -1514,7 +1550,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
       const made = await makeBrain(THREE, { groups: GROUPS, theme, groupVerts: (g) => by[g] }); if (dead) { made.dispose(); return false; }
       brain.scene = new THREE.Scene(); brain.pivot = new THREE.Group(); brain.fig = new THREE.Group(); brain.fig.position.copy(center).negate(); brain.pivot.add(brain.fig); brain.scene.add(brain.pivot); brain.fig.add(...made.parts);
       brain.solid = new THREE.Mesh(muscle.geometry, new THREE.ShaderMaterial({ colorWrite: false, side: THREE.DoubleSide, uniforms: { uPick: U.uPick, uSel: U.uSel }, vertexShader: 'uniform float uPick[16]; uniform vec4 uSel; attribute float aGroup; varying float vS; void main(){ vS = uSel.y > 0.5 ? 1.0 - step(0.5, abs(aGroup - uSel.x)) : uPick[int(aGroup + 0.5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float vS; void main(){ if (vS < 0.6) discard; gl_FragColor = vec4(0.0); }' })); brain.solid.renderOrder = -1; brain.solid.frustumCulled = false; brain.fig.add(brain.solid);
-      try { await breathe(); made.setHead(brain.headOf = ctx.geometry); await breathe(); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam), made.rim.ready(renderer, cam)]);
+      try { await breathe(); made.setHead(brain.headOf = ctx.geometry.userData.from || ctx.geometry); await breathe(); await Promise.all([renderer.compileAsync(brain.scene, cam), renderer.compileAsync(dScene, cam), made.rim.ready(renderer, cam)]);
         /* and drawn once, one point large, so the phone has everything on its graphics chip */
 await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       } catch {} /* made ready before anyone taps; without it the first way in is only slower */
@@ -1660,6 +1696,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
     prepare(list) { for (const p of list || []) want(strong ? shapeOf(p, avgOf(p, GROUPS)) : null, p.sex === 'female'); },
     // { pick: true, face: 0 | Math.PI }: picking muscles; everyone stands still facing that side. { pick: false }: back to normal.
     // { pick: true, spin: true }: the same see-through view, still turning (Focus in Train together).
+    setLift(on) { if (dead || liftOn === Boolean(on)) return; liftOn = Boolean(on); if (liftOn) liftLoad(); measured = false; dirty = true; kick(); }, // the lift in place of the standing figure (Developer list)
     setMode({ pick = false, face: to = null, spin = false } = {}) {
       /* compared with what was asked, not with face itself: hands that turned everyone cleared face, and every redraw of
          Train together then turned them back (2 Dec: "they don't turn in Train together") */
@@ -1875,7 +1912,7 @@ if (typeof document === 'undefined' && typeof self !== 'undefined' && typeof sel
       base ||= Promise.all([import(THREE_URL), readModel()]).then(([THREE, buf]) => ({ THREE, parts: parseGlb(THREE, buf) }));
       const { THREE, parts } = await base, s = data.shape, sl = s ? slimAt(s.a, s.t) : null;
       const fn = sl ? (data.fem ? (x, y, z) => FEMALE(...sl(x, y, z)) : sl) : FEMALE, sp = data.plain ? parts : parts.map((o) => femalePart(THREE, o, fn));
-      const pack = (geo) => ({ attrs: Object.entries(geo.attributes).map(([name, a]) => [name, a.array, a.itemSize]), index: geo.index.array, around: [...geo.boundingBox.min.toArray(), ...geo.boundingBox.max.toArray(), ...geo.boundingSphere.center.toArray(), geo.boundingSphere.radius], user: { lo: geo.userData.lo, hi: geo.userData.hi, ...(geo.userData.head ? { head: geo.userData.head } : {}) } });
+      const pack = (geo) => ({ attrs: Object.entries(geo.attributes).filter(([name]) => !/^aRest/.test(name)).map(([name, a]) => [name, a.array, a.itemSize]), index: geo.index.array, around: [...geo.boundingBox.min.toArray(), ...geo.boundingBox.max.toArray(), ...geo.boundingSphere.center.toArray(), geo.boundingSphere.radius], user: { lo: geo.userData.lo, hi: geo.userData.hi, pid: geo.userData.pid, names: geo.userData.names, ...(geo.userData.head ? { head: geo.userData.head } : {}) } });
       const skin = merge(THREE, sp.filter((o) => /context/.test(o.name))), tall = data.tall || skin.boundingBox.max.y - skin.boundingBox.min.y;
       const muscle = pack(merge(THREE, sp.filter((o) => !/context/.test(o.name)), tall * 0.022)), ctx = pack(skin);
       const moved = [...muscle.attrs, ...ctx.attrs].map(([, array]) => array.buffer).concat(muscle.index.buffer, ctx.index.buffer);

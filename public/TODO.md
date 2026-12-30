@@ -8,6 +8,11 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
+## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
+
+- [x] The same figure in the deadlift with the bar, spinning (v1137).
+- [ ] Later ideas of his: the figure doing the whole lift with the bar's physics; everyone's best lift in Train Together.
+
 ## Wrapped, Marcus's list of 30 Dec, one version each
 
 - v1108: the opening. The 3D figure on the page went on being drawn under the dark, so the first words stuttered; now it rests from the tap. The name stands 0.6 s longer. Only a real iPhone shows the rest.
@@ -388,6 +393,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Reading a graph by finger or mouse**: `.trend.reads` with `trendReader` for its days and words (04), `trendTo` (20).
 - **How far a lift is from a level**: the bar `levelBar`, in kg or reps `liftTarget`; what each lift gives a muscle and what it alone needs `muscleParts`; a lift's own next level under its chart `liftNext` (06).
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
+- **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); switched on in the Developer list. Next poses go there.
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 - **A drawing true to scale beside your figure** (a dark stage, light and shadow; pictures of real 3D models, never drawn): `stageOn`, `heapOn`, `heapPicture`, `plateYou` (48), a friend's too: `wrapHeap(mine, days, kg, who)` (50).
