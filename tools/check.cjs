@@ -9,7 +9,7 @@
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { FILE, fingerprint, passed } = require('./passed.cjs');
-const OUT = '/tmp/exodia-check', LIMIT = 420000, LONG = { wrap: 900000 }; /* the Wrap plays to its end, over three minutes, before anything after it can be looked at */
+const OUT = '/tmp/exodia-check', LIMIT = 420000, LONG = { wrap: 900000, strong: 900000 }; /* strong plays it eight ways; the Wrap plays to its end, over three minutes, before anything after it can be looked at */
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so three at a time; DELICATE: these fail when a third runs beside them (measured 28 Dec), so two */
 /* the longest first, so that none is left running alone at the end (measured 28 Dec) */

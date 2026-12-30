@@ -76,6 +76,7 @@ const STEPS = ['Is it broken?', 'Yes: can you fix it in an hour?', 'Yes: fix it 
       await ev(() => { leaveBrain(); }); await rest(1500); await ev(() => dayGo(noteOn(notes.find((note) => note.id === 'tree')).iso, 'tree')); await rest(1500);
       if (await page.locator('#note-tree .noteText').count()) {
         await press('#note-tree .noteText'); await rest(500); say(await deletes() === 'box', `${at}, calendar: one Delete, in the box and nowhere else`, await deletes());
+        await page.locator('.dock [data-write="done"]').click({ trial: true }); await rest(400); /* the box has risen and stands still, as when a finger gets there */
         await press('.dock [data-write="done"]'); await rest(500); say(await page.locator('#note-tree .noteActs').count() === 0, `${at}, calendar: Done closes the note, as in the mind`);
         await press('#note-tree .noteMeta'); await rest(600); say(await deletes() === 'box' && await page.locator('#note-tree .noteActs').count() === 1, `${at}, calendar: opened by the line under it, Delete stands in the box too`, await deletes());
         await press('.dock [data-write="delete"]'); await rest(600); const out = await kept(); await press('.toast [data-action="undo-change"]'); await rest(500);

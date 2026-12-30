@@ -30,6 +30,7 @@ const MOVES = [
   await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(THREE, r.request().url().split('three@0.170.0/')[1])) }));
   await page.goto(`${process.env.BASE}/#/trends`); await page.waitForSelector('.body3dSlot canvas', { state: 'attached', timeout: 60000 });
   await page.waitForFunction('body3d.debug.still()', null, { timeout: 90000 });
+  await page.evaluate("document.querySelector('.body3dSlot').scrollIntoView({ block: 'center' })"); await page.waitForTimeout(300); /* out of sight a build rests, and Trends has more above the body since 28 Dec */
   await page.evaluate(() => {
     const keys = MUSCLES.map(([key]) => key), one = (color, fin, head) => [{ id: 'me', name: 'Test', heightCm: 185, kg: 90, sex: 'male', pickHas: true, ...(head ? { head: 'blue', headMark: 'crest' } : {}), muscles: Object.fromEntries(keys.map((key) => [key, { color, level: 5.2, fin }])) }];
     window.ELITE = '#E6D1A3'; window.elite = (head) => one(ELITE, 2, head); window.clay = () => one('#C96442', 0);
