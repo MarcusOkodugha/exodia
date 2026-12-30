@@ -6,6 +6,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+## Released to everyone (30 Dec 2026, 03:05): v1107
+
+Everyone has the newest version, with Mind, notes, the map and Wrapped open; Admin's one switch closes them again. The server parts that waited are in it. Still closed: login, logindoor, nameask, area, music, and `notesync` (notes on all devices for others than Marcus). Where the handoff below says otherwise, this is newer.
+
 ## Handoff (29 Dec 2026, 15:00)
 
 Marcus, 29 Dec 14:49: "weekly usage 90 % have handof redy in the github and that now we cant aford expensiv tests and slow checks". Until he says otherwise this wins over what CLAUDE.md says about the night:
@@ -504,6 +508,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
+- [ ] **On a slow first visit two errors at start-up** ("render is not defined", "lastUserAt is not defined"): a timer runs before the last files are in. The page opened as it should after it (seen once, live, 30 Dec).
+- [ ] **Measure which check runs which line again:** `node tools/touches.cjs` (stopped halfway on 30 Dec to release sooner).
 - [ ] **Look on a real iPhone: Done in the calendar right after opening a note.** On a slow machine a tap in the first half second after opening missed Done; a moment later it works (30 Dec).
 - [ ] **Notes on all of someone's devices, for everyone but Marcus.** Closed (feature `notesync`) while a typed name still opens a log: until then their notes and pictures stay on the device they were written on (30 Dec). Open it only once names open no logs (`logindoor` or `nameask`).
 
