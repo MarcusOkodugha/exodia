@@ -587,6 +587,7 @@ const wrapHitsAt = (days) => {
 };
 const wrapExodia = async (mine, hits) => {
   const days = [...new Set((exodiaHistory().days || []).filter((iso) => wrapIn(mine.year, iso)))].sort(), told = {}, wide = !timeWide(), today = growLevels(wrapDays(mine.year).at(-1)); let up = false;
+  wrapDaysUp(mine, true); /* on the phone the days come up only for this */
   mine.held = { people: new Map(), sig: () => 'today', shown: () => today }; /* the timeline goes from hit to hit, your body stays the one you just became */
   try {
     /* the hand opens beside the words, and the timeline goes from hit to hit meanwhile, (Marcus, 29 Dec: "you don't have to have that animation front and center … So more stuff can happen concurrently") */
@@ -601,7 +602,7 @@ const wrapExodia = async (mine, hits) => {
     /* then the calendar comes up with all of them (Marcus, 28 Dec: "show that calendar and the boom"); on the computer the words stand under it */
     if (wide) { if (desktopQuery.matches) { mine.over.dataset.at = 'calendar'; await briefWait(mine, 200); } timeWider(); up = true; }
     if (reducedMotion.matches) await songBeat(mine, 3200); else await wrapHits(mine, days);
-  } finally { told.over = true; told.stop?.(); setTimeout(() => document.documentElement.classList.remove('wrapFist', 'wrapFistGone'), 520); if (up && time && timeWide()) timeWider(); }
+  } finally { told.over = true; told.stop?.(); setTimeout(() => document.documentElement.classList.remove('wrapFist', 'wrapFistGone'), 520); if (up && time && timeWide()) timeWider(); wrapDaysUp(mine, false); }
 };
 // Which comes after which (Marcus, 30 Dec: "be smarter the order you do them, so you don't have to turn around too much"): the first stays the one the
 // drop falls on, then all on its side, then all on the other, and the last is one of the highest. So the body turns round once.

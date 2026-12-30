@@ -143,7 +143,7 @@ html.timeOn .b3dTools.openTools, html.timeOn.inBrain .b3dTools.openTools { top: 
 html.keyboard .timeline { visibility: hidden; }
 /* In the log your whole body stands above it, and the box stays in reach under it, as in Mind. */
 html.timeBody .body3dOver { bottom: var(--timeH); }
-.body3dOver .body3dCanvas { transform-origin: 50% 0; scale: var(--figScale, none); opacity: var(--figSeen, 1); transition: var(--figMove, none); } /* timeStage in js/35-timeline.js */
+.body3dOver .body3dCanvas { transform-origin: 50% 0; scale: var(--figScale, none); translate: var(--figDown, none); opacity: var(--figSeen, 1); transition: var(--figMove, none); } /* timeStage in js/35-timeline.js */
 /* Dragged lower than usual there is room between the figure and the strip: the page behind never shows through it. */
 html.timeBody .timeline:not(.onEarth)::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(var(--timeH) - var(--timeUp, 0px)); background: var(--ground); }
 html.timeDock .dock { z-index: 86; } /* also while the body still flies back */

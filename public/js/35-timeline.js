@@ -281,8 +281,10 @@ const timeStage = (height = time.says.more.offsetHeight, animate = false) => {
   cornerRoom(time.box.getBoundingClientRect().top + 48 + time.says.more.offsetHeight - height);
   /* kept on the overlay, never on the picture itself: the same picture goes back to Home and Trends, and is its own size there at once (Marcus, 28 Dec) */
   const over = document.querySelector('.body3dOver.on'); if (!over || !['log', 'brain', 'body'].includes(time.host)) return;
-  const { more } = time.says, floor = time.box.getBoundingClientRect().top + 48 + more.offsetHeight - height, whole = floor + height - TIME_MORE(), part = Math.max(0, Math.min(1, floor / whole)), small = part < 0.995;
-  over.style.setProperty('--figMove', animate && !reducedMotion.matches ? 'scale 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s' : 'none');
+  /* in the Wrapped on the phone your body has the whole height down to the words (wrapStage in 53-chapters.js) */
+  const { more } = time.says, strip = time.box.getBoundingClientRect().top + 48 + more.offsetHeight - height, room = typeof wrapStage === 'function' ? wrapStage(over, strip) : null;
+  const floor = room ? room.floor : strip, whole = room ? room.whole : floor + height - TIME_MORE(), part = Math.max(0, Math.min(1, floor / whole)), small = part < 0.995;
+  over.style.setProperty('--figMove', animate && !reducedMotion.matches ? 'scale 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.28s' : 'none'); over.style.setProperty('--figDown', room ? `0 ${Math.round(room.down * part)}px` : 'none');
   over.style.setProperty('--figScale', small ? part.toFixed(4) : 'none'); over.style.setProperty('--figSeen', small ? Math.max(0, Math.min(1, (floor - 90) / 40)).toFixed(2) : '1');
 };
 const timeGrab = () => {
@@ -450,7 +452,7 @@ const timeDraw = (iso) => {
   stripLive(time); timeScrolls(time.says.more);
   if (host === 'earth') for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel']) box.addEventListener(type, (event) => event.stopPropagation()); /* the globe under it doesn't turn with it */
 };
-const timeGone = () => { if (!time) return; cornerGone(); for (const over of document.querySelectorAll('.body3dOver')) for (const name of ['--figMove', '--figScale', '--figSeen']) over.style.removeProperty(name); document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.going); time.box.remove(); time = null; };
+const timeGone = () => { if (!time) return; cornerGone(); for (const over of document.querySelectorAll('.body3dOver')) for (const name of ['--figMove', '--figScale', '--figSeen', '--figDown']) over.style.removeProperty(name); document.documentElement.classList.remove('timeTall'); clearTimeout(time.timer); clearTimeout(time.going); time.box.remove(); time = null; };
 // full: the body already had the whole screen, and keeps it when the strip closes.
 const timeOpen = (iso = null) => {
   if (!doorsOn()) return;

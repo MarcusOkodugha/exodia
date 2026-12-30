@@ -548,7 +548,7 @@ const briefStop = () => {
   if (mine.year && time) timeMore(view.time); /* the day's small lifts are back: 46-wrap.js, wrapIsBig */
   over.classList.remove('on'); over.inert = true; setTimeout(() => over.remove(), 420);
   const root = document.documentElement, where = location.hash, light = () => { view.briefDark = false; nightNow(); };
-  root.classList.remove('briefing', 'briefList', 'wrapped');
+  wrapStageOff(() => root.classList.remove('briefing', 'briefList', 'wrapped'));
   const after = () => { if (veilBusy) { setTimeout(after, 40); return; } if (brief) return;
     if (location.hash !== where) { light(); return; } /* you went to another page meanwhile: that one stays */
     /* a friend's: back in Mind with the faces as you left them, or on their page, wherever it was stopped */
@@ -568,7 +568,7 @@ const briefOut = () => {
   const mine = brief, root = document.documentElement; storyOff(); brief = null;
   if (mine.unlocked) briefLock(true);
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); clearTimeout(mine.partsGo); mindGrowEnd(); soundOff(mine.sound); if (mine.sand) sandOff(mine.sand);
-  mine.over.remove(); root.classList.remove('briefing', 'briefList', 'wrapped'); view.briefDark = false;
+  mine.over.remove(); root.classList.remove('briefing', 'briefList', 'wrapped', 'wrapCalendar'); view.briefDark = false;
   if (time) timeClose(); if (earth) earthGone();
   if (view.squadFull || view.route === 'together') { body3d?.appearIn(null); body3d?.calm(); view.squadFull = false; view.together = null; }
   setTimeout(nightNow, 0);

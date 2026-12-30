@@ -53,7 +53,7 @@ const wrapHeap = async (mine, trained, kg, who) => {
   const pause = (ms) => (typeof songBeat === 'function' ? songBeat(mine, ms) : briefWait(mine, ms));
   said.setAttribute('aria-live', 'off');
   /* the words while it goes on: the days first, the tonnes from the first car on */
-  const put = (line, what) => { const one = said.querySelector('.briefLine'), two = said.querySelector('.briefWhat span:last-child'); if (!one) return; one.classList.add('num'); if (one.textContent !== line) one.textContent = line; if (what && two) two.textContent = what; };
+  const scene = mine.at, put = (line, what) => { if (mine.at !== scene || mine.goal !== undefined || mine.to !== undefined) return; /* you went to another chapter: a last car says nothing there */ const one = said.querySelector('.briefLine'), two = said.querySelector('.briefWhat span:last-child'); if (!one) return; one.classList.add('num'); if (one.textContent !== line) one.textContent = line; if (what && two) two.textContent = what; };
   const room = () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 60, high: (innerWidth === wasWide ? bar.top : said.getBoundingClientRect().top) - 60 - 32 });
   const stage = heapOn(mine, {
     many, load: things, tall, you, plates: pile, turning, beats: eighths, from: now, name: name || 'You', says: thingSaid,

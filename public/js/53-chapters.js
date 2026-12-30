@@ -12,6 +12,7 @@ const PART_SPOT = { open: 19.4, year: 27, friends: 66, song: 76, sparks: 84, min
 const partsOf = (mine) => mine.scenes.flatMap((scene, at) => (at && mine.scenes[at - 1].title === scene.title ? [] : [{ at, title: scene.title }]));
 const PARTS_REST = 260; /* the strip has to lie still this long, with no finger on it, before a chapter plays, ms */
 const partsOn = (mine) => {
+  { const words = mine.over.querySelector('.briefBar')?.getBoundingClientRect(); if (words?.height) document.documentElement.style.setProperty('--wrapFoot', `${Math.round(innerHeight - words.top)}px`); } /* how far up the words reach */
   const list = mine.parts = partsOf(mine), box = document.createElement('nav'), wide = innerWidth >= 1024; if (list.length < 3) return;
   box.className = 'timeline inMind noBox wrapTime'; box.setAttribute('aria-label', 'Chapters'); box.inert = true;
   box.innerHTML = `<div class="timeIn">${stripHtml({ label: 'Chapter', day: 'data-brief="part"', dots: ['kg'], grab: '<span class="grabber" aria-hidden="true"></span>' })}</div>`;
@@ -28,6 +29,22 @@ const partsOn = (mine) => {
 };
 /* the strip goes to the one that plays: moved by the app, so nothing is picked by it */
 const partsGlide = (strip, nth, smooth) => { strip.auto = nth * strip.per + strip.per / 2; stripTo(strip, nth, smooth); if (Math.abs(strip.x - strip.auto) < 1) strip.auto = null; };
+// On the phone the days stay down and your body has all of the screen above the words, as on the computer (Marcus, 30 Dec: "By default on the phone is
+// down, so you see the actual anatomy bigger on the phone, like on the computer. So you can choose to swipe up to go front and back in chapters"). The
+// timeline is there all the time, unseen: it is what makes your body grow. Only where the hand flies to your days (wrapExodia) it comes up. Whatever
+// comes up, the chapters too, your body gets as much smaller, by the graphics alone, so it is always seen whole.
+const WRAP_UP = 122; /* how far the words go up for the chapters, px: .wrapTime.up in brain.css */
+const wrapStage = (over, strip) => {
+  if (!brief?.year || desktopQuery.matches || !document.documentElement.classList.contains('timeBody')) return null;
+  const whole = over.clientHeight; return { whole, down: brief.partsUp ? 36 : 24 /* the numbers stand over your shoulders */, floor: brief.daysUp ? Math.min(whole, strip) : whole - (brief.partsUp ? WRAP_UP : 0) };
+};
+const wrapDaysUp = (mine, on) => { if (Boolean(mine.daysUp) === on) return; mine.daysUp = on; document.documentElement.classList.toggle('wrapCalendar', on); if (time && brief === mine) timeStage(undefined, true); };
+/* the Wrapped ends or you leave it: the timeline is there again, and your body goes to its place over it without a jump */
+const wrapStageOff = (gone) => {
+  const root = document.documentElement, over = document.querySelector('.body3dOver.on'), had = over?.clientHeight; gone(); root.classList.remove('wrapCalendar');
+  if (!time || !over || desktopQuery.matches || !root.classList.contains('timeBody')) return; const has = over.clientHeight, was = parseFloat(over.style.getPropertyValue('--figScale')) || 1; if (Math.abs(had - has) < 2) return;
+  over.style.setProperty('--figMove', 'none'); over.style.setProperty('--figScale', (had * was / has).toFixed(4)); over.querySelector('canvas')?.getBoundingClientRect(); requestAnimationFrame(() => { if (time) timeStage(undefined, true); });
+};
 /* the white line goes on through all of them, each a dot on it, what you have seen in clay, with its name where the months stand */
 const PARTS_LINE = 26;
 const partsPaint = (ink, { first, many, left, wide }) => {
@@ -53,7 +70,7 @@ const partsNow = (mine) => {
   if (nth !== strip.here) { strip.here = nth; if (strip.peek) { strip.peek = null; dayRest.at = dayRest.over = null; } /* the next one says its name, until the mouse moves again */ for (const tile of strip.tiles.values()) tile.remove(); strip.tiles.clear(); stripTiles(strip); }
   if (!strip.peek) partsSay(strip, nth); partsGlide(strip, nth, mine.partsUp); if (mine.partsAuto) partsLater(mine, 1200);
 };
-const partsShow = (mine, up) => { if (!mine?.strip) return; const { box } = mine.strip; clearTimeout(mine.partsGo); box.style.transform = ''; box.classList.remove('held'); if (Boolean(mine.partsUp) === up) return; mine.partsUp = up; if (!up) mine.partsAuto = false; box.classList.toggle('up', up); box.inert = !up; };
+const partsShow = (mine, up) => { if (!mine?.strip) return; const { box } = mine.strip; clearTimeout(mine.partsGo); box.style.transform = ''; box.classList.remove('held'); if (Boolean(mine.partsUp) === up) return; mine.partsUp = up; if (!up) mine.partsAuto = false; box.classList.toggle('up', up); box.inert = !up; if (time) timeStage(undefined, true); };
 const partsLater = (mine, ms) => { clearTimeout(mine.partsGo); mine.partsGo = setTimeout(() => partsShow(mine, false), ms); };
 /* to a chapter: what plays now is left as a swipe leaves it, and briefPlay goes on from there */
 const partsGo = (mine, at) => { if (veilBusy || !mine.scenes[at]) return; mine.to = at; mine.on = false; mine.back = at < mine.at; mine.goal = undefined; briefSay(mine, null); mine.skip?.(NEXT); storyGo(mine); };

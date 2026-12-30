@@ -642,6 +642,21 @@ html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* it flies to the days
 /* the words stand over the chapters while those are up, and go up and down with them */
 @media (max-width: 1023px) { .briefOver.wrapped .briefBar { transition: opacity 0.4s ease, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } .briefOver.wrapped:has(.wrapTime.up) .briefBar { transform: translateY(-122px); } .briefOver.wrapped .briefBar::before { transition: opacity 0.34s ease; } .briefOver.wrapped:has(.wrapTime.up) .briefBar::before { opacity: 1; background: linear-gradient(to top, var(--room) calc(100% - 50px), color-mix(in srgb, var(--room) 0%, transparent)); } html.timeBody .briefOver.wrapped .briefBar::before { opacity: 1; background: linear-gradient(to top, var(--bg) calc(100% - 50px), color-mix(in srgb, var(--bg) 0%, transparent)); } } /* nothing shines through them */
 @media (min-width: 1024px) { .briefOver.wrapped:is([data-at="calendar"], [data-at="inside"]) .briefSaid { transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } .briefOver.wrapped:is([data-at="calendar"], [data-at="inside"]):has(.wrapTime.up) .briefSaid { transform: translateY(-120px); } }
+/* the phone: your body down to the words, the days down until their own scene (wrapStage in js/53-chapters.js) */
+@media (max-width: 1023px) {
+  html.wrapped.timeBody .body3dOver { bottom: calc(var(--wrapFoot, 154px) + 4px); }
+  html.wrapped.timeBody .timeline:not(.wrapTime, .onEarth) { transition: opacity 0.28s ease, visibility 0s; }
+  html.wrapped.timeBody:not(.wrapCalendar) .timeline:not(.wrapTime, .onEarth) { opacity: 0; visibility: hidden; transition: opacity 0.28s ease, visibility 0s 0.28s; }
+  html.wrapped.timeBody.wrapCalendar .timeline:not(.wrapTime, .onEarth) > .timeIn { animation: daysRise 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  html.wrapped.timeBody:not(.wrapCalendar) .briefOver.wrapped .briefBar::before { top: -20px; background: linear-gradient(to top, var(--bg) calc(100% - 20px), color-mix(in srgb, var(--bg) 0%, transparent)); }
+}
+/* what counts stands beside your head and over your shoulders, never on them: you are bigger now */
+@media (max-width: 1023px) {
+  html.wrapped.timeBody .wrapCount.pair:not(.alike) { column-gap: 144px; } html.wrapped.timeBody .wrapCount.pair:not(.alike) :is(b, .longer) { font-size: 46px; line-height: 46px; } html.wrapped.timeBody .wrapCount.pair:not(.alike) .longer { font-size: 38px; } html.wrapped.timeBody .wrapCount.pair:not(.alike) span { margin-top: 0; font-size: 14px; }
+  html.wrapped.timeBody .wrapCount.pair.weeks:not(.alike) { column-gap: 128px; } html.wrapped.timeBody .wrapCount.pair.weeks span { white-space: nowrap; font-size: 13px; }
+  html.wrapped.timeBody .wrapCount.lift { width: 92px; } html.wrapped.timeBody .wrapCount.lift span { margin-top: 2px; font-size: 13px; line-height: 16px; }
+}
+@keyframes daysRise { from { transform: translateY(60px); } }
 .briefOver .wrapTime.held { transition: none; }
 .wrapTime::before { display: none; }
 html.timeBody .briefOver .wrapTime { --ground: var(--bg); } /* over your body in the log it comes up out of the page's own dark */
