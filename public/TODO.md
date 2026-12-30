@@ -14,6 +14,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1115: Wrapped: the plates, cars, tanks and temple back exactly as in v1109; a new version with him in the middle only after he has seen it beside this one
 - v1119: the plates in the Wrapped go on from where they stand to the Burj Khalifa, never from the floor again
 - v1123: the Wrapped after three judges watched it: the body built once, January beside you, one trip, the name for the year, the song softer and Stronger earlier, only the Exodia hand
+- v1125: the Earth at the start of the Wrapped stuttered as it began to turn: the name was cut into grains anew in every picture while it got smaller
 - Open: what stands under this line.
   - [ ] Wrapped, a guess before the tonnes: "You think you lifted a lot?" and you guess before it counts (Marcus, 30 Dec: "3, sure"). Not built.
   - [ ] Wrapped, every scene hype and building up more and more to one huge moment (Marcus, 30 Dec). Not built as a thing of its own.
