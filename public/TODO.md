@@ -14,6 +14,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
+- v1140: the same, "I still can't do it" (Marcus, 30 Dec): a clicked note has the cursor in it, which counted as writing and kept it there; with the box open its clear sheet took the wheel; and a trackpad's swipe begins with almost nothing. Only his Mac shows a real trackpad.
 - v1136: the wheel at the computer's right side scrolled Home, and after a note was clicked your body could not be reached (Marcus, 30 Dec). Now scrolling down from a note there brings Trends and your body, and Home stands (`sideWheel` in 43-shows.js, held by `tools/beside-check.cjs`).
 
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
