@@ -598,6 +598,9 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .wrapCount.pair div + div { text-align: right; }
 .wrapCount.match { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 92px); display: flex; justify-content: center; align-items: baseline; gap: 8px; transform-origin: 50% 50%; }
 .wrapCount.match b { font-size: 34px; color: var(--clay); }
+/* your twin's closest numbers beside yours, how close in the middle */
+.wrapCount.pair.alike { top: calc(env(safe-area-inset-top) + 98px); display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: baseline; }
+.wrapCount.alike div { text-align: center; } .wrapCount.alike b { font-size: 26px; white-space: nowrap; } .wrapCount.alike div:nth-child(2) b { color: var(--clay); }
 .wrapCount.match span { margin: 0; font-size: 17px; }
 :is(html:has(.wrapCount), html.wrapFist) .timeCorner { visibility: hidden; } /* the number stands where that day's notes would */
 /* the hand beside the words, no dark behind it: the days, the body and the count go on around it */
@@ -665,6 +668,8 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .wrapCount.pair b { font-size: clamp(84px, 8.6vw, 200px); }
   .wrapCount.level b { font-size: clamp(34px, 3.4vw, 80px); line-height: 1.15; }
   .briefOver.wrapped:has(.wrapCount.match) .briefSaid { top: 41vh; height: auto; }
+  .wrapCount.pair.alike { left: 60vw; right: 5vw; top: 26vh; justify-content: stretch; gap: 1.2vw; } .wrapCount.pair.alike b { font-size: clamp(30px, 2.9vw, 68px); } .wrapCount.pair.alike div { text-align: left; }
+  .briefOver.wrapped:has(.wrapCount.alike) .briefSaid { top: 41vh; height: auto; }
   .wrapCount.match { left: 60vw; right: auto; top: 26vh; justify-content: flex-start; }
   .wrapCount.match b { font-size: clamp(60px, 5.6vw, 130px); }
   .wrapCount.match span { font-size: clamp(20px, 1.8vw, 40px); }

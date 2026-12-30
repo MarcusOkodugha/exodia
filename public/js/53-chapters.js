@@ -8,7 +8,7 @@
 // The chapters are the scenes themselves (wrapPart in 46-wrap.js), the ones of the same name as one; nothing is listed here a second time.
 const PARTS_LOW = 120; /* how far from the foot the mouse brings it, px */
 /* where in the song each begins when it plays by itself, seconds, measured; the level-ups bring their own song and find their own spot */
-const PART_SPOT = { open: 19.4, year: 25, friends: 66, song: 76, sparks: 84, mind: 84, inside: 91, trips: 103, built: 112, twin: 118, locked: 145 };
+const PART_SPOT = { open: 19.4, year: 25, friends: 66, song: 76, sparks: 84, mind: 84, inside: 91, trips: 103, built: 112, twin: 258, locked: 141 };
 const partsOf = (mine) => mine.scenes.flatMap((scene, at) => (at && mine.scenes[at - 1].title === scene.title ? [] : [{ at, title: scene.title }]));
 const PARTS_REST = 260; /* the strip has to lie still this long, with no finger on it, before a chapter plays, ms */
 const partsOn = (mine) => {

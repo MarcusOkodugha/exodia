@@ -171,14 +171,16 @@ const strongBack = (sound, spot) => {
 /* back to the Wrap's song in the same way, in the quiet before the drop that is next in it: that one falls SONG_OVER from now, on the totals */
 const strongOff = (mine) => {
   const { sound } = mine; if (!sound?.tune) return;
-  if (sound.swap) { const { bed, ac } = sound; sound.tune = null; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); setTimeout(() => { if (brief === mine && sound.swap) strongBack(sound, songNext(mine) - SONG_OVER / 1000 + 0.5); }, 450); return; }
+  if (sound.swap) { const { bed, ac } = sound; sound.tune = null; bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); setTimeout(() => { if (brief === mine && sound.swap) strongBack(sound, songBack(mine) + 0.5); }, 450); return; }
   const { first, other, loud, bed, ac, beat } = sound; Object.assign(sound, { audio: first, tune: null });
-  if (beat) sound.synth = auraSynth(ac, bed); else if (!first.error && first.duration > SONG.end) first.currentTime = songNext(mine) - SONG_OVER / 1000;
+  if (beat) sound.synth = auraSynth(ac, bed); else if (!first.error && first.duration > SONG.end) first.currentTime = songBack(mine);
   let over = false; const cross = () => { if (over || sound.tune || ac.state === 'closed') return; over = true; const now = ac.currentTime; bed.gain.cancelScheduledValues(now); bed.gain.setTargetAtTime(1, now, 0.8); loud.gain.setTargetAtTime(0.0001, now + 0.2, 0.7); setTimeout(() => { if (!sound.tune) other.pause(); }, 4500); };
   first.addEventListener('playing', cross, { once: true }); setTimeout(cross, beat ? 0 : 1200); soundOn(sound, 0.3); /* the one goes only once the other is really there */
 };
 /* the drop that comes after what was already heard: the second, or the third when "You locked in" took that one */
 const songNext = (mine) => SONG.drops[mine.dropped ? 2 : 1];
+/* where it comes back after his own song: in the quiet that carries "One more thing" to your twin on the third drop, else just before the totals */
+const songBack = (mine) => { const twin = !mine.part && mine.scenes?.[mine.at + 1]?.part === 'twin' && twinOf(mine); return twin ? SONG.drops[2] - twinLead(twin) / 1000 : songNext(mine) - SONG_OVER / 1000; };
 /* it can also come by itself: Claude puts it in his own storage at Cloudflare, only his key reads it there, and it then stands among his songs */
 const strongFetch = async (now = false) => {
   if (!view.isAdmin || !musicOn() || !wrapOn() || (brief && !now) || (await strongKeys()).length) return;

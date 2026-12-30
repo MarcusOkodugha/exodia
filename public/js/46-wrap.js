@@ -116,7 +116,7 @@ const wrapTogether = (year) => {
 };
 // Your twin (Marcus, 28 Dec: "also show tour twin"): the friend who trains most like you, by what they share with you anyway, their best set
 // of each lift. The more of your lifts of this year you have in common, and the closer you are in them, the more alike. From three lifts on.
-const TWIN_LEAST = 3;
+const TWIN_LEAST = 3, TWIN_NEAR = 0.9;
 const wrapTwin = (year) => {
   if (!featureOn('friends') || !body3dOn()) return null;
   const mine = new Map(), known = (name) => musclesFor(name)?.[1]?.length, close = (one, two) => Math.min(one, two) / Math.max(one, two), mean = (list) => list.reduce((sum, one) => sum + one, 0) / list.length;
@@ -128,14 +128,17 @@ const wrapTwin = (year) => {
   }).filter(({ both }) => both.length >= TWIN_LEAST).sort((one, two) => two.like - one.like);
   if (!alike.length) return null;
   const [{ friend, both }] = alike, [first] = friend.name.split(' '), kg = (max) => `${Math.round(max)}\u00a0kg`, percent = (part) => `${Math.round(part * 100)}\u00a0%`;
-  const { name, max, other } = wrapBig(both, (one) => one.max).sort((one, two) => SBD.includes(two.name) - SBD.includes(one.name) || two.near - one.near)[0]; /* the three big ones say most */
   /* how alike, counted out of what your twin shares and nothing else (Marcus, 29 Dec: "his stats are 95% match or whatever"), each the smaller
      part of the larger: the body, its height and weight; the strength, your e1RM in every lift you both do; the balance, how your levels
      lie over the muscles, each against your own middle, so a stronger one of the same build is still your match. The match is the middle of them. */
   const levels = growLevels(wrapDays(year).at(-1)) || {}, theirs = asPerson(friendState(friend), () => ({ ...muscleLevels() })), rated = MUSCLES.map(([key]) => key).filter((key) => levels[key] > 0 && theirs[key] > 0), [own, their] = [levels, theirs].map((all) => mean(rated.map((key) => all[key])));
   const body = [[state.body?.cm, friend.body?.cm], [state.body?.kg, friend.body?.kg]].filter(([one, two]) => Number(one) > 0 && Number(two) > 0).map(([one, two]) => close(Number(one), Number(two)));
   const parts = [body.length && ['body', mean(body)], ['strength', mean(both.map(({ near }) => near))], rated.length > 3 && ['balance', mean(rated.map((key) => close(levels[key] / own, theirs[key] / their)))]].filter(Boolean), match = mean(parts.map(([, part]) => part));
-  return { place: twinPlace(friend, first), names: [friend.name], handles: [friend.handle], first, match: Math.round(match * 100), parts: parts.map(([what, part], at) => `${at ? what : `${what[0].toUpperCase()}${what.slice(1)}`} ${percent(part)}`).join(', ').replace(/([a-z]) (?=\d)/g, '$1\u00a0'), lift: `${name}: you ${kg(max)}, ${first} ${kg(other)}` };
+  /* the numbers of yours that lie closest to theirs, each in its own unit, the closest last: what you both lift, the days you trained and, when they show it, what you weigh */
+  const theirDays = ringDays(friend, year)?.size, days = wrapDays(year).length, near = [...both.map(({ name, max, other, near: part }) => ({ what: name, you: kg(max), them: kg(other), near: part, kind: SBD.includes(name) ? 'big' : 'lift' })),
+    theirDays && days && { what: 'days trained', you: String(days), them: String(theirDays), near: close(days, theirDays), kind: 'days' }, friend.body?.exact && Number(friend.body.kg) > 0 && Number(state.body?.kg) > 0 && { what: 'bodyweight', you: kg(state.body.kg), them: kg(friend.body.kg), near: close(Number(state.body.kg), Number(friend.body.kg)), kind: 'body' }].filter(Boolean).sort((one, two) => two.near - one.near);
+  const [closest] = near, best = [closest, ...near.filter((one) => one !== closest && one.near >= TWIN_NEAR && (one.kind !== 'lift' || near.filter(({ kind }) => kind !== 'lift').length < 3))].slice(0, 3).reverse();
+  return { near: best.map((one) => ({ ...one, says: percent(one.near) })), place: twinPlace(friend, first), names: [friend.name], handles: [friend.handle], first, match: Math.round(match * 100), parts: parts.map(([what, part], at) => `${at ? what : `${what[0].toUpperCase()}${what.slice(1)}`} ${percent(part)}`).join(', ').replace(/([a-z]) (?=\d)/g, '$1\u00a0') };
 };
 // It gets ready first (Marcus, 28 Dec: "it really needs to like get ready or something, and then you see your twin … like one more thing, you have
 // a twin"): the dark, the song steps back, two lines out of dust, then their
@@ -149,12 +152,14 @@ const twinName = (mine, name, ms) => {
   if (width > room) hello.style.fontSize = `${Math.floor(parseFloat(style.fontSize) * room / width)}px`;
   briefDust(mine, esc(name), ms);
 };
+/* from its first dark to the moment they stand there, ms, measured: that falls on the song's third drop */
+const TWIN_LEAD = 14600, TWIN_FAR = 3600, TWIN_ALONE = 2300;
 const wrapReveal = async (mine, twin) => {
   const { over, hello } = mine, way = wrapWay(twin), dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
   const lift = () => { setTimeout(() => dark.classList.remove('on'), 0); setTimeout(() => dark.remove(), 900); };
   try {
     try {
-      briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); await songToLock(mine, 700, (twin.place && earthOn() ? 32500 : 30500) + LOCK_WHY);
+      briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); await songTo(mine, SONG.drops[2], twinLead(twin), 700, 0.12);
       briefDust(mine, 'One more thing', 1700); const said = performance.now();
       /* the Earth is laid ready behind these words, when we know where your twin is */
       let ends = await way; if (ends) try { briefList(mine, false); let wrong = null; await briefThere(mine, 'in', () => { try { mine.signal = wrapSignal(mine, ends.from, ends.to); } catch (why) { wrong = why; } /* thrown in the dark it would never get light again */ }); if (wrong) throw wrong; } catch (why) { if (brief !== mine || why === GONE || why === NEXT) throw why; console.warn('brief', why); ends = null; }
@@ -167,32 +172,40 @@ const wrapReveal = async (mine, twin) => {
           await briefWait(mine, 650); dark.classList.remove('on'); await briefWait(mine, 150);
           const { ms } = songSpot(mine, SIGNAL_LONG, 0, 0), beat = SONG.bar * 500, run = songNow(mine) === null ? SIGNAL_LONG : ms - Math.floor(Math.max(0, ms - SIGNAL_LONG * 0.8) / beat) * beat;
           mine.signal.fire(run); boom?.charge(run / 1000); await briefWait(mine, run);
-          mine.signal.hit(); boom?.strike(); buzz(20); signalCity(mine, ends.to.name, mine.signal.at());
+          mine.signal.hit(); boom?.strike(); buzz(20); signalCity(mine, ends.says, mine.signal.at());
           briefSay(mine, `${ends.km < 10 ? ends.km.toFixed(1).replace('.', ',') : Math.round(ends.km).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], 'Your twin', 'map');
-          await briefWait(mine, 850); from = performance.now() - 1760; dark.classList.add('on'); briefSay(mine, null);
+          await briefWait(mine, 1900); from = performance.now() - 1760; dark.classList.add('on'); briefSay(mine, null);
         } finally { setTimeout(() => boom?.off(), 1800); }
       }
       /* the two of you get ready behind the dark, so the name, the body and the song come at the same moment (Marcus, 29 Dec: "show his full name at the reveal, as at the same time his body is shown") */
-      await briefThere(mine, 'out', () => briefSquad(twin.handles)); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from)));
+      await briefThere(mine, 'out', () => briefSquad(twin.handles)); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from))); await songReach(mine, SONG.drops[2], 400);
       const gone = hello.cloneNode(false); gone.append(...hello.childNodes); over.append(gone); if (ends) requestAnimationFrame(() => gone.classList.add('off')); setTimeout(() => gone.remove(), 1000); /* these words still blow away while the name comes */
       hello.style.top = ''; hello.className = 'title briefHello twin'; twinName(mine, twin.names[0], 60000);
-      body3d.appearIn(160, 1500, 1, 0, 0, null, true); body3d.throwSpin?.(0.02); await briefWait(mine, 400); lift(); soundMain(mine.sound, 1, 0.15); buzz(12); await briefWait(mine, 1100); /* the dust is on its way before the dark goes: no empty second */
+      /* your twin first and alone, with their name, and then you beside them (Marcus, 30 Dec: "it should reveal the person, so not myself, my twin, and his name, and then he comes to the screen together with me") */
+      body3d.appearIn(TWIN_ALONE, 1500, 1, 0, 0, null, true); body3d.throwSpin?.(0.02); await briefWait(mine, 400); lift(); soundMain(mine.sound, 1, 0.15); buzz(12); await briefWait(mine, TWIN_ALONE + 700); /* the dust is on its way before the dark goes: no empty second */
+      /* where the match comes from (Marcus, 30 Dec: "where does this number come from? … highlight what is making us really similar"): your closest numbers side by side, each at its own body, and then all of it in one */
+      const alike = wrapCount(mine, 'pair alike'); try {
+        briefSay(mine, 'Your closest numbers', SQUAD_ICON, 'Lifts by e1RM', '');
+        for (const { you, them, what, says } of twin.near) { alike.pair([you, 'You'], [says, what], [them, twin.first]); alike.beat(); body3d.shineAll(1.6, 900); buzz(6); await songBeat(mine, 1900); }
+      } finally { alike.off(); }
       const count = wrapCount(mine, 'match'); count.say(0, 'match'); body3d.faceMuscle('chest');
-      briefSay(mine, twin.parts, SQUAD_ICON, 'Your twin', '');
+      briefSay(mine, twin.parts, SQUAD_ICON, 'The match is counted from', '');
       const began = performance.now(), up = (now) => { if (brief !== mine || !count.box.isConnected) return; const t = Math.min(1, (now - began) / 1100); count.say(`${Math.round(twin.match * (1 - (1 - t) ** 3))}\u00a0%`, 'match'); if (t < 1) requestAnimationFrame(up); else { body3d.shineAll(2.6, 1500); buzz(8); } }; requestAnimationFrame(up);
-      /* what the signal takes is taken from here, so the Wrapped is no longer for it */
-      try { await songBeat(mine, ends ? 3000 : 3400); briefSay(mine, twin.lift, SQUAD_ICON, `${twin.first} trains just like you`, ''); body3d.shineAll(1.8, 1200); body3d.throwSpin?.(0.03); await songBeat(mine, ends ? 2600 : 2600); } finally { count.off(); }
+      try { await songBeat(mine, 2900); briefSay(mine, 'You would have a legendary lift together', SQUAD_ICON, `You and ${twin.first}`, ''); body3d.shineAll(1.8, 1200); body3d.throwSpin?.(0.03); await songBeat(mine, 2900); } finally { count.off(); }
       body3d.scatter(1300);
     } finally { lift(); hello.classList.remove('mid'); if (brief === mine) soundMain(mine.sound, 1, 0.5); }
   } finally { wrapHelloOff(mine); }
 };
-/* "One more thing": the song steps back. In that quiet it is moved, unheard, to where its own build-up carries you to "You locked in" and its second
-   drop falls on the end of it. far: from here to there, ms, measured; that climb takes up what is left */
-const songToLock = async (mine, ms, far) => {
-  const { sound } = mine, now = songNow(mine), next = mine.scenes?.[mine.at + 1]?.part, off = now === null ? 0 : now + far / 1000 - SONG.drops[1];
-  if (now === null || sound.tune || next !== 'locked' || Math.abs(off) < 2.5) { soundMain(sound, 0.12, 0.4); await briefWait(mine, ms); return; }
-  soundMain(sound, 0, 0.16); await briefWait(mine, ms); if (songNow(mine) !== null) sound.audio.currentTime = SONG.drops[1] - (far - ms) / 1000; soundMain(sound, 0.12, 0.6);
+/* the song steps back, and in that quiet it is moved, unheard, to where its own build-up carries you to a drop: the second at the end of "You locked
+   in", the third as your twin stands there. far: from here to that drop, ms, measured; `loud`: how loud it is from there on */
+const songTo = async (mine, spot, far, ms, loud) => {
+  const { sound } = mine, now = songNow(mine);
+  if (now === null || sound.tune || Math.abs(now + far / 1000 - spot) < 2.5) { soundMain(sound, loud, 0.4); await briefWait(mine, ms); return; }
+  soundMain(sound, 0, 0.16); await briefWait(mine, ms); if (songNow(mine) !== null) sound.audio.currentTime = spot - (far - ms) / 1000; soundMain(sound, loud, 0.6);
 };
+const twinLead = (twin) => TWIN_LEAD + (twin.place && earthOn() ? TWIN_FAR : 0);
+/* worked out once, when the first asks */
+const twinOf = (mine) => (mine.twin === undefined ? mine.twin = wrapTwin(mine.year) : mine.twin);
 /* the big words go softly, and the place they stood in is free for the next */
 const wrapHelloOff = (mine) => { const { hello } = mine, was = [...hello.children]; if (!was.length || hello.dataset.off) return; hello.dataset.off = '1'; hello.classList.add('off'); setTimeout(() => { delete hello.dataset.off; hello.className = 'title briefHello'; hello.style.fontSize = ''; if (hello.firstElementChild === was[0]) hello.innerHTML = ''; }, 420); };
 // What counts while the picture moves (Marcus, 29 Dec: "in the top, nothing's happening"): one large number at the top left.
@@ -224,12 +237,17 @@ const twinPlace = (friend, first) => {
   const said = twinSaid(first), note = notes.filter((one) => !one.locked && one.trip?.named && !one.trip.named.whole && said.test(one.text)).sort((one, two) => two.at - one.at)[0];
   return note ? note.trip.named : null;
 };
+/* "Aarhus, Denmark": a town that came without its country has that of the nearest one we know */
+const placeSays = (place) => {
+  const near = place.land ? null : (world?.towns || []).filter(({ lat, lon }) => Math.abs(lat - place.lat) < 0.7 && Math.abs(lon - place.lon) < 1.5).sort((one, two) => earthApart(one, place) - earthApart(two, place))[0], land = near ? near.land : place.land || '', name = land.length === 2 ? world?.lands.get(land) : land;
+  return name && !place.name.includes(name) ? `${place.name}, ${name}` : place.name;
+};
 /* the two ends, found while the first words stand there; from your own town when your twin is in another one, else from your area */
 const wrapWay = async ({ place }) => {
   if (!earthOn() || !place) return null;
   const late = (ms) => new Promise((done) => setTimeout(() => done(null), ms)), [ready, home] = await Promise.all([Promise.race([Promise.all([earthLoad(), worldLoad()]).then(() => earthDraws), late(2600)]), Promise.race([wrapHome().catch(() => null), late(2200)])]);
   const from = !home || (isHome(home) && !isHome(place)) ? EARTH_PLACE : home;
-  return ready && from.name !== place.name && earthApart(from, place) > 1 ? { from, to: place, km: earthApart(from, place) } : null;
+  return ready && from.name !== place.name && earthApart(from, place) > 1 ? { from, to: place, km: earthApart(from, place), says: placeSays(place) } : null;
 };
 // The signal (Marcus, 29 Dec: "that link, but neurons firing animation thing from Stockholm to … Colliding and boom"): over the same Earth, both of
 // you on it from the start and the camera still, a bundle of nerves runs from your place to your twin's; what fires along them goes faster and
@@ -565,13 +583,14 @@ const launchOn = (sound) => {
   };
 };
 // The day it changed: you stand on it in the timeline, then it launches. The PRs come as their days go by, closer and closer.
-const CLIMB_LONG = 9000, LOCK_WHY = 2500;
+const CLIMB_LONG = 9000, LOCK_WHY = 2500, LOCK_FAR = 19000;
 const wrapLocked = async (mine, turn) => {
   const { all = [], names = new Set() } = (await mine.prs) || {}, prs = all.filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
   const { said } = mine; /* under the song, which builds up to its second drop here. A launch made of tones stood in for it until v1081, the song resting (Marcus, 29 Dec: "the part where there is no song, like a test song, we can cut") */
   if (brief !== mine) throw GONE;
   briefList(mine, false);
   const day = new Date(`${turn.iso}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); briefSay(mine, 'On this day, something happened', TIME_ICON, day, 'time'); /* said while the timeline goes there */
+  if (!mine.part) await songTo(mine, SONG.drops[1], LOCK_FAR, 500, 1); /* the song holds its breath with these words */
   let coming = false;
   try {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { wrapPage(mine); timeOpen(turn.from); });
@@ -681,5 +700,5 @@ const wrapScenes = (mine) => {
   if (!written.length) mine.noNotes = true;
   /* the order of the night it "gave me goosebumps" (v1009; Marcus, 29 Dec: "You had better taste the other day") */
   /* each with what it is called on the timeline of chapters */
-  return [wrapPart('open', 'Start', () => wrapHello(mine)), body && wrapPart('year', 'Your year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', () => briefFriends(mine, together)), mine.noNotes && wrapPart('sparks', 'Mind', () => wrapSparks(mine)), written.length > 1 && wrapPart('mind', 'Mind', () => wrapMind(mine, written)), trips.length && written.length > 2 && wrapPart('inside', 'Trips', () => wrapInside(mine, written, trips)), trips.length && wrapPart('trips', 'Trips', () => wrapEarth(mine, trips)), view.isAdmin && !year.trial && wrapPart('built', 'Versions', () => wrapBuilt(mine)), wrapPart('twin', 'Your twin', () => { const twin = wrapTwin(year); return twin && wrapReveal(mine, twin); }), body && wrapPart('locked', 'Locked in', () => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && wrapPart('levels', 'Level up', () => wrapHigh(mine)), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
+  return [wrapPart('open', 'Start', () => wrapHello(mine)), body && wrapPart('year', 'Your year', () => wrapBody(mine)), together && wrapPart('friends', 'Friends', () => briefFriends(mine, together)), mine.noNotes && wrapPart('sparks', 'Mind', () => wrapSparks(mine)), written.length > 1 && wrapPart('mind', 'Mind', () => wrapMind(mine, written)), trips.length && written.length > 2 && wrapPart('inside', 'Trips', () => wrapInside(mine, written, trips)), trips.length && wrapPart('trips', 'Trips', () => wrapEarth(mine, trips)), view.isAdmin && !year.trial && wrapPart('built', 'Versions', () => wrapBuilt(mine)), body && wrapPart('locked', 'Locked in', () => { const turn = wrapTurn(year); return turn && wrapLocked(mine, turn); }), body && wrapPart('levels', 'Level up', () => wrapHigh(mine)), /* one more thing: the last before the end (Marcus, 30 Dec: "one more thing … should be pretty much the last thing") */ wrapPart('twin', 'Your twin', () => { const twin = twinOf(mine); return twin && wrapReveal(mine, twin); }), wrapPart('last', 'Totals', () => wrapLast(mine))].filter(Boolean);
 };
