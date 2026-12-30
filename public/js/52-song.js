@@ -11,7 +11,7 @@
 const SONG = { bar: 2.4255, one: 160.15, drops: [40.4, 160.15, 276.55], end: 354.1 };
 /* which song is heard right now: every beat and drop below is that one's */
 const songTune = (mine) => mine.sound?.tune || SONG;
-const songNow = (mine) => { const { audio, synth, main } = mine.sound || {}; return main && audio && !synth && !audio.error && !audio.paused && audio.duration > songTune(mine).end ? audio.currentTime - (mine.sound.swap?.shift || 0) : null; };
+const songNow = (mine) => { const { audio, synth, main } = mine.sound || {}; return main && audio && !synth && !audio.error && (!audio.paused || mine.still) && audio.duration > songTune(mine).end ? audio.currentTime - (mine.sound.swap?.shift || 0) : null; };
 /* until the song is there, asked again on the way, so that a hiccup in it moves the picture too */
 const songReach = async (mine, spot, lead = 0) => {
   for (;;) { const now = songNow(mine), left = now === null ? 0 : (spot - now) * 1000 - lead; if (left < 12 || left > 60000) return; await briefWait(mine, Math.min(left, 3000)); }

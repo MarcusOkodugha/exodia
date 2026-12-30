@@ -83,6 +83,7 @@ const ALONE = [
   ['wrap', 'the Wrap: your year, counted as the calendar counts it, never a locked note, Marcus only', page('wrap-check')],
   ['share', 'the Wrap as a video to post: whole, with sound, no friend, note, place or name in it, nothing sent', page('share-check')],
   ['brief', 'the brief: one icon, through the real places with your own things, stops where you tap, never a locked note', page('brief-check')],
+  ['wrapcontrols', 'the Wrapped\'s controls: taps, holding, pausing, leaving and going on, the chapters by hand, keys and mouse', page('wrap-controls-check')],
   ['wrapleave', 'every way out of the Wrapped stops all of it: Back, another page, Escape, the cross, a click beside it', page('wrap-leave-check')],
   ['wrapcolours', 'the body in the Wrapped: every muscle in a real level from the start, only ever up, at the end the anatomy page\'s own', page('wrap-colours-check')],
   ['strong', 'his own song in the Wrap: PRs on its bars, its drop on the first level up, the Wrap\'s song before and after', page('strong-check')],

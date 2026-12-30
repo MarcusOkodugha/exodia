@@ -6,9 +6,10 @@
 //
 // Nothing here is drawn a second time: every scene opens the real page, the real timeline, the real Earth, so what you see is what you
 // can use. Its own are only the order, the words where the box stands, and the sound. Never give it a page or a list of its own (that
-// was the first morning brief, v810). A tap stops it and you stand where you are; a swipe left goes to the next scene.
+// was the first morning brief, v810). A tap stops it and you stand where you are; a swipe left goes to the next scene. The Wrapped has the taps of a story, and pauses: 53-chapters.js.
 // It asks no AI and only a song's name leaves the phone (/api/song). A locked note is never in it, also when you have unlocked yours.
 let brief = null; /* { over, sound, skip, timer, said, list, sand } while it plays */
+const ICON_GO = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg>';
 const BRIEF_KEY = () => `exodia.brief.${syncState?.profile || 'new'}`;
 const BRIEF_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.300v7.400l5.900-3.700z" fill="currentColor"/></svg>';
 const briefOn = () => brainOn() && notesOn();
@@ -211,7 +212,8 @@ const briefWait = (mine, ms) => new Promise((done, not) => {
   mine.skip = (why) => { clearTimeout(mine.timer); not(why); };
   /* while you hold the line it waits, and what you made bigger gets its whole time again */
   const end = () => { const held = sheetDrag?.over; if (!held && !mine.pulled) { done(); return; } mine.pulled = Boolean(held); mine.timer = setTimeout(end, held ? 200 : ms); };
-  mine.timer = setTimeout(end, ms);
+  /* held by a finger (storyHold in 53-chapters.js) it goes on afterwards with what was left of it */
+  mine.due = performance.now() + ms; mine.waits = (left) => { clearTimeout(mine.timer); if (left !== null) { mine.due = performance.now() + left; mine.timer = setTimeout(end, left); } }; if (!mine.still) mine.timer = setTimeout(end, ms);
 });
 // The line to drag works while the brief plays, as everywhere (Marcus, 28 Dec: "if I should be able to, then I should be able to"): which
 // line, or row of dots, lies under the finger. The dragging itself is the one in 20-gestures.
@@ -240,7 +242,7 @@ const briefMind = async (mine, into = { sel: null, note: null }) => { if (view.b
 const briefRow = (mine, id) => { if (desktopQuery.matches) setTimeout(() => { const row = brief === mine && !mine.way && document.querySelector(`html.briefList .brainList .bnNote[data-line="${CSS.escape(id)}"]`); if (row) decideSeen(row); }, 450); };
 // The words, where the box stands: which of Exodia's own icons this is, and one thing about it.
 const briefSay = (mine, words, icon = '', name = '', at = null) => { /* at: where the words stand, when they come before the place they are about */
-  if (brief !== mine) return;
+  if (brief !== mine || words && (mine.goal !== undefined || mine.to !== undefined)) return; /* you are on your way to another chapter: this one says nothing more */
   const { said } = mine, now = words ? `<p class="briefWhat">${icon}<span>${esc(name)}</span></p><p class="briefLine">${esc(words)}</p>` : '';
   clearTimeout(mine.saying); if (mine.words === now) return; mine.words = now;
   said.classList.remove('on');
@@ -503,22 +505,25 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
   over.className = `briefOver${year ? ' wrapped' : ''}`; document.documentElement.classList.toggle('wrapped', Boolean(year)); /* on a computer the Wrap's words are big, at the right of the figure (Marcus, 28 Dec) */ over.setAttribute('role', 'dialog'); over.setAttribute('aria-label', year ? wrapName(year) : briefName());
   if (bar?.width) { over.style.setProperty('--briefLeft', `${Math.round(bar.left)}px`); over.style.setProperty('--briefWide', `${Math.round(bar.width)}px`); over.style.setProperty('--briefLow', `${Math.round(innerHeight - bar.bottom)}px`); over.style.setProperty('--briefTall', `${Math.round(bar.height)}px`); }
   const mute = kept(BRIEF_MUTE) === '1';
-  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div></div><div class="briefTop"><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.close}</button></div>`;
+  over.innerHTML = `<h1 class="title briefHello"></h1><div class="briefBar"><div class="briefSaid" aria-live="polite"></div></div><div class="briefTop"><button class="iconBtn" data-brief="mute" aria-pressed="${mute}" aria-label="${mute ? 'Sound on' : 'Sound off'}">${AURA_SOUND}</button><button class="iconBtn" data-brief="stop" aria-label="Stop the ${year ? 'Wrap' : 'brief'}">${ICONS.close}</button></div>${year ? `<div class="briefRests" role="status" aria-label="Paused">${ICON_GO}</div>` : ''}`;
   document.body.append(over);
   const mine = brief = { began: performance.now(), over, said: over.querySelector('.briefSaid'), hello: over.querySelector('.briefHello'), time: briefTime(), year, sound: null, skip: null, part, mind: Boolean(view.brain), unlocked: Boolean(view.unlocked) };
   if (mine.unlocked) briefLock(false);
-  mine.sound = year ? wrapSound(year) : briefSound();
+  const left = year && !year.trial && !part ? wrapLeft(year) : null; /* closed on the way: it goes on from that chapter */
+  mine.sound = year ? wrapSound(partSpot(left)) : briefSound();
   document.documentElement.classList.add('briefing'); view.briefDark = true; nightNow();
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   if (!part) mine.song = year ? null : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
   const scenes = mine.scenes = part ? wrapPartScenes(mine, part) : year ? wrapScenes(mine) : briefScenes(mine);
-  mine.at = 0; if (year) partsOn(mine);
-  for (let at = 0; at < scenes.length; at += 1) {
+  const from = mine.at = left ? Math.max(0, scenes.findIndex((one) => one.part === left)) : 0; if (year) { mine.parts = partsOf(mine); partsOn(mine); }
+  for (let at = from; at < scenes.length; at += 1) {
     const picked = mine.to !== undefined; if (picked) at = mine.to; delete mine.to;
-    mine.at = at; songPace(mine); if (year) { wrapHold(mine); partsNow(mine); }
-    try { if (picked) await partsSong(mine); await scenes[at](); } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
+    const { on, back } = mine; mine.on = mine.back = false; let began = 0;
+    mine.at = at; songPace(mine); if (year) { wrapHold(mine); partsNow(mine); wrapLeave(mine); }
+    if (picked) briefSay(mine, null);
+    try { if (picked && !on) await partsSong(mine); began = performance.now(); await scenes[at](); if (back && at && mine.to === undefined && performance.now() - began < 30) mine.to = at - 1; /* going back over a chapter with nothing in it: the one before, else you never got past it */ } catch (why) { if (brief !== mine || why === GONE) return; if (why !== NEXT) console.warn('brief', why); }
     if (brief !== mine) return;
-    if (mine.to !== undefined) { at = mine.to - 1; continue; }
+    if (mine.to !== undefined) { at = mine.to - 1; if (at < scenes.length - 1) continue; } /* on from the last one: that was all of it */
     if (part) continue; if (year) { if (!year.trial) briefSaw(wrapKey(year)); } else briefSaw(briefPart(), briefPartDay()); /* had: the line on Home turns grey */
   }
   if (year && !year.trial && !part) { view.wrapOpen = true; mindWrap(); } /* the end of it: Wrapped 2026 stands open beside the brain */
@@ -528,7 +533,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
 // gives way to Home.
 const briefStop = () => {
   if (!brief) return;
-  const mine = brief, { over, sand, sound } = mine; brief = null;
+  const mine = brief, { over, sand, sound } = mine; storyOff(); brief = null;
   if (mine.unlocked && !document.hidden) briefLock(true); /* out of sight it locks, as always */
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
   if (mine.held && time) timeFigure(); /* your body as it is today */
@@ -546,13 +551,13 @@ const briefStop = () => {
     light(); };
   after();
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) briefStop(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden || !brief) return; if (!brief.year) { briefStop(); return; } brief.unlocked = false; storyPause(brief); }); /* the Wrapped waits for you where it was */
 // You went to another page while it plays: the browser's Back, two fingers on the trackpad, a link (Marcus, 29 Dec: the page came up under it with its
 // words, its song and its cross still on top). All of it is gone at once, before that page is drawn, and nothing of it leads anywhere else.
 // Its own pages never come by here: they are replaced without a word (briefPage).
 const briefOut = () => {
   if (!brief) return;
-  const mine = brief, root = document.documentElement; brief = null;
+  const mine = brief, root = document.documentElement; storyOff(); brief = null;
   if (mine.unlocked) briefLock(true);
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); clearTimeout(mine.partsGo); mindGrowEnd(); soundOff(mine.sound); if (mine.sand) sandOff(mine.sand);
   mine.over.remove(); root.classList.remove('briefing', 'briefList', 'wrapped'); view.briefDark = false;
@@ -567,6 +572,7 @@ addEventListener('keydown', (event) => {
   if (event.target.closest?.('.wrapTime .timeScroll') && /^(Arrow|Page)/.test(event.key)) return; /* the chapters' own arrows, as in the timeline */
   if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
+  if (brief.year && event.key !== 'Escape') { if (event.key === 'ArrowRight') partsStep(brief, 1); else if (event.key === 'ArrowLeft') partsStep(brief, -1); else if ([' ', 'Enter'].includes(event.key) && !event.repeat) { if (brief.rests) storyGo(brief); else storyPause(brief); } return; } /* as a video */
   if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(); }
 }, true);
 /* a tap while the dark goes by stops it too, never the second of two quick taps that started it (21-brain.js asks) */
@@ -585,18 +591,18 @@ document.addEventListener('click', (event) => {
   if (hit === 'friend') { othersTap(event.target.closest('[data-handle]').dataset.handle); return; } /* a face at the end of the Wrap: 52-wrap-friends.js; a second quick tap on it stops nothing */
   if (!brief || performance.now() - briefSwiped < 120) return;
   if (hit === 'part') { partsGo(brief, Number(event.target.closest('[data-at]').dataset.at)); return; }
-  if (!hit && event.target.closest('.wrapTime')) return;
-  if (!hit && brief.strip && !brief.partsUp && matchMedia('(hover: none)').matches && event.clientY > innerHeight - 50 && Math.abs(event.clientX - innerWidth / 2) < 70) { partsShow(brief, true); return; } /* the bar itself, tapped */
-  if (!hit && brief.partsUp && !matchMedia('(hover: hover)').matches) { partsShow(brief, false); return; } /* a finger beside the chapters: they go, it plays on. With a mouse they go by themselves, so there a click stops it, as always */
+  if (!hit && event.target.closest('.wrapTime')) { if (storyFinger && partsGrabbed(brief, event)) partsShow(brief, !brief.partsUp); return; }
+  if (!hit && brief.strip && !brief.partsUp && storyFinger && partsGrabbed(brief, event)) { partsShow(brief, true); return; } /* the bar itself, tapped */
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
   if (hit === 'mute') { const { sound } = brief, button = event.target.closest('button'); sound.muted = !sound.muted; keep(BRIEF_MUTE, sound.muted ? '1' : '0'); sound.all?.gain.setTargetAtTime(sound.muted ? 0.0001 : BRIEF_LOUD, sound.ac.currentTime, 0.08); button.setAttribute('aria-pressed', String(sound.muted)); button.setAttribute('aria-label', sound.muted ? 'Sound on' : 'Sound off'); return; }
   /* the cross is the brief's own way out, where every other cross stands (Marcus, 29 Dec: sound and stop at the bottom "feel out of place"), and in Mind it leads out of Mind too (Marcus, 27 Dec) */
   const out = hit === 'stop' && view.brain && !brief.sand;
-  if (!hit && brief.hello.classList.contains('last')) { brief.skip?.(NEXT); return; } /* a tap on See you in goes on to what stands there after it */
+  if (!hit && brief.hello.classList.contains('last') && !brief.rests && (!storyFinger || event.clientX >= innerWidth / 3)) { brief.skip?.(NEXT); return; } /* a tap on See you in goes on to what stands there after it */
+  if (!hit && storyTap(brief, event)) return;
   briefStop(); if (out) brainClose();
 }, true);
-document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && briefFrom[0] - event.clientX > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { briefSwiped = performance.now(); brief.skip?.(NEXT); } briefFrom = null; }, true);
+document.addEventListener('pointerup', (event) => { if (brief && sheetDrag?.over && sheetDrag.moved) brief.pulled = true; else if (brief && briefFrom && Math.abs(briefFrom[0] - event.clientX) > 50 && Math.abs(event.clientY - briefFrom[1]) < 60) { const by = briefFrom[0] > event.clientX ? 1 : -1; if (brief.year) { briefSwiped = performance.now(); partsStep(brief, by); } else if (by > 0) { briefSwiped = performance.now(); brief.skip?.(NEXT); } } briefFrom = null; }, true);
 
 /* ---------- the sand ---------- */
 // The one plate of sand, in the brief and with your music (41-music.js). host: what it lies in, hears: gives what is heard right now or

@@ -1,6 +1,6 @@
 // Every way out of the Wrapped stops all of it at once (Marcus, 29 Dec: "Wrapped playing when I jumped out": a friend's page stood there with its
 // words, its song and its cross still on top). From each chapter, and halfway through the dark to another one: the browser's Back, another page,
-// Escape, the cross, a click beside it, and the figure's picture lost. After it nothing of it is on the screen, nothing is heard, no timer
+// Escape, the cross, and the figure's picture lost. After it nothing of it is on the screen, nothing is heard, no timer
 // goes on, the body is as it is today and the page is the one you went to.
 //   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/wrap-leave-check.cjs      ONLY=back,cross picks the ways
 const { chromium } = require('playwright');
@@ -35,7 +35,7 @@ const wav = () => { const rate = 8000, many = rate * 300, out = Buffer.alloc(44 
   const ways = {
     back: [() => ev(() => history.back()), '#/trends'], page: [(from) => ev((to) => { location.hash = to; }, `#/friend/${C}`), `#/friend/${C}`], menu: [() => ev(() => { location.hash = '#/settings'; location.hash = '#/you'; }), '#/you'],
     escape: [() => page.keyboard.press('Escape'), null], cross: [() => ev(() => document.querySelector('.briefOver [data-brief="stop"]').click()), null],
-    beside: [async () => { await ev(() => partsShow(brief, true)); await page.waitForTimeout(100); await page.mouse.click(700, 300); }, null], lost: [() => ev(() => body3dLost()), null]
+    lost: [() => ev(() => body3dLost()), null]
   };
   const play = async (whose, part) => {
     await ev((to) => { history.replaceState(null, '', '#/trends'); route(); location.hash = to; }, whose ? `#/friend/${B}` : '#/'); await page.waitForTimeout(500); await until("body3d?.brainState?.().ready && !veilBusy");
