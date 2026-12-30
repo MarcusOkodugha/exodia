@@ -101,12 +101,28 @@ const judging = () => {
     const is = () => page.evaluate(() => { const row = document.querySelector('[data-action="dark-toggle"]'), { x, y } = row.getBoundingClientRect(); return { dark: `${row.getAttribute('aria-checked')} ${document.documentElement.classList.contains('night')} ${getComputedStyle(document.body).backgroundColor} ${document.querySelector('meta[name="theme-color"]').content}`, at: `${x} ${y}` }; });
     const open = async () => { await page.goto('about:blank'); await page.goto(`${BASE}/#/you`); await page.waitForSelector('[data-action="dark-toggle"]', { timeout: 20000 }); await page.waitForTimeout(1200); };
     const LIGHT = 'false false rgb(250, 249, 245) #FAF9F5', DARK = 'true true rgb(22, 22, 20) #161614';
-    await open(); const first = await is(); say(first.dark === LIGHT, `nobody is dark until they tap it: ${first.dark}`);
+    await open(); const first = await is(); say(first.dark === LIGHT, `light on a light phone: ${first.dark}`);
     await page.tap('[data-action="dark-toggle"]'); await page.waitForTimeout(500); const on = await is(); say(on.dark === DARK && on.at === first.at, `one tap on the switch is dark: ${on.dark}, at ${first.at} then ${on.at}`);
     const glide = await page.evaluate(async () => { const knob = () => document.querySelector('.darkSwitch svg').getBoundingClientRect().x, seen = new Set(), tap = () => document.querySelector('[data-action="dark-toggle"]').click(); tap(); for (let end = performance.now() + 400; performance.now() < end;) { await new Promise(requestAnimationFrame); seen.add(Math.round(knob())); } tap(); return seen.size; });
     say(glide > 3, `the knob glides over, seen in ${glide} places`);
     await open(); const again = await is(); say(again.dark === DARK, `still dark after a reload: ${again.dark}`);
     await page.tap('[data-action="dark-toggle"]'); await page.waitForTimeout(500); const off = await is(); say(off.dark === LIGHT && off.at === again.at, `the next tap is light again: ${off.dark}`);
+    /* it follows the phone (Marcus, 30 Dec): live, at the start, and a pick against it is kept until it is taken back */
+    const system = async (colorScheme) => { await page.emulateMedia({ colorScheme }); await page.waitForTimeout(700); return is(); }, saved = () => page.evaluate(() => `${localStorage.getItem('exodia.night')}|${localStorage.getItem('exodia.cardNight')}`), tap = async () => { await page.tap('[data-action="dark-toggle"]'); await page.waitForTimeout(500); return is(); };
+    const keep = async (value) => { await page.evaluate((one) => { localStorage.setItem('exodia.night', one); localStorage.setItem('exodia.cardNight', one); }, value); await open(); return is(); };
+    const evening = await system('dark'); say(evening.dark === DARK && evening.at === off.at, `the phone goes dark, Exodia too, nothing moves: ${evening.dark}`);
+    await open(); say((await is()).dark === DARK, 'opened on a dark phone: dark');
+    say((await system('light')).dark === LIGHT, 'the phone goes light, Exodia too');
+    await tap(); await system('dark'); say((await system('light')).dark === DARK, 'dark picked on a light phone stays dark'); await open(); say((await is()).dark === DARK, 'also after a reload');
+    await tap(); say(await saved() === '|' && (await system('dark')).dark === DARK, 'picked back: it follows again');
+    await tap(); await system('light'); say((await system('dark')).dark === LIGHT, 'light picked on a dark phone stays light'); await open(); say((await is()).dark === LIGHT, 'also after a reload');
+    await system('light'); say((await keep('1')).dark === DARK, 'dark from the old switch stays on a light phone');
+    await system('dark'); say(await saved() === '|' && (await system('light')).dark === LIGHT, 'and follows once the phone was dark too');
+    /* out of sight iOS shows both looks for its picture: nothing may change by it, and coming back the page is right at once */
+    await keep('1'); await page.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.away }));
+    await page.evaluate(() => { window.away = true; }); await system('dark'); say(await saved() === '1|1', 'out of sight nothing is decided'); await system('light');
+    await page.evaluate(() => { localStorage.setItem('exodia.night', ''); }); await open(); await page.evaluate(() => { window.away = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.away }); }); await system('dark'); say((await is()).dark === LIGHT, 'out of sight it waits');
+    const back = await page.evaluate(() => { window.away = false; document.dispatchEvent(new Event('visibilitychange')); return document.documentElement.classList.contains('night'); }); say(back, 'back in sight it is dark in the same moment');
     await context.close();
   }
   const work = async () => {

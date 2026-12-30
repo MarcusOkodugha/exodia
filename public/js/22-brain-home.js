@@ -3,8 +3,16 @@
 // The dark page itself (nightNow, darkSet) is for everyone.
 const devSaved = (key) => { try { return localStorage.getItem(`exodia.${key}`); } catch { return null; } };
 const devSave = (key, value) => { try { localStorage.setItem(`exodia.${key}`, value); } catch { /* private mode: until the page closes */ } };
-view.night ??= devSaved('night') === '1';
+// Light or dark is what the phone or computer says, also when it changes in the evening (Marcus, 30 Dec: "make it follow the user's system").
+// exodia.night holds only a pick that differs from it: 'dark' or 'light'; empty follows. A '1' is from the old switch, which knew no
+// following: it stays dark until the phone is dark too, and follows from then on. index.html reads the same before the first frame.
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+let nightPick = devSaved('night') || '', systemWas = systemDark.matches;
+const pickSettles = () => { if (nightPick !== '1' || !systemDark.matches || document.hidden) return; nightPick = ''; devSave('night', ''); view.cardNight = false; devSave('cardNight', ''); };
+const nightWanted = () => (nightPick === '1' || nightPick === 'dark' ? true : nightPick === 'light' ? false : systemDark.matches);
+view.night ??= nightWanted();
 view.cardNight ??= devSaved('cardNight') === '1';
+pickSettles();
 view.cardOff ??= devSaved('cardOff') === '1';
 view.lift ??= devSaved('lift') === '1'; /* your figure stands in the deadlift (Marcus, 30 Dec) */
 const devRow = (name, options) => `<div class="devTopRow"><span>${name}</span><p>${options.map(([label, key, value, on]) => `<button data-switch="${key}" data-value="${value}" aria-pressed="${on}">${label}</button>`).join('')}</p></div>`;
@@ -200,13 +208,30 @@ const brainDev = () => (brainOn() ? `<div class="devTopIn">
   </div>` : '');
 // Dark on this device: 'off', 'card' (the Mind card only, Developer list) or 'all'. The switch in Settings (darkRow, 08) and the Developer list both set it here.
 const devKeep = (key, on) => { view[key] = on; devSave(key, on ? '1' : ''); };
-const darkSet = (value) => { devKeep('night', value === 'all'); devKeep('cardNight', value !== 'off'); nightNow(); render(); };
+// A pick that is what the phone says anyway is no pick: from there it follows again. So one switch does it all, without a third choice.
+const darkSet = (value) => {
+  view.night = value === 'all'; nightPick = view.night === systemDark.matches ? '' : view.night ? 'dark' : 'light'; devSave('night', nightPick);
+  devKeep('cardNight', value === 'card'); nightNow(); render();
+};
+let lookHeld = false;
+// The phone went light or dark. Only while Exodia is in sight: on the way out iOS takes a picture of the app in both looks and says so each time.
+const systemTurned = () => {
+  if (document.hidden || systemWas === systemDark.matches) return;
+  systemWas = systemDark.matches; pickSettles();
+  const night = nightWanted(); if (night === view.night) return;
+  view.night = night; lookHeld = true; nightNow();
+};
+systemDark.addEventListener?.('change', systemTurned);
+document.addEventListener('visibilitychange', systemTurned);
+for (const type of ['pageshow', 'focus']) window.addEventListener(type, systemTurned);
 const nightNow = () => {
   const night = Boolean(view.night || view.briefDark), card = brainOn() && view.route === 'home' && !view.cardOff && !view.besideOpen;
   if (night !== document.documentElement.classList.contains('night')) {
     document.documentElement.classList.toggle('night', night);
     barTint();
+    if (tintShown) { tintShown = null; topTint(); } /* an open menu: the bar takes the dimmed colour of the new page */
   }
+  if (lookHeld && !view.briefDark) { lookHeld = false; renderSoon(); } /* the brief and the Wrapped are dark by themselves: the page under them waits */
   body3d?.brainNight?.(card && (night || view.cardNight), night, card);
 };
 document.addEventListener('click', (event) => {
