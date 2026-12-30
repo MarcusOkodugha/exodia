@@ -454,6 +454,14 @@ const wrapExodia = async (mine, hits) => {
     await songBeat(mine, 3200);
   } finally { told.stop?.(); document.documentElement.classList.remove('wrapFist'); if (up && time && timeWide()) timeWider(); }
 };
+// Which comes after which (Marcus, 30 Dec: "be smarter the order you do them, so you don't have to turn around too much"): the first stays the one the
+// drop falls on, then all on its side, then all on the other, and the last is one of the highest. So the body turns round once.
+const WRAP_BACK = new Set(['rearDelts', 'traps', 'upperBack', 'lowerBack', 'triceps', 'glutes', 'hamstrings', 'calves']); /* BACK in body3d.js */
+const wrapSides = (list) => {
+  if (list.length < 3) return list;
+  const [first, ...rest] = list, back = ({ key }) => WRAP_BACK.has(key), highest = rest.at(-1).tier[2], last = rest.findLast((one) => one.tier[2] === highest && back(one) !== back(first)) || rest.at(-1), others = rest.filter((one) => one !== last);
+  return [first, ...others.filter((one) => back(one) === back(first)), ...others.filter((one) => back(one) !== back(first)), last];
+};
 const LEVEL_LIGHT = 2360; /* ms from levelUp until its light */
 const wrapHigh = async (mine) => {
   const { year, part } = mine, end = part ? mine.grown.at(-1) : wrapDays(year).at(-1), figure = wrapFigure;
@@ -474,7 +482,7 @@ const wrapHigh = async (mine) => {
     }
     if (view.musclePick) pickMuscle(null);
     /* every muscle that went up, once: the first on the drop, then one on a bar, many a little quicker, the highest last and in full (Marcus, 29 Dec: "show each muscle leveling up") */
-    const list = [...ups].reverse(), top = list.length ? wrapCount(mine, 'level') : null;
+    const list = wrapSides([...ups].reverse()), top = list.length ? wrapCount(mine, 'level') : null;
     try {
       for (const [at, { key, title, was, tier, level }] of list.entries()) {
         const pace = at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1, light = LEVEL_LIGHT * pace, step = bar / 4, tune = songTune(mine);
@@ -483,9 +491,11 @@ const wrapHigh = async (mine) => {
         const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), began = performance.now(); let shown = -1;
         const climb = () => { if (brief !== mine || !top.box.isConnected || mine.up !== key) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500 * pace) / (1700 * pace) * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[one[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; mine.up = key; climb();
         briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? `Level up, ${at + 1} of ${list.length}` : `${wrapTimes(list.length, 'muscle')} went up a level`);
-        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; mine.held?.go(key); if (at === list.length - 1) await briefWait(mine, 700);
+        /* the others step back to their lines, so the eye goes to the one that grows (Marcus, 30 Dec: "the calves leveled up. You don't notice it. You don't know where to look at"); it stays turned to that side, and from here on it is its new colour whoever asks */
+        figure().faceMuscle(key); figure().setSelected(key); mine.held?.go(key);
+        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, 700);
       }
-    } finally { top?.off(); mine.up = null; }
+    } finally { top?.off(); mine.up = null; if (list.length) figure().setSelected(null); }
     if (own && hits) await songLand(mine, 0, 2500, [STRONG.drops[1]]);
     if (hits) await wrapExodia(mine, hits);
     if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); }

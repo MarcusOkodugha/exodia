@@ -1676,7 +1676,8 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
         const was = { face, hold }; face = BACK.has(key) ? Math.PI : 0; hold = true; speed = 0;
         const end = () => { clearFx(fx); face = was.face; hold = was.hold; if (!hold) speed = reduced.matches ? 0 : 0.0001; dirty = true; kick(); res(); };
         run(560 * pace, (u) => { fx.t = 1.001 * (1 - sm(u)); }, () => {
-          p.pal = p.pal.slice(); p.pal[g] = new THREE.Color(color); p.fin = p.fin.slice(); p.fin[g] = fin; p.finOwn = p.finOwn.slice(); p.finOwn[g] = fin; p.met = p.met.slice(); p.met[g] = 1; p.has = p.has.slice(); p.has[g] = 1; p.bulk = p.bulk.slice(); p.bulk[g] = bulkOf(key, level, p.fem);
+          let q = p; while (q.next) q = q.next; /* the figure was given its colours again while the muscle drained: the new one is on screen, and the old one took the new colour, so it built back in the old (Marcus, 30 Dec: "it becomes purple. It should become red") */
+          q.pal = q.pal.slice(); q.pal[g] = new THREE.Color(color); q.fin = q.fin.slice(); q.fin[g] = fin; q.finOwn = q.finOwn.slice(); q.finOwn[g] = fin; q.met = q.met.slice(); q.met[g] = 1; q.has = q.has.slice(); q.has[g] = 1; q.bulk = q.bulk.slice(); q.bulk[g] = bulkOf(key, level, q.fem);
           run(1800 * pace, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
             run(900 * pace, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
     // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle
