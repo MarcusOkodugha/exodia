@@ -55,17 +55,17 @@ const wrapPrs = async (mine) => {
     all.push({ name, date: session.date, set: pr.set });
     if (!(had?.max >= max)) best.set(name, { name, date: session.date, set: pr.set, max });
   }
-  return wrapPrList(count, all, best, (name) => Math.max(0, ...priorSets(name, from).map((set) => liftedMax(name, set))), (name) => Math.max(0, ...priorSets(name, from).map((set) => Number(set.kg) || 0)));
+  return wrapPrList(count, all, best, (name) => Math.max(0, ...priorSets(name, from).map((set) => liftedMax(name, set))), (name) => Math.max(0, ...priorSets(name, from).map((set) => Number(set.kg) || 0)), !mine.alone);
 };
-const wrapPrList = (count, all, best, beforeOf, kgOf = () => 0) => {
+const wrapPrList = (count, all, best, beforeOf, kgOf = () => 0, kilos = true) => { /* the video to share still picks its lifts as it did: `kilos` off */
   /* what you could before the year; a lift that is new this year has nothing to grow from and comes after the others */
   /* each by the most kilos you really had in your hands (Marcus, 30 Dec: "why doesn't it show me … 290 for 1 … the most impressive lifts should be shown"),
      unless a set of more reps was clearly more: over 8% higher in e1RM. The big three first, the biggest of them last on the stage */
   const heaviest = (one) => all.reduce((top, each) => (each.name === one.name && Number(each.set.kg) > Number(top.set.kg) && liftedMax(each.name, each.set) >= one.max * 0.92 ? each : top), one);
-  const list = [...best.values()].map((one) => { const { date, set } = heaviest(one), max = liftedMax(one.name, set), before = beforeOf(one.name); return { ...one, date, set, max, before, more: before ? max - before : 0, hadKg: kgOf(one.name) }; });
-  const big = ({ name }) => (SBD.includes(name) ? 1 : 0);
+  const list = [...best.values()].map((one) => { const { date, set } = kilos ? heaviest(one) : one, max = liftedMax(one.name, set), before = beforeOf(one.name); return { ...one, date, set, max, before, more: before ? max - before : 0, hadKg: kgOf(one.name) }; });
+  const big = ({ name, more }) => (SBD.includes(name) && (kilos || more >= 1) ? 1 : 0);
   const named = wrapBig(all), names = new Set(named.map(({ name }) => name));
-  return { count, all: all.sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0)), names, list: list.filter(({ name }) => names.has(name)).sort((one, two) => big(two) - big(one) || (big(one) ? two.max - one.max : two.more - one.more || two.max - one.max)).slice(0, 5) };
+  return { count, all: all.sort((one, two) => (one.date < two.date ? -1 : one.date > two.date ? 1 : 0)), names, list: list.filter(({ name }) => names.has(name)).sort((one, two) => big(two) - big(one) || (kilos && big(one) ? two.max - one.max : two.more - one.more || two.max - one.max)).slice(0, 5) };
 };
 // What each muscle was when the year began, as far as the log knows it (Marcus, 29 Dec: "color on anatomy looks wrong, shoulders gray … have real"):
 // one without a lift by then has the first level it ever got, never none; and a log that only just began says Beginner of somebody who is
