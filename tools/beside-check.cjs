@@ -33,8 +33,38 @@ const steers = async (browser, admin) => {
   }
   await context.close();
 };
+/* The wheel at the right (Marcus, 30 Dec: "right sidebar to go down to see myself, it doesn't work. It scrolls in the center"): Home never moves by it,
+   and from a note there, under the mouse or clicked, scrolling down brings Trends with your body. */
+const sideScroll = async (browser) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce' }), page = await context.newPage();
+  await context.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cursor: 1, sessions: [], meta: null, admin: true, launched: ['friends'], name: 'Beside test' }) }));
+  await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(process.env.THREE_DIR, route.request().url().split('three@0.170.0/')[1])) }));
+  await context.addInitScript((log) => localStorage.setItem('exodia.v1', log), LOG);
+  await page.goto(`${process.env.BASE}/#/`); await page.waitForSelector('.right .title'); await page.waitForTimeout(1500);
+  await page.evaluate(() => { openNotes(); Object.assign(addNote('Buy chalk', { forced: 'todo', onDay: false }), { id: 'chalk' }); Object.assign(addNote(Array.from({ length: 90 }, (_, at) => `Line ${at} of a long thought`).join('\n'), { forced: 'thoughts', onDay: false }), { id: 'long' }); saveNotes(); render(); });
+  const at = () => page.evaluate(() => { const right = document.querySelector('.right'), body = document.querySelector('.right [data-beside]')?.getBoundingClientRect(); return { right: Math.round(right.scrollTop), end: right.scrollHeight - right.clientHeight, home: Math.round(scroller().scrollTop), title: document.querySelector('.right > .asideIn .title')?.textContent, peek: Boolean(document.querySelector('.asidePeek')), shown: getComputedStyle(document.querySelector('.right > .asideIn')).visibility, body: Boolean(body && body.top < innerHeight && body.bottom > 0) }; });
+  const wheel = async (times, by = 120) => { for (let one = 0; one < times; one += 1) { await page.mouse.wheel(0, by); await page.waitForTimeout(40); } await page.waitForTimeout(350); };
+  const fresh = async () => { await page.mouse.move(700, 8); await page.evaluate(() => { document.activeElement?.blur?.(); if (view.aside) asideGone(); document.querySelector('.right').scrollTop = 0; scrollPage(0); }); await page.waitForTimeout(500); };
+  const down = async () => { for (let one = 0; one < 30 && !(await at()).body; one += 1) await wheel(2); return at(); }, note = '.brainCard [data-brain-note="chalk"]';
+  await fresh(); await page.mouse.move(1250, 500); let now = await down(); say(now.body && now.home === 0, 'the wheel at the right: down to your body, Home stands', now);
+  await page.evaluate(() => { document.querySelector('.right').scrollTop = 1e6; }); await wheel(6); now = await at(); say(now.home === 0, 'at its end Home stands too', now);
+  await fresh(); await page.hover(note); await page.waitForTimeout(300); await page.mouse.move(1250, 500, { steps: 6 }); await page.waitForTimeout(500); now = await at(); say(now.peek, 'a note under the mouse, over to it: it stays', now);
+  await wheel(3); now = await at(); say(!now.peek && now.shown === 'visible' && now.right > 200 && now.home === 0, 'down from there: Trends, in the same scroll', now);
+  now = await down(); say(now.body && now.home === 0, 'and on to your body', now);
+  await fresh(); await page.click(note); await page.mouse.move(1250, 500, { steps: 6 }); await page.waitForTimeout(500); const clicked = (await at()).title;
+  await wheel(3, -120); now = await at(); say(clicked !== 'Trends' && now.title === clicked && now.home === 0, 'a clicked note stays when you scroll up', now);
+  await page.click('.right .noteText'); await wheel(3); now = await at(); say(now.title === clicked && now.home === 0, 'and while you write in it', now); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(300);
+  now = await down(); say(now.title === 'Trends' && now.body && now.home === 0, 'scrolling down from it: your body, Home stands', now);
+  await fresh(); await page.evaluate(() => { view.noteOpen2 = 'long'; asideOpen('note', 'long'); }); await page.mouse.move(1250, 500); await page.waitForTimeout(500); const long = await at(); await page.evaluate(() => { document.querySelector('.right').scrollTop = 0; });
+  await wheel(Math.ceil(long.end / 120) + 4); now = await at(); say(long.end > 200 && now.title === long.title && now.right >= now.end - 1 && now.home === 0, 'a long note is read to its end and stays', { long, now });
+  now = await down(); say(now.title === 'Trends' && now.body && now.home === 0, 'a new scroll down goes on from there', now);
+  await fresh(); await page.evaluate(() => pickMuscle('chest')); await page.mouse.move(1250, 500); await page.waitForTimeout(500); await wheel(20); now = await at(); say(now.title === 'Chest' && now.home === 0, 'a clicked muscle stays, Home stands', now);
+  await fresh(); await page.mouse.move(700, 300); await wheel(3); now = await at(); say(now.home > 200 && now.right === 0, 'over Home the wheel moves Home, as before', now);
+  await context.close();
+};
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  if (process.env.ONLY === 'wheel') { await sideScroll(browser); await browser.close(); process.exit(fails ? 1 : 0); }
   for (const admin of [true, false]) {
     const who = admin ? 'Marcus' : 'a friend', context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce' }), page = await context.newPage();
     page.on('pageerror', (error) => say(false, `${who}: no page error`, error.message));
@@ -94,6 +124,6 @@ const steers = async (browser, admin) => {
     say(await page.evaluate(() => !document.querySelector('.right')), `${who}: a narrow window is the phone, one page at a time`);
     await context.close();
   }
-  await Promise.all([true, false].map((admin) => steers(browser, admin)));
+  await Promise.all([sideScroll(browser), ...[true, false].map((admin) => steers(browser, admin))]);
   await browser.close(); console.log(fails ? `${fails} failed` : 'Beside Home: all fine'); process.exit(fails ? 1 : 0);
 })();

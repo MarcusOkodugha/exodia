@@ -1373,7 +1373,7 @@ button.drawerVersion { display: block; margin: 0 12px 8px; font-size: 12px; line
 
 /* Only on what really scrolls: on everything inside, a name cut off with "…" kept the scroll to itself, and the friends list
    stood still whenever the mouse or finger was on a name (Marcus, 25 Dec). */
-.side, .fxScroll, #drawerList { overscroll-behavior: contain; }
+.side, .right, .fxScroll, #drawerList { overscroll-behavior: contain; } /* the right side too: over it Home scrolled instead (Marcus, 30 Dec) */
 html.menuOpen #app, html.brainDark #app, html:has(.body3dOver.on) #app { overflow: hidden; }
 
 /* The version stamp after an update (Marcus only): small black text at the top right, fades in and out. It sits under

@@ -174,4 +174,24 @@ document.addEventListener('click', (event) => {
     asideDraw(box.scrollTop); if (words) writeAt(document.querySelector('.asideNote .noteFace .noteText'), event.clientX, event.clientY); /* where you clicked */
   }, 0);
 }, true);
+// Scrolling down at the right always gets you to yourself (Marcus, 30 Dec: "right sidebar to go down to see myself, it doesn't work. It scrolls in the
+// center"): a note there, clicked or under the mouse, has nothing further down, so a new scroll down lets it go and goes on through Trends. A long one is
+// read to its end first, one you write in stays, and so does a muscle you clicked: your body stands under it already.
+const SIDE_PAUSE = 200; /* ms without the wheel: the next one is a new scroll */
+let sideWheel = { at: 0, own: false };
+const sideMore = (from, side) => { for (let one = from; one; one = one === side ? null : one.parentElement) if (one.scrollHeight - one.clientHeight - one.scrollTop > 1 && /auto|scroll/.test(getComputedStyle(one).overflowY)) return true; return false; };
+document.addEventListener('wheel', (event) => {
+  const side = event.target.closest?.('.right'); if (!side || event.ctrlKey) return;
+  const fresh = event.timeStamp - sideWheel.at > SIDE_PAUSE; sideWheel.at = event.timeStamp;
+  if (fresh) {
+    sideWheel.own = false;
+    if (event.deltaY <= Math.abs(event.deltaX) || !(asidePeek || view.aside?.kind === 'note') || side.contains(document.activeElement?.closest('input, textarea, [contenteditable]')) || sideMore(event.target, side)) return;
+    sideWheel.own = true;
+    if (asidePeek) asideRest(null, null);
+    if (view.aside?.kind === 'note') asideGone();
+  }
+  if (!sideWheel.own) return;
+  event.preventDefault(); /* the browser holds on to what the scroll began on, so the rest of this one is moved here */
+  document.querySelector('.right')?.scrollBy({ top: event.deltaY * (event.deltaMode === 1 ? 16 : 1), behavior: 'instant' });
+}, { passive: false });
 addEventListener('hashchange', () => asideRest(null, null), true);

@@ -8,6 +8,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
+- [ ] The wheel at the computer's right side scrolled Home, and after a note was clicked your body could not be reached (Marcus, 30 Dec). Now scrolling down from a note there brings Trends and your body, and Home stands (`sideWheel` in 43-shows.js, held by `tools/beside-check.cjs`). Done, takes the next number after v1132.
+
 ## Wrapped, Marcus's list of 30 Dec, one version each
 
 - v1108: the opening. The 3D figure on the page went on being drawn under the dark, so the first words stuttered; now it rests from the tap. The name stands 0.6 s longer. Only a real iPhone shows the rest.
