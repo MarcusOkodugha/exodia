@@ -83,7 +83,7 @@ const run = async (how) => {
   if (['iphone', 'blocked'].includes(how)) console.log(how, 'trace', JSON.stringify(traces));
   if (how === 'without' || how === 'blocked' || how === 'closed') say(!told.some(([, own]) => own) && [160.15, 276.55].some((drop) => Math.abs(lights[0]?.[2] - drop) < 0.6), `${how}: the Wrap's song goes on, its second drop on the first level`, lights);
   else {
-    say(lights[0]?.[1] && lights[0][2] > 153.24 && lights[0][2] < 240 && told.some(([words, own, at]) => own && /days a week/.test(words) && at > 153 && at < 156), `${how}: his song's long part begins with You locked in and still plays when the first level lights up (Marcus, 30 Dec)`, lights);
+    say(lights[0]?.[1] && lights[0][2] > 153.24 && lights[0][2] < 240 && told.some(([words, own, at]) => own && /days a week|times as often|started training more/.test(words) && at > 153 && at < 156), `${how}: his song's long part begins with You locked in and still plays when the first level lights up (Marcus, 30 Dec)`, told.filter(([, own]) => own)); /* since v1128 the first words there are how many times as often you trained */
     say(told.some(([words, own]) => own && /\d/.test(words) && words !== 'LIGHT') && moves.map(([one]) => one).slice(-3).join() === "the Wrap's,his own,the Wrap's", `${how}: it plays from You locked in and the Wrap's song is back after`, moves);
     say(end && !end.tune && !end.paused && end.at > 156 && end.loud > 0.8, `${how}: only the Wrap's song is heard after`, end);
   }
