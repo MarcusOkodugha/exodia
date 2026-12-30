@@ -711,7 +711,7 @@ const wrapFirst = async (mine) => {
 };
 const wrapLast = async (mine) => {
   const { hello, year, part } = mine, few = !part && wrapDays(year).length < WRAP_FEW, called = few ? null : wrapAs(mine, () => wrapNamed(year)), words = called?.why || (part ? `${mine.first}\u2019s year` : few ? 'This was only the beginning' : 'Your year');
-  briefList(mine, false); briefSay(mine, words, TIME_ICON, called ? `${part ? `${mine.first}\u2019s` : 'Your'} ${year.name}` : part ? `${mine.first}\u2019s Wrapped ${year.name}` : wrapName(year), 'mind'); let hurry = false;
+  briefList(mine, false); briefSay(mine, words, TIME_ICON, called ? `${part ? `${mine.first}\u2019s` : 'Your'} ${year.name}` : part ? `${mine.first}\u2019s Wrapped ${year.name}` : wrapName(year), called ? 'dust' : 'mind'); let hurry = false;
   for (;;) try { await briefMind(mine); break; } catch (why) { if (why !== NEXT || mine.to !== undefined) throw why; hurry = true; } /* a swipe on the way in goes on to See you in too */
   try {
     /* everything was said on the way, so no list of it all again (Marcus, 29 Dec: "Let's not repeat ourselves"): the last words fall on the song's third drop. After them Wrapped 2026 stands open in Mind, with Share (52-wrap-friends.js) */
