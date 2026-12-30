@@ -30,6 +30,34 @@ const wrapInvite = () => {
      Marcus, 29 Dec: "Wrapped should always shimmer and shine". An orange play button stood here from v1026 to v1061: "a super ugly button … Take it back" */
   return `<button class="textBtn briefInvite clay" data-brief="wrap"><span class="wrapGlow">${wrapLeft(year) ? `Continue your Wrapped ${year.name}` : seen ? `Your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span>${ICONS.chevRight}</button>`;
 };
+// The first time you are on Home with nothing else going on, the line catches your eye once: the page steps back, a light runs through the
+// words, and it is the calm line again (Marcus, 30 Dec: "the first time you think you have their attention at home, you can grab their eye to
+// look at it and then stay in this state where it's right now shimmering is perfect"). Once a year on a device. Only light: nothing gets
+// another size or place, and a finger, a key or a scroll ends it at once. Held by tools/wrap-check.cjs.
+const EYE_ALL = 3600, EYE_DIM = 2200, EYE_LOOK = 900; /* all of it; how long the page stands back; how often it looks whether you are there */
+let wrapEye = null, wrapEyeTimer = null, wrapEyeFrom = 0;
+const wrapEyeKey = () => { const year = wrapOn() && !asFriend && !view.preview && wrapYear(); return year && wrapDays(year).length ? `wrapEye|${year.name}` : null; };
+const wrapEyeEnd = (seen) => { if (seen) briefSaw(seen); clearTimeout(wrapEye.dims); wrapEye = null; document.documentElement.classList.remove('wrapEye', 'wrapEyeDim', 'wrapEyeCut'); if (!seen) wrapEyeSoon(); };
+const wrapEyeCut = () => { if (!wrapEye || wrapEye.cut) return; wrapEye.cut = Date.now(); document.documentElement.classList.remove('wrapEyeDim'); document.documentElement.classList.add('wrapEyeCut'); };
+const wrapEyeLine = () => document.querySelector('.homePage .briefInvites .briefInvite');
+const wrapEyeGo = (key) => {
+  const { classList, style } = document.documentElement, mine = wrapEye = { at: Date.now(), line: wrapEyeLine(), cut: 0 };
+  style.setProperty('--eyeAt', '0ms'); classList.add('wrapEye'); mine.line.getBoundingClientRect(); classList.add('wrapEyeDim');
+  mine.dims = setTimeout(() => classList.remove('wrapEyeDim'), EYE_DIM);
+  setTimeout(() => wrapEyeEnd(mine.cut && mine.cut - mine.at < 1300 ? null : key), EYE_ALL); /* ended before you can have seen it: another time */
+};
+const wrapEyeSoon = () => {
+  if (wrapEye) { const line = wrapEyeLine(); if (line && line !== wrapEye.line) { wrapEye.line = line; document.documentElement.style.setProperty('--eyeAt', `${wrapEye.at - Date.now()}ms`); } return; } /* a redraw meanwhile: on from where it was */
+  if (wrapEyeTimer || view.route !== 'home' || reducedMotion.matches) return;
+  const key = wrapEyeKey(); if (!key || briefSeen()[key]) return;
+  wrapEyeFrom ||= Date.now();
+  wrapEyeTimer = setTimeout(() => {
+    wrapEyeTimer = null; const box = wrapEyeLine()?.getBoundingClientRect();
+    /* the head on Home first: getting it ready takes the phone's whole attention, and nothing here may stutter */
+    if (box && box.top > 60 && box.bottom < innerHeight * 0.7 && momentQuiet() && !view.moment && !moments().length && (headLive || Date.now() - wrapEyeFrom > 9000)) wrapEyeGo(key); else wrapEyeSoon();
+  }, EYE_LOOK);
+};
+for (const kind of ['pointerdown', 'keydown', 'wheel', 'touchmove']) document.addEventListener(kind, wrapEyeCut, { passive: true, capture: true });
 
 /* ---------- counting the year ---------- */
 // The same scenes play a friend's year (Marcus, 29 Dec: "Just reuse the rap … as much as possible"; 52-wrap-friends.js): then mine.part is the

@@ -51,8 +51,14 @@ const run = async (desk, admin = true) => {
   await page.waitForTimeout(500);
   await until('notes.every((note) => note.trip || note.tripNo !== undefined)'); /* read for places first, or that mark comes in the middle */
   const line = () => ev(() => { const both = [...document.querySelectorAll('.homePage .briefInvite')].map((one) => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { words: one.innerText.trim(), orange: one.classList.contains('clay'), left, right, top, bottom }; }), card = document.querySelector('.exodiaCard').getBoundingClientRect(); return { both, glow: document.getAnimations().filter((one) => /^wrap/.test(one.animationName)).length, card: [card.left, card.right, card.top] }; });
-  const home = await line(), [wrap, first] = home.both;
-  say(wrap?.words === 'Your Exodia Wrapped 2026 is ready' && wrap.orange && wrap.left === first.left && wrap.bottom <= first.top && wrap.right <= home.card[1] + 1, 'it says it is ready, first, over the brief', home); await shot('home');
+  const home = await line(), [wrap] = home.both;
+  say(wrap?.words === 'Your Exodia Wrapped 2026 is ready' && wrap.orange && home.both.length === 1 && wrap.right <= home.card[1] + 1, 'it says it is ready, alone (Marcus, 30 Dec: the brief is in the menu)', home); await shot('home');
+  /* once, the first time you are on Home, it catches the eye, and nothing gets another place or size (Marcus, 30 Dec) */
+  const places = () => ev(() => JSON.stringify([...document.querySelectorAll('.homePage .title, .homePage .briefInvite, .homePage .card')].map((one) => { const { left, top, width, height } = one.getBoundingClientRect(); return [left, top, width, height].map(Math.round); })));
+  await until('!wrapEye'); await ev(() => { const seen = briefSeen(); delete seen[wrapEyeKey()]; localStorage.setItem(BRIEF_KEY(), JSON.stringify(seen)); wrapEyeSoon(); }); /* it may have been there while the notes were put in */
+  say(await until("wrapEye && document.documentElement.classList.contains('wrapEyeDim')", 40000), 'the first time on Home it catches the eye'); const lit = await places(); await ev(() => render());
+  say(await until("!wrapEye && !/wrapEye/.test(document.documentElement.className)", 15000) && await ev(() => Boolean(briefSeen()[wrapEyeKey()])) && lit === await places() && (await line()).glow === 2, 'then it is the calm line again, and nothing moved');
+  await ev(() => render()); await page.waitForTimeout(2500); say(await ev(() => !wrapEye && !wrapEyeTimer), 'it comes only once');
   const truth = await ev(() => { const from = '2026-01-01', to = todayIso(), days = [...new Set([...calendarDays().days.keys(), ...visitDates()])].filter((iso) => iso >= from && iso <= to); return { days: days.length, tons: Math.round(liftedBetween(from, to) / 1000), kg: tonnes(liftedBetween(from, to)).replace(' ', '\u00a0'), hits: exodiaHistory().days.filter((iso) => iso >= from).length, notes: JSON.stringify(notes), sessions: JSON.stringify(state.sessions) }; });
   const start = async () => { await until('!veilBusy && !brief'); await (desk ? page.locator('[data-brief="wrap"]').click() : page.locator('[data-brief="wrap"]').tap()); return until('brief && (view.brain || earth) && !veilBusy', 25000); };
   say(await start(), 'a tap starts it');
@@ -111,7 +117,7 @@ const run = async (desk, admin = true) => {
   say(!asked.length && !/Your most played|You wrote it down/.test(said), 'no scene for a song (Marcus, 29 Dec: "cut the music thing out")', { asked, said });
   say(/1 trip, /.test(said) && /Stockholm to Rome/.test(said) && !/Paris|Oslo/.test(said), 'this year\'s trip only', said); say(/You wrote 4 notes, most in Projects/.test(said), 'the notes of this year', said); say(!/SECRET|OLD/.test(said), 'never a locked note', said);
   await ev(() => brainClose()); await until('!view.brain && !veilBusy'); await page.waitForTimeout(900);
-  const had = await line(); say(had.both[0]?.words === 'Your Wrapped 2026' && had.both[0].orange && had.glow === 4 && had.both[1].orange === first.orange && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, it says Your Wrapped 2026 (Marcus, 29 Dec), as warm as before (Marcus, 28 Dec), the brief still waits and nothing moved', { had, home });
+  const had = await line(); say(had.both[0]?.words === 'Your Wrapped 2026' && had.both[0].orange && had.glow === 2 && had.both.length === 1 && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, it says Your Wrapped 2026 (Marcus, 29 Dec), as warm as before (Marcus, 28 Dec), and nothing moved', { had, home });
   say(await start(), 'and again'); await until("time && placeNow() === 'log'", 30000); await page.waitForTimeout(1500);
   if (desk) await page.keyboard.press('Escape'); else await page.locator('[data-brief="stop"]').tap(); /* a tap goes on, as in a story: tools/wrap-controls-check.cjs (Marcus, 30 Dec) */
   await until('!brief'); await page.waitForTimeout(900); await until('!veilBusy'); await page.waitForTimeout(900);

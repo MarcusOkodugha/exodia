@@ -512,6 +512,7 @@ const render = () => {
   if (places) placesBack(places, app); /* after the body and the calendar have their height again */
   levelUpNotify();
   momentSoon();
+  wrapEyeSoon();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
   if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
   visitsPillCheck();

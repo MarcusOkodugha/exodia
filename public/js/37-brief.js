@@ -19,13 +19,16 @@ const briefTool = () => (briefOn() ? `<button class="iconBtn b3dTool briefTool" 
 // On Home it waits for you under the greeting (Marcus, 28 Dec: "it feels like it's ready, waiting for me", "in a minimal way with maybe the
 // orange"; the button that stood beside the date until v866 "looks out of place"). Orange until you have had this one, then grey; the line
 // keeps its place either way. The icon in Mind stays. Had, it only says its name (Marcus, 29 Dec: "don't need to say again … just say … evening brief").
+// Since 30 Dec it is a row in the menu, plain, under Mind, for now (Marcus: "put it in the sidebar for now … so we don't have this your afternoon
+// brief is ready"): only the Wrapped waits on Home. When it comes back there, its line is in v1124.
+const briefMenu = () => (briefOn() ? `<a class="navItem" href="#/" data-brief="play">${BRIEF_ICON.replace('width="18" height="18"', 'width="22" height="22"')}${briefName()}</a>` : '');
 const briefPart = () => `brief|${briefTime()}`;
 const briefPartDay = () => (new Date().getHours() < 5 ? addDays(todayIso(), -1) : todayIso()); /* past midnight it is still last evening's */
 const briefWaits = () => briefSeen()[briefPart()] !== briefPartDay();
 const briefInvite = () => {
   if (!briefOn() || asFriend || view.preview) return '';
-  const waits = briefWaits();
-  return `<div class="briefInvites">${wrapInvite()}<button class="textBtn briefInvite${waits ? ' clay' : ''}" data-brief="play">${waits ? `<span class="wrapGlow">Your ${briefTime()} brief is ready</span>` : briefName()}${ICONS.chevRight}</button></div>`; /* the year over it: 46-wrap.js; it shimmers as that one until you have had it, each part of the day (Marcus, 29 Dec: "only first time you haven't seen it") */
+  const line = wrapInvite(); /* 46-wrap.js */
+  return line && `<div class="briefInvites">${line}</div>`;
 };
 
 /* ---------- what you get ---------- */
@@ -588,7 +591,7 @@ document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-brief]')?.dataset.brief, over = event.target.closest?.('.briefOver');
   if ((!hit && !over) || event.target.closest('[data-share]') || (!hit && event.target.closest('.wrapTime .timeScroll'))) return; /* Share at the end of the Wrap: 47-share; the strip has its own taps: 53-chapters */
   event.preventDefault(); event.stopImmediatePropagation();
-  if (hit === 'play') { briefPlay(); return; }
+  if (hit === 'play') { if (view.menu) { view.menu = false; render(); } briefPlay(); return; } /* from the menu: it closes behind you, as for Mind */
   if (hit === 'wrapBare' || hit === 'wrapFew') { view.leftOpen = null; render(); briefPlay(wrapTrial(hit === 'wrapFew')); return; }
   if (hit === 'wrap') { briefPlay(wrapYear()); return; }
   if (hit === 'faces') { wrapPanel(!view.wrapOpen); return; }
