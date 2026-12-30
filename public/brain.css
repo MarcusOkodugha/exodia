@@ -606,12 +606,23 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .wrapCount.pair.then { grid-template-columns: 1fr 1fr; top: calc(env(safe-area-inset-top) + 40px); left: calc(50% - var(--gap, 20vw) * 2); right: calc(50% - var(--gap, 20vw) * 2); } .wrapCount.pair.then b { font-size: 22px; } .wrapCount.pair.then span { display: none; }
 .wrapCount.alike div { text-align: center; } .wrapCount.alike b { font-size: 26px; white-space: nowrap; } .wrapCount.alike div:nth-child(2) b { color: var(--clay); }
 .wrapCount.match span { margin: 0; font-size: 17px; }
-:is(html:has(.wrapCount), html.wrapFist) .timeCorner { visibility: hidden; } /* the number stands where that day's notes would */
+:is(html:has(.wrapCount), html.wrapFist, html.wrapLevels) .timeCorner { visibility: hidden; } /* the number stands where that day's notes would */
 /* only the hand, at the top right for as long as its scene, no bars under it (Marcus, 30 Dec: "those bars are touching the Exodia logo … it should stay stuck maybe in the top right") */
 html.wrapFist .exodiaShow { inset: auto; right: 16px; top: calc(env(safe-area-inset-top) + 60px); width: 84px; height: 84px; pointer-events: none; transition: opacity 0.45s ease; }
 html.wrapFist .exodiaShow::before, html.wrapFist .exBars { display: none; }
 html.wrapFist .exHand { width: 84px; }
-html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* on the phone the timeline goes up to where the hand stands: it goes as the calendar comes */
+html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* it flies to the days it was hit */
+.wrapHits { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.4s ease; } .wrapHits.off { opacity: 0; }
+.wrapHits i { position: absolute; border-radius: 28%; background: var(--bg) url(/hamsa-512-blue.png) center / 92% no-repeat; }
+/* a level up, in one line */
+.briefLine.levels { display: block; } .briefLine.levels > span { display: block; }
+.levelWay { white-space: nowrap; } .levelWay b { font-weight: inherit; } .levelWay .to { opacity: 0.3; transition: opacity 0.5s ease; } .levelWay .to.on { opacity: 1; }
+.levelWay svg { width: 0.9em; height: 0.9em; vertical-align: -0.12em; margin: 0 0.12em; color: var(--softOnDark); }
+/* days and tonnes right beside your head, not out at the edges (Marcus, 30 Dec: "they're quite far away from the center, so you don't really see them") */
+@media (max-width: 1023px) {
+  .wrapCount.pair:not(.alike) { left: 12px; right: 12px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 128px; } .wrapCount.pair:not(.alike) div:first-child { text-align: right; } .wrapCount.pair:not(.alike) div + div { text-align: left; }
+  .wrapCount.pair:not(.alike) div { min-width: 0; white-space: nowrap; } .wrapCount.pair:not(.alike) .longer { font-size: 46px; line-height: 66px; } .wrapCount.pair:not(.alike) div:first-child { justify-self: end; } .wrapCount.pair.weeks span { white-space: normal; } .wrapCount.pair.weeks b { font-size: 54px; }
+}
 @media (prefers-reduced-motion: reduce) { .briefHello.open { transition: none; } }
 /* the Wrapped's chapters (js/53-chapters.js): the timeline itself, over what plays. Here only how it comes up and goes */
 .briefOver .wrapTime { --down: calc(100% + env(safe-area-inset-bottom) + 20px); padding-top: 44px; transform: translateY(var(--down)); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -668,7 +679,8 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .briefOver.wrapped .briefHello.last { left: 68vw; top: 41%; font-size: clamp(42px, 4.3vw, 120px); }
   .briefOver.wrapped[data-at="inside"] .briefSaid { left: 5vw; right: auto; width: 50vw; height: auto; top: auto; bottom: 7vh; } /* in there the light is everywhere: the words stand at the foot, where it goes out softly over the whole width */
   html.briefing.wrapped .insideBox canvas { -webkit-mask-image: linear-gradient(0deg, transparent 4%, var(--onRoom) 38%); mask-image: linear-gradient(0deg, transparent 4%, var(--onRoom) 38%); }
-  .wrapCount { left: 5vw; top: 8vh; }
+  .wrapCount { left: 60vw; top: 7vh; } /* over the words, in one column beside you: at the far left nobody saw them (Marcus, 30 Dec) */
+  .briefOver.wrapped[data-at="time"]:has(.wrapCount.on:not(.alike, .match)) .briefSaid { top: 31vh; height: auto; }
   .wrapCount b { font-size: clamp(96px, 10vw, 220px); }
   .wrapCount span { font-size: clamp(17px, 1.5vw, 34px); line-height: 1.3; }
   .wrapCount.lift { width: auto; } .wrapCount.lift b { font-size: clamp(72px, 7vw, 160px); }

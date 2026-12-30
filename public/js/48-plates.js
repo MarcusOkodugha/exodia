@@ -263,12 +263,15 @@ const heapSound = async (mine) => {
   const tape = await ac.decodeAudioData(raw.slice(0)).catch(() => null); if (!tape) return () => {};
   /* a phone may put a little silence before it: where each one really begins is looked up */
   const wave = tape.getChannelData(0), { sampleRate } = tape, starts = HEAP_SLOT.map((from) => { let at = Math.round(from * sampleRate); const end = Math.min(wave.length, at + sampleRate * 0.2); while (at < end && Math.abs(wave[at]) < 0.03) at += 1; return Math.max(0, at / sampleRate - 0.002); });
-  let last = -1, before = -1, turn = 0, back = 0, heard = 0; const under = 0.16; soundMain(sound, under, 0.25);
+  let last = -1, before = -1, turn = 0, back = 0, heard = 0; 
+  /* the song stays: whole from the drop on, which falls as the first thing lands, for two bars, and then a step behind the steel (Marcus, 30 Dec: "we use the drop on the song already
+     there, and then you pause the drop because we want to hear the plate sound. Maybe we can have the drop when all the plates are landing"). It was nearly gone until v1125 */
+  let under = 0; const level = () => { const at = songNow(mine), drop = mine.heapAt; return drop && at !== null && at < drop + songTune(mine).bar * 2 ? 1 : 0.5; }, bed = () => { const want = level(); if (want !== under) { under = want; soundMain(sound, under, 0.5); } }; bed();
   const out = ac.createDynamicsCompressor(); out.threshold.value = -5; out.knee.value = 4; out.ratio.value = 14; out.attack.value = 0.001; out.release.value = 0.09; out.connect(all); /* many at once never crackle */
   const play = (heavy, loud, fast = 1, long = heavy ? 2.3 : 0.93) => { /* heavy and short: a car */
     if (brief !== mine || sound.muted) return;
-    const now = performance.now(); if (!heavy && long < 0.93 && now - heard < 70) return; if (!heavy) heard = now;
-    if (heavy && long > 2) { soundMain(sound, 0.08, 0.008); clearTimeout(back); back = setTimeout(() => { if (brief === mine) soundMain(sound, under, 0.3); }, 300); }
+    bed(); const now = performance.now(); if (!heavy && long < 0.93 && now - heard < 70) return; if (!heavy) heard = now;
+    if (heavy && long > 2) { soundMain(sound, under * 0.6, 0.02); clearTimeout(back); back = setTimeout(() => { if (brief === mine) soundMain(sound, under, 0.3); }, 300); }
     let which = heavy ? HEAP_CLANGS + (turn++ % 2) : Math.floor(Math.random() * HEAP_CLANGS); if (!heavy && (which === last || which === before)) which = [1, 2, 3].map((on) => (which + on) % HEAP_CLANGS).find((other) => other !== last && other !== before); if (!heavy) { before = last; last = which; }
     const one = ac.createBufferSource(), gain = ac.createGain(); one.buffer = tape; one.playbackRate.value = fast * (0.96 + Math.random() * 0.08); const from = ac.currentTime; gain.gain.value = loud; if (!heavy && long < 0.93) { gain.gain.setValueAtTime(loud, from + long * 0.35); gain.gain.exponentialRampToValueAtTime(0.001, from + long); } one.connect(gain); gain.connect(heavy ? all : out); one.start(from, starts[which], long); one.onended = () => gain.disconnect();
   };

@@ -37,6 +37,9 @@ const thingSaid = (kg) => heavySaid(kg).replace(',0', '');
 /* asked for when the Wrap starts, so nothing is waited for on the stage */
 const heapReady = (kg) => { for (const name of ['plates', 'plate', ...heapLoad(kg).map(({ thing }) => thing.picture), towerFor(heapHigh(kg))?.picture].filter(Boolean)) heapPicture(name); };
 // The scene: trained: what was lifted on each day trained (of a friend only how many days they were is known). who: a friend's, { name, cm, title }; then their own figure stands there.
+/* from its first plate to the first thing that lands beside the pile, ms: the song's drop falls on that */
+const heapLead = (many, kg) => { const { lands, thud } = heapHits(many, heapLoad(kg), null); return thud[0] ?? lands[Math.min(many - 1, 4)]; };
+const heapFrom = (mine, many, load) => { const soon = performance.now() + 60, now = songNow(mine), drop = mine.heapAt; if (!drop || now === null) return soon; const { lands, thud } = heapHits(many, load, null), at = performance.now() + (drop - now) * 1000 - (thud[0] ?? lands[Math.min(many - 1, 4)]); return at > soon && at < soon + 2500 ? at : soon; };
 const wrapHeap = async (mine, trained, kg, who) => {
   const many = Array.isArray(trained) ? trained.length : trained, load = heapLoad(kg);
   const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), tall = Math.max(1.2, Math.min(2.3, ((who ? who.cm : state.body?.cm) || 178) / 100)), pictures = Promise.all(['plates', 'plate', ...load.map(({ thing }) => thing.picture)].map(heapPicture));
@@ -46,7 +49,7 @@ const wrapHeap = async (mine, trained, kg, who) => {
   briefSay(mine, 'A 20 kg plate for each day', TIME_ICON, name || 'Your training');
   const [you, [pile, turning, ...objects], hear] = await Promise.all([plateYou(wrapFigure()), pictures, heapSound(mine).catch(() => () => {})]); if (brief !== mine) throw GONE; if (!who) mine.you = you;
   if (!pile) { lifted(); await briefWait(mine, 3600); return; } /* no net and never fetched: the words alone */
-  const things = load.map((one, at) => ({ ...one, picture: objects[at] })).filter(({ picture }) => picture), now = performance.now() + 60, beats = typeof songBeats === 'function' ? songBeats(mine, now, now + 24000) : null, eighths = beats?.length > 1 ? beats.flatMap((beat, at) => (at + 1 < beats.length ? [beat, (beat + beats[at + 1]) / 2] : [beat])).map((beat) => beat - now) : null;
+  const things = load.map((one, at) => ({ ...one, picture: objects[at] })).filter(({ picture }) => picture), now = heapFrom(mine, many, load), beats = typeof songBeats === 'function' ? songBeats(mine, now, now + 24000) : null, eighths = beats?.length > 1 ? beats.flatMap((beat, at) => (at + 1 < beats.length ? [beat, (beat + beats[at + 1]) / 2] : [beat])).map((beat) => beat - now) : null;
   const pause = (ms) => (typeof songBeat === 'function' ? songBeat(mine, ms) : briefWait(mine, ms));
   said.setAttribute('aria-live', 'off');
   /* the words while it goes on: the days first, the tonnes from the first car on */
