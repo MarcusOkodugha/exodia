@@ -24,6 +24,19 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "1131": {
+   "asked": "Marcus, 30 Dec: \"make it so you can swipe the timeline down. By default on the phone is down, so you see the actual anatomy bigger on the phone, like on the computer. So you can choose to swipe up to go front and back in chapters\"",
+   "also": [
+    {
+     "what": "On the phone the numbers beside your head in the Wrapped are smaller, so that they stand over the bigger shoulders and not on them",
+     "yes": "You need to see everything, 30 Dec"
+    },
+    {
+     "what": "A car that lands just as you go to another chapter no longer writes over that chapter's words",
+     "yes": "Really interrogate what you built, 30 Dec"
+    }
+   ]
+  },
   "1007": {"asked": "Marcus, 28 Dec: \"I want all our heaviest, coolest animations to be a part of Wrapped, as long as they make sense. What are we missing that is super cool?\"", "also": []},
   "1006": {"asked": "Marcus, 28 Dec: \"Sometimes don't overdo it … he's not milking it, he's really everything is exceptional here\"", "also": []},
   "1005": {"asked": "Marcus, 28 Dec: \"for those who don't have anything in their brain, can you what do you suggest we do for them so they still get those cool animation, but they haven't really started yet or something?\"", "also": []},
