@@ -6,12 +6,15 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1140: light or dark follows the phone or computer, live, when it comes back and at the first frame (Marcus, 30 Dec); a pick in Settings against it stays. Held by `tools/dark-check.cjs` (ONLY=switch). Only a real iPhone shows the bar at the top in the installed app.
+
 - v1135: a friend's lifts in the bell (Marcus, 30 Dec). On his computer the hidden Developer button lay over the bell and took the click; and after copying one lift the rest, and what they logged later, never waited there that day. Held by `tools/missed-check.cjs`.
 - v1134: logging smarter (Marcus, 30 Dec): three bare numbers are sets, reps, kg (`threeNumbers` in 02-history.js; the AI got them before and read weight first, so 3 kg and 25 sets), what the AI answers that way round is turned (`turnedRight`); the box is for training, what reads like a note waits for a tap on Add to Mind (`note-mind`, `view.noteYes`), which then shows the place and the lock, or for a second send (`plainlyNote`, `noteMaybe`, `noteHold` in 17b-notes.js), in Mind and on the map as it was; the area question without the address. Held by `tools/training-check.cjs`.
   - [ ] The server's own instruction to the AI still says weight, reps, sets (`RAMBLE` in src/worker.js): say sets, reps, kg there with the next server change.
 
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
+- v1140: the same, "I still can't do it" (Marcus, 30 Dec): a clicked note has the cursor in it, which counted as writing and kept it there; with the box open its clear sheet took the wheel; and a trackpad's swipe begins with almost nothing. Only his Mac shows a real trackpad.
 - v1136: the wheel at the computer's right side scrolled Home, and after a note was clicked your body could not be reached (Marcus, 30 Dec). Now scrolling down from a note there brings Trends and your body, and Home stands (`sideWheel` in 43-shows.js, held by `tools/beside-check.cjs`).
 
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
@@ -336,7 +339,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **The mouse shows what a click shows**: a line in `SHOWS` for a tap that changes a card, else `restOn` (43), `first: 0` for a figure or the brain, which show it in the next picture (`setSelected(key, true)`), words and cards after `REST`; every kind of tap in `tools/clicks.json`.
 - **Text button**: `.textBtn` (`.clay` for the main one). **Icon alone**: `.iconBtn`. **Round button in the box**: `.roundBtn`.
 - **Switch between views**: `.segment` with `.segmentOption` and `.segmentKnob`, as `anatomySwitch` in 06.
-- **Light or dark**: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
+- **Light or dark**: follows the device (`systemTurned`, 22); a pick against it is kept: `darkSet` (22), its switch in Settings `darkRow` (08), a sun and a moon on the knob; `html.night` is the dark page, for everyone.
 - **Checkbox of a to-do**: `noteTick` (17b), everywhere.
 - **Small choice chips**: `.chip` with `.chipFace`; where a saved note goes: `placeChips` (17b); where the words in the box go: `placePicks`, opened by the pill `placePill` (33); whether they join a workout's note, for the pill and the saving alike: `dayTakes` (17b).
 - **Yes or no before something is removed**: the `.confirm` card over the box (11), set with `view.confirm`.
