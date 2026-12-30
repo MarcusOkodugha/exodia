@@ -251,6 +251,7 @@ for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListen
 // Safari colours its top bar from the page's theme colour: with the menu open it takes the dimmed page's colour, as
 // the page under the scrim, instead of staying near-white over it (Marcus, 1 Dec).
 let tintShown = null;
+const tintUnder = {};
 const topTint = () => {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
@@ -262,13 +263,14 @@ const topTint = () => {
   tintShown = dim;
   const say = (colour) => { if (brainOn() && !veilBusy) barPaint(colour); else meta.setAttribute('content', colour); };
   if (!dim) { say(meta.dataset.base); return; }
+  const page = document.documentElement.classList.contains('night') ? 'night' : 'day'; if (tintUnder[page]) { say(tintUnder[page]); return; } /* asked once for each: asking lays the whole page out in the middle of the tap */
   const probe = document.createElement('i');
   probe.style.cssText = 'position:fixed;width:0;height:0;color:var(--underScrim)';
   document.body.appendChild(probe);
   const said = getComputedStyle(probe).color, scale = /^color\(/.test(said) ? 255 : 1; /* color(srgb 0.8 …) or rgb(204 …) */
   const [r, g, b] = (said.replace(/^color\(srgb/, '').match(/[\d.]+/g) || []).map((v) => Number(v) * scale);
   probe.remove();
-  if (Number.isFinite(b)) say(`#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
+  if (Number.isFinite(b)) say(tintUnder[page] = `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
 };
 let lastPageHtml = ''; /* the page as last put on screen; anything that changes the page by hand clears it */
 let redrawing = false;
@@ -355,6 +357,7 @@ const sameShell = (old, fresh) => {
   for (const name of old.getAttributeNames()) if (!fresh.hasAttribute(name)) old.removeAttribute(name);
   for (const name of fresh.getAttributeNames()) if (old.getAttribute(name) !== fresh.getAttribute(name)) old.setAttribute(name, fresh.getAttribute(name));
 };
+const quietBlur = (node) => { const hush = (event) => event.stopImmediatePropagation(), kinds = ['blur', 'focusout']; for (const kind of kinds) window.addEventListener(kind, hush, true); node.blur(); for (const kind of kinds) window.removeEventListener(kind, hush, true); };
 const drawHome = (app, pageHtml) => {
   const list = app.querySelector('.homePage > .list');
   if (!shownCards || !list) return false;
@@ -375,6 +378,9 @@ const drawHome = (app, pageHtml) => {
   const path = (node, top) => { const steps = []; for (let at = node; at !== top; at = at.parentNode) steps.push(at); return steps; };
   const old = path(list, app), fresh = path(freshList, made.content);
   if (old.length !== fresh.length || old.some((node, index) => node.tagName !== fresh[index].tagName)) return false;
+  /* the button you tapped has the focus: taken out with it, the browser works out every style in the middle of the swap and once more after it.
+     It loses it here first, while nothing has changed yet, and unheard, as it was when it went with the button; never a field, whose words and keyboard are kept */
+  const held = document.activeElement; if (held?.matches('button, a') && app.contains(held) && ![...stay.values()].some((card) => card.contains(held))) quietBlur(held);
   /* the list: a day that stays keeps its place, the others are swapped around it */
   let at = list.firstChild;
   for (const node of [...freshList.childNodes]) {
