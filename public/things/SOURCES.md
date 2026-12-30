@@ -17,4 +17,4 @@ landing.mp3, all recordings on Freesound, CC0. The plates, each hit one recordin
 
 How they are made: `tools/things/` (`dish.py`, `car.py`, `glow.py`, `thing.py`, `marks/`, `render.sh`, `temple.py`, `stone.py`, `tank.py`, `crop.py`, `table.py`, `snd.py`).
 
-face-20.webp, face-15.webp: the faces of Exodia's own plates in the lift (`lift3d.js`), a relief drawn by `tools/things/plate_face.py` from Exodia's letters and hand; nobody else's picture is in them.
+marks.json: Exodia, the weight and the hand on the plates of the lift (`lift3d.js`), outlines drawn by `tools/things/plate_marks.py` from Source Serif 4 (OFL) and Exodia's own hand. room.webp: what their steel mirrors: Studio Small 03, Poly Haven, CC0, with our own lights set up in it (`tools/things/room.py`).

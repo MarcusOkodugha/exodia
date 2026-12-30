@@ -21,7 +21,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - [x] The same figure in the deadlift with the bar, spinning (v1137); hands closed on the bar, cord and nerves along the bent back (v1138).
 - [x] Locked out as a third choice; bar and plates new after real photos, Exodia in the logo's letters and the metal hand; forearms, grip, start angle (v1142).
-- [ ] These plates in the Wrapped, once Marcus has seen them and finds them better there.
+- [x] The Wrapped's own plate on the bar, live in 3D, with the logo's letters and hand; every measure from Eleiko; forearms, feet (v1144). The Wrapped's plate keeps its look.
 - [ ] Later ideas of his: the figure doing the whole lift with the bar's physics; everyone's best lift in Train Together.
 
 ## Wrapped, Marcus's list of 30 Dec, one version each
@@ -405,7 +405,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Reading a graph by finger or mouse**: `.trend.reads` with `trendReader` for its days and words (04), `trendTo` (20).
 - **How far a lift is from a level**: the bar `levelBar`, in kg or reps `liftTarget`; what each lift gives a muscle and what it alone needs `muscleParts`; a lift's own next level under its chart `liftNext` (06).
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
-- **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); two poses (`POSES`: `on`, `top`); switched on in the Developer list. Next poses go there. The plates' faces: `things/face-*.webp`, made by `tools/things/plate_face.py`.
+- **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); two poses (`POSES`: `on`, `top`); switched on in the Developer list. Next poses go there. Steel mirrors `things/room.webp` (`tools/things/room.py`); what stands raised on the plates: `things/marks.json` (`tools/things/plate_marks.py`).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 - **A drawing true to scale beside your figure** (a dark stage, light and shadow; pictures of real 3D models, never drawn): `stageOn`, `heapOn`, `heapPicture`, `plateYou` (48), a friend's too: `wrapHeap(mine, days, kg, who)` (50).
