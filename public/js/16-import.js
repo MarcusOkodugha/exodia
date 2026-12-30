@@ -838,7 +838,7 @@ const addImported = (days, name) => {
   return did;
 };
 const runFiles = async (files, note) => {
-  const said = `${files.map((file) => `📎 ${file.name}`).join(' ')}${note ? `\n${note}` : ''}`;
+  const said = `${files.map((file) => file.name).join(', ')}${note ? `\n${note}` : ''}`;
   const pending = { date: todayIso(), label: 'your training', text: said, import: true, started: Date.now() };
   view.pending.push(pending);
   render();

@@ -18,6 +18,11 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
 
+## No emojis (Marcus, 30 Dec: "Exodia has like mute button emoji in Chrome and stuff. I don't want to have emojis.")
+
+- v1118: the paperclip in front of an imported file's name is gone, also in older messages. The mute buttons are line icons already, and a muted or stopped sound is silent, so Chrome's own speaker on a tab is Chrome's.
+- Open, his answer: the white hands in the hand guide (`HAND_EMOJI` in 13-friends.js) are emoji he picked on 2 Dec; draw them as line icons instead?
+
 ## Home scrolls down by itself (Marcus, 30 Dec: "Finding myself scroll down on the home page without me actually having scrolled down. After being inside the mind and stuff")
 
 - v1117: only Mind put the page back, and once, while the iPhone's keyboard can still move it; the map, the timeline and the body full screen didn't at all, and Home then remembered the wrong place. Now one way for all of them (`pageAt`, `pageMoved` in 11-dock.js). Repeated in Chrome by moving the page by hand: only his iPhone shows whether it is gone. Held by `tools/leave-check.cjs` (PART=covers).
