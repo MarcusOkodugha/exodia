@@ -17,6 +17,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1129: "Stronger" in everyone's Wrapped, at the same moments (`/api/wrap-song`, only with an Exodia of your own; never in the video). Admin, Beta, "Stronger in everyone's Wrapped" closes it for all others at once. The recording has no license: Marcus knows and decided (30 Dec). Held by `tools/strong-check.cjs` (ONLY=friend,friendphone,closed) and `tools/song-check.cjs`.
 - v1126: Home: only the Wrapped waits there, and the first time you are on Home it catches the eye once by light, then rests as it was; the afternoon brief is a row in the menu, for now. Held by `tools/wrap-check.cjs` and `tools/brief-check.cjs`.
 - v1125: the Earth at the start of the Wrapped stuttered as it began to turn: the name was cut into grains anew in every picture while it got smaller
+- v1128: Wrapped: counted faster, first drop on the first car, days a week before and after, level line beside the body, the hand flies to its days, the song sooner after the click.
 - Open: what stands under this line.
   - [ ] Wrapped, a guess before the tonnes: "You think you lifted a lot?" and you guess before it counts (Marcus, 30 Dec: "3, sure"). Not built.
   - [ ] Wrapped, every scene hype and building up more and more to one huge moment (Marcus, 30 Dec). Not built as a thing of its own.

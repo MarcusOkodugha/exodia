@@ -8,7 +8,7 @@
 // The chapters are the scenes themselves (wrapPart in 46-wrap.js), the ones of the same name as one; nothing is listed here a second time.
 const PARTS_LOW = 120; /* how far from the foot the mouse brings it, px */
 /* where in the song each begins when it plays by itself, seconds, measured; the level-ups bring their own song and find their own spot */
-const PART_SPOT = { open: 19.4, year: 25, friends: 66, song: 76, sparks: 84, mind: 84, inside: 91, trips: 103, built: 112, twin: 265.6, locked: 138.6 };
+const PART_SPOT = { open: 19.4, year: 27, friends: 66, song: 76, sparks: 84, mind: 84, inside: 91, trips: 103, built: 112, twin: 265.6, locked: 138.6 };
 const partsOf = (mine) => mine.scenes.flatMap((scene, at) => (at && mine.scenes[at - 1].title === scene.title ? [] : [{ at, title: scene.title }]));
 const PARTS_REST = 260; /* the strip has to lie still this long, with no finger on it, before a chapter plays, ms */
 const partsOn = (mine) => {
@@ -74,8 +74,9 @@ const partsStep = (mine, by) => {
 // a tap at the right goes on, at the left back, and the chapters come up, move there and leave by themselves. Brought up by your own finger they stay
 // until you put them away ("the timeline should stay if you bring it up manually by the finger"). A finger that rests holds everything still: the
 // picture, the words, the song. On the computer a click or the space bar does, as in a video. The cross is the way out.
+const STORY_SOON = 2000; /* ms: a second click right after the one that opened it neither stops it nor skips (Marcus, 30 Dec: "I almost double click") */
 const storyTap = (mine, { clientX }) => {
-  if (!mine?.year) return false;
+  if (!mine?.year) return false; if (!mine.rests && performance.now() - mine.began < STORY_SOON) return true;
   if (mine.rests) storyGo(mine); else if (storyFinger) partsStep(mine, clientX < innerWidth / 3 ? -1 : 1); else storyPause(mine);
   return true;
 };
