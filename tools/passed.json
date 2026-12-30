@@ -1,10 +1,9 @@
 {
- "files": "f1b9fe0382c97a652f23ec59",
- "at": "2026-12-30T23:29:48.857Z",
+ "files": "5ad1144930027103f37bdaf9",
+ "at": "2026-12-30T23:51:49.999Z",
  "full": false,
  "ran": [
   "rules",
-  "clumsy",
   "core",
   "training",
   "shows",
@@ -13,6 +12,7 @@
  ],
  "skipped": [
   "taps",
+  "clumsy",
   "even",
   "safari",
   "plus",
@@ -128,10 +128,9 @@
   "safari",
   "taps",
   "speed",
-  "lag",
   "screens"
  ],
- "letgo": "Marcus, 31 Dec 00:15: Go, friends. So don't wait. Do it.",
- "since": "0c0e0f27",
- "thought": "The lift is drawn only when it is chosen in the Developer list; the standing figure and its lines take the same path as before (the fist switch is 0). A failed load of the new files leaves the figure standing. Looked at both poses from four sides, light and dark, nervous system on."
+ "letgo": "Marcus, 31 Dec: get everything out there, push everything. Get it all out there right away",
+ "since": "53843e58",
+ "thought": "Only the deadlift mode in the Developer list: steel tone, start angle and tilt when locked out, letters turned. Looked at from the front and turned; the standing figure and logging use none of these lines."
 }
