@@ -1,5 +1,5 @@
 'use strict';
-// The Wrap as a video to post (Marcus, 28 Dec: "share your Exodia wrap to social media", "see the video of the animations, compressed and
+// The Wrap as a video to post, or as the one picture in 47a-picture.js; you pick on its page (Marcus, 28 Dec: "share your Exodia wrap to social media", "see the video of the animations, compressed and
 // wrapped with the coolest stuff only, in a video with sound and everything", "Get your own Exodia").
 //
 // A page can't film an iPhone's screen, so the video is put together here, picture by picture: the real 3D figure (body3d.js, one of its
@@ -226,23 +226,25 @@ const shareScenes = async (mine, look) => {
 /* ---------- making it ---------- */
 /* you that day, as your anatomy stands in the dark: what you have trained in its colour, the rest see-through, the brain in the head */
 const sharePerson = (iso) => ({ ...growPerson(iso), pickHas: true });
-const shareFigure = async (mine) => {
+const shareFigure = async (mine, first) => {
   const { createBodyView } = await import('/body3d.js'), sharp = Math.min(2, window.devicePixelRatio || 1) / SHARE_FINE;
   mine.stage.style.width = `${SHARE_WIDE / sharp}px`; mine.stage.style.height = `${SHARE_HIGH / sharp}px`;
   const made = await createBodyView({ sizing: 'strong', names: Object.fromEntries(MUSCLES) });
   if (share !== mine) { made.destroy(); throw GONE; }
   mine.view = made; made.pause(true); made.setLook(lookNow()); made.brainNight(false, true, false); await made.addBrain(); if (share !== mine) { made.destroy(); mine.view = null; throw GONE; } made.brainFull(BRAIN_PARTS.map(() => 1)); made.brainStay(true); made.anatomy(true, false);
   growBuildSoon(); while (!growCache.all) { if (share !== mine) throw GONE; await new Promise((done) => { setTimeout(done, 40); }); }
-  await made.ready([growPerson(wrapDays(mine.year)[0]), ...wrapDays(mine.year).map(growPerson)]);
-  made.setPeople([sharePerson(wrapDays(mine.year)[0])]); made.setMode({ pick: true, spin: true }); made.attach(mine.stage, 'share'); made.setSelected('brain', true);
+  const days = wrapDays(mine.year), last = sharePerson(days.at(-1)); await made.ready([growPerson(days.at(-1))]); if (share !== mine) throw GONE;
+  made.setPeople([last]); made.setMode({ pick: true, spin: true }); made.attach(mine.stage, 'share'); made.setSelected('brain', true);
+  await first(); if (share !== mine) throw GONE; /* the picture (47a-picture.js), of you as you are now */
+  await made.ready(days.map(growPerson)); made.setPeople([sharePerson(days[0])]); made.setSelected('brain', true);
 };
 /* Exodia's own letters (not on an iPhone, which has Apple's): the page gives up on them when they come late, a video never should */
 const shareLetters = async (look) => { if (!document.documentElement.classList.contains('ownFont')) return look;
   for (const name of ['serif', 'sans']) { const own = `Film ${name}`; try { if (![...document.fonts].some((face) => face.family.replace(/["']/g, '') === own)) document.fonts.add(await new FontFace(own, `url(/fonts/${name}.woff2)`, { weight: '100 900' }).load()); look[name] = `'${own}', ${look[name]}`; } catch { /* the page's own letters, then */ } }
   return look; };
-const shareMake = async (mine, told) => {
+const shareMake = async (mine, told, first) => {
   const codecs = await shareCodecs(); if (!codecs.video) throw new Error('no encoder');
-  await shareFigure(mine); if (share !== mine) throw GONE;
+  await shareFigure(mine, first); if (share !== mine) throw GONE;
   const { canvas, view: figure } = mine, g = canvas.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; const look = await shareLetters(shareLook()), scenes = await shareScenes(mine, look), long = scenes.reduce((sum, scene) => sum + scene.long, 0);
   let from = 0; const marks = []; for (const scene of scenes) { scene.from = from; for (const mark of scene.sound || []) marks.push({ ...mark, at: from + (mark.at || 0) }); from += scene.long; }
   let audio = null; if (codecs.audio) try { audio = await shareHeard(codecs.audio, await shareSong(scenes.find(({ drop }) => drop).from, long).catch(() => shareSound(marks, long))); } catch (why) { console.warn('share sound', why); }
@@ -280,45 +282,63 @@ const shareMake = async (mine, told) => {
 const shareSends = (file) => { try { return Boolean(!desktopQuery.matches && navigator.canShare?.({ files: [file] })); } catch { return false; } };
 const shareOpen = async () => {
   if (share || brief || !shareOn()) return;
-  const year = wrapYear(), key = `${year.name}|${year.to}|${savedCount()}|${state.sessions.length}`, over = document.createElement('div'), sends = shareSends(new File([''], 'a.mp4', { type: 'video/mp4' }));
-  over.className = 'shareOver'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-modal', 'true'); over.setAttribute('aria-label', `Share your ${wrapName(year)}`);
-  over.innerHTML = `<div class="shareStage" aria-hidden="true"></div><div class="shareTop"><button class="iconBtn" data-share="mute" aria-pressed="false" aria-label="Sound off" hidden>${AURA_SOUND}</button><button class="iconBtn" data-share="close" aria-label="Close">${ICONS.close}</button></div>
-    <div class="shareFrame"><canvas width="${SHARE_WIDE}" height="${SHARE_HIGH}" aria-hidden="true"></canvas><video playsinline loop preload="auto" aria-label="Your ${wrapName(year)}"></video></div>
-    <p class="shareSays" aria-live="polite"></p><div class="shareDo"><button class="textBtn clay" data-share="go" aria-disabled="true">${sends ? 'Share video' : 'Save video'}</button><button class="textBtn" data-share="link">Copy link</button></div>`;
+  const year = wrapYear(), key = `${year.name}|${year.to}|${savedCount()}|${state.sessions.length}`, pictureKey = `${key}|${pictureTitle(year)}`, over = document.createElement('div'), sends = shareSends(new File([''], 'a.mp4', { type: 'video/mp4' }));
+  over.className = 'shareOver still'; over.setAttribute('role', 'dialog'); over.setAttribute('aria-modal', 'true'); over.setAttribute('aria-label', `Share your ${wrapName(year)}`);
+  over.innerHTML = `<div class="shareStage" aria-hidden="true"></div><div class="shareTop"><div class="segment shareKind" role="group" aria-label="Share as">${['picture', 'video'].map((kind) => `<button class="segmentOption" data-share="${kind}" aria-pressed="${kind === 'picture'}">${kind === 'video' ? 'Video' : 'Picture'}</button>`).join('')}<span class="segmentKnob" aria-hidden="true"></span></div><button class="iconBtn" data-share="mute" aria-pressed="false" aria-label="Sound off" hidden>${AURA_SOUND}</button><button class="iconBtn" data-share="close" aria-label="Close">${ICONS.close}</button></div>
+    <div class="shareFrame"><canvas width="${SHARE_WIDE}" height="${SHARE_HIGH}" aria-hidden="true"></canvas><video playsinline loop preload="auto" aria-label="Your ${wrapName(year)}"></video><img alt="Your ${wrapName(year)} as a picture"></div>
+    <p class="shareSays" aria-live="polite"></p><div class="shareDo"><button class="textBtn clay" data-share="go" aria-disabled="true">${sends ? 'Share' : 'Save'} picture</button><button class="textBtn" data-share="link">Copy link</button></div>`;
   document.body.append(over);
-  const mine = share = { over, year, sends, stage: over.querySelector('.shareStage'), canvas: over.querySelector('canvas'), video: over.querySelector('video'), view: null, file: null, url: '' }, says = over.querySelector('.shareSays');
+  const mine = share = { over, year, sends, stage: over.querySelector('.shareStage'), canvas: over.querySelector('canvas'), video: over.querySelector('video'), view: null, kind: 'picture', picture: null, file: null, url: '', words: { picture: 'Making your picture', video: 'Making your video' } }, pictured = (file) => { mine.picture = file; mine.pictureUrl = URL.createObjectURL(file); const image = over.querySelector('.shareFrame img'); image.onload = () => over.classList.add('pictured'); image.src = mine.pictureUrl; mine.words.picture = shareHow(mine); shareShows(mine); };
   view.briefDark = true; nightNow(); body3d?.pause?.(true); requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-share="close"]').focus({ preventScroll: true });
+  shareShows(mine); if (sharePicture?.key === pictureKey) pictured(sharePicture.file);
   let told = -1;
+  /* the picture first, there in a moment; the video is made behind it */
+  const first = async () => {
+    if (mine.picture) return;
+    try { const file = await pictureMake(mine); sharePicture = { key: pictureKey, file }; if (share === mine) pictured(file); } catch (why) { if (share !== mine || why === GONE) throw why; console.warn('share picture', why); mine.words.picture = 'The picture stopped. Close and open it to make it again.'; shareShows(mine); }
+  };
   try {
-    if (shareMade?.key !== key) { says.textContent = 'Making your video'; const made = await shareMake(mine, (part) => { const now = Math.floor(part * 100); if (now !== told) { told = now; says.textContent = `Making your video, ${now}\u00a0%`; } }); shareMade = { key, ...made, silent: mine.silent }; }
+    if (shareMade?.key !== key) { const made = await shareMake(mine, (part) => { const now = Math.floor(part * 100); if (now !== told) { told = now; mine.words.video = `Making your video, ${now}\u00a0%`; if (mine.kind === 'video') shareShows(mine); } }, first); shareMade = { key, ...made, silent: mine.silent }; }
     if (share !== mine) return;
     mine.file = shareMade.file; mine.url = URL.createObjectURL(mine.file); const { video } = mine; video.src = mine.url;
-    over.querySelector('[data-share="go"]').removeAttribute('aria-disabled'); shareTells(mine);
+    shareTells(mine);
     video.addEventListener('playing', () => over.classList.add('ready'), { once: true });
-    const mute = over.querySelector('[data-share="mute"]'); if (!shareMade.silent) mute.hidden = false;
-    video.play().catch(() => { video.muted = true; shareMuted(mine); video.play().catch(() => over.classList.add('ready')); }); shareMuted(mine);
+    if (!shareMade.silent) over.querySelector('[data-share="mute"]').hidden = false;
+    if (mine.kind === 'video') sharePlay(mine); shareMuted(mine);
   } catch (why) {
     if (share !== mine || why === GONE) return;
-    console.warn('share', why); says.textContent = 'The video stopped. Close and open it to make it again.';
+    console.warn('share', why); mine.words.video = 'The video stopped. Close and open it to make it again.'; if (!mine.picture) mine.words.picture = 'The picture stopped. Close and open it to make it again.'; shareShows(mine);
   } finally { mine.view?.destroy(); mine.view = null; if (mine.encoder && mine.encoder.state !== 'closed') mine.encoder.close(); mine.encoder = null; }
 };
+const sharePlay = (mine) => { const { over, video } = mine; video.play().catch(() => { if (share !== mine || mine.kind !== 'video') return; video.muted = true; shareMuted(mine); shareFits(mine); video.play().catch(() => over.classList.add('ready')); }); };
+/* picture or video (Marcus, 30 Dec: "you can pick the picture or the video"): what stands in the frame, what is said under it and what the button takes */
+const shareFile = (mine) => (mine.kind === 'picture' ? mine.picture : mine.file);
+const shareShows = (mine) => {
+  const { over, kind, sends } = mine, still = kind === 'picture', go = over.querySelector('[data-share="go"]'); over.classList.toggle('still', still);
+  for (const one of over.querySelectorAll('.shareKind button')) one.setAttribute('aria-pressed', String(one.dataset.share === kind)); over.querySelector('.segmentKnob').classList.toggle('on', !still);
+  go.textContent = `${sends ? 'Share' : 'Save'} ${kind}`; if (shareFile(mine)) go.removeAttribute('aria-disabled'); else go.setAttribute('aria-disabled', 'true');
+  over.querySelector('.shareSays').textContent = mine.words[kind];
+};
+const sharePick = (mine, kind) => { if (mine.kind === kind) return; mine.kind = kind; shareShows(mine); if (kind === 'video' && mine.file) sharePlay(mine); else mine.video.pause(); };
 const shareMuted = ({ over, video }) => { const button = over.querySelector('[data-share="mute"]'); button.setAttribute('aria-pressed', String(video.muted)); button.setAttribute('aria-label', video.muted ? 'Sound on' : 'Sound off'); };
 /* you share it as you hear it: with its sound off it goes without the song. Instagram and TikTok may silence a known song that is inside a video, one
    you add there from their own music stays */
-const shareTells = ({ over, sends }, still) => { over.querySelector('.shareSays').textContent = still ? `${sends ? 'Shared' : 'Saved'} without the song, so you can add it from the music in Instagram or TikTok.` : sends ? 'Exodia copies the link for you. In an Instagram Story: stickers, Link, paste.' : 'Save it, then post it with your link.'; };
+const shareHow = ({ sends }) => (sends ? 'Exodia copies the link for you. In an Instagram Story: stickers, Link, paste.' : 'Save it, then post it with your link.');
+const shareTells = (mine, still) => { mine.words.video = still ? `${mine.sends ? 'Shared' : 'Saved'} without the song, so you can add it from the music in Instagram or TikTok.` : shareHow(mine); shareShows(mine); };
+const shareFits = (mine) => { const { muted } = mine.video; mine.file = muted ? (shareMade.still ||= shareMade.quiet()) : shareMade.file; shareTells(mine, muted); };
 const shareClose = () => {
   if (!share) return;
-  const { over, video, url } = share; share = null;
-  video.pause(); over.classList.remove('on'); over.inert = true; setTimeout(() => { over.remove(); if (url) URL.revokeObjectURL(url); }, 320);
+  const { over, video, url, pictureUrl } = share; share = null;
+  video.pause(); over.classList.remove('on'); over.inert = true; setTimeout(() => { over.remove(); for (const one of [url, pictureUrl]) if (one) URL.revokeObjectURL(one); }, 320);
   view.briefDark = false; nightNow(); if (!earth && !inside) body3d?.pause?.(false);
 };
 const shareCopy = () => navigator.clipboard?.writeText(shareLink()).then(() => true, () => false);
 const shareGo = () => {
-  const mine = share, { file, sends, over } = mine, says = over.querySelector('.shareSays'); if (!file || mine.going) return; /* tapped twice */
+  const mine = share, { sends, over } = mine, file = shareFile(mine), says = over.querySelector('.shareSays'); if (!file || mine.going) return; /* tapped twice */
   if (!sends) { const link = document.createElement('a'); link.href = URL.createObjectURL(file); link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 60000); return; }
   shareCopy(); /* before the sheet: a tap may only do each once, and the sheet ends it */
-  /* the video alone: with words or an address beside it some apps take those and leave the video */
-  mine.going = true; navigator.share({ files: [file] }).catch((why) => { if (why.name !== 'AbortError') says.textContent = 'Tap Share video once more'; }).finally(() => { mine.going = false; });
+  /* the picture or video alone: with words or an address beside it some apps take those and leave it */
+  mine.going = true; navigator.share({ files: [file] }).catch((why) => { if (why.name !== 'AbortError') says.textContent = `Tap Share ${mine.kind} once more`; }).finally(() => { mine.going = false; });
 };
 document.addEventListener('click', (event) => {
   const hit = event.target.closest?.('[data-share]')?.dataset.share, inOver = event.target.closest?.('.shareOver'); if (!hit && !inOver) return;
@@ -326,6 +346,7 @@ document.addEventListener('click', (event) => {
   if (hit === 'open') { if (brief) briefStop(); shareOpen(); return; } if (!share) return;
   if (hit === 'close') shareClose(); else if (hit === 'go') shareGo();
   else if (hit === 'link') { const button = event.target.closest('button'); shareCopy()?.then((done) => { if (!done) return; button.textContent = 'Copied'; setTimeout(() => { button.textContent = 'Copy link'; }, 1600); }); }
-  else if (hit === 'mute') { share.video.muted = !share.video.muted; shareMuted(share); share.file = share.video.muted ? (shareMade.still ||= shareMade.quiet()) : shareMade.file; shareTells(share, share.video.muted); }
+  else if (hit === 'mute') { share.video.muted = !share.video.muted; shareMuted(share); shareFits(share); }
+  else if (hit === 'picture' || hit === 'video') sharePick(share, hit);
 }, true);
 addEventListener('keydown', (event) => { if (!share) return; if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); shareClose(); } }, true);
