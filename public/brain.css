@@ -473,6 +473,10 @@ html.guideOn .insideHint { visibility: hidden; } /* the guide says the same */
 /* sound and the cross, in the corner where every cross stands: the same in the brief and the Wrap, on the phone and the computer */
 .briefTop { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 6px; display: flex; opacity: 0; transition: opacity 0.4s ease; }
 .briefOver.on .briefTop { opacity: 1; }
+/* paused: what a tap does, in the middle, as in a video */
+.briefRests { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; color: var(--onRoom); opacity: 0; transform: scale(0.8); transition: opacity 0.2s ease, transform 0.2s ease; pointer-events: none; }
+.briefRests svg { display: block; width: 100%; height: 100%; }
+.briefOver.rests .briefRests { opacity: 0.94; transform: none; }
 .briefTop .iconBtn { display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; color: var(--softOnDark); }
 .briefTop [data-brief="stop"] { color: var(--onRoom); } /* the way out is as bright here as in Mind (Marcus, 27 Dec: "You can't exit it. It's so bad") */
 .briefTop svg { display: block; width: 20px; height: 20px; }
@@ -613,14 +617,20 @@ html.wrapFist .exBars i { height: 4px; }
 /* the Wrapped's chapters (js/53-chapters.js): the timeline itself, over what plays. Here only how it comes up and goes */
 .briefOver .wrapTime { --down: calc(100% + env(safe-area-inset-bottom) + 20px); padding-top: 44px; transform: translateY(var(--down)); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .briefOver .wrapTime.up { transform: none; }
+/* the words stand over the chapters while those are up, and go up and down with them */
+@media (max-width: 1023px) { .briefOver.wrapped .briefBar { transition: opacity 0.4s ease, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } .briefOver.wrapped:has(.wrapTime.up) .briefBar { transform: translateY(-122px); } .briefOver.wrapped .briefBar::before { transition: opacity 0.34s ease; } .briefOver.wrapped:has(.wrapTime.up) .briefBar::before { opacity: 1; background: linear-gradient(to top, var(--room) calc(100% - 50px), color-mix(in srgb, var(--room) 0%, transparent)); } html.timeBody .briefOver.wrapped .briefBar::before { opacity: 1; background: linear-gradient(to top, var(--bg) calc(100% - 50px), color-mix(in srgb, var(--bg) 0%, transparent)); } } /* nothing shines through them */
+@media (min-width: 1024px) { .briefOver.wrapped:is([data-at="calendar"], [data-at="inside"]) .briefSaid { transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } .briefOver.wrapped:is([data-at="calendar"], [data-at="inside"]):has(.wrapTime.up) .briefSaid { transform: translateY(-120px); } }
 .briefOver .wrapTime.held { transition: none; }
 .wrapTime::before { display: none; }
 html.timeBody .briefOver .wrapTime { --ground: var(--bg); } /* over your body in the log it comes up out of the page's own dark */
-.wrapTime > .timeIn > .grabber { top: calc(-30px - env(safe-area-inset-bottom) * 0.6); --grab: var(--softOnDark); transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } /* down, it still looks out over the foot, to drag it up by */
+/* clear of the iPhone's own bar, the words as much higher (Marcus, 30 Dec: "you accidentally swipe the home thing … move the slider thing up a little bit and maybe hint") */
+@media (max-width: 1023px) { .briefOver.wrapped .briefBar { bottom: calc(var(--briefLow, 16px) + env(safe-area-inset-bottom)); } }
+.briefOver.on .wrapTime:not(.up) > .timeIn > .grabber::after { animation: grabHint 1.4s ease-in-out 5s 2; }
+.wrapTime > .timeIn > .grabber { top: calc(-30px - env(safe-area-inset-bottom)); --grab: var(--softOnDark); transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } /* down, it still looks out over the foot, to drag it up by */
 .wrapTime.up > .timeIn > .grabber { top: 12px; }
 .wrapTime > .timeIn > .grabber::after { opacity: 0.6; }
 @media (hover: hover) { .wrapTime > .timeIn > .grabber { display: none; } }
-@media (prefers-reduced-motion: reduce) { .briefOver .wrapTime, .wrapTime > .timeIn > .grabber { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .briefOver .wrapTime, .wrapTime > .timeIn > .grabber { transition: none; } .briefOver.on .wrapTime:not(.up) > .timeIn > .grabber::after { animation: none; } }
 html.briefing .tgStage.full { padding-bottom: 140px; }
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
