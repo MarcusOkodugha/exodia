@@ -680,7 +680,7 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .briefOver.wrapped[data-at="inside"] .briefSaid { left: 5vw; right: auto; width: 50vw; height: auto; top: auto; bottom: 7vh; } /* in there the light is everywhere: the words stand at the foot, where it goes out softly over the whole width */
   html.briefing.wrapped .insideBox canvas { -webkit-mask-image: linear-gradient(0deg, transparent 4%, var(--onRoom) 38%); mask-image: linear-gradient(0deg, transparent 4%, var(--onRoom) 38%); }
   .wrapCount { left: 60vw; top: 7vh; } /* over the words, in one column beside you: at the far left nobody saw them (Marcus, 30 Dec) */
-  .briefOver.wrapped[data-at="time"]:has(.wrapCount.on:not(.alike, .match)) .briefSaid { top: 31vh; height: auto; }
+  .briefOver.wrapped[data-at="time"]:has(.wrapCount:not(.alike, .match)) .briefSaid { top: 31vh; height: auto; }
   .wrapCount b { font-size: clamp(96px, 10vw, 220px); }
   .wrapCount span { font-size: clamp(17px, 1.5vw, 34px); line-height: 1.3; }
   .wrapCount.lift { width: auto; } .wrapCount.lift b { font-size: clamp(72px, 7vw, 160px); }
@@ -692,6 +692,7 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .wrapCount.pair.alike { left: 60vw; right: 5vw; top: 26vh; justify-content: stretch; gap: 1.2vw; } .wrapCount.pair.alike b { font-size: clamp(30px, 2.9vw, 68px); } .wrapCount.pair.alike div { text-align: left; }
   .briefOver.wrapped:has(.wrapCount.alike) .briefSaid { top: 41vh; height: auto; }
   .wrapCount.pair.alike.then { left: calc(50% - var(--gap, 8vw) * 2); right: calc(50% - var(--gap, 8vw) * 2); top: 3vh; gap: 0; } .wrapCount.pair.alike.then b { font-size: clamp(22px, 1.8vw, 40px); } .wrapCount.pair.alike.then div { text-align: center; }
+  .levelWay { font-size: 0.8em; } /* "Intermediate → Advanced" whole, beside you */
   .wrapCount.match { left: 60vw; right: auto; top: 26vh; justify-content: flex-start; }
   .wrapCount.match b { font-size: clamp(60px, 5.6vw, 130px); }
   .wrapCount.match span { font-size: clamp(20px, 1.8vw, 40px); }

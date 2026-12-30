@@ -418,7 +418,7 @@ const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelect
 // The song, cut as the scenes need it, never moved while you hear it. It begins in its quiet, 19.6 seconds before its first drop (Marcus, 29 Dec: "it
 // starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It builds up
 // while you lock in, to its second drop; the next one that comes is the light over the first level that went up.
-const COUNT_LONG = 4800, ALL_LONG = 1300, HEAP_SOON = 450, WRAP_BEFORE = 19.6;
+const COUNT_LONG = 4800, ALL_LONG = 700, HEAP_SOON = 1050, WRAP_BEFORE = 19.6;
 const wrapSound = (spot = SONG.drops[0] - WRAP_BEFORE) => strongReady(briefSound(spot, spot > SONG.drops[0] - WRAP_BEFORE ? 2.2 : 7)); /* the opening comes up softly; gone on from later it is there at once */
 /* `lead` ms before its next drop. It is only ever moved while nobody hears it: it goes down softly first */
 const songAgain = async (mine, lead) => {
@@ -689,7 +689,7 @@ const wrapLocked = async (mine, turn) => {
     briefDust(mine, `${esc(mine.first || 'You')} locked in`, 60000); await briefWait(mine, 2700); if (own) await songReach(mine, STRONG_SPOT); else await briefWait(mine, 200); lift(); wrapHelloOff(mine); if (own) figure().shineAll(2.6, 1800); buzz(12); /* the light on the drop only: without his song that is where the climb ends */
     /* why, counting up beside you (Marcus, 30 Dec: "just in a quick way with text show why") */
     /* before and after stand beside each other, large (Marcus, 30 Dec: "I only see, and this is what came out of it. I didn't see what was before") */
-    const often = turn.was > 0 ? turn.now / turn.was : 0; briefSay(mine, often >= 1.5 ? `You trained ${rate(often)} times as often` : 'You started training more', TIME_ICON, `From ${dayMonth(turn.iso)}${turn.weeks ? `, ${turn.weeks} weeks before and after` : ''}`); top = wrapCount(mine, 'pair weeks');
+    const often = turn.was > 0 ? Number(turn.now.toFixed(1)) / Number(turn.was.toFixed(1)) : 0; /* of the two numbers you see */ briefSay(mine, often >= 1.5 ? `You trained ${rate(often)} times as often` : 'You started training more', TIME_ICON, `From ${dayMonth(turn.iso)}${turn.weeks ? `, ${turn.weeks} weeks before and after` : ''}`); top = wrapCount(mine, 'pair weeks');
     const from = performance.now(), more = (now) => { if (brief !== mine || coming || !top.box.isConnected) return; const t = Math.min(1, Math.max(0, now - from - 900) / 1500); top.pair([rate(turn.was), 'days a week before'], [rate(turn.was + (turn.now - turn.was) * t), 'days a week after']); if (t < 1) requestAnimationFrame(more); else top.beat(); }; more(from); await briefWait(mine, 4000); top.off(); top = wrapCount(mine, 'lift');
     body3d.throwSpin?.(0.03);
     /* what came of it: the days go by, your body grows and the PRs are counted. Which ones is told next, each once (Marcus: "we repeat ourselves all the time") */
@@ -704,6 +704,8 @@ const wrapLocked = async (mine, turn) => {
     requestAnimationFrame(tick); await briefDays(mine, turn.to, ms); if (drop) mine.dropped = true;
     coming = false; if (prs.length) { top.say(prs.length, `${prs.length === 1 ? 'PR' : 'PRs'} since that day`); top.beat(); }
     if (!own) figure().shineAll(2.6, 1800); buzz(12); await songBeat(mine, 2600);
+    /* the number stays as long as the words under it do */
+    if (prs.length && brief === mine) { const last = top, { words } = mine, off = setInterval(() => { if (brief === mine && mine.words === words) return; clearInterval(off); last.off(); }, 60); top = null; }
   } finally { coming = false; top?.off(); lift(); if (hello.classList.contains('mid')) wrapHelloOff(mine); }
 };
 const wrapEarth = async (mine, trips) => {
