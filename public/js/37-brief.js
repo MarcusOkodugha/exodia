@@ -168,7 +168,12 @@ const briefSound = (from = 0, soft = 0.9) => {
     const source = ac.createMediaElementSource(audio); sound.probe = ac.createAnalyser(); source.connect(bed); source.connect(sound.probe); bed.connect(main);
     /* begun in the middle it comes up out of nothing from the moment it is really heard (Marcus, 29 Dec: "start first song softly"): counted from the tap
        a phone was still fetching it, and it came in at half its strength */
-    const rise = () => { if (sound.risen) return; sound.risen = true; const now = ac.currentTime; main.gain.setValueAtTime(0.0001, now); main.gain.setTargetAtTime(0.4, now, soft); main.gain.setTargetAtTime(1, now + 4, soft); };
+    /* and only once it plays on evenly: a phone says it plays, waits for more of the song and starts again. Then up a slow curve, hardly there for the first seconds:
+       it went up fastest at its very start (Marcus, 30 Dec: "it just starts. Violently laggy feeling … turning the volume on with a curve") */
+    const rise = () => { if (sound.risen || sound.rising) return; sound.rising = true; let was = audio.currentTime, even = 0, asked = 0;
+      const up = () => { if (sound.risen || ac.state === 'closed') return; sound.risen = true; const from = ac.currentTime, { gain } = main; gain.setValueAtTime(0.0001, from); for (let at = 0.25; at <= soft; at += 0.25) gain.setTargetAtTime((at / soft) ** 2.2, from + at - 0.25, 0.18); };
+      const look = () => { if (sound.risen || ac.state === 'closed') return; const now = audio.currentTime; even = now - was > 0.04 && now - was < 0.3 ? even + 1 : 0; was = now; asked += 1; if (sound.synth || even >= 5 || asked > 50) up(); else setTimeout(look, 100); };
+      look(); };
     const beat = () => { if (!brief || brief.sound !== sound || sound.synth || sound.swap) return; sound.synth = auraSynth(ac, bed); if (from) rise(); };
     audio.addEventListener('error', beat); audio.src = `/api/aura-song#t=${from}`; audio.play().catch(beat);
     if (from) audio.addEventListener('playing', rise); else main.gain.setTargetAtTime(1, ac.currentTime, soft);
