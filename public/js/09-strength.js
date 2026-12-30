@@ -495,6 +495,7 @@ const asideRest = (kind, key) => {
   const right = document.querySelector('.right'); right?.querySelector('.asidePeek')?.remove();
   asidePeek = right && key && asideFits() && view.aside?.key !== key ? { kind, key, top: right.scrollTop } : null;
   if (asidePeek) right.insertAdjacentHTML('beforeend', asidePeekHtml());
+  right?.classList.toggle('peeks', Boolean(right.querySelector(':scope > .asidePeek')));
 };
 const rightHtml = () => `${rightOwn()}${asidePeekHtml()}`;
 const rightOwn = () => asideHtml() || `${rightTotal()}<div class="asideIn">${view.route === 'trends' ? `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>` : renderTrends(true)}</div>`;

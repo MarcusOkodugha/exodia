@@ -472,7 +472,7 @@ const render = () => {
     ? `<div class="desk">
         <nav class="side" aria-label="Exodia"><div class="sideTop"><a class="sideBrand" href="#/"><span class="logo${view.blue ? ' blue' : ''}" aria-hidden="true"></span>Exodia</a>${bellButton()}</div>${drawerContent()}</nav>
         <div class="center">${page}${dock}</div>
-        <aside class="right" aria-label="${view.aside ? 'Details' : 'Trends'}">${rightHtml()}</aside>
+        <aside class="right${asidePeekHtml() ? ' peeks' : ''}" aria-label="${view.aside ? 'Details' : 'Trends'}">${rightHtml()}</aside>
       </div>`
     : `<header class="topbar"><div class="topbarInner">
         <button class="iconBtn" data-action="open-menu" aria-label="Open menu">${ICONS.menu}</button>

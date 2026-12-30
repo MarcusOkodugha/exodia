@@ -49,10 +49,11 @@ const wrapEyeGo = (key) => {
 const wrapEyeSoon = () => {
   if (wrapEye) { const line = wrapEyeLine(); if (line && line !== wrapEye.line) { wrapEye.line = line; document.documentElement.style.setProperty('--eyeAt', `${wrapEye.at - Date.now()}ms`); } return; } /* a redraw meanwhile: on from where it was */
   if (wrapEyeTimer || view.route !== 'home' || reducedMotion.matches) return;
-  const key = wrapEyeKey(); if (!key || briefSeen()[key]) return;
+  const year = wrapOn() && wrapYear(); if (!year || briefSeen()[`wrapEye|${year.name}`]) return;
   wrapEyeFrom ||= Date.now();
   wrapEyeTimer = setTimeout(() => {
-    wrapEyeTimer = null; const box = wrapEyeLine()?.getBoundingClientRect();
+    wrapEyeTimer = null; const key = wrapEyeKey(); if (!key || briefSeen()[key]) return; /* the days are counted here, never while a set you just added is being drawn */
+    const box = wrapEyeLine()?.getBoundingClientRect();
     /* the head on Home first: getting it ready takes the phone's whole attention, and nothing here may stutter */
     if (box && box.top > 60 && box.bottom < innerHeight * 0.7 && momentQuiet() && !view.moment && !moments().length && (headLive || Date.now() - wrapEyeFrom > 9000)) wrapEyeGo(key); else wrapEyeSoon();
   }, EYE_LOOK);
