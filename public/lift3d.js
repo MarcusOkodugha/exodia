@@ -4,7 +4,7 @@
 // fibres, light, lines, brain. Here: the pose (posed, worked out in this same file as a worker), and the bar, bent as far as its load bends it.
 /* on: on its way up, the bar just under the knees. top: locked out, standing with the bar at the thighs (Marcus, 30 Dec: "make one when I'm standing up with the deadlift locked out"). */
 const POSES = { on: {fing: [[[-0.0272, -0.2912, -0.3029], [-0.0196, 0.1224, 0.3367], [0.5452, 0.0355, -0.3042]], [[-0.1194, 0.0251, 0.0058], [-0.836, 0.1758, 0.0406], [-0.7677, 0.1615, 0.0373]], [[-0.3753, 0.079, 0.0182], [-1.4672, 0.3086, 0.0712], [-0.6312, 0.1328, 0.0306]], [[-0.3412, 0.0718, 0.0166], [-1.2283, 0.2584, 0.0596], [-0.5459, 0.1148, 0.0265]], [[-0.0853, 0.0179, 0.0041], [-1.0407, 0.2189, 0.0505], [-0.6312, 0.1328, 0.0306]]], wri: [0.1495, 0.1029, 0.4004], pro: -1.9658, irot: -1.2217, gir: [0.004, -0.014, 0.02], nec: [-0.2967, 0.0, 0.0], spi: [0.1571, 0.0, 0.0], elb: [0.172, 0.0406, 0.1156], sho: [-1.058, -0.2325, 0.0], ank: [-0.0524, 0.0, 0.0], kne: [0.8901, 0.0, 0.0], hip: [-1.7716, 0.0, 0.0698], pel: [0.9338, 0.0, 0.0], org: [0.0, -0.765, 0.2805], bar: [0.0, 0.4151, 0.0939]},
-  top: {fing: [[[-0.0286, -0.2928, -0.303], [-0.0197, 0.1226, 0.337], [0.5468, 0.037, -0.3029]], [[-0.1194, 0.0251, 0.0058], [-0.836, 0.1758, 0.0406], [-0.7677, 0.1615, 0.0373]], [[-0.3753, 0.079, 0.0182], [-1.4501, 0.305, 0.0704], [-0.6483, 0.1364, 0.0315]], [[-0.3412, 0.0718, 0.0166], [-1.2283, 0.2584, 0.0596], [-0.5459, 0.1148, 0.0265]], [[-0.0853, 0.0179, 0.0041], [-1.0407, 0.2189, 0.0505], [-0.6312, 0.1328, 0.0306]]], wri: [-0.0914, 0.0666, 0.489], pro: -2.3311, irot: -0.6981, gir: [0.002, -0.012, 0.014], nec: [0.1047, 0.0, 0.0], spi: [-0.0349, 0.0, 0.0], elb: [0.172, 0.0406, 0.1156], sho: [-0.2087, 0.0, -0.063], ank: [0.0, 0.0, 0.0], kne: [0.0, 0.0, 0.0], hip: [0.0087, 0.0, 0.0], pel: [-0.0087, 0.0, 0.0], org: [0.0, -0.9, -0.045], bar: [0.0, 0.8027, 0.1128]} };
+  top: {toe: 0.09, fing: [[[-0.0286, -0.2928, -0.303], [-0.0197, 0.1226, 0.337], [0.5468, 0.037, -0.3029]], [[-0.1194, 0.0251, 0.0058], [-0.836, 0.1758, 0.0406], [-0.7677, 0.1615, 0.0373]], [[-0.3753, 0.079, 0.0182], [-1.4501, 0.305, 0.0704], [-0.6483, 0.1364, 0.0315]], [[-0.3412, 0.0718, 0.0166], [-1.2283, 0.2584, 0.0596], [-0.5459, 0.1148, 0.0265]], [[-0.0853, 0.0179, 0.0041], [-1.0407, 0.2189, 0.0505], [-0.6312, 0.1328, 0.0306]]], wri: [-0.0955, 0.0651, 0.4828], pro: -1.6357, irot: -1.3963, gir: [0.002, -0.012, 0.014], nec: [0.1047, 0.0, 0.0], spi: [-0.0349, 0.0, 0.0], elb: [0.172, 0.0406, 0.1156], sho: [-0.2049, -0.0, -0.0558], ank: [0.0, 0.0, 0.0], kne: [0.0, 0.0, 0.0], hip: [0.0087, 0.0, 0.0], pel: [-0.0087, 0.0, 0.0], org: [0.0, -0.9, -0.045], bar: [0.0, 0.8027, 0.1128]} };
 const HIP = [0.085, 0.03, -0.005], KNEE = [0.088, -0.425, -0.03], ANK = [0.088, -0.835, -0.045], SHO = [0.170, 0.548, -0.035], ELB = [0.232, 0.285, -0.035], WRI = [0.268, 0.004, 0.010], FLOOR = -0.9;
 const FINGERS = [[[0.284, -0.004, 0.016], [0.304, -0.022, 0.029], [0.3315, -0.0465, 0.0445], [0.3432, -0.0732, 0.0585], [0.3516, -0.0934, 0.0711]],
   [[0.293, -0.032, 0.023], [0.3135, -0.092, 0.0355], [0.3265, -0.129, 0.0535], [0.3345, -0.1457, 0.072], [0.3362, -0.1566, 0.0865]],
@@ -21,7 +21,7 @@ let Q = POSES.on, T = null, SEAT = 0; const turns = {};
 const stand = (name) => { const which = POSES[name] ? name : 'on'; Q = POSES[which]; SEAT = which === 'on' ? 0.46 : 0; T = turns[which] ||= joints(); };
 const joints = () => ({
   fing: FINGERS.map((ray, k) => [0, 1, 2].map((j) => turn(ray[j + 1], Q.fing[k][j]))), wri: turn(WRI, Q.wri), pro: turn(ELB, along(ELB, WRI, Q.pro)), elb: turn(ELB, Q.elb), irot: turn(SHO, along(SHO, ELB, Q.irot)), sho: turn(SHO, Q.sho),
-  ank: turn(ANK, Q.ank), kne: turn(KNEE, Q.kne), hip: turn(HIP, Q.hip), nec: turn([0, 0.665, -0.045], Q.nec), pel: turn([0, 0.03, -0.005], Q.pel),
+  toe: turn(ANK, [0, -(Q.toe || 0), 0]), ank: turn(ANK, Q.ank), kne: turn(KNEE, Q.kne), hip: turn(HIP, Q.hip), nec: turn([0, 0.665, -0.045], Q.nec), pel: turn([0, 0.03, -0.005], Q.pel),
   spi: [[0.10, 0.24], [0.24, 0.38], [0.38, 0.52]].map(([a, b]) => ({ a, b, by: turn([0, (a + b) / 2, -0.055], Q.spi.map((x) => x / 3)) })) });
 const by = (p, t, w) => { if (w < 1e-6 || t.a < 1e-9) return; const { piv, n } = t, a = t.a * w, c = Math.cos(a), s = Math.sin(a), x = p[0] - piv[0], y = p[1] - piv[1], z = p[2] - piv[2], d = (n[0] * x + n[1] * y + n[2] * z) * (1 - c);
   p[0] = piv[0] + x * c + (n[1] * z - n[2] * y) * s + n[0] * d; p[1] = piv[1] + y * c + (n[2] * x - n[0] * z) * s + n[1] * d; p[2] = piv[2] + z * c + (n[0] * y - n[1] * x) * s + n[2] * d; };
@@ -43,11 +43,11 @@ const move = (x0, y0, z0, k, arm, fi, p) => { let x = x0, y = y0, z = z0;
   let sho = arm ? 1 : 0;
   if (k.nerve) sho = arm ? ss(0.60, 0.50, y) : 0; else if (k.long) sho = ss(0.555, 0.49, y); else if (k.bi) sho = ss(0.60, 0.52, y); else if (k.delt) sho = ss(-0.03, 0.09, SHO[1] + 0.045 - y + 0.55 * (x - SHO[0])); else if (k.pec) sho = ss(0.125, 0.215, x) * 0.95; else if (k.lat) sho = ss(0.125, 0.20, x) * 0.9;
   const gir = y > 0.3 ? Math.max(sho, ss(0.03, 0.15, x) * ss(0.33, 0.5, y) * ss(0.76, 0.62, y)) : sho;
-  if (arm) { by(p, T.wri, ss(0.018, -0.022, y)); by(p, T.pro, Math.min(1, Math.max(0, (0.262 - y) / 0.252))); by(p, T.elb, ss(0.325, 0.25, y)); by(p, T.irot, ss(0.56, 0.33, y)); }
+  if (arm) { by(p, T.wri, ss(0.018, -0.022, y)); by(p, T.pro, Math.min(1, Math.max(0, (0.262 - y) / 0.252)) ** 1.3 /* the bellies by the elbow stay long and smooth, the sinews below them take most of the turn */); by(p, T.elb, ss(0.325, 0.25, y)); by(p, T.irot, ss(0.56, 0.33, y)); }
   by(p, T.sho, sho); p[0] += gir * Q.gir[0]; p[1] += gir * Q.gir[1]; p[2] += gir * Q.gir[2];
   let hip = 0;
   if (!arm) { hip = k.trunk ? 0 : k.add ? ss(0.02, -0.10, y) : k.glute ? ss(0.10, -0.12, y) : k.flex ? ss(0.07, -0.07, y) : ss(0.085, -0.095, y - (-0.01 + 0.02 * ss(0.02, -0.08, z)));
-    by(p, T.ank, ss(-0.80, -0.86, y)); by(p, T.kne, ss(-0.36, -0.49, y));
+    by(p, T.toe, ss(-0.50, -0.84, y)); by(p, T.ank, ss(-0.80, -0.86, y)); by(p, T.kne, ss(-0.36, -0.49, y));
     /* Behind a bent hip the seat is pulled long, and so it gets flat: without this the glutes stood out with nearly twice their size (Marcus, 30 Dec: "way too big").
        Their surface stays about what it is standing (measured), only the bend pulls it long. */
     const back = ss(0.02, -0.07, z); if (back > 0) { const mid = ss(0.15, 0.01, y) * ss(-0.24, -0.05, y), f = 1 - SEAT * mid * back; p[1] = HIP[1] + (p[1] - HIP[1]) * (1 - (1 - f) * 0.5); p[2] = HIP[2] + (p[2] - HIP[2]) * f; p[0] *= 1 - 0.08 * mid * back; }
@@ -65,7 +65,7 @@ export const posed = ({ pos, nor, lift, pid, names, how }) => { stand(how); cons
     move(x + tx * e, y + ty * e, z + tz * e, k, arm, fi, b); move(x + sx * e, y + sy * e, z + sz * e, k, arm, fi, c);
     const bx = b[0] - a[0], by1 = b[1] - a[1], bz = b[2] - a[2], cx = c[0] - a[0], cy = c[1] - a[1], cz = c[2] - a[2]; let nx = by1 * cz - bz * cy, ny = bz * cx - bx * cz, nz = bx * cy - by1 * cx; const l = Math.hypot(nx, ny, nz) || 1;
     P[o] = a[0] * side; P[o + 1] = a[1]; P[o + 2] = a[2]; N[o] = nx / l * side; N[o + 1] = ny / l; N[o + 2] = nz / l;
-    if (k.fore) L[i] *= ss(-0.03, 0.09, y); }
+    if (k.fore) L[i] *= 0.7 * ss(-0.03, 0.09, y); }
   return { P, N, L }; };
 const HEAD = kindOf('body_context');
 /* a point of the head, the spine or the brain: where it goes in the lift */
