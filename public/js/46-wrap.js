@@ -444,7 +444,7 @@ const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelect
 // starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It builds up
 // while you lock in, to its second drop; the next one that comes is the light over the first level that went up.
 const WRAP_LONG = 11000, WRAP_BEFORE = 19.6;
-const wrapSound = (spot = SONG.drops[0] - WRAP_BEFORE) => strongReady(briefSound(spot, spot > SONG.drops[0] - WRAP_BEFORE ? 2.2 : 7)); /* the opening comes up softly; gone on from later it is there at once */
+const wrapSound = (spot = SONG.drops[0] - WRAP_BEFORE) => strongReady(briefSound(spot, ...(spot > SONG.drops[0] - WRAP_BEFORE ? [2.2] : [4.6, 1.6]))); /* the opening comes up softly, and is heard while you still look at what you tapped (Marcus, 30 Dec: "it feels like I almost double click because nothing is happening … do maybe half of that"); gone on from later it is there at once */
 /* `lead` ms before its next drop. It is only ever moved while nobody hears it: it goes down softly first */
 const songAgain = async (mine, lead) => {
   const { sound } = mine, { audio, synth } = sound || {}, usable = () => audio && !synth && !audio.error && audio.duration > SONG.drops[1] + 30; if (!usable()) { if (sound) soundOn(sound); return; }
