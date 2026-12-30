@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
+**v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film7 (since v1111): a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
@@ -14,6 +14,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1111: timing. Every wait in the Wrap is at least what the scene asks for (`songBeat` took off up to a quarter). You locked in stands large and alone in the dark, then why, then the PRs that came of it, counted. Each lift by its heaviest real set; favourite lift; what stands out (`wrapStandout`). One more thing is last: the song is moved unheard so your twin stands there on its third drop (`songTo`, `TWIN_LEAD`).
 - Open: the timing of the rest; Marcus, 30 Dec: the first song comes up softly, without a jolt; a better part of his own song, earlier, over at least two parts in the middle; level-ups on the whole body as in January, one at a time, then January's you as a ghost facing you; the hit of Exodia: only the logo, top right, no bars touching it; "Tap a face" where there is no face; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
+
+## The brain on Home when Exodia opens (Marcus, 30 Dec: "It lags and it changes direction, the spin, and flashes")
+
+- v1111: the film shown until the living figure stands there went forwards and then back again, and the figure could go on backwards: now one way only, and the figure sets off from where the film is. The film is drawn picture by picture on one small canvas, no longer as one very large sheet, with the still picture behind it; graphics taken away bring the picture back. Held by `tools/open-check.cjs`. The turning back was repeated in Chrome, the empty card was not: only his iPhone shows whether it is gone.
 
 ## Released to everyone (30 Dec 2026, 03:05): v1107
 

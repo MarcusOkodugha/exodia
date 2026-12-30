@@ -305,10 +305,9 @@ html.night :is(.sheet, .card, .drawer) { border-color: var(--line); }
 .headLive .headStill { opacity: 0; }
 .besideOpen .brainCard .headStill { opacity: 1; transition: none; } /* your body beside Home is open full screen: the figure of the card is over there */
 .headFilm { position: absolute; top: 0; overflow: hidden; pointer-events: none; transition: opacity 0.25s linear; }
-.headFilm img { display: block; max-width: none; will-change: transform; }
-.ideaFig:has(> .headFilm) .headStill { opacity: 0; transition: none; }
 .headLive .headFilm { opacity: 0; }
-.brainOn:not(.headLive) .brainCard .body3dCanvas { opacity: 0; }
+.headHere .ideaFig:has(> .headFilm) .headStill { opacity: 0; transition: none; } /* until then it stands behind the film, which covers it: never an empty card (30 Dec) */
+.brainOn:not(.headLive, .headHere) .brainCard .body3dCanvas { opacity: 0; }
 .brainOn .brainCard .b3dFade .body3dCanvas { animation: none; }
 
 /* The brain picked in the whole body: its name under the figure, and the way in. */

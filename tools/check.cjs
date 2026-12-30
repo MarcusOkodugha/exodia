@@ -55,6 +55,7 @@ const ALONE = [
   ['speed', 'no tap 0.05 s slower than in v780', page('taps-check'), { SWEEP: '0' }],
   ['lag', 'a 3-year log at phone speed', page('lag-check')],
   ['anatomy', 'the anatomy\'s controls as Marcus signed them off', page('anatomy-check')],
+  ['open', 'the brain on Home when Exodia opens: never an empty card, never turning back, also after the graphics were taken away', page('open-check')],
   ['graphics', 'the phone takes the graphics away', page('graphics-check')],
   ['letgo', 'the body let go carefully stands still until a flick', page('letgo-check')],
   ['spin', 'the brain and the whole body in the mind turn all the way round, never to and fro', page('spin-check')],
