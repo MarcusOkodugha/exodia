@@ -426,7 +426,7 @@ const send = async () => {
         // no words yet: the AI still gets the recording and hears it itself
       }
     }
-    const result = await parseWithAi(fixing ? `Correct an earlier note. Earlier note: "${fixing.said}". It was logged as: ${fixing.did}. Corrected note: ${text ? `"${text}"` : 'in the audio'}. Change what was logged so it matches the corrected note: use replace for changed sets, remove for things that should not be there, move for a wrong day, and exercises only for things that were not logged at all before.` : text, audio, voice ? live : '', early ? { heard: early } : null);
+    const result = await parseWithAi(fixing ? `Correct an earlier note. Earlier note: "${fixing.said}". It was logged as: ${fixing.did}. Corrected note: ${text ? `"${text}"` : 'in the audio'}. Change what was logged so it matches the corrected note: use replace for changed sets, remove for things that should not be there, move for a wrong day, and exercises only for things that were not logged at all before.` : setsSaid(text), audio, voice ? live : '', early ? { heard: early } : null);
     heard = result.transcript || '';
     /* Editing a day and the note names no other day: it lands on that day, whatever date the AI guessed (14 Dec review). */
     if (pinned && !fixing && result.date && result.date !== pinned && !result.move?.length && !guessDate(`${text} ${heard}`, null)) result.date = pinned;

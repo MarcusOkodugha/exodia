@@ -140,7 +140,7 @@ const placePill = (id, name, says) => `<button class="modelTag destTag${id === '
 const placePicks = () => {
   if (!view.placeOpen) return '';
   const speaking = view.listening || Boolean(view.voiceBlob), where = speaking ? (view.noteForce === 'training' ? null : 'note') : destination(), text = speaking ? view.heardSoFar || '' : stripped(view.draft).text;
-  const day = noteSession(), now = where !== 'note' ? 'training log' : boxDay(text) ? 'day' : text.length > 2 || view.notePick ? placeGoes(text) : '';
+  const day = noteSession(), now = where !== 'note' || (!speaking && noteMaybe()) ? 'training log' : boxDay(text) ? 'day' : text.length > 2 || view.notePick ? placeGoes(text) : '';
   return `<div class="placePicks${day ? ' withDay' : ''}" role="group" aria-label="Where it goes">${day ? `<button class="chip" data-action="note-pick" data-place="day" aria-pressed="${now === 'day'}"><span class="chipFace">${dot('training')}${workoutName(day.date)}</span></button><div class="placeMore">` : ''}${PLACES.map((place) => `<button class="chip" data-action="note-pick" data-place="${place.id}" aria-pressed="${now === place.id}"><span class="chipFace">${dot(place.id)}${place.name}</span></button>`).join('')}<button class="chip" data-action="note-pick" data-place="log" aria-pressed="${now === 'training log'}"><span class="chipFace">${dot('log')}Training log</span></button>${day ? '</div>' : ''}</div>`;
 };
 const placeForget = () => { view.notePick = null; view.placeOpen = false; };
