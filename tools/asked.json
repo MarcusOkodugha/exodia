@@ -24,6 +24,10 @@
   "Legs: one working set of squat, hack squat or leg press at 80%"
  ],
  "versions": {
+  "1136": {
+   "asked": "Marcus, 30 Dec: \"computer, when I scroll on the side, right sidebar to go down to see myself, it doesn't work. It scrolls in the center of homepage instead.\"",
+   "also": []
+  },
   "1131": {
    "asked": "Marcus, 30 Dec: \"make it so you can swipe the timeline down. By default on the phone is down, so you see the actual anatomy bigger on the phone, like on the computer. So you can choose to swipe up to go front and back in chapters\"",
    "also": [
