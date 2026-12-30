@@ -324,12 +324,14 @@ const YEAR_TURNS = 3, YEAR_LONG = 4200;
 // see anything. Your Exodia wrap, and then maybe to the side 2026, and then make space"); the Earth gets ready behind it, and is there when the words step aside.
 const wrapHello = async (mine) => {
   const { hello, year, over } = mine, root = document.documentElement, dark = document.createElement('div'); dark.className = 'briefSand on'; over.prepend(dark); hello.classList.add('open');
+  /* the figure on the page rests from the first frame, as it does under the Earth: it went on being drawn under this dark, and the first words stuttered (Marcus, 30 Dec: "in the beginning, it stutters") */
+  const rests = earthOn() && !reducedMotion.matches; if (rests) body3d?.pause?.(true);
   hello.innerHTML = `<div><span>${mine.part ? `${esc(mine.first)}\u2019s Exodia` : 'Your Exodia'}</span> <span>Wrapped</span></div><div class="openYear"><span>${esc(year.name)}</span></div>`;
   if (mine.part) { const size = parseFloat(getComputedStyle(hello).fontSize), [name] = hello.querySelectorAll('span'), wide = desktopQuery.matches ? hello.lastChild.getBoundingClientRect().right - name.getBoundingClientRect().left : name.getBoundingClientRect().width, room = innerWidth - 32; if (wide > room) hello.style.fontSize = `${Math.floor(size * room / wide)}px`; } /* a long name is set smaller, never cut */
   const open = () => { dark.classList.remove('on'); setTimeout(() => dark.remove(), 760); hello.classList.add('aside'); };
   [...hello.querySelectorAll('span')].forEach((one, at) => { if (reducedMotion.matches) one.classList.add('on'); else setTimeout(() => { if (one.isConnected && brief === mine) dustWords({ find: () => one.isConnected && one, until: () => Infinity, alive: () => brief === mine, home: () => over }); }, at * 220); });
   try {
-    briefList(mine, false); const began = performance.now(), stood = () => briefWait(mine, Math.max(0, 2900 - (performance.now() - began)));
+    briefList(mine, false); const began = performance.now(), stood = () => briefWait(mine, Math.max(0, 3500 - (performance.now() - began)));
     if (earthOn() && !reducedMotion.matches) {
       const last = todayIso() < year.to ? todayIso() : year.to, days = daysBetween(year.from, last); root.classList.add('yearTurns');
       await briefThere(mine, 'in', () => { over.dataset.at = 'map'; earthShow(earthMoment(year.from, 780), false, false, '', null, false); }, earthLoad()); await stood();
@@ -342,7 +344,7 @@ const wrapHello = async (mine) => {
       requestAnimationFrame(turn);
     } else { await briefMind(mine); body3d.brainNotes?.([], [], null, true); body3d.throwSpin?.(0.018); await stood(); }
     open(); await briefWait(mine, 700); briefSay(mine, mine.part ? `This was ${mine.first}\u2019s year` : 'This was your year', TIME_ICON, 'Exodia Wrapped'); await songBeat(mine, YEAR_LONG - 1400);
-  } finally { open(); wrapHelloOff(mine); setTimeout(() => root.classList.remove('yearTurns'), brief === mine ? 500 : 0); }
+  } finally { if (rests && !earth) body3d?.pause?.(false); open(); wrapHelloOff(mine); setTimeout(() => root.classList.remove('yearTurns'), brief === mine ? 500 : 0); }
 };
 const wrapMetres = (metres) => `${metres < 100 ? metres.toFixed(1).replace('.', ',') : String(Math.round(metres)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0m`;
 // How long you trained in the year, session by session, one number and never "about" (Marcus, 29 Dec: "Extrapolate and really find out … So
