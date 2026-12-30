@@ -507,7 +507,7 @@ const render = () => {
   if (pageHtml !== lastPageHtml) {
     places = lastPageHtml ? placesNow(app) : null;
     redrawing = true;
-    if (!(lastPageHtml && view.route === 'home' && drawHome(app, pageHtml))) app.innerHTML = pageHtml;
+    if (!(lastPageHtml && view.route === 'home' && drawHome(app, pageHtml))) { const held = document.activeElement; if (held?.matches('button, a') && app.contains(held)) quietBlur(held); app.innerHTML = pageHtml; }
     shownCards = view.route === 'home' ? dayCards : null;
     lastPageHtml = pageHtml;
     redrawing = false;
