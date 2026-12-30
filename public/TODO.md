@@ -13,9 +13,19 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1111: timing. Every wait in the Wrap is at least what the scene asks for (`songBeat` took off up to a quarter). You locked in stands large and alone in the dark, then why, then the PRs that came of it, counted. Each lift by its heaviest real set; favourite lift; what stands out (`wrapStandout`). One more thing is last: the song is moved unheard so your twin stands there on its third drop (`songTo`, `TWIN_LEAD`).
 - v1115: Wrapped: the plates, cars, tanks and temple back exactly as in v1109; a new version with him in the middle only after he has seen it beside this one
 - Open: the timing of the rest; Marcus, 30 Dec: the first song comes up softly, without a jolt; a better part of his own song, earlier, over at least two parts in the middle; level-ups on the whole body as in January, one at a time, then January's you as a ghost facing you; the hit of Exodia: only the logo, top right, no bars touching it; "Tap a face" where there is no face; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
+- v1115: a day's tonnes without the ~ in front, on Home, in the calendar and on a visit without sets; what is counted is the same (`dayTonnes` in 02-history.js). Held by `tools/tons-check.cjs`.
 - v1113: share your Wrapped as a picture or as the video (`47a-picture.js`). Only a real iPhone shows its share sheet. The name for the year becomes its title when `wrapCalled(year)` is there.
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
+
+## No emojis (Marcus, 30 Dec: "Exodia has like mute button emoji in Chrome and stuff. I don't want to have emojis.")
+
+- v1118: the paperclip in front of an imported file's name is gone, also in older messages. The mute buttons are line icons already, and a muted or stopped sound is silent, so Chrome's own speaker on a tab is Chrome's.
+- Open, his answer: the white hands in the hand guide (`HAND_EMOJI` in 13-friends.js) are emoji he picked on 2 Dec; draw them as line icons instead?
+
+## Home scrolls down by itself (Marcus, 30 Dec: "Finding myself scroll down on the home page without me actually having scrolled down. After being inside the mind and stuff")
+
+- v1117: only Mind put the page back, and once, while the iPhone's keyboard can still move it; the map, the timeline and the body full screen didn't at all, and Home then remembered the wrong place. Now one way for all of them (`pageAt`, `pageMoved` in 11-dock.js). Repeated in Chrome by moving the page by hand: only his iPhone shows whether it is gone. Held by `tools/leave-check.cjs` (PART=covers).
 
 ## Stoic quotes in Mind and in the brief (Marcus, 30 Dec: "have those clenly in the mind and show that in my brif pick a fitting one for my brifs")
 

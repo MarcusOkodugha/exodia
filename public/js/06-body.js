@@ -1313,7 +1313,7 @@ const engineName = (engine) => {
 // the panel over the box, Feedback and your /admin requests, so it works the same wherever your words stand.
 /* The words to use again: what was typed, without the "Fix: " a correction gets; a bodyweight stands in the log as "93 kg". */
 const saidWords = (entry) => {
-  const said = String(entry.said || '').replace(/^(Fix: )+/, '');
+  const said = String(entry.said || '').replace(/^(Fix: )+/, '').replace(/\u{1F4CE} /gu, '');
   return said === 'Voice note' || said === VOICE_WAIT ? '' : /^[\d.,]+ kg$/.test(said) && /^Bodyweight /.test([].concat(entry.did || '')[0] || '') ? `bw ${said.replace(/ kg$/, '')}` : said;
 };
 /* Only your words themselves can be done again: an import's line is a file's name or the start of a long text. */
