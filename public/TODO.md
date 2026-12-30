@@ -28,7 +28,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 ## No emojis (Marcus, 30 Dec: "Exodia has like mute button emoji in Chrome and stuff. I don't want to have emojis.")
 
 - v1118: the paperclip in front of an imported file's name is gone (v1119: also in older messages). The mute buttons are line icons already, and a muted or stopped sound is silent, so Chrome's own speaker on a tab is Chrome's.
-- v1121: the white hands in the hand guide and in Settings are line icons (`HANDS` in 13-friends.js), his choice on 30 Dec.
+- v1123: the white hands in the hand guide are back as they were, line icons stood there in v1121 (Marcus, 30 Dec: "Keep the old hand emojis, they were better"). Never replace them.
 
 ## Home scrolls down by itself (Marcus, 30 Dec: "Finding myself scroll down on the home page without me actually having scrolled down. After being inside the mind and stuff")
 

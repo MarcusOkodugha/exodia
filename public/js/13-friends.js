@@ -1015,26 +1015,18 @@ const handsClap = (lists, time) => {
 const HAND_ARROW = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>`;
 const HAND_GUIDE_KEY = 'exodia.handGuide4'; /* shown by itself the first 3 times; again from 22 Dec, when the brain got its hands back */
 // The moves, the Apple Vision Pro way (2 Dec): pinch and drag for everything, let go to throw, pinch to catch.
-/* The moves as line icons, like the rest of Exodia's icons (Marcus, 30 Dec: "I don't want to have emojis", and his tap on "Draw them
-   as line icons"; from 2 Dec they were white emojis). The pinch is a hand from the side, as in the emoji he picked then: finger and
-   thumb close together. The open hand and the finger are Tabler's (tabler.io/icons, MIT). They stand in the arrows' own drawing. */
-const HANDS = {
-  pinch: 'M12.5 21.5L10 17.4C7.6 17.2 5.3 16.1 3.7 14.3a1.5 1.5 0 0 1 2.2-2.05C7.3 13.5 9 14 10.8 14h1.5M20.5 21.5V11a7 7 0 0 0-7-7H11.5C8.3 4 5.4 5.4 3.6 7.9a1.5 1.5 0 0 0 2.45 1.75C7.3 8 9 7.2 11 7.2h2M13 7.2a1.7 1.7 0 0 1 0 3.4h-1.8M13 10.6a1.7 1.7 0 0 1 0 3.4',
-  finger: 'M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5M14 10.5a1.5 1.5 0 0 1 3 0v1.5M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47',
-  open: 'M8 13v-7.5a1.5 1.5 0 0 1 3 0v6.5M11 5.5v-2a1.5 1.5 0 1 1 3 0v8.5M14 5.5a1.5 1.5 0 0 1 3 0v6.5M17 7.5a1.5 1.5 0 0 1 3 0v8.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47',
-  palms: 'M12 4.2v13.3M12 5.5C12 4.5 11.3 3.5 10.5 3.5S9.2 4.3 9 5.2L7.5 12 4.8 15.5a2 2 0 0 0-.3 1.9L5.5 21M12 5.5c0-1 .7-2 1.5-2s1.3.8 1.5 1.7L16.5 12l2.7 3.5a2 2 0 0 1 .3 1.9L18.5 21M12 17.5L9.5 21M12 17.5l2.5 3.5',
-};
-const HAND_AT = { mid: 'translate(15.8 1) scale(1.35)', left: 'translate(4 2) scale(1.35)', pairL: 'translate(28 3) scale(-1.15 1.15)', pairR: 'translate(36 3) scale(1.15)' };
-const HAND_MOVE = (spot, hand = 'pinch') => `<path transform="${HAND_AT[spot]}" d="${HANDS[hand]}" fill="none" stroke="currentColor" stroke-width="${/^pair/.test(spot) ? 1.55 : 1.3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/* The pinch is the pinching-hand emoji made white (Marcus, 2 Dec: "use the pinching emoji, make it white, same size"):
+   everyone knows it, at any size. Line icons stood here in v1121 (Marcus, 30 Dec: "Keep the old hand emojis, they were better"): the one place with emojis. Arrows are drawn over it; the other moves keep their line drawings. */
+const HAND_EMOJI = (spot, emoji = '\u{1F90F}') => `<span class="handEmoji ${spot}" aria-hidden="true">${emoji}</span>`;
 const HAND_HOW = (swap = true, flip = true) => [
-  [HAND_MOVE('mid'), HAND_ARROW('M6 38h52M6 38l3.5-3M6 38l3.5 3M58 38l-3.5-3M58 38l-3.5 3'), 'Turn', 'Pinch and move sideways. Let go to spin, pinch to stop.'],
-  [HAND_MOVE('pairL') + HAND_MOVE('pairR'), HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
-  [HAND_MOVE('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', ...(inBrainNow() ? ['Muscles', 'Pinch twice, quickly: out of the mind, to the whole body.'] : ['Reset', 'Pinch twice, quickly.'])],
-  [HAND_MOVE('left', 'finger'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', inBrainNow() ? 'Hold one finger up: the parts go by, and in a part its notes. Open both hands to stop on one.' : `Hold one finger up: ${brainFirst() ? 'the brain, then ' : ''}the muscles go by one by one. Open both hands to stop on one${brainFirst() ? '. On the brain you go in.' : '.'}`],
-  ...(flip ? [[HAND_MOVE('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.']] : []),
-  ...(swap ? [[HAND_MOVE('left', 'open'), HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3'), 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
-  [HAND_MOVE('mid', 'palms'), '', 'Vanish', 'Hold your palms together.'],
-].map(([hand, art, name, how]) => `<p><i class="handArt"><svg viewBox="0 0 64 40" aria-hidden="true">${hand}${art}</svg></i><span><b>${name}</b> ${how}</span></p>`).join('');
+  [HAND_EMOJI('mid'), HAND_ARROW('M6 38h52M6 38l3.5-3M6 38l3.5 3M58 38l-3.5-3M58 38l-3.5 3'), 'Turn', 'Pinch and move sideways. Let go to spin, pinch to stop.'],
+  [`${HAND_EMOJI('pairL')}${HAND_EMOJI('pairR')}`, HAND_ARROW('M24 38h-7M17 38l3-2.5M17 38l3 2.5M40 38h7M47 38l-3-2.5M47 38l-3 2.5'), 'Zoom', 'Pinch with both hands and pull apart.'],
+  [HAND_EMOJI('left'), '<text x="50" y="25" font-size="12" font-weight="700" fill="currentColor" text-anchor="middle">2×</text>', ...(inBrainNow() ? ['Muscles', 'Pinch twice, quickly: out of the mind, to the whole body.'] : ['Reset', 'Pinch twice, quickly.'])],
+  [`${HAND_EMOJI('left', '\u261D\uFE0F')}`, HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Scroll', inBrainNow() ? 'Hold one finger up: the parts go by, and in a part its notes. Open both hands to stop on one.' : `Hold one finger up: ${brainFirst() ? 'the brain, then ' : ''}the muscles go by one by one. Open both hands to stop on one${brainFirst() ? '. On the brain you go in.' : '.'}`],
+  ...(flip ? [[HAND_EMOJI('left'), HAND_ARROW('M52 4v32M52 36l-3-3.5M52 36l3-3.5'), 'Switch', 'Pinch and pull down: Recovery. Pull up: Strength. A peace sign works too.']] : []),
+  ...(swap ? [[HAND_EMOJI('left', '\u270B'), HAND_ARROW('M42 20h16M58 20l-3.5-3M58 20l-3.5 3'), 'Swap', 'Flick an open hand sideways: someone else in the middle.']] : []),
+  [HAND_EMOJI('mid', '\u{1F64F}'), '', 'Vanish', 'Hold your palms together.'],
+].map(([emoji, art, name, how]) => `<p><i class="handArt">${emoji}<svg viewBox="0 0 64 40" aria-hidden="true">${art}</svg></i><span><b>${name}</b> ${how}</span></p>`).join('');
 // The guide (Marcus, 2 Dec): Apple glass, always opening to the left of the hand button, bottoms level (above it on
 // a phone, where the left has no room); it stays until × or the (i), and follows the button if the page scrolls.
 const handGuidePlace = () => {
