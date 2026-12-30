@@ -2263,7 +2263,7 @@ html.turned .onboardPrompt .onboardData { max-height: calc(var(--vw) * 0.4); }
 .leftPill.calm .leftDot { background: var(--sep); box-shadow: none; }
 /* The hidden button: invisible, 44px, always in the same spot, Marcus only. Visible on Admin as .adminLeftBtn. */
 @media (min-width: 1024px) {
-  .leftPill { position: fixed; right: auto; z-index: 7; top: 12px; left: 214px; }
+  .leftPill { position: fixed; right: auto; z-index: 7; top: 12px; left: 163px; } /* between the name and the bell, never over the bell: a click there opened this list (Marcus, 30 Dec) */
   .leftPanel { top: 52px; left: 24px; right: auto; width: 400px; }
 }
 .leftEmpty { margin: 6px 0 4px; font-size: 14px; color: var(--text2); }

@@ -47,12 +47,12 @@ const showAreaOnce = () => {
   const { said, asked = 0, day } = areaKept(), today = todayIso();
   if (said || asked >= AREA_ASKS || day === today || !state.sessions.some(({ date, exercises }) => date === today && exercises.length)) return;
   areaKeep({ asked: asked + 1, day: today });
-  view.toast = { kind: 'ask', title: 'Show your friends where you train?', text: 'They see the area, like Södermalm. Never the address.', pinned: true, no: { label: 'No', action: 'area-no' }, act: { label: 'Yes', action: 'area-yes' } };
+  view.toast = { kind: 'ask', title: 'Show your friends where you train?', text: 'They see the area, like Södermalm.', pinned: true, no: { label: 'No', action: 'area-no' }, act: { label: 'Yes', action: 'area-yes' } };
 };
 const areaRow = () => {
   if (!areaOn()) return '';
   const { place } = view.social.me;
-  return `<button class="fxSet" role="switch" aria-checked="${Boolean(place)}" data-action="area-switch"><span class="fxSetText"><b>Where you train</b><small>${esc(view.areaSaid || (place ? `${place.name}. Only the area, never the address` : 'Only the area, never the address'))}</small></span><i class="fxSwitch" aria-hidden="true"></i></button>`;
+  return `<button class="fxSet" role="switch" aria-checked="${Boolean(place)}" data-action="area-switch"><span class="fxSetText"><b>Where you train</b><small>${esc(view.areaSaid || (place ? place.name : 'Show your friends the area, like Södermalm'))}</small></span><i class="fxSwitch" aria-hidden="true"></i></button>`;
 };
 const areaTap = async (action) => {
   if (action === 'area-switch') { if (view.toast?.area) view.toast = null; if (view.social.me.place) areaNo(); else { await areaYes(); render(); } return; }

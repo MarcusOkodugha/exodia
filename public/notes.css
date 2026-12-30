@@ -288,6 +288,7 @@ html.notePad main.page::after { content: ''; display: block; height: var(--kb, 0
 @media (max-width: 374px) { .destTag + .lockBtn { margin-left: 0; } }
 @media (max-width: 409px) { .destTag.dayTag { gap: 4px; padding: 0 10px 0 9px; font-size: 14px; letter-spacing: -0.01em; } .dayTag + .lockBtn { margin-left: 4px; } }
 @media (max-width: 392px) { .destTag.dayTag { padding: 0 8px; } .dayTag :is(.noteDot, .chev) { display: none; } .dayTag + .lockBtn { margin-left: 0; } }
+.toMind svg { width: 16px; height: 16px; color: var(--text2); }
 .destTag[aria-expanded="true"] .chev { transform: rotate(180deg); }
 @media (min-width: 900px) { .placePicks { justify-content: safe center; } }
 
