@@ -607,7 +607,7 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 html.wrapFist .exodiaShow { inset: auto; right: 16px; top: calc(env(safe-area-inset-top) + 60px); width: 84px; height: 84px; pointer-events: none; transition: opacity 0.45s ease; }
 html.wrapFist .exodiaShow::before, html.wrapFist .exBars { display: none; }
 html.wrapFist .exHand { width: 84px; }
-html.wrapFist .timeLevel { opacity: 0; } /* the hand stands there when the calendar comes up */
+html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* on the phone the timeline goes up to where the hand stands: it goes as the calendar comes */
 @media (prefers-reduced-motion: reduce) { .briefHello.open { transition: none; } }
 /* the Wrapped's chapters (js/53-chapters.js): the timeline itself, over what plays. Here only how it comes up and goes */
 .briefOver .wrapTime { --down: calc(100% + env(safe-area-inset-bottom) + 20px); padding-top: 44px; transform: translateY(var(--down)); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }

@@ -172,17 +172,17 @@ const twinName = (mine, name, ms) => {
   briefDust(mine, esc(name), ms);
 };
 /* from its first dark to the moment they stand there, ms, measured: that falls on the song's third drop */
-const TWIN_LEAD = 6800, TWIN_FAR = 3800, TWIN_ALONE = 2300;
+const TWIN_LEAD = 7600, TWIN_FAR = 3800, TWIN_ALONE = 2300;
 const wrapReveal = async (mine, twin) => {
   const { over, hello } = mine, way = wrapWay(twin), dark = document.createElement('div'); dark.className = 'briefSand'; over.prepend(dark); hello.classList.add('mid');
   const lift = () => { setTimeout(() => dark.classList.remove('on'), 0); setTimeout(() => dark.remove(), 900); };
   try {
     try {
       briefSay(mine, null); requestAnimationFrame(() => dark.classList.add('on')); await songTo(mine, SONG.drops[2], twinLead(twin), 700, 0.12);
-      briefDust(mine, 'One more thing', 1700); const said = performance.now();
+      briefDust(mine, 'One more thing', 2600); const said = performance.now();
       /* the Earth is laid ready behind these words, when we know where your twin is */
       let ends = await way; if (ends) try { briefList(mine, false); let wrong = null; await briefThere(mine, 'in', () => { try { mine.signal = wrapSignal(mine, ends.from, ends.to); } catch (why) { wrong = why; } /* thrown in the dark it would never get light again */ }); if (wrong) throw wrong; } catch (why) { if (brief !== mine || why === GONE || why === NEXT) throw why; console.warn('brief', why); ends = null; }
-      await briefWait(mine, Math.max(0, (ends ? 2600 : 2800) - (performance.now() - said)));
+      await briefWait(mine, Math.max(0, (ends ? 3500 : 3600) - (performance.now() - said)));
       briefDust(mine, 'You have a twin', 1700);
       let from = performance.now();
       if (ends) {
@@ -526,9 +526,9 @@ const wrapExodia = async (mine, hits) => {
       await Promise.race([done, briefWait(mine, 3000)]);
     }
     /* then the calendar comes up with all of them (Marcus, 28 Dec: "show that calendar and the boom"); on the computer the words stand under it */
-    if (wide) { if (desktopQuery.matches) { briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia', 'calendar'); await briefWait(mine, 200); } timeWider(); up = true; }
+    if (wide) { if (desktopQuery.matches) { briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia', 'calendar'); await briefWait(mine, 200); } else document.documentElement.classList.add('wrapFistGone'); timeWider(); up = true; }
     await songBeat(mine, 3200);
-  } finally { told.over = true; told.stop?.(); setTimeout(() => document.documentElement.classList.remove('wrapFist'), 520); if (up && time && timeWide()) timeWider(); }
+  } finally { told.over = true; told.stop?.(); setTimeout(() => document.documentElement.classList.remove('wrapFist', 'wrapFistGone'), 520); if (up && time && timeWide()) timeWider(); }
 };
 // Which comes after which (Marcus, 30 Dec: "be smarter the order you do them, so you don't have to turn around too much"): the first stays the one the
 // drop falls on, then all on its side, then all on the other, and the last is one of the highest. So the body turns round once.
@@ -568,7 +568,8 @@ const wrapHigh = async (mine) => {
         /* the words, the muscle and its level go at once: the level climbs at the top while the muscle builds, nothing is waited for (Marcus, 29 Dec: "there's nothing happening, you're waiting for it to do something") */
         const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), began = performance.now(); let shown = -1;
         const climb = () => { if (brief !== mine || !top.box.isConnected || mine.up !== key) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500 * pace) / (1700 * pace) * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[one[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; mine.up = key; climb();
-        briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, `Level up, ${at + 1} of ${list.length}`);
+        /* which muscle and its level stand at the top; here only how far along it is. Said twice, the words below were still at the muscle before */
+        { const what = mine.said.querySelector('.briefWhat span:last-child'); if (what) what.textContent = `Level up, ${at + 1} of ${list.length}`; }
         /* every other muscle stands there as in January, only this one goes and comes back (Marcus, 30 Dec: "Don't have everything else see-through. Only that one removes and comes in"); from here on it is its new colour whoever asks */
         figure().faceMuscle(key); mine.held?.go(key);
         buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, 700);
@@ -618,7 +619,7 @@ const launchOn = (sound) => {
   };
 };
 // The day it changed: you stand on it in the timeline, then it launches. The PRs come as their days go by, closer and closer.
-const CLIMB_LONG = 6500, LOCK_FAR = 21500; /* from its first words to the end of it, ms, measured */
+const CLIMB_LONG = 6500, LOCK_FAR = 18000; /* from its first words to the end of it, ms, measured */
 const wrapLocked = async (mine, turn) => {
   const { all = [] } = (await mine.prs) || {}, prs = all.filter(({ date }) => date >= turn.iso && date <= turn.to), figure = wrapFigure, rate = (days) => String(Math.round(days * 10) / 10).replace('.', ',');
   /* under the song, which builds up to its second drop here. A launch made of tones stood in for it until v1081, the song resting (Marcus, 29 Dec: "the part where there is no song, like a test song, we can cut") */
@@ -683,7 +684,7 @@ const wrapInside = async (mine, list, trips) => {
   insideHintOff(true); await songBeat(mine, 600);
   for (const note of [...past, tied].filter(Boolean)) { if (inside) { brainGo({ sel: partOf(note.place), note: note.id }); insideFly(partOf(note.place), note.id); } await songBeat(mine, 1500); }
   if (inside) { if (tied) brainTo(goal, tied.id); else { brainGo({ sel: partOf(goal.place), note: goal.id }); insideFly(partOf(goal.place), goal.id); } }
-  await songBeat(mine, 1500); briefSay(mine, 'Found it', partIcon(goal), partName(goal), 'inside'); /* where you went is said on the Earth, next */ if (inside) parisNow(partOf(goal.place)); buzz(8); await songBeat(mine, 2000);
+  await songBeat(mine, 1500); briefSay(mine, 'Found it', partIcon(goal), partName(goal), 'inside'); /* where you went is said on the Earth, next */ if (inside) parisNow(partOf(goal.place)); buzz(8); await songBeat(mine, 1400);
 };
 // Nothing written yet: the brain is lit by the training itself. A spark for each day, in the part its work belongs to here, a line between the days
 // with the same friend, and the best lift the brightest.

@@ -970,7 +970,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   /* duo(): the two of them come out of one body: from the whole room to each their own half, so many of the way (0 to 1) */
   let duo = null;
   const duoPlace = (i) => { const k = sm(duo.k), w0 = inOver ? W : hostW, h0 = inOver ? H : hostH, air = inOver ? 1.18 : 1.04, share = 0.6, one = Math.min(h0 / (height * air), w0 / (height * WIDE * air)), half = Math.min(one * 0.88, w0 * share / (height * WIDE * 1.12)), w = w0 * (1 - (1 - share) * k), ppu = one + (half - one) * k, gap = duo.gap = Math.min(w0 * 0.2, height * WIDE * half * 0.52); /* close to each other on a wide screen too */ /* turned towards each other they are narrower, so each has more than half of the room */
-    return { x: (w0 - w) / 2 + (i ? 1 : -1) * gap * k, y: 0, w, h: h0, ppu, cy: height * (0.066 * k - 0.012), /* a little lower: their names stand over the heads */ e: inOver ? 1 : 0 }; };
+    return { x: (w0 - w) / 2 + (i ? 1 : -1) * gap * k, y: 0, w, h: h0, ppu, cy: height * (0.086 * k - 0.012), /* a little lower: their names stand over the heads */ e: inOver ? 1 : 0 }; };
   const place = (i) => {
     if (duo && people.length === 2) return duoPlace(i);
     const s = slots[i]; if (!s) return null;
@@ -1036,8 +1036,8 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     // body fades in under them as they arrive.
     const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? sm(Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42))) : 1; /* eased, so the body never pops in under the grains */
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
-    const facing = angle + (duo ? (i ? -1 : 1) * duo.turn * sm(duo.k) : 0); /* the two of them look at each other */
-    pivot.rotation.y = facing; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
+    const facing = angle + (duo ? (i ? -1 : 1) * duo.turn * sm(Math.min(1, duo.k * 1.3)) : 0), slim = duo && !i ? 1 - 0.13 * sm(duo.k) : 1; /* slim: you in January, beside who you are now (Marcus, 30 Dec: "this new one is obviously bigger, wider") */
+    pivot.rotation.y = facing; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * slim * grow * handZoom, grow * handZoom, p.wx * slim * grow * handZoom); useGeo(p);
     U.uPal.value = p.pal; U.uFin.value = p.fin; U.uMet.value = p.met; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
