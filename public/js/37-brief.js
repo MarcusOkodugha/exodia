@@ -6,7 +6,7 @@
 //
 // Nothing here is drawn a second time: every scene opens the real page, the real timeline, the real Earth, so what you see is what you
 // can use. Its own are only the order, the words where the box stands, and the sound. Never give it a page or a list of its own (that
-// was the first morning brief, v810). A tap stops it and you stand where you are; a swipe left goes to the next scene.
+// was the first morning brief, v810). A tap stops it and you stand where you are; a swipe left goes to the next scene. The Wrapped on a phone has the taps of a story instead: 53-chapters.js.
 // It asks no AI and only a song's name leaves the phone (/api/song). A locked note is never in it, also when you have unlocked yours.
 let brief = null; /* { over, sound, skip, timer, said, list, sand } while it plays */
 const BRIEF_KEY = () => `exodia.brief.${syncState?.profile || 'new'}`;
@@ -210,7 +210,8 @@ const briefWait = (mine, ms) => new Promise((done, not) => {
   mine.skip = (why) => { clearTimeout(mine.timer); not(why); };
   /* while you hold the line it waits, and what you made bigger gets its whole time again */
   const end = () => { const held = sheetDrag?.over; if (!held && !mine.pulled) { done(); return; } mine.pulled = Boolean(held); mine.timer = setTimeout(end, held ? 200 : ms); };
-  mine.timer = setTimeout(end, ms);
+  /* held by a finger (storyHold in 53-chapters.js) it goes on afterwards with what was left of it */
+  mine.due = performance.now() + ms; mine.waits = (left) => { clearTimeout(mine.timer); if (left !== null) { mine.due = performance.now() + left; mine.timer = setTimeout(end, left); } }; if (!mine.still) mine.timer = setTimeout(end, ms);
 });
 // The line to drag works while the brief plays, as everywhere (Marcus, 28 Dec: "if I should be able to, then I should be able to"): which
 // line, or row of dots, lies under the finger. The dragging itself is the one in 20-gestures.
@@ -521,7 +522,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
 // gives way to Home.
 const briefStop = () => {
   if (!brief) return;
-  const mine = brief, { over, sand, sound } = mine; brief = null;
+  const mine = brief, { over, sand, sound } = mine; storyOff(); brief = null;
   if (mine.unlocked && !document.hidden) briefLock(true); /* out of sight it locks, as always */
   mine.skip?.(GONE); clearTimeout(mine.timer); clearTimeout(mine.saying); mindGrowEnd(); soundOff(sound); if (sand) sandOff(sand);
   if (mine.held && time) timeFigure(); /* your body as it is today */
@@ -580,6 +581,7 @@ document.addEventListener('click', (event) => {
   if (hit === 'part') { partsGo(brief, Number(event.target.closest('[data-at]').dataset.at)); return; }
   if (!hit && event.target.closest('.wrapTime')) return;
   if (!hit && brief.strip && !brief.partsUp && matchMedia('(hover: none)').matches && partsGrabbed(brief, event)) { partsShow(brief, true); return; } /* the bar itself, tapped */
+  if (!hit && storyTap(brief, event)) return;
   if (!hit && brief.partsUp && !matchMedia('(hover: hover)').matches) { partsShow(brief, false); return; } /* a finger beside the chapters: they go, it plays on. With a mouse they go by themselves, so there a click stops it, as always */
   if (Date.now() - (view.sheetDragged || 0) < 400) return; /* let go of the line */
   const line = hit ? null : briefUnder(event)?.closest('.grabber'); if (line) { brief.pulled = true; grabTap(line); return; }
