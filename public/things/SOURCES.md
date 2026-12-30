@@ -15,4 +15,4 @@ The light: [Studio Small 09](https://polyhaven.com/a/studio_small_09), for the t
 
 landing.mp3, all recordings on Freesound, CC0. The plates, each hit one recording: [377969](https://freesound.org/s/377969/) (weights at a university's gym), [766862](https://freesound.org/s/766862/) (weights dropped in a gym), [755838](https://freesound.org/s/755838/) (metal free weights), [655899](https://freesound.org/s/655899/) (a dumbbell), a short body under each from [610741](https://freesound.org/s/610741/) (a barbell dropped in a gym). The two heavy landings are mixed from [766862](https://freesound.org/s/766862/), [397596](https://freesound.org/s/397596/), [640204](https://freesound.org/s/640204/), [371353](https://freesound.org/s/371353/).
 
-How they are made: `tools/things/` (`dish.py`, `thing.py`, `marks/`, `render.sh`, `temple.py`, `stone.py`, `tank.py`, `crop.py`, `table.py`, `snd.py`).
+How they are made: `tools/things/` (`dish.py`, `car.py`, `thing.py`, `marks/`, `render.sh`, `temple.py`, `stone.py`, `tank.py`, `crop.py`, `table.py`, `snd.py`).
