@@ -400,6 +400,17 @@ const wrapCore = async (mine, drop) => { /* drop: when it falls, performance.now
   } catch (why) { one.setSelected(null); fleshShown(); throw why; }
   one.setSelected(null); fleshShown(); one.buildSeq([ARMOUR], ARMOUR_LONG, { ghost: true, shine: 2.6 });
 };
+// What you did most, and your biggest day on one lift (Marcus, 30 Dec: "show your favorite lift", "make sure in the wrap everybody feels seen … what is outlier for them"):
+// the big lift with the most sets in the year, and the one day on any lift that stands furthest above how that lift usually goes (at least six sets, 1.6 times its usual day).
+const wrapFavourite = (year) => {
+  const sets = new Map(); for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets: list } of exercises) if (musclesFor(name)?.[1]?.length && wrapIsBig(name)) sets.set(name, (sets.get(name) || 0) + validSets({ sets: list }).length);
+  const [name, count] = [...sets].sort((one, two) => two[1] - one[1])[0] || []; return count >= 8 ? { name, count } : null;
+};
+const wrapStandout = (year) => {
+  const days = new Map(); for (const { date, exercises } of state.sessions) if (wrapIn(year, date)) for (const { name, sets } of exercises) { if (!musclesFor(name)?.[1]?.length) continue; const good = validSets({ sets }).filter((set) => Number(set.kg) > 0); if (good.length) { (days.get(name) || days.set(name, []).get(name)).push({ date, n: good.length, kg: good.reduce((sum, set) => sum + Number(set.kg) * Number(set.reps), 0), top: good.reduce((top, set) => (Number(set.kg) > Number(top.kg) ? set : top)) }); } }
+  let best = null; for (const [name, list] of days) { if (list.length < 6) continue; const usual = [...list].sort((one, two) => one.kg - two.kg)[list.length >> 1].kg, top = list.reduce((one, two) => (two.kg > one.kg ? two : one)); if (top.n >= 6 && top.kg >= usual * 1.6 && (!best || top.kg > best.kg)) best = { name, ...top }; }
+  return best;
+};
 const wrapBody = async (mine) => {
   /* told: a friend's days and kg come from the server when they share Workouts; without them only what is known grows, nothing is counted */
   const { year, part, first } = mine, told = part ? otherYear(part, year) : year, grown = part ? mine.grown : null, days = part ? otherDays(part, year) || grown : wrapDays(year), end = [days.at(-1), grown?.at(-1)].filter(Boolean).sort().at(-1), kg = part ? told?.each?.length === days.length && told.each : days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 }, figure = wrapFigure;
@@ -435,6 +446,9 @@ const wrapBody = async (mine) => {
   await wrapHeap(mine, kg, count.kg);
   const { hours, count: sessions, each } = wrapHours(year);
   if (hours) { briefSay(mine, `${wrapTimes(hours, 'hour')} of training`, TIME_ICON, `${wrapTimes(sessions, 'session')}, ${each} on average`); await songBeat(mine, 3200); }
+  const favourite = wrapFavourite(year), standout = wrapStandout(year);
+  if (favourite) { briefSay(mine, `${favourite.name} is the one you came back to`, TIME_ICON, `${wrapTimes(favourite.count, 'set')} this year`); await songBeat(mine, 2800); }
+  if (standout) { briefSay(mine, `${standout.name}: ${wrapTimes(standout.n, 'set')} in one day`, TIME_ICON, `${dayMonth(standout.date)}, up to ${standout.top.kg}\u00a0kg, your biggest day on it`); await songBeat(mine, 2800); }
 };
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
@@ -493,9 +507,9 @@ const wrapHigh = async (mine) => {
         const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), began = performance.now(); let shown = -1;
         const climb = () => { if (brief !== mine || !top.box.isConnected || mine.up !== key) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500 * pace) / (1700 * pace) * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[tier[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; mine.up = key; climb();
         briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? `Level up, ${at + 1} of ${list.length}` : `${wrapTimes(list.length, 'muscle')} went up a level`);
-        buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; mine.held?.go(key); if (at === list.length - 1) await briefWait(mine, 700);
+        pickMuscle(key); /* the rest steps back, so the eye goes to the muscle that grows (Marcus, 30 Dec: "you don't know where to look at") */ buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; mine.held?.go(key); if (at === list.length - 1) await briefWait(mine, 700);
       }
-    } finally { top?.off(); mine.up = null; }
+    } finally { top?.off(); mine.up = null; if (view.musclePick) pickMuscle(null); }
     if (own && hits) await songLand(mine, 0, 2500, [STRONG.drops[1]]);
     if (hits) await wrapExodia(mine, hits);
     if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); }
@@ -552,14 +566,14 @@ const wrapLocked = async (mine, turn) => {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { wrapPage(mine); timeOpen(turn.from); });
     if (view.musclePick) pickMuscle(null);
     await briefDays(mine, turn.from, 600); body3d.throwSpin?.(0.012); await briefDays(mine, turn.iso, 1900); await briefWait(mine, 900);
-    briefSay(mine, `${mine.first || 'You'} locked in`, TIME_ICON, dayMonth(turn.iso)); buzz(8); await briefWait(mine, 1900);
+    briefSay(mine, `${mine.first || 'You'} locked in`, TIME_ICON, `${dayMonth(turn.iso)}: from ${rate(turn.was)} to ${rate(turn.now)} days a week`); buzz(8); await briefWait(mine, 2600); /* why, in the same breath (Marcus, 30 Dec: "in a quick way with text show why") */
     body3d.throwSpin?.(0.03);
     let at = 0, shown = -1, since = 0; coming = true; said.setAttribute('aria-live', 'off');
     const tick = (now) => {
       if (!coming || brief !== mine) return;
       while (at < prs.length && prs[at].date <= view.time) at += 1;
       if (at && shown !== at && now - since > 700) {
-        const { name, set } = prs.slice(0, at).findLast((one) => names.has(one.name)) || {}, line = said.querySelector('.briefLine'), what = said.querySelector('.briefWhat span:last-child');
+        const { name, set } = prs.slice(0, at).filter((one) => names.has(one.name)).reduce((top, one) => (!top || liftedMax(one.name, one.set) > liftedMax(top.name, top.set) ? one : top), null) || {}, /* the heaviest so far, never the same lighter one twice (Marcus, 30 Dec) */ line = said.querySelector('.briefLine'), what = said.querySelector('.briefWhat span:last-child');
         if (line && name) { shown = at; since = now; line.textContent = `${name} ${briefSet(name, set)}`; what.textContent = mine.part ? `PR, ${dayMonth(prs[at - 1].date)}` : `${wrapTimes(at, 'PR')} since that day`; buzz(4); if (!reducedMotion.matches) line.animate([{ opacity: 0.2, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
       }
       requestAnimationFrame(tick);
@@ -568,7 +582,7 @@ const wrapLocked = async (mine, turn) => {
     const { ms, drop } = songSpot(mine, CLIMB_LONG, 6500, 15000); await briefDays(mine, turn.to, ms); if (drop) mine.dropped = true;
     coming = false;
     figure().shineAll(2.6, 1800); buzz(12);
-    briefSay(mine, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`, TIME_ICON, turn.weeks ? `${turn.weeks} weeks before and after` : 'Before and after that day'); await songBeat(mine, 3800);
+    await songBeat(mine, 2600); /* the reason was said when it began: not told twice */
   } finally { coming = false; said.setAttribute('aria-live', 'polite'); }
 };
 const wrapEarth = async (mine, trips) => {

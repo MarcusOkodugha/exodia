@@ -614,8 +614,9 @@ html.wrapFist .exBars i { height: 4px; }
 .briefOver .wrapTime.held { transition: none; }
 .wrapTime::before { display: none; }
 html.timeBody .briefOver .wrapTime { --ground: var(--bg); } /* over your body in the log it comes up out of the page's own dark */
-.wrapTime > .timeIn > .grabber { top: calc(-80px - env(safe-area-inset-bottom) * 0.6); --grab: var(--softOnDark); transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } /* down, it still looks out over the foot, to drag it up by */
+.wrapTime > .timeIn > .grabber { top: calc(-100px - env(safe-area-inset-bottom) * 0.6); --grab: var(--softOnDark); transition: top 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } /* down, it still looks out over the foot, to drag it up by */
 .wrapTime.up > .timeIn > .grabber { top: 12px; }
+@media (hover: none) and (max-width: 1023px) { .briefOver.wrapped .briefBar { bottom: calc(var(--briefLow, 16px) + 44px); } } /* the words stand above the chapters' handle, which stands above the home bar (Marcus, 30 Dec) */
 .wrapTime > .timeIn > .grabber::after { opacity: 0.6; }
 @media (hover: hover) { .wrapTime > .timeIn > .grabber { display: none; } }
 @media (prefers-reduced-motion: reduce) { .briefOver .wrapTime, .wrapTime > .timeIn > .grabber { transition: none; } }
