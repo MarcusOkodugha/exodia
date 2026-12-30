@@ -54,9 +54,11 @@ let fails = 0; const say = (ok, what, got = '') => { if (!ok) fails += 1; consol
     await go(); await page.waitForTimeout(600); say(!(await page.$(COPY)) && (await inbox()).length === 1, `${who}: closed and opened, it is still there and doesn't pop up`);
     await tap('.missedRow'); await page.waitForSelector('.copyLift'); await page.waitForTimeout(400); await tap('.copyLift'); await page.waitForTimeout(700);
     say(await page.evaluate(() => sessionFor(todayIso())?.exercises.map((one) => one.name).join() === 'Dips' && document.querySelectorAll('.copyLift').length === 1), `${who}: + copies one, the card stays with the rest`, await page.evaluate(() => sessionFor(todayIso())?.exercises));
-    await beside(); await page.waitForTimeout(1300); say((await inbox()).length === 0 && await bell() === 0, `${who}: used, it is gone from Notifications`, await rows());
+    await beside(); await page.waitForTimeout(1500); await page.evaluate(() => { view.bellGlowAt = 1; render(); }); await page.locator('.bellBtn:visible').first().click({ timeout: 20000 }).catch((error) => say(false, `${who}: the bell itself can be clicked`, error.message.slice(0, 700))); await page.waitForTimeout(500);
+    say(await page.evaluate(() => view.route === 'notifications' && !view.leftOpen) && (await rows()).join() === 'F Friend logged Cable Fly Today · Copy', `${who}: a click on the bell shows the lift you didn't copy yet (Marcus, 30 Dec)`, await rows());
+    await tap('.missedRow'); await page.waitForSelector('.copyLift'); await page.waitForTimeout(400); await tap('.copyLift'); await page.waitForTimeout(700); await beside(); await page.waitForTimeout(1300); say((await inbox()).length === 0 && await bell() === 0, `${who}: all copied, it is gone from Notifications`, await rows());
     net.social = socialOf([theirs(day(0), lift('Dips', [20, 8]), lift('Cable Fly', [30, 12]), lift('Leg Press', [200, 8]))]); await page.evaluate((data) => { keepSocial(data); render(); }, net.social); await page.waitForTimeout(200);
-    say((await rows()).length === 0, `${who}: a lift logged later is no missed box by itself`);
+    say((await rows()).join() === 'F Friend logged Leg Press Today · Copy' && await bell() === 0, `${who}: a lift logged later waits there too, without a new number`, await rows());
     await context.close();
   };
   const tomorrow = async () => { /* it stood there, was never touched, and the day went by */

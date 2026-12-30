@@ -6,6 +6,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+- v1135: a friend's lifts in the bell (Marcus, 30 Dec). On his computer the hidden Developer button lay over the bell and took the click; and after copying one lift the rest, and what they logged later, never waited there that day. Held by `tools/missed-check.cjs`.
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
 ## Wrapped, Marcus's list of 30 Dec, one version each
