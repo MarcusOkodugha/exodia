@@ -221,7 +221,7 @@ const towerOn = (mine, { metres, from: low, plates, building, picture, room, cla
     const floor = place.top + place.high, wide = Math.max(PLATE.wide * px, thin), size = far ? Math.min(120, place.wide * 0.15) : Math.min(68, place.wide * 0.17), x = place.left + place.wide * (far ? 0.3 : 0.24), top = floor - high * px;
     stagePool(ink, colours, x + place.wide * 0.2, floor, place.wide * 0.7, place.high * 0.09);
     /* it comes out of the dark when the view is wide enough for it */
-    const light = plateSmooth(building.high * 0.22, building.high * 0.6, view); if (light > 0) {
+    const light = building ? plateSmooth(building.high * 0.22, building.high * 0.6, view) : 0; if (light > 0) {
       const tall = building.high * px, across = building.wide * px, bx = Math.max(x + wide / 2 + across / 2 + 14, place.left + place.wide * (far ? 0.62 : 0.66)), one = heapSize(picture, across * stage.sharp); ink.imageSmoothingQuality = 'high'; ink.globalAlpha = light; stageShadow(ink, bx, floor, across * 0.6, across * 0.07); ink.drawImage(one, bx - across / 2, floor - tall, across, tall); ink.globalAlpha = 1;
       const named = plateSmooth(building.high * 0.85, building.high, view); ink.textAlign = 'center'; const shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, floor - tall - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, floor - tall - 10, far ? 18 : 15, named * 0.75, 500);
     }
@@ -232,7 +232,7 @@ const towerOn = (mine, { metres, from: low, plates, building, picture, room, cla
     /* how high it is, large, over its top and clear of the building: the one number of the scene */
     ink.textAlign = 'left'; const beat = over ? 1 + 0.12 * Math.exp(-(now - over) / 140) : 1; text(ink, wrapMetres(high), x + wide / 2 + 14, Math.max(place.top + size * 0.8, top - 46), size * beat, Math.min(1, (now - from) / 300));
     if (t > 0 && t < 1 && now - rang > 105) { rang = now; clang(false); }
-    if (high > building.high && passed) { passed(); passed = null; }
+    if (building && high > building.high && passed) { passed(); passed = null; }
     if (t === 1 && !over) { over = now; clang(true); end(); }
   });
   return { done, off() { removeEventListener('resize', placed); stage.off(); } };
