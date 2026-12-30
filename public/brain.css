@@ -600,6 +600,7 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .wrapCount.match b { font-size: 34px; color: var(--clay); }
 /* your twin's closest numbers beside yours, how close in the middle */
 .wrapCount.pair.alike { top: calc(env(safe-area-inset-top) + 98px); display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: baseline; }
+.wrapCount.pair.then { grid-template-columns: 1fr 1fr; top: calc(env(safe-area-inset-top) + 40px); left: calc(50% - var(--gap, 20vw) * 2); right: calc(50% - var(--gap, 20vw) * 2); } .wrapCount.pair.then b { font-size: 22px; } .wrapCount.pair.then span { display: none; }
 .wrapCount.alike div { text-align: center; } .wrapCount.alike b { font-size: 26px; white-space: nowrap; } .wrapCount.alike div:nth-child(2) b { color: var(--clay); }
 .wrapCount.match span { margin: 0; font-size: 17px; }
 :is(html:has(.wrapCount), html.wrapFist) .timeCorner { visibility: hidden; } /* the number stands where that day's notes would */
@@ -670,6 +671,7 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .briefOver.wrapped:has(.wrapCount.match) .briefSaid { top: 41vh; height: auto; }
   .wrapCount.pair.alike { left: 60vw; right: 5vw; top: 26vh; justify-content: stretch; gap: 1.2vw; } .wrapCount.pair.alike b { font-size: clamp(30px, 2.9vw, 68px); } .wrapCount.pair.alike div { text-align: left; }
   .briefOver.wrapped:has(.wrapCount.alike) .briefSaid { top: 41vh; height: auto; }
+  .wrapCount.pair.alike.then { left: calc(50% - var(--gap, 8vw) * 2); right: calc(50% - var(--gap, 8vw) * 2); top: 3vh; gap: 0; } .wrapCount.pair.alike.then b { font-size: clamp(22px, 1.8vw, 40px); } .wrapCount.pair.alike.then div { text-align: center; }
   .wrapCount.match { left: 60vw; right: auto; top: 26vh; justify-content: flex-start; }
   .wrapCount.match b { font-size: clamp(60px, 5.6vw, 130px); }
   .wrapCount.match span { font-size: clamp(20px, 1.8vw, 40px); }

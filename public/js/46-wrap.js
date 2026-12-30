@@ -476,6 +476,16 @@ const wrapBody = async (mine) => {
   if (out?.n) await one(out.name, out.n, `sets, you usually do ${out.usual}`, `${out.name} ${out.kg}\u00a0kg, ${out.n} sets`, `${dayMonth(out.date)}, that day stands out`);
   else if (out) await one(out.name, `${Math.round(out.max)}\u00a0kg`, 'e1RM', `${out.name} ${briefSet(out.name, out.set)}`, `${dayMonth(out.date)}, that set stands out`);
 };
+// January's you steps out of today's and the two look at each other: how much you grew in one picture (Marcus, 30 Dec: "And this new one is obviously bigger, wider").
+const wrapGhost = async (mine, then, end) => {
+  if (!then) return; mine.held = null; /* nothing is held back any more: this is you today */
+  const figure = wrapFigure(), now = wrapAs(mine, () => growPerson(timeTrained(end))), top = wrapCount(mine, 'pair alike then');
+  try {
+    timeFigure(now, 0); briefSay(mine, `This is how much stronger ${mine.first ? `${mine.first} got` : 'you got'}`, TIME_ICON, `1 January and today`); buzz(8);
+    await Promise.race([figure.duo({ ...then, id: 'then', name: '' }, now), briefWait(mine, 4500)]); top.box.style.setProperty('--gap', `${Math.round(figure.duoGap())}px`); top.pair(['January', mine.first || 'You'], ['Today', mine.first || 'You']); figure.shineAll(1.8, 1400);
+    await songBeat(mine, 3600);
+  } finally { top.off(); figure.duoOff(now); }
+};
 // The high points, last and growing (Marcus, 28 Dec: "the chest going to advance, and then you went back and showing it being purple … it's not
 // a build-up"): the PRs up to the biggest, the levels up to the highest, then Exodia. Nothing goes back in time from here.
 // The real hit (Marcus, 28 Dec: "why don't you use the Exodia animation … show that calendar and the boom, the Exodia emoji becoming blue and the
@@ -512,33 +522,36 @@ const wrapHigh = async (mine) => {
   try {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { wrapPage(mine); timeOpen(end); });
     briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
+    const then = mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
-    const falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, own = await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + falls + 350)), { bar } = songTune(mine), each = 1.5 * bar * 1000, before = best.length * each;
-    if (!own) await songAgain(mine, Math.max(1500, before + falls + 350)); const drop = own ? STRONG.drops[0] : songNext(mine);
+    const intro = ups.length ? 2000 : 0, falls = ups.length ? LEVEL_LIGHT : hits ? FIST_TIMES.impact : -2400, own = await strongOn(mine, Math.max(1500, best.length * 1.5 * STRONG.bar * 1000 + falls + intro + 350)), { bar } = songTune(mine), each = 1.5 * bar * 1000, before = best.length * each;
+    if (!own) await songAgain(mine, Math.max(1500, before + falls + intro + 350)); const drop = own ? STRONG.drops[0] : songNext(mine);
     /* every lift goes up: the kilos on it count from the most you had lifted when the year began (Marcus, 30 Dec: "show cool lifts, show 290 deadlift") */
     for (const [at, { name, date, set, before: known, hadKg }] of [...best].reverse().entries()) {
       const [muscle] = musclesFor(name)[1], top = wrapCount(mine, 'lift'), max = Number(set.kg), from = hadKg && hadKg < max ? hadKg : 0, began = performance.now(); pickMuscle(muscle); figure().faceMuscle(muscle); figure().shineAll(2, 1100); buzz(6);
       const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / 1300)) : 1; top.say(`${t < 1 ? Math.round(from + (max - from) * (1 - (1 - t) ** 3)) : set.kg}\u00a0kg`, from ? `from ${from}\u00a0kg last year` : known || part ? '' : 'new this year'); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
       briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `PR, ${dayMonth(date)}`);
-      try { if (songNow(mine) !== null) await songReach(mine, drop - ((best.length - 1 - at) * each + falls + (at === best.length - 1 ? 350 : 0)) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each); } finally { top.off(); }
+      try { if (songNow(mine) !== null) await songReach(mine, drop - ((best.length - 1 - at) * each + falls + intro + (at === best.length - 1 ? 350 : 0)) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each); } finally { top.off(); }
     }
     if (view.musclePick) pickMuscle(null);
     /* every muscle that went up, once: the first on the drop, then one on a bar, many a little quicker, the highest last and in full (Marcus, 29 Dec: "show each muscle leveling up") */
     const list = wrapSides([...ups].reverse()), top = list.length ? wrapCount(mine, 'level') : null;
     try {
+      if (list.length) { figure().faceMuscle('chest'); briefSay(mine, `${wrapTimes(list.length, 'muscle')} went up a level`, TIME_ICON, `${mine.first || 'You'} on 1 January`); await briefWait(mine, intro); }
       for (const [at, { key, title, was, tier, level }] of list.entries()) {
         const pace = at && at < list.length - 1 ? (list.length > 8 ? 0.42 : 0.55) : 1, light = LEVEL_LIGHT * pace, step = bar / 4, tune = songTune(mine);
         if (!at) await songLand(mine, light, 5000, [drop]); else if (songNow(mine) !== null) await songReach(mine, tune.one + Math.ceil((songNow(mine) + light / 1000 - tune.one) / step) * step, light);
         /* the words, the muscle and its level go at once: the level climbs at the top while the muscle builds, nothing is waited for (Marcus, 29 Dec: "there's nothing happening, you're waiting for it to do something") */
         const steps = [...STRENGTH_TIERS].reverse().map((one) => one[1]), way = steps.slice(steps.indexOf(was), steps.indexOf(tier[1]) + 1), began = performance.now(); let shown = -1;
         const climb = () => { if (brief !== mine || !top.box.isConnected || mine.up !== key) return; const now = Math.min(way.length - 1, Math.max(0, Math.floor((performance.now() - began - 500 * pace) / (1700 * pace) * way.length))); if (now !== shown && way.length) { shown = now; const one = STRENGTH_TIERS.find((each) => each[1] === way[now]); top.say(way[now], title); top.box.firstChild.style.color = TIER_COLOURS[one[2]]; if (now) top.beat(); } if (shown < way.length - 1) requestAnimationFrame(climb); }; mine.up = key; climb();
-        briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, at ? `Level up, ${at + 1} of ${list.length}` : `${wrapTimes(list.length, 'muscle')} went up a level`);
-        /* the others step back to their lines, so the eye goes to the one that grows (Marcus, 30 Dec: "the calves leveled up. You don't notice it. You don't know where to look at"); it stays turned to that side, and from here on it is its new colour whoever asks */
-        figure().faceMuscle(key); figure().setSelected(key); mine.held?.go(key);
+        briefSay(mine, `${title}: from ${was} to ${tier[1]}`, TIME_ICON, `Level up, ${at + 1} of ${list.length}`);
+        /* every other muscle stands there as in January, only this one goes and comes back (Marcus, 30 Dec: "Don't have everything else see-through. Only that one removes and comes in"); from here on it is its new colour whoever asks */
+        figure().faceMuscle(key); mine.held?.go(key);
         buzz(8); await Promise.race([figure().levelUp(0, key, TIER_COLOURS[tier[2]], level, levelFinish(level), pace), briefWait(mine, 4600)]); if (brief !== mine) throw GONE; if (at === list.length - 1) await briefWait(mine, 700);
       }
-    } finally { top?.off(); mine.up = null; if (list.length) figure().setSelected(null); }
+    } finally { top?.off(); mine.up = null; }
+    if (list.length && !reducedMotion.matches && figure().duo) await wrapGhost(mine, then, end);
     if (own && hits) await songLand(mine, 0, 2500, [STRONG.drops[1]]);
     if (hits) await wrapExodia(mine, hits);
     if (own && songNow(mine) !== null) { await songBeat(mine, 700, 600); strongOff(mine); }
