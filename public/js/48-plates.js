@@ -223,7 +223,7 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
         climb.now = now; return { px: px0 * g, x0: x1 + (goal - x1) * gone, y0: y1 + (floor - y1) * gone };
       },
       behind(ink, { px, x0, y0 }) {
-        const light = plateSmooth(building.high * 0.16, building.high * 0.5, high * 1.27); if (light <= 0) return;
+        const light = plateSmooth(building.high * 0.7, building.high * 1.12, high * 1.27); if (light <= 0) return;
         const tallB = building.high * scale, across = building.wide * scale, bx = Math.max(x0 + 0.5 * px + across / 2, place.left + place.wide * (far ? 0.78 : 0.82)), one = heapSize(picture, across * sharp); ink.imageSmoothingQuality = 'high'; ink.globalAlpha = light; stageShadow(ink, bx, y0, across * 0.6, across * 0.07); ink.drawImage(one, bx - across / 2, y0 - tallB, across, tallB); ink.globalAlpha = 1;
         const named = plateSmooth(building.high * 1.02, building.high * 1.3, high), shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, y0 - tallB - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, y0 - tallB - 10, far ? 18 : 15, named * 0.75, 500);
       },
