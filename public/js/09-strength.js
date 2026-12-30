@@ -19,7 +19,7 @@ const liftStrength = (lift, body) => {
   // Each is kept apart and scored on its own Strength Level table; the better level wins.
   const top = { reps: null, added: null, recentReps: null, recentAdded: null };
   const better = (current, value, tie, set, date, name) => (!current || value > current.value || (value === current.value && tie > current.tie) ? { value, tie, set, date, name } : current);
-  for (const session of [...state.sessions].sort((first, second) => first.date.localeCompare(second.date))) {
+  for (const session of [...state.sessions].sort((first, second) => (first.date < second.date ? -1 : first.date > second.date ? 1 : 0))) {
     for (const exercise of session.exercises) {
       const named = exercise.name.toLowerCase();
       const names = lift.normal || (lift.normal = lift.names.map(liftName));
@@ -495,6 +495,7 @@ const asideRest = (kind, key) => {
   const right = document.querySelector('.right'); right?.querySelector('.asidePeek')?.remove();
   asidePeek = right && key && asideFits() && view.aside?.key !== key ? { kind, key, top: right.scrollTop } : null;
   if (asidePeek) right.insertAdjacentHTML('beforeend', asidePeekHtml());
+  right?.classList.toggle('peeks', Boolean(right.querySelector(':scope > .asidePeek')));
 };
 const rightHtml = () => `${rightOwn()}${asidePeekHtml()}`;
 const rightOwn = () => asideHtml() || `${rightTotal()}<div class="asideIn">${view.route === 'trends' ? `<div class="rightTrends">${renderStrength()}${renderVolume()}${renderImpressive()}</div>` : renderTrends(true)}</div>`;

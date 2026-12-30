@@ -289,7 +289,7 @@ const throughDark = (way, change, until = null, once = false) => {
         if (gone) return; gone = true; veilRun = performance.now();
         if (live) smokeGo('lift', once ? 1 : open, veilRun, drift, opens); /* once: only wipes the sheet, unseen, for the next time */
         cover.className = `${look} lift${once ? ' once' : ''}`; barWith('lift', open, veilRun, opens, barColour());
-        setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; placeCheck(); smokeMake(); }, open + 40);
+        setTimeout(() => { cover.className = 'brainVeil'; veilBusy = false; veilRun = 0; pageClear = Date.now(); placeCheck(); smokeMake(); }, open + 40);
       };
       nextFrames(3, lift); setTimeout(lift, 700); /* a page that is out of sight gets no frames */
     }

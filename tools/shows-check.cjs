@@ -62,7 +62,8 @@ for (const kind of inCard) hold(`${kind} is looked at here`, SEEN.some((one) => 
         hold(`${where}, ${kind}: away from it all is as it was`, before.html === after.html, apart(before.html, after.html));
         hold(`${where}, ${kind}: a click shows the same`, over.html === click.html, apart(over.html, click.html));
       }
-      /* a mouse passing over a whole list draws nothing */
+      /* a mouse passing over a whole list draws nothing; it comes from elsewhere: from one lift to the next a quick list answers at once, as it should */
+      await away();
       const passes = await page.evaluate(async () => { let drawn = 0; const watch = new MutationObserver(() => { drawn += 1; }); watch.observe(document.querySelector('.trendsPage > .list'), { childList: true, subtree: true, attributes: true }); for (const row of document.querySelectorAll('[data-action="pick-trend"]')) { row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); await new Promise((done) => setTimeout(done, 25)); } document.body.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); await new Promise((done) => setTimeout(done, 300)); watch.disconnect(); return drawn; });
       hold(`${where}: a mouse passing over the list draws nothing`, passes === 0, String(passes));
       const slow = await page.evaluate(() => { const row = [...document.querySelectorAll('[data-action="pick-trend"]')].at(-1), one = rests.find((it) => it.on.includes('trendsPage')), from = performance.now(); one.show(one.key(row), row); document.body.offsetHeight; const took = performance.now() - from; one.show(null); return took; });

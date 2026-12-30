@@ -1122,7 +1122,8 @@ const emptyLift = (name) => `<section class="card"><div class="head"><span class
 // Six show at first, "Show all" opens the rest. Weights are the heaviest you lifted, in kg, with the reps.
 const LIFT_ORDER = ['Squat', 'Bench Press', 'Deadlift'];
 // Three fixed columns, so weights, "kg" and "× reps" line up from row to row.
-const liftKg = (name) => {
+const liftKg = (name) => remember(`liftKg|${name}`, () => liftKgFresh(name)); /* kept until the log changes: every set there is was read again at each tap in Trends */
+const liftKgFresh = (name) => {
   const held = longestHold(name), lifted = heaviestLifted(name);
   if (held) return `<span class="liftNum num">${holdTime(held.sec)}</span><span class="liftUnit"></span><span class="liftReps num"></span>`;
   return `<span class="liftNum num">${lifted ? lifted.kg : '–'}</span><span class="liftUnit">${lifted ? 'kg' : ''}</span><span class="liftReps num">${lifted ? `× ${lifted.reps}` : ''}</span>`;

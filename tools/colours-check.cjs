@@ -10,7 +10,8 @@ let fails = 0, seen = 0;
 const say = (ok, what, more = '') => { seen++; if (!ok) fails++; if (!ok || process.env.SAY) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, more); };
 const day = (ago) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10), lift = (name, kg, reps) => ({ name, sets: [{ kg: String(kg), reps: String(reps) }] });
 const LOG = JSON.stringify({ version: 1, deviceId: 'colours-check', name: 'Test', started: true, bests: {}, log: [], body: { kg: 90, cm: 180, sex: 'male', birth: 1990 },
-  sessions: [{ date: day(2), exercises: [lift('Bench Press', 150, 3), lift('Barbell Row', 130, 5), lift('Overhead Press', 85, 3), lift('Calf Raise', 120, 10)] }, { date: day(4), exercises: [lift('Squat', 190, 3), lift('Deadlift', 290, 2)] }],
+  sessions: [{ date: '2026-12-25', exercises: [lift('Bench Press', 150, 3), lift('Barbell Row', 130, 5), lift('Overhead Press', 85, 3), lift('Calf Raise', 120, 10)] }, { date: '2026-12-23', exercises: [lift('Squat', 190, 3), lift('Deadlift', 290, 2)] }],
+  /* the days of 27 Dec, when this was written: only what stood before LEVELS_AGAIN (06-body.js, 26 Dec) counts as shown before, so days counted back from today stopped waiting on 30 Dec */
   /* seen long ago: every muscle was a Beginner or Novice then, so each has a level-up waiting */
   levelsSeen: Object.fromEntries(['traps', 'shoulders', 'rearDelts', 'chest', 'upperBack', 'biceps', 'triceps', 'forearms', 'lowerBack', 'glutes', 'quads', 'adductors', 'hamstrings', 'calves'].map((key, index) => [key, 1 + index % 2])) });
 const open = async (browser, phone, moment = false) => {
