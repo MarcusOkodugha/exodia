@@ -64,7 +64,7 @@ const run = async (how) => {
     await go('levels'); await page.waitForTimeout(2000); now = await at(); say(now.part === 'levels' && now.own && now.held > 0 && !now.wrong, `${how}: Level up, with his own song, every muscle still as in January`, now); await shot('lift');
     await page.waitForFunction('brief?.up', null, { timeout: 30000 }); await page.waitForTimeout(2300); await shot('level'); const was = (await at()).held;
     await go('year'); now = await at(); say(now.part === 'year' && !now.own && !now.paused && now.song > 24 && now.song < 36 && now.held >= was && !now.wrong && now.loud > 0.5, `${how}: back to Your year: the Wrap's song at its spot, the muscles in January again`, now); await shot('year'); await page.waitForTimeout(3000); await shot('year2');
-    await go('locked'); now = await at(); say(now.part === 'locked' && now.song > 138 && now.song < 150 && !now.wrong, `${how}: You locked in, in the quiet before the second drop`, now); await shot('locked');
+    await go('locked'); now = await at(); say(now.part === 'locked' && (now.own ? now.song > 145 && now.song < 156 : now.song > 138 && now.song < 150) && !now.wrong, `${how}: You locked in, in the quiet before the second drop`, now); await shot('locked');
     await page.waitForFunction('brief?.dropped', null, { timeout: 25000 }).catch(() => {}); now = await at(); say(Math.abs(now.song - 160.15) < 0.8, `${how}: and its end is that drop`, now);
     await go('last'); now = await at(); say(now.part === 'last' && !now.own && now.song > 272 && now.song < 284 && now.held === null && !now.today, `${how}: the end, your body as it is today`, now); await shot('last');
     if (how === 'mouse') { const from = await strip(); await ev(() => brief.strip.scroll.focus()); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(2500); say((await strip()).here === from.here - 1, `${how}: an arrow goes one back, and it plays`, await strip()); }
@@ -72,8 +72,8 @@ const run = async (how) => {
     say(!errors.length, `${how}: no errors`, errors); await browser.close(); return;
   }
   await page.waitForTimeout(2500); /* the high points come after the others: go on, as a swipe does, until they are next */
-  if (process.env.FULL) await page.waitForFunction('!brief || brief.at >= brief.scenes.length - 2', null, { timeout: 330000 }); else for (let at = 0; at < 80; at += 1) { const left = await ev(() => { if (!brief) return 0; const left = brief.scenes.length - 2 - brief.at; if (left > 0 && !veilBusy) brief.skip?.(NEXT); return left; }); if (left <= 0) break; await page.waitForTimeout(700); }
-  const from = Date.now(); await page.waitForFunction('!brief || brief.at > brief.scenes.length - 2', null, { timeout: 120000 }).catch(() => {}); const took = Math.round((Date.now() - from) / 1000);
+  if (process.env.FULL) await page.waitForFunction('!brief || brief.at >= brief.scenes.length - 2', null, { timeout: 330000 }); else for (let at = 0; at < 80; at += 1) { const left = await ev(() => { if (!brief) return 0; const left = brief.scenes.findIndex(({ part }) => part === 'locked') - brief.at; if (left > 0 && !veilBusy) brief.skip?.(NEXT); return left; }); if (left <= 0) break; await page.waitForTimeout(700); }
+  const from = Date.now(); await page.waitForFunction('!brief || brief.scenes[brief.at].part === \'last\'', null, { timeout: 170000 }).catch(() => {}); const took = Math.round((Date.now() - from) / 1000);
   await page.waitForTimeout(2500); const { told, moves, both, end } = await ev(() => ({ told, moves, both: window.bothFor || 0, end: brief?.sound && { tune: Boolean(brief.sound.tune), at: brief.sound.audio.currentTime, paused: brief.sound.audio.paused, other: brief.sound.other?.paused, loud: brief.sound.main.gain.value } }));
   console.log(how, `${took} s`, JSON.stringify(told.slice(-14)), JSON.stringify(moves), both, JSON.stringify(end));
   const pauses = await ev(() => window.quiet || 0); say(pauses < 300, `${how}: never a moment without a song on the way over`, pauses); const lights = told.filter(([what]) => what === 'LIGHT');
@@ -81,8 +81,8 @@ const run = async (how) => {
   if (['iphone', 'blocked'].includes(how)) console.log(how, 'trace', JSON.stringify(traces));
   if (how === 'without' || how === 'blocked') say(!told.some(([, own]) => own) && [160.15, 276.55].some((drop) => Math.abs(lights[0]?.[2] - drop) < 0.6), `${how}: the Wrap's song goes on, its second drop on the first level`, lights);
   else {
-    say(lights[0]?.[1] && Math.abs(lights[0][2] - 24.01) < 0.4, `${how}: his song's drop is the light over the first level`, lights);
-    say(told.some(([words, own]) => own && /\d/.test(words) && words !== 'LIGHT') && moves.map(([one]) => one).slice(-3).join() === "the Wrap's,his own,the Wrap's", `${how}: it plays from the first PR and the Wrap's song is back after`, moves);
+    say(lights[0]?.[1] && lights[0][2] > 153.24 && lights[0][2] < 240 && told.some(([words, own, at]) => own && /days a week/.test(words) && at > 153 && at < 156), `${how}: his song's long part begins with You locked in and still plays when the first level lights up (Marcus, 30 Dec)`, lights);
+    say(told.some(([words, own]) => own && /\d/.test(words) && words !== 'LIGHT') && moves.map(([one]) => one).slice(-3).join() === "the Wrap's,his own,the Wrap's", `${how}: it plays from You locked in and the Wrap's song is back after`, moves);
     say(end && !end.tune && !end.paused && end.at > 156 && end.loud > 0.8, `${how}: only the Wrap's song is heard after`, end);
   }
   await ev(() => briefStop()); await page.waitForTimeout(1500); say(!errors.length, `${how}: no errors`, errors); await browser.close();

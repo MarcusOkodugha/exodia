@@ -67,7 +67,11 @@ const songPeople = (many) => { const apart = many <= 3 ? 4 : many === 4 ? 3 : 2;
 // under the song on the Music page, and as a line of numbers with the paces (/api/pace: "v1087 song ...").
 // Known by its size or its name, and only by its own sound: the silent bass and then the drop have to be there. The Music page says so.
 // Measured in the file: 104 beats a minute, silent bass from 22.0 to the drop at 24.01, a break from 31.7 to the hit at 33.24.
-const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', bar: 2.3078, one: 24.01, drops: [24.01, 33.24, 153.24, 240.06], end: 80, share: 95 / 266.3 };
+const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', bar: 2.3078, one: 24.01, drops: [24.01, 33.24, 153.24, 240.06], end: 246, share: 0.95 };
+// Until v1111 it came in at 24.01, its first drop, only for the lifts and levels. Now its long part: the drop at 153.24, after a break, and the 87 seconds
+// that go on from there to the next one. Chosen from what was measured, not heard by whoever wrote this: he says whether it is the better part.
+const STRONG_SPOT = STRONG.drops[2];
+const strongThere = ({ sound }) => Boolean(view.isAdmin && sound?.main && !sound.tune && (APPLE_TOUCH ? sound.own && !sound.synth : sound.other && sound.ac.state === 'running'));
 const strongIs = (key) => key.endsWith(`|${STRONG.size}`) || /stronger/i.test(key);
 const strongKeys = async () => (await songsDo('readonly', (store) => store.getAllKeys())).filter(strongIs).sort((one, two) => two.endsWith(`|${STRONG.size}`) - one.endsWith(`|${STRONG.size}`));
 /* where the drop is in it: the first hit of the bass after a second and a half without any, between 18 and 30 s; null when it isn't there */
@@ -128,7 +132,7 @@ const strongOn = async (mine, lead) => {
   if (APPLE_TOUCH) return strongSwap(mine, lead);
   if (!sound.other || sound.ac.state !== 'running') { if (sound.other || (await strongKeys().catch(() => [])).length) strongTold(sound, 0, sound.other ? 2 : 1); return false; }
   const { audio, other, loud, bed, synth, ac } = sound, now = ac.currentTime;
-  clearTimeout(sound.resting); other.currentTime = STRONG.drops[0] - lead / 1000; other.play();
+  clearTimeout(sound.resting); other.currentTime = STRONG_SPOT - lead / 1000; other.play();
   loud.gain.cancelScheduledValues(now); loud.gain.setValueAtTime(0.0001, now); loud.gain.setTargetAtTime(1, now, 0.9);
   bed.gain.setTargetAtTime(0.0001, now + 0.3, 0.7); setTimeout(() => { if (!sound.tune) return; audio?.pause(); synth?.stop(); }, 4500);
   Object.assign(sound, { audio: other, first: audio, tune: STRONG, beat: synth, synth: null }); soundMain(sound, 1, 0.3); return true;
@@ -150,7 +154,7 @@ const strongSounds = (probe) => { const wave = new Float32Array(probe.fftSize); 
 const strongSwap = async (mine, lead) => {
   const { sound } = mine, { audio, bed, ac, own, synth } = sound; if (!own) { strongTold(sound, 0, (await strongKeys().catch(() => [])).length ? 1 : 5); return false; }
   if (synth || !audio) return false;
-  const late = lead / 1000 - 0.6, spot = Math.max(0, STRONG.drops[0] + own.shift - late), began = performance.now(); let why = 3;
+  const late = lead / 1000 - 0.6, spot = Math.max(0, STRONG_SPOT + own.shift - late), began = performance.now(); let why = 3;
   bed.gain.cancelScheduledValues(ac.currentTime); bed.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12); await briefWait(mine, 500); clearTimeout(sound.resting);
   sound.swap = own; audio.pause(); audio.src = `${own.src}#t=${spot}`; if (ac.state !== 'running') ac.resume?.().catch(() => {});
   let plays = false; audio.play().then(() => { plays = true; }, () => {});
