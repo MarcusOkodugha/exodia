@@ -2,7 +2,7 @@
 
 Open items only, one line each. Full history and every detail: `docs/TODO-archive.md` (read it only when an item needs its detail). Add what Marcus asks for; when it's live, move it to Done with its version. Newest first.
 
-**v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film6: a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
+**v865 IS OUT (26 Dec, 23:10): v856 to v865 are all in it.** A version that ships next is merged with main first and has a number above 865. The styles are written in `styles/`, `public/styles.css` is made of them (`node tools/css-join.cjs`). The first pictures of the head are still-8 and film7 (since v1111): a branch that draws them again takes higher numbers. Keep the long notes in `tools/safari-check.cjs`.
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
@@ -13,6 +13,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1110: one climb of plates from the floor past the Burj Khalifa; the plate for each day is gone. **Ask him:** the cars, tanks and temple went with it. That was the project coordinator's choice for him, not his word. `HEAP_THINGS` in 50-weighs.js brings them back.
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
+
+## The brain on Home when Exodia opens (Marcus, 30 Dec: "It lags and it changes direction, the spin, and flashes")
+
+- v1111: the film shown until the living figure stands there went forwards and then back again, and the figure could go on backwards: now one way only, and the figure sets off from where the film is. The film is drawn picture by picture on one small canvas, no longer as one very large sheet, with the still picture behind it; graphics taken away bring the picture back. Held by `tools/open-check.cjs`. The turning back was repeated in Chrome, the empty card was not: only his iPhone shows whether it is gone.
 
 ## Released to everyone (30 Dec 2026, 03:05): v1107
 
