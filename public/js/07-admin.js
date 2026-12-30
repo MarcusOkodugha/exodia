@@ -100,7 +100,7 @@ const BUILD_MAX = 8 * 60000;
 const buildingNow = () => (state.claudeRuns || []).find((run) => run.from && !run.status && Date.now() - run.at < BUILD_MAX);
 // Words that are still being heard show as a soft writing line instead of "Voice note…".
 const VOICE_WAIT = 'Voice note…';
-const saidHtml = (said) => (said === VOICE_WAIT ? '<span class="saidGhost" aria-label="Listening to your voice note"><i></i><i></i></span>' : esc(said));
+const saidHtml = (said) => (said === VOICE_WAIT ? '<span class="saidGhost" aria-label="Listening to your voice note"><i></i><i></i></span>' : esc(String(said ?? '').replace(/\u{1F4CE} /gu, '')));
 let bannerTimer = 0;
 let bannerSeen = 0;
 const buildBanner = () => {

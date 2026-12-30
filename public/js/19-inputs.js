@@ -677,7 +677,7 @@ document.addEventListener('submit', (event) => {
   calendarSend(plan, note);
 });
 window.addEventListener('hashchange', route);
-const homeKept = ({ target }) => { if ((target === document || target.id === 'app') && view.route === 'home' && /^#?\/?$/.test(location.hash) && !document.documentElement.classList.contains('brainDark')) view.homeScroll = scroller().scrollTop; };
+const homeKept = ({ target }) => { if ((target === document || target.id === 'app') && pageMoved() && view.route === 'home' && /^#?\/?$/.test(location.hash)) view.homeScroll = scroller().scrollTop; };
 document.addEventListener('scroll', homeKept, { passive: true, capture: true });
 desktopQuery.addEventListener('change', render);
 view.focusDraft = desktopQuery.matches;

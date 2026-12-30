@@ -80,6 +80,7 @@ const stripHtml = ({ label, day, foot = '', dots, grab = '' }) => `${grab}
     <div class="timeTop"><div class="timeHead"><span class="timeKind"></span><button class="timeDay" ${day}></button><span class="timeLevel"></span></div>
     <div class="timeStrip"><div class="timeScroll" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0"><div class="timeDays"></div></div><i class="timeLine"></i>${dots.map((name) => `<i class="timeDot ${name}"></i>`).join('')}</div>
     ${foot}</div>`;
+const stripFrame = window.requestAnimationFrame.bind(window); /* the Wrapped's chapters still move while it is held still: storyHold in 53-chapters.js */
 const stripNth = (one) => Math.max(0, Math.min(one.days - 1, Math.floor(one.x / one.per)));
 const stripTo = (one, nth, smooth = false) => {
   const left = Math.max(0, Math.min(one.days - 1, nth)) * one.per + one.per / 2;
@@ -107,7 +108,7 @@ const stripTiles = (one) => {
 // Scrolling, dragging with the mouse, a trackpad, a tap and the arrows.
 const stripLive = (one) => {
   const { scroll } = one; let tick = 0, touched = null;
-  scroll.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => growHere(() => {
+  scroll.addEventListener('scroll', () => { if (!tick) tick = stripFrame(() => growHere(() => {
     tick = 0; if (!one.box.isConnected) return;
     one.x = scroll.scrollLeft; /* read once, before anything is written: reading it again would lay the page out again */
     stripTiles(one); one.moves();
@@ -464,6 +465,7 @@ const timeOpen = (iso = null) => {
 const timeClose = () => {
   if (!time) return;
   const { host, body, figure, full } = time;
+  pageLeft = Date.now();
   timeGone(); view.time = null; view.timeHeld = false; timeSync();
   if (figure && ['trends', 'home', 'friend'].includes(view.route)) growHere(() => timeFigure(timeToday()));
   if (full) document.documentElement.classList.remove('timeDock');

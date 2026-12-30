@@ -312,7 +312,7 @@ let notesWere = ''; const notesNow = () => JSON.stringify([view.brainNotes, view
 // Out of Mind you are where you were before it (Marcus, 26 Dec: "after exiting Mind I always find myself scrolled down"): a scroll over
 // the brain, or past the end of its list, moved the page behind it too. Every way out goes through brainShow, which puts it back.
 let pageStood = null, mindFrom = null; /* mindFrom: the page Mind left for Home, for the browser's Back */
-const pageBack = () => { if (pageStood === null) return; const top = pageStood; pageStood = null; if (scroller().scrollTop !== top) scrollPage(top); };
+const pageBack = () => { if (pageStood === null) return; pageLeft = Date.now(); const top = pageStood; pageStood = null; if (scroller().scrollTop !== top) scrollPage(top); };
 // Mind is Home's on every page, so nothing of another page can stand in it (Marcus, 27 Dec: from Train together its Strength / Recovery
 // switch lay in Mind, and the box was gone). Train together has figures of its own: behind the dark Home takes its place, the address and
 // all you picked there stay, and the cross brings it back. Held by tools/leave-check.cjs.

@@ -1527,6 +1527,52 @@
    "asked": "Marcus, 30 Dec: \"Why doesn't it show me, by the end of the year, I did 290 for 1 … the most impressive lifts should be shown\"; \"Also show your favorite lift without making this longer\"; \"when you say on this day, you locked in … just in a quick way with text show why\"; \"What is outlier for them … a random March, they benched 80 for 10 sets\"; \"I told you so many times about the timing. It feels rushed\"; \"make it that you actually read you locked in, you don't even see it\"; \"one more thing … should be pretty much the last thing\"; \"it should say in Aarhus, Denmark\"; \"it should reveal the person, so not myself, my twin, and his name, and then he comes to the screen together with me\"; \"highlight what is making us really similar\"; \"you would have a legendary lift together\"; \"we show stuff twice all the time\" (so the climb after You locked in counts the PRs, and the biggest are named once, right after it)",
    "also": []
   },
-  "1115": {"asked": "Marcus, 30 Dec: \"The plates looked extremely ugly, and you removed the tanks, the car, stuff that we worked on so hard. And you speeded up\"", "also": []}
+  "1115": {"asked": "Marcus, 30 Dec: \"Do not put approximately 7.5 … that approximately bullshit symbol of the homepage. I never said to have that on each log\"", "also": []},
+  "1116": {
+   "asked": "Marcus, 30 Dec: \"The plates looked extremely ugly, and you removed the tanks, the car, stuff that we worked on so hard. And you speeded up\"",
+   "also": []
+  },
+  "1117": {
+   "asked": "Marcus, 30 Dec: \"Finding myself scroll down on the home page without me actually having scrolled down. After being inside the mind and stuff, fix that.\"",
+   "also": []
+  },
+  "1118": {
+   "asked": "Marcus, 30 Dec: \"Exodia has like mute button emoji in Chrome and stuff. I don't want to have emojis.\"",
+   "also": []
+  },
+  "1119": {
+   "asked": "Marcus, 30 Dec: \"Exodia has like mute button emoji in Chrome and stuff. I don't want to have emojis.\"",
+   "also": []
+  },
+  "1120": {
+   "asked": "Marcus, 30 Dec: \"When I pause the wrapped or go out of the app or something, I should be able to continue where I left off\"; \"the timeline should stay if you bring it up manually by the finger\"; \"have story controls on the phone … the bottom timeline thing goes up smoothly … go away\"; \"with the mouse or with the keyboard, you should be able to jump chapters like a video\"; \"move the slider thing up a little bit\"",
+   "also": [
+    {
+     "what": "A tap on the phone goes a chapter on or back and no longer closes the Wrapped; the cross does",
+     "yes": "have story controls on the phone, and when you click navigate, the bottom timeline thing goes up smoothly, 30 Dec"
+    },
+    {
+     "what": "A click, the space bar or Enter on the computer pauses the Wrapped and no longer closes it; the cross and Escape do",
+     "yes": "with the mouse or with the keyboard, you should be able to jump chapters like a video or something; When I pause the wrapped … continue where I left off, 30 Dec"
+    },
+    {
+     "what": "The words in the Wrapped stand higher on an iPhone, as the bar under them does, and the day's rows don't shine through them",
+     "yes": "I think we should move the slider thing up a little bit, 30 Dec"
+    },
+    {
+     "what": "Closed on the way, the line on Home says Continue your Wrapped 2026",
+     "yes": "go out of the app or something, I should be able to continue where I left off, 30 Dec"
+    }
+   ]
+  },
+  "1121": {
+   "asked": "Marcus, 30 Dec: \"I don't want to have emojis.\", and his tap on \"Draw them as line icons\" for the white hands in the hand guide",
+   "also": []
+  },
+  "1122": {
+   "asked": "Marcus, 30 Dec: \"I just said you don't need to start stacking 2 times. We already had a good flow when we dropped cars and everything, and then just continue stacking and then speed it up by the end after we've dropped all the marble house and everything, and then just show it next to the Burj Khalifa and then move on. Yeah, and make it look good.\"; \"You don't even see the marble building. It's so far in the back\"; \"Have yourself visible at all times\"",
+   "also": []
+  },
+  "1123": {"asked": "Marcus, 30 Dec: \"You're building the whole physique, then you're tearing it down\"; \"Only that one removes and comes in. And then make like a ghost thing showing you like you January 1st and you now … they are looking at each other. And this new one is obviously bigger, wider\"; \"Why is saying tap a face to see their year? It's not a face\"; \"The way the first song starts\"; \"Find a better part of it and start it earlier and have it for at least like 2 segments\"; \"those bars are touching the Exodia logo … it should stay stuck maybe in the top right … it can be only the logo, the 5 bars under is not needed\"; the bars slightly thicker; a name for the year: yes; \"One is enough\" (one trip); \"Really interrogate what you built. Have judges\"", "also": []}
  }
 }

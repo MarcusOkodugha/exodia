@@ -28,7 +28,7 @@ const wrapInvite = () => {
   const seen = briefSeen()[wrapKey(year)];
   /* warm and shimmering before and after you have had it (Marcus, 28 Dec: "it should be glowing, warm, shimmering, so you catch your eye that you want to do it, you want to play it again"); had, it says no "again" (Marcus, 29 Dec).
      Marcus, 29 Dec: "Wrapped should always shimmer and shine". An orange play button stood here from v1026 to v1061: "a super ugly button … Take it back" */
-  return `<button class="textBtn briefInvite clay" data-brief="wrap"><span class="wrapGlow">${seen ? `Your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span>${ICONS.chevRight}</button>`;
+  return `<button class="textBtn briefInvite clay" data-brief="wrap"><span class="wrapGlow">${wrapLeft(year) ? `Continue your Wrapped ${year.name}` : seen ? `Your Wrapped ${year.name}` : `Your ${wrapName(year)} is ready`}</span>${ICONS.chevRight}</button>`;
 };
 
 /* ---------- counting the year ---------- */
@@ -416,7 +416,7 @@ const wrapFigure = () => (!view.body3dOpen && bodyBeside && document.querySelect
 // starts too hard … a little bit build up", "it started a bit too late"), and that drop is you, grown into this year's levels. It builds up
 // while you lock in, to its second drop; the next one that comes is the light over the first level that went up.
 const WRAP_LONG = 11000, WRAP_BEFORE = 19.6;
-const wrapSound = () => strongReady(briefSound(SONG.drops[0] - WRAP_BEFORE, 7));
+const wrapSound = (spot = SONG.drops[0] - WRAP_BEFORE) => strongReady(briefSound(spot, spot > SONG.drops[0] - WRAP_BEFORE ? 2.2 : 7)); /* the opening comes up softly; gone on from later it is there at once */
 /* `lead` ms before its next drop. It is only ever moved while nobody hears it: it goes down softly first */
 const songAgain = async (mine, lead) => {
   const { sound } = mine, { audio, synth } = sound || {}, usable = () => audio && !synth && !audio.error && audio.duration > SONG.drops[1] + 30; if (!usable()) { if (sound) soundOn(sound); return; }

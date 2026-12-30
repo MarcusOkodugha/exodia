@@ -227,13 +227,13 @@ const renderCalendar = (side = false) => {
     const day = days.get(date);
     const visit = visitOf(date);
     const noted = notes?.get(date)?.size || 0, extra = `${noted ? ' noted' : ''}${shared && date === today ? ' now' : ''}`;
-    const was = !day && visit && lifted.get(date), said = visit ? `${visitLine(visit)}${was ? ` · ~${tonnes(was.volume)}` : ''}` : '';
+    const was = !day && visit && lifted.get(date), said = visit ? `${visitLine(visit)}${was ? ` · ${tonnes(was.volume)}` : ''}` : '';
     if (!day && visit) return `<button class="calDay shade${was ? stepOf(was.volume, steps) : visitShade(visit)} visit${extra}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)} · ${esc(said)}" aria-label="${dayLabel(date)}, ${esc(said)}, nothing logged"></button>`;
     if (!day && (noted || (shared && view.visitOpen === date))) return `<button class="calDay${extra}${date > today ? ' ahead' : ''}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${dayLabel(date)}" aria-label="${dayLabel(date)}, ${notesCount(noted)}, open"></button>`;
     if (!day) return `<i class="calDay${extra}${date > today ? ' ahead' : ''}" title="${dayLabel(date)}"></i>`;
     const shade = day.volume > steps[2] ? 4 : day.volume > steps[1] ? 3 : day.volume > steps[0] ? 2 : 1;
     const hit = exodiaDays.has(date);
-    const text = `${dayLabel(date)} · ${accessoryKg(sessionFor(date)) ? '~' : ''}${tonnes(day.volume)}${day.pr ? ' · PR' : ''}${hit ? ' · Exodia' : ''}${noted ? ` · ${notesCount(noted)}` : ''}`;
+    const text = `${dayLabel(date)} · ${tonnes(day.volume)}${day.pr ? ' · PR' : ''}${hit ? ' · Exodia' : ''}${noted ? ` · ${notesCount(noted)}` : ''}`;
     return `<button class="calDay ${hit ? 'exodia' : `shade${shade}${day.pr ? ' pr' : ''}`}${extra}${view.visitOpen === date ? ' picked' : ''}" data-action="visit-day" data-date="${date}" title="${text}" aria-label="${text}, open"></button>`;
   };
   const baseKey = '<p class="calKey"><span>Lighter</span><i class="calDay shade1"></i><i class="calDay shade2"></i><i class="calDay shade3"></i><i class="calDay shade4"></i><span>Heavier</span><i class="calDay pr calKeyPr"></i><span>PR</span><i class="calDay exodia calKeyPr"></i><span>Exodia</span></p>'.replace('</p>', notes?.size ? '<i class="calDay noted calKeyPr"></i><span>Note</span></p>' : '</p>');

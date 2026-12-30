@@ -573,7 +573,7 @@ const revealDay = (dates) => {
     const dock = document.querySelector('.dock')?.getBoundingClientRect().top || innerHeight;
     if (box.top >= top && box.bottom <= dock - 8) return; // already fully in view
     const room = dock - top, y = scrollY + box.top - top - Math.max(16, (room - Math.min(box.height, room)) / 2);
-    scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    pageFree(); scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   requestAnimationFrame(() => go());
 };
