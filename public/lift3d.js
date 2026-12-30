@@ -36,7 +36,7 @@ const move = (x0, y0, z0, k, arm, fi, p) => { let x = x0, y = y0, z = z0;
   p[0] = x; p[1] = y; p[2] = z;
   if (arm && y < 0.02) { const f = KNUCKLE[fi], w = f.map((j) => ss(-j.t, j.t, (x - j.at[0]) * j.n[0] + (y - j.at[1]) * j.n[1] + (z - j.at[2]) * j.n[2])); if (w[0] > 0) for (let j = 2; j >= 0; j--) by(p, T.fing[fi][j], w[j]); }
   let sho = arm ? 1 : 0;
-  if (k.long) sho = ss(0.555, 0.49, y); else if (k.bi) sho = ss(0.60, 0.52, y); else if (k.delt) sho = ss(-0.03, 0.09, SHO[1] + 0.045 - y + 0.55 * (x - SHO[0])); else if (k.pec) sho = ss(0.125, 0.215, x) * 0.95; else if (k.lat) sho = ss(0.125, 0.20, x) * 0.9;
+  if (k.nerve) sho = arm ? ss(0.60, 0.50, y) : 0; else if (k.long) sho = ss(0.555, 0.49, y); else if (k.bi) sho = ss(0.60, 0.52, y); else if (k.delt) sho = ss(-0.03, 0.09, SHO[1] + 0.045 - y + 0.55 * (x - SHO[0])); else if (k.pec) sho = ss(0.125, 0.215, x) * 0.95; else if (k.lat) sho = ss(0.125, 0.20, x) * 0.9;
   const gir = y > 0.3 ? Math.max(sho, ss(0.03, 0.15, x) * ss(0.33, 0.5, y) * ss(0.76, 0.62, y)) : sho;
   if (arm) { by(p, T.wri, ss(0.018, -0.022, y)); by(p, T.pro, Math.min(1, Math.max(0, (0.262 - y) / 0.252))); by(p, T.elb, ss(0.325, 0.25, y)); by(p, T.irot, ss(0.56, 0.33, y)); }
   by(p, T.sho, sho); p[0] += gir * Q.gir[0]; p[1] += gir * Q.gir[1]; p[2] += gir * Q.gir[2];
@@ -61,6 +61,9 @@ export const posed = ({ pos, nor, lift, pid, names }) => { const n = pid.length,
 const HEAD = kindOf('body_context');
 /* a point of the head, the spine or the brain: where it goes in the lift */
 export const spineAt = (x, y, z) => { const p = [0, 0, 0]; move(Math.abs(x), y, z, { ...HEAD, ctx: false }, false, 0, p); if (x < 0) p[0] = -p[0]; return p; };
+/* a nerve on its way out of the spine: down the arm from the shoulder, or down the leg */
+const NERVE = { ...HEAD, ctx: false, nerve: true };
+export const nerveAt = (x, y, z) => { const a = Math.abs(x), arm = y > -0.3 && y < 0.6 && a > 0.135 + Math.max(0, 0.548 - y) * 0.12, p = [0, 0, 0]; move(a, y, z, NERVE, arm, arm && y < 0.02 ? fingerOf([a, y, z]) : 0, p); if (x < 0) p[0] = -p[0]; return p; };
 /* the whole head goes as one piece, and what is in it with it */
 export const headMatrix = (THREE) => { const o = spineAt(0, 0.8, 0), y = spineAt(0, 0.9, 0), z = spineAt(0, 0.8, 0.1), Y = sub(y, o).map((v) => v * 10), Z = sub(z, o).map((v) => v * 10), m = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...Y), new THREE.Vector3(...Z)); m.setPosition(new THREE.Vector3(0, o[1] - 0.8 * Y[1], o[2] - 0.8 * Y[2])); return m; };
 export const GRIP = [0.275, Q.bar[1] + FLOOR, Q.bar[2]];

@@ -12,11 +12,12 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
+- v1136: the wheel at the computer's right side scrolled Home, and after a note was clicked your body could not be reached (Marcus, 30 Dec). Now scrolling down from a note there brings Trends and your body, and Home stands (`sideWheel` in 43-shows.js, held by `tools/beside-check.cjs`).
+
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
 
-- [x] The same figure in the deadlift with the bar, spinning (v1137).
+- [x] The same figure in the deadlift with the bar, spinning (v1137); hands closed on the bar, cord and nerves along the bent back (v1138).
 - [ ] Later ideas of his: the figure doing the whole lift with the bar's physics; everyone's best lift in Train Together.
-- v1136: the wheel at the computer's right side scrolled Home, and after a note was clicked your body could not be reached (Marcus, 30 Dec). Now scrolling down from a note there brings Trends and your body, and Home stands (`sideWheel` in 43-shows.js, held by `tools/beside-check.cjs`).
 
 ## Wrapped, Marcus's list of 30 Dec, one version each
 
