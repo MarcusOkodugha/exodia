@@ -172,8 +172,8 @@ const tonsWhy = () => {
   const each = (list) => (list.length ? `, ${tonnes(sum(list) / list.length)} each` : ''), row = (name, said, kg) => `<p class="sumRow"><span>${name}<small>${said}</small></span><b class="num">${tonnes(kg)}</b></p>`;
   return `<div class="sumWhy tonsWhy${view.tonsWhy ? ' on' : ''}"><div class="sumWhyIn">${row('Logged', many(of.filter(({ exercises }) => exercises.some((exercise) => validSets(exercise).length)).length), total - added)}${row('Accessories', `${many(extra.length)}${each(extra)}`, sum(extra))}${row(`Before ${new Date(`${rule.before}T12:00`).toLocaleDateString('en-GB', { month: 'long' })}`, `${many(before.length)}${each(before)}`, sum(before))}${row(`All of ${year}`, '', total)}</div></div>`;
 };
-/* a day's tonnes as they are shown: ~ when some of it was never logged */
-const dayTonnes = (session) => `${accessoryKg(session) ? '~' : ''}${tonnes(sessionVolume(session))}`;
+/* a day's tonnes as they are shown, accessories you never logged in kg counted in; never a ~ in front (Marcus, 30 Dec: "I never said to have that on each log") */
+const dayTonnes = (session) => tonnes(sessionVolume(session));
 const sessionSets = (session) => session.exercises.reduce((sum, exercise) => sum + validSets(exercise).length, 0);
 // Bodyweight lifts (pull-ups, chin-ups, dips, push-ups, muscle-ups): the kg logged is what was added on top of you,
 // so with a bodyweight saved, estimates use bodyweight + added, like other apps do.
