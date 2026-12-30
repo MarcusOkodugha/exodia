@@ -39,6 +39,8 @@ const builtOn = async (mine, { many, room, landed }) => {
   requestAnimationFrame(draw);
   return { done, long: BUILT_LONG + fly + 1200, off };
 };
+/* it stays dark until the next page has closed its own dark over it: the map from before stood there again for a moment */
+const builtDark = async (mine, dark) => { const from = performance.now(), past = () => performance.now() - from; while (brief === mine && !veilBusy && past() < 1500) await new Promise((next) => setTimeout(next, 50)); if (veilBusy) await new Promise((next) => setTimeout(next, 420)); dark.classList.remove('on'); setTimeout(() => dark.remove(), 720); };
 const wrapBuilt = async (mine) => {
   const many = Number(view.appVersion || installedVersion()) || 0, { said, over } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), days = daysBetween(BUILT_ON[0][0], builtDay(many) || String(view.appBuilt || BUILT_ON.at(-1)[0]).slice(0, 10)) + 1, number = (n) => n.toLocaleString('sv-SE').replace(/\s/g, '\u00a0');
   if (many < 300) return;
@@ -56,5 +58,5 @@ const wrapBuilt = async (mine) => {
     await briefWait(mine, 500); briefSay(mine, `${number(count)} ${count === 1 ? 'version' : 'versions'}`, TIME_ICON, `${dayMonth(BUILT_WAS[0][1])}, ${BUILT_WAS[0][2]}`);
     await Promise.race([shown.done, briefWait(mine, shown.long + 9000)]); if (brief !== mine) throw GONE; buzz(12); await briefWait(mine, 300);
     briefSay(mine, `${number(many)} versions of Exodia in ${days} days`, TIME_ICON, `From ${dayMonth(BUILT_ON[0][0])}`); await songBeat(mine, 1900); /* shorter (Marcus, 29 Dec: "Exodia versions, show it quicker. Just get to the point") */
-  } finally { mine.put = undefined; said.setAttribute('aria-live', 'polite'); shown?.off(); dark.classList.remove('on'); setTimeout(() => dark.remove(), 720); }
+  } finally { mine.put = undefined; said.setAttribute('aria-live', 'polite'); shown?.off(); builtDark(mine, dark); }
 };

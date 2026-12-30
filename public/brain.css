@@ -621,6 +621,7 @@ html.timeBody .briefOver .wrapTime { --ground: var(--bg); } /* over your body in
 @media (hover: hover) { .wrapTime > .timeIn > .grabber { display: none; } }
 @media (prefers-reduced-motion: reduce) { .briefOver .wrapTime, .wrapTime > .timeIn > .grabber { transition: none; } }
 html.briefing .tgStage.full { padding-bottom: 140px; }
+@media (max-width: 1023px) { html.wrapTwin .tgStage.full { padding-top: calc(env(safe-area-inset-top) + 146px); } } /* the name and the numbers stand over the heads, never on them */
 html.briefing .exodiaShow { z-index: 399; } /* over the timeline, under the words */
 html.yearTurns .earthSun { visibility: hidden; }
 html.yearTurns .earthSun * { visibility: hidden !important; }

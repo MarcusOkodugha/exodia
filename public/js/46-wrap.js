@@ -193,15 +193,15 @@ const wrapReveal = async (mine, twin) => {
           mine.signal.fire(run); boom?.charge(run / 1000); await briefWait(mine, run);
           mine.signal.hit(); boom?.strike(); buzz(20); signalCity(mine, ends.says, mine.signal.at());
           briefSay(mine, `${ends.km < 10 ? ends.km.toFixed(1).replace('.', ',') : Math.round(ends.km).toLocaleString('sv-SE')}\u00a0km from you, the same lifts`, DOORS.earth[1], 'Your twin', 'map');
-          await briefWait(mine, 1900); from = performance.now() - 1760; dark.classList.add('on'); briefSay(mine, null);
+          await briefWait(mine, 1900); if (songNow(mine) !== null && songNow(mine) < SONG.drops[2]) await songReach(mine, SONG.drops[2], 1700); /* the map stands until the two of you are due: the city alone on black was an empty wait */ from = performance.now() - 1760; dark.classList.add('on'); briefSay(mine, null);
         } finally { setTimeout(() => boom?.off(), 1800); }
       }
       /* the two of you get ready behind the dark, so the name, the body and the song come at the same moment (Marcus, 29 Dec: "show his full name at the reveal, as at the same time his body is shown") */
-      await briefThere(mine, 'out', () => briefSquad(twin.handles)); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from))); await songReach(mine, SONG.drops[2], 400);
+      await briefThere(mine, 'out', () => { document.documentElement.classList.add('wrapTwin'); briefSquad(twin.handles); }); await briefWait(mine, Math.max(0, 1760 - (performance.now() - from))); await songReach(mine, SONG.drops[2], 400);
       const gone = hello.cloneNode(false); gone.append(...hello.childNodes); over.append(gone); if (ends) requestAnimationFrame(() => gone.classList.add('off')); setTimeout(() => gone.remove(), 1000); /* these words still blow away while the name comes */
       hello.style.top = ''; hello.className = 'title briefHello twin'; twinName(mine, twin.names[0], 60000);
       /* your twin first and alone, with their name, and then you beside them (Marcus, 30 Dec: "it should reveal the person, so not myself, my twin, and his name, and then he comes to the screen together with me") */
-      body3d.appearIn(TWIN_ALONE, 1500, 1, 0, 0, null, true); body3d.throwSpin?.(0.02); await briefWait(mine, 400); lift(); soundMain(mine.sound, 1, 0.15); buzz(12); await briefWait(mine, TWIN_ALONE + 1500); /* the dust is on its way before the dark goes: no empty second */
+      body3d.appearIn(TWIN_ALONE, 1500, 1, 0, 0, null, true); body3d.faceMuscle('chest'); await briefWait(mine, 400); lift(); soundMain(mine.sound, 1, 0.15); buzz(12); await briefWait(mine, TWIN_ALONE + 1500); /* the dust is on its way before the dark goes: no empty second */
       /* where the match comes from (Marcus, 30 Dec: "where does this number come from? … highlight what is making us really similar"): your closest numbers side by side, each at its own body, and then all of it in one */
       const alike = wrapCount(mine, 'pair alike'); try {
         briefSay(mine, 'Your closest numbers', SQUAD_ICON, 'Lifts by e1RM', '');
@@ -213,7 +213,7 @@ const wrapReveal = async (mine, twin) => {
       try { await songBeat(mine, 2900); briefSay(mine, 'You would have a legendary lift together', SQUAD_ICON, `You and ${twin.first}`, ''); body3d.shineAll(1.8, 1200); body3d.throwSpin?.(0.03); await songBeat(mine, 2900); } finally { count.off(); }
       body3d.scatter(1300);
     } finally { lift(); hello.classList.remove('mid'); if (brief === mine) soundMain(mine.sound, 1, 0.5); }
-  } finally { wrapHelloOff(mine); }
+  } finally { wrapHelloOff(mine); document.documentElement.classList.remove('wrapTwin'); }
 };
 /* the song steps back, and in that quiet it is moved, unheard, to where its own build-up carries you to a drop: the second at the end of "You locked
    in", the third as your twin stands there. far: from here to that drop, ms, measured; `loud`: how loud it is from there on */
@@ -461,10 +461,10 @@ const wrapBody = async (mine) => {
   const { year, part, first } = mine, told = part ? otherYear(part, year) : year, grown = part ? mine.grown : null, days = part ? otherDays(part, year) || grown : wrapDays(year), end = [days.at(-1), grown?.at(-1)].filter(Boolean).sort().at(-1), kg = part ? told?.each?.length === days.length && told.each : days.map((iso) => liftedBetween(iso, iso)), count = { days: 0, kg: 0 }, figure = wrapFigure;
   let clock = null, drop = 0; const here = () => (time ? view.time : clock || days[0]); /* somebody whose levels aren't shared has no timeline: the days go by all the same */
   briefList(mine, false); briefSay(mine, part ? (told ? `How many days did ${first} train?` : `This is how ${first} grew`) : 'How many days did you train?', TIME_ICON, year.name, 'time');
-  await briefThere(mine, 'out', () => { wrapPage(mine); if (!part || grown) timeOpen(growDays()[0] < year.from ? year.from : days[0]); });
-  const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' });
   /* only your lines and the cord while the days go by: the muscles close over them once, on the drop, and stay for good (Marcus, 30 Dec: "You're building the whole physique, then you're tearing it down") */
-  const bare = Boolean(time && !reducedMotion.matches && wrapFigure() === body3d && brainReady()); if (bare) { body3d.anatomy(false, false, true); body3d.setSelected('brain', true); }
+  let bare = false;
+  await briefThere(mine, 'out', () => { wrapPage(mine); if (!part || grown) timeOpen(growDays()[0] < year.from ? year.from : days[0]); if (time && !reducedMotion.matches && wrapFigure() === body3d && brainReady()) { bare = true; body3d.anatomy(false, false, true); body3d.setSelected('brain', true); } });
+  const month = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('en-GB', { month: 'long' });
   body3d.throwSpin?.(0.02); const asked = performance.now();
   const { said } = mine, top = wrapCount(mine, told ? 'pair' : 'none'), all = told && (part ? told.kg || 0 : liftedBetween(year.from, year.to)), lifted = () => (all < 10000 ? (count.kg / 1000).toFixed(1) : Math.round(count.kg / 1000)), show = () => top.pair([count.days, count.days === 1 ? 'training day' : 'training days'], all >= 50 && (kg || !counting) && [lifted(), Number(lifted()) === 1 ? 'tonne' : 'tonnes']); let counting = true; said.setAttribute('aria-live', 'off'); /* read out once, at the end */
   /* the days and the tonnes stand together, as big as each other, and nothing about how many days there were (Marcus, 29 Dec: "the ton is down below. You don't read it … Just say the amount of training days and the tons. Don't say out of how many days"). A best lift and a muscle that goes up have
@@ -513,7 +513,8 @@ const wrapGhost = async (mine, then, end) => {
 // The real hit (Marcus, 28 Dec: "why don't you use the Exodia animation … show that calendar and the boom, the Exodia emoji becoming blue and the
 // whole bars filled when it mentions that"): your calendar comes up under the timeline, the hand opens as it does on Home, then the count.
 const wrapExodia = async (mine, hits) => {
-  const days = [...new Set((exodiaHistory().days || []).filter((iso) => wrapIn(mine.year, iso)))].sort(), told = {}, wide = !timeWide(); let up = false;
+  const days = [...new Set((exodiaHistory().days || []).filter((iso) => wrapIn(mine.year, iso)))].sort(), told = {}, wide = !timeWide(), today = growLevels(wrapDays(mine.year).at(-1)); let up = false;
+  mine.held = { people: new Map(), sig: () => 'today', shown: () => today }; /* the timeline goes from hit to hit, your body stays the one you just became */
   try {
     /* the hand opens beside the words, and the timeline goes from hit to hit meanwhile, your body lit at each (Marcus, 29 Dec: "you don't have to have that animation front and center … So more stuff can happen concurrently") */
     briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia');
@@ -543,7 +544,7 @@ const wrapHigh = async (mine) => {
   briefList(mine, false);
   try {
     if (!time || placeNow() !== 'log') await briefThere(mine, 'out', () => { wrapPage(mine); timeOpen(end); });
-    briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60);
+    briefDays(mine, end, 900).catch(() => {}); await briefWait(mine, 60); figure().faceMuscle('chest'); /* the lifts are seen from in front */
     const then = mine.held && wrapAs(mine, () => growPerson(timeTrained(end))); if (then) { const held = mine.held; mine.held = null; figure().prepare?.([then, wrapAs(mine, () => growPerson(timeTrained(end)))]); mine.held = held; } /* you as in January, for the end of it */
     const prs = await mine.prs, best = (prs?.list || []).slice(0, 3), ups = wrapAs(mine, () => wrapLevels(year)), hits = part ? 0 : new Set((exodiaHistory().days || []).filter((iso) => wrapIn(year, iso))).size; /* a friend's old days hold only their bests: no Exodia is counted out of them */
     /* what the drop falls on, and how long until then: the light that runs over the first level up, else the blue hand, else your best PR. A lift takes a bar and a half */
