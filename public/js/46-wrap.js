@@ -114,6 +114,25 @@ const wrapTogether = (year) => {
   const said = list.map(([name, count], index) => `${name.split(' ')[0]} ${index ? count : wrapTimes(count, 'time')}`);
   return { names: list.map(([name]) => name), handles: list.map(([name]) => handle(name)), says: `You trained with ${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0]}`, then: added };
 };
+// The name of a year, out of what was really trained (Marcus, 30 Dec: "give name for the year. Yeah, easy, do it"): each name has a reason, and the
+// reason that stands out most wins. wrapCalled(year) is the one place for it: the end of the Wrap and the picture to share both ask here.
+// '' when there is too little to say. For a friend ask inside wrapAs, as for everything of theirs.
+const YEAR_GAP = 21; /* days away before a return is a comeback */
+const wrapNamed = (year) => {
+  const all = growDays(), days = wrapDays(year), names = []; if (days.length < WRAP_FEW) return null;
+  const rate = (list, from, to) => list.filter((iso) => iso >= from && iso < to).length * 7 / Math.max(7, daysBetween(from, to)), of = (many) => many.toFixed(1).replace('.', ',').replace(',0', ''), say = (score, name, why) => names.push({ score, name, why });
+  /* away for three weeks or more, and then at least as often as before for four weeks */
+  for (const [at, iso] of days.entries()) { const was = days[at - 1] || all.filter((day) => day < iso).at(-1), gap = was ? daysBetween(was, iso) : 0, on = daysBetween(iso, year.to) + 1; if (gap < YEAR_GAP || on < 28) continue;
+    const after = rate(all, iso, addDays(iso, Math.min(56, on))), before = rate(all, addDays(was, -55), addDays(was, 1)); if (after >= 2 && after >= before) say(3.2 + gap / 60, 'The Comeback', `Back after ${gap} days away`); }
+  const turn = wrapTurn(year, all, days), ups = wrapLevels(year).length; if (turn) say(turn.now - turn.was, 'The Lock-In', `From ${of(turn.was)} to ${of(turn.now)} days a week`);
+  if (ups >= 4) say(ups / 5, 'The Level-Up', `${ups} muscles went up a level`);
+  const from = all[0] > year.from ? all[0] : year.from, weeks = Math.floor((daysBetween(from, year.to) + 1) / 7), kept = new Set(days.map((iso) => Math.floor(daysBetween(from, iso) / 7)).filter((week) => week < weeks)).size;
+  if (weeks >= 12 && kept >= weeks * 0.9) say(kept === weeks ? 3 : 2, kept === weeks ? 'The Unbroken' : 'The Steady One', `Trained in ${kept} of ${weeks} weeks`);
+  if (all[0] >= year.from && weeks >= 4) say(1.8, 'The First Chapter', `It began on ${dayMonth(all[0])}`);
+  say(0, 'The Groundwork', `${wrapTimes(days.length, 'day')} to build on`);
+  return names.reduce((best, one) => (one.score > best.score ? one : best));
+};
+const wrapCalled = (year) => (year && wrapNamed(year)?.name) || '';
 // Your twin (Marcus, 28 Dec: "also show tour twin"): the friend who trains most like you, by what they share with you anyway, their best set
 // of each lift. The more of your lifts of this year you have in common, and the closer you are in them, the more alike. From three lifts on.
 const TWIN_LEAST = 3, TWIN_NEAR = 0.9;
@@ -691,15 +710,17 @@ const wrapFirst = async (mine) => {
   wrapFigure().shineAll(2.6, 1800); buzz(8); briefSay(mine, 'Everything grows from here', TIME_ICON, 'You'); await songBeat(mine, 4000);
 };
 const wrapLast = async (mine) => {
-  const { hello, year, part } = mine, few = !part && wrapDays(year).length < WRAP_FEW, words = part ? `${mine.first}\u2019s year` : few ? 'This was only the beginning' : 'Your year';
-  briefList(mine, false); briefSay(mine, words, TIME_ICON, part ? `${mine.first}\u2019s Wrapped ${year.name}` : wrapName(year), 'mind'); let hurry = false;
+  const { hello, year, part } = mine, few = !part && wrapDays(year).length < WRAP_FEW, called = few ? null : wrapAs(mine, () => wrapNamed(year)), words = called?.why || (part ? `${mine.first}\u2019s year` : few ? 'This was only the beginning' : 'Your year');
+  briefList(mine, false); briefSay(mine, words, TIME_ICON, called ? `${part ? `${mine.first}\u2019s` : 'Your'} ${year.name}` : part ? `${mine.first}\u2019s Wrapped ${year.name}` : wrapName(year), 'mind'); let hurry = false;
   for (;;) try { await briefMind(mine); break; } catch (why) { if (why !== NEXT || mine.to !== undefined) throw why; hurry = true; } /* a swipe on the way in goes on to See you in too */
   try {
     /* everything was said on the way, so no list of it all again (Marcus, 29 Dec: "Let's not repeat ourselves"): the last words fall on the song's third drop. After them Wrapped 2026 stands open in Mind, with Share (52-wrap-friends.js) */
     if (part) body3d.brainNotes?.([], [], null, true); /* your own notes stay out of a friend's */
     if (!hurry) try {
       if (few) { await songBeat(mine, 2800); throw NEXT; }
-      body3d.throwSpin?.(0.05); await songLand(mine, 0, 3000);
+      /* the year gets its name, large, and the reason under it; it stands while the song goes to its drop */
+      if (called) { hello.classList.add('last'); briefDust(mine, called.name, 60000); buzz(8); await briefWait(mine, 2600); }
+      body3d.throwSpin?.(0.05); await songLand(mine, 0, called ? 1500 : 3000);
     } catch (why) { if (why !== NEXT || mine.to !== undefined) throw why; }
     if (desktopQuery.matches) briefSay(mine, null); /* on the computer See you in stands where the totals were */
     hello.classList.add('last'); briefDust(mine, `See you in ${Number(year.name) + 1}`, 4600); if (!reducedMotion.matches) parisNow(-1); await briefWait(mine, 5900);
