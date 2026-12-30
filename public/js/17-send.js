@@ -591,7 +591,7 @@ const focusLanded = (date, selector = '.exercise.glow', again = true, tries = 0)
   const shift = need > bottom - top || target.top < top ? target.top - top : target.bottom > bottom ? target.bottom - bottom : 0;
   if (Math.abs(shift) < 4) return;
   const scroller = scrollerOf(card);
-  (scroller || window).scrollBy({ top: shift, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  pageFree(); (scroller || window).scrollBy({ top: shift, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
 };
 const centreDay = (date) => {
   const card = document.getElementById(`session-${date}`);
@@ -602,7 +602,7 @@ const centreDay = (date) => {
   const room = window.innerHeight - top - 120;
   const shift = box.height < room ? box.top + box.height / 2 - (top + room / 2) : box.top - top;
   const scroller = scrollerOf(card);
-  if (scroller) scroller.scrollBy({ top: shift, behavior: 'smooth' });
+  pageFree(); if (scroller) scroller.scrollBy({ top: shift, behavior: 'smooth' });
   else window.scrollBy({ top: shift, behavior: 'smooth' });
 };
 
