@@ -108,6 +108,10 @@ const headRow = ({ head, open, count }, row) => (naming === head.key
   ? `<div class="hang projHead naming" style="--deep:${row.deep}" data-row="${head.key}">${hangLines(row)}<input class="projField" value="${esc(head.name)}" maxlength="40" aria-label="Name" enterkeyhint="done" autocomplete="off"></div>`
   : `<div class="hang projHead" style="--deep:${row.deep}" data-row="${head.key}">${hangLines(row)}<button class="projOpen" data-proj="${head.key}" aria-expanded="${open}"><b>${esc(head.name)}</b><span class="num">${count}</span>${ICONS.chevRight}</button>${open && !head.key.endsWith(KIND_ELSE) ? `<button class="projName" data-proj-name="${head.key}">Rename</button>` : ''}</div>`);
 const linkRow = ({ link }, row) => `<div class="hang bnLinkRow${link.done ? ' done' : ''}" style="--deep:${row.deep}" data-row="${link.id}">${hangLines(row)}${noteTick(link, 'data-note-done')}<button class="bnLink" data-note-link="${link.id}" style="--place:var(${placeOf(link.place).colour})"><i></i><span>${esc(songName(link))}</span><em>${BRAIN_PARTS[partOf(link.place)].name}</em>${ICONS.chevRight}</button></div>`;
+// The Stoics' lines stand in Thoughts, folded under one row until you open it (Marcus, 30 Dec: "have those clenly in the mind"). They are Exodia's, not
+// notes: never counted, never sent. An empty zone stays empty.
+const STOIC_KEY = `stoic/${KIND_ELSE}`;
+const stoicRows = () => { const open = groupOpen(STOIC_KEY); return headRow({ head: { key: STOIC_KEY, name: 'Stoic quotes' }, open, count: STOICS.length }, { deep: 0, rails: [] }) + (open ? STOICS.map(([words, who], at) => `<p class="stoicLine" data-row="stoic${at}">${esc(words)}<span>${esc(who)}</span></p>`).join('') : ''); };
 // Draws a piece of the list of Projects: the notes given, with the heads that stand over each. before: the note above it.
 const projDraw = (list, draw, before = null) => {
   const rows = projRows(), start = before ? rows.findIndex((row) => row.note === before) : -1; let at = before && start < 0 ? rows.length : start + 1, out = '';
@@ -129,7 +133,7 @@ const projMove = (change) => {
   if (reducedMotion.matches) return;
   for (const row of all()) { const was = were.get(name(row)), now = row.getBoundingClientRect().top; if (was === undefined) row.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); else if (Math.abs(was - now) > 1 && now < innerHeight + 400) row.animate([{ transform: `translateY(${was - now}px)` }, { transform: 'none' }], { duration: 240, easing: GLIDE }); }
 };
-const peekDraw = () => { const part = partOf('work'), block = document.querySelector(`.peekWhy[data-block="${part}"]`); if (block && peeked.has(part)) { const top = block.querySelector('.peekList')?.scrollTop || 0; block.outerHTML = peekBlock(part, true); const list = document.querySelector(`.peekWhy[data-block="${part}"] .peekList`); if (list) { list.scrollTop = top; peekMore(list); } } };
+const peekDraw = () => { for (const place of ['work', 'thoughts']) { const part = partOf(place), block = document.querySelector(`.peekWhy[data-block="${part}"]`); if (block && peeked.has(part)) { const top = block.querySelector('.peekList')?.scrollTop || 0; block.outerHTML = peekBlock(part, true); const list = document.querySelector(`.peekWhy[data-block="${part}"] .peekList`); if (list) { list.scrollTop = top; peekMore(list); } } } };
 const projNamed = (key, name) => {
   const to = name.trim().replace(/\s+/g, ' '), { groups, of } = projTree(), its = notes.filter((note) => { const at = of.get(note.id); return at === key || at?.startsWith(`${key}/`); });
   if (!to || !groups.has(key) || groups.get(key).name === to || !its.length) return;

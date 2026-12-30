@@ -131,6 +131,12 @@ const briefThought = (evening, skip) => {
   return briefPick(tied.length ? tied : list, ({ id }) => `note|${id}`);
 };
 
+// One line of the Stoics that fits this brief: the time of day, a day that waits, a decision, what you just lifted (Marcus, 30 Dec: "pick a fitting one").
+const briefStoic = (mine, { todo, decision, news }) => {
+  const about = [mine.time, mine.time !== 'evening' && todo.all.length && 'todo', decision && 'decision', news && 'training'].filter(Boolean);
+  return briefPick(STOICS.filter(([, , fits]) => fits.split(' ').some((one) => about.includes(one))), ([words]) => `stoic|${words.slice(0, 24)}`);
+};
+
 /* ---------- a song ---------- */
 // One you wrote down ("Song: Midnight City by M83"). Only those words go to Apple's open song search, by way of Exodia's server, which
 // brings back half a minute of it. Without one, the sand moves to the song of the brief itself.
@@ -457,6 +463,11 @@ const briefEarth = async (mine, trip) => {
   briefSay(mine, ahead ? (days ? `${tripName(trip)} in ${days} ${days === 1 ? 'day' : 'days'}` : `${tripName(trip)} today`) : `${tripName(trip)}, ${briefAgo(days)} ago`, DOORS.earth[1], 'Map');
   await songBeat(mine, 6000);
 };
+/* in Thoughts, where all of them stand; the list steps back, so the words are on the screen once */
+const briefWords = async (mine, [words, who]) => {
+  briefList(mine, false); await briefMind(mine, { sel: partOf('thoughts'), note: null });
+  briefSay(mine, `“${words}”`, dot('thoughts'), who); await songBeat(mine, 5600);
+};
 // It ends where the day goes on: your to-dos, or an open box for what is still on your mind in the evening.
 const briefLast = async (mine, { todo }) => {
   const evening = mine.time === 'evening';
@@ -474,9 +485,10 @@ const briefScenes = (mine) => {
   const between = [{ run: () => briefSand(mine), long: 11000 }, body && !grown && ((lifts) => ({ run: () => briefBody(mine, lifts), long: 9000, big: 'body' }))({ best: briefBest(), old: briefOld() }), people && { run: (drop) => briefFriends(mine, { ...people, drop }), long: 6000, big: 'people' }, earthOn() && { run: () => briefEarth(mine, trip), long: trip ? 20000 : 14000 }].filter(Boolean);
   for (let at = between.length - 1; at > 0; at--) { const to = Math.floor(Math.random() * (at + 1)); [between[at], between[to]] = [between[to], between[at]]; }
   if (evening && between.length > 1) between.reverse();
+  const stoic = briefStoic(mine, { todo, decision, news });
   /* how long each takes, and what falls on the song's first drop: the people, else your body grown (52-song.js; Marcus, 29 Dec: "the timing on the song on the brief") */
   const first = told && body3dOn() ? 'told' : grown ? 'grown' : between.find((one) => one.big)?.big || '', scene = (run, long, name = '', lead = 0) => songScene(run, long, name && name === first ? lead : 0);
-  return [scene(() => briefHello(mine), 6600), !evening && todo.all.length && scene(() => briefToday(mine, { todo }), todo.all.length > 1 ? 8400 : 5000), decision && scene(() => briefDecide(mine, decision), 6000 + 2800 * Math.min(8, briefSteps(decision.note, decision.line).length)), told && body3dOn() && scene(() => briefFriends(mine, { ...told, drop: first === 'told' }), 6000, 'told', 12000), grown && scene(() => briefBody(mine, { news: grown }), 9000, 'grown', 9000), old && scene(() => briefMemory(mine, old), 6200), thought && scene(() => briefInside(mine, thought), 13000), ...between.map(({ run, long, big }) => scene(() => run(big === first), long, big, big === 'people' ? 12000 : 9000)), scene(() => briefLast(mine, { todo }), 4500)].filter(Boolean);
+  return [scene(() => briefHello(mine), 6600), !evening && todo.all.length && scene(() => briefToday(mine, { todo }), todo.all.length > 1 ? 8400 : 5000), decision && scene(() => briefDecide(mine, decision), 6000 + 2800 * Math.min(8, briefSteps(decision.note, decision.line).length)), told && body3dOn() && scene(() => briefFriends(mine, { ...told, drop: first === 'told' }), 6000, 'told', 12000), grown && scene(() => briefBody(mine, { news: grown }), 9000, 'grown', 9000), old && scene(() => briefMemory(mine, old), 6200), thought && scene(() => briefInside(mine, thought), 13000), ...between.map(({ run, long, big }) => scene(() => run(big === first), long, big, big === 'people' ? 12000 : 9000)), stoic && scene(() => briefWords(mine, stoic), 6600), scene(() => briefLast(mine, { todo }), 4500)].filter(Boolean);
 };
 // Your lock is closed while it plays and stands as you had it after: every place it opens (the list in Mind, the timeline's days, the map) then
 // leaves a locked note out by itself.

@@ -164,23 +164,25 @@ const exoSpin = '<span class="exoSpin" aria-hidden="true"><svg viewBox="0 0 28 2
 // What Exodia says while it thinks: short lines of its own and Marcus Aurelius (Meditations, George Long's public-domain
 // translation), shuffled per visit so it starts somewhere new, fading to the next every few seconds.
 const THINKING = ['Pondering…', 'Weighing it up…', 'Counting the plates…', 'Reading between the reps…', 'Writing it down…', 'Checking the numbers…', 'Finding the right day…', 'Thinking it through…', 'Chalking up…', 'Loading the bar…', 'Lining up the sets…', 'Doing the maths…', 'Checking the form…', 'Racking it…'];
+// A third word says when a Stoic's line fits in the brief (briefStoic in 37-brief.js); only those found in their own books have one, and they
+// stand in Mind too (stoicRows in 46-projects.js). Meditations close to Long, Epictetus I 15 and III 23, Seneca's letter 13.
 const WISDOM = [
   ['The universe is change; our life is what our thoughts make it.', 'Marcus Aurelius'],
-  ['No longer talk about the kind of man a good man ought to be, but be such.', 'Marcus Aurelius'],
-  ['Look within. Within is the fountain of good.', 'Marcus Aurelius'],
-  ['Very little indeed is necessary for living a happy life.', 'Marcus Aurelius'],
+  ['No longer talk about the kind of man a good man ought to be, but be such.', 'Marcus Aurelius', 'morning afternoon'],
+  ['Look within. Within is the fountain of good.', 'Marcus Aurelius', 'evening'],
+  ['Very little indeed is necessary for living a happy life.', 'Marcus Aurelius', 'afternoon evening'],
   ['Before you start wishing for more, appreciate what you have and imagine life without it.', 'Marcus Aurelius'],
   ['When you arise in the morning, think of what a precious privilege it is to be alive: to breathe, to think, to enjoy, to love.', 'Marcus Aurelius'],
   ['To grow, you must be willing to look foolish and not care what others think.', 'Epictetus'],
   ['Our deepest fear is not that we are inadequate. Our deepest fear is that we are powerful beyond measure.', 'Marianne Williamson'],
   ['Den mätta dagen, den är aldrig störst. Den bästa dagen är en dag av törst. Nog finns det mål och mening i vår färd, men det är vägen, som är mödan värd.', 'Karin Boye'],
   ['Den som är väldigt stark måste också vara väldigt snäll.', 'Bamse'],
-  ['If it is not right, do not do it; if it is not true, do not say it.', 'Marcus Aurelius'],
-  ['Do every act of thy life as if it were the last.', 'Marcus Aurelius'],
-  ['Loss is nothing else than change.', 'Marcus Aurelius'],
-  ['The soul becomes dyed with the colour of its thoughts.', 'Marcus Aurelius'],
-  ['Confine thyself to the present.', 'Marcus Aurelius'],
-  ['No great thing is created suddenly.', 'Epictetus'],
+  ['If it is not right, do not do it; if it is not true, do not say it.', 'Marcus Aurelius', 'decision'],
+  ['Do every act of thy life as if it were the last.', 'Marcus Aurelius', 'morning'],
+  ['Loss is nothing else than change.', 'Marcus Aurelius', 'evening'],
+  ['The soul becomes dyed with the colour of its thoughts.', 'Marcus Aurelius', 'evening'],
+  ['Confine thyself to the present.', 'Marcus Aurelius', 'todo afternoon'],
+  ['No great thing is created suddenly.', 'Epictetus', 'training'],
   ['Difficulties strengthen the mind, as labour does the body.', 'Seneca'],
   // From Marcus's own training program (Resurrection 3), the lines he put above his weeks.
   ['We choose to go to the Moon… not because they are easy, but because they are hard.', 'John F. Kennedy'],
@@ -189,12 +191,12 @@ const WISDOM = [
   ['They didn’t believe in us. God did.', 'DJ Khaled'],
   ['What we do in life echoes in eternity.', 'Maximus, Gladiator'],
   ['How big would you dream if you knew you couldn’t fail?', ''],
-  ['We suffer more often in imagination than in reality.', 'Seneca'],
+  ['We suffer more often in imagination than in reality.', 'Seneca', 'decision evening'],
   ['Luck is what happens when preparation meets opportunity.', 'Seneca'],
   ['He who is brave is free.', 'Seneca'],
   ['You have power over your mind, not outside events. Realise this, and you will find strength.', 'Marcus Aurelius'],
   ['Waste no more time arguing what a good man should be. Be one.', 'Marcus Aurelius'],
-  ['First say to yourself what you would be; and then do what you have to do.', 'Epictetus'],
+  ['First say to yourself what you would be; and then do what you have to do.', 'Epictetus', 'morning todo'],
   ['It does not matter how slowly you go as long as you do not stop.', 'Confucius'],
   ['We are what we repeatedly do.', 'Will Durant, on Aristotle'],
   ['The journey of a thousand miles begins with one step.', 'Lao Tzu'],
@@ -211,6 +213,7 @@ const WISDOM = [
   ['The best time to plant a tree was 20 years ago. The second best time is now.', ''],
   ['Chop your own wood and it will warm you twice.', 'Henry Ford']
 ];
+const STOICS = WISDOM.filter(([, , fits]) => fits);
 // Short true things about Exodia, every third line, so a wait teaches something. Each is checked against the app.
 const TIPS = [
   'Say 3 sets and Exodia adds three.',
