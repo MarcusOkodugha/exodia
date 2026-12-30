@@ -14,6 +14,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (v) => { c
 /* a turn: about which line through which point, how far */
 const turn = (piv, rv) => { const a = Math.hypot(...rv); return { piv, a, n: a > 1e-9 ? rv.map((x) => x / a) : [1, 0, 0] }; };
 const along = (a, b, angle) => unit(sub(b, a)).map((x) => x * angle);
+const SEAT = 0.46;
 const T = {
   fing: FINGERS.map((ray, k) => [0, 1, 2].map((j) => turn(ray[j + 1], Q.fing[k][j]))), wri: turn(WRI, Q.wri), pro: turn(ELB, along(ELB, WRI, Q.pro)), elb: turn(ELB, Q.elb), irot: turn(SHO, along(SHO, ELB, Q.irot)), sho: turn(SHO, Q.sho),
   ank: turn(ANK, Q.ank), kne: turn(KNEE, Q.kne), hip: turn(HIP, Q.hip), nec: turn([0, 0.665, -0.045], Q.nec), pel: turn([0, 0.03, -0.005], Q.pel),
@@ -42,8 +43,12 @@ const move = (x0, y0, z0, k, arm, fi, p) => { let x = x0, y = y0, z = z0;
   by(p, T.sho, sho); p[0] += gir * Q.gir[0]; p[1] += gir * Q.gir[1]; p[2] += gir * Q.gir[2];
   let hip = 0;
   if (!arm) { hip = k.trunk ? 0 : k.add ? ss(0.02, -0.10, y) : k.glute ? ss(0.10, -0.12, y) : k.flex ? ss(0.07, -0.07, y) : ss(0.085, -0.095, y - (-0.01 + 0.02 * ss(0.02, -0.08, z)));
-    by(p, T.ank, ss(-0.80, -0.86, y)); by(p, T.kne, ss(-0.36, -0.49, y)); by(p, T.hip, hip);
-    by(p, T.nec, k.trap ? ss(0.62, 0.76, y) * 0.8 : k.nape ? 0 : ss(0.60, 0.74, y)); }
+    by(p, T.ank, ss(-0.80, -0.86, y)); by(p, T.kne, ss(-0.36, -0.49, y));
+    /* Behind a bent hip the seat is pulled long, and so it gets flat: without this the glutes stood out with nearly twice their size (Marcus, 30 Dec: "way too big").
+       Their surface stays about what it is standing (measured), only the bend pulls it long. */
+    const back = ss(0.02, -0.07, z); if (back > 0) { const mid = ss(0.15, 0.01, y) * ss(-0.24, -0.05, y), f = 1 - SEAT * mid * back; p[1] = HIP[1] + (p[1] - HIP[1]) * (1 - (1 - f) * 0.5); p[2] = HIP[2] + (p[2] - HIP[2]) * f; p[0] *= 1 - 0.08 * mid * back; }
+    by(p, T.hip, hip);
+    by(p, T.nec, k.trap ? ss(0.62, 0.76, y) * 0.8 : k.nape ? 0 : ss(0.60, 0.74, y + 0.8 * Math.max(0, z + 0.01) /* the chin and jaw go with the head, all of them */)); }
   for (const { a, b, by: t } of T.spi) by(p, t, arm ? 1 : hip > 0 && y <= 0.1 ? 0 : ss(a, b, y));
   by(p, T.pel, 1); p[0] -= Q.org[0]; p[1] += FLOOR - Q.org[1]; p[2] -= Q.org[2]; };
 /* All points and the way they face. A direction is found by moving two points beside it along: right wherever something bends. */
