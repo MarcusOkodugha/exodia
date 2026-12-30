@@ -21,7 +21,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - [x] The same figure in the deadlift with the bar, spinning (v1137); hands closed on the bar, cord and nerves along the bent back (v1138).
 - [x] Locked out as a third choice; bar and plates new after real photos, Exodia in the logo's letters and the metal hand; forearms, grip, start angle (v1142).
-- [ ] These plates in the Wrapped, once Marcus has seen them and finds them better there.
+- [x] The Wrapped's own plate on the bar, live in 3D, with the logo's letters and hand; every measure from Eleiko; forearms, feet (v1144). The Wrapped's plate keeps its look.
 - [ ] Later ideas of his: the figure doing the whole lift with the bar's physics; everyone's best lift in Train Together.
 
 ## Wrapped, Marcus's list of 30 Dec, one version each
@@ -29,6 +29,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1108: the opening. The 3D figure on the page went on being drawn under the dark, so the first words stuttered; now it rests from the tap. The name stands 0.6 s longer. Only a real iPhone shows the rest.
 - v1109: a muscle that went up could build back in its old colour, when the figure got its colours again while it drained (`levelUp` in body3d.js wrote to a figure no longer on screen; seen and repeated in Chrome). The others step back to lines meanwhile, front first and then back.
 - v1111: timing. Every wait in the Wrap is at least what the scene asks for (`songBeat` took off up to a quarter). You locked in stands large and alone in the dark, then why, then the PRs that came of it, counted. Each lift by its heaviest real set; favourite lift; what stands out (`wrapStandout`). One more thing is last: the song is moved unheard so your twin stands there on its third drop (`songTo`, `TWIN_LEAD`).
+- v1143: Wrapped: the chapters stand faint at the foot from the start, until a chapter goes by untouched, or you pull them (`partsHint` in 53-chapters.js).
 - v1131: Wrapped on the phone: the days are down, your body has the whole height above the words; a swipe up brings the chapters (`wrapStage` in 53-chapters.js). The days come up only where the hand flies to them. Only his iPhone shows how smooth it is.
 - v1115: Wrapped: the plates, cars, tanks and temple back exactly as in v1109; a new version with him in the middle only after he has seen it beside this one
 - v1119: the plates in the Wrapped go on from where they stand to the Burj Khalifa, never from the floor again
@@ -404,7 +405,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **Reading a graph by finger or mouse**: `.trend.reads` with `trendReader` for its days and words (04), `trendTo` (20).
 - **How far a lift is from a level**: the bar `levelBar`, in kg or reps `liftTarget`; what each lift gives a muscle and what it alone needs `muscleParts`; a lift's own next level under its chart `liftNext` (06).
 - **Anatomy and CNS on or off**: `cnsRows()` in a list, `cnsTools()` as icons, always the pair; `fleshOn()` says what shows, `fleshShown()` puts it on the body (21).
-- **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); two poses (`POSES`: `on`, `top`); switched on in the Developer list. Next poses go there. The plates' faces: `things/face-*.webp`, made by `tools/things/plate_face.py`.
+- **The 3D body in a lift**: `setLift` (body3d.js) with the pose and the bent bar with Exodia's plates in `public/lift3d.js` (`posed`, `makeBar`); two poses (`POSES`: `on`, `top`); switched on in the Developer list. Next poses go there. Steel mirrors `things/room.webp` (`tools/things/room.py`); what stands raised on the plates: `things/marks.json` (`tools/things/plate_marks.py`).
 - **3D body**: `body3dSlot` (06); a second one beside Home on the computer: `bodyBeside`, opened with `besideOpen`; the one the hand, tilt and 3D view move is `steered` (13). **As a friend's log**: `asPerson` with `friendState` (13).
 
 - **A drawing true to scale beside your figure** (a dark stage, light and shadow; pictures of real 3D models, never drawn): `stageOn`, `heapOn`, `heapPicture`, `plateYou` (48), a friend's too: `wrapHeap(mine, days, kg, who)` (50).
@@ -577,6 +578,7 @@ Not urgent, never deleted. Marcus decides these when he wants.
 ## To do (Claude)
 
 - **v1132 went out before every check was done** (Marcus, 30 Dec: "Just get it out there"): `strong` (blocked, chapters, mouse) and `screens`. Also not run on it: `find`, `hand`, `login`, `projects`, `read`, `steps`, `timeline`. Run them all at night, then `node tools/touches.cjs`.- [ ] **On a slow first visit two errors at start-up** ("render is not defined", "lastUserAt is not defined"): a timer runs before the last files are in. The page opened as it should after it (seen once, live, 30 Dec).
+- **v1143 went to everyone on the quick checks** (Marcus, 30 Dec: "Go, friends. So don't wait. Do it"): what wasn't run stands under `unfinished` in `tools/passed.json`. Run those at night too.
 - [ ] **Measure which check runs which line again:** `node tools/touches.cjs` (stopped halfway on 30 Dec to release sooner).
 - [ ] **Look on a real iPhone: Done in the calendar right after opening a note.** On a slow machine a tap in the first half second after opening missed Done; a moment later it works (30 Dec).
 - [ ] **Notes on all of someone's devices, for everyone but Marcus.** Closed (feature `notesync`) while a typed name still opens a log: until then their notes and pictures stay on the device they were written on (30 Dec). Open it only once names open no logs (`logindoor` or `nameask`).

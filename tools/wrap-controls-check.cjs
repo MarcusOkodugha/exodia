@@ -1,6 +1,6 @@
 // The Wrapped's controls (public/js/53-chapters.js; Marcus, 30 Dec: "story controls on the phone", "I should be able to continue where I left off", "the
 // timeline should stay if you bring it up manually by the finger"): taps, holding, pausing, leaving Exodia, the chapters at the foot, keys and mouse.
-//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/wrap-controls-check.cjs      ONLY=phone|computer   PART=taps|hand|leave   SHOTS=<folder> keeps pictures
+//   THREE_DIR=<folder>/node_modules/three sh tools/with-server.sh node tools/wrap-controls-check.cjs      ONLY=phone|computer   PART=taps|hand|leave|hint (TOUCH=1)   SHOTS=<folder> keeps pictures
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const THREE = process.env.THREE_DIR, SHOTS = process.env.SHOTS; if (!THREE) { console.log('Wrap controls check skipped: set THREE_DIR to a local three@0.170.0.'); process.exit(0); }
 let fails = 0; const say = (ok, what, more = '') => { if (!ok) fails += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`, ok ? '' : JSON.stringify(more).slice(0, 700)); };
@@ -32,7 +32,14 @@ const run = async (desk) => {
   const drag = async (x1, y1, x2, y2) => { await touch('touchStart', x1, y1); for (let step = 1; step <= 10; step += 1) { await touch('touchMove', x1 + (x2 - x1) * step / 10, y1 + (y2 - y1) * step / 10); await wait(16); } await wait(60); await touch('touchEnd', null); };
   const gone = async () => { await ev(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }); }, back = async () => { await ev(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }); };
   const next = () => (desk ? page.keyboard.press('ArrowRight') : page.touchscreen.tap(320, 420)), prev = () => (desk ? page.keyboard.press('ArrowLeft') : page.touchscreen.tap(50, 420));
-  say(await start(), `${who}: a tap starts it`); await wait(5000); await shot('plays'); let was = await at(); say(!was.up, `${who}: the chapters are out of the way`, was);
+  say(await start(), `${who}: a tap starts it`); await wait(process.env.PART === "hint" ? 2600 : 3500); await shot('plays'); let was = await at(); const hint = () => ev(() => Boolean(brief?.hint) && brief.strip.box.classList.contains('quiet')); say(was.up && await hint(), `${who}: the chapters stand there faint at the start`, was);
+  if (process.env.PART === 'hint') {
+    if (process.env.TOUCH) { await next(); await calm(); await wait(1500); was = await at(); say(was.up && was.here === 1 && await hint(), `${who}: touched, they stay for the next chapter too`, was); await shot('touched'); }
+    else { await until('brief.strip.here === 1', 40000); await wait(1200); was = await at(); say(!was.up && !await hint(), `${who}: a whole chapter untouched, they are gone`, was); await shot('gone'); }
+    say(!errors.length, `${who}: no errors`, errors); await browser.close(); return;
+  }
+  if (desk) { await page.mouse.move(700, 870, { steps: 3 }); await wait(300); await page.mouse.move(700, 300, { steps: 3 }); await wait(1000); } else await drag(196, (await ev(() => brief.strip.box.querySelector('.grabber').getBoundingClientRect().top)) + 14, 196, 845);
+  await wait(500); was = await at(); say(!was.up && !await hint(), `${who}: put away, they are out of the way`, was);
   const parts = (name) => !process.env.PART || process.env.PART === name, body = async () => { for (let step = 0; step < 6 && (await at()).part !== 'year'; step += 1) { await ((await at()).at ? prev() : next()); await calm(); } await until("time && placeNow() === 'log'"); await until('!brief.partsUp', 6000); await wait(2500); };
   /* on and back */
   if (parts('taps')) { was = await at();
