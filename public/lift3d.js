@@ -2,7 +2,9 @@
 // change at all"): the figure of body3d.js itself, its own points turned at its own joints until it stands with the bar just
 // under the knees. body3d.js loads this only when the mode is on (Developer list) and draws it with all it already has: colours,
 // fibres, light, lines, brain. Here: the pose (posed, worked out in this same file as a worker), and the bar, bent as far as its load bends it.
-const Q = {fing: [[[-0.0275, -0.2915, -0.3029], [-0.0196, 0.1225, 0.3367], [0.5458, 0.0359, -0.304]], [[-0.1194, 0.0251, 0.0058], [-0.836, 0.1758, 0.0406], [-0.7677, 0.1615, 0.0373]], [[-0.3753, 0.079, 0.0182], [-1.4672, 0.3086, 0.0712], [-0.6312, 0.1328, 0.0306]], [[-0.3412, 0.0718, 0.0166], [-1.2283, 0.2584, 0.0596], [-0.5459, 0.1148, 0.0265]], [[-0.0853, 0.0179, 0.0041], [-1.0407, 0.2189, 0.0505], [-0.6312, 0.1328, 0.0306]]], wri: [0.1405, 0.1065, 0.4608], pro: -2.8487, irot: -0.2618, gir: [0.004, -0.014, 0.02], nec: [-0.4887, 0.0, 0.0], spi: [0.1571, 0.0, 0.0], elb: [0.1382, 0.0326, 0.0929], sho: [-1.0596, -0.1205, -0.0], ank: [-0.0524, 0.0, 0.0], kne: [0.8901, 0.0, 0.0], hip: [-1.7807, 0.0, 0.0698], pel: [0.9429, 0.0, 0.0], org: [0.0, -0.765, 0.2805], bar: [0.0, 0.4158, 0.094]};
+/* on: on its way up, the bar just under the knees. top: locked out, standing with the bar at the thighs (Marcus, 30 Dec: "make one when I'm standing up with the deadlift locked out"). */
+const POSES = { on: {fing: [[[-0.0274, -0.2913, -0.3029], [-0.0196, 0.1225, 0.3367], [0.5455, 0.0358, -0.3041]], [[-0.1194, 0.0251, 0.0058], [-0.836, 0.1758, 0.0406], [-0.7677, 0.1615, 0.0373]], [[-0.3753, 0.079, 0.0182], [-1.4672, 0.3086, 0.0712], [-0.6312, 0.1328, 0.0306]], [[-0.3412, 0.0718, 0.0166], [-1.2283, 0.2584, 0.0596], [-0.5459, 0.1148, 0.0265]], [[-0.0853, 0.0179, 0.0041], [-1.0407, 0.2189, 0.0505], [-0.6312, 0.1328, 0.0306]]], wri: [0.1365, 0.1056, 0.4293], pro: -1.9623, irot: -1.2217, gir: [0.004, -0.014, 0.02], nec: [-0.4887, 0.0, 0.0], spi: [0.1571, 0.0, 0.0], elb: [0.1382, 0.0326, 0.0929], sho: [-1.0403, -0.2171, -0.0], ank: [-0.0524, 0.0, 0.0], kne: [0.8901, 0.0, 0.0], hip: [-1.774, 0.0, 0.0698], pel: [0.9363, 0.0, 0.0], org: [0.0, -0.765, 0.2805], bar: [0.0, 0.4153, 0.0932]},
+  top: {fing: [[[-0.0292, -0.2933, -0.3031], [-0.0198, 0.1226, 0.3371], [0.5474, 0.0375, -0.3025]], [[-0.1194, 0.0251, 0.0058], [-0.836, 0.1758, 0.0406], [-0.7677, 0.1615, 0.0373]], [[-0.3753, 0.079, 0.0182], [-1.4501, 0.305, 0.0704], [-0.6483, 0.1364, 0.0315]], [[-0.3412, 0.0718, 0.0166], [-1.2283, 0.2584, 0.0596], [-0.5459, 0.1148, 0.0265]], [[-0.0853, 0.0179, 0.0041], [-1.0407, 0.2189, 0.0505], [-0.6312, 0.1328, 0.0306]]], wri: [-0.1804, 0.0609, 0.5243], pro: -1.8187, irot: -1.2217, gir: [0.002, -0.012, -0.012], nec: [0.1047, 0.0, 0.0], spi: [-0.0349, 0.0, 0.0], elb: [0.1382, 0.0326, 0.0929], sho: [-0.2442, -0.0, -0.0484], ank: [0.0, 0.0, 0.0], kne: [0.0, 0.0, 0.0], hip: [0.0262, 0.0, 0.0], pel: [-0.0262, 0.0, 0.0], org: [0.0, -0.9, -0.045], bar: [0.0, 0.8134, 0.1158]} };
 const HIP = [0.085, 0.03, -0.005], KNEE = [0.088, -0.425, -0.03], ANK = [0.088, -0.835, -0.045], SHO = [0.170, 0.548, -0.035], ELB = [0.232, 0.285, -0.035], WRI = [0.268, 0.004, 0.010], FLOOR = -0.9;
 const FINGERS = [[[0.284, -0.004, 0.016], [0.304, -0.022, 0.029], [0.3315, -0.0465, 0.0445], [0.3432, -0.0732, 0.0585], [0.3516, -0.0934, 0.0711]],
   [[0.293, -0.032, 0.023], [0.3135, -0.092, 0.0355], [0.3265, -0.129, 0.0535], [0.3345, -0.1457, 0.072], [0.3362, -0.1566, 0.0865]],
@@ -14,11 +16,13 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (v) => { c
 /* a turn: about which line through which point, how far */
 const turn = (piv, rv) => { const a = Math.hypot(...rv); return { piv, a, n: a > 1e-9 ? rv.map((x) => x / a) : [1, 0, 0] }; };
 const along = (a, b, angle) => unit(sub(b, a)).map((x) => x * angle);
-const SEAT = 0.46;
-const T = {
+/* the pose that is being worked out: every function below asks for one by name first */
+let Q = POSES.on, T = null, SEAT = 0; const turns = {};
+const stand = (name) => { const which = POSES[name] ? name : 'on'; Q = POSES[which]; SEAT = which === 'on' ? 0.46 : 0; T = turns[which] ||= joints(); };
+const joints = () => ({
   fing: FINGERS.map((ray, k) => [0, 1, 2].map((j) => turn(ray[j + 1], Q.fing[k][j]))), wri: turn(WRI, Q.wri), pro: turn(ELB, along(ELB, WRI, Q.pro)), elb: turn(ELB, Q.elb), irot: turn(SHO, along(SHO, ELB, Q.irot)), sho: turn(SHO, Q.sho),
   ank: turn(ANK, Q.ank), kne: turn(KNEE, Q.kne), hip: turn(HIP, Q.hip), nec: turn([0, 0.665, -0.045], Q.nec), pel: turn([0, 0.03, -0.005], Q.pel),
-  spi: [[0.10, 0.24], [0.24, 0.38], [0.38, 0.52]].map(([a, b]) => ({ a, b, by: turn([0, (a + b) / 2, -0.055], Q.spi.map((x) => x / 3)) })) };
+  spi: [[0.10, 0.24], [0.24, 0.38], [0.38, 0.52]].map(([a, b]) => ({ a, b, by: turn([0, (a + b) / 2, -0.055], Q.spi.map((x) => x / 3)) })) });
 const by = (p, t, w) => { if (w < 1e-6 || t.a < 1e-9) return; const { piv, n } = t, a = t.a * w, c = Math.cos(a), s = Math.sin(a), x = p[0] - piv[0], y = p[1] - piv[1], z = p[2] - piv[2], d = (n[0] * x + n[1] * y + n[2] * z) * (1 - c);
   p[0] = piv[0] + x * c + (n[1] * z - n[2] * y) * s + n[0] * d; p[1] = piv[1] + y * c + (n[2] * x - n[0] * z) * s + n[1] * d; p[2] = piv[2] + z * c + (n[0] * y - n[1] * x) * s + n[2] * d; };
 /* where a finger's joints fold: a slanted plane at each knuckle */
@@ -52,7 +56,7 @@ const move = (x0, y0, z0, k, arm, fi, p) => { let x = x0, y = y0, z = z0;
   for (const { a, b, by: t } of T.spi) by(p, t, arm ? 1 : hip > 0 && y <= 0.1 ? 0 : ss(a, b, y));
   by(p, T.pel, 1); p[0] -= Q.org[0]; p[1] += FLOOR - Q.org[1]; p[2] -= Q.org[2]; };
 /* All points and the way they face. A direction is found by moving two points beside it along: right wherever something bends. */
-export const posed = ({ pos, nor, lift, pid, names }) => { const n = pid.length, P = new Float32Array(n * 3), N = new Float32Array(n * 3), L = lift.slice(), kinds = names.map(kindOf), a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], e = 5e-4;
+export const posed = ({ pos, nor, lift, pid, names, how }) => { stand(how); const n = pid.length, P = new Float32Array(n * 3), N = new Float32Array(n * 3), L = lift.slice(), kinds = names.map(kindOf), a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], e = 5e-4;
   for (let i = 0; i < n; i++) { const o = i * 3, side = pos[o] < 0 ? -1 : 1, x = pos[o] * side, y = pos[o + 1], z = pos[o + 2], u = nor[o] * side, v = nor[o + 1], w = nor[o + 2], k = kinds[pid[i]], arm = k.arm || (k.ctx && x > 0.19 && y < 0.35 && y > -0.3), fi = arm && y < 0.02 ? fingerOf([x, y, z]) : 0;
     move(x, y, z, k, arm, fi, a);
     /* two directions along the skin */
@@ -65,13 +69,13 @@ export const posed = ({ pos, nor, lift, pid, names }) => { const n = pid.length,
   return { P, N, L }; };
 const HEAD = kindOf('body_context');
 /* a point of the head, the spine or the brain: where it goes in the lift */
-export const spineAt = (x, y, z) => { const p = [0, 0, 0]; move(Math.abs(x), y, z, { ...HEAD, ctx: false }, false, 0, p); if (x < 0) p[0] = -p[0]; return p; };
+export const spineAt = (x, y, z, how) => { stand(how); const p = [0, 0, 0]; move(Math.abs(x), y, z, { ...HEAD, ctx: false }, false, 0, p); if (x < 0) p[0] = -p[0]; return p; };
 /* a nerve on its way out of the spine: down the arm from the shoulder, or down the leg */
 const NERVE = { ...HEAD, ctx: false, nerve: true };
-export const nerveAt = (x, y, z) => { const a = Math.abs(x), arm = y > -0.3 && y < 0.6 && a > 0.135 + Math.max(0, 0.548 - y) * 0.12, p = [0, 0, 0]; move(a, y, z, NERVE, arm, arm && y < 0.02 ? fingerOf([a, y, z]) : 0, p); if (x < 0) p[0] = -p[0]; return p; };
+export const nerveAt = (x, y, z, how) => { stand(how); const a = Math.abs(x), arm = y > -0.3 && y < 0.6 && a > 0.135 + Math.max(0, 0.548 - y) * 0.12, p = [0, 0, 0]; move(a, y, z, NERVE, arm, arm && y < 0.02 ? fingerOf([a, y, z]) : 0, p); if (x < 0) p[0] = -p[0]; return p; };
 /* the whole head goes as one piece, and what is in it with it */
-export const headMatrix = (THREE) => { const o = spineAt(0, 0.8, 0), y = spineAt(0, 0.9, 0), z = spineAt(0, 0.8, 0.1), Y = sub(y, o).map((v) => v * 10), Z = sub(z, o).map((v) => v * 10), m = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...Y), new THREE.Vector3(...Z)); m.setPosition(new THREE.Vector3(0, o[1] - 0.8 * Y[1], o[2] - 0.8 * Y[2])); return m; };
-export const GRIP = [0.275, Q.bar[1] + FLOOR, Q.bar[2]];
+export const headMatrix = (THREE, how) => { const o = spineAt(0, 0.8, 0, how), y = spineAt(0, 0.9, 0, how), z = spineAt(0, 0.8, 0.1, how), Y = sub(y, o).map((v) => v * 10), Z = sub(z, o).map((v) => v * 10), m = new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...Y), new THREE.Vector3(...Z)); m.setPosition(new THREE.Vector3(0, o[1] - 0.8 * Y[1], o[2] - 0.8 * Y[2])); return m; };
+export const GRIP = Object.fromEntries(Object.entries(POSES).map(([name, { bar }]) => [name, [0.252, bar[1] + FLOOR, bar[2]]]));
 
 // ---------- the bar ----------
 // In metres, true to size: a 28.5 mm bar of 20 kg, six plates of 20 and one of 15 a side: 290 kg. It hangs from the two hands and bends as steel

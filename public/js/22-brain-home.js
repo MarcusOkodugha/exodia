@@ -6,7 +6,7 @@ const devSave = (key, value) => { try { localStorage.setItem(`exodia.${key}`, va
 view.night ??= devSaved('night') === '1';
 view.cardNight ??= devSaved('cardNight') === '1';
 view.cardOff ??= devSaved('cardOff') === '1';
-view.lift ??= devSaved('lift') === '1'; /* your figure stands in the deadlift (Marcus, 30 Dec) */
+view.lift ??= ({ 1: 'on', top: 'top' })[devSaved('lift')] || ''; /* your figure stands in the deadlift, on its way up or locked out (Marcus, 30 Dec) */
 const devRow = (name, options) => `<div class="devTopRow"><span>${name}</span><p>${options.map(([label, key, value, on]) => `<button data-switch="${key}" data-value="${value}" aria-pressed="${on}">${label}</button>`).join('')}</p></div>`;
 // How the last way into the brain ran on this phone, measured while it moved.
 const devPace = () => { const pace = body3d?.brainPace?.(); return pace?.frames ? `<div class="devTopRow"><span>Speed</span><p>Slowest picture on the way in ${pace.slowest} ms, ${pace.slow} of ${pace.frames} slow</p></div>` : ''; };
@@ -195,7 +195,7 @@ document.addEventListener('load', ({ target }) => {
 const brainDev = () => (brainOn() ? `<div class="devTopIn">
     ${devRow('Dark mode', [['Off', 'dark', 'off', !view.night && !view.cardNight], ['Mind only', 'dark', 'card', !view.night && view.cardNight], ['Everything', 'dark', 'all', view.night]])}
     ${devRow('Mind card', [['Shown', 'mind', 'shown', !view.cardOff], ['Hidden', 'mind', 'hidden', view.cardOff]])}
-    ${devRow('Your body', [['Standing', 'lift', 'off', !view.lift], ['Deadlift', 'lift', 'on', view.lift]])}
+    ${devRow('Your body', [['Standing', 'lift', '', !view.lift], ['Deadlift', 'lift', 'on', view.lift === 'on'], ['Locked out', 'lift', 'top', view.lift === 'top']])}
     ${devPace()}
   </div>` : '');
 // Dark on this device: 'off', 'card' (the Mind card only, Developer list) or 'all'. The switch in Settings (darkRow, 08) and the Developer list both set it here.
@@ -215,7 +215,7 @@ document.addEventListener('click', (event) => {
   event.preventDefault(); event.stopImmediatePropagation();
   const { switch: name, value } = hit.dataset;
   if (name === 'dark') { darkSet(value); return; }
-  if (name === 'lift') { devKeep('lift', value === 'on'); render(); return; }
+  if (name === 'lift') { view.lift = value; devSave('lift', value === 'on' ? '1' : value); render(); return; }
   devKeep('cardOff', value === 'hidden');
   nightNow(); render();
 }, true);
