@@ -24,6 +24,9 @@ const LOG = JSON.stringify({ version: 1, deviceId: 'look-check', name: 'Look tes
     if (SHOTS) { await page.evaluate('brainGo({ sel: 7, note: null })'); await calm(2500); await shot('out-picked'); await page.evaluate('brainGo({ sel: null, note: null })'); }
     /* from outside: a finger on the gold glow means Memories, beside it the part it glows through */
     const picked = await page.evaluate(() => { const canvas = document.querySelector('.body3dOver.on canvas')?.getBoundingClientRect(); return canvas ? { w: canvas.width } : null; }); say(picked, 'the brain is on screen');
+    /* the head turns by itself, and a slow computer drew it up to a radian further between the finger and the picture: two fingers put it where the glow lies there, and it stands still (30 Dec) */
+    const angle = () => page.evaluate(() => { const { angle: at } = body3d.brainState(); return Math.atan2(Math.sin(at), Math.cos(at)); }); await page.mouse.move(200, 330);
+    for (let turn = 0; turn < 3; turn += 1) { await page.mouse.wheel((await angle() - 0.9) / 0.006, 0); await page.waitForTimeout(500); } say(Math.abs(await angle() - 0.9) < 0.02, 'two fingers turn the head and it stands still there', await angle());
     await page.touchscreen.tap(208, 180); await page.waitForTimeout(900); say(await page.evaluate('view.brain.sel') === 7, 'outside a tap on the glow picks Memories', await page.evaluate('view.brain.sel'));
     await page.evaluate('brainGo({ sel: null, note: null })'); await page.waitForTimeout(1800); await page.touchscreen.tap(110, 185); await page.waitForTimeout(900); say(await page.evaluate('view.brain.sel') === 4, 'beside it a tap still picks People', await page.evaluate('view.brain.sel'));
     await page.evaluate('brainGo({ sel: null, note: null })'); await calm();
