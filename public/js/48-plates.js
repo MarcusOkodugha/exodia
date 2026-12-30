@@ -94,10 +94,10 @@ const heapParade = (load, place, high, edge, tall) => {
   const rows = load.map((_, at) => at).sort((one, two) => load[one].thing.high - load[two].thing.high); let best = null;
   const stand = (cols) => {
     let far = 1.2, before = 0; const kinds = []; rows.forEach((kind, row) => {
-      const { thing, count } = load[kind], across = cols[kind], step = thing.wide * 1.06, solid = thing.high - thing.low, those = [];
+      const { thing, count } = load[kind], near = thing.near || 1, across = cols[kind], step = thing.wide * 1.06 * near, solid = thing.high - thing.low, those = [];
       if (row) far += thing.deep * 0.5 + before; if (row === 1) far = Math.max(far, HEAP_DEEP * tall / (HEAP_EYE - tall));
       for (let line = 0; line * across < count; line += 1) {
-        const k = HEAP_DEEP / (HEAP_DEEP + far), y = HEAP_EYE * (1 - k), here = Math.min(across, count - line * across), end = y > tall * 0.98 ? right : edge;
+        const away = HEAP_DEEP / (HEAP_DEEP + far), k = away * near, y = HEAP_EYE * (1 - away), here = Math.min(across, count - line * across), end = y > tall * 0.98 ? right : edge;
         const span = ((across - 1) * step + thing.wide) * k, slide = across * 2 > count && here === across && line === 0 ? 0 : 0.22 * step * k * (line % 2);
         for (let at = 0; at < here; at += 1) those.push({ thing, kind, k, y, far, half: thing.wide / 2 * k, x: at * step * k + thing.wide / 2 * k + slide, end, span: Math.max(span, (here - 1) * step * k + thing.wide * k + slide), top: y + solid * k, low: thing.low * k - y });
         far += Math.max(thing.deep * 0.8, solid * k * 0.46 * (HEAP_DEEP + far) ** 2 / (HEAP_EYE * HEAP_DEEP));
@@ -120,10 +120,10 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
   let place = room(); const PILE = -0.86, edge = PILE - PLATE.wide / 2 - 0.55, pictures = load.map(({ picture }) => picture);
   const kinds = heapParade(load, place, top * 1.08, edge, tall), spots = kinds.flat(), order = spots.map((_, at) => at).sort((one, two) => spots[two].far - spots[one].far || two - one);
   /* what the view must hold from each kind on: all that stands there already, too. over: how high it reaches */
-  let nth = 0; const holds = kinds.map((those, kind) => { const at = thuds[nth], all = kinds.slice(0, kind + 1).flat(); nth += those.length; return { at, wide: 0.45 - Math.min(...all.map(({ x, half }) => x - half)), high: Math.max(...all.map((spot) => spot.top)), low: Math.max(0, ...all.map(({ low: under }) => under)) }; });
+  let nth = 0; const holds = kinds.map((those, kind) => { const at = thuds[nth], all = kinds.slice(0, kind + 1).flat(); nth += those.length; return { at, crown: Boolean(load[kind].thing.near), wide: 0.45 - Math.min(...all.map(({ x, half }) => x - half)), high: Math.max(...all.map((spot) => spot.top)), low: Math.max(0, ...all.map(({ low: under }) => under)) }; });
   const slip = (at) => (at ? (((at * 7919) % 97) / 97 - 0.5) * 0.02 : 0);
   const placed = () => { place = room(); }; addEventListener('resize', placed); /* asked once: every frame it made the page lay itself out again */
-  let from = began, down = 0, hit = 0, view = first, wide = 1.75, low = 0, shook = -1e9, hard = 0, sum = 0, shown = 0; let over = 0; const dust = [], tags = [];
+  let climb = null, px0 = 0, from = began, down = 0, hit = 0, view = first, wide = 1.75, low = 0, shook = -1e9, hard = 0, sum = 0, shown = 0; let over = 0; const dust = [], tags = [];
   const puff = (x, y, size, much) => { for (let at = 0; at < much; at += 1) { const side = at % 2 ? 1 : -1, far = 0.55 + ((at * 37) % 23) / 46; dust.push({ x: x + side * size * 0.42 * far, y, go: side * size * (0.1 + 0.16 * far), up: size * (0.015 + ((at * 17) % 11) / 260), size: size * (0.05 + ((at * 13) % 9) / 130), at: performance.now() }); } };
   const soft = document.createElement('canvas'); soft.width = soft.height = 64; { const ink = soft.getContext('2d'), round = ink.createRadialGradient(32, 32, 0, 32, 32, 32); round.addColorStop(0, `rgb(${plateRgb(colours.onRoom)} / 0.5)`); round.addColorStop(0.5, `rgb(${plateRgb(colours.onRoom)} / 0.16)`); round.addColorStop(1, `rgb(${plateRgb(colours.onRoom)} / 0)`); ink.fillStyle = round; ink.fillRect(0, 0, 64, 64); }
   /* one plate out of the picture of them: seen from above, or with the next one on it. y: its lower edge, metres over the floor */
@@ -159,8 +159,9 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
     if (end && t > last + 420) { end(); end = null; }
     /* the view goes back with the pile, and in time for what is about to land */
     const hold = holds.findLast(({ at }) => t > at - 900), farther = thuds.length ? plateSmooth(thuds[0] - 900, thuds[0] - 100, t) : 0, pile = Math.min(top, down * PLATE.thick);
-    const wantHigh = Math.max(first, down === many ? top * 1.08 + 0.25 : pile * 1.13 + tall * 0.42, (hold?.high || 0) * 1.03), wantWide = Math.max(1.75, hold?.wide || 0), ease = 1 - Math.exp(-gone / (hold ? 230 : 420)); view += (wantHigh - view) * ease; wide += (wantWide - wide) * ease; low += ((hold?.low || 0) - low) * ease;
-    const px = Math.min(place.high * 0.96 / view, place.wide * 0.94 / wide), y0 = place.top + place.high - Math.max(low * px, (place.high - view * px) * (0.3 + 0.14 * farther) + low * px), x0 = place.left + place.wide / 2 + (wide / 2 - 0.42) * px, since = now - shook;
+    const wantHigh = Math.max(first, down === many ? top * 1.08 + 0.25 : pile * 1.13 + tall * 0.42, (hold?.high || 0) * (hold?.crown ? 1.03 * place.high / (place.high - Math.min(76, place.wide * 0.19) * 1.1) : 1.03)), /* the temple stands clear under the tonnes (Marcus, 30 Dec: "You don't even see the marble building") */ wantWide = Math.max(1.75, hold?.wide || 0), ease = 1 - Math.exp(-gone / (hold ? 230 : 420)); view += (wantHigh - view) * ease; wide += (wantWide - wide) * ease; low += ((hold?.low || 0) - low) * ease;
+    let px = Math.min(place.high * 0.96 / view, place.wide * 0.94 / wide), y0 = place.top + place.high - Math.max(low * px, (place.high - view * px) * (0.3 + 0.14 * farther) + low * px), x0 = place.left + place.wide / 2 + (wide / 2 - 0.42) * px; const since = now - shook;
+    if (climb) { const at = climb.go(now, px, x0, y0); ({ px, x0, y0 } = at); climb.behind(ink, at); } else px0 = px;
     ink.save(); if (since < 500) ink.translate(0, hard * Math.exp(-since / 110) * Math.cos(since / 24)); /* one push down and back, some eight pictures long: quicker than that it only flickers */
     stagePool(ink, colours, x0 - (0.45 + (wide - 1.75) * 0.5) * px, y0, (1.6 + (wide - 1.75) * 0.62) * px, Math.min(place.high * 0.14, (0.3 + (wide - 1.75) * 0.14) * px)); ink.imageSmoothingQuality = 'medium';
     /* the things, the furthest first */
@@ -172,9 +173,9 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
     }
     /* the pile: its slabs, the plate on top, and the ones in the air */
     const cx = x0 + PILE * px, need = slabWide * px * stage.sharp; if (down) stageShadow(ink, cx, y0, 0.27 * px, 0.05 * px);
-    slabs.forEach(({ sizes }, which) => { const one = heapSize(sizes, need); ink.drawImage(one, cx - slabWide * px / 2, y0 - (which * HEAP_SLAB * PLATE.thick + slabHigh - slabOver) * px, slabWide * px, slabHigh * px); });
+    if (climb) climb.pile(ink, cx, y0); else slabs.forEach(({ sizes }, which) => { const one = heapSize(sizes, need); ink.drawImage(one, cx - slabWide * px / 2, y0 - (which * HEAP_SLAB * PLATE.thick + slabHigh - slabOver) * px, slabWide * px, slabHigh * px); });
     const near = [heapSize(plates, 0.46 * px * stage.sharp * 7)];
-    if (down) { const s = t - lands[down - 1], hop = calm || down > 40 ? 0 : 0.016 * Math.exp(-s / 60) * Math.abs(Math.sin(s / 26)); plate(ink, near, down - 1, cx, y0, px, (down - 1) * PLATE.thick + hop, true); }
+    if (down && !climb) { const s = t - lands[down - 1], hop = calm || down > 40 ? 0 : 0.016 * Math.exp(-s / 60) * Math.abs(Math.sin(s / 26)); plate(ink, near, down - 1, cx, y0, px, (down - 1) * PLATE.thick + hop, true); }
     stageShadow(ink, x0, y0, 0.34 * px); stageYou(ink, you, x0, y0, tall * px);
     for (let at = Math.max(1, down); at < many && lands[at] - HEAP_FALL <= t; at += 1) {
       const k = (t - lands[at] + HEAP_FALL) / HEAP_FALL, y = at * PLATE.thick + (1 - k * k) * view * 0.36, light = Math.min(1, k * 5);
@@ -191,52 +192,59 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
     /* what it weighs, over each as it lands (Marcus, 29 Dec) */
     for (const { spot, words, at } of tags) { const age = now - at, light = Math.min(1, age / 90) * (1 - plateSmooth(520, 860, age)); if (light <= 0) continue; const one = label(words), half = one.width / stage.sharp / 2; ink.globalAlpha = light; ink.drawImage(one, Math.max(place.left + half, Math.min(place.left + place.wide - half, x0 + spot.x * px)) - half, y0 - spot.top * px - 38, half * 2, 32); } ink.globalAlpha = 1;
     /* from the first car on all you lifted: large, right over what is landing, the one place to look (Marcus, 29 Dec: "my total ton in bigger text … eyes can't be split like that") */
-    if (down) {
+    if (climb) climb.says(ink); if (down) {
       const size = far ? Math.min(150, place.wide * 0.15) : Math.min(76, place.wide * 0.19), words = big(hit ? shown : 0), reach = hold ? hold.high : 0; over += ((hold ? reach * px + 40 : 0) - over) * (over ? ease : 1);
-      const middle = place.left + (cx - 0.3 * px - place.left) / 2, foot = Math.max(place.top + size * 0.86, Math.min(y0 - over, place.top + place.high * 0.62)); ink.font = `600 ${size}px ${letters}`; ink.globalAlpha = Math.min(1, (t - lands[0]) / 200); const room2 = (cx - 0.3 * px - place.left) - 16, w = ink.measureText(words).width;
+      const middle = place.left + (cx - 0.3 * px - place.left) / 2, foot = Math.max(place.top + size * 0.86, Math.min(y0 - over, place.top + place.high * 0.62)); ink.font = `600 ${size}px ${letters}`; ink.globalAlpha = Math.min(1, (t - lands[0]) / 200) * (climb ? Math.max(0, 1 - climb.for / 260) : 1); const room2 = (cx - 0.3 * px - place.left) - 16, w = ink.measureText(words).width;
       ink.fillText(words, middle, foot, w > room2 ? room2 : undefined); ink.globalAlpha = 1;
     }
     if (tall * px < 64 && farther === 1) { ink.font = `600 14px ${letters}`; ink.fillText(name, Math.min(x0, place.left + place.wide - ink.measureText(name).width / 2 - 10), y0 + 20); } /* so far away you are small: said once, under your feet: over them it lay on the pile */
     ink.restore();
   }, bare), letters = getComputedStyle(document.body).fontFamily;
-  return { done, long: last + 420, top, off() { removeEventListener('resize', placed); stage.off(); } };
+  // The same pile goes on from where it stands (Marcus, 30 Dec: "you don't need to start stacking 2 times … just continue stacking and then speed it up by the
+  // end after we've dropped all the marble house and everything, and then just show it next to the Burj Khalifa and then move on"): the view goes back with
+  // it, faster and faster, and stops when the last plate lies. You and what landed grow smaller too, but only so far: from there on you stand in front of it
+  // all, and the pile and the building behind you are true to each other ("Have yourself visible at all times").
+  const goOn = ({ metres, building, picture, clang, passed, ms = TOWER_LONG }) => new Promise((ready) => {
+    const text = (ink, words, x, y, size, light, weight = 600) => { ink.font = `${weight} ${size}px ${letters}`; ink.globalAlpha = light; ink.fillStyle = colours.onRoom; ink.textAlign = 'center'; ink.fillText(words, x, y); ink.globalAlpha = 1; };
+    const SMALL = far ? 0.5 : 0.56, thin = far ? 18 : 13, wide0 = PLATE.wide * px0, step = wide0 * PLATE.thick / PLATE.wide, sharp = stage.sharp, small = heapSize(plates, 0.46 * px0 * sharp * 7), side = small.width / 7, sideHigh = side * 150 / 460, flat = wide0 * 150 / 460;
+    /* the pile as high as the stage at its thinnest, laid once out of the plate's own picture */
+    const laid = document.createElement('canvas'); laid.width = Math.ceil(wide0 * sharp); laid.height = Math.min(8000, Math.ceil((place.high + 40) * wide0 / Math.min(wide0, thin) * sharp)); { const pen = laid.getContext('2d'); pen.imageSmoothingQuality = 'high'; for (let at = 0; at * step * sharp < laid.height; at += 1) pen.drawImage(small, (at % 7) * side, sideHigh, side, sideHigh, 0, laid.height - (at * step + step / 2 + flat / 2) * sharp, laid.width, flat * sharp); }
+    let began2 = 0, x1 = 0, y1 = 0, scale = px0, high = top, t2 = 0, rang = 0, over2 = 0;
+    climb = {
+      for: 0,
+      go(now, px, x0, y0) {
+        if (!began2) { began2 = now; x1 = x0; y1 = y0; } climb.for = now - began2; t2 = calm ? 1 : Math.min(1, climb.for / ms);
+        /* faster all the way, and soft only over the last bit */
+        const k = t2 < 0.9 ? t2 ** 1.35 * 1.05 : 1 - (1 - 0.9 ** 1.35 * 1.05) * ((1 - t2) / 0.1) ** 1.53; high = top * (metres / top) ** k; scale = Math.min(px0, place.high * 0.97 / (high * 1.27));
+        const g = Math.max(SMALL, scale / px0), gone = plateSmooth(1, SMALL, g), goal = place.left + place.wide * (far ? 0.46 : 0.5) - PILE * px0 * g, floor = place.top + place.high;
+        if (t2 > 0 && t2 < 1 && now - rang > 105 - 45 * t2) { rang = now; clang(false); }
+        if (high > building.high && passed) { passed(); passed = null; }
+        if (t2 === 1 && !over2) { over2 = now; clang(true); ready(); }
+        climb.now = now; return { px: px0 * g, x0: x1 + (goal - x1) * gone, y0: y1 + (floor - y1) * gone };
+      },
+      behind(ink, { px, x0, y0 }) {
+        const light = plateSmooth(building.high * 0.16, building.high * 0.5, high * 1.27); if (light <= 0) return;
+        const tallB = building.high * scale, across = building.wide * scale, bx = Math.max(x0 + 0.5 * px + across / 2, place.left + place.wide * (far ? 0.78 : 0.82)), one = heapSize(picture, across * sharp); ink.imageSmoothingQuality = 'high'; ink.globalAlpha = light; stageShadow(ink, bx, y0, across * 0.6, across * 0.07); ink.drawImage(one, bx - across / 2, y0 - tallB, across, tallB); ink.globalAlpha = 1;
+        const named = plateSmooth(building.high * 1.02, building.high * 1.3, high), shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, y0 - tallB - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, y0 - tallB - 10, far ? 18 : 15, named * 0.75, 500);
+      },
+      pile(ink, cx, y0) {
+        const wide2 = Math.max(thin, PLATE.wide * px0 * Math.max(SMALL, scale / px0)), s = wide2 / wide0, tallP = high * scale, h = Math.min(laid.height / sharp, tallP / s), edgeY = y0 - tallP, lid = heapSize(plates, wide2 * sharp * 7), lw = lid.width / 7, lh = lw * 150 / 460;
+        ink.imageSmoothingQuality = 'medium'; ink.drawImage(laid, 0, laid.height - h * sharp, laid.width, h * sharp, cx - wide2 / 2, y0 - h * s, wide2, h * s);
+        const one = (y, seen) => { ink.globalAlpha = seen; ink.drawImage(lid, 0, 0, lw, lh, cx - wide2 / 2, y - wide2 * 150 / 920, wide2, wide2 * 150 / 460); ink.globalAlpha = 1; };
+        one(edgeY, 1); if (t2 > 0 && t2 < 1) for (let at = 0; at < 3; at += 1) { const fall = (climb.for / (330 - 90 * t2) + at / 3) % 1; one(edgeY - (1 - fall * fall) * 90, Math.min(1, fall * 4)); }
+      },
+      says(ink) { const size = far ? Math.min(120, place.wide * 0.15) : Math.min(68, place.wide * 0.17), beat = over2 ? 1 + 0.12 * Math.exp(-(climb.now - over2) / 140) : 1; text(ink, wrapMetres(high), place.left + place.wide * (far ? 0.46 : 0.5), place.top + size * 0.86, size * beat, Math.max(0, Math.min(1, (climb.for - 200) / 260))); }
+    };
+  });
+  return { done, goOn, long: last + 420, top, off() { removeEventListener('resize', placed); stage.off(); } };
 };
 
 // All you lifted in 20 kg plates on each other, beside a building everybody knows (Marcus, 29 Dec: "why would you show a shorter … I only show 6 meters
 // instead of 1,500", "Just put it to the height next to Burj Khalifa … That way is gonna be impressive"): the plates go on up from the pile that
 // stands there, the view goes back with them, and they pass its top. Both heights are true to scale. So far away a pile 45 cm wide is thinner than a
 // hair, so it is never drawn thinner than you can see. The buildings are rendered from their own measures (tools/things/towers.cjs).
-const TOWERS = [{ name: 'Burj Khalifa', picture: 'burj', high: 828, wide: 170 }, { name: 'Turning Torso', picture: 'torso', high: 190, wide: 44 }], TOWER_LONG = 4600;
+const TOWERS = [{ name: 'Burj Khalifa', picture: 'burj', high: 828, wide: 170 }, { name: 'Turning Torso', picture: 'torso', high: 190, wide: 44 }], TOWER_LONG = 5200;
 const towerFor = (metres) => TOWERS.find(({ high }) => metres > high) || null;
-const towerOn = (mine, { metres, from: low, plates, building, picture, room, clang, passed }) => {
-  const colours = stageColours(), letters = getComputedStyle(document.body).fontFamily, far = desktopQuery.matches, thin = far ? 18 : 13, calm = reducedMotion.matches;
-  let place = room(), from = 0, rang = 0, over = 0, end = null; const placed = () => { place = room(); }; addEventListener('resize', placed);
-  const done = new Promise((ready) => { end = ready; }), step = thin * PLATE.thick / PLATE.wide;
-  /* the pile as it looks from afar, laid once out of the plate's own picture; every picture shows as much of it as stands */
-  const pile = document.createElement('canvas'), big = 3, small = heapSize(plates, thin * big * 7), side = small.width / 7, sideHigh = side * 150 / 460, flat = thin * 150 / 460; pile.width = thin * big; pile.height = Math.ceil((place.high + 40) * big);
-  { const ink = pile.getContext('2d'); ink.imageSmoothingQuality = 'high'; for (let at = 0; at * step < place.high + 30; at += 1) ink.drawImage(small, (at % 7) * side, sideHigh, side, sideHigh, 0, pile.height - (at * step + step / 2 + flat / 2) * big, thin * big, flat * big); }
-  const text = (ink, words, x, y, size, light, weight = 600) => { ink.font = `${weight} ${size}px ${letters}`; ink.globalAlpha = light; ink.fillStyle = colours.onRoom; ink.fillText(words, x, y); ink.globalAlpha = 1; };
-  const stage = stageOn(mine, (ink, now) => {
-    from ||= now; const t = calm ? 1 : Math.min(1, Math.max(0, now - from - 350) / TOWER_LONG), k = 1 - (1 - t) ** 1.6, high = low * (metres / low) ** k, view = high * 1.27, px = place.high * 0.97 / view;
-    const floor = place.top + place.high, wide = Math.max(PLATE.wide * px, thin), size = far ? Math.min(120, place.wide * 0.15) : Math.min(68, place.wide * 0.17), x = place.left + place.wide * (far ? 0.3 : 0.24), top = floor - high * px;
-    stagePool(ink, colours, x + place.wide * 0.2, floor, place.wide * 0.7, place.high * 0.09);
-    /* it comes out of the dark when the view is wide enough for it */
-    const light = plateSmooth(building.high * 0.22, building.high * 0.6, view); if (light > 0) {
-      const tall = building.high * px, across = building.wide * px, bx = Math.max(x + wide / 2 + across / 2 + 14, place.left + place.wide * (far ? 0.62 : 0.66)), one = heapSize(picture, across * stage.sharp); ink.imageSmoothingQuality = 'high'; ink.globalAlpha = light; stageShadow(ink, bx, floor, across * 0.6, across * 0.07); ink.drawImage(one, bx - across / 2, floor - tall, across, tall); ink.globalAlpha = 1;
-      const named = plateSmooth(building.high * 0.85, building.high, view); ink.textAlign = 'center'; const shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, floor - tall - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, floor - tall - 10, far ? 18 : 15, named * 0.75, 500);
-    }
-    stageShadow(ink, x, floor, wide * 0.8, wide * 0.16);
-    const s = wide / thin, h = Math.min(pile.height / big, (high * px + (flat - step) / 2) / s); ink.imageSmoothingQuality = 'medium'; ink.drawImage(pile, 0, pile.height - h * big, pile.width, h * big, x - wide / 2, floor - h * s, wide, h * s);
-    const lid = heapSize(plates, wide * stage.sharp * 7), lw = lid.width / 7, lh = lw * 150 / 460, plate = (y, seen) => { ink.globalAlpha = seen; ink.drawImage(lid, 0, 0, lw, lh, x - wide / 2, y - wide * 150 / 920, wide, wide * 150 / 460); ink.globalAlpha = 1; };
-    plate(top, 1); if (t > 0 && t < 1) for (let at = 0; at < 3; at += 1) { const fall = ((now - from) / 330 + at / 3) % 1; plate(top - (1 - fall * fall) * 90, Math.min(1, fall * 4)); }
-    /* how high it is, large, over its top and clear of the building: the one number of the scene */
-    ink.textAlign = 'left'; const beat = over ? 1 + 0.12 * Math.exp(-(now - over) / 140) : 1; text(ink, wrapMetres(high), x + wide / 2 + 14, Math.max(place.top + size * 0.8, top - 46), size * beat, Math.min(1, (now - from) / 300));
-    if (t > 0 && t < 1 && now - rang > 105) { rang = now; clang(false); }
-    if (high > building.high && passed) { passed(); passed = null; }
-    if (t === 1 && !over) { over = now; clang(true); end(); }
-  });
-  return { done, off() { removeEventListener('resize', placed); stage.off(); } };
-};
 
 // What it sounds like (Marcus, 29 Dec: "Find a plate, like a steel sound for when the plates clang and land on each other, and really make sure it
 // feels satisfying … When a tank lands … feel the weight … but not disturb the music that much"): real recordings of plates and heavy things that

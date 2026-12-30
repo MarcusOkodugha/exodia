@@ -17,7 +17,7 @@ const THINGS = [
   { kg: 1640, one: 'car', many: 'cars', picture: 'car', sprite: 4.46, foot: [0.4968, 0.7751], wide: 4.13, deep: 3.53, high: 1.82, low: 0.41, soft: 0.03 },
   { kg: 19500, one: 'full coach', many: 'full coaches', picture: 'bus', sprite: 12.96, foot: [0.5058, 0.8235], wide: 12.0, deep: 9.51, high: 5.68, low: 1.0, soft: 0.022 },
   { kg: 52000, one: 'tank', many: 'tanks', picture: 'tank', sprite: 10.21, foot: [0.4996, 0.8078], wide: 9.29, deep: 8.1, high: 3.73, low: 0.72, soft: 0.02 },
-  { kg: 358000, one: 'marble temple', many: 'marble temples', picture: 'temple', sprite: 14.85, foot: [0.5555, 0.777], wide: 14.14, deep: 13.0, high: 10.06, low: 2.24, soft: 0 }
+  { kg: 358000, one: 'marble temple', many: 'marble temples', picture: 'temple', sprite: 14.85, foot: [0.5555, 0.777], wide: 14.14, deep: 13.0, high: 10.06, low: 2.24, soft: 0, near: 1.5 }
 ];
 // How many of each, the lightest first. At least three cars whenever there is something heavier to follow them, unless that would cost you your only tank or your temple.
 const heapLoad = (kg) => {
@@ -51,7 +51,7 @@ const wrapHeap = async (mine, trained, kg, who) => {
   said.setAttribute('aria-live', 'off');
   /* the words while it goes on: the days first, the tonnes from the first car on */
   const put = (line, what) => { const one = said.querySelector('.briefLine'), two = said.querySelector('.briefWhat span:last-child'); if (!one) return; one.classList.add('num'); if (one.textContent !== line) one.textContent = line; if (what && two) two.textContent = what; };
-  const room = () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 60, high: (innerWidth === wasWide ? bar.top : said.getBoundingClientRect().top) - 60 - 32 }); let tower = null;
+  const room = () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.05, high: innerHeight * 0.82 } : { left: 0, wide: innerWidth, top: 60, high: (innerWidth === wasWide ? bar.top : said.getBoundingClientRect().top) - 60 - 32 });
   const stage = heapOn(mine, {
     many, load: things, tall, you, plates: pile, turning, beats: eighths, from: now, name: name || 'You', says: thingSaid,
     room,
@@ -61,15 +61,15 @@ const wrapHeap = async (mine, trained, kg, who) => {
   });
   try {
     await Promise.race([stage.done, briefWait(mine, stage.long + 9000)]); if (brief !== mine) throw GONE; await briefWait(mine, 60); said.setAttribute('aria-live', 'polite');
-    if (things.length) await pause(1500); else { lifted(true); await pause(2400); } /* each was named as it landed: no list of them again (Marcus, 29 Dec: "Let's not repeat ourselves") */
+    if (things.length) await pause(1200); else { lifted(true); await pause(2400); } /* each was named as it landed: no list of them again (Marcus, 29 Dec: "Let's not repeat ourselves") */
     /* the pile was a plate for each day; now all of it in such plates, one number: how high that is */
     const all20 = heapHigh(kg), building = towerFor(all20), picture = building && await heapPicture(building.picture); if (brief !== mine) throw GONE;
     const words = `All ${heavySaid(kg)} in 20 kg plates`;
     if (picture) {
       briefSay(mine, words, TIME_ICON, `${name || 'You'} lifted`);
-      tower = towerOn(mine, { metres: all20, from: stage.top, plates: pile, building, picture, room: () => { const one = room(); return { ...one, high: one.high - 12 }; }, clang: (last) => { hear(false, 1, last ? 0.94 : 1, last ? 0.93 : 0.4); if (last) { hear(true, 1, 0.9); buzz(14); } }, passed: () => buzz(10) });
-      stage.off(); await Promise.race([tower.done, briefWait(mine, TOWER_LONG + 5000)]); if (brief !== mine) throw GONE;
+      const stands = stage.goOn({ metres: all20, building, picture, clang: (last) => { hear(false, 1, last ? 0.94 : 1, last ? 0.93 : 0.4); if (last) { hear(true, 1, 0.9); buzz(14); } }, passed: () => buzz(10) });
+      await Promise.race([stands, briefWait(mine, TOWER_LONG + 5000)]); if (brief !== mine) throw GONE;
       const times = all20 / building.high; briefSay(mine, times < 1.15 ? `Higher than ${building.name}` : `${times.toFixed(1).replace('.0', '').replace('.', ',')} times ${building.name}`, TIME_ICON, words); await pause(2800);
     } else if (all20 > stage.top) { briefSay(mine, `${wrapMetres(all20)} high`, TIME_ICON, words); await pause(2400); }
-  } finally { said.setAttribute('aria-live', 'polite'); if (tower) tower.off(); else stage.off(); hear.off?.(); }
+  } finally { said.setAttribute('aria-live', 'polite'); stage.off(); hear.off?.(); }
 };
