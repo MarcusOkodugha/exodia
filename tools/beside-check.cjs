@@ -53,12 +53,21 @@ const sideScroll = async (browser) => {
   now = await down(); say(now.body && now.home === 0, 'and on to your body', now);
   await fresh(); await page.click(note); await page.mouse.move(1250, 500, { steps: 6 }); await page.waitForTimeout(500); const clicked = (await at()).title;
   await wheel(3, -120); now = await at(); say(clicked !== 'Trends' && now.title === clicked && now.home === 0, 'a clicked note stays when you scroll up', now);
-  await page.click('.right .noteText'); await wheel(3); now = await at(); say(now.title === clicked && now.home === 0, 'and while you write in it', now); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(300);
-  now = await down(); say(now.title === 'Trends' && now.body && now.home === 0, 'scrolling down from it: your body, Home stands', now);
+  await page.click('.right .noteText'); await page.keyboard.press('End'); await page.keyboard.type(' today'); await wheel(3); now = await at(); say(now.title === clicked && now.home === 0, 'and while you type in it', now); await page.waitForTimeout(3100);
+  now = await down(); say(now.title === 'Trends' && now.body && now.home === 0, 'scrolling down from it, the cursor still in it: your body, Home stands', now); now = await page.evaluate(() => notes.find((one) => one.id === 'chalk').text); say(now === 'Buy chalk today', 'what you wrote is kept', now);
   await fresh(); await page.evaluate(() => { view.noteOpen2 = 'long'; asideOpen('note', 'long'); }); await page.mouse.move(1250, 500); await page.waitForTimeout(500); const long = await at(); await page.evaluate(() => { document.querySelector('.right').scrollTop = 0; });
   await wheel(Math.ceil(long.end / 120) + 4); now = await at(); say(long.end > 200 && now.title === long.title && now.right >= now.end - 1 && now.home === 0, 'a long note is read to its end and stays', { long, now });
   now = await down(); say(now.title === 'Trends' && now.body && now.home === 0, 'a new scroll down goes on from there', now);
   await fresh(); await page.evaluate(() => pickMuscle('chest')); await page.mouse.move(1250, 500); await page.waitForTimeout(500); await wheel(20); now = await at(); say(now.title === 'Chest' && now.home === 0, 'a clicked muscle stays, Home stands', now);
+  /* a trackpad: a swipe begins with almost nothing, sideways, and the next comes before it is quiet; all the way to the right, at the edge */
+  const swipe = async (turn = 1) => { for (const [x, y] of [[1, 1], [2, 1], [1, 4], [0, 12], [0, 25], [0, 30], [0, 24], [0, 13], [0, 6], [0, 2], [0, 1]]) { await page.mouse.wheel(x, y * turn); await page.waitForTimeout(16); } };
+  const swipes = async (times) => { for (let one = 0; one < times; one += 1) await swipe(); await page.waitForTimeout(300); return at(); }, edge = async () => { await page.mouse.move(1438, 450, { steps: 8 }); await page.waitForTimeout(500); };
+  await fresh(); await page.click(note); await edge(); now = await swipes(2); say(now.title === 'Trends' && now.right > 150 && now.home === 0, 'a trackpad at the far edge: on from a clicked note', now);
+  await fresh(); await page.hover(note); await page.waitForTimeout(300); await edge(); now = await swipes(2); say(!now.peek && now.right > 150 && now.home === 0, 'and from a note under the mouse', now);
+  await fresh(); await page.evaluate(() => { view.noteOpen2 = 'long'; asideOpen('note', 'long'); }); await edge(); now = await swipes(2); say(now.title === long.title && now.right > 150 && now.home === 0, 'a long note is read on', now);
+  await fresh(); await page.click('#draft'); await page.waitForTimeout(500); await edge(); const sheet = await page.evaluate(() => Boolean(document.elementFromPoint(1438, 450).closest('.chatScrim'))); now = await swipes(2); say(sheet && now.right > 150 && now.home === 0, 'with the box open the right side scrolls, Home stands', { sheet, ...now });
+  for (let one = 0; one < 3; one += 1) await swipe(-1); await page.waitForTimeout(200); now = await at(); say(now.right === 0 && now.home === 0, 'and up again', now);
+  await page.mouse.move(700, 300); await wheel(3); now = await at(); say(now.home > 200 && now.right === 0, 'over Home it moves Home, as before', now); await page.keyboard.press('Escape'); await page.evaluate(() => { document.activeElement?.blur?.(); if (showSheet()) closeComposer?.(); }).catch(() => {});
   await fresh(); await page.mouse.move(700, 300); await wheel(3); now = await at(); say(now.home > 200 && now.right === 0, 'over Home the wheel moves Home, as before', now);
   await context.close();
 };

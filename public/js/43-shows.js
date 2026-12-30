@@ -176,22 +176,40 @@ document.addEventListener('click', (event) => {
 }, true);
 // Scrolling down at the right always gets you to yourself (Marcus, 30 Dec: "right sidebar to go down to see myself, it doesn't work. It scrolls in the
 // center"): a note there, clicked or under the mouse, has nothing further down, so a new scroll down lets it go and goes on through Trends. A long one is
-// read to its end first, one you write in stays, and so does a muscle you clicked: your body stands under it already.
+// read to its end first, one you are typing in stays, and so does a muscle you clicked: your body stands under it already. A click on a note puts the
+// cursor in it: that alone is not writing (it kept every clicked note there, v1136). What you wrote is saved as it is when you click elsewhere.
+// A trackpad begins a swipe with a step or two of almost nothing, often sideways, and goes on by itself for a second, so the next swipe comes before
+// it is quiet: what a swipe wants is read from all of it so far, and one that gets faster again is a new one (Marcus, 30 Dec: "I still can't do it").
+// With the box open a clear sheet lies over the page (chatScrim): over the right side the wheel goes through it, or Home scrolled instead.
 const SIDE_PAUSE = 200; /* ms without the wheel: the next one is a new scroll */
-let sideWheel = { at: 0, own: false };
-const sideMore = (from, side) => { for (let one = from; one; one = one === side ? null : one.parentElement) if (one.scrollHeight - one.clientHeight - one.scrollTop > 1 && /auto|scroll/.test(getComputedStyle(one).overflowY)) return true; return false; };
+const SIDE_TYPED = 3000; /* ms after a key */
+let sideTyped = -1e9;
+document.addEventListener('input', (event) => { if (event.target.closest?.('.right')) sideTyped = event.timeStamp; }, { capture: true, passive: true });
+let sideWheel = { at: 0, step: 0, x: 0, y: 0, wait: false, own: false };
+const sideRoll = (from, side, down) => { /* what can still move that way, from the mouse outwards */
+  for (let one = from; one; one = one === side ? null : one.parentElement) if ((down ? one.scrollHeight - one.clientHeight - one.scrollTop : one.scrollTop) > 1 && /auto|scroll/.test(getComputedStyle(one).overflowY)) return one;
+  return null;
+};
 document.addEventListener('wheel', (event) => {
-  const side = event.target.closest?.('.right'); if (!side || event.ctrlKey) return;
-  const fresh = event.timeStamp - sideWheel.at > SIDE_PAUSE; sideWheel.at = event.timeStamp;
-  if (fresh) {
-    sideWheel.own = false;
-    if (event.deltaY <= Math.abs(event.deltaX) || !(asidePeek || view.aside?.kind === 'note') || side.contains(document.activeElement?.closest('input, textarea, [contenteditable]')) || sideMore(event.target, side)) return;
-    sideWheel.own = true;
+  if (event.ctrlKey) return;
+  const right = document.querySelector('.right'), sheet = event.target.matches?.('.chatScrim, .leftScrim') && right && event.clientX >= right.getBoundingClientRect().left;
+  const side = sheet ? right : event.target.closest?.('.right'); if (!side) return;
+  const lines = event.deltaMode === 1 ? 16 : 1, dx = event.deltaX * lines, dy = event.deltaY * lines, step = Math.abs(dy), was = sideWheel;
+  const from = sheet ? document.elementsFromPoint(event.clientX, event.clientY).find((one) => side.contains(one)) || side : event.target;
+  if (event.timeStamp - was.at > SIDE_PAUSE || (!was.own && !was.wait && step > was.step * 1.5 + 3)) {
+    sideWheel = { x: 0, y: 0, own: false, wait: Boolean(asidePeek || view.aside?.kind === 'note') && event.timeStamp - sideTyped > SIDE_TYPED && !sideRoll(from, side, true) };
+  }
+  const now = sideWheel; now.at = event.timeStamp; now.step = step; now.x += dx; now.y += dy;
+  if (now.wait && now.y < 0) now.wait = false;
+  if (now.wait && now.y > 2 && now.y > Math.abs(now.x)) {
+    now.wait = false; now.own = true;
+    if (right.contains(document.activeElement)) document.activeElement.blur(); /* saves it, and nothing is drawn while you write */
     if (asidePeek) asideRest(null, null);
     if (view.aside?.kind === 'note') asideGone();
   }
-  if (!sideWheel.own) return;
-  event.preventDefault(); /* the browser holds on to what the scroll began on, so the rest of this one is moved here */
-  document.querySelector('.right')?.scrollBy({ top: event.deltaY * (event.deltaMode === 1 ? 16 : 1), behavior: 'instant' });
+  if (!now.own && !now.wait && !sheet) return;
+  if (event.cancelable) event.preventDefault(); /* the browser holds on to what the scroll began on, so the rest of this one is moved here */
+  if (now.own) document.querySelector('.right')?.scrollBy({ top: dy, behavior: 'instant' });
+  else if (sheet && !now.wait) sideRoll(from, side, dy > 0)?.scrollBy({ top: dy, behavior: 'instant' });
 }, { passive: false });
 addEventListener('hashchange', () => asideRest(null, null), true);
