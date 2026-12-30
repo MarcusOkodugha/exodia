@@ -866,6 +866,9 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
   // The sheet that covers the page while a figure is open.
   const veilMat = new THREE.MeshBasicMaterial({ color: '#FAF9F5', transparent: true, depthTest: false, depthWrite: false });
   const veilScene = new THREE.Scene(); veilScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), veilMat)); const veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  /* what stands there already fades towards the page behind it, as one: a ghost, never dots or see-through muscles */
+  const ghostMat = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+  const ghostScene = new THREE.Scene(); ghostScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ghostMat));
 
   const FOV = 30, TAN = Math.tan(FOV * Math.PI / 360), WIDE = 0.406; // WIDE: the body's width over its height, arms included
   const cam = new THREE.PerspectiveCamera(FOV, 1, 0.01, 100);
@@ -964,7 +967,12 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     if (w > 0 && h > 0 && (w !== W || h !== H)) { W = w; H = h; renderer.setDrawingBufferSize(W, H, pr); dirty = true; }
   };
   // The rectangle, zoom and camera height of person i right now, between their place in the row and the whole screen.
+  /* duo(): the two of them come out of one body: from the whole room to each their own half, so many of the way (0 to 1) */
+  let duo = null;
+  const duoPlace = (i) => { const k = sm(duo.k), w0 = inOver ? W : hostW, h0 = inOver ? H : hostH, air = inOver ? 1.18 : 1.04, share = 0.6, one = Math.min(h0 / (height * air), w0 / (height * WIDE * air)), half = Math.min(one * 0.88, w0 * share / (height * WIDE * 1.12)), w = w0 * (1 - (1 - share) * k), ppu = one + (half - one) * k, gap = duo.gap = Math.min(w0 * 0.2, height * WIDE * half * 0.52); /* close to each other on a wide screen too */ /* turned towards each other they are narrower, so each has more than half of the room */
+    return { x: (w0 - w) / 2 + (i ? 1 : -1) * gap * k, y: 0, w, h: h0, ppu, cy: height * (0.066 * k - 0.012), /* a little lower: their names stand over the heads */ e: inOver ? 1 : 0 }; };
   const place = (i) => {
+    if (duo && people.length === 2) return duoPlace(i);
     const s = slots[i]; if (!s) return null;
     const e = ease(ts[i] || 0); let ox = 0, oy = 0; if (inOver && hostEl && e < 1) { const r = hostEl.getBoundingClientRect(); ox = r.left; oy = r.top; } /* fully open its place on the page doesn't count: asking for it many times a picture made the phone lay out the page each time */
     const p = people[i], fly = p && p.appear !== undefined && p.enterFrom ? p.enterFrom * Math.pow(1 - p.appear, 3) * hostW * 0.8 : 0;
@@ -1028,7 +1036,8 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     // body fades in under them as they arrive.
     const dusting = p.dust && p.appear !== undefined && p.appear < 1, solid = dusting ? sm(Math.min(1, Math.max(0, (p.appear - 0.55) / 0.42))) : 1; /* eased, so the body never pops in under the grains */
     U.uAlpha.value = solid; muscle.visible = solid > 0.002;
-    pivot.rotation.y = angle; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
+    const facing = angle + (duo ? (i ? -1 : 1) * duo.turn * sm(duo.k) : 0); /* the two of them look at each other */
+    pivot.rotation.y = facing; pivot.rotation.x = tiltX; pivot.scale.set(p.wx * grow * handZoom, grow * handZoom, p.wx * grow * handZoom); useGeo(p);
     U.uPal.value = p.pal; U.uFin.value = p.fin; U.uMet.value = p.met; U.uBulk.value = p.bulk; LU.uHas.value = p.fx?.plain ? p.has.map((v, g) => (p.fx.on[g] ? 0 : v)) : p.has; // the drawing layer leaves a muscle in a build plain until it's built
     { const fx = p.fx, ud = muscle.geometry.userData; U.uGrowLo.value = fx && fx.body ? BODY_LO : ud.lo; U.uGrowHi.value = fx && fx.body ? BODY_HI : ud.hi; U.uGrowOn.value = fx ? fx.on : NO_GROW; U.uGrowT.value = fx ? fx.t : 2; U.uGrowS.value = fx ? fx.s : -1; U.uShine.value = fx?.shine || 1; U.uGrowPlain.value = fx?.plain ? 1 : 0; U.uGrowDir.value = fx?.body ? fx.dir || 0 : 0; U.uGrowN.value = fx?.body ? 240 : 24; U.uGrowK.value = fx ? fx.k : 0; U.uPrevOn.value = fx?.keep || NO_GROW; }
     { const hb = ctx.geometry.userData.head, hc = HEADS[p.head]; HU.uHead.value = hb && hc && HU.tMark.value ? 1 : 0;
@@ -1069,7 +1078,7 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     roomFor(r, people.length <= 3 || r.e > 0.5);
     if (wide) offAxis(r, -r.x, -r.y, W - r.x, H - r.y); else offAxis(r, 0, 0, r.w, r.h + bl);
     let onlySolid = null; /* the solid muscles by themselves, see stillMats */
-    if (!alone && f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = angle; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
+    if (!alone && f > 0.002 && solid > 0.002) { LU.uFade.value = f * (p.dust ? solid : p.appear ?? 1); U.uXr.value = f; LU.uFreq.value = U.uFreq.value * 0.78; dPivot.rotation.y = facing; dPivot.rotation.x = tiltX; dPivot.scale.copy(pivot.scale);
       const px = Math.max(0.8, Math.min(brain.thin ? 0.9 + 0.6 * r.e : 1.5, r.h * 0.0021)); HPX.value.set(2 * px / vw, 2 * px / vh); /* outlines one pixel-width whatever area it's drawn in (zoomed or tilted they doubled) */
       for (const g of ghosts) g.material.uniforms.uDepth.value.set(cam.position.z, height * 0.11);
       // The plain see-through view (no build, nothing tapped) needs neither the build's ghost lines nor the x-ray copy:
@@ -1145,7 +1154,8 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
     const covered = top >= 0 && ts[top] >= 1;
     if (top >= 0) { veilMat.opacity = Math.min(1, ease(ts[top]) * 1.6); veilMat.color.copy(PAPER).lerp(INK.room, brain.dark); }
     /* fully open the ground is only its colour: the canvas is emptied to it, instead of emptied and then painted over point by point */
-    if (covered) { renderer.setClearColor(veilMat.color, 1); renderer.clear(); renderer.setClearColor(0x000000, 0); show(top); }
+    if (duo && people.length === 2) { if (covered) renderer.setClearColor(veilMat.color, 1); renderer.clear(); renderer.setClearColor(0x000000, 0); show(0); renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false); ghostMat.opacity = 0.48 * sm(Math.min(1, duo.k * 2)); renderer.render(ghostScene, veilCam); renderer.clearDepth(); show(1); }
+    else if (covered) { renderer.setClearColor(veilMat.color, 1); renderer.clear(); renderer.setClearColor(0x000000, 0); show(top); }
     else {
       renderer.clear(); for (let i = 0; i < people.length; i++) if (i !== top) show(i);
       if (top >= 0) { port(0, 0, W, H); cut(0, 0, W, H); renderer.render(veilScene, veilCam); renderer.clearDepth(); show(top); }
@@ -1680,6 +1690,14 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
           q.pal = q.pal.slice(); q.pal[g] = new THREE.Color(color); q.fin = q.fin.slice(); q.fin[g] = fin; q.finOwn = q.finOwn.slice(); q.finOwn[g] = fin; q.met = q.met.slice(); q.met[g] = 1; q.has = q.has.slice(); q.has[g] = 1; q.bulk = q.bulk.slice(); q.bulk[g] = bulkOf(key, level, q.fem);
           run(1800 * pace, (u) => { fx.t = 1.001 * (0.15 * u + 0.85 * sm(u)); fx.k = Math.sin(Math.PI * u); }, () => { fx.k = 0; fx.t = 2;
             run(900 * pace, (u) => { fx.s = -0.2 + 1.4 * sm(u); }, end); }); }); }); },
+    // Who you were steps out of who you are, half see-through as a ghost, to the left, and the two look at each other (Marcus, 30 Dec: "make like a ghost thing
+    // showing you like you January 1st and you now. So it comes out of you like a ghost thing … and they are looking at each other"). then, now: people as in
+    // setPeople. duoOff(): the ghost goes back into the body. Both end with a promise.
+    async duo(then, now, ms = 1900) { if (dead) return; const [one, two] = [then, now].map((p) => want(strong ? shapeOf(p, avgOf(p, GROUPS)) : null, p.sex === 'female')); await Promise.all([one, two]); if (dead) return; handle.setPeople([then, now]); duo = { k: 0, turn: 1.15 }; face = 0; hold = true; speed = 0; dirty = true; kick();
+      await new Promise((done) => run(ms, (u) => { if (duo) duo.k = u; dirty = true; }, done, true)); },
+    duoGap: () => duo?.gap || 0, /* how far each stands from the middle: their names stand over them */
+    duoOff(now, ms = 800) { if (dead || !duo) return Promise.resolve(); const from = duo.k;
+      return new Promise((done) => run(ms, (u) => { if (duo) duo.k = from * (1 - u); dirty = true; }, () => { duo = null; handle.setPeople([now]); hold = false; speed = reduced.matches ? 0 : 0.0001; face = null; done(); }, true)); },
     // Aura's drop: each person builds muscle group by muscle group, every group exactly as a level-up builds one muscle
     // (its own height, 24 slices: the smooth path; a whole-body sweep was choppy and left the GPU slow). seqs is a list
     // of orders, one per person in squad order, round again for more people: [[['calves'], ['quads', 'hamstrings'], …], …].
@@ -1832,7 +1850,7 @@ await drawOnce([[brain.scene, cam], [dScene, cam], [veilScene, veilCam]]);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onWin); document.removeEventListener('keydown', onKey);
       if (hostEl) { hostEl.classList.remove('body3dHost'); listen(hostEl, false); } canvas.remove(); over.remove(); infoEl.remove();
       clearTimeout(headTimer); if (brain.made) { brain.made.dispose(); brain.solid.material.dispose(); brain.made = brain.scene = brain.solid = brain.headOf = null; }
-      muscleMat.dispose(); xrayMat.dispose(); for (const m of [...stillMats, stillOdd, stillXray]) m.dispose(); ctxMat.dispose(); breastMat.dispose(); bGeo.dispose(); hullMat.dispose(); handMat.dispose(); nerveGeos.forEach((geo) => geo.dispose()); depthM.dispose(); depthC.dispose(); for (const m of dMeshes) if (m.material.isShaderMaterial) m.material.dispose(); veilMat.dispose(); renderer.dispose(); renderer.forceContextLoss(); // the geometry is shared with other views and stays
+      muscleMat.dispose(); xrayMat.dispose(); for (const m of [...stillMats, stillOdd, stillXray]) m.dispose(); ctxMat.dispose(); breastMat.dispose(); bGeo.dispose(); hullMat.dispose(); handMat.dispose(); nerveGeos.forEach((geo) => geo.dispose()); depthM.dispose(); depthC.dispose(); for (const m of dMeshes) if (m.material.isShaderMaterial) m.material.dispose(); veilMat.dispose(); ghostMat.dispose(); renderer.dispose(); renderer.forceContextLoss(); // the geometry is shared with other views and stays
     },
     // For tests and tuning only.
     debug: {
