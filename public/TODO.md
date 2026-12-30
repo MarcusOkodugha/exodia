@@ -18,6 +18,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
 
+## Home scrolls down by itself (Marcus, 30 Dec: "Finding myself scroll down on the home page without me actually having scrolled down. After being inside the mind and stuff")
+
+- v1117: only Mind put the page back, and once, while the iPhone's keyboard can still move it; the map, the timeline and the body full screen didn't at all, and Home then remembered the wrong place. Now one way for all of them (`pageAt`, `pageMoved` in 11-dock.js). Repeated in Chrome by moving the page by hand: only his iPhone shows whether it is gone. Held by `tools/leave-check.cjs` (PART=covers).
+
 ## Stoic quotes in Mind and in the brief (Marcus, 30 Dec: "have those clenly in the mind and show that in my brif pick a fitting one for my brifs")
 
 - v1112: the brief shows one line of the Stoics near its end, by the time of day and what is in it (to-dos, a decision, your training): `briefStoic` in 37-brief.js. All 11 stand under "Stoic quotes" in Thoughts, folded: `stoicRows` in 46-projects.js. Held by `tools/brief-check.cjs`.
