@@ -19,6 +19,11 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 ## Your body in a deadlift (Marcus, 30 Dec), Developer list, his devices first
 
+- [x] Silver bar, straight on and level when locked out, the hand and the far 20 turned as on a plate that rolls (v1146).
+- [ ] Forearms: the same long clean muscles as on the standing figure, only turned at the wrist (`move()` in `public/lift3d.js`); compare close up with the standing one.
+- [ ] Hands: a clear closed fist round the bar, the bar still seen through it (`POSES.top.fing`, `FIST` in `public/body3d.js`).
+- [ ] One plate for the Wrapped and the lift: the Wrapped's soft shine with the text, hand and numbers of the lift's.
+- [ ] Wrapped: at the best lift dust into the locked-out figure and back; only once hands and forearms are right. The figure is `setLift('top')` on body3d's handle; the load is fixed in `EACH` in `lift3d.js`, any other weight still to build.
 - [x] The same figure in the deadlift with the bar, spinning (v1137); hands closed on the bar, cord and nerves along the bent back (v1138).
 - [x] Locked out as a third choice; bar and plates new after real photos, Exodia in the logo's letters and the metal hand; forearms, grip, start angle (v1142).
 - [x] The Wrapped's own plate on the bar, live in 3D, with the logo's letters and hand; every measure from Eleiko; forearms, feet (v1144). The Wrapped's plate keeps its look.
