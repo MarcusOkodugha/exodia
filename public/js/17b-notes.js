@@ -279,9 +279,11 @@ const plainlyNote = (text) => Boolean(view.brain || earth || view.noteForce === 
 const noteMaybe = () => destination() === 'note' && !plainlyNote(view.draft);
 /* numbers that look like sets, of something the phone doesn't know: the log tries those */
 const setsMaybe = (text) => /\d\s*[x×*]\s*\d|\d\s*(?:kgs?|kilos?|reps?|sets?)\b|\d\s+(?:for|på)\s+\d|\d\s+\d/i.test(text);
-/* sent without a tap on Mind: the words stay in the box, nothing is lost and nothing is kept where you didn't put it */
-const noteHold = (text) => { view.draft = text; view.noteHeld = text; view.status = 'No sets in that. Tap Mind to keep it as a note.'; if (!view.composer) openChat(); view.focusDraft = true; render(); view.focusDraft = false; return true; };
-const mindButton = () => `<button class="modelTag destTag toMind" data-action="note-keep" aria-label="Keep it as a note in Mind">${NERVES_ICON}<span>Mind</span></button>`;
+/* sent without a tap on Mind: the words stay in the box and Mind lights up; sent once more they go there (never by a double tap), so it is never stuck */
+let heldAt = 0;
+const heldAgain = () => { const sure = Boolean(view.noteHeld) && view.noteHeld === view.draft; return sure && (Date.now() - heldAt > 600 ? 'yes' : 'soon'); };
+const noteHold = (text) => { const again = heldAgain(); if (again === 'soon') return true; if (again) { view.noteHeld = null; view.noteForce = 'note'; return sendNotes(false); } heldAt = Date.now(); view.draft = text; view.noteHeld = text; view.status = 'No sets in that. Send again to keep it in Mind'; if (!view.composer) openChat(); view.focusDraft = true; render(); view.focusDraft = false; return true; };
+const mindButton = () => `<button class="modelTag destTag toMind${view.noteHeld && view.noteHeld === view.draft ? ' on' : ''}" data-action="note-keep" aria-label="Keep it as a note in Mind">${DOORS.brain[1]}<span>Mind</span></button>`;
 
 // Where it belongs: the words themselves, what you've moved before, and what you were just writing about.
 const learned = () => { try { return JSON.parse(localStorage.getItem('exodia.notes.learned') || '{}'); } catch { return {}; } };
