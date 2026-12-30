@@ -491,7 +491,7 @@ html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none
 .briefWhat span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .briefWhat svg { width: 18px; height: 18px; color: var(--clay); }
 .briefLine { margin-top: 4px !important; font-size: 20px; line-height: 26px; font-weight: 600; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-/* Home: the brief waits under the greeting, orange until you have had it. The finger gets 44 px, the line takes 28. */
+/* Home: the Wrapped waits under the greeting. The finger gets 44 px, the line takes 28. */
 .briefInvites { isolation: isolate; display: flex; flex-direction: column; gap: 4px; margin: 4px 0 -4px; }
 .briefInvite { position: relative; display: flex; align-items: center; gap: 4px; width: fit-content; min-height: 0; margin: 0; white-space: nowrap; padding: 0; font-size: 17px; line-height: 24px; font-weight: 600; text-decoration: none; }
 @media (max-width: 350px) { .briefInvite { font-size: 16px; } }
@@ -504,6 +504,18 @@ html.briefing .body3dOver .body3dClose { opacity: 0 !important; transition: none
 .wrapGlow { color: transparent; background: linear-gradient(105deg, var(--clay) 40%, color-mix(in srgb, var(--clay) 30%, var(--levelElite)) 50%, var(--clay) 60%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; animation: wrapSheen 4.8s ease-in-out infinite; }
 @keyframes wrapWarm { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 @keyframes wrapSheen { 0%, 35% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
+/* once, the first time you are on Home: the page steps back behind it and a light runs through the words, then it is as above (46-wrap.js). Light only, nothing gets another size or place */
+.wrapEye { --eyeLight: color-mix(in srgb, var(--clay) 42%, var(--levelElite)); --eyeEdge: color-mix(in srgb, var(--clay) 75%, var(--levelElite)); --eyeWarm: 0.36; } /* on the white page the words must stay readable while the light is in them */
+.wrapEye.night { --eyeLight: var(--eliteLight); --eyeEdge: var(--levelElite); --eyeWarm: 0.55; }
+.wrapEye .homePage .briefInvites { position: relative; z-index: 3; }
+.wrapEye .homePage .briefInvites::before { content: ''; position: fixed; z-index: -2; inset: 0; background: var(--bg); opacity: 0; transition: opacity 1.1s ease-in-out; pointer-events: none; }
+.wrapEyeDim .homePage .briefInvites::before { opacity: 0.72; transition: opacity 0.7s ease-out; }
+.wrapEyeCut .homePage .briefInvites::before { transition-duration: 0.3s; }
+.wrapEye .homePage .wrapGlow { position: relative; background-image: linear-gradient(105deg, var(--clay) 38%, var(--eyeEdge) 45%, var(--eyeLight) 50%, var(--eyeEdge) 55%, var(--clay) 62%); animation: wrapEyeSheen 2s cubic-bezier(0.45, 0, 0.35, 1) calc(0.35s + var(--eyeAt, 0ms)) both; }
+.wrapEye .homePage .wrapGlow::before { content: ''; position: absolute; z-index: -1; left: 0; top: -48px; width: 100%; height: 120px; background: radial-gradient(closest-side, rgb(var(--clayRgb) / var(--eyeWarm)), rgb(var(--clayRgb) / calc(var(--eyeWarm) * 0.3)) 50%, transparent); pointer-events: none; animation: wrapEyeWay 2s cubic-bezier(0.45, 0, 0.35, 1) calc(0.35s + var(--eyeAt, 0ms)) both, wrapEyeWarm 2s linear calc(0.35s + var(--eyeAt, 0ms)) both; }
+@keyframes wrapEyeWay { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } } /* right behind the light in the words */
+@keyframes wrapEyeWarm { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
+@keyframes wrapEyeSheen { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .briefInvite.clay::before, .wrapGlow { animation: none; } }
 /* a decision, one step at a time: its name, its way, one question with your answer. Each has its place from the start */
 .briefWay { position: absolute; left: var(--briefLeft, 16px); width: var(--briefWide, calc(100% - 32px)); bottom: calc(var(--briefLow, 16px) + 64px); height: 236px; box-sizing: border-box; color: var(--onRoom); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }

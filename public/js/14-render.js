@@ -27,12 +27,25 @@ const tipOnce = (key, ...lines) => {
   showBoxTip(lines);
   return true;
 };
+// Whether you have opened Exodia on a computer, known on all your devices: a mark beside the levels you were shown, which already go
+// everywhere. It is 0, so it never counts as a level, and waits until there are levels, so it never looks like the first of them.
+const COMPUTER = 'on-computer';
+const computerSeen = () => {
+  if (!onComputer() || view.computerMarked || !view.syncedAt || state.demo || view.sandbox) return;
+  if (!Object.keys(state.levelsSeen || {}).some((key) => key.startsWith('up:'))) return;
+  view.computerMarked = true;
+  if (COMPUTER in state.levelsSeen) return;
+  setTimeout(() => { if (view.sandbox || state.demo) return; state.levelsSeen = { ...state.levelsSeen, [COMPUTER]: 0 }; save(); }, 0);
+};
 const showTipOnce = () => {
+  computerSeen();
   if (view.route !== 'home' || state.demo || view.sandbox || onboarding() || view.composer) return;
   const days = state.sessions.filter((session) => session.exercises.length || session.cardio).length;
   if (days < 3 && tipOnce('log', 'Try "bench 100x5", or tap + for a lift')) return;
   if (days >= 1 && tipOnce('edit', 'Hold a day to change it', 'Swipe a set left to delete it')) return;
-  if (days >= 1 && !sayMouse) tipOnce('icons', 'Hold an icon to see what it does');
+  if (days >= 1 && !sayMouse && tipOnce('icons', 'Hold an icon to see what it does')) return;
+  /* after a few days, and only once your other devices have been heard (Marcus, 30 Dec) */
+  if (days >= 3 && !onComputer() && view.syncedAt && !(COMPUTER in (state.levelsSeen || {}))) tipOnce('computer', 'Use Exodia on your computer too', 'The link is in Settings');
 };
 const showDoneOnce = () => {
   if (view.toast || view.route !== 'home' || state.demo || view.sandbox || onboarding()) return;
@@ -512,6 +525,7 @@ const render = () => {
   if (places) placesBack(places, app); /* after the body and the calendar have their height again */
   levelUpNotify();
   momentSoon();
+  wrapEyeSoon();
   // From "Your anatomy is ready": Trends opens with the figure in view (it sits under the lift charts).
   if (view.scrollTo && view.route === view.scrollTo.route) { const { sel } = view.scrollTo; view.scrollTo = null; requestAnimationFrame(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
   visitsPillCheck();

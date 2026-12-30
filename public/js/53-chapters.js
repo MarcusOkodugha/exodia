@@ -74,8 +74,9 @@ const partsStep = (mine, by) => {
 // a tap at the right goes on, at the left back, and the chapters come up, move there and leave by themselves. Brought up by your own finger they stay
 // until you put them away ("the timeline should stay if you bring it up manually by the finger"). A finger that rests holds everything still: the
 // picture, the words, the song. On the computer a click or the space bar does, as in a video. The cross is the way out.
+const STORY_SOON = 2000; /* ms: a second click right after the one that opened it neither stops it nor skips (Marcus, 30 Dec: "I almost double click") */
 const storyTap = (mine, { clientX }) => {
-  if (!mine?.year) return false;
+  if (!mine?.year) return false; if (!mine.rests && performance.now() - mine.began < STORY_SOON) return true;
   if (mine.rests) storyGo(mine); else if (storyFinger) partsStep(mine, clientX < innerWidth / 3 ? -1 : 1); else storyPause(mine);
   return true;
 };

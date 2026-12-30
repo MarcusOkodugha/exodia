@@ -14,6 +14,7 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1115: Wrapped: the plates, cars, tanks and temple back exactly as in v1109; a new version with him in the middle only after he has seen it beside this one
 - v1119: the plates in the Wrapped go on from where they stand to the Burj Khalifa, never from the floor again
 - v1123: the Wrapped after three judges watched it: the body built once, January beside you, one trip, the name for the year, the song softer and Stronger earlier, only the Exodia hand
+- v1126: Home: only the Wrapped waits there, and the first time you are on Home it catches the eye once by light, then rests as it was; the afternoon brief is a row in the menu, for now. Held by `tools/wrap-check.cjs` and `tools/brief-check.cjs`.
 - v1125: the Earth at the start of the Wrapped stuttered as it began to turn: the name was cut into grains anew in every picture while it got smaller
 - Open: what stands under this line.
   - [ ] Wrapped, a guess before the tonnes: "You think you lifted a lot?" and you guess before it counts (Marcus, 30 Dec: "3, sure"). Not built.
@@ -25,6 +26,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1113: share your Wrapped as a picture or as the video (`47a-picture.js`). Only a real iPhone shows its share sheet. The name for the year becomes its title when `wrapCalled(year)` is there.
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
+
+## Exodia on the computer too (Marcus, 30 Dec: "teach users that they can have Exodia on the computer ... here is your link")
+
+- v1126: Settings, On your computer: the plain address with Copy and Share, and how you get to your own log there (`computerRow` in 08-settings.js), never the private link. One tip in the box, once, after three days, never on a computer nor for who has opened Exodia on one since v1126 (`computerSeen` in 14-render.js).
 
 ## No emojis (Marcus, 30 Dec: "Exodia has like mute button emoji in Chrome and stuff. I don't want to have emojis.")
 
