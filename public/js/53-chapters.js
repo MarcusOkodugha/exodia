@@ -24,7 +24,7 @@ const partsOn = (mine) => {
     step: (by) => { strip.auto = null; strip.held = true; stripTo(strip, Math.max(0, Math.min(strip.days - 1, strip.shown + Math.sign(by))), true); } };
   box.querySelector('.timeStrip').style.height = `${strip.tall}px`; box.querySelector('.timeDot').style.transform = `translate3d(0,${PARTS_LINE}px,0)`; strip.scroll.setAttribute('aria-valuemax', strip.days - 1);
   for (const [type, down] of [['touchstart', true], ['touchend', false], ['touchcancel', false]]) strip.scroll.addEventListener(type, () => { strip.finger = down; if (!down && strip.held) partsRest(mine); }, { passive: true });
-  for (const type of ['wheel', 'pointerdown', 'touchstart']) strip.scroll.addEventListener(type, () => { strip.auto = null; if (mine.partsAuto) { mine.partsAuto = false; clearTimeout(mine.partsGo); } }, { passive: true }); /* yours from here on */
+  for (const type of ['wheel', 'pointerdown', 'touchstart']) strip.scroll.addEventListener(type, () => { strip.auto = null; if (mine.hint) mine.hint.used = true; if (mine.partsAuto) { mine.partsAuto = false; clearTimeout(mine.partsGo); } }, { passive: true }); /* yours from here on */
   stripLive(strip); partsRoom(strip); partsNow(mine);
 };
 /* the strip goes to the one that plays: moved by the app, so nothing is picked by it */
@@ -68,9 +68,15 @@ const partsRest = (mine) => {
 const partsNow = (mine) => {
   const { strip } = mine; if (!strip || strip.held || mine.goal !== undefined || strip.comes) return; const nth = strip.list.findLastIndex(({ at }) => at <= mine.at);
   if (nth !== strip.here) { strip.here = nth; if (strip.peek) { strip.peek = null; dayRest.at = dayRest.over = null; } /* the next one says its name, until the mouse moves again */ for (const tile of strip.tiles.values()) tile.remove(); strip.tiles.clear(); stripTiles(strip); }
+  if (mine.hint && mine.hint.at !== nth) { if (mine.hint.used) Object.assign(mine.hint, { at: nth, used: false }); else partsShow(mine, false); }
   if (!strip.peek) partsSay(strip, nth); partsGlide(strip, nth, mine.partsUp); if (mine.partsAuto) partsLater(mine, 1200);
 };
-const partsShow = (mine, up) => { if (!mine?.strip) return; const { box } = mine.strip; clearTimeout(mine.partsGo); box.style.transform = ''; box.classList.remove('held'); if (Boolean(mine.partsUp) === up) return; mine.partsUp = up; if (!up) mine.partsAuto = false; box.classList.toggle('up', up); box.inert = !up; if (time) timeStage(undefined, true); };
+// At the start they stand there by themselves, faint, so you see that there is something to tap and to pull (Marcus, 31 Dec: "in the beginning, you
+// should show the controls. Show the bottom bar super subtly always. Or until they swipe it down or swipe it more up … If they haven't touched it for
+// like a whole screen, just take it down"): a whole chapter without a tap and they go; pulled up, or with the mouse on them, they are yours as always.
+const partsHint = (mine) => { if (brief !== mine || !mine.strip || mine.partsUp) return; partsShow(mine, true); mine.hint = { at: mine.strip.here, used: mine.goal !== undefined || mine.to !== undefined }; mine.strip.box.classList.add('quiet'); };
+const partsMine = (mine) => { mine.hint = null; mine.strip.box.classList.remove('quiet'); };
+const partsShow = (mine, up) => { if (!mine?.strip) return; if (!up) partsMine(mine); const { box } = mine.strip; clearTimeout(mine.partsGo); box.style.transform = ''; box.classList.remove('held'); if (Boolean(mine.partsUp) === up) return; mine.partsUp = up; if (!up) mine.partsAuto = false; box.classList.toggle('up', up); box.inert = !up; if (time) timeStage(undefined, true); };
 const partsLater = (mine, ms) => { clearTimeout(mine.partsGo); mine.partsGo = setTimeout(() => partsShow(mine, false), ms); };
 /* to a chapter: what plays now is left as a swipe leaves it, and briefPlay goes on from there */
 const partsGo = (mine, at) => { if (veilBusy || !mine.scenes[at]) return; mine.to = at; mine.on = false; mine.back = at < mine.at; mine.goal = undefined; briefSay(mine, null); mine.skip?.(NEXT); storyGo(mine); };
@@ -83,6 +89,7 @@ const partsStep = (mine, by) => {
   const { strip, parts, scenes } = mine; if (!parts) return;
   const here = Math.max(0, parts.findLastIndex(({ at }) => at <= mine.at)), nth = Math.max(0, (mine.goal ?? here) + by), waits = mine.goal !== undefined; mine.goal = Math.min(nth, parts.length);
   if (strip) { const comes = !mine.partsUp; if (comes) { mine.partsAuto = true; partsShow(mine, true); } if (!storyFinger && strip.box.matches(':hover')) mine.partsAuto = false; strip.held = false; strip.peek = null; clearTimeout(strip.timer); strip.goes = nth; if (comes && !reducedMotion.matches) { strip.comes = true; setTimeout(() => { strip.comes = false; if (brief !== mine) return; partsTo(mine); if (mine.goal === undefined && mine.to === undefined) partsNow(mine); }, 300); } else if (!strip.comes) partsTo(mine); if (mine.partsAuto) partsLater(mine, 2600); }
+  if (mine.hint) mine.hint.used = true;
   briefSay(mine, null); storyGo(mine); if (waits) return;
   const go = () => { if (brief !== mine) return; if (veilBusy) { setTimeout(go, 40); return; } const goal = mine.goal; mine.goal = undefined; if (goal === undefined) return; mine.on = goal > here; mine.back = goal < here; mine.to = parts[goal]?.at ?? scenes.length; mine.skip?.(NEXT); }; go(); /* on: the song just plays on */
 };
@@ -153,10 +160,10 @@ const partsSong = async (mine) => {
 let partsDrag = null;
 addEventListener('pointermove', (event) => {
   const mine = brief; if (!mine?.strip) return;
-  if (event.pointerType === 'mouse' && !event.buttons) { if (event.clientY > innerHeight - PARTS_LOW) { partsShow(mine, true); mine.partsAuto = false; } else if (mine.partsUp && !mine.partsAuto && !event.target.closest?.('.wrapTime')) { if (!mine.partsOut) { mine.partsOut = true; partsLater(mine, 500); } return; } mine.partsOut = false; return; }
+  if (event.pointerType === 'mouse' && !event.buttons) { if (event.clientY > innerHeight - PARTS_LOW) { partsShow(mine, true); partsMine(mine); mine.partsAuto = false; } else if (mine.partsUp && !mine.partsAuto && !mine.hint && !event.target.closest?.('.wrapTime')) { if (!mine.partsOut) { mine.partsOut = true; partsLater(mine, 500); } return; } mine.partsOut = false; return; }
   const drag = partsDrag; if (!drag || drag.mine !== mine || sheetDrag?.over) return;
   const down = event.clientY - drag.y, aside = Math.abs(event.clientX - drag.x);
-  if (!drag.on) { if (Math.abs(down) < 8 && aside < 8) return; if (aside >= Math.abs(down) || (down > 0) !== Boolean(mine.partsUp)) { partsDrag = null; return; } drag.on = true; mine.partsAuto = false; clearTimeout(mine.partsGo); mine.strip.box.classList.add('held'); }
+  if (!drag.on) { if (Math.abs(down) < 8 && aside < 8) return; if (mine.hint && down < 0 && aside < -down) partsMine(mine); /* pulled further up: they stay */ if (aside >= Math.abs(down) || (down > 0) !== Boolean(mine.partsUp)) { partsDrag = null; return; } drag.on = true; mine.partsAuto = false; clearTimeout(mine.partsGo); mine.strip.box.classList.add('held'); }
   const tall = mine.strip.box.offsetHeight; drag.now = Math.max(0, Math.min(tall, (mine.partsUp ? 0 : tall) + down)); mine.strip.box.style.transform = `translateY(${drag.now}px)`;
 }, true);
 document.addEventListener('pointerdown', (event) => { partsDrag = brief?.strip && event.pointerType !== 'mouse' && event.target.closest?.('.briefOver') && !briefUnder(event) ? { mine: brief, x: event.clientX, y: event.clientY, on: false } : null; }, true);
@@ -166,5 +173,5 @@ const partsLet = () => {
   mine.partsUp = !up; partsShow(mine, up);
 };
 for (const kind of ['pointerup', 'pointercancel']) document.addEventListener(kind, partsLet, true);
-document.documentElement.addEventListener('mouseleave', () => { if (brief?.partsUp) partsLater(brief, 500); });
+document.documentElement.addEventListener('mouseleave', () => { if (brief?.partsUp && !brief.hint) partsLater(brief, 500); });
 addEventListener('resize', () => { if (brief?.strip) partsRoom(brief.strip); });
