@@ -26,6 +26,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
 
+## Exodia on the computer too (Marcus, 30 Dec: "teach users that they can have Exodia on the computer ... here is your link")
+
+- v1126: Settings, On your computer: the plain address with Copy and Share, and how you get to your own log there (`computerRow` in 08-settings.js), never the private link. One tip in the box, once, after three days, never on a computer nor for who has opened Exodia on one since v1126 (`computerSeen` in 14-render.js).
+
 ## No emojis (Marcus, 30 Dec: "Exodia has like mute button emoji in Chrome and stuff. I don't want to have emojis.")
 
 - v1118: the paperclip in front of an imported file's name is gone (v1119: also in older messages). The mute buttons are line icons already, and a muted or stopped sound is silent, so Chrome's own speaker on a tab is Chrome's.

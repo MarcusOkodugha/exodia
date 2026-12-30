@@ -1828,6 +1828,18 @@ document.addEventListener('click', (event) => {
       }, 1600);
     });
     return;
+  } else if (action === 'computer-copy' || action === 'computer-share') {
+    const link = `${location.origin}/`;
+    if (action === 'computer-share' && navigator.share) navigator.share({ title: 'Exodia', url: link }).catch(() => {});
+    else navigator.clipboard.writeText(link).then(() => {
+      view.copiedComputer = true;
+      render();
+      setTimeout(() => {
+        view.copiedComputer = false;
+        render();
+      }, 1600);
+    });
+    return;
   } else if (action === 'copy-link') {
     navigator.clipboard.writeText(profileLink()).then(() => {
       view.copied = true;
