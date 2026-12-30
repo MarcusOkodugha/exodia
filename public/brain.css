@@ -639,6 +639,7 @@ html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* it flies to the days
 /* the Wrapped's chapters (js/53-chapters.js): the timeline itself, over what plays. Here only how it comes up and goes */
 .briefOver .wrapTime { --down: calc(100% + env(safe-area-inset-bottom) + 20px); padding-top: 44px; transform: translateY(var(--down)); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .briefOver .wrapTime.up { transform: none; }
+.wrapTime > .timeIn { transition: opacity 0.4s ease; } .wrapTime.quiet > .timeIn { opacity: 0.5; } /* at the start, by themselves */
 /* the words stand over the chapters while those are up, and go up and down with them */
 @media (max-width: 1023px) { .briefOver.wrapped .briefBar { transition: opacity 0.4s ease, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } .briefOver.wrapped:has(.wrapTime.up) .briefBar { transform: translateY(-122px); } .briefOver.wrapped .briefBar::before { transition: opacity 0.34s ease; } .briefOver.wrapped:has(.wrapTime.up) .briefBar::before { opacity: 1; background: linear-gradient(to top, var(--room) calc(100% - 50px), color-mix(in srgb, var(--room) 0%, transparent)); } html.timeBody .briefOver.wrapped .briefBar::before { opacity: 1; background: linear-gradient(to top, var(--bg) calc(100% - 50px), color-mix(in srgb, var(--bg) 0%, transparent)); } } /* nothing shines through them */
 @media (min-width: 1024px) { .briefOver.wrapped:is([data-at="calendar"], [data-at="inside"]) .briefSaid { transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); } .briefOver.wrapped:is([data-at="calendar"], [data-at="inside"]):has(.wrapTime.up) .briefSaid { transform: translateY(-120px); } }
@@ -657,6 +658,8 @@ html.wrapFistGone .exodiaShow { opacity: 0 !important; } /* it flies to the days
   html.wrapped.timeBody .wrapCount.lift { width: 92px; } html.wrapped.timeBody .wrapCount.lift span { margin-top: 2px; font-size: 13px; line-height: 16px; }
 }
 @keyframes daysRise { from { transform: translateY(60px); } }
+/* the opening's title clear of the words while the chapters stand there */
+@media (max-width: 1023px) { .briefOver.wrapped .briefHello.open { translate: 0 0; } .briefOver.wrapped:has(.wrapTime.up) .briefHello.open { translate: 0 -34px; } .briefOver.wrapped:has(.wrapTime.up):has(.briefHello.open) .briefBar::before { top: -24px; background: linear-gradient(to top, var(--room) calc(100% - 24px), color-mix(in srgb, var(--room) 0%, transparent)); } }
 .briefOver .wrapTime.held { transition: none; }
 .wrapTime::before { display: none; }
 html.timeBody .briefOver .wrapTime { --ground: var(--bg); } /* over your body in the log it comes up out of the page's own dark */

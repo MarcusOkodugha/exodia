@@ -523,7 +523,7 @@ const briefPlay = async (year = null, part = null) => { /* part: only this frien
   requestAnimationFrame(() => over.classList.add('on')); over.querySelector('[data-brief="stop"]').focus({ preventScroll: true });
   if (!part) mine.song = year ? null : briefSong(mine); if (earthOn()) earthLoad(); growBuildSoon?.(); body3d?.prepareDust?.();
   const scenes = mine.scenes = part ? wrapPartScenes(mine, part) : year ? wrapScenes(mine) : briefScenes(mine);
-  const from = mine.at = left ? Math.max(0, scenes.findIndex((one) => one.part === left)) : 0; if (year) { mine.parts = partsOf(mine); partsOn(mine); }
+  const from = mine.at = left ? Math.max(0, scenes.findIndex((one) => one.part === left)) : 0; if (year) { mine.parts = partsOf(mine); partsOn(mine); if (!part) setTimeout(() => partsHint(mine), 1600); }
   for (let at = from; at < scenes.length; at += 1) {
     const picked = mine.to !== undefined; if (picked) at = mine.to; delete mine.to;
     const { on, back } = mine; mine.on = mine.back = false; let began = 0;
