@@ -557,7 +557,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
-- [ ] **On a slow first visit two errors at start-up** ("render is not defined", "lastUserAt is not defined"): a timer runs before the last files are in. The page opened as it should after it (seen once, live, 30 Dec).
+
+- **v1132 went out before two checks were done** (Marcus, 30 Dec: "Just get it out there"): `strong` (blocked, chapters, mouse) and `screens`. Run both at night, then `node tools/touches.cjs`.- [ ] **On a slow first visit two errors at start-up** ("render is not defined", "lastUserAt is not defined"): a timer runs before the last files are in. The page opened as it should after it (seen once, live, 30 Dec).
 - [ ] **Measure which check runs which line again:** `node tools/touches.cjs` (stopped halfway on 30 Dec to release sooner).
 - [ ] **Look on a real iPhone: Done in the calendar right after opening a note.** On a slow machine a tap in the first half second after opening missed Done; a moment later it works (30 Dec).
 - [ ] **Notes on all of someone's devices, for everyone but Marcus.** Closed (feature `notesync`) while a typed name still opens a log: until then their notes and pictures stay on the device they were written on (30 Dec). Open it only once names open no logs (`logindoor` or `nameask`).
