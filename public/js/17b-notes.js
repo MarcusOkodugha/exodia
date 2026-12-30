@@ -744,7 +744,7 @@ const trainingNote = (note) => note.place === 'training' && !/(?<!\p{L})(?:sick|
 const trainingFirst = (list) => [...list.filter(trainingNote), ...list.filter((note) => !trainingNote(note))]; /* newest first in each */
 /* before: the note above it. The words over a group, only where one starts */
 const groupHead = (note, before) => { const kind = trainingNote(note); return note.place !== 'training' || (before ? trainingNote(before) === kind : !kind) ? '' : `<p class="b3iHead noteGroup">${kind ? 'Training notes' : 'Sleep, food and how it feels'}</p>`; };
-const inGroups = (list, draw, before = null, place = '') => (place === 'work' && notesOn() ? projDraw(list, draw, before) /* 46-projects.js */ : list.map((note, at) => groupHead(note, list[at - 1] || before) + draw(note)).join(''));
+const inGroups = (list, draw, before = null, place = '') => (place === 'work' && notesOn() ? projDraw(list, draw, before) /* 46-projects.js */ : (place === 'thoughts' && notesOn() && list.length && !before ? stoicRows() : '') + list.map((note, at) => groupHead(note, list[at - 1] || before) + draw(note)).join(''));
 // Once on every device: an older note about training that landed in Thoughts or People goes there too. Never one you placed yourself.
 const notesToTraining = () => {
   const key = `exodia.notes.training.${syncState?.profile || 'new'}`;

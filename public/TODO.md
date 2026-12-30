@@ -14,6 +14,11 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
 
+## Stoic quotes in Mind and in the brief (Marcus, 30 Dec: "have those clenly in the mind and show that in my brif pick a fitting one for my brifs")
+
+- v1112: the brief shows one line of the Stoics near its end, by the time of day and what is in it (to-dos, a decision, your training): `briefStoic` in 37-brief.js. All 11 stand under "Stoic quotes" in Thoughts, folded: `stoicRows` in 46-projects.js. Held by `tools/brief-check.cjs`.
+- Only lines found in their own books are in it. Ten more under WISDOM in 03-days.js (what Exodia says while it thinks, untouched) couldn't be traced to them or are loosely worded, such as "Luck is what happens when preparation meets opportunity". Ask him before one is changed.
+
 ## The brain on Home when Exodia opens (Marcus, 30 Dec: "It lags and it changes direction, the spin, and flashes")
 
 - v1111: the film shown until the living figure stands there went forwards and then back again, and the figure could go on backwards: now one way only, and the figure sets off from where the film is. The film is drawn picture by picture on one small canvas, no longer as one very large sheet, with the still picture behind it; graphics taken away bring the picture back. Held by `tools/open-check.cjs`. The turning back was repeated in Chrome, the empty card was not: only his iPhone shows whether it is gone.
