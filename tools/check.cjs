@@ -90,6 +90,7 @@ const ALONE = [
   ['music', 'the sand hears the song, Spotify in one tap each, nothing moves, your own songs stay on the device', page('music-check')],
   ['smoke', 'the smoke into Mind and out is really drawn, from every page, also after the graphics were taken away', page('smoke-check')],
   ['cross', 'the way out of Mind is always there and works; orange only for what is on', page('cross-check')],
+  ['keyboard', 'the box stands on the iPhone\'s keyboard while you type in it', page('keyboard-check')],
   ['leave', 'out of Mind by any way: nothing of it stays, the page stands where it was', page('leave-check')],
   ['away', 'a whole note is deleted from any of its lines and comes back whole', page('away-check')],
   ['tree', 'a tree in a picture becomes branches under its note, nothing of yours is lost', page('tree-check')],
