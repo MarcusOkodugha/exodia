@@ -925,18 +925,31 @@ const typingNote = () => Boolean(document.activeElement?.matches?.('.noteText[co
 const padUp = () => Boolean(window.visualViewport && window.innerHeight - window.visualViewport.height > 80);
 /* Where the number pad starts, or will start once it opens (an iPhone's with its bar is about 336 px until one was seen). */
 const padTop = () => { const vv = window.visualViewport; return padUp() ? vv.offsetTop + vv.height : window.innerHeight - (padHeight || Math.min(336, window.innerHeight * 0.45)); };
+let boxOff = 0; /* how far the box stood from the keyboard once it was measured: 0 where the phone's own numbers fit */
 const fitKeyboard = () => {
   const viewport = window.visualViewport;
   if (!viewport || turn) return;
   const hidden = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
   if (hidden > 80 && viewport.offsetTop < 1) padHeight = hidden;
+  if (hidden <= 80) boxOff = 0;
   /* Changing a set's numbers: the box stays down behind the number pad. Lifted, it covered the very row you were in (22 Dec). */
-  const writes = Boolean(writingIn()), lift = typingSet() || (typingNote() && !writes) ? 0 : hidden;
+  const writes = Boolean(writingIn()), lift = typingSet() || (typingNote() && !writes) ? 0 : Math.max(0, hidden + boxOff);
   setVar('--kb', `${lift}px`);
   document.documentElement.classList.toggle('keyboard', lift > 80);
   if (document.documentElement.classList.toggle('notePad', writes && hidden > 80)) writeSeen();
 };
+// The iPhone can leave out the keyboard's last movement, and the box stayed behind the keyboard (Marcus, 30 Dec: "Cant se promt box
+// whilt typing"). So while you type in it, where it stands is measured and put right. Held by tools/keyboard-check.cjs.
+const boxSeen = () => {
+  if (turn || !padUp() || document.activeElement?.id !== 'draft') return false;
+  fitKeyboard();
+  const dock = document.querySelector('.dock'), viewport = window.visualViewport;
+  const off = dock ? Math.round(dock.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height) : 0;
+  if (Math.abs(off) > 2) { boxOff += off; fitKeyboard(); }
+  return true;
+};
 document.addEventListener('focusin', fitKeyboard); /* from a set to the box with the keyboard still up */
+document.addEventListener('focusin', ({ target }) => { if (target.id === 'draft') for (const wait of [400, 700, 1100]) setTimeout(boxSeen, wait); }); /* the keyboard is up after about 0.3 s */
 for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, () => requestAnimationFrame(() => {
   fitKeyboard();
   tuckCards();
@@ -967,8 +980,8 @@ const ensureDock = () => {
     const vv = window.visualViewport;
     if (!typing && vv && vv.offsetTop > 1) window.scrollTo(window.scrollX, window.scrollY);
     const floor = vv ? vv.offsetTop + vv.height : window.innerHeight;
-    const box = dock.getBoundingClientRect();
-    if (box.height < 20 || (!typingSet() && !typingNote() && box.top > Math.min(window.innerHeight, floor) - 20) || box.bottom < 40) {
+    const seen = boxSeen(), box = dock.getBoundingClientRect();
+    if (box.height < 20 || (!seen && !typingSet() && !typingNote() && box.top > Math.min(window.innerHeight, floor) - 20) || box.bottom < 40) {
       setVar('--kb', '0px');
       render();
     }
