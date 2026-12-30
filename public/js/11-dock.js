@@ -736,7 +736,7 @@ const scroller = () => (turn ? document.getElementById('app') : document.scrolli
 // left it (Marcus, 30 Dec: "finding myself scroll down on the home page without me actually having scrolled down. After being inside the
 // mind and stuff"). The iPhone moves the page for its keyboard, also under a cover and while the keyboard goes away after it. pageAt is
 // your own place: what happens under a cover, or right after it without a finger, never counts. Held by tools/leave-check.cjs.
-let pageAt = 0, pageLeft = -1e9, pageGoes = -1e9, pageWaits = false; /* pageLeft: the cover went; pageGoes: Exodia itself takes you somewhere */
+let pageAt = 0, pageLeft = -1e9, pageClear = -1e9, pageGoes = -1e9, pageWaits = false; /* pageLeft: the cover went; pageClear: the dark over it had lifted, over a second later on a slow phone; pageGoes: Exodia itself takes you somewhere */
 const pageCovered = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth) || (typeof brief !== 'undefined' && brief) || (view.body3dOpen && document.querySelector('.body3dOver.on')));
 const pageFree = () => { pageGoes = Date.now(); };
 const scrollPage = (top) => { scroller().scrollTo(0, top); pageAt = scroller().scrollTop; };
@@ -745,7 +745,7 @@ const pageHold = () => { if (pageCovered()) { requestAnimationFrame(pageHold); r
 const pageMoved = () => {
   if (Date.now() - pageGoes > 1500) {
     if (pageCovered()) { if (!pageWaits) { pageWaits = true; requestAnimationFrame(pageHold); } return false; }
-    if (view.route === 'home' && Date.now() - pageLeft < 1200 && lastUserAt < pageLeft) { if (Math.abs(scroller().scrollTop - pageAt) > 1) scrollPage(pageAt); return false; }
+    if (view.route === 'home' && Date.now() - (pageClear - pageLeft < 4000 ? Math.max(pageLeft, pageClear) : pageLeft) < 1200 && lastUserAt < pageLeft) { if (Math.abs(scroller().scrollTop - pageAt) > 1) scrollPage(pageAt); return false; }
   }
   pageAt = scroller().scrollTop; return true;
 };

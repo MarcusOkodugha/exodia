@@ -271,6 +271,21 @@ const stripped = (text) => {
   return { text: asSaid(clean), locked };
 };
 
+// The box is for training (Marcus, 30 Dec: "by default, it should be training mode. So stuff don't accidentally go to notes. You should click
+// if this is supposed to go to the brain. Then there's a button"). Only what says plainly that it is a note goes to Mind by itself; for the
+// rest that reads like one the button Mind stands beside Training, and without that tap nothing is kept there. In Mind and on the map you
+// are among your notes, so there it is as it was.
+const plainlyNote = (text) => Boolean(view.brain || earth || view.noteYes || view.noteForce === 'note' || view.noteAdd || view.meeting || view.notePick || view.noteFiles?.length || view.noteLock) || /^\/(note|lock)\b/i.test(text.trim()) || TO_NOTES.test(text) || NOTE_SAID.test(text) || LOCK_SAID.test(text) || saysTodo(text) || Boolean(spanIn(text)) || /^\s*https?:\/\/\S+\s*$/.test(text) || (earthOn() && Boolean(flightLine(text) || flightList(text))) || (TODO_START.test(text.trim()) && !/\d/.test(text) && !musclesIn(text).length);
+const noteMaybe = () => destination() === 'note' && !plainlyNote(view.draft);
+/* numbers that look like sets, of something the phone doesn't know: the log tries those */
+const setsMaybe = (text) => /\d\s*[x×*]\s*\d|\d\s*(?:kgs?|kilos?|reps?|sets?)\b|\d\s+(?:for|på)\s+\d|\d\s+\d/i.test(text);
+/* One choice at a time (Marcus, 30 Dec: "Those things show where inside the mind it goes"): while it is for the log only Add to Mind stands there;
+   after that tap the place in Mind and its lock, as always, and send keeps it. view.noteYes: that tap, for the words in the box now.
+   Sent without it: the words stay, the place shows, and sent once more they go there (never by a double press). */
+let heldAt = 0;
+const noteHold = (text) => { heldAt = Date.now(); Object.assign(view, { draft: text, noteHeld: text, noteYes: true, status: 'No sets in that. Send again to keep it in Mind' }); if (!view.composer) openChat(); view.focusDraft = true; render(); view.focusDraft = false; return true; };
+const mindButton = () => `<button class="modelTag destTag toMind" data-action="note-mind" aria-label="Keep it in Mind instead of the log">${DOORS.brain[1]}<span>Add to Mind</span></button>`;
+
 // Where it belongs: the words themselves, what you've moved before, and what you were just writing about.
 const learned = () => { try { return JSON.parse(localStorage.getItem('exodia.notes.learned') || '{}'); } catch { return {}; } };
 const learn = (note, place) => {
@@ -774,6 +789,7 @@ const sendSpoken = (said) => {
   const kind = spokenKind(said);
   if (!kind) return false;
   if (kind === 'find') { askNotes(askWords(said)); return true; }
+  if (!plainlyNote(said)) return setsMaybe(spokenAsTyped(said)) ? false : noteHold(said.trim());
   view.draft = said.trim();
   if (!view.noteAdd) view.noteForce = 'note';
   saidAloud = true;
@@ -795,15 +811,18 @@ const keepSpoken = (said) => {
 const sendNotes = (asked = noteAsked(view.draft)) => {
   if (findSend()) return true;
   if (takeFlights(view.draft)) { view.draft = ''; view.noteForce = null; closeComposer(); render(); setTimeout(() => earthOpen(), 60); return true; }
+  if (view.noteYes && view.noteHeld === view.draft && Date.now() - heldAt < 600) return true;
   let where = destination();
   /* sent as it is: a word too short to judge while typing ("ok") is a note too, unless it's a lift */
   const word = view.draft.trim();
-  if (!where && !view.noteForce && word && word.length <= 3 && !/^\/|\d/.test(word) && !askedOpen() && !view.confirm && !view.editContext && !view.fixing && !view.renaming && !['admin', 'feedback', 'friend', 'together'].includes(view.route) && !typedLift(word) && !SHORTCUTS[word.toUpperCase()]) where = 'note';
+  if (!where && !view.noteForce && word && word.length <= 3 && !/^\/|\d/.test(word) && !askedOpen() && !view.confirm && !view.editContext && !view.fixing && !view.renaming && !['admin', 'feedback', 'friend', 'together'].includes(view.route) && !typedLift(word) && !SHORTCUTS[word.toUpperCase()]) { if (!plainlyNote(word)) return noteHold(word); where = 'note'; }
   if (where === 'find' && !view.noteForce && howAnswer(view.draft.trim())) return false; /* a question about Exodia gets its answer */
   if (where === 'find') {
     askNotes(askWords(view.draft));
     return true;
   }
+  if (where === 'note' && noteMaybe()) { if (!setsMaybe(view.draft)) return noteHold(view.draft); where = null; }
+  view.noteYes = false; view.noteHeld = null;
   if (where !== 'note') { addLetGo(); return false; }
   const { text, locked } = stripped(view.draft), typed = view.draft.trim().replace(TO_NOTES, '');
   if (!text && !view.noteFiles?.length) { view.draft = /^\//.test(view.draft) ? '' : view.draft; view.noteForce = 'note'; if (locked) view.noteLock = true; render(); return true; }
@@ -920,8 +939,9 @@ const notesHere = () => { const where = destination(); return where === 'note' |
 
 // The pill in the box says where it will land, and a tap lets you choose (placePicks in 33-mind.js).
 const destTag = () => {
-  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('log', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note') ? placePill(placeGoes(text), placeName(text), 'This is a note') : text && spokenKind(text) === null && !view.brain ? placePill('log', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
-  const where = destination();
+  if (view.listening || view.voiceBlob) { const text = view.heardSoFar || ''; return view.noteForce === 'training' ? placePill('log', 'Training', 'This goes to your training log') : view.noteAdd || view.meeting ? '' : view.notePick || (text && spokenKind(text) === 'note' && plainlyNote(text)) ? placePill(placeGoes(text), placeName(text), 'This is a note') : !view.brain && !earth && !(text && spokenKind(text) === 'find') ? placePill('log', 'Training', 'This is training') : placePill('', 'Auto', 'Exodia finds the place'); }
+  const where = destination() || (view.noteYes && view.noteHeld === view.draft ? 'note' : null);
+  if (noteMaybe()) return mindButton();
   const lock = where === 'note' ? `<button class="roundBtn soft lockBtn${stripped(view.draft).locked ? ' on' : ''}" data-action="note-lock" aria-pressed="${stripped(view.draft).locked}" aria-label="${stripped(view.draft).locked ? 'Locked note. Tap to unlock it' : 'Lock this note'}">${LOCK}</button>` : '';
   if (where === 'note') {
     if (view.noteAdd || view.meeting) return `<button class="modelTag destTag" data-action="note-flip" aria-label="This is a note. Tap to log it as training">${dot(view.meeting ? 'work' : 'thoughts')}<span>Note</span></button>${lock}`;
@@ -932,7 +952,7 @@ const destTag = () => {
   return placePill('log', 'Training', 'This is training');
 };
 const destHtml = () => (writingIn() ? writeTools() : notesOn() && destShows() ? destTag() : view.listening ? '' : modelButton());
-const destShows = () => (notesOn() && findAsked() !== null) || notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
+const destShows = () => (notesOn() && findAsked() !== null) || notesOn() && !deciding() && !['admin', 'feedback'].includes(view.route) && (view.listening || view.voiceBlob || view.noteForce === 'note' || view.noteAdd || view.meeting || view.noteFiles?.length || view.noteHeld && view.noteHeld === view.draft || (view.draft.trim().length > 2 && !/^\/(?!note|lock)/.test(view.draft)));
 const noteChip = () => {
   if (deciding()) return decideChip(); /* 40-decide.js */
   if (view.noteAdd) { const note = notes.find((one) => one.id === view.noteAdd); if (note) return ['Editing', note.text.split('\n')[0].slice(0, 120), 'note-stop', 'Stop editing']; }
@@ -1174,6 +1194,7 @@ const noteAction = (action, target) => {
     redraw(); if (view.brain && !log) brainDraft();
     return;
   }
+  if (action === 'note-mind') { view.noteYes = true; redraw(); return; }
   if (action === 'note-flip') {
     if (findAsked() !== null) { findOff('note'); return; }
     const where = destination();

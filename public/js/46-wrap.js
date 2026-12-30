@@ -49,10 +49,11 @@ const wrapEyeGo = (key) => {
 const wrapEyeSoon = () => {
   if (wrapEye) { const line = wrapEyeLine(); if (line && line !== wrapEye.line) { wrapEye.line = line; document.documentElement.style.setProperty('--eyeAt', `${wrapEye.at - Date.now()}ms`); } return; } /* a redraw meanwhile: on from where it was */
   if (wrapEyeTimer || view.route !== 'home' || reducedMotion.matches) return;
-  const key = wrapEyeKey(); if (!key || briefSeen()[key]) return;
+  const year = wrapOn() && wrapYear(); if (!year || briefSeen()[`wrapEye|${year.name}`]) return;
   wrapEyeFrom ||= Date.now();
   wrapEyeTimer = setTimeout(() => {
-    wrapEyeTimer = null; const box = wrapEyeLine()?.getBoundingClientRect();
+    wrapEyeTimer = null; const key = wrapEyeKey(); if (!key || briefSeen()[key]) return; /* the days are counted here, never while a set you just added is being drawn */
+    const box = wrapEyeLine()?.getBoundingClientRect();
     /* the head on Home first: getting it ready takes the phone's whole attention, and nothing here may stutter */
     if (box && box.top > 60 && box.bottom < innerHeight * 0.7 && momentQuiet() && !view.moment && !moments().length && (headLive || Date.now() - wrapEyeFrom > 9000)) wrapEyeGo(key); else wrapEyeSoon();
   }, EYE_LOOK);
@@ -635,7 +636,7 @@ const wrapHigh = async (mine) => {
     for (const [at, { name, date, set, before: known, hadKg }] of [...best].reverse().entries()) {
       const top = wrapCount(mine, 'lift'), max = Number(set.kg), from = hadKg && hadKg < max ? hadKg : 0, began = performance.now(), top1 = at === best.length - 1; buzz(6);
       const grow = (now) => { if (brief !== mine || !top.box.isConnected) return; const t = from ? Math.min(1, Math.max(0, (now - began - 450) / 1300)) : 1; top.say(`${t < 1 ? Math.round(from + (max - from) * (1 - (1 - t) ** 3)) : set.kg}\u00a0kg`, from ? `from ${from}\u00a0kg last year` : known || part ? '' : 'new this year'); if (t < 1) requestAnimationFrame(grow); else { top.beat(); buzz(6); } }; grow(began);
-      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? 'Your most impressive lift' : hadKg >= max ? 'Your heaviest this year' : 'PR'}, ${dayMonth(date)}`);
+      briefSay(mine, `${name} ${briefSet(name, set)}`, TIME_ICON, `${top1 ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} most impressive lift` : hadKg >= max ? `${mine.first ? `${mine.first}\u2019s` : 'Your'} heaviest this year` : 'PR'}, ${dayMonth(date)}`);
       try { if (songNow(mine) !== null) await songReach(mine, drop - ((best.length - 1 - at) * each + falls + intro + (at === best.length - 1 ? 350 : 0)) / 1000); /* a little early for the last, so a slow moment never costs the drop */ else await briefWait(mine, each); } finally { top.off(); }
     }
     if (view.musclePick) pickMuscle(null);
@@ -718,7 +719,7 @@ const wrapLocked = async (mine, turn) => {
     briefDust(mine, `${esc(mine.first || 'You')} locked in`, 60000); await briefWait(mine, 2700); if (own) await songReach(mine, STRONG_SPOT); else await briefWait(mine, 200); lift(); wrapHelloOff(mine); if (own) figure().shineAll(2.6, 1800); buzz(12); /* the light on the drop only: without his song that is where the climb ends */
     /* why, counting up beside you (Marcus, 30 Dec: "just in a quick way with text show why") */
     /* before and after stand beside each other, large (Marcus, 30 Dec: "I only see, and this is what came out of it. I didn't see what was before") */
-    const often = turn.was > 0 ? Number(turn.now.toFixed(1)) / Number(turn.was.toFixed(1)) : 0; /* of the two numbers you see */ briefSay(mine, often >= 1.5 ? `You trained ${rate(often)} times as often` : 'You started training more', TIME_ICON, `From ${dayMonth(turn.iso)}${turn.weeks ? `, ${turn.weeks} weeks before and after` : ''}`); top = wrapCount(mine, 'pair weeks');
+    const often = turn.was > 0 ? Number(turn.now.toFixed(1)) / Number(turn.was.toFixed(1)) : 0; /* of the two numbers you see */ briefSay(mine, often >= 1.5 ? `${mine.first || 'You'} trained ${rate(often)} times as often` : `${mine.first || 'You'} started training more`, TIME_ICON, `From ${dayMonth(turn.iso)}${turn.weeks ? `, ${turn.weeks} weeks before and after` : ''}`); top = wrapCount(mine, 'pair weeks');
     const from = performance.now(), more = (now) => { if (brief !== mine || coming || !top.box.isConnected) return; const t = Math.min(1, Math.max(0, now - from - 900) / 1500); top.pair([rate(turn.was), 'days a week before'], [rate(turn.was + (turn.now - turn.was) * t), 'days a week after']); if (t < 1) requestAnimationFrame(more); else top.beat(); }; more(from); await briefWait(mine, 4000); top.off(); top = wrapCount(mine, 'lift');
     body3d.throwSpin?.(0.03);
     /* what came of it: the days go by, your body grows and the PRs are counted. Which ones is told next, each once (Marcus: "we repeat ourselves all the time") */
@@ -729,7 +730,7 @@ const wrapLocked = async (mine, turn) => {
       if (at && at !== said && now - since > 90) { said = at; since = now; top.say(at, `${at === 1 ? 'PR' : 'PRs'} since that day`); }
       requestAnimationFrame(tick);
     };
-    const { ms, drop } = songSpot(mine, CLIMB_LONG, 5000, 15000); if (prs.length) briefSay(mine, 'And this is what came of it', TIME_ICON, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`);
+    const { ms, drop } = songSpot(mine, CLIMB_LONG, own ? 5000 : 2500, 15000); /* a slow phone that is a second or two late still lands on the drop: at 5000 it missed it, and the level-ups went back to that same drop */ if (prs.length) briefSay(mine, 'And this is what came of it', TIME_ICON, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`);
     requestAnimationFrame(tick); await briefDays(mine, turn.to, ms); if (drop) mine.dropped = true;
     coming = false; if (prs.length) { top.say(prs.length, `${prs.length === 1 ? 'PR' : 'PRs'} since that day`); top.beat(); }
     if (!own) figure().shineAll(2.6, 1800); buzz(12); await songBeat(mine, 2600);

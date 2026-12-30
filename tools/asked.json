@@ -1602,6 +1602,20 @@
   },
   "1128": {"asked": "Marcus, 30 Dec: \"when we start counting how many tons we lifted … the numbers, they're quite far away from the center … we can make it a bit faster and just go to stacking the plates … Maybe we can have the drop when all the plates are landing\"; \"Show the most impressive lift. Mine is probably 290 for one\"; \"say one of your trips\"; \"I only see, and this is what came out of it. I didn't see what was before\"; \"Have like an arrow on the text, like from intermediate to advanced, with the colors are correct\"; \"have that Exodia logo and make it fly to those 2 places on all 3 calendars\"; \"this completed muscle shimmering too often\"; \"it feels like I almost double click because nothing is happening. So that adjustment we did do maybe half of that\"", "also": []},
   "1129": {"asked": "Marcus, 30 Dec, with a picture of Home with the keyboard up and no box: \"Cant se promt box whilt typing fox rightaway\"", "also": []},
-  "1135": {"asked": "Marcus, 30 Dec: \"[a friend] logged some lift and we trained together. It made an animation like it went into the bell, but when I click there, I don't find them to get to log them the same and stuff. Come on, fix it.\"", "also": [{"what": "on Marcus's computer the hidden Developer spot moved from on top of the bell to the left of it", "yes": "\"when I click there, I don't find them ... Come on, fix it\", 30 Dec: it lay over the bell and took the click"}]}
+  "1132": {
+   "asked": "Marcus, 30 Dec: \"my kanye west verson song for evryone go\"; \"Everyone gets stronger now\"",
+   "also": []
+  },
+  "1133": {"asked": "Marcus, 30 Dec: \"Can you make it like actual Like actual 911 Turbo S silver, like more detail like this one … make it feel ultra premium\"; \"Don't have the plates stop stacking, just keep stacking them … until we show the Burj Khalifa and you … then you see the 629 tons and the 1,500 meter or whatever it is in a clear way\"; \"I feel like timing was maybe not the best here\"; \"it could be twice as sharp, twice as detailed, and have the light bar in the back glow a little bit like the car is on\"", "also": []},
+  "1134": {"asked": "Marcus, 30 Dec: \"When you say show where train, never address, don't say never … just show your friends where you train\"; \"by default, it should be training mode. So stuff don't accidentally go to nodes. You should click if this is supposed to go to the brain. Then there's a button … Otherwise, it tries to go to a log if it's not super obviously a note\"; \"It thinks I literally did 25 sets of 3 kilograms … it's sets first, then reps, then kg usually, but you need to be smarter. Sometimes you didn't say amount of sets, that's the default one\"; \"we used to have the calendar and the brain and everything in the bar. How can you cover it with the mind now? Or is that only when you're typing? Make it easy to use … you need to understand the end goal\"; \"It shows like that mind, and I think it's a bit confusing. Those things show where inside the mind it goes\"", "also": []},
+  "1135": {
+   "asked": "Marcus, 30 Dec: \"[a friend] logged some lift and we trained together. It made an animation like it went into the bell, but when I click there, I don't find them to get to log them the same and stuff. Come on, fix it.\"",
+   "also": [
+    {
+     "what": "on Marcus's computer the hidden Developer spot moved from on top of the bell to the left of it",
+     "yes": "\"when I click there, I don't find them ... Come on, fix it\", 30 Dec: it lay over the bell and took the click"
+    }
+   ]
+  }
  }
 }

@@ -7,6 +7,9 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
 - v1135: a friend's lifts in the bell (Marcus, 30 Dec). On his computer the hidden Developer button lay over the bell and took the click; and after copying one lift the rest, and what they logged later, never waited there that day. Held by `tools/missed-check.cjs`.
+- v1134: logging smarter (Marcus, 30 Dec): three bare numbers are sets, reps, kg (`threeNumbers` in 02-history.js; the AI got them before and read weight first, so 3 kg and 25 sets), what the AI answers that way round is turned (`turnedRight`); the box is for training, what reads like a note waits for a tap on Add to Mind (`note-mind`, `view.noteYes`), which then shows the place and the lock, or for a second send (`plainlyNote`, `noteMaybe`, `noteHold` in 17b-notes.js), in Mind and on the map as it was; the area question without the address. Held by `tools/training-check.cjs`.
+  - [ ] The server's own instruction to the AI still says weight, reps, sets (`RAMBLE` in src/worker.js): say sets, reps, kg there with the next server change.
+
 - v1129: the box was behind the iPhone's keyboard while typing (Marcus, 30 Dec, with a picture). When the phone leaves out the keyboard's last movement, `ensureDock` put the box down behind it and kept it there; now its place is measured while you type (`boxSeen` in 11-dock.js). Repeated with a made-up keyboard: only his iPhone shows whether it is gone. Held by `tools/keyboard-check.cjs`.
 
 ## Wrapped, Marcus's list of 30 Dec, one version each
@@ -18,18 +21,19 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 - v1115: Wrapped: the plates, cars, tanks and temple back exactly as in v1109; a new version with him in the middle only after he has seen it beside this one
 - v1119: the plates in the Wrapped go on from where they stand to the Burj Khalifa, never from the floor again
 - v1123: the Wrapped after three judges watched it: the body built once, January beside you, one trip, the name for the year, the song softer and Stronger earlier, only the Exodia hand
+- v1132: "Stronger" in everyone's Wrapped, at the same moments (`/api/wrap-song`, only with an Exodia of your own; never in the video). Admin, Beta, "Stronger in everyone's Wrapped" closes it for all others at once. The recording has no license: Marcus knows and decided (30 Dec). Held by `tools/strong-check.cjs` (ONLY=friend,friendphone,closed) and `tools/song-check.cjs`.
 - v1126: Home: only the Wrapped waits there, and the first time you are on Home it catches the eye once by light, then rests as it was; the afternoon brief is a row in the menu, for now. Held by `tools/wrap-check.cjs` and `tools/brief-check.cjs`.
 - v1125: the Earth at the start of the Wrapped stuttered as it began to turn: the name was cut into grains anew in every picture while it got smaller
 - v1128: Wrapped: counted faster, first drop on the first car, days a week before and after, level line beside the body, the hand flies to its days, the song sooner after the click.
+- v1133: Wrapped: silver 911 Turbo S with its lights on, the plates never stop until the Burj Khalifa, tonnes and metres side by side.
 - Open: what stands under this line.
   - [ ] Wrapped, a guess before the tonnes: "You think you lifted a lot?" and you guess before it counts (Marcus, 30 Dec: "3, sure"). Not built.
   - [ ] Wrapped, every scene hype and building up more and more to one huge moment (Marcus, 30 Dec). Not built as a thing of its own.
   - [ ] Wrapped, how you became stronger over the years, a section of its own (Marcus, 30 Dec): today each big lift only says "from N kg last year".
-  - [ ] Wrapped for everyone, with which song: waits for Marcus's go.
   - [ ] Wrapped, what the judges left as small: 13 level ups one by one are long, the outlier lift shows no part of the body, the trip is on the Earth twice, two note names overlap behind See you in 2027.
 - v1115: a day's tonnes without the ~ in front, on Home, in the calendar and on a visit without sets; what is counted is the same (`dayTonnes` in 02-history.js). Held by `tools/tons-check.cjs`.
 - v1113: share your Wrapped as a picture or as the video (`47a-picture.js`). Only a real iPhone shows its share sheet. The name for the year becomes its title when `wrapCalled(year)` is there.
-- Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
+- Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar.
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
 
 ## Exodia on the computer too (Marcus, 30 Dec: "teach users that they can have Exodia on the computer ... here is your link")
@@ -356,7 +360,7 @@ Keeping it: at most 50 lines, only things used in more than one place. A new sha
 - **A note as a row**: `noteRow` (17b) on a page, `noteLine` (21) in the brain, `noteMini` (17b) in the panel, `mapNote` (17e) on the map. Pick by where it stands; never a fifth.
 - **The day a note belongs to**: `noteOn` (17a), never `note.at`; newest first by it: `byDay`; the words beside it: `noteStamp`.
 - **New note**: `addNote`; **save**: `saveNotes`; **notes you may show**: `seenNotes`, which leaves the locked ones out (17b).
-- **Where a typed line goes (set, note or question)**: `destination` (17b). **A line read as sets on the phone**: `parseLocally` (02).
+- **Where a typed line goes (set, note or question)**: `destination` (17b); whether it goes to Mind without a tap: `plainlyNote` (17b). **A line read as sets on the phone**: `parseLocally` (02).
 - **Into the brain from anywhere**: `mindGo`, to one note `mindNote`, to what is about someone or something `askNotes` (33). There is no Notes page. Out of it: every way passes `brainShow` (21), which takes the note names away and puts the page back where it stood; `tools/leave-check.cjs` holds it.
 - **Back to the first view of the brain, outside and inside**: `brainCentre` (29). **A zone's name, place, what it is for**: `BRAIN_PARTS` (21), nowhere else. **The guide in the mind**: `guideOpen` (34).
 - **A long text into whole notes**: `takeLong`, its page `renderIdeas`, its pieces `cutUnits` and `cutParts` (17i).
@@ -558,7 +562,8 @@ Not urgent, never deleted. Marcus decides these when he wants.
 - [ ] **Mind, later: songs not heard in a while, the sand moving to them (25 Dec).** Pictures first, songs after. The sand is kept in `public/sand.js`.
 
 ## To do (Claude)
-- [ ] **On a slow first visit two errors at start-up** ("render is not defined", "lastUserAt is not defined"): a timer runs before the last files are in. The page opened as it should after it (seen once, live, 30 Dec).
+
+- **v1132 went out before every check was done** (Marcus, 30 Dec: "Just get it out there"): `strong` (blocked, chapters, mouse) and `screens`. Also not run on it: `find`, `hand`, `login`, `projects`, `read`, `steps`, `timeline`. Run them all at night, then `node tools/touches.cjs`.- [ ] **On a slow first visit two errors at start-up** ("render is not defined", "lastUserAt is not defined"): a timer runs before the last files are in. The page opened as it should after it (seen once, live, 30 Dec).
 - [ ] **Measure which check runs which line again:** `node tools/touches.cjs` (stopped halfway on 30 Dec to release sooner).
 - [ ] **Look on a real iPhone: Done in the calendar right after opening a note.** On a slow machine a tap in the first half second after opening missed Done; a moment later it works (30 Dec).
 - [ ] **Notes on all of someone's devices, for everyone but Marcus.** Closed (feature `notesync`) while a typed name still opens a log: until then their notes and pictures stay on the device they were written on (30 Dec). Open it only once names open no logs (`logindoor` or `nameask`).

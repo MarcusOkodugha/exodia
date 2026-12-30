@@ -71,7 +71,16 @@ const STRONG = { size: 6392404, file: 'letter-7f709e093ecc', name: 'Stronger', b
 // Until v1111 it came in at 24.01, its first drop, only for the lifts and levels. Now its long part: the drop at 153.24, after a break, and the 87 seconds
 // that go on from there to the next one. Chosen from what was measured, not heard by whoever wrote this: he says whether it is the better part.
 const STRONG_SPOT = STRONG.drops[2];
-const strongThere = ({ sound }) => Boolean(view.isAdmin && sound?.main && !sound.tune && (APPLE_TOUCH ? sound.own && !sound.synth : sound.other && sound.ac.state === 'running'));
+// For everyone since 30 Dec (Marcus: "my kanye west verson song for evryone go"): who isn't Marcus gets the file from the Worker when their Wrapped
+// starts (/api/wrap-song, only with their own key), held in memory only while Exodia is open: never among their songs, in the video or the public repo.
+// Feature `strong` in Admin closes it for all others at once; without the file their Wrapped plays its own song.
+const strongFor = () => Boolean(view.isAdmin) || featureOn('strong');
+let strongShared = null;
+const strongGiven = () => (strongShared ||= (async () => {
+  const response = syncState.profile ? await fetch('/api/wrap-song', { headers: { 'x-exodia-key': syncState.profile } }) : null, bytes = response?.ok ? await response.arrayBuffer() : null;
+  return bytes?.byteLength === STRONG.size ? bytes : null;
+})().catch(() => null).then((bytes) => { if (!bytes) strongShared = null; return bytes; }));
+const strongThere = ({ sound }) => Boolean(strongFor() && sound?.main && !sound.tune && (APPLE_TOUCH ? sound.own && !sound.synth : sound.other && sound.ac.state === 'running'));
 const strongIs = (key) => key.endsWith(`|${STRONG.size}`) || /stronger/i.test(key);
 const strongKeys = async () => (await songsDo('readonly', (store) => store.getAllKeys())).filter(strongIs).sort((one, two) => two.endsWith(`|${STRONG.size}`) - one.endsWith(`|${STRONG.size}`));
 /* where the drop is in it: the first hit of the bass after a second and a half without any, between 18 and 30 s; null when it isn't there */
@@ -91,6 +100,12 @@ const strongRead = async (ac, only = null) => {
     if (drop !== null && sound.duration > STRONG.end) return { sound, shift: drop - STRONG.drops[0], key };
   } catch { /* the next one */ }
   return null;
+};
+/* the same part out of the file everyone else is given */
+const strongPart = async (ac) => {
+  const bytes = await strongGiven(); if (!bytes) return null;
+  const sound = await ac.decodeAudioData(bytes.slice(0, Math.round(bytes.byteLength * STRONG.share))), drop = strongDrop(sound);
+  return drop !== null && sound.duration > STRONG.end ? { sound, shift: drop - STRONG.drops[0] } : null;
 };
 /* whether a song of his is it, asked once for each while Exodia is open: the Music page shows it before he plays his Wrapped */
 const STRONG_HEARD = 'exodia.strongHeard', STRONG_LAST = 'exodia.strongLast';
@@ -118,17 +133,17 @@ const strongPlayer = (ac, { sound, shift }, out) => {
   };
 };
 const strongReady = (sound) => {
-  if (!view.isAdmin || !sound?.main) return sound;
+  if (!strongFor() || !sound?.main) return sound;
   const { ac, main } = sound;
   if (APPLE_TOUCH) { strongFetch(true).catch(() => {}).then(strongBlob).then((own) => { if (brief?.sound === sound) sound.own = own; else if (own) URL.revokeObjectURL(own.src); }).catch(() => {}); return sound; }
-  strongRead(ac).then((found) => { if (!found || brief?.sound !== sound) return; sound.loud = ac.createGain(); sound.loud.connect(main); sound.other = strongPlayer(ac, found, sound.loud); }).catch((why) => console.warn('own song', why));
+  (view.isAdmin ? strongRead(ac) : strongPart(ac)).then((found) => { if (!found || brief?.sound !== sound) return; sound.loud = ac.createGain(); sound.loud.connect(main); sound.other = strongPlayer(ac, found, sound.loud); }).catch((why) => console.warn('own song', why));
   return sound;
 };
 /* One song goes over into the other, both heard for a moment and neither ever cut (Marcus, 29 Dec: "it feels choppy now"). SONG_OVER: how long that
    takes, ms, until the new one carries it. `lead` ms before its first drop; true when it is heard */
 const SONG_OVER = 2600;
 const strongOn = async (mine, lead) => {
-  const { sound } = mine; if (!sound?.main || sound.tune || !view.isAdmin) return false;
+  const { sound } = mine; if (!sound?.main || sound.tune || !strongFor()) return false;
   if (APPLE_TOUCH) return strongSwap(mine, lead);
   if (!sound.other || sound.ac.state !== 'running') { if (sound.other || (await strongKeys().catch(() => [])).length) strongTold(sound, 0, sound.other ? 2 : 1); return false; }
   const { audio, other, loud, bed, synth, ac } = sound, now = ac.currentTime;
@@ -145,6 +160,7 @@ const strongTold = (sound, how, why, took = 0) => {
 };
 /* the file itself, ready to be given to the player */
 const strongBlob = async () => {
+  if (!view.isAdmin) { const bytes = await strongGiven(); return bytes && { src: URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' })), shift: 0 }; }
   const [key] = await strongKeys(); if (!key) return null;
   const { bytes, type } = await songsDo('readonly', (store) => store.get(key)), found = bytes.byteLength === STRONG.size ? { shift: 0 } : await strongRead(new OfflineAudioContext(1, 1, 44100), key);
   return found && { src: URL.createObjectURL(new Blob([bytes], { type: type || 'audio/mpeg' })), shift: found.shift };

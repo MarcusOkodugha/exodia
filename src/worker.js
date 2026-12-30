@@ -1605,6 +1605,22 @@ const noteFile = async (request, env) => {
   return bytes ? new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' } }) : json({ error: 'Not found' }, 404);
 };
 
+// "Stronger" in everyone's Wrapped (Marcus, 30 Dec: "my kanye west verson song for evryone go"): the one file in his own storage, handed only to
+// someone with an Exodia of their own, never an open link and never kept on the way. Closed for all others at once by `strong` in Admin.
+const WRAP_SONG = 'letter-7f709e093ecc';
+const wrapSong = async (request, env) => {
+  const key = request.headers.get('x-exodia-key') ?? '';
+  if (request.method !== 'GET') return json({ error: 'Not allowed' }, 405);
+  if (!PROFILE_KEY.test(key) || !env.ADMIN_PROFILE || !env.AURA) return json({ error: 'Not found' }, 404);
+  if (env.SYNC_LIMITER && !(await env.SYNC_LIMITER.limit({ key: `file:${key}` })).success) return json({ error: 'Slow down a little.' }, 429);
+  if (key !== env.ADMIN_PROFILE) {
+    const open = await launchedFeatures(env).catch(() => null); if (!open?.has('strong') || !open.has('wrap')) return json({ error: 'Not found' }, 404);
+    if (!(await env.DB.prepare('SELECT id FROM profiles WHERE id = ?').bind(key).first().catch(() => null))) return json({ error: 'Not found' }, 404);
+  }
+  const song = await env.AURA.get(noteFileKey(env.ADMIN_PROFILE, WRAP_SONG), { type: 'arrayBuffer' });
+  return song ? new Response(song, { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' } }) : json({ error: 'Not found' }, 404);
+};
+
 // Marcus's own training log, only to read (29 Dec: "connect so you can read my live log"): tools/my-log.cjs counts with it. Its key opens only
 // this, only for his own user, never a friend's. Out of it: notes' words, places, names, his body. To close it: empty LOG_KEY.
 const LOG_KEY = '8d47ffcf7df86d3ba2198a2ed89c636f14ad7cd924409d44fcb7679980ec2487';
@@ -1872,11 +1888,13 @@ const launchedFeatures = async (env, fresh = false) => {
     const at = Date.now(), done = await env.DB.batch([...RELEASE.map((name) => env.DB.prepare('INSERT INTO features (name, launched_at) VALUES (?1, ?2) ON CONFLICT(name) DO UPDATE SET launched_at = ?2').bind(name, at)), env.DB.prepare('INSERT OR IGNORE INTO features (name, launched_at) VALUES (?, NULL)').bind(OPENED)]).catch(() => null);
     if (done) results = [...results.filter((row) => !RELEASE.includes(row.name)), ...RELEASE.map((name) => ({ name }))];
   }
+  /* open until Marcus pulls it back in Admin: only then it has a row, without a date */
+  if (rows && !rows.some((row) => row.name === 'strong')) results = [...results, { name: 'strong' }];
   if (!results) { if (launchedCache.names) return launchedCache.names; throw new Error('Features unavailable'); }
   launchedCache = { at: Date.now(), names: new Set(results.map((row) => row.name)) };
   return launchedCache.names;
 };
-BETA.push({ name: 'wrap', title: 'Exodia Wrapped' });
+BETA.push({ name: 'wrap', title: 'Exodia Wrapped' }, { name: 'strong', title: 'Stronger in everyone\u2019s Wrapped' });
 // The big release (Marcus, 28 Dec: "the mind and the wrapped and everything for everyone"): these open in one go, and close in one go. Closing
 // deletes nothing: notes stay where they are and are back when it opens again.
 const RELEASE = ['brain', 'notes', 'earth', 'wrap'], OPENED = 'opened-30-dec';
@@ -2910,6 +2928,7 @@ export default {
     const square = url.pathname.match(/^\/api\/street\/(\d{1,2})\/(\d{1,5})\/(\d{1,5})$/);
     if (square && request.method === 'GET') return streetSquare(request, env, square);
     if (url.pathname === '/api/note-file') return noteFile(request, env);
+    if (url.pathname === '/api/wrap-song') return wrapSong(request, env);
     if (url.pathname === '/api/letter') return letter(request, env);
     if (url.pathname === '/api/my-log') return myLog(request, env);
     if (url.pathname === '/api/features') return features(request, env);

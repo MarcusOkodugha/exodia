@@ -22,6 +22,7 @@ const CHECKS = [
   ['percent', page('percent-check')],
   ['center', page('center-check'), { ONLY: '^(home|trends|typing|friends)$' }],
   ['line', page('line-check'), { SIZES: '1440x900' }],
+  ['training', page('training-check')],
   ['notes', plain('note-check')],
   ['muscles', plain('muscle-check')],
   ['twice', plain('dupes')],
