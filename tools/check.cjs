@@ -9,7 +9,7 @@
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { FILE, fingerprint, passed } = require('./passed.cjs');
-const OUT = '/tmp/exodia-check', LIMIT = 420000, LONG = { wrap: 900000, strong: 900000 }; /* strong plays it eight ways; the Wrap plays to its end, over three minutes, before anything after it can be looked at */
+const OUT = '/tmp/exodia-check', LIMIT = 420000, LONG = { wrap: 900000, strong: 1300000 }; /* strong plays it eleven ways, three of them as someone who is not Marcus (30 Dec); the Wrap plays to its end, over three minutes, before anything after it can be looked at */
 const page = (file) => ['sh', 'tools/with-server.sh', 'node', `tools/${file}.cjs`], plain = (file) => ['node', `tools/${file}.cjs`];
 /* [name, what it proves, command, extra settings]; the first group runs three at a time, the second alone: those measure time or draw 3D. PAIR: 3D, but nothing timed, so three at a time; DELICATE: these fail when a third runs beside them (measured 28 Dec), so two */
 /* the longest first, so that none is left running alone at the end (measured 28 Dec) */
@@ -129,6 +129,9 @@ const base = full || wanted.length ? null : lastPassed(), found = base && pick(b
 if (found) { say(found); console.log(''); }
 if (found && thought.length < 20) { console.log('One round of thinking first (Marcus, 26 Dec): what else could this break that the list misses? Then:\n  THOUGHT="what else could break, checked how" sh tools/check.sh + any other checks'); process.exit(1); }
 const partial = Boolean(found), needs = new Set(found ? [...found.names.filter((name) => name === 'screens' || known.includes(name)), ...extra] /* one that is gone since the measuring has nothing left to look at */ : wanted.length ? wanted : [...known, 'screens']);
+/* Marcus can say that a version goes out before every check is done (30 Dec: "Put it out for everybody … Just get it out there"). Only with his own words in
+   LETGO, and the checks in LEFT stand in the mark as not finished, never as passed: they still have to run */
+const letgo = (process.env.LETGO || '').trim(), unfinished = letgo ? (process.env.LEFT || '').split(/[\s,]+/).filter((name) => needs.delete(name)) : [];
 const pages = extra.includes('taps') ? null : found?.pages, shots = extra.includes('screens') ? null : found?.screens;
 /* what still stands: passed on these files, or on older ones and nothing it runs has changed since. A full check only counts these files. */
 const everyCheck = [...TOGETHER, ...ALONE], SCREENS = ['screens', '', ['node', 'tools/same-screens.cjs']], tree = snapshot(), done = { ok: {} }, kept = {};
@@ -184,10 +187,11 @@ const run = (check, last = false) => new Promise((finish) => {
     console.log(seen.stdout.split('\n').filter((line) => line && !line.startsWith('SAME')).join('\n')); differ = [...seen.stdout.matchAll(/^DIFF (\S+?):/gm)].map((one) => one[1]); passedNow('screens', { tree, files, by: script(SCREENS), said: differ.join(' '), pages: shots });
   }
   const old = ran.filter((name) => kept[name] && !kept[name].exact), fresh = ran.filter((name) => !old.includes(name));
-  const mark = { files, at: new Date().toISOString(), full: !partial, ran: fresh.map((name) => (name === 'taps' && pages ? `taps (${pages.length} pages)` : name)), ...(old.length ? { kept: old } : {}), ...(differ.length ? { differ } : {}), skipped: known.filter((name) => !ran.includes(name)), ...(partial ? { since: base, thought } : {}) };
+  const mark = { files, at: new Date().toISOString(), full: !partial, ran: fresh.map((name) => (name === 'taps' && pages ? `taps (${pages.length} pages)` : name)), ...(old.length ? { kept: old } : {}), ...(differ.length ? { differ } : {}), skipped: known.filter((name) => !ran.includes(name)), ...(unfinished.length ? { unfinished, letgo } : {}), ...(partial ? { since: base, thought } : {}) };
   if (!(passed().files === files && passed().full)) fs.writeFileSync(FILE, `${JSON.stringify(mark, null, 1)}\n`);
   spawnSync('node', ['tools/health.cjs'], { cwd: path.join(__dirname, '..'), env: { ...process.env, CORE: (/All (\d+)/.exec(done.ok.core) || [])[1] || '', LAG: fresh.includes('lag') ? done.ok.lag : '' } }); /* the Health card in Admin */
   if (full) { console.log('Measuring anew which check runs which line…'); spawnSync('node', ['tools/touches.cjs'], { cwd: path.join(__dirname, '..'), stdio: 'inherit' }); }
-  else if (found?.unmeasured.length) spawnSync('node', ['tools/touches.cjs', ...found.unmeasured], { cwd: path.join(__dirname, '..'), stdio: 'inherit' }); /* a new check: which lines it runs */
+  else if (found?.unmeasured.length && !letgo) spawnSync('node', ['tools/touches.cjs', ...found.unmeasured], { cwd: path.join(__dirname, '..'), stdio: 'inherit' }); /* a new check: which lines it runs */
+  if (unfinished.length) console.log(`\nNOT FINISHED, let go by Marcus: ${unfinished.join(', ')}`);
   console.log(`\n${partial ? `${ran.length} of ${known.length} checks passed, the ones this change needs${old.length ? ` (${old.length} of them earlier, nothing they run has changed since)` : ''}` : `All ${known.length} checks passed`} (${((Date.now() - started) / 60000).toFixed(1)} min). Commit tools/passed.json and public/health.json${full || found?.unmeasured.length ? ' and tools/touches.json' : ''} with the version.`);
 })();

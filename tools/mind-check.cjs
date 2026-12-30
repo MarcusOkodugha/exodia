@@ -53,7 +53,7 @@ const run = async (desk) => {
   const tour = await ev(async (desk) => {
     const list = document.querySelector(desk ? '.brainList' : '.bnPage'), wait = () => new Promise((done) => requestAnimationFrame(done)); frontHand = true;
     let most = 0, near = 0, far = 99, was = body3d.brainState(); const parts = new Set(), look = () => { const now = body3d.brainState(); most = Math.max(most, Math.abs(now.turnV)); near = Math.max(near, now.zoom); far = Math.min(far, now.zoom); if (now.tour !== null) parts.add(now.tour); was = now; };
-    for (let step = 0; step < 5; step += 1) { list.scrollTop += 90; const from = performance.now(); while (performance.now() - from < 1400) { await wait(); look(); } }
+    for (let step = 0; step < 5; step += 1) { list.scrollTop += 90; const from = performance.now(); let seen = 0; while (performance.now() - from < 1400 || (seen < 16 && performance.now() - from < 6000)) { await wait(); look(); seen += 1; } } /* a slow computer draws 5 pictures a second: the head needs its pictures to get there, not only the time */
     const mark = document.querySelector('.bnNote.here'), other = [...document.querySelectorAll('.brainList .bnNote:not(.here)')].find((line) => line.offsetHeight), shown = [mark, other].map((line) => line && Number(getComputedStyle(line.querySelector('.bnWords')).opacity));
     const lit = was.tour === partOf(notes.find((note) => note.id === frontId)?.place), first = parts.size;
     for (let step = 0; step < 90 && (list.scrollTop + list.clientHeight < list.scrollHeight - 2 || mindShown < mindList().length); step += 1) { list.scrollTop += 700; await wait(); look(); }

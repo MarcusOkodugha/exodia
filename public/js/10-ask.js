@@ -157,7 +157,9 @@ const searchResults = () => {
   return `${rows.map(searchRow).join('')}${loading ? '<p class="searchNote">Searching with AI…</p>' : rows.length ? '' : '<p class="searchNote">Nothing found.</p>'}`;
 };
 
-const recentRows = () => sortedSessions().slice(0, 8).map((session) => `<button class="drawerRow" data-action="jump-session" data-date="${session.date}"><span class="dayName" title="${esc(dayName(session))}">${esc(dayName(session))}</span><span class="muted">${['Today', 'Yesterday'].includes(dayLabel(session.date)) ? dayLabel(session.date) : parseIso(session.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(session.date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: '2-digit' }) })}</span></button>`).join('') || '<p class="drawerRow muted">None yet</p>';
+/* the names are kept until the log changes: a PR is looked up through every day before it, half of what opening the menu took on a long log */
+const recentName = (session) => remember(`recentName|${session.date}|${view.kgAsk ? `${view.kgAsk.name}|${view.kgAsk.date}|${view.kgAsk.kg}` : ''}`, () => esc(dayName(session)));
+const recentRows = () => sortedSessions().slice(0, 8).map((session) => ({ session, name: recentName(session) })).map(({ session, name }) => `<button class="drawerRow" data-action="jump-session" data-date="${session.date}"><span class="dayName" title="${name}">${name}</span><span class="muted">${['Today', 'Yesterday'].includes(dayLabel(session.date)) ? dayLabel(session.date) : parseIso(session.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(session.date.slice(0, 4) === todayIso().slice(0, 4) ? {} : { year: '2-digit' }) })}</span></button>`).join('') || '<p class="drawerRow muted">None yet</p>';
 
 const drawerList = () => (view.search.query.trim() ? `<p class="drawerLabel">${esc(view.search.answer?.label || 'Results')}</p>${searchResults()}` : `<p class="drawerLabel">Recent sessions</p>${recentRows()}`);
 
