@@ -63,6 +63,7 @@ for o in list(S.objects):
     for p in me.polygons: p.use_smooth=True
     T=O.new('tyre',me); S.collection.objects.link(T); e=T.modifiers.new('e','EDGE_SPLIT'); e.split_angle=math.radians(40)
 exec(open(A['fix']).read()) if A.get('fix') else None
+mat('Material.019',(.02,.004,.004),.03,0,1,alpha=.12)  # clear lenses
 # metres, its front to the left, on the floor
 def bounds():
     dg=bpy.context.evaluated_depsgraph_get(); lo=Vector((1e9,)*3); hi=-lo; P=[]
@@ -80,9 +81,16 @@ for o in list(S.objects):
 top.matrix_world=Matrix.Rotation(math.radians(-90+yaw),4,'Z')@Matrix.Scale(k,4)@Matrix.Translation(-Vector(((lo.x+hi.x)/2,(lo.y+hi.y)/2,lo.z)))
 bpy.context.view_layer.update(); lo,hi,P=bounds()
 # the studio
-W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; W.node_tree.nodes['Background'].inputs[0].default_value=(.55,.6,.68,1); W.node_tree.nodes['Background'].inputs[1].default_value=g('sky',.05)
+W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; wt=W.node_tree; bg=wt.nodes['Background']; bg.inputs[1].default_value=g('sky',.17)
+if not A.get('only'):
+    tc=wt.nodes.new('ShaderNodeTexCoord'); sp=wt.nodes.new('ShaderNodeSeparateXYZ'); no=wt.nodes.new('ShaderNodeTexNoise'); mp=wt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.4,1.4,7); no.inputs['Scale'].default_value=2.2; no.inputs['Detail'].default_value=5
+    wt.links.new(tc.outputs['Generated'],sp.inputs[0]); wt.links.new(tc.outputs['Generated'],mp.inputs[0]); wt.links.new(mp.outputs[0],no.inputs['Vector']); ad=wt.nodes.new('ShaderNodeMath'); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=.16; wt.links.new(no.outputs[0],ad.inputs[0]); wt.links.new(sp.outputs[2],ad.inputs[2])
+    ra=wt.nodes.new('ShaderNodeValToRGB'); e=ra.color_ramp.elements; e[0].position=.0; e[0].color=(.12,.12,.13,1); e[1].position=1; e[1].color=(.75,.82,.95,1)
+    for q_,c_ in ((.10,(.10,.105,.12,1)),(.30,(.14,.15,.17,1)),(.36,(1.5,1.55,1.65,1)),(.5,(2.6,2.7,2.9,1)),(.68,(.9,.97,1.1,1))): k_=e.new(q_); k_.color=c_
+    wt.links.new(ad.outputs[0],ra.inputs[0]); wt.links.new(ra.outputs[0],bg.inputs[0])
+else: bg.inputs[1].default_value=0
 def box(at,to,wide,high,power,col=(1,1,1)):
-    l=bpy.data.lights.new('_l','AREA'); l.shape='RECTANGLE'; l.size=wide; l.size_y=high; l.energy=power; l.color=col; o=O.new('_l',l); S.collection.objects.link(o); o.location=at; o.rotation_euler=(Vector(at)-Vector(to)).to_track_quat('Z','Y').to_euler(); o.visible_camera=False; return o
+    l=bpy.data.lights.new('_l','AREA'); l.shape='RECTANGLE'; l.size=wide; l.size_y=high; l.energy=0 if A.get('only') else power; l.color=col; o=O.new('_l',l); S.collection.objects.link(o); o.location=at; o.rotation_euler=(Vector(at)-Vector(to)).to_track_quat('Z','Y').to_euler(); o.visible_camera=False; return o
 c,s=math.cos(math.radians(yaw)),math.sin(math.radians(yaw)); turn=lambda x,y,z: (x*c-y*s,x*s+y*c,z) # along the car: x its length, front at -x, y the side away from us
 q=g('key',1)
 box(turn(0,.2,4.2),turn(0,0,0),6.4,1.5,330*q)                               # over it
@@ -95,6 +103,16 @@ D=g('dist',15); el=math.asin(.17); cam=bpy.data.cameras.new('_c'); cam.lens=95; 
 uv=[see(S,co,p) for p in P]; x0,x1=min(u.x for u in uv),max(u.x for u in uv); y0,y1=min(u.y for u in uv),max(u.y for u in uv); w=x1-x0; pad=.045*w; X0,X1,Y0,Y1=x0-pad,x1+pad,y0-pad*.95,y1+pad*.6
 cam.lens*=1/(X1-X0); cam.shift_x=((X0+X1)/2-.5)/(X1-X0); cam.shift_y=((Y0+Y1)/2-.5)/(X1-X0); S.render.resolution_y=round(px*(Y1-Y0)/(X1-X0)); bpy.context.view_layer.update()
 f=see(S,co,Vector((0,0,0))); mid=2*D*math.tan(math.atan(36/2/cam.lens)); 
-S.render.engine='CYCLES'; S.cycles.samples=smp; S.cycles.use_denoising=True; S.cycles.max_bounces=10; S.render.film_transparent=True; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=g('ev',0); S.render.filepath=out
+S.render.engine='CYCLES'; S.cycles.samples=smp; S.cycles.use_denoising=True; S.cycles.max_bounces=10; S.cycles.denoising_prefilter='ACCURATE'; S.cycles.denoising_input_passes='RGB_ALBEDO_NORMAL'; S.render.film_transparent=True; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=g('ev',0); S.render.filepath=out
+if A.get('part'): x0_,x1_,y0_,y1_=map(float,A['part'].split(',')); S.render.use_border=True; S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0_,x1_,1-y1_,1-y0_
+def onto(u,v_):
+    # the point of the car seen at u, v of the picture
+    fr=cam.view_frame(scene=S); tr,br,bl,tl=fr; d=(bl+(br-bl)*u+(tl-bl)*(1-v_)); d=(co.matrix_world.to_3x3()@d).normalized(); fl.hide_set(True); hit,at,nn,_,ob,_=S.ray_cast(bpy.context.evaluated_depsgraph_get(),co.location,d); fl.hide_set(False); return at-d*.004 if hit else None
+if A.get('strip'):
+    (ua,va,ub,vb,hh)=map(float,A['strip'].split(',')); n_=60; V=[]; F=[]
+    for i in range(n_+1):
+        for q_ in (0,1):
+            k=i/n_; in_=min(k,1-k)*n_; V.append(onto(ua+(ub-ua)*k+(.006 if i==0 and q_ else 0),va+(vb-va)*k+q_*hh))
+    F=[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n_)]; assert all(V); me=bpy.data.meshes.new('_s'); me.from_pydata(V,[],F); me.materials.append(mat('reflector',(.3,.003,.002),.16,0,1,(1,0,0),.015)[0]); t_=O.new('_s',me); S.collection.objects.link(t_)
 print('META',json.dumps(dict(n='car',sprite=round(mid,2),wide=round(w/(X1-X0)*mid,2),deep=round(hi.y-lo.y,2),high=round((y1-y0)/(X1-X0)*mid,2),up=round(hi.z,2),foot=[round(f.x,4),round(1-f.y,4)])))
 bpy.ops.render.render(write_still=True)

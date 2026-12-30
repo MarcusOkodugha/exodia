@@ -10,4 +10,4 @@ wait; echo done >> /tmp/ob/meta.txt
 # python tank.py sprite=1 s=48 px=1500 el=6 lens=80 asp=.6 hy=3 hx=8 cut=0 bodyz=.0 tz=1.3 sky=.5 f=<T-10M> long=10.29 turn=0 az=231 dist=25 saz=298 sel=40 sun=7.5 val=.55 sat=.7 hue=.525 dust=.8 o=/tmp/tp/s_tank.png > /tmp/tp/s1.log
 # python crop.py tank s_tank.png s1.log 8.1 0 <out>; python crop.py temple s_temple.png s2.log 13 1 <out>   (their META lines go to table.py)
 # The plate: python dish.py flat 64 0 14 <out> <Archivo Black, as .ttf>, turn 56 0 12, then python dish_sheet.py <out>
-# The car: python car.py f=<scene.gltf of SOURCES.md> o=<out.png> yaw=-36 s=112 px=1600 rough=.36 flake=.06 sky=.17 paint=.52 lamp=1.3 ev=.1   (its META line goes to table.py)
+# The car: C='f=<scene.gltf of SOURCES.md> yaw=-36 px=3200 rough=.33 flake=.06 sky=.12 paint=.52 ev=.1 strip=.727,.711,.807,.703,.0095'; python car.py $C o=car.png s=96 lamp=.8; python car.py $C o=lamps.png s=24 lamp=3 only=1; python glow.py car.png lamps.png out.png .9; then to 2400 wide and a light unsharp mask
