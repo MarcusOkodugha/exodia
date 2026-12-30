@@ -576,7 +576,7 @@ const earthGone = () => {
   const { box, back } = earth;
   groundGone();
   box.querySelector('.earthGlobe').getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
-  box.remove(); earth = null;
+  box.remove(); earth = null; pageLeft = Date.now();
   document.documentElement.classList.remove('onMap'); document.getElementById('app').inert = false;
   barTint(); body3d?.pause?.(false); syncDock(); brainHint(); timeSync();
   if (back?.isConnected && back.id !== 'draft') back.focus?.({ preventScroll: true });

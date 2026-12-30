@@ -732,7 +732,23 @@ const turnUi = () => {
 /* The size settles a moment after a turn or a launch; measure again then. */
 const turnSettle = () => { turnUi(); requestAnimationFrame(turnUi); setTimeout(turnUi, 300); setTimeout(turnUi, 900); };
 const scroller = () => (turn ? document.getElementById('app') : document.scrollingElement);
-const scrollPage = (top) => scroller().scrollTo(0, top);
+// Out of anything that covers the page (Mind, the map, the timeline or the body full screen, the brief, the Wrapped) the page stands where you
+// left it (Marcus, 30 Dec: "finding myself scroll down on the home page without me actually having scrolled down. After being inside the
+// mind and stuff"). The iPhone moves the page for its keyboard, also under a cover and while the keyboard goes away after it. pageAt is
+// your own place: what happens under a cover, or right after it without a finger, never counts. Held by tools/leave-check.cjs.
+let pageAt = 0, pageLeft = -1e9, pageGoes = -1e9, pageWaits = false; /* pageLeft: the cover went; pageGoes: Exodia itself takes you somewhere */
+const pageCovered = () => Boolean(view.brain || (typeof earth !== 'undefined' && earth) || (typeof brief !== 'undefined' && brief) || (view.body3dOpen && document.querySelector('.body3dOver.on')));
+const pageFree = () => { pageGoes = Date.now(); };
+const scrollPage = (top) => { scroller().scrollTo(0, top); pageAt = scroller().scrollTop; };
+const pageHold = () => { if (pageCovered()) { requestAnimationFrame(pageHold); return; } pageWaits = false; pageLeft = Date.now(); if (Math.abs(scroller().scrollTop - pageAt) > 1) scrollPage(pageAt); };
+/* true: this scroll is yours (or Exodia's own way to what you logged) */
+const pageMoved = () => {
+  if (Date.now() - pageGoes > 1500) {
+    if (pageCovered()) { if (!pageWaits) { pageWaits = true; requestAnimationFrame(pageHold); } return false; }
+    if (view.route === 'home' && Date.now() - pageLeft < 1200 && lastUserAt < pageLeft) { if (Math.abs(scroller().scrollTop - pageAt) > 1) scrollPage(pageAt); return false; }
+  }
+  pageAt = scroller().scrollTop; return true;
+};
 const uiPoint = (event) => turn === -90 ? { x: -event.clientY, y: event.clientX } : turn === 90 ? { x: event.clientY, y: -event.clientX } : { x: event.clientX, y: event.clientY };
 const uiBox = (el) => {
   const box = el.getBoundingClientRect();

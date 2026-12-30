@@ -465,6 +465,7 @@ const timeOpen = (iso = null) => {
 const timeClose = () => {
   if (!time) return;
   const { host, body, figure, full } = time;
+  pageLeft = Date.now();
   timeGone(); view.time = null; view.timeHeld = false; timeSync();
   if (figure && ['trends', 'home', 'friend'].includes(view.route)) growHere(() => timeFigure(timeToday()));
   if (full) document.documentElement.classList.remove('timeDock');
