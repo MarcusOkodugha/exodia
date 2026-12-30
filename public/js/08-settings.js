@@ -33,6 +33,21 @@ const groupSettings = (html) => {
 // Light or dark, for everyone (Marcus, 27 Dec: "Give everyone dark mode. Put that in settings also. The button has a moon on it or
 // something, and then a sun"): the same switch as every setting, a sun on its knob in the light and a moon in the dark.
 const darkRow = () => `<p class="section">Look</p><div class="fxSettings setToggles"><button class="fxSet" role="switch" aria-checked="${Boolean(view.night)}" data-action="dark-toggle"><span class="fxSetText"><b>Dark mode</b><small>On this device</small></span><i class="fxSwitch darkSwitch" aria-hidden="true">${ICONS.sun}${ICONS.moon}</i></button></div>`;
+// Exodia on the computer too (Marcus, 30 Dec: "teach users that they can have Exodia on the computer ... here is your link"). Always the plain
+// address, never the private one: your name opens your log there, and the start screen asks for a first and a last name. An admin's log never
+// opens by a name, so there it points to the private link further down. Not shown on a computer.
+const onComputer = () => finePointer.matches;
+const computerHow = () => {
+  if (view.isAdmin) return 'The first time, open your private link there: it is further down, only for you. After that this address is enough.';
+  if (loginDoorOn() && view.logins?.length) return 'Open it in the browser there and log in the same way as here. Your whole log is there.';
+  const name = String(state.name || '').trim();
+  return /\s/.test(name) ? `Open it in the browser there and type your name, ${esc(name)}. Your whole log is there.` : 'Write your first and last name at the top of this page. Then open this in the browser there and type the same name: your whole log is there.';
+};
+const computerRow = () => (onComputer() || state.demo || view.sandbox ? '' : `<p class="section">On your computer</p>
+    <section class="card">
+      <div class="row"><span class="muted" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px">${esc(location.host)}</span><button class="textBtn" data-action="computer-copy">${view.copiedComputer ? 'Copied' : 'Copy'}</button><button class="textBtn shareBtn" data-action="computer-share" aria-label="Share the address">${SHARE_ICON}Share</button></div>
+    </section>
+    <p class="note">${computerHow()}</p>`);
 const renderYou = () => {
   loadChanges();
   return groupSettings(`<main class="page youPage">
@@ -45,6 +60,7 @@ const renderYou = () => {
       <a class="row setLink" href="#/import"><span>Add your data</span><span class="muted">Files from other apps</span>${ICONS.chevRight}</a>
     </section>
     ${loginRows()}
+    ${computerRow()}
     ${darkRow()}
     ${settingsToggles()}
     ${wakeRow()}

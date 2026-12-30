@@ -693,6 +693,9 @@ const dustWords = ({ find, until, alive, home = () => document.body, show = () =
     const on = t > inMs * 0.7 && !out; show(on);
     here.classList.toggle('on', on);
     const crisp = out ? Math.max(0, 1 - out * 3) : Math.min(1, Math.max(0, (t - inMs * 0.7) / 500));
+    /* words that never blow away again are done here. Kept on, the name of the Wrapped was read back and cut into grains anew in every picture while it
+       got smaller to make room for the Earth, just as that began to turn: that was the stutter (Marcus, 30 Dec: "erth lags agin in start fix") */
+    if (crisp === 1 && until() === Infinity) { canvas.remove(); return; }
     if (crisp === 1) { requestAnimationFrame(frame); return; } /* only the words show: nothing to draw */
     dustDraw(g, dots, { t, out, crisp });
     requestAnimationFrame(frame);
