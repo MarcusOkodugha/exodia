@@ -10,7 +10,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - v1108: the opening. The 3D figure on the page went on being drawn under the dark, so the first words stuttered; now it rests from the tap. The name stands 0.6 s longer. Only a real iPhone shows the rest.
 - v1109: a muscle that went up could build back in its old colour, when the figure got its colours again while it drained (`levelUp` in body3d.js wrote to a figure no longer on screen; seen and repeated in Chrome). The others step back to lines meanwhile, front first and then back.
-- Open: the timing of the rest; one climb of plates; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
+- v1110: one climb of plates from the floor past the Burj Khalifa; the plate for each day is gone. **Ask him:** the cars, tanks and temple went with it. That was the project coordinator's choice for him, not his word. `HEAP_THINGS` in 50-weighs.js brings them back.
+- Open: the timing of the rest; most impressive lifts and what stands out for each person; favourite lift; why you locked in; "One more thing" last, with place, person, both together and what makes you alike; chapters by keys, mouse and a handle clear of the iPhone's home bar; the song for everyone (waits for his answer).
 - A first round of these is on branch `claude/wrapped-smooth`. Don't merge it: the review found faults in it.
 
 ## Released to everyone (30 Dec 2026, 03:05): v1107

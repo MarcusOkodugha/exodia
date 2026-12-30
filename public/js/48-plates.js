@@ -223,7 +223,7 @@ const towerOn = (mine, { metres, from: low, stand = 0, long = TOWER_LONG, plates
     /* it comes out of the dark when the view is wide enough for it */
     const light = building ? plateSmooth(building.high * 0.22, building.high * 0.6, view) : 0; if (light > 0) {
       const tall = building.high * px, across = building.wide * px, bx = Math.max(x + wide / 2 + across / 2 + 14, place.left + place.wide * (far ? 0.62 : 0.66)), one = heapSize(picture, across * stage.sharp); ink.imageSmoothingQuality = 'high'; ink.globalAlpha = light; stageShadow(ink, bx, floor, across * 0.6, across * 0.07); ink.drawImage(one, bx - across / 2, floor - tall, across, tall); ink.globalAlpha = 1;
-      const named = plateSmooth(building.high * 0.85, building.high, view); ink.textAlign = 'center'; const shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, floor - tall - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, floor - tall - 10, far ? 18 : 15, named * 0.75, 500);
+      const named = t === 1 ? 1 : plateSmooth(building.high * 1.12, building.high * 1.25, high); /* once the plates are past it: before, its name lay under the metres */ ink.textAlign = 'center'; const shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, floor - tall - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, floor - tall - 10, far ? 18 : 15, named * 0.75, 500);
     }
     stageShadow(ink, x, floor, wide * 0.8, wide * 0.16);
     const s = wide / thin, h = Math.min(pile.height / big, (high * px + (flat - step) / 2) / s); ink.imageSmoothingQuality = 'medium'; ink.drawImage(pile, 0, pile.height - h * big, pile.width, h * big, x - wide / 2, floor - h * s, wide, h * s);
