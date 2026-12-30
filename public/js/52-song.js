@@ -22,7 +22,7 @@ const songBeat = async (mine, ms, lead = 260) => {
   const SONG = songTune(mine);
   const now = songNow(mine); if (now === null) { await briefWait(mine, ms); return; }
   const grid = (ms > 3000 ? SONG.bar : SONG.bar / 2) / (mine.year ? 2 : 1), long = ms * (ms > 1000 ? mine.pace || 1 : 1), from = now + lead / 1000 - SONG.one; let to = Math.round((from + long / 1000) / grid) * grid;
-  while (to - from < ms * 0.75 / 1000) to += grid;
+  while (to - from < ms * (mine.year ? 0.98 : 0.75) / 1000) to += grid; /* in the Wrap never shorter than it asked for: up to a quarter was taken off, and it felt rushed (Marcus, 30 Dec) */
   await songReach(mine, SONG.one + to, lead);
 };
 /* where in the song something big falls that is `usual` ms away: on a drop, when one is between least and most, else on the bar nearest to it */
@@ -180,7 +180,7 @@ const strongOff = (mine) => {
 /* the drop that comes after what was already heard: the second, or the third when "You locked in" took that one */
 const songNext = (mine) => SONG.drops[mine.dropped ? 2 : 1];
 /* where it comes back after his own song: in the quiet that carries "One more thing" to your twin on the third drop, else just before the totals */
-const songBack = (mine) => { const twin = !mine.part && mine.scenes?.[mine.at + 1]?.part === 'twin' && twinOf(mine); return twin ? SONG.drops[2] - twinLead(twin) / 1000 : songNext(mine) - SONG_OVER / 1000; };
+const songBack = (mine) => { const twin = !mine.part && mine.scenes?.[mine.at + 1]?.part === 'twin' && yourTwin(mine); return twin ? SONG.drops[2] - twinLead(twin) / 1000 : songNext(mine) - SONG_OVER / 1000; };
 /* it can also come by itself: Claude puts it in his own storage at Cloudflare, only his key reads it there, and it then stands among his songs */
 const strongFetch = async (now = false) => {
   if (!view.isAdmin || !musicOn() || !wrapOn() || (brief && !now) || (await strongKeys()).length) return;
