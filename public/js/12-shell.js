@@ -213,7 +213,7 @@ const RESUME_KEY = 'exodia.resume';
 const AWAY_LONG = 600000;
 let goneSince = document.hidden ? Date.now() : 0;
 document.addEventListener('visibilitychange', () => { goneSince = document.hidden ? goneSince || Date.now() : 0; });
-const outOfSight = () => document.hidden && !view.brain && !view.body3dOpen && (navigator.maxTouchPoints > 0 || (goneSince > 0 && Date.now() - goneSince >= AWAY_LONG));
+const outOfSight = () => document.hidden && !brief && !view.brain && !view.body3dOpen && (navigator.maxTouchPoints > 0 || (goneSince > 0 && Date.now() - goneSince >= AWAY_LONG));
 // A day's name or cardio numbers still being typed are kept when the app goes out of sight: iPhone can close it there, and
 // a new version loads there, and both threw them away (22 Dec).
 const keepTyped = () => {

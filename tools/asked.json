@@ -1545,6 +1545,27 @@
    "also": []
   },
   "1120": {
+   "asked": "Marcus, 30 Dec: \"When I pause the wrapped or go out of the app or something, I should be able to continue where I left off\"; \"the timeline should stay if you bring it up manually by the finger\"; \"have story controls on the phone … the bottom timeline thing goes up smoothly … go away\"; \"with the mouse or with the keyboard, you should be able to jump chapters like a video\"; \"move the slider thing up a little bit\"",
+   "also": [
+    {
+     "what": "A tap on the phone goes a chapter on or back and no longer closes the Wrapped; the cross does",
+     "yes": "have story controls on the phone, and when you click navigate, the bottom timeline thing goes up smoothly, 30 Dec"
+    },
+    {
+     "what": "A click, the space bar or Enter on the computer pauses the Wrapped and no longer closes it; the cross and Escape do",
+     "yes": "with the mouse or with the keyboard, you should be able to jump chapters like a video or something; When I pause the wrapped … continue where I left off, 30 Dec"
+    },
+    {
+     "what": "The words in the Wrapped stand higher on an iPhone, as the bar under them does, and the day's rows don't shine through them",
+     "yes": "I think we should move the slider thing up a little bit, 30 Dec"
+    },
+    {
+     "what": "Closed on the way, the line on Home says Continue your Wrapped 2026",
+     "yes": "go out of the app or something, I should be able to continue where I left off, 30 Dec"
+    }
+   ]
+  },
+  "1121": {
    "asked": "Marcus, 30 Dec: \"I don't want to have emojis.\", and his tap on \"Draw them as line icons\" for the white hands in the hand guide",
    "also": []
   }

@@ -27,6 +27,8 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 - v1117: only Mind put the page back, and once, while the iPhone's keyboard can still move it; the map, the timeline and the body full screen didn't at all, and Home then remembered the wrong place. Now one way for all of them (`pageAt`, `pageMoved` in 11-dock.js). Repeated in Chrome by moving the page by hand: only his iPhone shows whether it is gone. Held by `tools/leave-check.cjs` (PART=covers).
 
+- v1119: the Wrapped's controls: story taps, hold to pause, the chapters stay when pulled up, it waits when you leave Exodia, arrows, click and space on the computer (`53-chapters.js`, held by `tools/wrap-controls-check.cjs`). Left: closed with the cross it goes on from the start of that chapter, not the very second; nothing says that a held finger pauses; the swipe over the home line and the song after a pause only a real iPhone shows.
+
 ## Stoic quotes in Mind and in the brief (Marcus, 30 Dec: "have those clenly in the mind and show that in my brif pick a fitting one for my brifs")
 
 - v1112: the brief shows one line of the Stoics near its end, by the time of day and what is in it (to-dos, a decision, your training): `briefStoic` in 37-brief.js. All 11 stand under "Stoic quotes" in Thoughts, folded: `stoicRows` in 46-projects.js. Held by `tools/brief-check.cjs`.

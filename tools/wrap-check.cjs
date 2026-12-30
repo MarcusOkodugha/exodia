@@ -113,9 +113,9 @@ const run = async (desk, admin = true) => {
   await ev(() => brainClose()); await until('!view.brain && !veilBusy'); await page.waitForTimeout(900);
   const had = await line(); say(had.both[0]?.words === 'Your Wrapped 2026' && had.both[0].orange && had.glow === 4 && had.both[1].orange === first.orange && had.card[2] === home.card[2] && had.both[0].top === wrap.top, 'had, it says Your Wrapped 2026 (Marcus, 29 Dec), as warm as before (Marcus, 28 Dec), the brief still waits and nothing moved', { had, home });
   say(await start(), 'and again'); await until("time && placeNow() === 'log'", 30000); await page.waitForTimeout(1500);
-  if (desk) await page.keyboard.press('Escape'); else await page.touchscreen.tap(190, 260);
+  if (desk) await page.keyboard.press('Escape'); else await page.locator('[data-brief="stop"]').tap(); /* a tap goes on, as in a story: tools/wrap-controls-check.cjs (Marcus, 30 Dec) */
   await until('!brief'); await page.waitForTimeout(900); await until('!veilBusy'); await page.waitForTimeout(900);
-  say(await ev(() => !document.querySelector('.briefOver') && !document.documentElement.classList.contains('briefing') && Boolean(time)), 'a tap stops it and you stand in the timeline');
+  say(await ev(() => !document.querySelector('.briefOver') && !document.documentElement.classList.contains('briefing') && Boolean(time)), 'the cross stops it and you stand in the timeline');
   /* somebody who has just started, without a note (Marcus, 28 Dec), as the Developer list plays it */
   const few = await ev(async () => { const was = JSON.stringify(briefSeen()); window.saidAll = []; briefPlay(wrapTrial(true)); await new Promise((done) => { const look = setInterval(() => { if (!brief) { clearInterval(look); done(); } }, 200); }); return { said: saidAll.join('\n').replace(/\n+/g, '\n'), same: was === JSON.stringify(briefSeen()) }; });
   say(few.same && /It started here/.test(few.said) && /The first thing you lifted here/.test(few.said) && /Every time you trained, something lit up in here/.test(few.said) && /This was only the beginning/.test(few.said) && !/ days?, |plates|hours|SECRET/.test(few.said), 'somebody who just started gets their first training and their brain lit by it, no small numbers', few); await until('!veilBusy');

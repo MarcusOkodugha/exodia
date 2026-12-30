@@ -1,6 +1,12 @@
 {
-  "1120": [
+  "1121": [
     "Hand guide: the hands are line icons, no emojis"
+  ],
+  "1120": [
+    "Wrapped on the phone: tap right for next, left for back, hold to pause; the chapters come up, move there and leave",
+    "Wrapped: pull the chapters up and they stay until you put them away, clear of the phone's own line",
+    "Wrapped waits where you were when you leave Exodia; closed on the way, Home says Continue your Wrapped",
+    "Wrapped on the computer: arrows for chapters, a click or the space bar to pause"
   ],
   "1119": [
     "Older messages show imported files without a paperclip emoji too"

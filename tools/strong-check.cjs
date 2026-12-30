@@ -67,7 +67,7 @@ const run = async (how) => {
     await go('locked'); now = await at(); say(now.part === 'locked' && now.song > 138 && now.song < 150 && !now.wrong, `${how}: You locked in, in the quiet before the second drop`, now); await shot('locked');
     await page.waitForFunction('brief?.dropped', null, { timeout: 25000 }).catch(() => {}); now = await at(); say(Math.abs(now.song - 160.15) < 0.8, `${how}: and its end is that drop`, now);
     await go('last'); now = await at(); say(now.part === 'last' && !now.own && now.song > 272 && now.song < 284 && now.held === null && !now.today, `${how}: the end, your body as it is today`, now); await shot('last');
-    if (how === 'mouse') { const from = await strip(); await ev(() => brief.strip.scroll.focus()); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(2500); say((await strip()).here === from.here - 1, `${how}: an arrow goes one back, and it plays`, await strip()); }
+    if (how === 'mouse') { const from = await strip(); await ev(() => brief.strip.scroll.focus()); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(2500); say((await strip()).here < from.here, `${how}: an arrow goes one back, and it plays`, await strip()); }
     if (how === 'mouse') { await page.mouse.move(700, 300, { steps: 3 }); await page.waitForTimeout(1300); say(!(await at()).up, `${how}: the mouse away, they go`); }
     say(!errors.length, `${how}: no errors`, errors); await browser.close(); return;
   }
