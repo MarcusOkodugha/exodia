@@ -79,7 +79,7 @@ const mindWrap = () => {
   if (!on) { had?.remove(); return; }
   const box = had || document.createElement('section'), key = `${open}|${open ? `${[...(view.wrapSaw || [])]}|${(view.social?.friends || []).length}|${view.social?.at || ''}` : ''}`; if (box.key === key) return; box.key = key; box.className = 'mindWrap';
   const list = open ? [{ me: true, handle: 'me', name: myName() }, ...wrapOthers(year).slice(0, OTHERS_MOST - 1)] : [];
-  box.innerHTML = `<button class="textBtn briefInvite" data-brief="faces" aria-expanded="${open}"><span class="wrapGlow">Wrapped ${year.name}</span>${ICONS.chevRight}</button>${open ? `<div class="mindWrapIn"><p>${list.length > 1 ? 'Tap a face to see their year' : 'That was your year'}</p>${facesHtml(list, view.wrapSaw || new Set(), year)}<div class="wrapActs">${shareOn() ? '<button class="textBtn clay" data-share="open">Share your Wrapped</button>' : ''}<button class="textBtn" data-brief="wrap">Play again</button></div></div>` : ''}`;
+  box.innerHTML = `<button class="textBtn briefInvite" data-brief="faces" aria-expanded="${open}"><span class="wrapGlow">Wrapped ${year.name}</span>${ICONS.chevRight}</button>${open ? `<div class="mindWrapIn"><p>${list.length > 1 ? 'Tap a friend to play their year' : 'That was your year'}</p>${facesHtml(list, view.wrapSaw || new Set(), year)}<div class="wrapActs">${shareOn() ? '<button class="textBtn clay" data-share="open">Share your Wrapped</button>' : ''}<button class="textBtn" data-brief="wrap">Play again</button></div></div>` : ''}`;
   if (!had) document.body.append(box);
 };
 const wrapPanel = (open) => { if (Boolean(view.wrapOpen) === open) return; view.wrapOpen = open; if (open) guideClose(); mindWrap(); };

@@ -603,13 +603,11 @@ html:is(.timeOn, .insideOpen, .brainBody, .briefing) .mindWrap { visibility: hid
 .wrapCount.alike div { text-align: center; } .wrapCount.alike b { font-size: 26px; white-space: nowrap; } .wrapCount.alike div:nth-child(2) b { color: var(--clay); }
 .wrapCount.match span { margin: 0; font-size: 17px; }
 :is(html:has(.wrapCount), html.wrapFist) .timeCorner { visibility: hidden; } /* the number stands where that day's notes would */
-/* the hand beside the words, no dark behind it: the days, the body and the count go on around it */
-html.wrapFist .exodiaShow { inset: auto; right: 14px; bottom: calc(var(--fistLow, 16px) + 12px); width: 104px; height: 104px; }
-html.wrapFist .exodiaShow::before { display: none; }
-html.wrapFist .exHand { width: 104px; }
-html.wrapFist .exBars { top: calc(100% - 2px); width: 100%; gap: 4px; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; }
-html.wrapFist .exBars span { display: none; }
-html.wrapFist .exBars i { height: 4px; }
+/* only the hand, at the top right for as long as its scene, no bars under it (Marcus, 30 Dec: "those bars are touching the Exodia logo … it should stay stuck maybe in the top right") */
+html.wrapFist .exodiaShow { inset: auto; right: 16px; top: calc(env(safe-area-inset-top) + 60px); width: 84px; height: 84px; pointer-events: none; transition: opacity 0.45s ease; }
+html.wrapFist .exodiaShow::before, html.wrapFist .exBars { display: none; }
+html.wrapFist .exHand { width: 84px; }
+html.wrapFist .timeLevel { opacity: 0; } /* the hand stands there when the calendar comes up */
 @media (prefers-reduced-motion: reduce) { .briefHello.open { transition: none; } }
 /* the Wrapped's chapters (js/53-chapters.js): the timeline itself, over what plays. Here only how it comes up and goes */
 .briefOver .wrapTime { --down: calc(100% + env(safe-area-inset-bottom) + 20px); padding-top: 44px; transform: translateY(var(--down)); transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -674,8 +672,8 @@ html.yearTurns .earthSun * { visibility: hidden !important; }
   .wrapCount.match { left: 60vw; right: auto; top: 26vh; justify-content: flex-start; }
   .wrapCount.match b { font-size: clamp(60px, 5.6vw, 130px); }
   .wrapCount.match span { font-size: clamp(20px, 1.8vw, 40px); }
-  html.wrapFist .exodiaShow { right: auto; left: 59vw; bottom: auto; top: 2.5vh; width: 15vh; height: 15vh; }
-  html.wrapFist .exHand { width: 15vh; }
+  html.wrapFist .exodiaShow { right: 5vw; top: 6vh; width: 13vh; height: 13vh; }
+  html.wrapFist .exHand { width: 13vh; }
   html.briefing.wrapped .tgStage.full { padding-right: 43vw; padding-bottom: 40px; }
 }
 /* on the Earth the box is one row: what stands over it makes room for the words */

@@ -496,16 +496,16 @@ const wrapExodia = async (mine, hits) => {
     /* the hand opens beside the words, and the timeline goes from hit to hit meanwhile, your body lit at each (Marcus, 29 Dec: "you don't have to have that animation front and center … So more stuff can happen concurrently") */
     briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia');
     if (!reducedMotion.matches) {
-      const done = new Promise((over) => { Object.assign(told, { gone: () => brief !== mine, done: over, blue: () => { if (brief !== mine) return; wrapFigure().shineAll(2.6, 2600); buzz(12); } }); });
+      const done = new Promise((over) => { Object.assign(told, { gone: () => told.over || brief !== mine, done: over, blue: () => { if (brief !== mine) return; wrapFigure().shineAll(2.6, 2600); buzz(12); } }); });
       playFist(told); document.documentElement.classList.add('wrapFist'); body3d.throwSpin?.(0.03);
       const few = days.length > 7 ? [...Array(7)].map((_, at) => days[Math.round(at * (days.length - 1) / 6)]) : days, each = Math.max(480, 3600 / few.length);
-      for (const iso of few) { await briefDays(mine, iso, each * 0.6); const name = mine.said.querySelector('.briefWhat span:last-child'); if (name) name.textContent = `${days.indexOf(iso) + 1} of ${hits}, ${dayMonth(iso)}`; wrapFigure().shineAll(1.7, each); buzz(6); await briefWait(mine, each * 0.4); }
+      for (const iso of few) { await briefDays(mine, iso, each * 0.6); wrapFigure().shineAll(1.7, each); buzz(6); await briefWait(mine, each * 0.4); }
       await Promise.race([done, briefWait(mine, 3000)]);
     }
     /* then the calendar comes up with all of them (Marcus, 28 Dec: "show that calendar and the boom"); on the computer the words stand under it */
-    if (wide) { if (desktopQuery.matches) { briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, mine.said.querySelector('.briefWhat span:last-child')?.textContent || 'Exodia', 'calendar'); await briefWait(mine, 200); } timeWider(); up = true; }
+    if (wide) { if (desktopQuery.matches) { briefSay(mine, `You hit Exodia ${wrapTimes(hits, 'time')}`, TIME_ICON, 'Exodia', 'calendar'); await briefWait(mine, 200); } timeWider(); up = true; }
     await songBeat(mine, 3200);
-  } finally { told.stop?.(); document.documentElement.classList.remove('wrapFist'); if (up && time && timeWide()) timeWider(); }
+  } finally { told.over = true; told.stop?.(); setTimeout(() => document.documentElement.classList.remove('wrapFist'), 520); if (up && time && timeWide()) timeWider(); }
 };
 // Which comes after which (Marcus, 30 Dec: "be smarter the order you do them, so you don't have to turn around too much"): the first stays the one the
 // drop falls on, then all on its side, then all on the other, and the last is one of the highest. So the body turns round once.

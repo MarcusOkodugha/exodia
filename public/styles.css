@@ -469,7 +469,7 @@ body:has(.body3dOver.on) .lookPanel { z-index: 95; }
 
 .exBars { position: absolute; left: 50%; top: calc(100% + 24px); width: min(340px, 88vw); box-sizing: border-box; transform: translateX(-50%); display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 14px 16px; border-radius: 20px; background: rgb(var(--bgRgb) / 0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(20, 20, 19, 0.08); transition: opacity 0.2s ease-out; }
 .exBars span { display: block; margin-bottom: 8px; color: var(--text); font-size: 17px; font-weight: 600; transform-origin: left bottom; position: relative; }
-.exBars i { display: block; height: 7px; border-radius: 4px; background: var(--sep); overflow: hidden; }
+.exBars i { display: block; height: 9px; border-radius: 4px; background: var(--sep); overflow: hidden; }
 .exBars b { display: block; height: 100%; border-radius: 4px; background: var(--clay); transform-origin: left; }
 .impact .exBars b { background: var(--exodiaBlue); }
 .leaving .exBars { opacity: 0; }
