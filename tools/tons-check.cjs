@@ -38,13 +38,13 @@ let fails = 0; const say = (ok, what, more = '') => { if (!ok) fails += 1; conso
   say(Math.abs(got['2026-01-16'] / average - 0.05 - got['2026-01-12'] / 1950) < 0.002, 'a day that says what it was counts as that kind of day does now', got);
   say(got['2026-01-10'] < got['2026-01-12'] && got['2026-01-12'] < got['2026-01-14'], 'a harder day weighs more', got);
   say(Math.abs(after.year - 5900 - list.reduce((sum, kg) => sum + kg, 0)) < 1 && after.last === before.last, 'the year is the sum of its days, another year is as it was', [after.year, after.last]);
-  say(after.head === '~2.0 t', 'a day says ~ when some of it was not logged', after.head);
+  say(after.head === '2.0 t', 'a day shows its tonnes without a ~, also when some of it was not logged', after.head);
   say(after.log === before.log && after.rest === before.rest && after.own === before.own && after.notes === before.notes, 'the log, PRs, e1RM, levels, recovery, Exodia and notes are untouched', [before.notes, after.notes]);
   say(await page.evaluate(() => asPerson({ ...state }, () => liftedBetween('2026-01-01', '2026-12-31'))) === 4100, 'nothing of it on a friend');
   say(sent.some((url) => /got=made-up-0001/.test(url)), 'the letter is told that it arrived');
   await page.evaluate(() => { location.hash = '#/trends'; }); await page.waitForSelector('.calDay[data-date="2026-01-14"]', { state: 'attached' });
   const cell = await page.evaluate(() => ['2026-01-10', '2026-01-14'].map((date) => { const one = document.querySelector(`.calDay[data-date="${date}"]`); return [Number(/shade(\d)/.exec(one.className)[1]), one.title]; }));
-  say(cell[0][0] < cell[1][0] && cell.every(([, title]) => /~\d/.test(title)), 'the calendar shades them by their tonnes and says so', cell);
+  say(cell[0][0] < cell[1][0] && cell.every(([, title]) => /· \d/.test(title) && !title.includes('~')), 'the calendar shades them by their tonnes and says so', cell);
   /* the Wrap's hours: 2 Feb has 40 minutes of cardio and a visit without a time, so the average (60), as the others; 5 Dec only 25 minutes of cardio */
   const spent = await page.evaluate(() => { state.sessions.push({ date: '2026-12-05', exercises: [], cardio: 25 }); lastSaved = localJson(); growCache = {}; const one = wrapHours({ from: '2026-01-01', to: '2026-12-31' }); return [one.minutes, one.count, one.hours, wrapDays({ from: '2026-01-01', to: '2026-12-31' }).length]; });
   say(spent[1] === spent[3] && spent[0] === (spent[1] - 1) * 60 + 25 && spent[2] === Math.round(spent[0] / 60), 'the hours: a day\'s own time, else your average', spent);
