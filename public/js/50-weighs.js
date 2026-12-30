@@ -41,7 +41,7 @@ const heapReady = (kg) => { for (const name of ['plates', ...(HEAP_THINGS ? ['pl
 // plates until the Burj Khalifa height. Don't split it up, it's so confusing", and about a plate for each day: "Nobody cares"). That the cars and tanks
 // went with it was not his own word: they stand behind HEAP_THINGS.
 const wrapClimb = async (mine, trained, kg, who) => {
-  const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), wasWide = innerWidth, name = who?.name || 'You', many = Array.isArray(trained) ? trained.length : trained, metres = heapHigh(kg), building = towerFor(metres), all = `${heavySaid(kg)} in 20 kg plates`;
+  const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), wasWide = innerWidth, name = who?.name || 'You', many = Array.isArray(trained) ? trained.length : trained, CLIMB = 5800, metres = heapHigh(kg), building = towerFor(metres), all = `${heavySaid(kg)} in 20 kg plates`;
   const room = () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.05, high: innerHeight * 0.82 - 12 } : { left: 0, wide: innerWidth, top: 60, high: (innerWidth === wasWide ? bar.top : said.getBoundingClientRect().top) - 60 - 44 });
   briefSay(mine, `${name} lifted ${heavySaid(kg)}`, TIME_ICON, `In ${wrapTimes(many, 'day')}, all of it in 20 kg plates`);
   const [plates, picture] = await Promise.all([heapPicture('plates'), building && heapPicture(building.picture)]); if (brief !== mine) throw GONE;
@@ -49,8 +49,8 @@ const wrapClimb = async (mine, trained, kg, who) => {
   const hear = await heapSound(mine).catch(() => () => {}); let tower = null;
   try {
     if (brief !== mine) throw GONE;
-    tower = towerOn(mine, { metres, from: Math.min(2, metres / 4), plates, building, picture, room, clang: (last) => { hear(false, 1, last ? 0.94 : 1, last ? 0.93 : 0.4); if (last) { hear(true, 1, 0.9); buzz(14); } }, passed: () => buzz(10) });
-    await Promise.race([tower.done, briefWait(mine, TOWER_LONG + 5000)]); if (brief !== mine) throw GONE;
+    tower = towerOn(mine, { metres, from: Math.min(0.15, metres / 4), stand: Math.min(2.4, metres), long: CLIMB, plates, building, picture, room, clang: (last) => { hear(false, 1, last ? 0.94 : 1, last ? 0.93 : 0.4); if (last) { hear(true, 1, 0.9); buzz(14); } }, passed: () => buzz(10) });
+    await Promise.race([tower.done, briefWait(mine, CLIMB + 5000)]); if (brief !== mine) throw GONE;
     const times = building && metres / building.high; briefSay(mine, !building ? `${wrapMetres(metres)} high` : times < 1.15 ? `Higher than ${building.name}` : `${times.toFixed(1).replace('.0', '').replace('.', ',')} times ${building.name}`, TIME_ICON, all); await songBeat(mine, 3200);
   } finally { tower?.off(); hear.off?.(); }
 };

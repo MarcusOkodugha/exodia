@@ -208,7 +208,7 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
 // hair, so it is never drawn thinner than you can see. The buildings are rendered from their own measures (tools/things/towers.cjs).
 const TOWERS = [{ name: 'Burj Khalifa', picture: 'burj', high: 828, wide: 170 }, { name: 'Turning Torso', picture: 'torso', high: 190, wide: 44 }], TOWER_LONG = 4600;
 const towerFor = (metres) => TOWERS.find(({ high }) => metres > high) || null;
-const towerOn = (mine, { metres, from: low, plates, building, picture, room, clang, passed }) => {
+const towerOn = (mine, { metres, from: low, stand = 0, long = TOWER_LONG, plates, building, picture, room, clang, passed }) => {
   const colours = stageColours(), letters = getComputedStyle(document.body).fontFamily, far = desktopQuery.matches, thin = far ? 18 : 13, calm = reducedMotion.matches;
   let place = room(), from = 0, rang = 0, over = 0, end = null; const placed = () => { place = room(); }; addEventListener('resize', placed);
   const done = new Promise((ready) => { end = ready; }), step = thin * PLATE.thick / PLATE.wide;
@@ -217,7 +217,7 @@ const towerOn = (mine, { metres, from: low, plates, building, picture, room, cla
   { const ink = pile.getContext('2d'); ink.imageSmoothingQuality = 'high'; for (let at = 0; at * step < place.high + 30; at += 1) ink.drawImage(small, (at % 7) * side, sideHigh, side, sideHigh, 0, pile.height - (at * step + step / 2 + flat / 2) * big, thin * big, flat * big); }
   const text = (ink, words, x, y, size, light, weight = 600) => { ink.font = `${weight} ${size}px ${letters}`; ink.globalAlpha = light; ink.fillStyle = colours.onRoom; ink.fillText(words, x, y); ink.globalAlpha = 1; };
   const stage = stageOn(mine, (ink, now) => {
-    from ||= now; const t = calm ? 1 : Math.min(1, Math.max(0, now - from - 350) / TOWER_LONG), k = 1 - (1 - t) ** 1.6, high = low * (metres / low) ** k, view = high * 1.27, px = place.high * 0.97 / view;
+    from ||= now; const t = calm ? 1 : Math.min(1, Math.max(0, now - from - 350) / long), k = 1 - (1 - t) ** 1.6, high = low * (metres / low) ** k, view = Math.max(high, stand) * 1.27, /* stand: so many metres are seen from the start, and it is stacked up in them before the view goes back */ px = place.high * 0.97 / view;
     const floor = place.top + place.high, wide = Math.max(PLATE.wide * px, thin), size = far ? Math.min(120, place.wide * 0.15) : Math.min(68, place.wide * 0.17), x = place.left + place.wide * (far ? 0.3 : 0.24), top = floor - high * px;
     stagePool(ink, colours, x + place.wide * 0.2, floor, place.wide * 0.7, place.high * 0.09);
     /* it comes out of the dark when the view is wide enough for it */
