@@ -208,7 +208,7 @@ const heapOn = (mine, { many, load, tall, you, plates, turning, room, beats, lan
 // hair, so it is never drawn thinner than you can see. The buildings are rendered from their own measures (tools/things/towers.cjs).
 const TOWERS = [{ name: 'Burj Khalifa', picture: 'burj', high: 828, wide: 170 }, { name: 'Turning Torso', picture: 'torso', high: 190, wide: 44 }], TOWER_LONG = 4600;
 const towerFor = (metres) => TOWERS.find(({ high }) => metres > high) || null;
-const towerOn = (mine, { metres, from: low, stand = 0, long = TOWER_LONG, plates, building, picture, room, clang, passed }) => {
+const towerOn = (mine, { metres, from: low, plates, building, picture, room, clang, passed }) => {
   const colours = stageColours(), letters = getComputedStyle(document.body).fontFamily, far = desktopQuery.matches, thin = far ? 18 : 13, calm = reducedMotion.matches;
   let place = room(), from = 0, rang = 0, over = 0, end = null; const placed = () => { place = room(); }; addEventListener('resize', placed);
   const done = new Promise((ready) => { end = ready; }), step = thin * PLATE.thick / PLATE.wide;
@@ -217,13 +217,13 @@ const towerOn = (mine, { metres, from: low, stand = 0, long = TOWER_LONG, plates
   { const ink = pile.getContext('2d'); ink.imageSmoothingQuality = 'high'; for (let at = 0; at * step < place.high + 30; at += 1) ink.drawImage(small, (at % 7) * side, sideHigh, side, sideHigh, 0, pile.height - (at * step + step / 2 + flat / 2) * big, thin * big, flat * big); }
   const text = (ink, words, x, y, size, light, weight = 600) => { ink.font = `${weight} ${size}px ${letters}`; ink.globalAlpha = light; ink.fillStyle = colours.onRoom; ink.fillText(words, x, y); ink.globalAlpha = 1; };
   const stage = stageOn(mine, (ink, now) => {
-    from ||= now; const t = calm ? 1 : Math.min(1, Math.max(0, now - from - 350) / long), k = 1 - (1 - t) ** 1.6, high = low * (metres / low) ** k, view = Math.max(high, stand) * 1.27, /* stand: so many metres are seen from the start, and it is stacked up in them before the view goes back */ px = place.high * 0.97 / view;
+    from ||= now; const t = calm ? 1 : Math.min(1, Math.max(0, now - from - 350) / TOWER_LONG), k = 1 - (1 - t) ** 1.6, high = low * (metres / low) ** k, view = high * 1.27, px = place.high * 0.97 / view;
     const floor = place.top + place.high, wide = Math.max(PLATE.wide * px, thin), size = far ? Math.min(120, place.wide * 0.15) : Math.min(68, place.wide * 0.17), x = place.left + place.wide * (far ? 0.3 : 0.24), top = floor - high * px;
     stagePool(ink, colours, x + place.wide * 0.2, floor, place.wide * 0.7, place.high * 0.09);
     /* it comes out of the dark when the view is wide enough for it */
-    const light = building ? plateSmooth(building.high * 0.22, building.high * 0.6, view) : 0; if (light > 0) {
+    const light = plateSmooth(building.high * 0.22, building.high * 0.6, view); if (light > 0) {
       const tall = building.high * px, across = building.wide * px, bx = Math.max(x + wide / 2 + across / 2 + 14, place.left + place.wide * (far ? 0.62 : 0.66)), one = heapSize(picture, across * stage.sharp); ink.imageSmoothingQuality = 'high'; ink.globalAlpha = light; stageShadow(ink, bx, floor, across * 0.6, across * 0.07); ink.drawImage(one, bx - across / 2, floor - tall, across, tall); ink.globalAlpha = 1;
-      const named = t === 1 ? 1 : plateSmooth(building.high * 1.12, building.high * 1.25, high); /* once the plates are past it: before, its name lay under the metres */ ink.textAlign = 'center'; const shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, floor - tall - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, floor - tall - 10, far ? 18 : 15, named * 0.75, 500);
+      const named = plateSmooth(building.high * 0.85, building.high, view); ink.textAlign = 'center'; const shift = Math.min(bx, place.left + place.wide - 64); text(ink, building.name, shift, floor - tall - 30, far ? 20 : 16, named); text(ink, wrapMetres(building.high), shift, floor - tall - 10, far ? 18 : 15, named * 0.75, 500);
     }
     stageShadow(ink, x, floor, wide * 0.8, wide * 0.16);
     const s = wide / thin, h = Math.min(pile.height / big, (high * px + (flat - step) / 2) / s); ink.imageSmoothingQuality = 'medium'; ink.drawImage(pile, 0, pile.height - h * big, pile.width, h * big, x - wide / 2, floor - h * s, wide, h * s);
@@ -232,7 +232,7 @@ const towerOn = (mine, { metres, from: low, stand = 0, long = TOWER_LONG, plates
     /* how high it is, large, over its top and clear of the building: the one number of the scene */
     ink.textAlign = 'left'; const beat = over ? 1 + 0.12 * Math.exp(-(now - over) / 140) : 1; text(ink, wrapMetres(high), x + wide / 2 + 14, Math.max(place.top + size * 0.8, top - 46), size * beat, Math.min(1, (now - from) / 300));
     if (t > 0 && t < 1 && now - rang > 105) { rang = now; clang(false); }
-    if (building && high > building.high && passed) { passed(); passed = null; }
+    if (high > building.high && passed) { passed(); passed = null; }
     if (t === 1 && !over) { over = now; clang(true); end(); }
   });
   return { done, off() { removeEventListener('resize', placed); stage.off(); } };
