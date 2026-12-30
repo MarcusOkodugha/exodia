@@ -37,7 +37,22 @@ const thingSaid = (kg) => heavySaid(kg).replace(',0', '');
 /* asked for when the Wrap starts, so nothing is waited for on the stage */
 const heapReady = (kg) => { for (const name of ['plates', 'plate', ...heapLoad(kg).map(({ thing }) => thing.picture), towerFor(heapHigh(kg))?.picture].filter(Boolean)) heapPicture(name); };
 // The scene: trained: what was lifted on each day trained (of a friend only how many days they were is known). who: a friend's, { name, cm, title }; then their own figure stands there.
+/* One climb, never two (Marcus, 30 Dec: "Why do you first show a stack of plates? Continuously keep stacking the plates until the Burj Khalifa height. Don't split it up"): when a building is lower than all you lifted in plates, the plates go up from the floor in one go, past it, with the tonnes and the height large. The pile of a plate a day with cars and tanks beside it stays for what is too little to reach a building. */
+const wrapClimb = async (mine, kg, who, building) => {
+  const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), wasWide = innerWidth, name = who?.name || 'You', all20 = heapHigh(kg);
+  const [pile, picture, hear] = await Promise.all([heapPicture('plates'), heapPicture(building.picture), heapSound(mine).catch(() => () => {})]); if (brief !== mine) throw GONE;
+  if (!pile || !picture) return false;
+  const room = () => (desk ? { left: innerWidth * 0.02, wide: innerWidth * 0.55, top: innerHeight * 0.05, high: innerHeight * 0.82 - 12 } : { left: 0, wide: innerWidth, top: 60, high: (innerWidth === wasWide ? bar.top : said.getBoundingClientRect().top) - 60 - 32 - 12 }), words = `${name} lifted ${heavySaid(kg)}`;
+  said.setAttribute('aria-live', 'off'); briefSay(mine, words, TIME_ICON, 'All of it in 20 kg plates');
+  const tower = towerOn(mine, { metres: all20, from: 2, plates: pile, building, picture, room, clang: (last) => { hear(false, 1, last ? 0.94 : 1, last ? 0.93 : 0.4); if (last) { hear(true, 1, 0.9); buzz(14); } }, passed: () => buzz(10) });
+  try {
+    await Promise.race([tower.done, briefWait(mine, TOWER_LONG + 5000)]); if (brief !== mine) throw GONE;
+    const times = all20 / building.high; said.setAttribute('aria-live', 'polite'); briefSay(mine, times < 1.15 ? `Higher than ${building.name}` : `${times.toFixed(1).replace('.0', '').replace('.', ',')} times ${building.name}`, TIME_ICON, words); await (typeof songBeat === 'function' ? songBeat(mine, 3200) : briefWait(mine, 3200));
+  } finally { said.setAttribute('aria-live', 'polite'); tower.off(); hear.off?.(); }
+  return true;
+};
 const wrapHeap = async (mine, trained, kg, who) => {
+  const building = towerFor(heapHigh(kg)); if (building && await wrapClimb(mine, kg, who, building)) return;
   const many = Array.isArray(trained) ? trained.length : trained, load = heapLoad(kg);
   const { said } = mine, desk = desktopQuery.matches, bar = said.getBoundingClientRect(), tall = Math.max(1.2, Math.min(2.3, ((who ? who.cm : state.body?.cm) || 178) / 100)), pictures = Promise.all(['plates', 'plate', ...load.map(({ thing }) => thing.picture)].map(heapPicture));
   const wasWide = innerWidth, name = who?.name, counted = ({ thing, count }) => (count > 1 ? `${count} ${thing.many}` : `1 ${thing.one}`);

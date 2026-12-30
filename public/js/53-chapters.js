@@ -25,6 +25,8 @@ const partsOn = (mine) => {
   for (const [type, down] of [['touchstart', true], ['touchend', false], ['touchcancel', false]]) strip.scroll.addEventListener(type, () => { strip.finger = down; if (!down && strip.held) partsRest(mine); }, { passive: true });
   for (const type of ['wheel', 'pointerdown', 'touchstart']) strip.scroll.addEventListener(type, () => { strip.auto = null; }, { passive: true }); /* yours from here on */
   stripLive(strip); partsRoom(strip); partsNow(mine);
+  /* on a phone the handle sits above the home bar, and once, a few seconds in, the chapters come up and go again so you see they are there (Marcus, 30 Dec: "hint, so you see what is there") */
+  try { if (!matchMedia('(hover: hover)').matches && !localStorage.getItem('exodia.chaptersHint')) { localStorage.setItem('exodia.chaptersHint', '1'); setTimeout(() => { if (brief === mine && !mine.partsUp && !partsDrag) { partsShow(mine, true); partsLater(mine, 2400); } }, 8000); } } catch { /* no storage: no hint */ }
 };
 /* the strip goes to the one that plays: moved by the app, so nothing is picked by it */
 const partsGlide = (strip, nth, smooth) => { strip.auto = nth * strip.per + strip.per / 2; stripTo(strip, nth, smooth); if (Math.abs(strip.x - strip.auto) < 1) strip.auto = null; };
@@ -57,6 +59,12 @@ const partsShow = (mine, up) => { if (!mine?.strip) return; const { box } = mine
 const partsLater = (mine, ms) => { clearTimeout(mine.partsGo); mine.partsGo = setTimeout(() => partsShow(mine, false), ms); };
 /* to a chapter: what plays now is left as a swipe leaves it, and briefPlay goes on from there */
 const partsGo = (mine, at) => { if (veilBusy || !mine.scenes[at]) return; mine.to = at; mine.skip?.(NEXT); if (!matchMedia('(hover: hover)').matches) partsLater(mine, 900); };
+/* one chapter back or on, from the keys or the two buttons: the strip comes up a moment to say where it goes (Marcus, 30 Dec: "jump chapters like a video") */
+const briefChapter = (mine, by) => {
+  const { strip } = mine; if (!strip || veilBusy) return; const nth = strip.here + by;
+  if (nth < 0) { partsGo(mine, strip.list[0].at); } else if (nth >= strip.list.length) { mine.skip?.(NEXT); return; } else partsGo(mine, strip.list[nth].at);
+  partsShow(mine, true); partsLater(mine, 1800);
+};
 /* its song, at its spot: down to nothing, there, and softly up again. His own song only plays where it belongs */
 const partsSong = async (mine) => {
   const { sound } = mine, { part } = mine.scenes[mine.at], order = mine.scenes.map((one) => one.part), locked = order.indexOf('locked'); if (locked < 0 || mine.at <= locked) mine.dropped = false;

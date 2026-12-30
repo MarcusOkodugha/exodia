@@ -6,6 +6,10 @@ Open items only, one line each. Full history and every detail: `docs/TODO-archiv
 
 **How a version goes out (28 Dec):** one wish, one version: commit, `node tools/ship.cjs --fast`, about two minutes later it is on Marcus's devices alone. At night the full checks run over the whole day and everyone gets it. (Paused since 29 Dec, see the handoff below.) One step back: `node tools/ship.cjs --back`. CLAUDE.md, "THE FAST LANE".
 
+## v1108, built 30 Dec, not yet seen on his iPhone (branch `claude/wrapped-smooth`)
+
+Marcus, 30 Dec, Wrapped: Earth warmed before the first words and the words stay longer; one plate climb to the Burj Khalifa (no day pile, no cars and tanks before it); heaviest lifts first, each with its heaviest set; level colour is the new level's; muscles that level up go front then back; twin's city with country; left/right arrows jump a chapter; the phone's chapter handle sits above the home bar and shows itself once. Not done yet, still his asks: the favourite lift, "one more thing" last, the match explained from height, weight and strength, a twin with the same build, the Wrapped timing as it was before, the song for everyone (waits for his answer). Nothing was run in a browser: Chrome on his iPhone shows whether it stutters.
+
 ## Released to everyone (30 Dec 2026, 03:05): v1107
 
 Everyone has the newest version, with Mind, notes, the map and Wrapped open; Admin's one switch closes them again. The server parts that waited are in it. Still closed: login, logindoor, nameask, area, music, and `notesync` (notes on all devices for others than Marcus). Where the handoff below says otherwise, this is newer.

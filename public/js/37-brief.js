@@ -555,6 +555,7 @@ addEventListener('keydown', (event) => {
   if (event.target.closest?.('.wrapTime .timeScroll') && /^(Arrow|Page)/.test(event.key)) return; /* the chapters' own arrows, as in the timeline */
   if (event.key === 'Tab' || (['Enter', ' '].includes(event.key) && event.target.closest?.('.briefOver button'))) return;
   event.preventDefault(); event.stopImmediatePropagation();
+  if (['ArrowLeft', 'ArrowRight'].includes(event.key) && brief.strip?.list.length) { briefChapter(brief, event.key === 'ArrowRight' ? 1 : -1); return; } /* a chapter back or on, as in a video (Marcus, 30 Dec) */
   if (event.key === 'ArrowRight') brief.skip?.(NEXT); else if (['Escape', ' ', 'Enter'].includes(event.key)) { briefStop(); }
 }, true);
 /* a tap while the dark goes by stops it too, never the second of two quick taps that started it (21-brain.js asks) */
