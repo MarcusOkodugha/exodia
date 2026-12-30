@@ -730,7 +730,7 @@ const wrapLocked = async (mine, turn) => {
       if (at && at !== said && now - since > 90) { said = at; since = now; top.say(at, `${at === 1 ? 'PR' : 'PRs'} since that day`); }
       requestAnimationFrame(tick);
     };
-    const { ms, drop } = songSpot(mine, CLIMB_LONG, 5000, 15000); if (prs.length) briefSay(mine, 'And this is what came of it', TIME_ICON, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`);
+    const { ms, drop } = songSpot(mine, CLIMB_LONG, own ? 5000 : 2500, 15000); /* a slow phone that is a second or two late still lands on the drop: at 5000 it missed it, and the level-ups went back to that same drop */ if (prs.length) briefSay(mine, 'And this is what came of it', TIME_ICON, `From ${rate(turn.was)} to ${rate(turn.now)} days a week`);
     requestAnimationFrame(tick); await briefDays(mine, turn.to, ms); if (drop) mine.dropped = true;
     coming = false; if (prs.length) { top.say(prs.length, `${prs.length === 1 ? 'PR' : 'PRs'} since that day`); top.beat(); }
     if (!own) figure().shineAll(2.6, 1800); buzz(12); await songBeat(mine, 2600);
