@@ -1,15 +1,15 @@
 # The 20 kg plate of the Wrap (public/things/plates.webp, plate.webp): a deep dish in machined steel, the shape Marcus picked (29 Dec), without
 # anybody's name on it but ours. 450 mm across and 50 mm wide as Rogue's 45 lb deep dish; rim 8 mm, web 10 mm: that weighs 20 kg in steel (printed).
 #   python dish.py <what: hero|turn|flat> <samples> <from> <to> <out folder>
-import bpy, math, sys, random, bmesh
+import bpy, math, sys, random, bmesh, json, os
 from mathutils import Vector
 what,SPP,A,B,OUT=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.use_denoising=True; S.render.threads_mode='FIXED'; S.render.threads=2
+S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.use_denoising=True; S.render.threads_mode='FIXED'; S.render.threads=max(2,os.cpu_count()//2)
 S.render.film_transparent=what!='hero'; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.cycles.max_bounces=8
 W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; n=W.node_tree.nodes; L=W.node_tree.links
-env=n.new('ShaderNodeTexEnvironment'); env.image=bpy.data.images.load('/tmp/ob/studio.hdr'); mp=n.new('ShaderNodeMapping'); tc=n.new('ShaderNodeTexCoord'); mp.inputs['Rotation'].default_value=(0,0,2.1)
-L.new(tc.outputs['Generated'],mp.inputs[0]); L.new(mp.outputs[0],env.inputs[0]); L.new(env.outputs[0],n['Background'].inputs[0]); n['Background'].inputs[1].default_value=.55
+env=n.new('ShaderNodeTexEnvironment'); env.image=bpy.data.images.load('/tmp/ob/studio.exr'); mp=n.new('ShaderNodeMapping'); tc=n.new('ShaderNodeTexCoord'); mp.inputs['Rotation'].default_value=(0,0,2.1)
+L.new(tc.outputs['Generated'],mp.inputs[0]); L.new(mp.outputs[0],env.inputs[0]); hs=n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=.12; L.new(env.outputs[0],hs.inputs['Color']); tw=n.new('ShaderNodeMix'); tw.data_type='RGBA'; tw.blend_type='MULTIPLY'; tw.inputs[0].default_value=1; tw.inputs[7].default_value=(1.05,1,.955,1); L.new(hs.outputs[0],tw.inputs[6]); L.new(tw.outputs[2],n['Background'].inputs[0]); n['Background'].inputs[1].default_value=float(os.environ.get('SKY','.75'))
 def area(loc,size,power,col=(1,1,1),sy=None):
     l=bpy.data.lights.new('a','AREA'); l.energy=power; l.size=size; l.color=col
     if sy: l.shape='RECTANGLE'; l.size_y=sy
@@ -43,7 +43,7 @@ if 1:
 if 1:
     t=RAISED.node_tree; n=t.nodes; L=t.links; b=n['Principled BSDF']; g=n.new('ShaderNodeNewGeometry'); tc=n.new('ShaderNodeVectorTransform'); tc.vector_type='NORMAL'; tc.convert_from='WORLD'; tc.convert_to='OBJECT'; L.new(g.outputs['Normal'],tc.inputs[0]); sp=n.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs[0],sp.inputs[0]); mr=n.new('ShaderNodeMapRange'); mr.inputs[1].default_value=.55; mr.inputs[2].default_value=.95; L.new(sp.outputs[2],mr.inputs[0])
     old=b.inputs['Base Color'].links[0].from_socket; mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[6].default_value=(.20,.205,.215,1); L.new(old,mx.inputs[7]); L.new(mr.outputs[0],mx.inputs[0]); L.new(mx.outputs[2],b.inputs['Base Color'])
-H=.025; R=.225; RIM=.008; WEB=.0104
+H=.0245; R=.225; RIM=.008; WEB=.0104
 def rnd(cx,cz,r,a0,a1,n=6): return [(cx+r*math.cos(math.radians(a0+(a1-a0)*i/n)),cz+r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
 def lathe(name,prof,m,seg=256):
     v=[];f=[];k=len(prof)
@@ -85,8 +85,25 @@ for o in parts:
     d=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); bm=bmesh.new(); bm.from_mesh(d); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6); vol+=abs(bm.calc_volume()); bm.free()
 vol-=4*.009*(ri-.0455)*.010  # the spokes run through the web
 print('KG',round(vol*7850,2))
-for t in (0,math.pi): parts+=word('EXODIA',.176,t,.043,.212,1.06)
-for t in (math.pi/2,-math.pi/2): parts+=word('20',.134,t,.062,.104,1.02)
+def marks(deep=.0075):
+    # Exodia in the logo's letters, the 20 and the hand: the same outlines as on the bar in the lift (public/things/marks.json, public/lift3d.js; Marcus, 31 Dec: "Shared plate"),
+    # cast and ground as the letters were. Read from the rim as it rolls: the hand and one 20 stand on their heads
+    out=[]
+    for rows in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../public/things/marks.json')))['20']:
+        e=rows[0]; hand=e[1]<-800; far=abs(e[1])<500 and e[0]<-700; ox,oy=(-2680 if far else 0),(-2940 if hand else 0)
+        cu=bpy.data.curves.new('m','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=.05
+        for row in rows:
+            sp=cu.splines.new('POLY'); q=list(zip(row[::2],row[1::2])); sp.points.add(len(q)-1); sp.use_cyclic_u=True
+            for pt,(x,y) in zip(sp.points,q): pt.co=((ox-x if hand or far else x)/1e4*100,(oy-y if hand or far else y)/1e4*100,0,1)
+        o=bpy.data.objects.new('m',cu); S.collection.objects.link(o); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+        for v in me.vertices: v.co=Vector((v.co.x/100,v.co.y/100,(v.co.z/.05+1)/2*(deep+.003)-.003))
+        o=bpy.data.objects.new('m',me); S.collection.objects.link(o); re=o.modifiers.new('r','REMESH'); re.mode='VOXEL'; re.voxel_size=.0004; re.use_smooth_shade=True; sm=o.modifiers.new('s','SMOOTH'); sm.iterations=5; sm.factor=.5
+        me2=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+        for v in me2.vertices: v.co.z+=FLOOR
+        for p in me2.polygons: p.use_smooth=True
+        me2.materials.clear(); me2.materials.append(RAISED); o=bpy.data.objects.new('m',me2); S.collection.objects.link(o); out.append(o)
+    return out
+parts+=marks()
 for p in parts: p.parent=root
 cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; co=bpy.data.objects.new('c',cam); S.collection.objects.link(co); S.camera=co
 E=math.asin(.17)

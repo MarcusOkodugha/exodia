@@ -886,20 +886,21 @@ export async function createBodyView({ onPick, onRest, onBrain, onExpand, onColl
         void main(){ if (uAlpha < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy / 1.5), vec2(12.9898, 78.233))) * 43758.5453) > uAlpha) discard; /* it forms with the body, grain by grain */
           vec3 n = normalize(vN), v = normalize(vV), t = vec3(0.0); float tone = vT, ro = 0.16, spread = 0.0, ao = 1.0, own = 0.0;
           if (dot(vR, vR) > 0.01) { t = normalize(vR); spread = vT > 0.35 ? 0.26 : 0.2; }
+          if (vT > 0.95 && vT < 1.05) own = 0.16; /* the tops of rim, spokes and hub */
           if (vT > 1.24 && vT < 1.5) { spread = 0.12; ro = 0.08; } /* a bevel: polished */
           if (vT > 1.5 && vT < 2.5) { /* the shaft: bright steel all along (Marcus, 31 Dec: "Bar needs to be silver"), cut crosswise where you hold it, smooth in the two rings and beside the sleeves */ float x = abs(vK.y), cut = smoothstep(0.075, 0.077, x) * (1.0 - smoothstep(0.622, 0.624, x)) * smoothstep(0.0025, 0.0035, abs(x - 0.405)); vec2 k = vec2(vK.x + vK.y, vK.x - vK.y) / 0.0021; float fine = cut * (1.0 - smoothstep(0.25, 0.7, max(fwidth(k.x), fwidth(k.y)))); vec2 g = abs(fract(k) - 0.5);
             tone = 1.0 - 0.08 * cut; tone *= 1.0 - fine * 0.45 * smoothstep(0.28, 0.48, max(g.x, g.y)); ro = mix(0.22, 0.42, cut); }
           if (vT > 4.5) { /* the outside of a plate: the lathe's grooves run round it, some deeper, and every plate took them a little differently */
             float who = floor(vK.x / 2.0 + 0.01), e = abs(vK.y), w = max(fwidth(vK.y), 1e-4), fine = 1.0 - smoothstep(0.02, 0.09, w), wide = 1.0 - smoothstep(0.10, 0.45, w); vec3 along = normalize(cross(n, t));
             float g = (n1(vK.y * 46.0 + who * 31.0) - 0.5) * fine + (n1(vK.y * 9.0 + who * 17.0) - 0.5) * 0.9 * wide, wear = n2(vec2(vK.x * 26.0, vK.y * 2.0 + who * 9.0)); n = normalize(n + along * g * 0.07 + t * (n2(vec2(vK.x * 14.0, vK.y * 1.2 + who * 5.0)) - 0.5) * 0.035);
-            tone = 0.84 + 0.06 * (h1(who + 3.0) - 0.5) + 0.05 * (n1(vK.y * 30.0 + who * 13.0) - 0.5) * fine; ro = 0.20 + 0.13 * wear; spread = 0.20 + 0.06 * h1(who); ao = 0.12 + 0.88 * smoothstep(1.0, 0.80, e); }
-          if (vT > 2.5 && vT < 3.5) { /* the floor of the dish: left as it was, darker and duller, with clouds in it, and in the shade where a wall stands */
-            float r = length(vK) * 0.225, cloud = n2(vK * 9.0) * 0.6 + n2(vK * 21.0 + 7.0) * 0.4, arm = abs(abs(vK.x) - abs(vK.y)) * 0.159; tone = 0.34 + 0.08 * (cloud - 0.5); ro = 0.13 + 0.14 * cloud; spread = 0.46;
+            tone = 0.84 + 0.06 * (h1(who + 3.0) - 0.5) + 0.05 * (n1(vK.y * 30.0 + who * 13.0) - 0.5) * fine; ro = 0.20 + 0.13 * wear; spread = 0.20 + 0.06 * h1(who); own = 0.07 * smoothstep(1.0, 0.80, e); ao = 0.12 + 0.88 * smoothstep(1.0, 0.80, e); }
+          if (vT > 2.5 && vT < 3.5) { /* the floor of the dish: the Wrapped's own steel (Marcus, 31 Dec: "have the texture from the wrapped"), light and dull, with clouds in it, and in the shade where a wall stands */
+            float r = length(vK) * 0.225, cloud = n2(vK * 9.0) * 0.6 + n2(vK * 21.0 + 7.0) * 0.4, arm = abs(abs(vK.x) - abs(vK.y)) * 0.159; tone = 0.62 + 0.20 * (cloud - 0.5); ro = 0.30 + 0.16 * cloud; spread = 0.46; own = 0.14 + 0.10 * (cloud - 0.5);
             ao = (0.45 + 0.55 * smoothstep(0.0, 0.020, arm - 0.0045)) * (0.55 + 0.45 * smoothstep(0.210, 0.188, r)) * (0.5 + 0.5 * smoothstep(0.050, 0.070, r)); }
-          if (vT > 3.5 && vT < 4.5) { /* the ground top of a letter */ tone = 1.15; ro = 0.34; own = 0.15; }
+          if (vT > 3.5 && vT < 4.5) { /* the ground top of a letter */ tone = 1.15; ro = 0.34; own = 0.62; }
           vec3 c = vec3(0.0); if (spread > 0.0) { vec3 b = normalize(cross(n, t)); for (int i = -4; i <= 4; i++) { float at = float(i) / 4.0; c += studio(reflect(-v, normalize(n + b * at * spread)), ro + 0.04) * (1.0 - 0.7 * at * at); } c /= 6.9; } else c = studio(reflect(-v, n), ro);
           float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0), s = clamp(tone, 0.0, 1.15); vec3 steel = vec3(0.80, 0.81, 0.83) * (0.06 + 0.94 * s); c = c * mix(steel, vec3(1.0), fr * 0.6 * min(1.0, s * 2.0)) * mix(0.35, 1.0, ao);
-          if (vT > 2.5 && vT < 3.5) c *= 0.62 + 1.1 * smoothstep(0.05, 0.42, c.g); /* the light stands out as a beam on the dark floor */
+          if (vT > 2.5 && vT < 3.5) own *= ao;
           c += own * (0.75 + 0.25 * n.y); c = c * 1.05; c = c * (1.0 + c / 9.0) / (1.0 + c * 0.62); gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }` });
